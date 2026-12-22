@@ -1727,7 +1727,7 @@ describe('overflow-probe: probeLabelOverprint — a painted label printed across
   const fig = (texts, marks) => ({
     ...el(box(0, 0, 400, 300)),
     // The probe asks for DATA marks by role; the fake answers that query with `marks`, and pins
-    // that the query names bar, point and sector and never a backdrop `region`.
+    // that the query names bar, point and sector and never a background `region`.
     querySelectorAll: (sel) => {
       if (sel === 'text') return texts;
       assert.match(sel, /data-anima-role="bar"/);

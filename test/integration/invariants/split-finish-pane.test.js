@@ -1,6 +1,6 @@
 /**
  * SPLIT FINISH PANE — on a finish deck the supporting side of a split slide (the cards) has no
- * fill, so the slide's finish shows under it, and `backdrop: clear` clears behind that zone's
+ * fill, so the slide's finish shows under it, and `clear` on `finish:` clears behind that zone's
  * content, not the whole slide, as on any other slide; the feature panel keeps its solid field
  * with its own finish, like an anchor slide (split-panel.styles.css, "A FINISH PAINTS BOTH SIDES").
  *

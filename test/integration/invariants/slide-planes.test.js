@@ -268,12 +268,12 @@ describe('every direct section child is on a named plane or in the flow (real re
     // The inversion this model was written from, asserted by name. A membership check alone
     // would not have caught it: the watermark's `-1` is a perfectly ordinary number.
     const plane = (n) => String(slidePlanes.find((p) => p.name === n).value);
-    const backdrops = rows.filter((r) => r.what.startsWith('div.finish-layer'));
+    const finishLayers = rows.filter((r) => r.what.startsWith('div.finish-layer'));
     const ghosts = rows.filter((r) => r.what.startsWith('div.tile-watermark'));
-    assert.ok(backdrops.length && ghosts.length, 'the probe deck must produce both to compare them');
-    for (const r of backdrops) {
+    assert.ok(finishLayers.length && ghosts.length, 'the probe deck must produce both to compare them');
+    for (const r of finishLayers) {
       assert.equal(r.zIndex, plane('--z-canvas'),
-        'the finish backdrop IS the sheet — it belongs on the canvas plane, below everything');
+        'the finish layer IS the sheet — it belongs on the canvas plane, below everything');
     }
     for (const r of ghosts) {
       assert.equal(r.zIndex, plane('--z-atmosphere'),

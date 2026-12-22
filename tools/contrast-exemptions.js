@@ -29,7 +29,7 @@
  * or in a fix.
  *
  * WHY COUNTS AND NOT JUST MATCHERS. An adversarial review found the hole: the first cut
- * of `raster-backdrop` matched any non-`none` `background-image`, which is 13.5% of all
+ * of `raster-background` (once `raster-backdrop`, rename-vocabulary: keep) matched any non-`none` `background-image`, which is 13.5% of all
  * runs (this engine draws RULES with two-stop gradients), and an injected 1.11:1
  * regression on `glossary th` was absorbed with the gate green. The matcher is now narrow
  * (`url()` only, 0.4% of runs) — but breadth is the wrong thing to rely on twice. A count
@@ -88,24 +88,24 @@ const SANCTIONED_CONTRAST_EXEMPTIONS = [
     },
   },
   {
-    id: 'raster-backdrop',
+    id: 'raster-background',
     why: [
-      'Text over a photograph on the `image` layouts. Every backdrop in the prober is read',
+      'Text over a photograph on the `image` layouts. Every background in the prober is read',
       'off `backgroundColor`, and the picture (`div.lattice-bg`, a `url()` background-image)',
       'plus its `div.image-scrim` gradient are both transparent to that read — so the climb',
       'sails past them onto the section canvas and reports white-on-white. The number is not',
       'a pessimistic measurement, it is a measurement of the wrong surface; the render is',
       'white display type on a dark photo and is legible. Flagged structurally by the prober',
-      'as `imgBackdrop` (which counts `url()` paint ONLY), so this matches the MECHANISM',
+      'as `imgBackground` (which counts `url()` paint ONLY), so this matches the MECHANISM',
       'rather than a slide. Making it a real measurement needs per-pixel sampling of the',
       'decoded image behind each glyph, which the prober does not do.',
     ].join(' '),
-    match: (r) => r.imgBackdrop === true,
+    match: (r) => r.imgBackground === true,
     counts: {
       'gallery @ indaco': { h2: 1, p: 1 },
       'gallery @ indaco-dark': {},
       'gallery-jargon @ indaco': {},
-      // No raster backdrop on the spectrum deck either.
+      // No raster background on the spectrum deck either.
       'seq-ramp @ indaco': {},
     },
   },

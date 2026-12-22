@@ -42,7 +42,7 @@ describe('chart-finish: the vocabulary', () => {
     assert.equal(chartFinishClass('ETCH'), 'chart-finish-etch');
   });
 
-  test('every token carries the chart-finish- prefix, so none collides with the backdrop `finish-*`', () => {
+  test('every token carries the chart-finish- prefix, so none collides with the finish layer `finish-*`', () => {
     assert.deepEqual([...CHART_FINISH_TOKENS], ['chart-finish-pigment', 'chart-finish-etch', 'chart-finish-tone']);
     for (const t of CHART_FINISH_TOKENS) assert.ok(isChartFinishToken(t));
     assert.ok(!isChartFinishToken('finish-atrium'));

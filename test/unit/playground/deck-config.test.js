@@ -228,13 +228,13 @@ describe('writeFrontMatter', () => {
     assert.equal(readFrontMatter(writeFrontMatter(withMath, 'pagination', false)).configured, true);
   });
 
-  test('finish (backdrop): atrium is written; none + empty are the baseline and omitted', async () => {
+  test('finish: atrium is written; none + empty are the baseline and omitted', async () => {
     const { writeFrontMatter, readFrontMatter } = await import(MOD);
     assert.ok(writeFrontMatter(CLEAN, 'finish', 'atrium').includes('finish: atrium'));
     assert.ok(writeFrontMatter(CLEAN, 'finish', 'gallery').includes('finish: gallery'));
     assert.equal(writeFrontMatter(CLEAN, 'finish', 'none'), CLEAN, 'none is the baseline → no key');
     assert.equal(writeFrontMatter(CLEAN, 'finish', ''), CLEAN);
-    // round-trips, and selecting none over an existing backdrop clears it.
+    // round-trips, and selecting none over an existing finish layer clears it.
     const atrium = writeFrontMatter(CLEAN, 'finish', 'atrium');
     assert.equal(readFrontMatter(atrium).finish, 'atrium');
     assert.equal(writeFrontMatter(atrium, 'finish', 'none'), CLEAN);
@@ -286,25 +286,25 @@ describe('writeFrontMatter', () => {
 
   test('a nested block (finish-override:) round-trips VERBATIM through an unrelated flat write', async () => {
     const { writeFrontMatter } = await import(MOD);
-    // backdrop is a baked finish layer now; the deck author tunes it (and any layer) under
+    // restraint is a baked finish layer now; the deck author tunes it (and any layer) under
     // `finish-override:`. Deck-setup never manages that block — but a flat edit here must
     // PRESERVE it verbatim, never flatten its two-level nesting into stray scalars.
-    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  backdrop:\n    strength: 0.4\n    clearance: off\n---\n\n# D\n';
+    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  restraint:\n    strength: 0.4\n    clearance: off\n---\n\n# D\n';
     const out = writeFrontMatter(src, 'pagination', false);
-    assert.match(out, /\nfinish-override:\n {2}backdrop:\n {4}strength: 0\.4\n {4}clearance: off\n/);
+    assert.match(out, /\nfinish-override:\n {2}restraint:\n {4}strength: 0\.4\n {4}clearance: off\n/);
     assert.match(out, /\npagination: false\n/);
     // no stray flattened scalars leaked out of the block
     assert.doesNotMatch(out, /^strength:/m);
-    assert.doesNotMatch(out, /^backdrop:/m);
+    assert.doesNotMatch(out, /^restraint:/m);
   });
 
   test('a finish-override: block with a BLANK line between layers is not shredded on write', async () => {
     const { writeFrontMatter } = await import(MOD);
     // An author may space layers apart for readability; the scanner must not stop at the
     // blank and tear the later layer out to a top-level scalar (matches front-matter.ts).
-    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  backdrop:\n    strength: 0.4\n\n  texture:\n    intensity: 4\n---\n\n# D\n';
+    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  restraint:\n    strength: 0.4\n\n  texture:\n    intensity: 4\n---\n\n# D\n';
     const out = writeFrontMatter(src, 'pagination', false);
-    assert.match(out, /\n {2}backdrop:\n {4}strength: 0\.4\n/);
+    assert.match(out, /\n {2}restraint:\n {4}strength: 0\.4\n/);
     assert.match(out, /\n {2}texture:\n {4}intensity: 4\n/); // the later layer survives
     assert.doesNotMatch(out, /^texture:/m); // NOT torn out to top level
     assert.doesNotMatch(out, /^intensity:/m);
@@ -381,7 +381,7 @@ describe('THEME_OPTIONS (the theme picker rows)', () => {
       assert.equal(p.label, fmk.DECK_THEMES[p.name].label);
       assert.equal(p.finish, fmk.themeEffective(p.name, 'finish') || 'none');
     }
-    // Editorial sets a backdrop (the theme tests below lean on `ledger`), so its chip has one.
+    // Editorial sets a finish layer (the theme tests below lean on `ledger`), so its chip has one.
     assert.equal(THEME_OPTIONS.find((p) => p.name === 'editorial').finish, 'ledger');
   });
 });
@@ -390,7 +390,7 @@ describe('a deck theme (theme:) sets the baseline for finish and lift', () => {
   const ED = '---\nmarp: true\npalette: indaco\ntheme: editorial\n---\n\n# Hi\n';
   const PLAIN = '---\nmarp: true\npalette: indaco\n---\n\n# Hi\n';
 
-  test('the sheet shows the backdrop and lift the theme gives', async () => {
+  test('the sheet shows the finish and lift the theme gives', async () => {
     const { readFrontMatter } = await import(MOD);
     assert.equal(readFrontMatter(ED).finish, 'ledger');
     assert.equal(readFrontMatter(ED)['card-lift'], true);

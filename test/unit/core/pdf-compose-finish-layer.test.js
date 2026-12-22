@@ -1,4 +1,4 @@
-// A finish's backdrop as drawing (lib/core/pdf-compose/finish-layer.mjs): the pure half, which turns the computed CSS of the
+// A finish layer as drawing (lib/core/pdf-compose/finish-layer.mjs): the pure half, which turns the computed CSS of the
 // `.finish-layer` layers into primitives. The reader and the writer around it run in a page; test/integration/export/
 // pdf-finish-vector.test.js renders real decks through the CLI. engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md.
 const test = require('node:test');
@@ -22,7 +22,7 @@ test('parseColor: the computed forms a finish produces, and nothing else', () =>
 	near(c.c[2], 168, 0.01, 'color(srgb) scales to 0..255');
 	assert.equal(c.a, 0.13);
 	assert.equal(c.legacy, false, 'color(srgb) is not a legacy color, so a gradient of it blends in Oklab');
-	assert.equal(bd.parseColor('oklch(0.5 0.1 200)'), null, 'an unread form refuses, and the backdrop stays in the photo');
+	assert.equal(bd.parseColor('oklch(0.5 0.1 200)'), null, 'an unread form refuses, and the finish layer stays in the photo');
 });
 
 test('mixStops: a fade to transparent keeps its hue (premultiplied), in sRGB and in Oklab', () => {
@@ -51,9 +51,9 @@ test('parseLayer + resolveStops: the computed gradient grammar, calc() ends incl
 	// CSS's fix-up: an unpositioned stop spreads between its neighbors, and a stop never goes back.
 	const F = bd.parseLayer('linear-gradient(rgb(0, 0, 0), rgb(1, 1, 1), rgb(2, 2, 2) 10%, rgb(3, 3, 3) 5%)');
 	assert.deepEqual(bd.resolveStops(F.stops, 100).map((s) => s.u), [0, 5, 10, 10]);
-	assert.equal(bd.parseLayer('url(a.png)').refuse, 'backdrop-image');
-	assert.equal(bd.parseLayer('linear-gradient(rgb(0, 0, 0), 30%, rgb(1, 1, 1))').refuse, 'backdrop-hint');
-	assert.equal(bd.parseLayer('linear-gradient(to top right, rgb(0, 0, 0), rgb(1, 1, 1))').refuse, 'backdrop-angle');
+	assert.equal(bd.parseLayer('url(a.png)').refuse, 'finish-layer-image');
+	assert.equal(bd.parseLayer('linear-gradient(rgb(0, 0, 0), 30%, rgb(1, 1, 1))').refuse, 'finish-layer-hint');
+	assert.equal(bd.parseLayer('linear-gradient(to top right, rgb(0, 0, 0), rgb(1, 1, 1))').refuse, 'finish-layer-angle');
 });
 
 test('radialRadii: explicit sizes, and CSS extent keywords for a circle and an ellipse', () => {
@@ -75,7 +75,7 @@ test('a repeating texture becomes stripes of one color, never a ramp; a ramp in 
 	const span = 1280 * Math.SQRT1_2 + 716 * Math.SQRT1_2;
 	assert.ok(stripes >= Math.floor(span / 34) && stripes <= Math.ceil(span / 34) + 2, `one stripe a period across the box: ${stripes}`);
 	const ramp = bd.finishLayerPrims({ stack: [{ image: 'repeating-linear-gradient(rgb(0, 0, 0) 0px, rgb(255, 255, 255) 10px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
-	assert.equal(ramp.refuse, 'backdrop-texture-ramp');
+	assert.equal(ramp.refuse, 'finish-layer-texture-ramp');
 });
 
 test('rings and dots: a repeating radial is rings to the far corner, a small tiled radial is one disk a tile', () => {
@@ -86,7 +86,7 @@ test('rings and dots: a repeating radial is rings to the far corner, a small til
 	const dots = bd.finishLayerPrims({ stack: [{ image: 'radial-gradient(color(srgb 0 0.4 0.6 / 0.15) 0px, color(srgb 0 0.4 0.6 / 0.15) 1.3px, rgba(0, 0, 0, 0) 1.7px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(dots.prims[0].path.filter(([cmd]) => cmd === 'M').length, Math.ceil(1280 / 26) * Math.ceil(716 / 26));
 	const blob = bd.finishLayerPrims({ stack: [{ image: 'radial-gradient(rgb(0, 0, 0) 0px, rgba(0, 0, 0, 0) 10px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
-	assert.equal(blob.refuse, 'backdrop-tile', 'a soft blob in a small tile is not a dot texture: it stays in the photo');
+	assert.equal(blob.refuse, 'finish-layer-tile', 'a soft blob in a small tile is not a dot texture: it stays in the photo');
 });
 
 test('the glows under the first texture are one opaque picture blended onto the slide color', () => {
@@ -172,7 +172,7 @@ test('a spotlight scrim (transparent in its window, opaque slide color outside i
 		{ image: 'radial-gradient(30% 30% at 78% 26%, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgb(255, 255, 255) 70%)', size: 'cover', position: '0% 0%', repeat: 'no-repeat', box: BOX, clip: BOX },
 	], box: BOX, bg: WHITE });
 	const scrim = got.prims.find((p) => p.kind === 'alphamap');
-	assert.deepEqual(scrim.clip, BOX, 'the scrim covers the whole backdrop');
+	assert.deepEqual(scrim.clip, BOX, 'the scrim covers the whole finish layer');
 	const at = (x, y) => scrim.data[Math.floor(y / bd.ALPHA_STEP) * scrim.w + Math.floor(x / bd.ALPHA_STEP)];
 	assert.equal(at(20, 700), 255, 'far from the window, the scrim is opaque');
 	assert.ok(at(Math.round(0.78 * 1280), Math.round(0.26 * 716)) < 8, 'in the window, clear');
@@ -202,7 +202,7 @@ test('rings that start far out are counted from where the loop starts: the cap h
 		return `${c} ${3000 + i / 10}px, ${c} ${3000 + (i + 1) / 10}px`;
 	}).join(', ');
 	const got = bd.finishLayerPrims({ stack: [{ image: `repeating-radial-gradient(circle at 50% 50%, ${stops})`, size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
-	assert.equal(got.refuse, 'backdrop-too-many-bands');
+	assert.equal(got.refuse, 'finish-layer-too-many-bands');
 });
 
 test('pngHasAlpha: only an RGBA or gray-alpha PNG is a transparent photo', () => {

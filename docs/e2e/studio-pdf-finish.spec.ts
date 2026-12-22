@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, gotoStudio, railButtons, test, typeDeck } from './studio-fixture';
 
-// The Studio's PDF draws a finish's backdrop instead of photographing it (lib/core/pdf-compose: read-slide.mjs
+// The Studio's PDF draws a finish layer instead of photographing it (lib/core/pdf-compose: read-slide.mjs
 // `readFinishLayer`, finish-layer.mjs; engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md). The CLI is pinned by
 // test/integration/export/pdf-finish-vector.test.js; this drives the REAL Share sheet, whose camera is html-to-image in
 // the page (HARD RULE #23). On each finish slide: no slide-sized photo is left, the glow is one opaque quarter-resolution
@@ -45,7 +45,7 @@ function imageRows(file: string): string[][] {
 
 /** One page at 96 dpi, RGB. */
 function raster(file: string, page: number): { w: number; px: Buffer } {
-	const base = join(tmpdir(), `backdrop-${process.pid}-${test.info().workerIndex}-${page}`);
+	const base = join(tmpdir(), `finish-layer-${process.pid}-${test.info().workerIndex}-${page}`);
 	execFileSync('pdftoppm', ['-r', '96', '-f', String(page), '-l', String(page), '-singlefile', file, base]);
 	const buf = readFileSync(`${base}.ppm`);
 	const head = buf.toString('latin1', 0, 64).match(/^P6\s+(\d+)\s+(\d+)\s+(\d+)\s/);
@@ -57,7 +57,7 @@ const at = (img: { w: number; px: Buffer }, x: number, y: number) => {
 	return [img.px[o], img.px[o + 1], img.px[o + 2]];
 };
 
-test('the Studio PDF draws each finish backdrop: no slide photo, a smooth glow, light and dark @crosswidth @gecko @webkit-tablet', async ({ page }) => {
+test('the Studio PDF draws each finish layer: no slide photo, a smooth glow, light and dark @crosswidth @gecko @webkit-tablet', async ({ page }) => {
 	await gotoStudio(page);
 	await typeDeck(page, DECK);
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(3);
@@ -69,13 +69,13 @@ test('the Studio PDF draws each finish backdrop: no slide photo, a smooth glow, 
 	await dialog.getByRole('button', { name: /^Download PDF/ }).click();
 	const path = await (await download).path();
 	expect(path).toBeTruthy();
-	const file = join(tmpdir(), `backdrop-${process.pid}-${test.info().workerIndex}.pdf`);
+	const file = join(tmpdir(), `finish-layer-${process.pid}-${test.info().workerIndex}.pdf`);
 	writeFileSync(file, readFileSync(path as string));
 
 	const rows = imageRows(file);
 	for (const pageNo of [1, 2, 3]) {
 		const mine = rows.filter((c) => Number(c[0]) === pageNo);
-		// No slide-sized photo: the backdrop is drawn, and what is left is cut to its inked parts.
+		// No slide-sized photo: the finish layer is drawn, and what is left is cut to its inked parts.
 		expect(mine.filter((c) => c[2] === 'image' && Number(c[3]) >= 1200), `page ${pageNo}:\n${rows.map((c) => c.join(' ')).join('\n')}`).toEqual([]);
 		// The glow: one opaque picture a quarter of the slide wide (320 px for a 1280 px slide), with no soft mask.
 		expect(mine.some((c, i) => c[2] === 'image' && Number(c[3]) === 320 && mine[i + 1]?.[2] !== 'smask'), `page ${pageNo} glow picture`).toBe(true);

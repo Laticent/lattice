@@ -10,7 +10,7 @@
 //   • fence language     — after ``` : the plugin fences (from the registry, loaded on first use), then code languages
 //   • `_focusStyle:`     — its enum values
 //   • `_focus:` axis     — narrowed by the slide's layout (`focusAxes`)
-//   • nested `backdrop:` — its axis keys
+//   • nested `restraint:` — its axis keys
 //   • mermaid            — keywords inside a ```mermaid fence
 //   • flowchart          — on a `flowchart` slide: arrow forms after a name, the chart's own names after an arrow,
 //                          and the span words (outline, color, status, line) inside a backtick; the grammar kernel
@@ -30,7 +30,6 @@ import { KNOWN_KEYS } from '../../../lib/core/meta-keys.mjs';
 import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, NOTE_KEYS } from './grammar-vocab.js';
 import {
-	backdropAxisPosition,
 	blankBodyPartial,
 	directiveNameAt,
 	fenceLangAt,
@@ -39,6 +38,7 @@ import {
 	identifierBefore,
 	inFencedLang,
 	inFrontMatter,
+	restraintAxisPosition,
 	skeletonBody,
 	slideBodyEmpty,
 	slideClassAt,
@@ -112,31 +112,31 @@ export function lineLocalSource(detect, options, validFor = TOKEN) {
 	};
 }
 
-// Completes the axes of the nested `backdrop:` front-matter map. Offers the SHIPPED
+// Completes the axes of the nested `restraint:` front-matter map. Offers the SHIPPED
 // axes (`strength`, `clearance`); `spotlight` joins when that slice lands.
-// Gated on the enclosing block header actually being `backdrop:` (scans upward
+// Gated on the enclosing block header actually being `restraint:` (scans upward
 // for the nearest less-indented line) so it never fires under an unrelated map.
-function backdropAxisSource() {
+function restraintAxisSource() {
 	const options = [
-		{ label: 'strength', type: 'property', detail: 'backdrop', info: 'Dim the whole finish (0–1; 1 = full)' },
-		{ label: 'clearance', type: 'property', detail: 'backdrop', info: 'Recede the finish behind the content box (on / off)' },
+		{ label: 'strength', type: 'property', detail: 'restraint', info: 'Dim the whole finish (0–1; 1 = full)' },
+		{ label: 'clearance', type: 'property', detail: 'restraint', info: 'Recede the finish behind the content box (on / off)' },
 	];
 	return (context) => {
 		const doc = context.state.doc;
 		const line = doc.lineAt(context.pos);
 		if (!inFrontMatter((n) => doc.line(n).text, line.number)) return null;
 		const before = context.state.sliceDoc(line.from, context.pos);
-		const spot = backdropAxisPosition(before);
+		const spot = restraintAxisPosition(before);
 		if (!spot) return null;
-		// Confirm we're inside a `backdrop:` map: the nearest non-blank line above
-		// with LESS indentation must be exactly `backdrop:`.
+		// Confirm we're inside a `restraint:` map: the nearest non-blank line above
+		// with LESS indentation must be exactly `restraint:`.
 		let header = null;
 		for (let n = line.number - 1; n >= 2; n--) {
 			const t = doc.line(n).text;
 			if (!t.trim()) continue;
 			if (t.match(/^(\s*)/)[1].length < spot.indent) { header = t.trim(); break; }
 		}
-		if (header !== 'backdrop:') return null;
+		if (header !== 'restraint:') return null;
 		if (!spot.typed && !context.explicit) return null;
 		return { from: line.from + spot.from, options, validFor: TOKEN };
 	};
@@ -486,7 +486,7 @@ export function contextSources({ catalog, dataSources = [], registers, loadFlowc
 		fenceLanguageSource,
 		lineLocalSource(focusStyleValuePosition, FOCUS_STYLE_OPTIONS),
 		focusAxisSource(catalog),
-		backdropAxisSource(),
+		restraintAxisSource(),
 		fenceKeywordSource,
 		flowchartSource(loadFlowchart),
 		mathSource,

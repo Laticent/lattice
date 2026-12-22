@@ -403,7 +403,7 @@ jobs:
       - name: Quality ratchet
         run: npm run quality:check
       # The vocabulary rename stays done: no retired word (component for a layout, theme for a palette, preset,
-      # backdrop) comes back. The owner's call, 2026-12-20 (#4273, "Yes, add the CI step");
+      # backdrop) comes back. (rename-vocabulary: keep, it names them) The owner's call, 2026-12-20 (#4273, "Yes, add the CI step");
       # engineering/decisions/2026-12-16-vocabulary-rename.md §6 item 1. About 30 seconds.
       - name: No retired vocabulary
         run: node tools/rename-vocabulary.mjs --check

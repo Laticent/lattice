@@ -65,9 +65,9 @@ section.finish.finish-beam.lattice-exporting {
 
 `The fifth finish layer`
 
-## Backdrop is a finish layer now.
+## Restraint is a finish layer now.
 
-The **recede** finish bakes a faint grid, a soft vignette, and a **backdrop clearance** — the grid reads at the margins and steps back behind the words, so the content sits on clean canvas.
+The **recede** finish bakes a faint grid, a soft vignette, and a **restraint clearance** — the grid reads at the margins and steps back behind the words, so the content sits on clean canvas.
 
 ---
 
@@ -113,7 +113,7 @@ Clearance clears the center; **spotlight** does the opposite — it shows the fi
 ```yaml
 finish: finish-recede
 finish-override:
-  backdrop:
+  restraint:
     strength: 0.4       # dim the whole finish
     clearance: off      # or turn the baked clearance off…
     spotlight: 74 34 40 # …and reveal one window instead (x y radius)
@@ -121,7 +121,7 @@ finish-override:
     intensity: 4        # any layer is overridable
 ```
 
-The Foundry designer bakes the backdrop into the finish; `finish-override:` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
+The Foundry designer bakes the restraint into the finish; `finish-override:` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
 
 ---
 
@@ -131,4 +131,4 @@ The Foundry designer bakes the backdrop into the finish; `finish-override:` deep
 
 ## Restraint, baked in.
 
-Tune the backdrop in Foundry; override it per deck with one `finish-override:` map.
+Tune the restraint in Foundry; override it per deck with one `finish-override:` map.

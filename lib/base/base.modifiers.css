@@ -690,12 +690,12 @@ section img.emoji {
  * `kaizen-craftsmanship` and `seven-steps-problem-to-code`.
  *
  * `--z-chrome`, not a hand-picked number. This shipped as a literal `3` — chosen to clear
- * base.finish.css's backdrop stack and stay below the diagnostic tabs at 50 — alongside a
+ * base.finish.css's finish layer stack and stay below the diagnostic tabs at 50 — alongside a
  * companion rule in base.finish.css that re-asserted it on `finish:` decks, where the
  * blanket `section.finish > *` rule would otherwise flatten chrome and content together.
  * Both the literal and the companion are gone: the slide's depth axis names this plane
  * (base.tokens.css § depth axis), the decorative planes are negative so there is no
- * backdrop stack to clear, and the blanket rule that needed compensating no longer exists.
+ * finish layer stack to clear, and the blanket rule that needed compensating no longer exists.
  * The tabs still win — `--z-alarm` is above `--z-chrome` by construction.
  * engineering/decisions/2026-08-12-slide-plane-model.md.
  *
@@ -2252,7 +2252,7 @@ section.compare-prose.mirror > .cell-stage > :is(ul, ol) {
  * palettes is 7.17:1.
  *
  * AND THE CSS `opacity` IS GONE, not re-tuned. De-emphasis here is a role ink plus
- * size and weight; a wash composites ink and backdrop together and steps each down in
+ * size and weight; a wash composites ink and background together and steps each down in
  * proportion to the headroom it already had, which is how `agenda` ended up with its
  * BIGGEST, BOLDEST element as its least legible one. Same lesson, recorded in
  * `slide-contrast.test.js` § PREEXISTING_CONTRAST_BACKLOG.
@@ -2810,7 +2810,7 @@ section.illegible {
    `section.finish > *:not(.finish-layer)` at (0,2,1) and LOST on source order (base.finish.css
    is bundled after this file), so on a `finish:` deck it was dragged into flow and did
    perturb exactly the height math above. That blanket rule NO LONGER EXISTS — the plane
-   model deleted it along with its `:where()` exclusion list, because a sunk backdrop needs
+   model deleted it along with its `:where()` exclusion list, because a sunk finish layer needs
    nothing pushed off it. The invariant is gated by the plane arm of test/unit/cli/check-ownership.test.js, which
    asserts the RAIL declares `position: absolute !important` and that no segment declares
    `position` at all. (It is NOT gated by frame-chrome-out-of-flow.test.js — that suite's
@@ -3389,7 +3389,7 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
 
    THE OFF STATE IS 0.70, AND THE NUMBER IS A FLOOR MEASURED ACROSS EVERY PALETTE. The rail is
    a non-text graphical object that carries meaning, so WCAG 1.4.11 asks 3:1 of it against its
-   backdrop — the same bar the engine holds every other drawn mark to. 0.22 measured 1.4:1 and
+   background — the same bar the engine holds every other drawn mark to. 0.22 measured 1.4:1 and
    0.34 measured 1.92:1; both fail, and a reviewer reading a 390px feed raster still saw a broken
    dash at 0.34.
 
@@ -3402,11 +3402,11 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
    own source says so. A rail is not text, so a clean sweep says nothing about it.
 
    THE STATE IS CARRIED BY LENGTH, NOT BY ALPHA, and that is the correction an inversion pass
-   forced. Every revision above tuned ONE quantity — the off pill against its backdrop, i.e.
+   forced. Every revision above tuned ONE quantity — the off pill against its background, i.e.
    whether you can see the pills at all — and never measured the other one, which is the whole
    reason the rail exists: whether you can tell WHICH pill is current. Those two pull in opposite
    directions when both states are the same color at different alphas, because the total range
-   available is currentColor-against-backdrop and the alpha only slides you along it. Measured
+   available is currentColor-against-background and the alpha only slides you along it. Measured
    over all 33 variants on both surfaces:
 
      alpha   presence (body / cover)     state, on-vs-off (body / cover)
@@ -4467,7 +4467,7 @@ section.form.lat-split-cards.lat-split-cards > .lat-split-note > .below-note > p
    one property covers every placement with no per-edge repaint to keep in step.
 
    Everything else on the slide is already inside the clip for free: `section` is
-   `overflow: hidden`, so a full-bleed `image` backdrop, the finish `.finish-layer`
+   `overflow: hidden`, so a full-bleed `image` background, the finish `.finish-layer`
    layer, and the divider's background rail are all clipped to the same shape
    without a rule of their own.
 

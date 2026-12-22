@@ -238,7 +238,7 @@ export function applyDeckTheme(source: string, name: string): string {
 /**
  * The one sample slide every theme tile in the picker renders. A row of three cards under a
  * kicker and a heading, because that single slide carries every surface a theme changes that a
- * small picture can still show: the page edge (bar, backdrop), the heading (alignment, rule),
+ * small picture can still show: the page edge (bar, finish layer), the heading (alignment, rule),
  * the kicker (eyebrow) and the cards (lift, rails). Measured against a title slide and a table:
  * the title hid the bar, the rule and the cards; the table hid the cards.
  */

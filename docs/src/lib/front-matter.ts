@@ -486,7 +486,7 @@ export function setFrontMatterTerms(source: string, entries: Iterable<[string, T
 /**
  * Parse the deck's `finish-override:` block into a PARTIAL recipe — a map of layer →
  * `{ attr: rawStringValue }`, nested one level under each layer key to mirror the recipe
- * shape (`backdrop: { strength: 0.4, clearance: off }`, `wash: { intensity: 5 }`, …).
+ * shape (`restraint: { strength: 0.4, clearance: off }`, `wash: { intensity: 5 }`, …).
  * Values stay raw strings; `mergeFinishOverride` deep-merges them onto the finish's
  * recipe and `coerceRecipe` parses/clamps them. Returns {} when the block is absent.
  * Only layer keys that carry indented children become entries — a bare `finish-override:`
@@ -510,7 +510,7 @@ export function parseFinishOverride(source: string): Record<string, Record<strin
 	let layerIndent = -1;
 	for (const raw of block[1]) {
 		const indent = (raw.match(/^(\s*)/)?.[1] ?? '').length;
-		// An INLINE flow map on the layer line — `backdrop: { strength: 0.4, clearance: off }`
+		// An INLINE flow map on the layer line — `restraint: { strength: 0.4, clearance: off }`
 		// (valid YAML, and the shorthand the docs show). Parse its comma-separated pairs. NOTE:
 		// commas are the flow-map's OWN separators, so a single value can't contain one — a
 		// multi-number value like the spotlight triple must be SPACE-separated (`spotlight:
@@ -531,7 +531,7 @@ export function parseFinishOverride(source: string): Record<string, Record<strin
 		const kv = raw.match(/^\s*([A-Za-z][\w-]*):\s*(.+)$/);
 		if (kv && cur && indent > layerIndent) cur[kv[1]] = unquote(kv[2].replace(/\s+#.*$/, ''));
 	}
-	// Drop any layer header that carried no attrs (an empty `backdrop:` under the override).
+	// Drop any layer header that carried no attrs (an empty `restraint:` under the override).
 	for (const k of Object.keys(out)) if (!Object.keys(out[k]).length) delete out[k];
 	return out;
 }

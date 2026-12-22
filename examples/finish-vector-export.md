@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · backdrops in the PDF"
+header: "Lattice · finishes in the PDF"
 ---
 
 <style>
@@ -11,7 +11,7 @@ section.finish-meridian.ghost { --fin-mark-text: "Q3"; }
 
 <!-- @meta{layout=title, class=finish-atrium} -->
 
-# Backdrops, drawn
+# Finishes, drawn
 
 `Export · PDF`
 

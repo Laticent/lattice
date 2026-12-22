@@ -186,7 +186,7 @@ export function DeckConfigPanel({
 				selectRow(
 					'finish',
 					settingLabel('finish'),
-					'A palette-blind backdrop behind content — applies to the whole deck',
+					'A palette-blind finish behind content — applies to the whole deck',
 					[{ options: withUnknown([{ value: 'none', label: 'None', swatch: activeFinish('none').swatch }, ...finishOptions], fm.finish) }],
 					fm.finish || 'none',
 					themeFinish,

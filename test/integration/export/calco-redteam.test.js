@@ -180,7 +180,7 @@ describe('calco red-team fixtures', () => {
     assert.equal(res.shapes.filter((sh) => sh.kind === 'picture').length, 0, 'the hidden text must not become a picture');
   });
 
-  test('host: a slide that reads its backdrop is one whole picture, without shooting its layers, when the host asks', async () => {
+  test('host: a slide that reads the paint behind it is one whole picture, without shooting its layers, when the host asks', async () => {
     await load(
       page(
         '.blend{position:absolute;left:100px;top:100px;width:300px;height:200px;background:#c00;mix-blend-mode:multiply}',
@@ -198,7 +198,7 @@ describe('calco red-team fixtures', () => {
           return new Uint8Array(await handles[i].screenshot({ type: 'png', omitBackground: kind === 'foreground' }));
         },
       };
-      const out = await captureOfficeSlides(host, 2, { backdrop: mode });
+      const out = await captureOfficeSlides(host, 2, { paintBehind: mode });
       return { shots, out };
     };
     const whole = await run('whole');

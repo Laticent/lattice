@@ -47,7 +47,7 @@ A busy slide can opt out on its own: `<!-- @meta{class=no-finish} -->`.
 
 ## Where it sits
 
-The engine adds a backdrop layer as the first thing inside every finished
+The engine adds a finish layer as the first thing inside every finished
 slide, and paints the finish there — **beneath** everything the author
 wrote. Your content is never touched, never tinted, never moved.
 
@@ -82,7 +82,7 @@ finish: atrium
 ```
 
 The two get confused because `sketch` used to be a `finish:` value. It
-moved. `finish:` is backdrops only.
+moved. `finish:` is finishes only.
 
 ## What a finish is made of
 

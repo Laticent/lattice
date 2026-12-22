@@ -340,7 +340,7 @@ async function runMatrix(opts = {}) {
   const puppeteer = require('puppeteer');
   const { sweep, offenders, listSweepThemes } = require('./palette-sweep');
   const { paneClasses } = require('../lib/core/pane-css');
-  // The adjudicated decorative runs (a 440 px watermark letter, a quote glyph, an image backdrop the
+  // The adjudicated decorative runs (a 440 px watermark letter, a quote glyph, an image background the
   // probe cannot measure): the SAME ledger every other rendered contrast gate subtracts (HARD RULE #15).
   const { SANCTIONED_CONTRAST_EXEMPTIONS } = require('./contrast-exemptions');
 

@@ -497,7 +497,7 @@ describe('export-formats', () => {
   function writeFinishFixture(dir) {
     const src = path.join(dir, 'finish.md');
     fs.writeFileSync(src, [
-      '---', 'marp: true', 'palette: indaco', 'finish: atrium', 'backdrop: clear', '---', '',
+      '---', 'marp: true', 'palette: indaco', 'finish: atrium', '---', '',
       '# Baked finish one', '', 'Body text stays vector.', '', '---', '',
       '<!-- @meta{class=no-finish} -->', '', '# Opted out', '', '---', '',
       '# Baked finish two', '',
@@ -528,13 +528,13 @@ describe('export-formats', () => {
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.match(r.stdout, /PDF writer: \d+ words/, `the shared writer must run, not fall back to Chrome:\n${r.stdout}`);
-    // The finish pages (1 and 3) draw their backdrop (read-slide.mjs `readFinishLayer`): no slide-sized photo, and the glow
+    // The finish pages (1 and 3) draw their finish layer (read-slide.mjs `readFinishLayer`): no slide-sized photo, and the glow
     // as one opaque quarter-resolution picture with no soft mask. The opted-out page keeps its one opaque 1x photo.
     const rows = pdfImageRows(out);
     const cols = rows.map((row) => row.trim().split(/\s+/));
     const onPage = (n) => cols.filter((c) => Number(c[0]) === n);
     for (const page of [1, 3]) {
-      assert.deepEqual(onPage(page).filter((c) => c[2] === 'image' && Number(c[3]) >= 1200).map((c) => c.join(' ')), [], `page ${page}: no slide photo over a drawn backdrop:\n${rows.join('\n')}`);
+      assert.deepEqual(onPage(page).filter((c) => c[2] === 'image' && Number(c[3]) >= 1200).map((c) => c.join(' ')), [], `page ${page}: no slide photo over a drawn finish layer:\n${rows.join('\n')}`);
       assert.ok(onPage(page).some((c, i, all) => c[2] === 'image' && c[3] === '320' && all[i + 1]?.[2] !== 'smask'), `page ${page}: the glow is one opaque picture:\n${rows.join('\n')}`);
     }
     const plain = onPage(2);
@@ -562,7 +562,7 @@ describe('export-formats', () => {
     const src = writeFinishFixture(dir);
     const rich = path.join(dir, 'rich.pdf');
     assert.equal(runNodeSync(EMULATOR, [src, rich, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH }).status, 0);
-    fs.writeFileSync(src, fs.readFileSync(src, 'utf8').replace('backdrop: clear', 'backdrop: clear\ncolor-mode: print'));
+    fs.writeFileSync(src, fs.readFileSync(src, 'utf8').replace('finish: atrium', 'finish: atrium\ncolor-mode: print'));
     const out = path.join(dir, 'deck.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -594,7 +594,7 @@ describe('export-formats', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'refuse.md');
     const slides = [
-      // A see-through group: the border blends over the backdrop, not the box's own fill.
+      // A see-through group: the border blends over the background, not the box's own fill.
       '<div style="background:#f00;padding:40px;width:600px"><div style="opacity:0.5"><div style="background:#fff;border:20px solid #000;height:100px"></div></div></div>',
       // An inline box that wraps: one border piece per line, not one box around them all.
       '<p style="font-size:40px;width:500px">Lead text and then <span style="border:3px solid #e00;padding:0 4px">a bordered inline span that wraps across several lines here</span> and more.</p>',
@@ -783,7 +783,7 @@ describe('export-formats', () => {
     assert.doesNotMatch(execFileSync('pdftotext', [out, '-'], { encoding: 'utf8' }), /Classified/, 'covered text must not reach the text layer');
   });
 
-  test('a spotlight backdrop fades softly in the PDF (the hard-arc bug this writer began from)', () => {
+  test('a spotlight restraint fades softly in the PDF (the hard-arc bug this writer began from)', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'spot.md');
     fs.writeFileSync(src, '---\npalette: cuoio\nfinish: nimbus full spot-tr\n---\n\n## A spotlight slide\n\nText.\n');
@@ -1423,12 +1423,12 @@ describe('export-formats', () => {
     const manifest = JSON.parse(await zip.file('deck/manifest.json').async('string'));
     assert.equal(manifest.colorMode, 'dark');
     assert.equal(manifest.svgBackground, 'dark');
-    // Every extracted SVG carries the full-bleed dark backdrop rect.
+    // Every extracted SVG carries the full-bleed dark background rect.
     const svgNames = Object.keys(zip.files).filter((n) => /assets\/.+\.svg$/.test(n));
     assert.ok(svgNames.length >= 1, 'expected at least one SVG asset');
     for (const n of svgNames) {
       const svg = await zip.file(n).async('string');
-      assert.match(svg, /<rect x="0" y="0" width="100%" height="100%" fill="#111317"\/>/, `${n} missing dark backdrop`);
+      assert.match(svg, /<rect x="0" y="0" width="100%" height="100%" fill="#111317"\/>/, `${n} missing dark background`);
     }
   });
 
@@ -1459,7 +1459,7 @@ describe('export-formats', () => {
 
     // Same deck, same slide mode (light) — but the print-look chart is RE-RENDERED B&W, so it
     // differs from the as-slides (inherit) chart. This is the whole point of the look.
-    assert.notEqual(printLook.svg, inheritLook.svg, 'print look should re-render the chart, not just re-backdrop it');
+    assert.notEqual(printLook.svg, inheritLook.svg, 'print look should re-render the chart, not just repaint its background');
     // Print charts reference the B&W texture patterns (accessibility-textures `latt-*` ids);
     // the color as-slides chart does not.
     assert.match(printLook.svg, /latt-/, 'print-look chart should carry the B&W texture refs');
@@ -1482,7 +1482,7 @@ describe('export-formats', () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(out));
     const manifest = JSON.parse(await zip.file('deck/manifest.json').async('string'));
     assert.equal(manifest.colorMode, 'print');
-    // transparent background by default → no backdrop rect baked
+    // transparent background by default → no background rect baked
     const svgNames = Object.keys(zip.files).filter((n) => /assets\/.+\.svg$/.test(n));
     for (const n of svgNames) {
       assert.doesNotMatch(await zip.file(n).async('string'), /<rect [^>]*width="100%"[^>]*fill=/);

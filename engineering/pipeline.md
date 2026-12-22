@@ -355,7 +355,7 @@ and resizing in the `.odp` (honored by LibreOffice; Collabora is untested) and i
 (LibreOffice ignores it). In the CLI, what cannot be a shape is then cropped from the foreground
 capture as pictures of its own, in paint order among the shapes (`captureSlides`, `cropPictures`;
 `2026-10-21-calco-lift-what-can-be-lifted.md` §6); the whole-slide picture remains only for a slide
-that reads its backdrop (ink no crop covers becomes one more picture). The cost is one more screenshot per
+that reads its finish layer (ink no crop covers becomes one more picture). The cost is one more screenshot per
 distinct background and one for the foreground: about +0.16 s per slide for the shared backgrounds alone (`accent-finishes`, 12 slides: 6.2 s → 8.1 s). The whole editable export, with shapes, pictures and chips, takes 2 to 2.5 times what `main` does (independent runs: `accent-finishes` 5.2 s → 11 to 15 s, the 120-slide gallery 127 s → 321 s), with
 slides that draw the same background photographed once. Design, measurements and what is not
 verified: `engineering/decisions/2026-10-17-calco-shared-backgrounds.md`.
@@ -465,15 +465,15 @@ the photo when anything's ink can reach it (a finish's pseudo-element layer, an 
 the hairline, an outer shadow, a list marker, a full-bleed image), when the slide is clipped or rounded (`slide-corners-rounded`), or
 when its geometry is not one the reader models; `LATTICE_PDF_REPORT` names the reason
 (`edge-covered`, `edge-clip-path`, …). Other 1 px rules a finish paints (the frame keyline, an
-inset ring) are drawn with the finish's backdrop, below; when the backdrop stays in the photo, so do
+inset ring) are drawn with the finish layer, below; when the finish layer stays in the photo, so do
 they, and they stay soft at 4K.
 
-**A finish's backdrop is drawn, not photographed.** A finish paints its glow and its texture as CSS
+**A finish layer is drawn, not photographed.** A finish paints its glow and its texture as CSS
 gradient layers on the slide's `.finish-layer` (`lib/base/base.finish.css` § COMPOSITOR). Left in the
 1x photo, usually a JPEG, a faint glow came out in 8x8 blocks with color patches, the "dithering"
 the owner reported, and those photos were 81% of a finish deck's bytes
 (`engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md`). The reader (`readFinishLayer`,
-`read-slide.mjs`) reads the backdrop's computed layers, and `finish-layer.mjs` turns them into drawing:
+`read-slide.mjs`) reads the finish layer's computed layers, and `finish-layer.mjs` turns them into drawing:
 
 - every glow under the first texture becomes **one opaque picture**, blended onto the slide's color and
   computed from the gradients' own math at a quarter of the slide's resolution (no dither, no JPEG,
@@ -494,7 +494,7 @@ the owner reported, and those photos were 81% of a finish deck's bytes
 
 The writer then paints the slide's color, the drawing, the slide's own edge, and the photo, taken with
 all of that hidden: a transparent PNG cut to the boxes that hold ink (`cropToInk`, `compose.mjs`), so a
-slide whose page number and title are drawn as text often has no photo at all. A drawn backdrop reads
+slide whose page number and title are drawn as text often has no photo at all. A drawn finish layer reads
 the finish's SCREEN face, the look the Studio shows, unless something of the finish stays in the photo,
 which keeps the export face throughout. `--chrome-pdf` still prints the export face.
 
@@ -502,19 +502,19 @@ A group opacity (`finish: atrium 40` without a mask, `--finish-opacity`, a Found
 strength) is applied piece by piece: exact for the glow picture, within a level for a texture or fade
 over it. The section's own rings keep full strength, as on screen.
 
-What keeps the backdrop in the photo, named in `LATTICE_PDF_REPORT` as `backdrop-*`: an effect on it or
-an ancestor (`backdrop-effect`, `backdrop-transform`, a rounded slide `backdrop-radius`), a blurred
-inset shadow under it (`backdrop-under-shadow`), anything painted under its plane, a flex or grid item
-with a lower `z-index` included (`backdrop-under`, `backdrop-plane`), a see-through slide, a gradient
-form `finish-layer.mjs` does not read (`backdrop-color`, `backdrop-tile`, `backdrop-texture-ramp`,
-`backdrop-too-many-bands`, …), and, behind a group opacity, anything of it that would stay in the photo
-or a section layer the glow picture would dim (`backdrop-group`). Two more are decided once the photo
-is taken: a camera that returned no transparent PNG (`backdrop-camera`: a JPEG-only camera, a host's
-opaque fallback), and a BUSY photo (`backdrop-busy-photo`: past 64 KB of pieces, the old opaque photo is
+What keeps the finish layer in the photo, named in `LATTICE_PDF_REPORT` as `finish-layer-*`: an effect on it or
+an ancestor (`finish-layer-effect`, `finish-layer-transform`, a rounded slide `finish-layer-radius`), a blurred
+inset shadow under it (`finish-layer-under-shadow`), anything painted under its plane, a flex or grid item
+with a lower `z-index` included (`finish-layer-under`, `finish-layer-plane`), a see-through slide, a gradient
+form `finish-layer.mjs` does not read (`finish-layer-color`, `finish-layer-tile`, `finish-layer-texture-ramp`,
+`finish-layer-too-many-bands`, …), and, behind a group opacity, anything of it that would stay in the photo
+or a section layer the glow picture would dim (`finish-layer-group`). Two more are decided once the photo
+is taken: a camera that returned no transparent PNG (`finish-layer-camera`: a JPEG-only camera, a host's
+opaque fallback), and a BUSY photo (`finish-layer-busy-photo`: past 64 KB of pieces, the old opaque photo is
 taken too and the smaller kept, so a filtered picture left in the photo is never stored as a transparent
 PNG eight times its JPEG). A gradient with a hard stop, or one covering only a strip, is not blurred into
 the quarter-resolution picture: it draws as its own shading. A wide-gamut color is clipped as the
-screen clips it. `LATTICE_PDF_REPORT` also carries `backdrops: { vector, screenFace }`.
+screen clips it. `LATTICE_PDF_REPORT` also carries `finishLayers: { vector, screenFace }`.
 Measured on three of the owner's decks: 455 to 193 KB, 4.4 MB and 5.4 MB unchanged (photographs);
 PDFium draws them in 0.48, 0.51 and 3.43 s against 0.39, 0.42 and 1.88 s before.
 `test/integration/export/pdf-finish-vector.test.js`, `test/unit/core/pdf-compose-finish-layer.test.js`.
@@ -719,7 +719,7 @@ deck's world (`installPictureWriter`, editable office exports only): they encode
 - **No style is copied.** The slide and a shallow clone of its ancestors go into an SVG `foreignObject` with the page's own
   stylesheet text, `html`, `body` and `:root` re-pointed at two wrapper divs. The same selectors match the same elements, so
   nothing can drift.
-- **Ancestors keep what inherits, lose their box.** The Studio's preview wraps a slide in a frame (shadow, margin, backdrop);
+- **Ancestors keep what inherits, lose their box.** The Studio's preview wraps a slide in a frame (shadow, margin, background);
   a native screenshot of the slide never includes it, so the wrappers get `ISOLATE` (`display:block`, no margin, padding,
   background, shadow or transform). Custom properties, `color-scheme`, fonts and `container-type` still inherit.
 - **Face.** `face: 'screen'` is the slide as the live preview shows it: PowerPoint, LibreOffice, PNG and image sets, in both

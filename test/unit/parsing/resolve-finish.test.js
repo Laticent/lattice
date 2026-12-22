@@ -24,7 +24,7 @@ const {
 const { FINISH_AXIS_TOKENS } = require('../../../lib/core/resolve-finish');
 
 describe('resolve-finish', () => {
-  test('finish is BACKDROP-only — the rendering mode (boardroom/sketch) moved to `style:`', () => {
+  test('finish is finish-layer-only — the rendering mode (boardroom/sketch) moved to `style:`', () => {
     // Clean break: these are no longer finishes; they resolve to no classes here
     // (and the deck-lint flags them as unknown finish values).
     assert.equal(finishClasses('sketch'), '', 'sketch is a mode, not a finish');
@@ -34,7 +34,7 @@ describe('resolve-finish', () => {
     assert.ok(!isKnownFinish('boardroom'));
   });
 
-  test('none is the no-backdrop baseline', () => {
+  test('none is the no-finish baseline', () => {
     assert.equal(finishClasses('none'), '', 'none is the no-class baseline');
     assert.ok(isKnownFinish('none'));
   });
@@ -82,7 +82,7 @@ describe('resolve-finish', () => {
     assert.ok(!isKnownFinish(undefined));
   });
 
-  test('FINISH_NAMES lists exactly the registered names (backdrops + none)', () => {
+  test('FINISH_NAMES lists exactly the registered names (finishes + none)', () => {
     assert.deepEqual(
       [...FINISH_NAMES].sort(),
       ['atrium', 'gallery', 'halo', 'ledger', 'loom', 'meridian', 'nimbus', 'none', 'savile', 'strata'],

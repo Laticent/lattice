@@ -374,7 +374,7 @@ export default defineConfig({
 				},
 				{
 					// The CRAFT track — how to MAKE the three things a deck is dressed in:
-					// a theme (color), a layout (layout), a finish (backdrop). It is
+					// a theme (color), a layout (layout), a finish (finish layer). It is
 					// deliberately its own group rather than more "Guides" pages: Guides
 					// teach you to USE what ships, Craft teaches you to author your own,
 					// and each track is a learning sequence you read in order rather than

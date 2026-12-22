@@ -157,7 +157,7 @@ test('unknown-theme flags a typo even when a comment follows it', () => {
   assert.equal(hits('theme: editorail  # typo').length, 1);
 });
 
-test('a theme renders its backdrop and alignment, and an explicit finish: none keeps a deck clean', () => {
+test('a theme renders its finish and alignment, and an explicit finish: none keeps a deck clean', () => {
   const ed = sectionClasses(render(['theme: editorial']));
   const none = sectionClasses(render(['theme: editorial', 'finish: none']));
   const plain = sectionClasses(render([]));

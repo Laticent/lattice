@@ -6,7 +6,7 @@
 //   • record          — fields and values inside `<!-- @meta{ … } -->`
 //   • theme / finish / split / size — front-matter values
 //   • the shared context sources (context-sources.js) — directive names, focus,
-//     nested backdrop, mermaid, skeleton and the data-source registry; the Studio's
+//     nested restraint, mermaid, skeleton and the data-source registry; the Studio's
 //     editor runs the same list
 //
 // All grammar/decision logic is pure and lives in slide-context.js (unit

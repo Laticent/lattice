@@ -7,7 +7,7 @@ these keys from the front matter; put them in a settings block,
 `<script type="application/lattice-settings">`, directly under it. The runtime reads
 the block, so it needs the runtime to run. `dist/marp-kit/README.md` has the recipe.) They are
 `palette:`'s siblings — `palette:` picks the palette, these pick the rendering hand,
-the backdrop, the divider, the marker shape, the accent, the heading rule, the
+the finish, the divider, the marker shape, the accent, the heading rule, the
 kicker, whether inline code draws pills and marks, the framing alignment, the card
 elevation, where a card row puts its spare height, and the slide's own corner.
 
@@ -34,9 +34,9 @@ model, see `design/concepts.md`.
 
 | Register | What it selects | Default |
 |---|---|---|
-| [`theme:`](#the-theme-front-matter-register-a-named-look) | A named look that sets the backdrop, alignment and accent registers below at once | `classic` |
+| [`theme:`](#the-theme-front-matter-register-a-named-look) | A named look that sets the finish, alignment and accent registers below at once | `classic` |
 | [`drawing:`](#the-drawing-front-matter-register-rendering-mode) | The deck's rendering hand — clean, sketch, sketch-headings | `clean` |
-| [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content, then its [strength and mask](#restraining-a-finish--strength-and-mask-on-finish) | `none` |
+| [`finish:`](#the-finish-front-matter-register) | The palette-blind finish layer painted behind content, then its [strength and mask](#restraining-a-finish--strength-and-mask-on-finish) | `none` |
 | [`split:`](#the-split-front-matter-divider) | How the deck is divided into slides | `headings` (and `---`) |
 | [`stamp-shape:` / `status-shape:`](#the-stamp-shape--status-shape-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
 | [`spectrum:` / `card-spectrum:` / `trim-spectrum:`](#the-spectrum-keys-spectrum-card-spectrum-and-trim-spectrum) | The stripe on the slide edge and on each card (style, edge, weight), and the accent on the structure | *(none)* |
@@ -79,7 +79,7 @@ Not a per-slide register — it has no `class=` form. Contract:
 
 ## The `theme:` front-matter register (a named look)
 
-`theme:` is **one word that sets up to twelve registers**, and may recommend five more (below): the backdrop (`finish:`), headline
+`theme:` is **one word that sets up to twelve registers**, and may recommend five more (below): the finish (`finish:`), headline
 alignment, the brand bar and its placement, the card rail and its placement, structural trim,
 the heading rule, the eyebrow, card lift, corners and the type set (`typography:`). Each of those still works on its own —
 **an explicit key always wins over the theme** — so a theme is a starting point and the keys
@@ -88,12 +88,12 @@ are its overrides.
 | `theme:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
-| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: editorial` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
+| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: editorial` | Left-aligned, a ruled finish with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
 | `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: condensed` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the palette accent to a client's color to white-label. |
 | `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
 Each theme differs on **every** slide, the title slide included. That is why alignment and
-the backdrop are in the family: a title slide shows no bar and no heading rule, so a theme
+the finish are in the family: a title slide shows no bar and no heading rule, so a theme
 built from those alone left four identical title slides.
 
 ```yaml
@@ -137,7 +137,7 @@ panel, with a count of the keys that differ from the chosen theme and a Reset. S
 
 `drawing:` is the **deck-wide rendering-mode selector** — a Lattice front-matter
 extension (Marpit has no native key) that names the whole-deck hand in one
-readable token, orthogonal to `palette:` (palette) and `finish:` (backdrop). It
+readable token, orthogonal to `palette:` (palette) and `finish:` (finish). It
 resolves to the same CSS classes you'd otherwise hand-spell on `class:`, and
 **composes** with any per-slide `class=` (the same append-not-replace semantic
 as the deck-wide `class:` key), so `drawing: sketch` + `<!-- @meta{cards-grid} -->`
@@ -270,17 +270,17 @@ This is deliberately over-broad: a paragraph with one inline `code` span early o
 becomes untrimmable and the slide rings instead, which is the direction the
 asymmetry above already commits us to.
 
-## The `finish:` front-matter register (backdrop)
+## The `finish:` front-matter register
 
-`finish:` is the sibling **backdrop selector** — the palette-blind gradient layer
+`finish:` is the sibling **finish selector** — the palette-blind gradient layer
 stack painted *behind* content. It composes with `drawing:` and `palette:`
-(`drawing: sketch` + `finish: atrium` = a hand-drawn deck on an atrium backdrop).
+(`drawing: sketch` + `finish: atrium` = a hand-drawn deck on an atrium finish).
 `none` is the baseline (omitting the key renders it); a typo is caught as
 `unknown-finish`.
 
 | `finish:` value | Resolves to | Effect |
 |---|---|---|
-| `none` | *(no class)* | No backdrop — the baseline. The default when `finish:` is omitted. |
+| `none` | *(no class)* | No finish — the baseline. The default when `finish:` is omitted. |
 | `atrium` | `finish finish-atrium` | Corner glow + a fine grid + a left margin rule. |
 | `meridian` | `finish finish-meridian` | Diagonal duotone wash + contour lines + an (author-set) oversized ghost numeral. |
 | `strata` | `finish finish-strata` | Soft horizontal bands + a dot-matrix + a top hairline & corner tick. |
@@ -380,7 +380,7 @@ free number without an inline style. Bake an exact value into a finish in Foundr
 An unknown word, or a second word on one axis, is flagged as `unknown-finish`. Before the
 vocabulary rename the two axes had a key of their own; `lattice lint --fix` and the Studio move the
 old key's words onto `finish:` (`key-renamed`). Kernel:
-`lib/core/resolve-finish.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
+`lib/core/resolve-finish.js`; CSS: `lib/base/base.finish.css` § FINISH STRENGTH AND MASK; record:
 `engineering/decisions/2026-09-26-backdrop-register.md`.
 
 Both registers are **open** (`lib/core/resolve-finish.js` for finishes,
@@ -579,7 +579,7 @@ positioned clear of it: the draft/confidential/wip tab hangs one bar width in fr
 placement, the overflow tab sits one bar width above the bottom edge, and a full-width band or full-slide wash
 runs under the bar. A dark slide places its content where a light slide does.
 
-Limits that stay. The `finish:` backdrop ends where a border bar begins, because a backdrop reaching under
+Limits that stay. The `finish:` finish ends where a border bar begins, because a finish layer reaching under
 the bar would paint over it. The export-to-Marp bundle ships the runtime, which injects the strips in the browser, so a
 full-bleed slide has its bar there too. And a browser that scales the slide with CSS `zoom` (the print sheet)
 can shift content by half a pixel on a canvas whose bar is not a whole number of device pixels.
@@ -777,7 +777,7 @@ kicker. Measured harmless across shipped decks (over a thousand spans across bot
 Pick **one** eyebrow treatment deck-wide so every kicker reads as one family — mixing marks
 per slide reads as a ransom note. Together `spectrum:` / `heading-rule:` / `eyebrow:` are the Finish
 axis's **accent** sub-family (accent marks on the heading block), distinct from `finish:`
-(backdrops behind content). The eyebrow itself is content, not chrome
+(finishes behind content). The eyebrow itself is content, not chrome
 (`engineering/decisions/2026-11-09-type-voices.md`): `eyebrow:` picks its mark, and the
 `typography:` set picks its face.
 
@@ -1610,7 +1610,7 @@ base.modifiers.css, "The slide's EDGE".
 the frame's filter. A slide's own canvas is always opaque — every palette's `--bg` (both
 faces), `--brand-canvas` and `--bg-inverse` is a solid color, and
 `test/unit/tools/slide-frame-hosts.test.js` fails on one that is not — so the only place
-the backdrop shows is the arc a rounded corner cuts away. Record:
+the finish layer shows is the arc a rounded corner cuts away. Record:
 `engineering/decisions/2026-09-25-one-slide-frame.md`.
 
 **The Fix-Me berth moves with it.** That author-warning flag sits in the slide's
@@ -1654,7 +1654,7 @@ format — square is still the default and still stamps no token. Note that is a
 not about the front-matter key: the transparent capture is gated on a slide actually
 carrying the corner, so a deck that says nothing in its front matter but opts one slide in
 with `@meta{class=slide-corners-rounded}` *does* get the alpha channel on that slide, and correctly
-so. And in Lattice's own `--player` viewer the backdrop is the deck's own `--bg`, so a
+so. And in Lattice's own `--player` viewer the finish layer is the deck's own `--bg`, so a
 rounded corner there is *invisible* rather than wrong: the slide and the surface behind it
 are the same color.
 

@@ -60,7 +60,7 @@ section.agenda ol:where(.cell-stage > *) > li {
 /* Future/past de-emphasis, shared by every style — INK, not opacity.
  *
  * This was `opacity: .45` (`.55` on section.dark), and opacity was the wrong
- * instrument: it renders the subtree to a buffer and composites ink AND backdrop
+ * instrument: it renders the subtree to a buffer and composites ink AND background
  * together, so it does not step every ink down by the same amount — it steps each one
  * down in proportion to the headroom it already had. Measured on the rendered gallery,
  * the row's title (--text-heading, 18.13:1 on indaco) survived the wash at 2.97:1 while

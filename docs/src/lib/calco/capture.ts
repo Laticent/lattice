@@ -122,7 +122,7 @@ export async function describeBackground(section: HTMLElement, { bg, tol, reset 
  * `backdrop-filter`), the one thing a transparent foreground cannot reproduce. Layers
  * composite exactly in every other case.
  */
-export function readsBackdrop(section: HTMLElement): boolean {
+export function readsPaintBehind(section: HTMLElement): boolean {
   const win = section.ownerDocument.defaultView as Window;
   return [section, ...section.querySelectorAll('*')].some((el) =>
     [undefined, '::before', '::after'].some((p) => {
@@ -135,7 +135,7 @@ export function readsBackdrop(section: HTMLElement): boolean {
 /**
  * In the page: the share of pixels where the foreground `fg` over the background `bg`
  * differs from the opaque picture `full` by more than `tol` per channel. Only asked of a slide
- * that `readsBackdrop`.
+ * that `readsPaintBehind`.
  */
 export async function splitError(_section: HTMLElement, { bg, fg, full, tol }: { bg: string; fg: string; full: string; tol: number }): Promise<number> {
   const load = async (b64: string) => {
@@ -473,12 +473,12 @@ export interface CaptureOptions {
 	/** `false` keeps the one slide-sized foreground picture instead of cropped pictures. */
 	sprites?: boolean;
 	/**
-	 * What to do with a slide that reads the paint behind it (a blend, a backdrop blur). `'check'` (default) shoots its
+	 * What to do with a slide that reads the paint behind it (a blend, a `backdrop-filter`). `'check'` (default) shoots its
 	 * layers and keeps them when they add back up to the whole slide. `'whole'` keeps one picture without trying, for a
 	 * host whose rasterizer cannot composite such layers exactly (the Studio's html-to-image), where the check would
 	 * cost three photographs and fail.
 	 */
-	backdrop?: 'check' | 'whole';
+	paintBehind?: 'check' | 'whole';
 	/** How the pictures cropped from a slide (photos, icons) are encoded; absent, each is a lossless PNG. */
 	pictures?: CropEncoding;
 	/** A slide fell back to a simpler capture; say why. */
@@ -552,8 +552,8 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 	for (let i = 0; i < count; i++) {
 		slides.push(
 			await guard(i, async () => {
-				const reads = await host.run<boolean>(i, readsBackdrop);
-				if (reads && options.backdrop === 'whole') {
+				const reads = await host.run<boolean>(i, readsPaintBehind);
+				if (reads && options.paintBehind === 'whole') {
 					try {
 						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css });
 						const image = new Uint8Array(await shootWhole(i));
@@ -581,7 +581,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 					seen.set(key, known);
 				}
 				// Pictures: what cannot be a shape is cropped out of the foreground as pictures of its own, each in paint
-				// order (`sprites`). A slide that reads its backdrop, or whose foreground has ink outside every crop, keeps
+				// order (`sprites`). A slide that reads the paint behind it, or whose foreground has ink outside every crop, keeps
 				// the one foreground picture instead.
 				let read!: ReturnType<typeof readSlide>;
 				let fg!: Uint8Array;

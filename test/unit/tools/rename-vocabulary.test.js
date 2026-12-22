@@ -182,3 +182,19 @@ test('the axis words the script reserves are the engine\'s own', async () => {
   const words = loadMap().rules.find((r) => r.id === 'finish-class').axisWords;
   assert.deepEqual([...words].sort(), [...FINISH_STRENGTH_NAMES, ...FINISH_MASK_NAMES].sort());
 });
+
+test('the word backdrop is caught in prose and identifiers, and the platform\'s own words and the old key in code are kept', async () => {
+  const { census, loadMap } = await load();
+  const dir = tree();
+  const old = 'backdrop'; // rename-vocabulary: keep, the word under test
+  const Old = 'Backdrop'; // rename-vocabulary: keep
+  fs.writeFileSync(path.join(dir, 'examples', 'word.md'), [
+    `A ${old} paints behind the slide.`, // caught
+    `const drawn${Old} = true;`, // caught
+    `The old \`${old}:\` key folds into \`finish:\`.`, // kept: the old key as code
+    `A pill with \`${old}-filter: blur(4px)\` and the ${old}-blur utility.`, // kept: the platform's words
+    `dialog::${old} { opacity: 0.5 }`, // kept: the pseudo-element
+  ].join('\n'));
+  const hits = census(dir, loadMap(), { only: 'backdrop-word' })[0].list.filter((h) => h.startsWith('examples/word.md'));
+  assert.deepEqual(hits.map((h) => h.split(':')[1]), ['1', '2']);
+});

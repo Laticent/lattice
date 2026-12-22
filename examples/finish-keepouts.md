@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Backdrop keep-outs"
+header: "Lattice · Finish keep-outs"
 footer: "Q3 operating review · Board pack"
 finish: strata clear-hero
 ---

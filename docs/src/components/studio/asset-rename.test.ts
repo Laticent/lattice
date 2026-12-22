@@ -74,10 +74,10 @@ describe('renameAssetInSource — finish', () => {
 		// The tempting bug: "the override belongs to this finish, so move it too." It does
 		// not — the keys are the layer names of whichever finish is active, so rewriting
 		// one to the new finish name would silently void the author's tuning.
-		const src = '---\npalette: indaco\nfinish: velvet\nfinish-override:\n  backdrop: { strength: 0.4 }\n---\n\n# A\n';
+		const src = '---\npalette: indaco\nfinish: velvet\nfinish-override:\n  restraint: { strength: 0.4 }\n---\n\n# A\n';
 		const out = renameAssetInSource(src, 'finish', 'velvet', 'navy');
 		expect(out.source).toContain('finish: navy');
-		expect(out.source).toContain('backdrop: { strength: 0.4 }');
+		expect(out.source).toContain('restraint: { strength: 0.4 }');
 		expect(out.source).not.toContain('navy: { strength');
 	});
 

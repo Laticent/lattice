@@ -542,7 +542,7 @@ export function makeStudioCompletion(
 		}
 
 		// 4. Front-matter directive key, at column 0 inside the `---` block. An indented line is an entry of a nested
-		// map (`backdrop:` → `  strength:`), whose keys are the map's own (context-sources.js), never the deck's.
+		// map (`restraint:` → `  strength:`), whose keys are the map's own (context-sources.js), never the deck's.
 		if (inFrontMatter(context.state.doc.toString(), context.pos) && /^[\w-]*$/.test(before)) {
 			const word = context.matchBefore(/[\w-]*/);
 			// Don't fire on the `---` fence lines themselves.

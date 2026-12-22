@@ -23,7 +23,7 @@ Every treatment on the slides that follow is a single click in the Studio's
 ## What the drawer edits
 
 - Look
-  - Dark canvas, type scale, and a per-slide finish backdrop.
+  - Dark canvas, type scale, and a per-slide finish.
 - Status
   - A collaboration stamp, and a pass / warn / fail tone.
 - Decoration and chrome
@@ -78,9 +78,9 @@ composes both tokens for you, and never stacks two tints.
 
 ## A per-slide finish
 
-`finish-atrium` overrides the deck's backdrop for this one slide. Choose
+`finish-atrium` overrides the deck's finish for this one slide. Choose
 *Inherit*, *None*, or any preset (or a finish you saved) from the drawer's
-finish picker — it clears any prior finish so backdrops never stack.
+finish picker — it clears any prior finish so finishes never stack.
 
 ---
 

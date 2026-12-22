@@ -249,7 +249,7 @@
     "steps": {
       "label": "steps",
       "summary": "The panel anchors a numbered phase.",
-      "sample": "<!-- @meta{split-panel, class=steps} -->\n\n`02`\n\n## steps\n\nThe left panel anchors a phase; the column numbers its moves.\n\n1. Watermark the phase\n   - The inline-code number becomes the panel's backdrop.\n2. Number the column\n   - An ordered list reads as sequence — three steps fit.\n3. Keep steps parallel\n   - Verb-first titles, one supporting line each.\n"
+      "sample": "<!-- @meta{split-panel, class=steps} -->\n\n`02`\n\n## steps\n\nThe left panel anchors a phase; the column numbers its moves.\n\n1. Watermark the phase\n   - The inline-code number becomes the panel's watermark.\n2. Number the column\n   - An ordered list reads as sequence — three steps fit.\n3. Keep steps parallel\n   - Verb-first titles, one supporting line each.\n"
     },
     "watermark": {
       "label": "watermark",

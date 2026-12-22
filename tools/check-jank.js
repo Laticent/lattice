@@ -831,7 +831,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
     // took it for content — and a 1280x720 box of "ink" swallows every step. Under any preset
     // with a finish (`editorial`'s ledger, `brand`'s strata) the ink sat at 0..720 on every
     // step, CROWDING fired at -88px on step 1, and the vacuity warning ended the run with
-    // every verdict meaningless. Only the section's own backdrop is skipped, never a
+    // every verdict meaningless. Only the section's own finish layer is skipped, never a
     // layout's element that merely shares the class name.
     if (el.classList.contains('finish-layer') && el.parentElement && el.parentElement.tagName === 'SECTION') return;
     const cs = getComputedStyle(el);

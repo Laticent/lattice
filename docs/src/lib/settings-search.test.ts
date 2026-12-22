@@ -18,7 +18,7 @@ const ROWS = {
 	cardLift: 'Card lift A soft shadow under card surfaces. shadow elevation struck',
 	headlineAlign: 'Headline alignment Auto — Layout Auto, or pin left / center / right.',
 	typeScale: 'Type scale M L XL 2XL Sizes all the text on this slide together.',
-	slideFinish: 'Finish None The backdrop behind this slide.',
+	slideFinish: 'Finish None The finish behind this slide.',
 	speakerNote: 'Speaker notes for you, while you present Shown beside the slide in Present and exported to the PDF and PPTX notes field. Never read aloud, never in the captions.',
 	caption: 'Say voice and captions The exact words this slide speaks. caption',
 	claim: 'Claim Framed How much frame content sits inside.',

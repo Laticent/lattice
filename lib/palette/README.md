@@ -186,7 +186,7 @@ Two things this deliberately does **not** do:
 One widening comes with it: a **fully opaque** 8- or 4-digit hex (`#000000ff`,
 `#000f`) *is* measured — it is exactly the 6-digit color, so refusing it would be a
 false alarm. A translucent alpha is not, because the composite depends on a
-backdrop a token map does not know.
+finish layer a token map does not know.
 
 ## The record is the model (the Studio's CSS view)
 

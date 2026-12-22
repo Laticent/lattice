@@ -2669,7 +2669,7 @@
     "/^align-([a-z]+)-([a-z]+)$/": "safe",
     "/^asset:([a-z0-9][a-z0-9_-]*)$/i": "safe",
     "/^axis\\s+(.+)$/i": "polynomial",
-    "/^backdrop-/": "safe",
+    "/^finish-layer-/": "safe",
     "/^backlog\\.d\\//": "safe",
     "/^bg(?:\\s|$)/i": "safe",
     "/^c([1-8])$/": "safe",

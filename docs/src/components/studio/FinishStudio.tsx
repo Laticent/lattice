@@ -107,22 +107,22 @@ export function FinishStudio({
 	// "Export preview" — show the OPAQUE export face the PDF/PPTX bakes, not just the
 	// rich on-screen face, so the designer sees the flatter look before they ship it.
 	const [exporting, setExporting] = React.useState(false);
-	// The BAKED backdrop layer — the finish's FIFTH layer (2026-07-01 decision doc,
+	// The BAKED restraint layer — the finish's FIFTH layer (2026-07-01 decision doc,
 	// revised): `strength` (0–1) + `clearance` live on the recipe and are EMITTED into the
-	// generated CSS as `--fin-*` (generateFinishCss → backdropSlots), exactly like
-	// wash / texture / mark / edge. The specimen previews the finish AT its baked backdrop
+	// generated CSS as `--fin-*` (generateFinishCss → restraintSlots), exactly like
+	// wash / texture / mark / edge. The specimen previews the finish AT its baked restraint
 	// (WYSIWYG) straight from `previewCss` — no separate injection. A deck author later
 	// overrides it through `finish-override:` (StudioShell). A full/absent value = no baked
 	// axis.
-	const strength = recipe.backdrop?.strength == null ? 100 : Math.round(recipe.backdrop.strength * 100);
-	const clearance = !!recipe.backdrop?.clearance;
+	const strength = recipe.restraint?.strength == null ? 100 : Math.round(recipe.restraint.strength * 100);
+	const clearance = !!recipe.restraint?.clearance;
 	// The mask is ONE shape — clearance (clear the center) OR spotlight (reveal one window),
 	// never both. Toggling one clears the other. Spotlight defaults to a considered window.
-	const spot = recipe.backdrop?.spotlight;
-	const setStrength = (pct: number) => patch({ backdrop: { ...recipe.backdrop, strength: pct >= 100 ? undefined : pct / 100 } });
-	const setClearance = (on: boolean) => patch({ backdrop: { ...recipe.backdrop, clearance: on || undefined, spotlight: on ? undefined : recipe.backdrop?.spotlight } });
+	const spot = recipe.restraint?.spotlight;
+	const setStrength = (pct: number) => patch({ restraint: { ...recipe.restraint, strength: pct >= 100 ? undefined : pct / 100 } });
+	const setClearance = (on: boolean) => patch({ restraint: { ...recipe.restraint, clearance: on || undefined, spotlight: on ? undefined : recipe.restraint?.spotlight } });
 	const setSpotlight = (on: boolean) =>
-		patch({ backdrop: { ...recipe.backdrop, clearance: on ? undefined : recipe.backdrop?.clearance, spotlight: on ? (recipe.backdrop?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default }) : undefined } });
+		patch({ restraint: { ...recipe.restraint, clearance: on ? undefined : recipe.restraint?.clearance, spotlight: on ? (recipe.restraint?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default }) : undefined } });
 	const [prompt, setPrompt] = React.useState('');
 	const [gen, setGen] = React.useState<'idle' | 'working'>('idle');
 	const [saving, setSaving] = React.useState(false);
@@ -202,8 +202,8 @@ export function FinishStudio({
 	// (Export did NOT refuse until the guard in `exportCss` below — an earlier version of
 	// this comment asserted the gate that sentence depends on without it existing.)
 	const slug = savedSlug || 'custom';
-	// The generated CSS bakes ALL five layers (wash / texture / mark / edge + backdrop), so
-	// the specimen is WYSIWYG straight from it — the backdrop needs no separate injection.
+	// The generated CSS bakes ALL five layers (wash / texture / mark / edge + restraint), so
+	// the specimen is WYSIWYG straight from it — the restraint needs no separate injection.
 	const previewCss = React.useMemo(() => generateFinishCss(PREVIEW_SLUG, recipe), [recipe]);
 	// A name that slugifies to nothing is REFUSED rather than quietly renamed to `custom`.
 	// `nameReason` says so in its own row below the header, because refusing without a
@@ -257,10 +257,10 @@ export function FinishStudio({
 	const setWashXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, wash: { ...r.wash, x: clampPct(x), y: clampPct(y) } }));
 	// Spotlight window writers — reuse the placement grammar (joystick nudge / absolute
 	// drag / numeric), plus a radius slider. Keep the existing radius when only x/y move.
-	const spotAt = (r: FinishRecipe) => r.backdrop?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default };
-	const nudgeSpot = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), x: clampPct(spotAt(r).x + dx * STEP_POS), y: clampPct(spotAt(r).y + dy * STEP_POS) } } }));
-	const setSpotXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), x: clampPct(x), y: clampPct(y) } } }));
-	const setSpotRadius = (radius: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), radius } } }));
+	const spotAt = (r: FinishRecipe) => r.restraint?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default };
+	const nudgeSpot = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), x: clampPct(spotAt(r).x + dx * STEP_POS), y: clampPct(spotAt(r).y + dy * STEP_POS) } } }));
+	const setSpotXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), x: clampPct(x), y: clampPct(y) } } }));
+	const setSpotRadius = (radius: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), radius } } }));
 
 	// Drag-on-canvas handles over the live preview — one per placeable element that's
 	// actually rendering (a mark needs a glyph to show; a hotspot needs a single-source
@@ -641,13 +641,13 @@ export function FinishStudio({
 						)}
 					</LayerGroup>
 
-					{/* Backdrop — the 5th layer: restraint on the whole finish (baked; a deck tunes
+					{/* Restraint — the 5th layer: restraint on the whole finish (baked; a deck tunes
 					    it via `finish-override:`). Strength dims all four layers; clearance recedes
 					    them behind the content box. */}
-					<LayerGroup label="Backdrop" hint="restraint · dims & recedes the finish" last>
+					<LayerGroup label="Restraint" hint="restraint · dims & recedes the finish" last>
 						<Tuned label="Strength" value={`${strength}%`}>
 							<div className="flex items-center gap-2.5">
-								<Slider aria-label="Backdrop strength" min={10} max={100} value={strength} onValueChange={setStrength} />
+								<Slider aria-label="Restraint strength" min={10} max={100} value={strength} onValueChange={setStrength} />
 								{strength < 100 && (
 									<button type="button" onClick={() => setStrength(100)} className="shrink-0 font-mono text-[10.5px] uppercase tracking-wide text-muted-foreground hover:text-[var(--accent)]">Reset</button>
 								)}

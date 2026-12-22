@@ -174,7 +174,7 @@ const latticeTheme = EditorView.theme({
 			// 4.42 for `--text-body` on cuoio/light, the site's default palette and mode —
 			// and 8% passes at 4.53 but is too faint to be worth a token. No alpha is both
 			// visible and AA, so the fill is gone and a 1px ring carries the whole signal: a
-			// ring sits at the cell's edge rather than under the ink, so the backdrop stays
+			// ring sits at the cell's edge rather than under the ink, so the background stays
 			// exactly the active line's 5.03. Solid for matched, DASHED for unmatched,
 			// because on the a11y palettes the two tokens land 1.40-1.52:1 apart and hue
 			// alone cannot separate the states.

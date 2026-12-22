@@ -36,7 +36,7 @@ No color library. The kernel is `lib/core/color.js` and `lib/palette/cvd.js`.
 | Palette generation by hue strategy | `lib/palette/derive.js` | Spectrum, analogous, triad, complementary and brand-mono. Brand-mono adds lightness spread because chroma alone collapses to about two distinct colors. |
 | Color math in CSS | `tools/build-chart-finish-css.js`, `lib/plugins/mermaid/mermaid.styles.css`, `lib/base/base.tokens.css` | A branch-free black/white switch (`clamp()` on OKLCH `l`, a hand-built `contrast-color()`); the `none` channel in `color-mix`; sequential ramps whose poles flip with `color-scheme`. |
 | Texture as a second category channel | `lib/core/accessibility-textures.js`, `lib/core/texture-ramp.js` | Twelve 8×8 SVG pattern tiles for color-blind readers and grayscale print. |
-| Contrast on rendered pixels | `tools/check-slide-contrast.js`, `tools/check-player-contrast.js`, `tools/chart-contrast-solve.js` | Glyphs are hidden and the backdrop read back. The compositing model documents its own known error (#1717). |
+| Contrast on rendered pixels | `tools/check-slide-contrast.js`, `tools/check-player-contrast.js`, `tools/chart-contrast-solve.js` | Glyphs are hidden and the background read back. The compositing model documents its own known error (#1717). |
 
 ## 2. Languages, parsing and compilation
 

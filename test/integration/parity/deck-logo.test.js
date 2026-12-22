@@ -61,6 +61,6 @@ describe('deck-logo', () => {
     }
     // And the finish slide really is one — otherwise the case above is untested and the
     // whole fixture reverts to the shape that missed the duplicate.
-    assert.match(bodies[3].inner, /<div class="finish-layer"/, 'slide 4 must be a finish slide, with its backdrop wrapper');
+    assert.match(bodies[3].inner, /<div class="finish-layer"/, 'slide 4 must be a finish slide, with its finish layer wrapper');
   });
 });

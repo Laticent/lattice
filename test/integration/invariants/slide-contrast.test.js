@@ -59,7 +59,7 @@
  *     all assertions green. The isolated version of that attack IS caught. Closing the
  *     swap needs a per-tag census of ~333 exempt runs, whose churn would cost more than
  *     it buys (see the backlog's ceiling-only note); tracked on #1717 instead.
- *   · Occluded runs, raster backdrops, and the `absorb()` compositing error — see the
+ *   · Occluded runs, raster backgrounds, and the `absorb()` compositing error — see the
  *     tool's own header, which names each.
  */
 
@@ -114,7 +114,7 @@ const { SANCTIONED_CONTRAST_EXEMPTIONS } = require('../../../tools/contrast-exem
  *
  * THE ORIGINAL TWO ENTRIES ARE GONE — FIXED, NOT RE-RATCHETED. `agenda progress-*` and
  * `kanban` both de-emphasized with a CSS `opacity`, which renders the subtree to a buffer
- * and composites ink AND backdrop together, so it does not step each ink down evenly: it
+ * and composites ink AND background together, so it does not step each ink down evenly: it
  * steps each one down in proportion to the headroom it already had. On `agenda` that took
  * the row title (--text-heading, 18.13:1 on indaco) to 2.97:1 and the accent counter
  * beside it (5.47:1 to start with) to 2.00:1 — the BIGGER, BOLDER element was the
@@ -289,7 +289,7 @@ function resolveChrome() {
 
 const fmt = (r) =>
   `p${r.page} ${r.cls || '(no class)'} <${r.tag}> ${r.fs}px/${r.w} `
-  + `${r.r}:1 (need ${r.need}) fg rgb(${r.fg}) on rgb(${r.bg})${r.imgBackdrop ? ' [img backdrop]' : ''}\n`
+  + `${r.r}:1 (need ${r.need}) fg rgb(${r.fg}) on rgb(${r.bg})${r.imgBackground ? ' [img background]' : ''}\n`
   + `        "${r.text}"`;
 
 /** Sub-threshold, non-exempt runs — the population every list below partitions. */

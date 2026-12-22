@@ -57,7 +57,7 @@ const code = venueScale * FS_BODY_COMPACT;    // 13.5pt at laptop
 \`\`\`yaml
 finish: finish-recede
 finish-override:
-  backdrop:
+  restraint:
     strength: 0.4       # dim the whole finish
     clearance: off      # or turn the baked clearance off…
     spotlight: 74 34 40 # …and reveal one window instead (x y radius)
@@ -65,7 +65,7 @@ finish-override:
     intensity: 4        # any layer is overridable
 \`\`\`
 
-The Foundry designer bakes the backdrop into the finish; \`finish-override:\` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
+The Foundry designer bakes the restraint into the finish; \`finish-override:\` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
 `;
 
 let dir;

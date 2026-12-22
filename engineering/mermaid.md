@@ -1017,7 +1017,7 @@ hunting for a palette key that does not exist:
 - **`sankey.linkColor` is a diagram CONFIG key, not a palette variable.** Its default is
   already `gradient`, so this was never the sankey's problem. The actual defect was
   that Mermaid paints every link through an inline `mix-blend-mode: multiply` — a
-  light-canvas assumption that darkens toward the backdrop, correct on white and
+  light-canvas assumption that darkens toward the background, correct on white and
   catastrophic on a dark deck, where the whole flow rendered as a near-black smudge
   beside correctly-colored node bars. Overriding the blend alone is not enough: Mermaid
   appends `g.node-labels` BEFORE `g.links`, so under `normal` every band covers the labels

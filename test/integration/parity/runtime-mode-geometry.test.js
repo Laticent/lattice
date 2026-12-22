@@ -129,7 +129,7 @@ const runRuntimeFetched = async (fmLines) => {
     });
   };
 
-  // CHECK THROUGHOUT, don't just read the end state. The backdrop defect this
+  // CHECK THROUGHOUT, don't just read the end state. The finish layer defect this
   // guards (#1673 F1) is a WINDOW, not a final condition: the MutationObserver's
   // 150ms debounce brings another pass round and repairs it, so a single read at
   // the end sees a correct document and the test passes with the fix reverted.
@@ -137,13 +137,13 @@ const runRuntimeFetched = async (fmLines) => {
   // between the runtime's callbacks — every state a frame could paint — where a
   // 10 ms poll on the real clock saw only the states its ticks happened to hit.
   const section = document.querySelector('section.gantt');
-  const hasBackdrop = () => section.querySelectorAll(':scope > .finish-layer').length;
-  const wantsBackdrop = () => section.className.split(/\s+/).includes('finish');
-  let backdropGap = false;
+  const hasFinishLayer = () => section.querySelectorAll(':scope > .finish-layer').length;
+  const wantsFinishLayer = () => section.className.split(/\s+/).includes('finish');
+  let finishLayerGap = false;
   // Only meaningful once the chart exists and the finish register has landed —
   // before that there is nothing to have lost.
   const onStep = () => {
-    if (section.querySelector('svg') && wantsBackdrop() && !hasBackdrop()) backdropGap = true;
+    if (section.querySelector('svg') && wantsFinishLayer() && !hasFinishLayer()) finishLayerGap = true;
   };
   const { settle } = virtualClock(window);
   const scriptEl = document.createElement('script');
@@ -158,8 +158,8 @@ const runRuntimeFetched = async (fmLines) => {
     ticks: document.querySelectorAll('text.gantt-tick').length,
     bodies: section.querySelectorAll('.chart-body').length,
     svgs: section.querySelectorAll('svg').length,
-    backdrop: hasBackdrop(),
-    backdropGap,
+    finishLayer: hasFinishLayer(),
+    finishLayerGap,
   };
   closeQuietly(window);
   return result;
@@ -281,7 +281,7 @@ describe('runtime mode-geometry parity — the FETCH FALLBACK converges too (#16
     assert.equal(r.ticks, engineTicks(false));
   });
 
-  test('a rebuilt chart still has its finish backdrop by the end of the pass', async () => {
+  test('a rebuilt chart still has its finish layer by the end of the pass', async () => {
     // The rebuild writes `innerHTML`, and the `.finish-layer` wrapper is the
     // section's first child rather than part of the transform's own output — so
     // it goes with the write. `injectFinishLayers` runs at the TOP of a pass, which
@@ -290,9 +290,9 @@ describe('runtime mode-geometry parity — the FETCH FALLBACK converges too (#16
     // only. Found by the checker on this diff; the fix re-injects after the
     // registry rather than teaching chart-family what a finish is.
     const r = await runRuntimeFetched(['drawing: sketch', 'finish: atrium']);
-    assert.equal(r.backdrop, 1, 'the chart section ended without its finish backdrop');
-    assert.equal(r.backdropGap, false,
-      'the chart painted with no finish backdrop for part of startup — the rebuild '
+    assert.equal(r.finishLayer, 1, 'the chart section ended without its finish layer');
+    assert.equal(r.finishLayerGap, false,
+      'the chart painted with no finish layer for part of startup — the rebuild '
       + 'took the wrapper with it and nothing restored it until the observer fired');
   });
   // THE COST STORY, PINNED. The re-run gate is deliberately still a GATE: the

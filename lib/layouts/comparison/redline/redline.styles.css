@@ -101,7 +101,7 @@ section.redline > .cell-stage > blockquote > p + p { padding-top:var(--sp-sm); }
  * NEITHER CARRIES AN `opacity`, AND THAT IS LOAD-BEARING. `<del>` used to render
  * at `opacity:0.85` as a de-emphasis. CSS opacity renders the subtree to a buffer
  * and composites the WHOLE buffer — the ink AND the --fail-bg band under it — at
- * that alpha, so it pulls the ink toward the backdrop while the band it sits on
+ * that alpha, so it pulls the ink toward the background while the band it sits on
  * barely moves. That band is a 12% tint OF --fail, so the background already moves
  * with the ink and there is no headroom to spend: measured across the shipped
  * palettes, this wash and the .stacked card's below held 82 composed runs under
@@ -259,7 +259,7 @@ section.redline.annotated > .cell-stage > :is(ol, ul) > li::before {
 
 /* .stacked — two blockquotes vertically: old on top (struck), new below.
  * NO `opacity` on this card, for the reason spelled out at the ins/del rule above:
- * a group opacity drags the ink and its own-hue card toward the backdrop together.
+ * a group opacity drags the ink and its own-hue card toward the background together.
  * At the 0.78 it used to carry, its OLD label was the BINDING constraint on six
  * palettes' curated --fail — they cleared AA on every other redline surface and
  * failed only through this wash. Measured on the render, indaco's struck clause

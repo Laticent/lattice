@@ -131,7 +131,7 @@ section.cycle > .cell-stage > ul > .cycle-link path {
  * Now that the mark is itself drawn with a mask, `background` is its PAINT and
  * there is nothing left to knock out with, so the arc yields instead. It is the
  * better half to cut anyway: the old --bg chip painted a solid plate that showed
- * as a pale rectangle over any finish or backdrop, where a hole shows whatever
+ * as a pale rectangle over any finish or background, where a hole shows whatever
  * is actually behind the slide. Mask alpha only — `black` here is opacity, not
  * paint, so the arc's color is still var(--accent) (HARD RULE #3). */
 section.cycle > .cell-stage > ul::after {

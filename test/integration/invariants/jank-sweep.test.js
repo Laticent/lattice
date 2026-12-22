@@ -233,9 +233,9 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     const bare = anchorsJson('title', ['--max', '12']);
     const finished = anchorsJson('title', ['--max', '12', '--front-matter', 'finish: ledger']);
     assert.ok(bare.summary.inkHeightSpread > 0, 'the control moved nothing: the title sweep is not growing the heading');
-    assert.ok(!finished.rows.some((row) => (row.crowdBand || []).some((sel) => /backdrop/.test(sel))),
+    assert.ok(!finished.rows.some((row) => (row.crowdBand || []).some((sel) => /finish-layer/.test(sel))),
       'the finish layer was named as crowding the frame: it is being measured as ink');
-    assert.equal(finished.summary.vacuous, false, 'under a finish every step laid out identically: the backdrop is being read as ink');
+    assert.equal(finished.summary.vacuous, false, 'under a finish every step laid out identically: the finish layer is being read as ink');
     assert.ok(Math.abs(finished.summary.inkHeightSpread - bare.summary.inkHeightSpread) <= 2,
       `the finish changed the measured ink (spread ${finished.summary.inkHeightSpread} against ${bare.summary.inkHeightSpread} bare)`);
   });

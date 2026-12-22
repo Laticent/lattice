@@ -42,7 +42,7 @@
  *   --json             machine-readable result
  *   --advisory         always exit 0 once it has measured (the default exits 1 on any shift)
  *
- * NOT MEASURED: the `finish:` backdrop (`.finish-layer`). It fills the area the bar leaves, because a layer
+ * NOT MEASURED: the `finish:` finish layer (`.finish-layer`). It fills the area the bar leaves, because a layer
  * that reached under the bar would paint over it, so its edge differs by the bar's strip by design.
  *
  * EXIT. 0 = nothing moved. 1 = something moved. 2 = it could not measure (no Chromium, a
@@ -247,10 +247,10 @@ function measureInPage(force) {
       [...el.children].forEach((child, i) => {
         const tag = child.tagName.toLowerCase();
         if (tag === 'script' || tag === 'style' || tag === 'link' || tag === 'meta') return;
-        // The finish backdrop fills what the bar leaves: a layer that extended under the bar would paint
+        // The finish layer fills what the bar leaves: a layer that extended under the bar would paint
         // over it (negative z-planes paint above the section's own border), so its edge differs by the
         // strip the bar occupies. It is the canvas, not content or chrome, and is not measured.
-        if (typeof child.className === 'string' && /(^|\s)backdrop(\s|$)/.test(child.className)) return;
+        if (typeof child.className === 'string' && /(^|\s)finish-layer(\s|$)/.test(child.className)) return;
         const key = `${path}/${i}:${tag}`;
         const r = child.getBoundingClientRect();
         const ccs = getComputedStyle(child);

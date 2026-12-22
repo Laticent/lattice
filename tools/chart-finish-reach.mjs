@@ -299,7 +299,7 @@ for (const theme of args.themes) {
       if (rows.length !== baseRows.length) { runMismatch.push(`${theme}/${mode}/${f}: ${rows.length} runs vs ${baseRows.length}`); continue; }
       rows.forEach((r, i) => {
         const b = baseRows[i];
-        if (r.r < r.need && b.r >= b.need && !r.imgBackdrop) {
+        if (r.r < r.need && b.r >= b.need && !r.imgBackground) {
           regressions.push({ theme, mode, finish: f, cls: r.cls, tag: r.tag, text: String(r.text).slice(0, 24), now: r.r, was: b.r, need: r.need, page: r.page });
         }
       });

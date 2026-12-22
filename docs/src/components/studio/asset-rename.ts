@@ -92,7 +92,7 @@ export function renameAssetInSource(source: string, kind: RenamableKind, from: s
 
 	// NOTE, because it looks like it should be here and is not: `finish-override:` is
 	// NOT keyed on the finish name. It is keyed on the LAYER names of whichever finish
-	// is active (`backdrop`, `wash`, `mark`, `edge` — see parseFinishOverride), so a
+	// is active (`restraint`, `wash`, `mark`, `edge` — see parseFinishOverride), so a
 	// rename leaves it correct as it stands. An earlier draft "moved" it and would have
 	// renamed a layer key to the new finish name, silently voiding the author's tuning.
 

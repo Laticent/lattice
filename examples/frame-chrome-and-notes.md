@@ -24,7 +24,7 @@ A finish no longer drags the running chrome into the content flow.
 ## Every slide here carries a finish, a header, a footer and page numbers.
 
 The header sits at the frame's top-left berth, the footer at its bottom-left, both on the
-finish's own backdrop. Neither is in flow, so neither costs the stage a pixel.
+finish's own finish layer. Neither is in flow, so neither costs the stage a pixel.
 
 ---
 
@@ -33,7 +33,7 @@ finish's own backdrop. Neither is in flow, so neither costs the stage a pixel.
 ## The stacking rule wanted a z-index, and took the flow with it.
 
 - The intent
-  - A finish paints its backdrop behind the slide, so content above it needs a stacking order.
+  - A finish paints its finish layer behind the slide, so content above it needs a stacking order.
 - The cost
   - On a child that positions itself, `top` stops meaning "inset from the frame" and starts meaning "offset from where I landed in flow".
 

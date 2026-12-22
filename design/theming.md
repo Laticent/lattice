@@ -105,7 +105,7 @@ else: a fill never carries text in a fixed color — it carries text in its
 
 | Container | Fill | Ink / border | Use |
 |---|---|---|---|
-| **Bold** | `--accent` | `--on-accent` (**all text**, including eyebrows and labels), `--on-accent-secondary` (muted chrome only — running header/footer), `--on-accent-ghost` (chrome / divider), `--on-accent-watermark` (backdrop glyph) | Loud, attention-pulling — verdict bar, corner tags, timeline nodes, the split-panel rail |
+| **Bold** | `--accent` | `--on-accent` (**all text**, including eyebrows and labels), `--on-accent-secondary` (muted chrome only — running header/footer), `--on-accent-ghost` (chrome / divider), `--on-accent-watermark` (background glyph) | Loud, attention-pulling — verdict bar, corner tags, timeline nodes, the split-panel rail |
 | **Soft** | `--accent-soft` | `--on-accent-soft` (emphasis + border); `--accent-soft-body` (body prose, = canvas `--text-body`) | Quiet, recommended-option surfaces — verdict-grid winner, compare-prose transition & matrix outcome cells |
 
 The **bold** ink is the single curated value `--on-accent`: each palette tunes it

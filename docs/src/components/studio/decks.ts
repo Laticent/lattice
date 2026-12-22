@@ -33,7 +33,7 @@ export const DECKS: StudioDeck[] = [
 			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
 			// read at showcase size. It opens the first slide, so deckSource starts with it.
 			//
-			// THE BACKDROP RULE the three original sample decks share (base.registers.docs.md § Restraining a
+			// THE RESTRAINT RULE the three original sample decks share (base.registers.docs.md § Restraining a
 			// finish), found by rendering every finish with every mask: a WASH finish (soft blooms,
 			// no lines: nimbus) runs `open` behind everything, because nothing in it competes with
 			// type or a chart. A PATTERN finish (ruled lines, a grid, dots: ledger, atrium) runs

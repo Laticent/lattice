@@ -89,8 +89,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `getBoundingClientRect()`. For an **inline** box that wraps onto more than one line,
   that rectangle is the UNION of its line fragments — it spans the ragged gap at the end
   of every line, where the element paints nothing. A translucent inline neighbor is then
-  counted as a backdrop for the runs it sits *beside* rather than behind, and its tint is
-  composited into their backdrop a second time. Measured on `redline` at `cuoio-dark`: a
+  counted as a background for the runs it sits *beside* rather than behind, and its tint is
+  composited into their background a second time. Measured on `redline` at `cuoio-dark`: a
   two-line `<ins>` has a 3138x194 union box that swallows the whole paragraph, so the
   `<del>`s on those lines scored against a doubly-tinted `rgb(68,43,37)` while the
   screenshot shows `rgb(51,33,29)` behind all three.
@@ -297,7 +297,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   and resembles an ornament already on an exemption list is not thereby an ornament. Ask
   what it would cost a reader to miss it. And when the answer is "de-emphasize it", the
   lever is a role ink plus size and weight — never a CSS `opacity`, which composites ink
-  and backdrop together and steps each down in proportion to the headroom it already
+  and background together and steps each down in proportion to the headroom it already
   had (the `agenda` case, where that made the biggest, boldest element the least
   legible one).
 
@@ -310,7 +310,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   described a placement the render did not produce, with the y drifting slide to slide on
   a deck that declared one value. In the worst case the logo left the frame entirely and
   reported as slide overflow, which sent the diagnosis chasing a typography token.
-- **Cause:** `base.finish.css` lifted content above the finish backdrop with
+- **Cause:** `base.finish.css` lifted content above the finish layer with
   `section.finish > *:not(.finish-layer) { position: relative; z-index: 2 }`. Only the
   z-index was the intent — `position: relative` is just how a STATIC child earns one. On a
   child that positions ITSELF it is destructive twice: `top`/`left` stop meaning "inset
@@ -324,13 +324,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fixed 2026-08-04**, then **removed outright 2026-08-12.** The first fix withheld
   `position` from frame chrome via a gated `:where()` exclusion list. The slide plane model
   deleted the rule the list existed to hold back: every child of every section now names its
-  own plane, so nothing has to be pushed off the backdrop and no rule reaches across a
+  own plane, so nothing has to be pushed off the finish layer and no rule reaches across a
   section's children to set `position` at all. The list and its gate went with it.
 - **The "simplification" that used to be forbidden here is now what ships.**
-  `.finish-layer { z-index: var(--z-canvas) }` — sinking the backdrop instead of lifting
+  `.finish-layer { z-index: var(--z-canvas) }` — sinking the finish layer instead of lifting
   everything else — was built, rendered and rejected in 2026-08, because a Lattice `section`
   did not reliably form a stacking context (`isolation` computed `auto` on `math` and
-  `title`), so the backdrop escaped behind the section's own opaque background. That note
+  `title`), so the finish layer escaped behind the section's own opaque background. That note
   named the precondition for re-proposing it, and `section { isolation: isolate }`
   (base.elements.css) now meets it unconditionally. **Do not remove that line** — it is what
   holds the whole model up.
@@ -350,7 +350,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   words, content rests at the natural flow, and `--z-chrome` (30), `--z-alarm` (90) and
   `--z-mark` (100) rise above (`lib/base/base.tokens.css` § depth axis). A raw integer is a
   plane assignment nobody else can read. The watermark Tile declared plane 1 (atmosphere) in
-  its manifest and `z-index: -1` in its CSS, which put it *below* the finish backdrop; under
+  its manifest and `z-index: -1` in its CSS, which put it *below* the finish layer; under
   `finish: savile` the pinstripes ruled straight across the numeral.
   `citation-card.styles.css` carries a comment recording the identical bug, found and
   patched independently.
@@ -881,7 +881,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `.finish-layer` child at a NEGATIVE z-index (base.finish.css), so any in-flow box with a
   background paints over it. A full-slide inverse field (`title`, `divider`, `closing`,
   `topic`) is handled by re-pointing `--fin-canvas`, which repaints the finish on that color.
-  A HALF field cannot use that trick, because one backdrop has one canvas. (2) `section header`
+  A HALF field cannot use that trick, because one finish layer has one canvas. (2) `section header`
   / `section footer` are absolute across the whole slide, and the split frames ink them for
   the panel they START on, so the part past the seam is panel ink on canvas.
 - **Fix, as shipped:** the finish shows on BOTH sides (owner). The supporting side (the cards)

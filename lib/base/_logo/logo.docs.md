@@ -139,8 +139,8 @@ for the CSS.** `applyDeckLogoToHtml` therefore runs LAST of the section-level ch
 injectors — after `applyImageStructure` (which would otherwise fold the mark into
 `.image-text`) and after `applyFinishLayerToHtml` (whose finish wrapper would otherwise sit
 in front of it). The first draft of this change ran it first and identified "already has
-a mark" by position, which on a `finish` slide is exactly where the backdrop wrapper
-lands: the emulator's second pass looked, saw a backdrop, and stacked a SECOND logo at
+a mark" by position, which on a `finish` slide is exactly where the finish layer wrapper
+lands: the emulator's second pass looked, saw a finish layer, and stacked a SECOND logo at
 ~0.70 composite opacity on three of the six committed decks that use `logo:`. Both
 guards are position-independent now, and `test/fixtures/deck-logo.md` carries a finish
 slide so the parity test counts marks instead of only looking at the front.

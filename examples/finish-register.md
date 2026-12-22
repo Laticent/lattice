@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Backdrop register"
+header: "Lattice · Finish register"
 finish: atrium 60 clear
 ---
 

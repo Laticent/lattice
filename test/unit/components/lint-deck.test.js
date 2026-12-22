@@ -149,7 +149,7 @@ describe('deck linter', () => {
     assert.equal(f.slide, 2);
   });
 
-  test('warns on an unrecognized front-matter `finish:` (backdrop) register value (warning)', () => {
+  test('warns on an unrecognized front-matter `finish:` register value (warning)', () => {
     const src = '---\nmarp: true\npalette: indaco\nfinish: atriumm\n---\n\n## H.\n';
     const f = lintText(src, { vocab }).find((x) => x.rule === 'unknown-finish');
     assert.ok(f, JSON.stringify(lintText(src, { vocab })));
@@ -165,7 +165,7 @@ describe('deck linter', () => {
     }
   });
 
-  test('accepts the known finish register values (none + backdrops)', () => {
+  test('accepts the known finish register values (none + finishes)', () => {
     for (const v of ['none', 'atrium', 'gallery', 'ATRIUM']) {
       const src = `---\nmarp: true\npalette: indaco\nfinish: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-finish').length, 0, v);
@@ -400,9 +400,9 @@ describe('deck linter', () => {
     assert.equal(renamed.length, 1, 'exactly one finding for the block');
     assert.equal(renamed[0].classToken, 'backdrop'); // rename-vocabulary: keep
     assert.notEqual(renamed[0].autofixable, true);
-    // a `backdrop:` NESTED under finish-override: is the supported form → no finding
-    const ok = lintText('---\npalette: indaco\nfinish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n## H.\n', { vocab }); // rename-vocabulary: keep
-    assert.equal(ok.filter((x) => x.rule === 'key-renamed' || /backdrop/.test(x.rule)).length, 0);
+    // a `restraint:` NESTED under finish-override: is the supported form → no finding
+    const ok = lintText('---\npalette: indaco\nfinish: atrium\nfinish-override:\n  restraint:\n    strength: 0.4\n---\n\n## H.\n', { vocab });
+    assert.equal(ok.filter((x) => x.rule === 'key-renamed' || /unknown-finish/.test(x.rule)).length, 0);
   });
 
   test('warns about `form: off`, the one retired `form:` value that changes the render', () => {

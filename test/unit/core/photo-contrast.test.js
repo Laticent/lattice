@@ -54,7 +54,7 @@ test('the slide reads only as well as its worst ink', async () => {
   assert.ok(both < 1.5);
 });
 
-test('ink with its own alpha is composited onto the backdrop', async () => {
+test('ink with its own alpha is composited onto the background', async () => {
   const { inkRatio } = await load();
   assert.ok(inkRatio({ photo: DARK_PHOTO, ink: [255, 255, 255, 0.05] }) < inkRatio({ photo: DARK_PHOTO, ink: [255, 255, 255, 1] }));
 });

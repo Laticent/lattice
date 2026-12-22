@@ -354,7 +354,7 @@ measurement, and most undo a defect a render or the adversarial review found:
   Plan / Actual columns, a hub-spoke hub and satellite, a journey stage bar and a kanban lane rule and card edge (a tinted card under etch and tone, its light-slide wash capped at 8% (`KANBAN_CODE_CAP`) because past it a card's inline code falls under 4.5:1 (12% read 4.19:1 on carbone); pigment takes a wider solid bar and no tint) were the
   chart's grey or slate; beside the other marks that read as a second color. The generator re-points the member's own hue
   property (`--fc-hue`, `--fill-hue`, `--hs-*`) and not `--chart-neutral-hue`, which the palette tests read as the palette's
-  grey. A status or category mark keeps its own color, and so does the neutral mark on a slide where the first hue is already a category: a hub-spoke with groups keeps its neutral hub and satellites (a `:has()` guard on the section), and a flowchart or state chart that uses category nodes keeps its neutral tile (the transform sets `data-cats` on the figure, because a `:has()` guard on those made the contrast probe lose the node backdrops). A `keyline` or `tinted` kanban board and the done lane are left alone for the same reason. Because the first hue can match the palette's info blue, `live`,
+  grey. A status or category mark keeps its own color, and so does the neutral mark on a slide where the first hue is already a category: a hub-spoke with groups keeps its neutral hub and satellites (a `:has()` guard on the section), and a flowchart or state chart that uses category nodes keeps its neutral tile (the transform sets `data-cats` on the figure, because a `:has()` guard on those made the contrast probe lose the node backgrounds). A `keyline` or `tinted` kanban board and the done lane are left alone for the same reason. Because the first hue can match the palette's info blue, `live`,
   `pilot` and `decision` now draw a dot (`lib/core/status-marks.js`), so a live bar is told from an unstated one by shape,
   and the gantt key's swatches wear their status mark.
 - **Tone keeps the status hue on a severity or a direction.** A risk matrix's four bands (low pass, medium warn, high and
@@ -565,7 +565,7 @@ node tools/chart-contrast-solve.js <rendered.html> [screen|print]
 
 **It samples; it does not model.** The solver shoots the slide twice — once as
 rendered, once with only the glyph FILL removed — and the pixels that differ are
-the pixels a glyph covers. Shot B at those pixels is the backdrop, with
+the pixels a glyph covers. Shot B at those pixels is the background, with
 gradients, stacking order, opacity and the family's canvas-colored halos all
 already resolved by the renderer. The INK still comes from computed style,
 because Chromium antialiases a body-size stem across two or three pixels with
@@ -579,7 +579,7 @@ nothing.
 
 Floors: **4.5:1** for text, **3:1** for large (≥24px, or ≥18.66px bold) and for
 any graphical object carrying information (WCAG 1.4.11). A mark passes on **either**
-channel — body-vs-backdrop or edge-vs-backdrop — because `etch` leans on the
+channel — body-vs-background or edge-vs-background — because `etch` leans on the
 edge by design.
 
 ### Six ways a contrast measurement lies
@@ -591,9 +591,9 @@ you write a new instrument, check it against all six.
    `url()` after CSS has overridden it. Read computed style, always.
 2. **SVG text paints with `fill`, HTML text with `color`.** Reading `color` first
    scores an SVG label with an ink it is not drawn in.
-3. **A color carries its own alpha — the INK's as much as the backdrop's.**
+3. **A color carries its own alpha — the INK's as much as the background's.**
    `color(srgb 0 .4 .6 / 0.1)` is a 10% wash; dropping the fourth channel on a
-   backdrop turns it into a saturated fill and invents failures, and dropping it
+   background turns it into a saturated fill and invents failures, and dropping it
    on the ink hides them: `color: color(srgb 0 0 0 / 0.18)` on white renders at
    1.53:1 and scored as pure black. Two elements in the shipped chart gallery
    carry a translucent ink.
@@ -602,8 +602,8 @@ you write a new instrument, check it against all six.
 5. **A bounding box lies.** Use `isPointInFill` for SVG, and a `Range` for text —
    a table cell's *box* reaches the row rule its *glyphs* never touch.
 6. **`<text>`, `<tspan>` and `<g>` do not paint.** Counting them as surfaces makes
-   every label its own backdrop and scores it at exactly 1:1.
-7. **A gradient backdrop has two ends and the glyph sits on ONE of them.** Scoring
+   every label its own background and scores it at exactly 1:1.
+7. **A gradient background has two ends and the glyph sits on ONE of them.** Scoring
    against the flattering end passes white text over a black-to-white ramp;
    scoring against the worse end fails every label in the family. Sample where the
    glyph actually is.

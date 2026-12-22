@@ -144,9 +144,9 @@ test('css: the register re-points tokens only, and sets the pair on the tag itse
   assert.match(none[2], /--card-tag-ink:\s*var\(--text-secondary\)/);
 });
 
-test('lint: a comment-only value is silent (tag: and backdrop: alike)', () => {
-  const found = (fm) => lintText(deck(fm)).filter((f) => f.rule === 'unknown-card-tag' || f.rule === 'unknown-backdrop');
-  assert.deepEqual(found(['tag: # todo', 'backdrop: # todo']), []);
+test('lint: a comment-only value is silent (tag: and finish: alike)', () => {
+  const found = (fm) => lintText(deck(fm)).filter((f) => f.rule === 'unknown-card-tag' || f.rule === 'unknown-finish');
+  assert.deepEqual(found(['tag: # todo', 'finish: # todo']), []);
 });
 
 test('lint: two words on one axis on a slide conflict; one word per axis is clean', () => {

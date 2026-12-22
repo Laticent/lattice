@@ -302,8 +302,10 @@ describe('finish strength and mask provenance (the second and third words of `fi
 		expect(getClassTokens(setFinish('<!-- @meta{class=finish-halo finish-40} -->\n\n## A', null))).toEqual(['finish-40']);
 	});
 
-	it("never reads finish-override's nested `backdrop:` child as an axis", async () => {
+	it("never reads finish-override's nested `restraint:` child as an axis", async () => {
 		const { deckFinishAxes } = await import('./slide-provenance');
+		expect(deckFinishAxes(deck('finish: atrium\nfinish-override:\n  restraint:\n    strength: 0.4', '## A'))).toEqual({});
+		// The same under the old name a deck written before the rename may still carry.
 		expect(deckFinishAxes(deck('finish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4', '## A'))).toEqual({}); // rename-vocabulary: keep
 	});
 });

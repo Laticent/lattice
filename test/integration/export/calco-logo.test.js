@@ -1,8 +1,8 @@
 /**
  * Integration: the deck logo is its own picture on every slide, the same way every time
  * (docs/src/lib/calco/capture.ts `addLogo`). Never baked into the shared background, never into another
- * picture (a photo panel it sits over), never into the whole-slide picture of a slide that reads its
- * backdrop, and a logo with a transparent background keeps its transparency.
+ * picture (a photo panel it sits over), never into the whole-slide picture of a slide that reads the
+ * paint behind it, and a logo with a transparent background keeps its transparency.
  *
  * Slow tier: one Chromium launch, no CLI.
  */

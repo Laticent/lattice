@@ -42,7 +42,7 @@
  * own `opacity`. CSS `opacity` renders the subtree to a buffer and composites the
  * whole buffer — background included — at that alpha, which is why an opacity a
  * layout sets for de-emphasis pulls BOTH the ink and its band toward the
- * backdrop and is invisible to any tool that reads computed `color` alone
+ * background and is invisible to any tool that reads computed `color` alone
  * (tools/check-slide-contrast.js cannot see it either — its number for a struck
  * `<del>` run is optimistic by design).
  *

@@ -25,7 +25,7 @@ re-blessed for the fixture's `palette:` key. Next is R7.
 None with the owner. The word for the whole look stays `theme` (event e8d63337).
 
 ## Next steps, in order
-1. **P1 · R7 backdrop → finish axes**
+1. **P1 · R7 backdrop → finish axes (rename-vocabulary: keep, the old key)**
    - why: `backdrop:` is one axis of finish
    - where: plan §3.3; makeRegister
    - done when: all gates and `--check` R2–R7 are clean

@@ -785,7 +785,7 @@ describe('chart-family.styles.generated.css', () => {
     // The values: the edge a finish gives a mark; the ring is 1.3x it through the rules above.
     for (const [name, f] of Object.entries(F)) {
       assert.equal(tokens(name)['--finish-edge'], String(f.edge), `${name}: plain edge`);
-      assert.equal(tokens(name)['--finish-edge-text'], String(f.edgeBackdrop), `${name}: text-bearing edge`);
+      assert.equal(tokens(name)['--finish-edge-text'], String(f.edgeText), `${name}: text-bearing edge`);
     }
     // Etch draws each risk cell's edge in its band's ink at its 2x edge, so the critical ring follows it.
     const risk = headed('etch').find((r) => r.sel.includes('.risk-band-ring'));

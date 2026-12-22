@@ -1,5 +1,5 @@
 /**
- * BACKDROP KEEP-OUTS: `backdrop: clear-footer` and `clear-hero` (lib/core/resolve-finish.js,
+ * FINISH KEEP-OUTS: `clear-footer` and `clear-hero` on `finish:` (lib/core/resolve-finish.js,
  * lib/base/base.finish.css § THE KEEP-OUTS). A pattern finish keeps running behind the content
  * and steps aside for the footer band, and on a big-number slide for the hero stack too.
  *
@@ -62,7 +62,7 @@ finish: strata
 ${SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls}} -->\n\n${body}`).join('\n\n---\n\n')}
 `;
 
-describe('backdrop keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, () => {
+describe('finish keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, () => {
   let browser;
   let page;
   before(async () => {

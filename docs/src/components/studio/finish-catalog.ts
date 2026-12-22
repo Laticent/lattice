@@ -40,7 +40,7 @@ export type FinishEntry = {
 export const FINISHES: FinishEntry[] = [
 	{
 		name: 'none', label: 'None', group: 'plain', nature: 'parametric', zone: 'none',
-		blurb: 'No backdrop — just the content over the theme canvas.',
+		blurb: 'No finish — just the content over the theme canvas.',
 		swatch: { background: 'var(--bg)' },
 	},
 	...BUILTIN_FINISHES.map((p): FinishEntry => ({

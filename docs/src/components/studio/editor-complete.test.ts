@@ -841,7 +841,7 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 		['the record after <!--, never an old directive name', `${FM}<!-- @m`, '@meta{', '_header'],
 		['a _focusStyle value', `${FM}<!-- _focusStyle: `, 'spotlight', null],
 		['a _focus axis, narrowed by the layout', `${FM}<!-- @meta{layout=table} -->\n\n<!-- _focus: `, 'row', 'item'],
-		['a nested backdrop axis, never a deck key', '---\nbackdrop:\n  ', 'strength', 'title'],
+		['a nested restraint axis, never a deck key', '---\nrestraint:\n  ', 'strength', 'title'],
 		['a mermaid keyword', `${FM}\`\`\`mermaid\nflow`, 'flowchart', null],
 		['the slot skeleton on an empty classed slide', `${FM}<!-- @meta{layout=cards-grid} -->\n\n`, 'skeleton', null],
 		['a map region (the lazily loaded data source)', `${FM}<!-- @meta{layout=map} -->\n\n- Fra`, 'France', null],
@@ -934,9 +934,9 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 describe('front-matter keys already set', () => {
 	const lines = (doc: string) => doc.split('\n');
 	it('reads the top-level keys of the leading block, skipping the line being typed', () => {
-		const doc = '---\npalette: indaco\nbackdrop:\n  strength: 0.5\npal\n---\n\nfooter: not front matter';
+		const doc = '---\npalette: indaco\nrestraint:\n  strength: 0.5\npal\n---\n\nfooter: not front matter';
 		const l = lines(doc);
-		expect([...frontMatterKeysSet((n) => l[n - 1], l.length, 5)]).toEqual(['palette', 'backdrop']);
+		expect([...frontMatterKeysSet((n) => l[n - 1], l.length, 5)]).toEqual(['palette', 'restraint']);
 	});
 	it('reads nothing without a leading block', () => {
 		const l = lines('# Title\npalette: x');

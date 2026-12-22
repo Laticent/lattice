@@ -220,7 +220,7 @@ falling back to the default.
 ## The `drawing:` key — a hand-drawn deck
 
 A deck's **mode** is how the content itself is drawn — its type-and-geometry
-hand — separate from its palette (`palette:`) and its backdrop (`finish:`). Set it
+hand — separate from its palette (`palette:`) and its finish (`finish:`). Set it
 once in front matter and every slide inherits it:
 
 ```markdown
@@ -242,13 +242,13 @@ injection.) `drawing:` takes one of three values:
 The mode is **palette-blind** — it wobbles type and geometry, never color, so
 it pairs with any palette. It **composes** with per-slide layouts (`drawing:
 sketch` plus `<!-- @meta{cards-grid} -->` renders a hand-drawn grid) and with a
-`finish:` **backdrop** (`drawing: sketch` + `finish: atrium` is a hand-drawn deck on
-an atrium backdrop — the two are orthogonal axes). Add `<!-- @meta{class=no-sketch} -->`
+`finish:` **finish** (`drawing: sketch` + `finish: atrium` is a hand-drawn deck on
+an atrium finish — the two are orthogonal axes). Add `<!-- @meta{class=no-sketch} -->`
 to opt one slide back to clean. A misspelled value (`drawing: sketchh`) is caught by
 the deck linter rather than silently rendering the baseline.
 
 > **Moved in a recent release:** `sketch`/`clean` used to be `finish:` values.
-> They're now `drawing:` — `finish:` is backdrops only (`none` / `atrium` … `gallery`).
+> They're now `drawing:` — `finish:` is finishes only (`none` / `atrium` … `gallery`).
 
 ## Autocomplete in the editor
 

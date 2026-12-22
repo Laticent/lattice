@@ -210,9 +210,9 @@ const VARIANT_DECL_IGNORE = new Map([
 // `section.<name>.form` rules that the variant-declaration gate would otherwise read as
 // nine undeclared variants. It is scaffolding on the same footing as `chart-frame` — an
 // author cannot select it, and cannot refuse it.
-// `finish` is the backdrop register's compositor class (lib/core/resolve-finish.js stamps
+// `finish` is the finish register's compositor class (lib/core/resolve-finish.js stamps
 // `finish finish-<name>` on every section of a `finish:` deck). A `section.<layout>.finish`
-// rule is how a layout lets that deck-wide backdrop through its own fills — split-panel and
+// rule is how a layout lets that deck-wide finish layer through its own fills — split-panel and
 // split-compare stop flooding their panels over it — which is the register's chrome, not an
 // author variant of the layout, on the same footing as `print`.
 // `lattice-exporting` is the Studio raster's export class: drawing-board-export.js stamps it on

@@ -1,6 +1,8 @@
 {
   "$comment": "The vocabulary rename's rules (engineering/decisions/2026-12-16-vocabulary-rename.md, #4273). Rules run in this order, so none reads another's output. kind: frontmatter-value (a `key: <value>` pair, only when the value is in `values`), regex (exact pattern), path (git mv of a file or folder prefix), census (counted and listed, never applied: needs a hand or a reviewed pass). retired: --check fails while the pattern still matches. Every pattern is idempotent: its replacement never matches it again. Dated file names (YYYY-MM-DD-...) are never rewritten inside a reference: the record keeps its name. History that must stay verbatim (the pre-release changelog archive, pending changesets and fragments, release notes, the published-routes record, this rename's own record) is skipped; R9 reviews the release notes by hand. A slice's rules are final only when --apply of that slice passes npm run build, npm test and the pixel gate in a scratch copy. The skip list's R9 entries: assets/licenses/** (third-party license texts, verbatim); assets/fonts/OFL.txt (the font license, verbatim); docs/public/third-party-licenses.txt (third-party license texts, verbatim); docs/route-budget.d/** (route-budget ledger, keyed by route name); docs/route-budget.history.md (route-budget history, keyed by route name); BACKLOG.md (the issue mirror: issue titles as filed); TRADEMARKS.md (legal text); engineering/decisions/2026-11-23-cover-layout.md (the record of `cover-layout:`, which keeps its name (decision record §6, item 4)); engineering/kit/** (the project-agnostic command-center kit: its words are general English, and its build fails on this repo's product vocabulary).",
-  "quotesKept": ["engineering/decisions/**"],
+  "quotesKept": [
+    "engineering/decisions/**"
+  ],
   "quotesKeptBefore": "2026-12-16",
   "$quotesKept": "A Markdown quote line (`> …`) in a decision record dated before 2026-12-16 (when the rename began) keeps the words that were said: the owner's, a page's, another doc's. --apply and --check leave it, and --check prints how many such lines each retired rule passed over.",
   "skip": [
@@ -577,6 +579,57 @@
       ],
       "exclude": [
         "test/fixtures/**"
+      ]
+    },
+    {
+      "id": "backdrop-word",
+      "slice": "R11",
+      "kind": "census",
+      "retired": true,
+      "note": "The word backdrop, retired everywhere outside dated records (the owner's call, 2026-12-22, #4403). What it meant is renamed: the finish's paint layer is the finish layer, the colour behind ink is the background, and the `finish-override:` group of strength, clearance and spotlight is `restraint`. Kept by the pattern: the platform's own words (`backdrop-filter`, `backdropFilter`, `::backdrop`, Tailwind's `backdrop-blur`, a backdrop blur or filter, OOXML's CT_Backdrop, Marp's `backdropSelector`), the retired key and classes written as code (a backtick, a hyphen or a `\\n` before the word: `backdrop:`, `no-backdrop`, `backdrop-<word>` in backticks), and the dated record names it appears in (backdrop-register, backdrop-gradient-fidelity). Kept by exclude: a modal's or lightbox's backdrop (the platform's word for the layer under a dialog), the retired key's own handlers, frozen history and input data. A line that must name the old word carries `rename-vocabulary: keep`.",
+      "pattern": "\\b[a-z]\\w*(?<!Retired|CT_)Backdrops?(?!Filter|Selector)\\w*|(?<![\\w\\\\:@`'\"-])(?:[bB]ackdrops?|BACKDROPS?)(?![\\w`]|-filter|-blur|-none|-register|-gradient-fidelity| blur| filter)",
+      "exclude": [
+        "engineering/decisions/**",
+        "changelog/**",
+        "**/CHANGELOG.md",
+        ".changeset/**",
+        "backlog.d/**",
+        "docs/route-budget.d/**",
+        "docs/route-budget.history.md",
+        "lib/plugins/mermaid/vendor/**",
+        "test/fixtures/**",
+        "test/benchmark/**",
+        "tools/frame-lab/**",
+        "tools/search-bakeoff/**",
+        "test/quality/baseline.json",
+        "test/unit/core/inline-code-table.golden.json",
+        "test/conformance/matrix-reach.json",
+        "tools/rename-vocabulary.mjs",
+        "tools/rename-vocabulary.map.json",
+        "test/unit/tools/rename-vocabulary.test.js",
+        "lib/finishes/finish-key-merge.js",
+        "test/unit/core/finish-key-merge.test.js",
+        "lib/authoring/retired-deck-keys.js",
+        "lib/authoring/switches-retired.mjs",
+        "lib/plugins/resolve.js",
+        "docs/src/components/ui/**",
+        "docs/src/components/studio/PresentOverlay.tsx",
+        "docs/src/components/studio/present-guide.ts",
+        "docs/src/components/studio/present-guide.test.ts",
+        "docs/src/components/studio/studio.present-keepalive.test.tsx",
+        "docs/src/components/studio/LayoutMenu.tsx",
+        "docs/src/components/studio/CommandPaletteBody.tsx",
+        "docs/e2e/present.spec.ts",
+        "docs/e2e/present-guide.spec.ts",
+        "docs/e2e/video-overlay-provider.spec.ts",
+        "docs/e2e/collage-lightbox.spec.ts",
+        "docs/e2e/barriers.ts",
+        "docs/scripts/ios-safari/present-keepalive-probe.js",
+        "docs/scripts/ios-safari/run.mjs",
+        "docs/src/playground/video-overlay.js",
+        "lib/core/collage-lightbox.mjs",
+        "test/unit/core/collage-lightbox.test.js",
+        "test/integration/export/collage-player.test.js"
       ]
     }
   ],

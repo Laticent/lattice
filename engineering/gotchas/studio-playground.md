@@ -1163,7 +1163,7 @@ never turn "passed in headless" into "works on iOS."
   and mode). 8% passes at 4.53 and is too faint to be worth a token. **There is no
   alpha that is both visible and AA**, so the fill is gone and a 1px ring carries the
   signal: a ring sits at the cell's edge rather than under the ink, so the ink's
-  backdrop stays exactly the active line's 5.03. Matched is solid `--accent`,
+  background stays exactly the active line's 5.03. Matched is solid `--accent`,
   unmatched is **dashed** `--fail`.
 - **The dashed arm is load-bearing, not decorative.** The base theme separated matched
   from unmatched by hue alone, and on the four a11y palettes hue cannot carry it: they
@@ -1178,7 +1178,7 @@ never turn "passed in headless" into "works on iOS."
   was never what a reader saw. **A contrast number is about a rendered surface; if it
   was not read off one, it is arithmetic about a hypothesis.** Sweeping over bare
   `--bg` made the same mistake a second time in this very fix: the first cut shipped
-  16% / 12% washes measured against a backdrop the bracket at the caret never has.
+  16% / 12% washes measured against a background the bracket at the caret never has.
   Looking at the rendered result is what showed the active-line band underneath.
 - **Pinned by** `docs/e2e/playground-bracket-contrast.spec.ts` (both color modes,
   both focus states, on the real Playground) and
@@ -1314,7 +1314,7 @@ never turn "passed in headless" into "works on iOS."
   is empty or not, so a selection covering the caret's line stacked 12% + 18% accent =
   27.84%. On cuoio/light `--text-body` read **3.96:1** there, under AA, while the same
   selection over bare `--bg` reads 4.61 — and the spec that was supposed to catch it
-  composited over `--bg`, so it passed. **A contrast spec must read its backdrop from the
+  composited over `--bg`, so it passed. **A contrast spec must read its background from the
   live DOM, not assume the canvas.** The parity spec now does.
 - **A CONTRAST SPEC THAT ONLY DRIVES THE DEFAULT PALETTE IS A FILE SWEEP WEARING A
   BROWSER'S CLOTHES.** The 18% wash was chosen from arithmetic over the token files;
@@ -1367,7 +1367,7 @@ never turn "passed in headless" into "works on iOS."
   `{ rgb, alpha }`).
 - **Pinned by** `docs/e2e/editor-selection-parity.spec.ts` (both editors, both color
   modes, all 18 palettes, asserting they paint the SAME selection and caret and that
-  every ink clears its floor on the backdrop read from the live DOM) and
+  every ink clears its floor on the background read from the live DOM) and
   `docs/src/playground/editor-selection.test.ts`, which asserts neither palette
   re-declares a local selection and neither re-imports `drawSelection()`.
 
@@ -1760,7 +1760,7 @@ never turn "passed in headless" into "works on iOS."
 
 - **Symptom** — on a phone or iPad, a Settings picker (or any modal shadcn `Select` / `DropdownMenu`) stays open after a tap on blank space or a label. A tap on another trigger then opens a second list over the first, so several sit open at once. Desktop Chromium behaves.
 - **Cause** — two, stacked. (1) A modal Radix list sets `pointer-events: none` on `<body>` while open. Chromium hands an outside tap to `<html>` and Radix closes the list; WebKit hit-tests nothing and delivers no pointer, touch or click event at all, so nothing can close it (measured in Playwright WebKit: zero events reached the document). (2) On the phone, the Settings sheet is a `PersistentSurface` whose box pinned `pointer-events: auto`, outside Radix's layer stack, so a tap on a second trigger reached it and opened that list, which then sat on top of the first.
-- **Mitigation** — `docs/src/components/ui/tap-away.tsx`: the shadcn `Select` and modal `DropdownMenu` roots draw a see-through layer one step under the open list that closes it on `pointerdown` and drops the click that tap produces. The drop stands down on `pointercancel` or the next `pointerdown`, so a swipe that ends in no click never eats the following tap. Radix's own outside handler sees the same press and closes the list too, so `useOpenState` passes only a real change to the owner: one `false`, never two. `PersistentSurface` follows its backdrop layer's own lock (`covered`), so a list opened from inside it gets the taps. `tap-away.test.tsx` pins the wiring; WebKit is the only engine that shows the bug, so verify a change here in Playwright WebKit at phone width, with touch.
+- **Mitigation** — `docs/src/components/ui/tap-away.tsx`: the shadcn `Select` and modal `DropdownMenu` roots draw a see-through layer one step under the open list that closes it on `pointerdown` and drops the click that tap produces. The drop stands down on `pointercancel` or the next `pointerdown`, so a swipe that ends in no click never eats the following tap. Radix's own outside handler sees the same press and closes the list too, so `useOpenState` passes only a real change to the owner: one `false`, never two. `PersistentSurface` follows its backdrop's own lock (rename-vocabulary: keep, a modal's backdrop) (`covered`), so a list opened from inside it gets the taps. `tap-away.test.tsx` pins the wiring; WebKit is the only engine that shows the bug, so verify a change here in Playwright WebKit at phone width, with touch.
 - **Triggered by** — a modal Radix layer on a WebKit touch device; a custom surface that sets `pointer-events: auto` on itself outside a Radix layer.
 - **Removable when** — Radix gives an outside tap a target on WebKit itself, or the lists stop being modal.
 - **Commits** — the PR that gave the Settings pickers their icons and one Auto head.

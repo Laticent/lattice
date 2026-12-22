@@ -9,7 +9,7 @@ deferred: large — a new finish plus an overprint mark treatment
 source: https://github.com/Laticent/lattice/pull/3335
 ---
 
-# A real halftone (riso) backdrop
+# A real halftone (riso) finish
 
 why now   — ingredient 5; Riso Zine needs it (D3, fourth).
 where     — lib/finishes (a new finish) and the marks register.

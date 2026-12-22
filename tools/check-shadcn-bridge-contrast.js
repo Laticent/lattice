@@ -143,7 +143,7 @@ function main() {
 			// it is a standing reason not to reintroduce the pairing, not a failure.
 			['(non-pair) accent ink on the accent surface — see note', t('--accent'), lxAccent, AA, true],
 			// The SAME lesson from the other side, and the reason the row above is not a
-			// one-off. --text-muted is gated AA on the two backdrops a palette declares —
+			// one-off. --text-muted is gated AA on the two backgrounds a palette declares —
 			// the canvas and the card (tools/contrast-audit.js PAIRS) — and clears both in
 			// all 32 themes. It is NOT gated on the bridge's derived accent surface, and
 			// there it is sub-AA on 33 of the 36 palette x mode blocks (3.05:1 at worst).

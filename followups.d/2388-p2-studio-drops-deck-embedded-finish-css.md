@@ -27,7 +27,7 @@ Found while verifying #2388 through the Studio's image export; not caused by it.
        done when — a deck-defined finish paints in the Studio preview and in its raster export,
                    or the Studio says plainly why it does not; decide which, since sanitizing
                    author CSS (HARD RULE #22) is part of the answer.
-       evidence  — control on #2388's branch, NO backdrop key or token: one slide
+       evidence  — control on #2388's branch, NO finish layer key or token: one slide
                    `_class: finish-graph` with the finish-graph rules in a <style> block;
                    live-preview probe `styles: 0, bg: none, none`; preview and raster blank;
                    `node lattice.js` on the same source draws the grid.

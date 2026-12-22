@@ -39,7 +39,7 @@ skill. The others are authorable end-to-end from the file.
 |---|---|---|
 | [`chart-kind`](./chart-kind.md) | Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract. | 6.2k |
 | [`deck`](./deck.md) | Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist. | 3.4k |
-| [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
+| [`finish`](./finish.md) | Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
 | [`layout-showcase`](./layout-showcase.md) | Use when writing the gallery slides that teach one layout: word budgets per slide form, sized before you render. | 2.1k |
 | [`layout`](./layout.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
 | [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 6.0k |

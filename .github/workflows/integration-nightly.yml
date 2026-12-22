@@ -153,7 +153,7 @@ jobs:
           done
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
-      # CONTRAST OF THE REAL EXPORTED PLAYER, in both scheme states, with every backdrop
+      # CONTRAST OF THE REAL EXPORTED PLAYER, in both scheme states, with every background
       # sampled from rendered pixels rather than modeled from the ancestor chain. The two
       # cheaper contrast gates cannot answer this question:
       #   contrast-audit   scores a palette's own token matrix — 0.3s, no browser

@@ -103,7 +103,7 @@ section.divider.qr .qr-figure figcaption { color: var(--text-display); }
  * slide's height. The slide reserves the dock's width with `padding-inline-end` and stays the flex
  * column it always is, so every composition keeps its own rules (`cover-label` low on the left,
  * `cover-stage` and `cover-poster` safe-centered with their foot room) and every absolutely
- * positioned layer (the finish backdrop, the running header and footer) keeps measuring from the
+ * positioned layer (the finish layer, the running header and footer) keeps measuring from the
  * slide's padding box. The code holds one position on every closing, whatever the heading does.
  * It replaced a two-column grid, which re-anchored those layers to its first column and overrode
  * the compositions' flex rules (closing-QR audit, 2026-12-15).

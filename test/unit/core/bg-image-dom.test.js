@@ -59,7 +59,7 @@ describe('image text panel — applyToDom', () => {
 
   // Two keep-outs the string version never needs, because on the engine path
   // neither element exists yet when it runs. In the runtime both do.
-  test('the scrim and the backdrop stay siblings, not folded into the panel', () => {
+  test('the scrim and the finish layer stay siblings, not folded into the panel', () => {
     const doc = dom(
       `<div class="finish-layer" aria-hidden="true"><i class="finish-layer-mask"></i></div>`
       + `${BG}<div class="image-scrim" aria-hidden="true"></div>${PROSE}`,
@@ -67,10 +67,10 @@ describe('image text panel — applyToDom', () => {
     );
     bgImage.wrapImageTextToDom(doc);
     const section = doc.querySelector('section.image');
-    assert.ok(section.querySelector(':scope > .finish-layer'), 'backdrop stays a direct child');
+    assert.ok(section.querySelector(':scope > .finish-layer'), 'the finish layer stays a direct child');
     assert.ok(section.querySelector(':scope > .image-scrim'), 'scrim stays a direct child');
     assert.equal(section.querySelector('.image-text .finish-layer'), null,
-      'folding the backdrop in would break section.finish > .finish-layer');
+      'folding the finish layer in would break section.finish > .finish-layer');
     assert.equal(section.querySelector('.image-text .image-scrim'), null);
   });
 
@@ -222,7 +222,7 @@ describe('bgDiv — the URL cannot leave its attribute', () => {
 
 describe('image text panel — the two implementations agree', () => {
   // The string pass reorders to header + bg + panel + footer; the DOM pass folds in
-  // place. Sibling order carries no layout meaning here (bg / scrim / backdrop are
+  // place. Sibling order carries no layout meaning here (bg / scrim / finish layer are
   // absolutely positioned, header/footer are chrome), so parity is asserted on WHAT
   // ends up inside the panel and what stays outside it.
   const parity = (inner, cls = 'image') => {

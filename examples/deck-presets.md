@@ -12,7 +12,7 @@ meta: "Deck themes · four looks"
 
 # Deck themes
 
-One word in the front matter sets the backdrop, the alignment, the bar, the rules and the cards together. This is Classic, the house default: centered, no backdrop.
+One word in the front matter sets the finish, the alignment, the bar, the rules and the cards together. This is Classic, the house default: centered, no finish.
 
 ---
 
@@ -25,7 +25,7 @@ One word in the front matter sets the backdrop, the alignment, the bar, the rule
 `theme:` picks a named look. Each setting it covers still works on its own, and a key you write wins over the theme.
 
 - What a theme sets
-  - The backdrop, heading alignment, brand bar and its edge, card rails, trim, heading rule, eyebrow, card lift and corners.
+  - The finish, heading alignment, brand bar and its edge, card rails, trim, heading rule, eyebrow, card lift and corners.
 - What it never touches
   - The palette, color mode, header, footer, logo and language.
 
@@ -37,7 +37,7 @@ One word in the front matter sets the backdrop, the alignment, the bar, the rule
 
 # A ruled page, set flush left
 
-The ledger backdrop draws a rail down the left edge and faint rules behind the content. Headings align left.
+The ledger finish draws a rail down the left edge and faint rules behind the content. Headings align left.
 
 ---
 
@@ -57,7 +57,7 @@ Centered, with corner marks over a faint grid. Set the palette accent to a clien
 
 # Nothing but the content
 
-Flush left, no backdrop, no bar and no heading rule. Rounded slide corners on screen.
+Flush left, no finish, no bar and no heading rule. Rounded slide corners on screen.
 
 ---
 

@@ -233,6 +233,7 @@ multi-file refactor).
 | R8 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, catalogs, routes with redirects, skills | script + hand |
 | R9 | Prose: the four decisions, `design/concepts.md`, every doc, the site, decision records, `AGENTS.md`, `CLAUDE.md`; one changeset | script + review |
 | R10 | The CI `--check` step; evidence: regression run, gate output, screenshots, Marp renders | gate + proof |
+| R11 | The word "backdrop" (owner, 2026-12-22): finish layer, background or `restraint` by meaning; the retired `backdrop-word` rule | script + hand |
 
 ## 6. Owner decisions on the open items (2026-12-20, via the command center)
 
@@ -381,9 +382,9 @@ Recorded verbatim on #4273 with their event ids.
   number) now collides with that axis. On one slide it stops painting; deck-wide in the Studio it also gets the
   axis's own effect (the `clear` mask); a package `finish/clear` installs as `clear-custom`. New saves get `-custom`.
   Rename the saved finish to fix it. Lattice is not GA, so the break is left as is.
-- **Kept as `backdrop`:** the nested `finish-override:` recipe key and Foundry's `recipe.backdrop` (a different key),
-  pdf-compose's report reasons (`backdrop-mask-*`) and its `report.backdrops` field (outside readers parse them),
-  the retired alias rows, platform words (`backdrop-filter`, `::backdrop`), and file names, which R9 renames.
+- **Kept as `backdrop` at R7, renamed in R11:** the nested `finish-override:` recipe key and Foundry's `recipe.backdrop`
+  (now `restraint`, read once under the old name), pdf-compose's report reasons and count (now `finish-layer-*` and
+  `finishLayers`). Still kept: the retired alias rows and platform words (`backdrop-filter`, `::backdrop`).
 - **Pixel check:** 14 decks; 10 byte-identical, and the 4 converted demo decks differ only in text that quotes the key.
 
 ### 6.6 Calls made while doing R8 (open to the owner on the card)
@@ -422,7 +423,10 @@ Recorded verbatim on #4273 with their event ids.
   gallery), the React UI kit's `component` and `theme` (`docs/src/components/ui/`, `test/unit/ui-kit/`), general English
   in `engineering/kit/**` and `.github/instructions/**`, and old key names where a dated record quotes the keys of its
   time.
-- **CSS comments that ship in `dist/lattice.css` keep their words.** Editing them changes export bytes for no reader.
+- **CSS comments that ship in `dist/lattice.css` kept their words through R10; R11 edits them.** The owner's 26B retired
+  "backdrop" everywhere outside dated records, CSS comments included. Only comments change: every minified bundle
+  (what an export embeds) is byte-identical, and the unminified `dist/lattice.css` that the Marp kit and the package
+  ship differs in comments alone.
 - **Two Studio tour lines keep "component".** They have recorded voice clips; new clips need the paid speech service.
 - **The four decisions are Purpose · Layout · Content · Theme.** In `lib/concepts`, the old component join folds into
   the Layout node, so no second "layout" id exists.
@@ -441,9 +445,25 @@ Recorded verbatim on #4273 with their event ids.
 - **Breaks that ship with no conversion** (each listed in §6.5 or §6.6): a Studio layout saved before R8 keeps its old
   manifest keys, a `.lattice-component.zip` keeps its name, a Studio finish saved under an axis word collides with that
   axis, and the agent `.md`/`.json` URLs and the old manifest schema URL have no forward. Lattice is not GA.
-- **The word "backdrop" is not yet covered.** The key, the classes and the paint layer are renamed (R7), and the CI step
-  now fails on a `backdrop:` key in a deck. The prose word and the code identifiers that use it (about 1,030 lines
-  outside dated records) have no retired rule yet.
+- **The word "backdrop" is retired too (R11, the owner's call, 2026-12-22: "26B").** The key, the classes and the paint
+  layer were renamed in R7; R11 renames the rest of the word, by what it meant, and the census rule `backdrop-word`
+  keeps it out:
+  - the finish's paint layer, and prose that meant the finish itself, say **finish layer** or **finish**;
+  - the colour behind ink, as the contrast tools and their docs used it, says **background**;
+  - the `finish-override:` group of strength, clearance and spotlight (a Foundry finish's fifth layer) is
+    **`restraint:`**, the name its Studio hint and its record (2026-07-01) already used. A finish saved, packaged or
+    written into a deck's `finish-override:` before the rename still says `backdrop`: `coerceRecipe` and
+    `mergeFinishOverride` read it once, as `restraint`, and write `restraint` back;
+  - pdf-compose's report reasons are `finish-layer-*` and its count is `finishLayers` (the reasons and count are
+    read only by this repo's tools and tests);
+  - the chart finishes' quieter fill for a mark that carries text is `text` / `edgeText`, after its tokens
+    (`--finish-text-*`, `--finish-edge-text`);
+  - calco's option for a slide that reads the paint behind it is `paintBehind`, and its decorative layers are
+    `decorative`.
+  Kept: the platform's own words (`backdrop-filter`, `::backdrop`, Tailwind's `backdrop-blur`, a modal's or
+  lightbox's backdrop, OOXML's `CT_Backdrop`, Marp's `backdropSelector`), the retired key's handlers and tests, the
+  dated record names that contain the word, and the Settings search synonym a reader may still type. The `raster-backdrop`
+  contrast exemption is now `raster-background`.
 - **Old `/components/…` links redirect in the browser** (a static page that bounces to `/layouts/…`), not with an HTTP
   301: the site is static.
 

@@ -7,7 +7,7 @@ import path from 'node:path';
 /**
  * tools/pdfkit-check/check.mjs — does Apple's PDFKit draw an exported finish PDF the way the screen shows it?
  *
- * Why: the shared PDF writer draws a finish's backdrop (engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md):
+ * Why: the shared PDF writer draws a finish layer (engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md):
  * the glows as a quarter-resolution picture scaled with /Interpolate, fades as a flat image under an image soft mask,
  * textures as paths. Poppler, MuPDF, Ghostscript and PDFium were measured on Linux; PDFKit, the renderer behind Preview
  * and the iPhone's PDF viewer (where the owner reads exports), cannot run there. A PDFKit that ignored /Interpolate would
@@ -18,17 +18,17 @@ import path from 'node:path';
  *   1. exports the PDF with the CLI, and the HTML, and screenshots each slide in Chrome at 1280x720 (the screen);
  *   2. draws each PDF page through PDFKit (render.swift, compiled with swiftc) at the same size;
  *   3. per slide, THE GATE: the worst 32 px tile by how much further from the screen the drawn page is than a CONTROL,
- *      the same deck with its backdrop photographed whole as before the writer drew it, both drawn by the same viewer
+ *      the same deck with its finish layer photographed whole as before the writer drew it, both drawn by the same viewer
  *      (metrics.mjs `worstRegression`). A dropped soft mask or a missing fade puts one region far off (over 100 levels).
  *      Not the raw distance from the screen: PDFKit draws light text on a dark slide heavier than Chrome, which moved a
- *      heading's tile 14 to 17 levels in BOTH arms (2026-11-20, #3336), and that is not the backdrop's to answer for.
+ *      heading's tile 14 to 17 levels in BOTH arms (2026-11-20, #3336), and that is not the finish layer's to answer for.
  *      Reported only: the raw distance, and the share of large steps in a glow patch at 3x. A glow changes by under a level every 4 px, so a viewer that ignored /Interpolate would
  *      draw stairs of a level at most: invisible, and not something a gate can tell from rounding.
  *   4. reported only, to tell a fault in the drawing from one in how PDFKit shows any picture: where the worst tile is, with
  *      both colors there and the slide's mean signed difference per channel (a color-management shift moves every tile the
- *      same way; a dropped mask moves one region); and a CONTROL arm, the same deck with the backdrop refused (a zero blur on
- *      `.finish-layer`, which `readFinishLayer` refuses as `backdrop-effect` and which paints the same), so the writer photographs
- *      it whole as it did before the backdrop was drawn.
+ *      same way; a dropped mask moves one region); and a CONTROL arm, the same deck with the finish layer refused (a zero blur on
+ *      `.finish-layer`, which `readFinishLayer` refuses as `finish-layer-effect` and which paints the same), so the writer photographs
+ *      it whole as it did before the finish layer was drawn.
  * It fails when any tile of the drawn page is more than MAX_REGRESSION levels further from the screen than the control's.
  * Evidence goes to
  * platform-suite-artifacts/pdf-pdfkit/: each page as PDFKit drew it, the screen, and report.json.
@@ -94,7 +94,7 @@ try {
 		// LATTICE_CSS_TRIM=off: the screen reference is measured, so it renders the full sheet (tools/audit-reading-size.js render()).
 		execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, html, '--quiet'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
 		fs.copyFileSync(pdf, path.join(dir, `${slug}.pdf`));
-		// The control: the same deck, its backdrop photographed whole (refused by a zero blur, which paints the same).
+		// The control: the same deck, its finish layer photographed whole (refused by a zero blur, which paints the same).
 		const control = path.join(path.dirname(path.join(ROOT, deck)), `.${slug}-photo-control.md`), controlPdf = path.join(tmp, `${slug}-photo.pdf`);
 		fs.writeFileSync(control, `${fs.readFileSync(path.join(ROOT, deck), 'utf8')}\n\n<style>\nsection > .finish-layer { backdrop-filter: blur(0px); }\n</style>\n`);
 		try {
@@ -147,7 +147,7 @@ if (failed) {
 	console.error(`pdfkit-check: ${failed} slide(s) drawn further from the screen than the photographed control by ${report.renderer}; pictures in platform-suite-artifacts/pdf-pdfkit/.`);
 	process.exit(1);
 }
-console.log(`pdfkit-check: no slide's drawn backdrop more than ${MAX_REGRESSION} levels further from the screen than the photographed control, drawn by ${report.renderer}.`);
+console.log(`pdfkit-check: no slide's drawn finish layer more than ${MAX_REGRESSION} levels further from the screen than the photographed control, drawn by ${report.renderer}.`);
 
 /** The first page's width in points, read from the PDF's MediaBox. */
 function pageWidthPt(file) {

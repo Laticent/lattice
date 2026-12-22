@@ -27,7 +27,7 @@ const CATALOG = [
 const LIB: AgentLibrary = {
 	layoutDoc: async (n) => (n === 'kpi' ? '# kpi\n\nUse for 2–4 headline numbers.' : null),
 	guide: async (t) => (t === 'finish' ? '# Finish\n\n## Choosing\n\nPick one.\n\n## Applying\n\nSet `finish:`.' : null),
-	registersDoc: async () => '# registers\n\n## The `finish:` front-matter register (backdrop)\n\nValues: atrium, halo.\n\n## The `drawing:` front-matter register (rendering mode)\n\nboardroom.',
+	registersDoc: async () => '# registers\n\n## The `finish:` front-matter register\n\nValues: atrium, halo.\n\n## The `drawing:` front-matter register (rendering mode)\n\nboardroom.',
 	universalsDoc: async () => '# base\n\n## Eyebrow labels\n\nA backtick paragraph.',
 };
 
@@ -1011,7 +1011,7 @@ describe('fixes from the maker-checker pass', () => {
 	});
 
 	it('refuses to rewrite a front-matter key that heads a block', async () => {
-		const src = '---\npalette: indaco\nfinish-override:\n  backdrop: { strength: 0.4 }\nstyle: |\n  section { color: red }\n---\n\n# A';
+		const src = '---\npalette: indaco\nfinish-override:\n  restraint: { strength: 0.4 }\nstyle: |\n  section { color: red }\n---\n\n# A';
 		const tb = toolbox({ source: src });
 		expect(isBlockKey(src, 'finish-override')).toBe(true);
 		expect(isBlockKey(src, 'style')).toBe(true);

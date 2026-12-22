@@ -1,23 +1,23 @@
 /**
- * Integration: a finish's backdrop reaches the PDF as drawing, not as a 1x JPEG photo.
+ * Integration: a finish layer reaches the PDF as drawing, not as a 1x JPEG photo.
  *
- * The shared writer used to leave the backdrop in the slide's photo, taken at 1x and usually stored as JPEG, which cut a
+ * The shared writer used to leave the finish layer in the slide's photo, taken at 1x and usually stored as JPEG, which cut a
  * faint glow into 8x8 blocks and color patches (engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md). Now
  * read-slide.mjs `readFinishLayer` and finish-layer.mjs draw it: the glows as one computed picture blended onto the slide color,
  * textures as paths, fades above them as opacity maps; the photo over it keeps only what is left, cut to its inked parts.
  *
- * The checks, on test/fixtures/pdf-finish-vector.md (one slide per backdrop shape):
- *   1. the six drawable backdrops are drawn, five of them on the screen face (the sixth keeps a ghost numeral in the
+ * The checks, on test/fixtures/pdf-finish-vector.md (one slide per finish layer shape):
+ *   1. the six drawable finish layers are drawn, five of them on the screen face (the sixth keeps a ghost numeral in the
  *      photo, so it stays on the export face); a half-strength slide (group opacity), a busy one and one with a flex item
  *      under the canvas plane stay in the photo;
- *   2. no slide keeps a full-slide photo (each did before: the backdrop was in it), and a lone glow is smooth (a text-free
+ *   2. no slide keeps a full-slide photo (each did before: the finish layer was in it), and a lone glow is smooth (a text-free
  *      patch within 0.35 levels of its own 9 px box blur);
  *   3. a spotlight's scrim hides the finish outside its window (a trim that took the scrim's opaque slide color for
  *      "nothing" once printed the rings everywhere but the window), and the window is top right, where the screen has it;
- *   4. the `frame` keyline (gallery's inset box-shadow ring) is still there, as a sharp line, and a half-strength backdrop
- *      does not dim it (the section's ring is outside the backdrop's group).
+ *   4. the `frame` keyline (gallery's inset box-shadow ring) is still there, as a sharp line, and a half-strength finish layer
+ *      does not dim it (the section's ring is outside the finish layer's group).
  *
- * FALSIFIABLE: with `readFinishLayer` returning null (the backdrop back in the photo), checks 1 and 2 fail (six full-slide
+ * FALSIFIABLE: with `readFinishLayer` returning null (the finish layer back in the photo), checks 1 and 2 fail (six full-slide
  * photos). With the trim treating any opaque slide color as empty, check 3 reads the rings (8 to 15 levels).
  * Needs Chromium and poppler (pdftoppm).
  */
@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-finish-vector.md');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-backdrop-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-finish-layer-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const pdf = path.join(tmp, 'deck.pdf');
@@ -73,11 +73,11 @@ function roughness(img, x0, y0, w, h) {
   return sum / n;
 }
 
-test('the seven drawable backdrops are drawn, six on the screen face; the two that must not be stay in the photo', { timeout: 120_000 }, () => {
+test('the seven drawable finish layers are drawn, six on the screen face; the two that must not be stay in the photo', { timeout: 120_000 }, () => {
   const r = renderOnce();
-  assert.deepEqual(r.backdrops, { vector: 7, screenFace: 6 });
-  const refused = r.photoContent.flatMap((p) => Object.keys(p.why).filter((k) => k.startsWith('backdrop-')).map((k) => `slide ${p.slide}: ${k}`));
-  assert.deepEqual(refused, ['slide 8: backdrop-busy-photo', 'slide 9: backdrop-under'],
+  assert.deepEqual(r.finishLayers, { vector: 7, screenFace: 6 });
+  const refused = r.photoContent.flatMap((p) => Object.keys(p.why).filter((k) => k.startsWith('finish-layer-')).map((k) => `slide ${p.slide}: ${k}`));
+  assert.deepEqual(refused, ['slide 8: finish-layer-busy-photo', 'slide 9: finish-layer-under'],
     'a busy photo keeps the smaller opaque one, and a flex item at z-index -3 (under the canvas plane, with no `position`) keeps the order by staying in the photo');
 });
 
@@ -87,7 +87,7 @@ test('no slide keeps a full-slide photo: what is left is cut to its inked parts,
   assert.equal(r.status, 0, r.stderr);
   const rows = r.stdout.split('\n').slice(2).filter(Boolean).map((l) => l.trim().split(/\s+/));
   const full = rows.filter((c) => c[2] === 'image' && Number(c[3]) >= 1200 && Number(c[0]) <= 7).map((c) => `page ${c[0]}: ${c[3]}x${c[4]}`);
-  assert.deepEqual(full, [], 'a full-slide picture on a drawn slide: the backdrop (or the whole photo) went back in');
+  assert.deepEqual(full, [], 'a full-slide picture on a drawn slide: the finish layer (or the whole photo) went back in');
   // The busy slide keeps ONE opaque photo, a JPEG, not a transparent PNG eight times its size.
   const busy = rows.filter((c) => c[0] === '8' && c[2] === 'image');
   assert.deepEqual(busy.map((c) => c[8]), ['jpeg'], 'the busy slide keeps its old opaque photo');
@@ -113,9 +113,9 @@ test("a spotlight's scrim hides the finish outside its window", { timeout: 120_0
   assert.ok(seen >= 4, `the rings show in the window (${seen} levels)`);
 });
 
-test("the frame finish keeps its keyline, sharp, and at full strength under a half-strength backdrop", { timeout: 120_000 }, () => {
+test("the frame finish keeps its keyline, sharp, and at full strength under a half-strength finish layer", { timeout: 120_000 }, () => {
   renderOnce();
-  // Slide 7 is gallery at `--finish-opacity: 0.5`: the backdrop's opacity is not the section's, so its keyline and its
+  // Slide 7 is gallery at `--finish-opacity: 0.5`: the finish layer's opacity is not the section's, so its keyline and its
   // white mat are exactly slide 1's (drawn piece by piece, the strength once dimmed the keyline and tinted the mat).
   const one = raster(1, 96), seven = raster(7, 96);
   for (const x of [5, 12, 15, 16, 17]) assert.deepEqual(at(seven, x, 360), at(one, x, 360), `the frame at x ${x}, half strength against full`);

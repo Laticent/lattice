@@ -55,7 +55,7 @@ three of them directly:
   lists, inline-code "pills." The engine turns the shape of your markdown into the
   rendered slide.
 - **Finish** = *how it feels.* Set once in front matter: `palette:` (palette),
-  `drawing:` (typographic hand), `finish:` (backdrop). See the `finish` and
+  `drawing:` (typographic hand), `finish:` (the finish). See the `finish` and
   `palette` skills.
 
 You pick the layout (`<!-- @meta{layout=name} -->`); the engine supplies the chrome

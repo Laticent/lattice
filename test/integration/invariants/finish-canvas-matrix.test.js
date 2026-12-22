@@ -3,7 +3,7 @@
  * Chromium against the real bundle, across bookends × canvas modifiers.
  *
  * #1656 fixed a finish washing out the three inverse bookends by naming the surface the
- * backdrop composites against. The first cut of that fix declared:
+ * finish layer composites against. The first cut of that fix declared:
  *
  *     section:is(.title, .closing, .divider:not(.light)) { --fin-canvas: var(--bg-inverse) }
  *

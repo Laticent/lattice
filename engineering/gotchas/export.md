@@ -823,12 +823,12 @@ paths on Chromium, Firefox and WebKit (iPhone 15 Pro, Safari / Firefox / Chrome 
   `STEP 01`–`04` and an `agenda progress-2` list as 01, →, 03, 04, and the editable `.odp`
   carries the same shapes as Chromium's. WebKit does not need a separate code path.
 
-## A Studio slide picture comes out shifted, framed or on a gray backdrop
+## A Studio slide picture comes out shifted, framed or on a gray background
 
 - **Symptom:** a PNG, PowerPoint or PDF photo from the Studio shows the slide inset a few pixels with a soft shadow, or on a
   light gray field, and the CLI's picture of the same slide does not.
 - **Cause:** the slide camera (`lib/core/slide-camera.mjs`) clones the slide's ancestors so it inherits the deck's tokens, and
-  the Studio's capture frame wraps slides in preview chrome (the slide frame: margin, shadow, backdrop). A native screenshot
+  the Studio's capture frame wraps slides in preview chrome (the slide frame: margin, shadow, background). A native screenshot
   of the slide never carried that chrome.
 - **Fix:** every ancestor wrapper carries `__lc-wrap`, and `ISOLATE` strips its box (margin, padding, background, shadow,
   transform, size) with `!important` while leaving what inherits. A new kind of host chrome that survives that list is the

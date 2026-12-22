@@ -12,13 +12,13 @@ pagination: true
 # One key, a hand-drawn deck.
 
 Set the *mode* once in front matter and every slide inherits the rendering
-mode. A **finish** backdrop can layer on top — they're separate axes now.
+mode. A **finish** can layer on top — they're separate axes now.
 
 ---
 
-## Mode is the rendering hand — separate from the backdrop.
+## Mode is the rendering hand — separate from the finish.
 
-`drawing:` names the whole-deck *hand* in a single token — how the content itself is drawn. It's orthogonal to `palette:` (the colors) and to `finish:` (the backdrop painted behind). The engine reads it once and appends the mapped classes to every slide, so you never repeat `sketch` per slide.
+`drawing:` names the whole-deck *hand* in a single token — how the content itself is drawn. It's orthogonal to `palette:` (the colors) and to `finish:` (the finish painted behind). The engine reads it once and appends the mapped classes to every slide, so you never repeat `sketch` per slide.
 
 - Boardroom
   - The clean baseline — omit the key and you get it.
@@ -45,18 +45,18 @@ mode — so `cards-grid` here renders as a hand-drawn grid with no extra markup.
 
 ---
 
-## Mode and finish are two axes — layer a backdrop on the hand.
+## Mode and finish are two axes — layer a finish on the hand.
 
 Because they're separate registers, a deck can wear both: the sketch *hand* over
-an atrium *backdrop*, with no magic and no fighting for one key. Add a per-slide
+an atrium *finish*, with no magic and no fighting for one key. Add a per-slide
 `class=no-sketch` to make one slide clean while the deck stays hand-drawn.
 
 - One deck, both axes
   - `drawing: sketch` + `finish: atrium` = a hand-drawn deck on a gridded glow.
 - Opt out per slide
-  - `class=no-sketch` renders that one slide clean, backdrop intact.
+  - `class=no-sketch` renders that one slide clean, finish intact.
 - No magic
-  - The mode and the backdrop each have their own readable key.
+  - The mode and the finish each have their own readable key.
 
 ---
 
@@ -66,7 +66,7 @@ an atrium *backdrop*, with no magic and no fighting for one key. Add a per-slide
 
 1. Front matter declares `drawing: sketch` `once`
 2. Every slide inherits the hand mode `auto`
-3. A `finish:` backdrop layers on top `separate axis`
+3. A `finish:` layers on top `separate axis`
 4. Per-slide layouts compose too `cards-grid`
 5. The linter guards both keys against typos `unknown-drawing`
 
@@ -94,4 +94,4 @@ catches it first — the same guard covers `finish:`.
 # Change the mode, keep the content.
 
 Flip `drawing:` to `clean` and the same Markdown ships as a clean deck — no
-edits to a single slide, and any `finish:` backdrop rides along untouched.
+edits to a single slide, and any `finish:` finish rides along untouched.

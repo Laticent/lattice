@@ -9,17 +9,17 @@ studio: true
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-> Change the look of a deck — palette, canvas, backdrop, hand, accents, one
+> Change the look of a deck — palette, canvas, finish, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
 
 **Read this when** the ask is "make it darker", "use our brand palette", "make
-it feel more editorial", "give it a backdrop", "this slide would work better as
+it feel more editorial", "give it a finish", "this slide would work better as
 cards", or "it's going to a big room". **You'll produce** the same deck with a
 changed front-matter block and, where needed, changed `<!-- @meta{…} -->` records.
 The text of every slide is untouched.
 
 To change what the deck says, use the `edit-deck` skill. To build a new palette or
-backdrop, use the `palette` or `finish` skill.
+finish, use the `palette` or `finish` skill.
 
 ---
 
@@ -51,7 +51,7 @@ A slide's look is a stack of independent choices, and each has one home:
 | **Palette** | every color | `palette:` (`cuoio` is the default; `<name>-dark` variants exist) |
 | **Canvas** | light or dark | `color-mode:` `light` · `dark` · `system` · `inherited` · `print` |
 | **Look theme** | several registers at once | `theme:` `classic` · `editorial` · `brand` · `minimal` |
-| **Backdrop** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
+| **Finish** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
 | **Hand** | clean or hand-drawn | `drawing:` `clean` · `sketch` · `sketch-headings` |
 | **Room** | how big type renders | `venue:` `laptop` · `huddle` · `conference` · `hall` |
 | **Details** | heading rule, kicker, alignment, card lift, corners | `heading-rule:` · `eyebrow:` · `headline-align:` · `card-lift:` · `slide-corners:` |
@@ -59,7 +59,7 @@ A slide's look is a stack of independent choices, and each has one home:
 | **Slide exceptions** | one slide differs | modifiers in that slide's `@meta{class=…}` |
 
 They compose: `palette: cuoio` + `color-mode: dark` + `finish: atrium` +
-`drawing: sketch` is a hand-drawn dark deck on a glow backdrop in the cuoio
+`drawing: sketch` is a hand-drawn dark deck on a glow finish in the cuoio
 palette.
 
 **A theme is a starting point; an explicit key beats it.** `theme: editorial`
@@ -267,7 +267,7 @@ We recommend a monthly cap before renewals open in March.
 
 - `<!-- @meta{content, class=dark} -->` on all 14 slides. Fix: `color-mode: dark`
   once, and drop the per-slide tokens.
-- `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
+- `finish: atriumm` — warned as `unknown-finish`, renders no finish. Fix the
   spelling; the warning lists the valid names.
 - `theme: gaia` carried over from another tool: the old key is renamed (`key-renamed`), and
   `lint --fix` writes `palette: gaia`. Then `unknown-palette` says gaia is not a Lattice palette, and
@@ -311,7 +311,7 @@ We recommend a monthly cap before renewals open in March.
    deck's color is `color-mode:`. A slide's own `@meta{class=dark}` still works.
 5. **Treating a layout swap as free.** A different layout has different
    slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
-6. **Adding a finish to fix a weak slide.** A backdrop never rescues a slide
+6. **Adding a finish to fix a weak slide.** A finish never rescues a slide
    that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
@@ -333,5 +333,5 @@ We recommend a monthly cap before renewals open in March.
   themes work the way they do.
 <!-- /repo-only -->
 - `lattice layouts` — choosing the layout to swap in.
-- The `finish` and `palette` skills — creating a new backdrop
+- The `finish` and `palette` skills — creating a new finish
   or palette.

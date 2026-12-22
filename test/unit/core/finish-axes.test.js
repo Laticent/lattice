@@ -79,8 +79,8 @@ test('kernel: an axis the deck leaves out falls back to its theme, axis by axis'
   assert.deepEqual(finishClassesFromFrontMatter('finish: atriumm'), []);
 });
 
-test('kernel: never reads finish-override\'s nested `backdrop:` child as a strength', () => {
-  const nested = 'finish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4'; // rename-vocabulary: keep
+test('kernel: never reads finish-override\'s nested `restraint:` child as a strength', () => {
+  const nested = 'finish: atrium\nfinish-override:\n  restraint:\n    strength: 0.4';
   assert.deepEqual(finishClassesFromFrontMatter(nested), ['finish', 'finish-atrium']);
   // The Studio's front-matter writer may quote a value with a space; the reader must take it.
   assert.deepEqual(finishClassesFromFrontMatter('finish: "atrium 40 clear"  # quiet deck'), ['finish', 'finish-atrium', 'finish-40', 'finish-clear']);

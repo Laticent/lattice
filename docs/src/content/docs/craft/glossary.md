@@ -108,8 +108,8 @@ a state mark, so they belong to the first meaning.
 
 | Term | What it means |
 |---|---|
-| **Finish** | A backdrop painted behind the words. Selected with `finish:` in front matter. |
-| **Backdrop** | The layer the engine adds inside each finished slide, where the finish paints. |
+| **Finish** | What is painted behind the words. Selected with `finish:` in front matter. |
+| **Finish layer** | The layer the engine adds inside each finished slide, where the finish paints. |
 | **Wash** | Layer 1 — an ambient field of color. |
 | **Texture** | Layer 2 — a repeating pattern. |
 | **Mark** | Layer 3 — a placed emblem, like a monogram. |

@@ -170,7 +170,7 @@ section.split-panel.metric .panel-left p { font-size:var(--fs-meta); font-family
  * would silently erase this frame's ribbon segment (see the top-edge note above). */
 section.split-panel.metric .panel-right { background-color:var(--bg-inverse); }
 /* Both rules take --on-bg-inverse-ghost, the rule/divider rung. They used to name
- * --on-bg-inverse-watermark — 12% white, documented as the "large-glyph backdrop,
+ * --on-bg-inverse-watermark — 12% white, documented as the "large-glyph background,
  * near-invisible" tier — for a 2px row accent and a heading hairline: measured
  * 1.40:1 on indaco and 1.27–1.46:1 across every other palette, against WCAG
  * 1.4.11's 3:1. Invisible, on all 14. The mirror rule on the LIGHT half of this
@@ -899,7 +899,7 @@ section.split-panel.steps:not(.mirror):not([data-orientation="portrait"]):has(> 
 
 /* ── A FINISH PAINTS BOTH SIDES; THE FEATURE PANEL KEEPS ITS FIELD ───────────────────────
  *
- * A `finish:` paints the slide's backdrop on the canvas plane (base.finish.css), which is
+ * A `finish:` paints the slide's finish layer on the canvas plane (base.finish.css), which is
  * NEGATIVE z: every in-flow box paints over it. Both panels here painted an opaque fill, so a
  * finish deck's split slide showed none of its finish while every neighboring slide carried it.
  *
@@ -922,7 +922,7 @@ section.split-panel.steps:not(.mirror):not([data-orientation="portrait"]):has(> 
  * on a light panel, `--on-accent` on `watermark`'s accent field, `--on-cat-pale` on a category
  * tint. The corner mark is slide-level and is drawn once, by the slide.
  *
- * "A finish" means a backdrop that is actually PAINTED: `no-finish` slides
+ * "A finish" means a finish layer that is actually PAINTED: `no-finish` slides
  * and a `print` canvas keep the bare `finish` class while base.finish.css zeroes every layer, so
  * they are excluded and keep both opaque panels. Without a finish nothing here matches. The
  * stacked orientations need no exception: the section is an ordinary slide, so whatever the

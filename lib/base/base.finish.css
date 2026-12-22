@@ -3,7 +3,7 @@
  * The `field` zone of the Finish family (engineering/decisions/
  * 2026-06-30-finish-the-surface-layer.md, the REDESIGN callout). A finish is a
  * z-index STACK of palette-blind layers painted BEHIND content — not a single
- * either/or backdrop. The base `finish` class carries the COMPOSITOR; each
+ * either/or finish layer. The base `finish` class carries the COMPOSITOR; each
  * preset (`finish-<name>`) just SETS the per-role custom properties the
  * compositor blends, so layers combine instead of replacing each other and a
  * future right-panel designer can drive any single layer by setting one prop.
@@ -113,7 +113,7 @@
  * The finish is composited onto a dedicated `.finish-layer` wrapper — the FIRST
  * child of every finish section, injected by all three render paths
  * (applyFinishLayerToHtml + the runtime/emulator DOM mirrors). Hosting the whole
- * finish on ONE layer lets a single `opacity` (backdrop STRENGTH) and the
+ * finish on ONE layer lets a single `opacity` (finish layer STRENGTH) and the
  * `.finish-layer-mask` overlay (clearance / spotlight) address wash+texture+mark+edge
  * together — and moves the mark/edge off the section pseudos, freeing
  * `section::after` for the paginator. Presets still set `--fin-*` on the SECTION;
@@ -181,13 +181,13 @@ section.finish.overflow[data-lattice-overflow-marker="off"] {
      on the SECTION box-shadow — a section shadow prints reliably in the vector PDF
      (an inset shadow on the absolutely-positioned `.finish-layer` does NOT). Both fall
      back to a no-op `0 0 transparent` (never `none`, invalid inside a shadow list).
-     The rail would otherwise sit BEHIND the backdrop wash and be occluded — so the
-     tone rule below insets the backdrop by the rail's width, letting the rail show
+     The rail would otherwise sit BEHIND the finish layer wash and be occluded — so the
+     tone rule below insets the finish layer by the rail's width, letting the rail show
      beside the finish rather than under it. */
   box-shadow: var(--tone-rail, 0 0 transparent), var(--fin-frame, 0 0 transparent);
 }
 
-/* On a `tone-* finish-*` slide, recede the backdrop wash from the left edge by the
+/* On a `tone-* finish-*` slide, recede the finish layer wash from the left edge by the
    8px rail width so the section's tone rail reads cleanly beside the finish (not
    occluded by it). No effect on non-tone finish slides. */
 section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .finish-layer {
@@ -420,7 +420,7 @@ section.finish {
  * `var(--fin-canvas)` and may be applied before the base class lands.
  *
  * This is also why authors once had to add `no-finish` to inverse bookends by
- * hand: the backdrop had no way to know the slide was inverse. It does now, so a
+ * hand: the finish layer had no way to know the slide was inverse. It does now, so a
  * finish on a title or closing slide reads correctly and the deck lint no longer
  * asks for the opt-out. */
 section {
@@ -434,7 +434,7 @@ section {
  * and invisible on the one that is. Until #2305 no page carrying a finish painted an
  * accent field, because the splitter dropped the finish class from the six accent
  * covers. Once it carries it, atrium's 9% accent grid on a `var(--accent)` cover is
- * accent on accent: the backdrop is in the DOM and paints nothing a reader can see.
+ * accent on accent: the finish layer is in the DOM and paints nothing a reader can see.
  *
  * So the frame that paints the field names the ink that reads on it, beside the
  * canvas it already names, and the presets draw in `--field-accent`. The default is the
@@ -711,27 +711,27 @@ section.print[data-split-role="cover"] {
  * everywhere else. A rule whose whole job is to compensate for the rule above it is a
  * number line with no names on it.
  *
- * They existed because a `z-index: 0` backdrop paints ABOVE a flex child that carries
+ * They existed because a `z-index: 0` finish layer paints ABOVE a flex child that carries
  * no z-index at all (positioned descendants paint at step 8, inline-level content at
- * step 7), so every non-backdrop child had to be pushed up — and `position: relative`
+ * step 7), so every non-finish-layer child had to be pushed up — and `position: relative`
  * was the mechanism by which a STATIC child earns a z-index. On a child that positions
  * ITSELF that mechanism was destructive: `top`/`left` re-based onto the flow position
  * and the element started taking flow space. It rendered the running header 88px low
- * on 11 of 15 slides of examples/finish-backdrops.md, made `logo-x`/`logo-y` mean
+ * on 11 of 15 slides of examples/finish-showcase.md, made `logo-x`/`logo-y` mean
  * nothing, and collapsed the image layout's photo panel to height 0 on two
  * compositions. The `:where()` list held it back, and `checkFinishChromeExclusions`
  * held the list back from rotting — a list that had ALREADY shipped stale the day it
  * was written. 2026-08-04-finish-stacking-displaces-frame-chrome.md.
  *
- * The plane model deletes all of it. The decorative planes are NEGATIVE, so this backdrop
+ * The plane model deletes all of it. The decorative planes are NEGATIVE, so this finish layer
  * paints at step 3 of the painting algorithm — before every in-flow descendant — and the
  * content floats above it without declaring anything at all (base.elements.css carries an
  * explicit note that there is deliberately NO `section > *` rule), so nothing needs pushing off the
- * backdrop and no rule reaches across a section's children to set `position`. The
- * alternative that note built, rendered and REJECTED — sinking the backdrop instead
+ * finish layer and no rule reaches across a section's children to set `position`. The
+ * alternative that note built, rendered and REJECTED — sinking the finish layer instead
  * of lifting everything else — is what the compositor above does now, in the token
  * form `z-index: var(--z-canvas)`. It failed then for one reason: a Lattice `section`
- * did not reliably form a stacking context, so on `math` and `title` the backdrop
+ * did not reliably form a stacking context, so on `math` and `title` the finish layer
  * escaped behind the section's own opaque background (87,430 differing pixels).
  * `section { isolation: isolate }` (base.elements.css) is exactly the precondition
  * that note set for re-proposing it, and it is now unconditional.
@@ -1078,7 +1078,7 @@ section.finish-clear {
  *                 eyebrow). Elsewhere `clear-hero` is `clear-footer`, so one deck word serves a
  *                 patterned deck whose big-number slides need more room.
  *
- * ONE RECTANGLE, IN THE BACKDROP. The CLI PDF's camera keeps any text an element paints over in
+ * ONE RECTANGLE, IN THE FINISH LAYER. The CLI PDF's camera keeps any text an element paints over in
  * the photo, and it reads a pseudo on the hero stack as painting over the number, even at a
  * negative z-index: a first draft drew the hero clear there and the number left the PDF's text
  * layer. Kept in `.finish-layer`, the clear is background the camera photographs, and the words stay
@@ -1205,7 +1205,7 @@ section.finish-spot-bl { --finish-spot-position: 22% 74%; }
 section.finish-spot-b { --finish-spot-position: 50% 78%; }
 section.finish-spot-br { --finish-spot-position: 78% 74%; }
 /* The register's EXPORT FLIP — the same two guards as the finish's own, and AFTER the class
- * rules above so it wins at equal specificity. With no backdrop class on the slide,
+ * rules above so it wins at equal specificity. With no finish class on the slide,
  * `--finish-scrim-opaque` is undefined, so `--finish-scrim` becomes invalid at computed-value time and
  * the compositor's `var()` falls through to the finish's baked mask — a deck that never
  * names the register renders exactly as before. */

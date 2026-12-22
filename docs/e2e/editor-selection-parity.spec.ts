@@ -37,11 +37,11 @@ import { composite, parseColor, ratio, tokenRgb } from './color-contrast';
 // over `--accent` and the six inks, across 18 palettes x 2 modes. That sweep is
 // exactly the kind this surface has already been burned by twice: #2139's 2.71:1
 // figure described a declaration that had lost its cascade, and the first cut of the
-// bracket fix swept an alpha over `--bg`, a backdrop the mark never has. A contrast
+// bracket fix swept an alpha over `--bg`, a background the mark never has. A contrast
 // number is about a RENDERED surface; read off anything else it is arithmetic about a
 // hypothesis. Before this, the browser only ever confirmed the DEFAULT palette, so 17
 // of 18 rested on the file sweep. Now every palette is read off the live DOM, with the
-// backdrop read from the DOM too rather than assumed to be the canvas.
+// background read from the DOM too rather than assumed to be the canvas.
 //
 // THE PALETTE IS SWITCHED BY ATTRIBUTE, WHICH IS WHAT THE CONTROL DOES.
 // `setPalette()` in `lib/site-chrome.ts` sets `data-palette` on `<html>`, persists it,
@@ -250,7 +250,7 @@ async function sweepPalettes(page: import('@playwright/test').Page): Promise<Rec
 			const el = document.querySelector('.cm-content') as HTMLElement;
 			const root = getComputedStyle(document.documentElement);
 			const read = (k: string) => root.getPropertyValue(k).trim();
-			// The backdrop the selection ACTUALLY lands on, read while the selection is up.
+			// The background the selection ACTUALLY lands on, read while the selection is up.
 			// Compositing over `--bg` instead is how a 4.5 floor passed on a surface
 			// delivering 3.96 — see the note at the assertion.
 			const active = document.querySelector('.cm-activeLine') as HTMLElement | null;
@@ -392,7 +392,7 @@ for (const scheme of ['dark', 'light'] as const) {
 				// site's default palette and mode — measured 4.32. It also still catches the
 				// defect this spec was first written for: when CodeMirror's base theme won the
 				// Playground's band, it read 1.21.
-				// THE BACKDROP IS NOT `--bg`, and an earlier version of this spec assumed it was.
+				// THE BACKGROUND IS NOT `--bg`, and an earlier version of this spec assumed it was.
 				// `highlightActiveLine()` decorates the line at the caret whether or not the
 				// range is empty, so on a surface that installs it the selection covering that
 				// line sits on TWO stacked accent washes (12% + 18% composites to 27.84%). Over
@@ -406,7 +406,7 @@ for (const scheme of ['dark', 'light'] as const) {
 				const over = composite(wash.rgb, ground, wash.alpha);
 				for (const ink of INKS) {
 					const floor = (PRIMARY_INKS as readonly string[]).includes(ink) ? 4.5 : 3;
-					expect(ratio(tokenRgb(m.inks[ink]), over), `${at}: ${ink} over the selection, on its REAL backdrop (active-line band: ${m.activeLineBg})`).toBeGreaterThanOrEqual(floor);
+					expect(ratio(tokenRgb(m.inks[ink]), over), `${at}: ${ink} over the selection, on its REAL background (active-line band: ${m.activeLineBg})`).toBeGreaterThanOrEqual(floor);
 				}
 			}
 		}

@@ -185,7 +185,7 @@ test('a front-matter key already set is not offered again @crosswidth @webkit-ph
 	await expect(menu(page).getByRole('option', { name: /^title/ })).toHaveCount(0);
 });
 
-test('the editor completes what the Playground does: directive names, a nested backdrop map, map regions @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('the editor completes what the Playground does: directive names, a nested restraint map, map regions @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	// Since the cut the record is the only setting offered after `<!-- `, never an old directive name (the Playground's
 	// own probe in editor-complete.test.ts says the same).
@@ -195,7 +195,7 @@ test('the editor completes what the Playground does: directive names, a nested b
 	await expect(menu(page).getByRole('option', { name: /^_header/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// Inside a nested map, the map's own keys, never the deck's.
-	await setEditorContent(page, '---\nbackdrop:\n  ');
+	await setEditorContent(page, '---\nrestraint:\n  ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu(page).getByRole('option', { name: /^strength/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^title/ })).toHaveCount(0);

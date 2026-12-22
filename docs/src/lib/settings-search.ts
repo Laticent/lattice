@@ -97,7 +97,7 @@ const MAX_TERMS = 12;
 const SYNONYMS: Record<string, string> = {
 	a11y: 'accessibility|screen reader',
 	aria: 'accessibility|screen reader',
-	background: 'backdrop|finish',
+	background: 'backdrop|finish', // rename-vocabulary: keep, a word a reader may type
 	centre: 'center',
 	font: 'type scale',
 	hidden: 'hide',
@@ -112,7 +112,7 @@ const SYNONYMS: Record<string, string> = {
 	tts: 'read aloud|caption',
 	typography: 'type scale',
 	voice: 'read aloud|pronunciation',
-	wallpaper: 'backdrop|finish',
+	wallpaper: 'backdrop|finish', // rename-vocabulary: keep, a word a reader may type
 	watermark: 'stamp',
 };
 

@@ -98,7 +98,7 @@ Drawing again exposed a second defect: the numeral sat on the 12% decoration run
 - The rung was wrong, not the value
   - The ramp's rule is that text takes `primary` or `secondary` and `ghost` draws lines. The numeral takes `secondary`; the hairline under it takes `ghost`.
 - The `opacity` is gone, not re-tuned
-  - A wash steps ink and backdrop down together, by whatever headroom each already had.
+  - A wash steps ink and background down together, by whatever headroom each already had.
 - Measured, not asserted
   - 5.05:1 to 11.79:1 across the shipped palettes.
 

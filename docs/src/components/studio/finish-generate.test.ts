@@ -165,53 +165,61 @@ describe('finish-generate', () => {
 		expect(() => coerceRecipe(42)).not.toThrow();
 	});
 
-	it('coerceRecipe carries a BAKED backdrop (strength/clearance), dropping defaults', () => {
-		// a real baked backdrop round-trips (clamped)
-		expect(coerceRecipe({ backdrop: { strength: 0.6, clearance: 'on' } }).backdrop).toEqual({ strength: 0.6, clearance: true });
-		expect(coerceRecipe({ backdrop: { strength: 1.8 } }).backdrop).toBeUndefined(); // clamps to 1 = full = default → dropped
-		expect(coerceRecipe({ backdrop: { strength: 1, clearance: false } }).backdrop).toBeUndefined(); // all-default → no key
-		// a plain finish (no backdrop) carries no backdrop key
-		expect('backdrop' in coerceRecipe({ wash: { type: 'grid' } })).toBe(false);
+	it('reads the layer under its old name once, as restraint: a saved finish and a finish-override written before the rename', () => {
+		const old = 'backdrop'; // rename-vocabulary: keep, the old name
+		expect(coerceRecipe({ [old]: { strength: 0.6, clearance: 'on' } }).restraint).toEqual({ strength: 0.6, clearance: true });
+		expect(old in coerceRecipe({ [old]: { strength: 0.6 } })).toBe(false);
+		const merged = mergeFinishOverride(coerceRecipe({ restraint: { clearance: true } }), { [old]: { strength: '0.3' } });
+		expect(merged.restraint).toEqual({ strength: 0.3, clearance: true });
+	});
+
+	it('coerceRecipe carries a BAKED restraint (strength/clearance), dropping defaults', () => {
+		// a real baked restraint round-trips (clamped)
+		expect(coerceRecipe({ restraint: { strength: 0.6, clearance: 'on' } }).restraint).toEqual({ strength: 0.6, clearance: true });
+		expect(coerceRecipe({ restraint: { strength: 1.8 } }).restraint).toBeUndefined(); // clamps to 1 = full = default → dropped
+		expect(coerceRecipe({ restraint: { strength: 1, clearance: false } }).restraint).toBeUndefined(); // all-default → no key
+		// a plain finish (no restraint) carries no restraint key
+		expect('restraint' in coerceRecipe({ wash: { type: 'grid' } })).toBe(false);
 		// clearance alone (no strength) is kept
-		expect(coerceRecipe({ backdrop: { clearance: true } }).backdrop).toEqual({ clearance: true });
+		expect(coerceRecipe({ restraint: { clearance: true } }).restraint).toEqual({ clearance: true });
 	});
 
 	it('coerces a SPOTLIGHT window from the triple string OR an object; clamps; drops garbage', () => {
 		// the front-matter TRIPLE grammar `x y radius`
-		expect(coerceRecipe({ backdrop: { spotlight: '84 30 40' } }).backdrop).toEqual({ spotlight: { x: 84, y: 30, radius: 40 } });
+		expect(coerceRecipe({ restraint: { spotlight: '84 30 40' } }).restraint).toEqual({ spotlight: { x: 84, y: 30, radius: 40 } });
 		// comma-separated is fine too; radius clamps into range
-		expect(coerceRecipe({ backdrop: { spotlight: '50, 50, 200' } }).backdrop).toEqual({ spotlight: { x: 50, y: 50, radius: 70 } });
+		expect(coerceRecipe({ restraint: { spotlight: '50, 50, 200' } }).restraint).toEqual({ spotlight: { x: 50, y: 50, radius: 70 } });
 		// object form (the stored recipe)
-		expect(coerceRecipe({ backdrop: { spotlight: { x: 70, y: 36, radius: 38 } } }).backdrop).toEqual({ spotlight: { x: 70, y: 36, radius: 38 } });
+		expect(coerceRecipe({ restraint: { spotlight: { x: 70, y: 36, radius: 38 } } }).restraint).toEqual({ spotlight: { x: 70, y: 36, radius: 38 } });
 		// a crafted / short / non-numeric value is dropped entirely (HARD RULE #22)
-		expect(coerceRecipe({ backdrop: { spotlight: '40 30 20; }' } }).backdrop).toBeUndefined();
-		expect(coerceRecipe({ backdrop: { spotlight: '50 50' } }).backdrop).toBeUndefined();
-		expect(coerceRecipe({ backdrop: { spotlight: '' } }).backdrop).toBeUndefined();
+		expect(coerceRecipe({ restraint: { spotlight: '40 30 20; }' } }).restraint).toBeUndefined();
+		expect(coerceRecipe({ restraint: { spotlight: '50 50' } }).restraint).toBeUndefined();
+		expect(coerceRecipe({ restraint: { spotlight: '' } }).restraint).toBeUndefined();
 	});
 
-	it('BAKES the backdrop layer into the generated CSS as deck-overridable --fin-* tokens', () => {
-		// The baked paint-layer tokens (`--fin-backdrop-*` before the finish rename); `--fin-canvas` and the rest are not these.
+	it('BAKES the restraint layer into the generated CSS as deck-overridable --fin-* tokens', () => {
+		// The baked paint-layer tokens (`--fin-backdrop-*` before the finish rename; rename-vocabulary: keep); `--fin-canvas` and the rest are not these.
 		const BAKED_FINISH_LAYER = /--fin-(?:strength|mask|mask-opaque|veil-weight|clear-scrim|dim-scrim)\b/;
-		const css = generateFinishCss('x', coerceRecipe({ backdrop: { strength: 0.5, clearance: true } }));
+		const css = generateFinishCss('x', coerceRecipe({ restraint: { strength: 0.5, clearance: true } }));
 		expect(css).toMatch(/--fin-strength:\s*0\.50/); // baked strength
 		// clearance switches on the shared content-box layer (base.finish.css), not the old ellipse
 		expect(css).toMatch(/--fin-clear-scrim:\s*var\(--finish-clear-fill\)/);
 		expect(css).not.toMatch(/--finish-clear-mask/);
 		// only the baked axes appear
-		const strengthOnly = generateFinishCss('x', coerceRecipe({ backdrop: { strength: 0.5 } }));
+		const strengthOnly = generateFinishCss('x', coerceRecipe({ restraint: { strength: 0.5 } }));
 		expect(strengthOnly).toMatch(/--fin-strength/);
 		expect(screenBlock(strengthOnly)).not.toMatch(/--fin-mask/);
 		// a baked mask switches strength to the veil (poppler wedge); strength alone stays opacity
 		expect(css).toMatch(/--fin-veil-weight:\s*1/);
 		expect(css).toMatch(/--fin-dim-scrim:\s*var\(--finish-veil-fill\)/);
 		expect(strengthOnly).not.toMatch(/--fin-veil-weight/);
-		const spotOnly = generateFinishCss('x', coerceRecipe({ backdrop: { spotlight: { x: 50, y: 50, radius: 30 } } }));
+		const spotOnly = generateFinishCss('x', coerceRecipe({ restraint: { spotlight: { x: 50, y: 50, radius: 30 } } }));
 		expect(spotOnly).toMatch(/--fin-veil-weight:\s*1/);
-		// a plain finish (no baked backdrop) bakes none (its print flip still names the mask slot;
+		// a plain finish (no baked restraint) bakes none (its print flip still names the mask slot;
 		// with no mirror declared it resolves to `none`)
 		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(BAKED_FINISH_LAYER);
 		// full strength (=1) is the default → not baked
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { strength: 1 } })))).not.toMatch(BAKED_FINISH_LAYER);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ restraint: { strength: 1 } })))).not.toMatch(BAKED_FINISH_LAYER);
 	});
 
 	it('re-points a baked SPOTLIGHT mask to its opaque mirror for print only; the Studio raster keeps the feather', () => {
@@ -222,7 +230,7 @@ describe('finish-generate', () => {
 		// finish. A finish with no spotlight declares no mirror, so the flip resolves to `none`,
 		// as the engine flip did for it before. A baked CLEARANCE is a separate layer
 		// (`--fin-clear-scrim`) whose export face lives in base.finish.css.
-		const css = generateFinishCss('x', coerceRecipe({ backdrop: { spotlight: { x: 50, y: 50, radius: 30 } } }));
+		const css = generateFinishCss('x', coerceRecipe({ restraint: { spotlight: { x: 50, y: 50, radius: 30 } } }));
 		const print = css.slice(css.indexOf('@media print'), css.indexOf(':where('));
 		expect(print).toMatch(/--fin-mask:\s*var\(--fin-mask-opaque,\s*none\)/); // @media print
 		// The Studio raster (html-to-image) draws the feathered radial cleanly; the hard mirror
@@ -230,12 +238,12 @@ describe('finish-generate', () => {
 		const exporting = css.slice(css.indexOf(':where('));
 		expect(exporting).not.toMatch(/--fin-mask/); // .lattice-exporting
 		// a clearance or a plain finish bakes no mask and no mirror
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { clearance: true } })))).not.toMatch(/--fin-mask/);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ restraint: { clearance: true } })))).not.toMatch(/--fin-mask/);
 		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(/--fin-mask/);
 	});
 
 	it('BAKES a spotlight window mask (rich feather + opaque hard mirror), taking precedence over clearance', () => {
-		const css = generateFinishCss('x', coerceRecipe({ backdrop: { clearance: true, spotlight: { x: 70, y: 35, radius: 38 } } }));
+		const css = generateFinishCss('x', coerceRecipe({ restraint: { clearance: true, spotlight: { x: 70, y: 35, radius: 38 } } }));
 		// the reveal window is emitted with clamped coords, NOT the clearance shared shape
 		expect(css).toMatch(/--fin-mask:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 42%, var\(--fin-canvas, var\(--bg\)\) 96%\)/);
 		expect(css).toMatch(/--fin-mask-opaque:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 70%, var\(--fin-canvas, var\(--bg\)\) 70%\)/);
@@ -245,30 +253,30 @@ describe('finish-generate', () => {
 	});
 
 	it('mergeFinishOverride swaps a baked clearance for a deck spotlight (triple string)', () => {
-		const base = coerceRecipe({ backdrop: { clearance: true } });
-		const merged = mergeFinishOverride(base, { backdrop: { spotlight: '20 80 30' } });
-		expect(merged.backdrop?.spotlight).toEqual({ x: 20, y: 80, radius: 30 });
+		const base = coerceRecipe({ restraint: { clearance: true } });
+		const merged = mergeFinishOverride(base, { restraint: { spotlight: '20 80 30' } });
+		expect(merged.restraint?.spotlight).toEqual({ x: 20, y: 80, radius: 30 });
 		// spotlight wins in the regenerated CSS
 		expect(generateFinishCss('x', merged)).toMatch(/ellipse 30% 30% at 20% 80%/);
 	});
 
 	it('mergeFinishOverride deep-merges a finish-override partial over the recipe', () => {
-		const base = coerceRecipe({ backdrop: { strength: 0.5, clearance: true }, wash: { type: 'grid', intensity: 8 } });
-		// override ONE backdrop axis — the other baked axis (clearance) survives the merge
-		const dimmed = mergeFinishOverride(base, { backdrop: { strength: '0.3' } });
-		expect(dimmed.backdrop).toEqual({ strength: 0.3, clearance: true });
+		const base = coerceRecipe({ restraint: { strength: 0.5, clearance: true }, wash: { type: 'grid', intensity: 8 } });
+		// override ONE restraint axis — the other baked axis (clearance) survives the merge
+		const dimmed = mergeFinishOverride(base, { restraint: { strength: '0.3' } });
+		expect(dimmed.restraint).toEqual({ strength: 0.3, clearance: true });
 		expect(dimmed.wash.intensity).toBe(8); // untouched layer preserved
 		// override RESETS an axis to its default → the axis turns back off (dropped)
-		const noClear = mergeFinishOverride(base, { backdrop: { clearance: 'off' } });
-		expect(noClear.backdrop).toEqual({ strength: 0.5 });
-		const full = mergeFinishOverride(base, { backdrop: { strength: '1' } });
-		expect(full.backdrop).toEqual({ clearance: true }); // strength 1 = default → dropped
-		// a NON-backdrop layer overrides too (the whole recipe is overridable)
+		const noClear = mergeFinishOverride(base, { restraint: { clearance: 'off' } });
+		expect(noClear.restraint).toEqual({ strength: 0.5 });
+		const full = mergeFinishOverride(base, { restraint: { strength: '1' } });
+		expect(full.restraint).toEqual({ clearance: true }); // strength 1 = default → dropped
+		// a NON-restraint layer overrides too (the whole recipe is overridable)
 		expect(mergeFinishOverride(base, { wash: { intensity: '3' } }).wash.intensity).toBe(3);
 		// an empty override is a no-op
 		expect(mergeFinishOverride(base, {})).toEqual(base);
 		// regenerating with the merged recipe reflects the override in the baked tokens
-		expect(screenBlock(generateFinishCss('x', mergeFinishOverride(base, { backdrop: { clearance: 'off' } })))).not.toMatch(/--fin-(mask|clear-scrim)/);
+		expect(screenBlock(generateFinishCss('x', mergeFinishOverride(base, { restraint: { clearance: 'off' } })))).not.toMatch(/--fin-(mask|clear-scrim)/);
 	});
 
 	it('generateSwatch returns a usable background string for every built-in finish', () => {
@@ -395,7 +403,7 @@ describe('finish-generate', () => {
 // checker, which probed the real Studio document and measured `none`.
 describe('generated finish CSS resolves OUTSIDE a section too (#1656)', () => {
 	it('every --fin-canvas reference carries the --bg fallback', () => {
-		const css = generateFinishCss('x', coerceRecipe({ wash: { type: 'glow' }, texture: { type: 'grid' }, backdrop: { clearance: true } }));
+		const css = generateFinishCss('x', coerceRecipe({ wash: { type: 'glow' }, texture: { type: 'grid' }, restraint: { clearance: true } }));
 		const bare = css.match(/var\(--fin-canvas\)/g) || [];
 		expect(bare, `a bare var(--fin-canvas) renders nothing on a chrome swatch: ${bare.length} found`).toHaveLength(0);
 		expect(css).toContain('var(--fin-canvas, var(--bg))');
@@ -429,7 +437,7 @@ describe('finish-generate — only the bottom layer ends on the solid canvas (ex
 		expect(blooms[3].match(SOLID_END)).toHaveLength(1);
 	});
 
-	it('the vignette ends clear, because it paints over the whole backdrop', () => {
+	it('the vignette ends clear, because it paints over the whole finish layer', () => {
 		const edge = slot({ ...DEFAULT_RECIPE, edge: { type: 'vignette', intensity: 8 } }, '--fin-edge');
 		expect(edge).toContain(CLEAR);
 		expect(edge.match(SOLID_END)).toBeNull();

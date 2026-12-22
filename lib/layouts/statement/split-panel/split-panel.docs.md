@@ -152,7 +152,7 @@ The panel anchors a numbered phase.
 The left panel anchors a phase; the column numbers its moves.
 
 1. Watermark the phase
-   - The inline-code number becomes the panel's backdrop.
+   - The inline-code number becomes the panel's watermark.
 2. Number the column
    - An ordered list reads as sequence — three steps fit.
 3. Keep steps parallel

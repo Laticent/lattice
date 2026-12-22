@@ -17,13 +17,13 @@
  *              `⚠ OVERFLOW` and `⚠ CONTENT CLIPPED` (the two tools/check-overflow-corpus.js
  *              unions) and `⚠ TYPE FLOOR` (a scaled chart whose labels fall below the floor).
  *   text       tools/check-slide-contrast.js's PROBE (every rendered text run, 4.5:1, its
- *              decorative-exemption ledger), run in-page. It resolves ink and backdrop from
+ *              decorative-exemption ledger), run in-page. It resolves ink and background from
  *              computed style and the layout, so it reads no pixels and the scale does not matter.
  *   marks      every mark the chart manifests DECLARE (tools/lib/chart-render.js
  *              `declaredMarks`) as encoding identity by hue: its FILL held to 3:1 against the
  *              pixels actually behind it, as the study measured it (§2). `markContrast` below
  *              says why it samples instead of reusing tools/chart-contrast-solve.js's modeled
- *              backdrop. Ramp marks (a heatmap cell) carry their value as text, which the text
+ *              background. Ramp marks (a heatmap cell) carry their value as text, which the text
  *              gate owns.
  *   jank       tools/check-jank.js on the bookends and a card grid, each with a named anchor
  *              (the running footer or header) and the recipe passed as front matter: does the
@@ -221,15 +221,15 @@ async function textContrast(browser, html) {
  * MARK FILLS, MEASURED FROM PIXELS. Every mark the chart manifests declare as encoding identity by
  * hue (`declaredMarks`, tools/lib/chart-render.js) is held to 3:1 against what is ACTUALLY behind
  * it. Two shots of each chart slide: as rendered, and with every declared mark hidden
- * (`visibility`, so nothing reflows). The second shot is the backdrop, finish, rail, gridline and all. The mark's
+ * (`visibility`, so nothing reflows). The second shot is the background, finish, rail, gridline and all. The mark's
  * own color comes from computed style (exact, alpha included; a pixel is antialiased) and is
- * composited over each backdrop pixel, and the mark scores the lower quartile of its points
+ * composited over each background pixel, and the mark scores the lower quartile of its points
  * (see the comment at the score for why not the single worst).
  *
- * WHY NOT chart-contrast-solve's marks. That tool SAMPLES text but MODELS a mark's backdrop
+ * WHY NOT chart-contrast-solve's marks. That tool SAMPLES text but MODELS a mark's background
  * from computed style and takes the worse end of any gradient, and says so in its header. Under a
  * finish that is wrong: on Editorial's ledger finish it scored solid dark bars on a near-white
- * slide at 2.1:1, because the finish is a gradient with a dark stop. Sampling the backdrop is the
+ * slide at 2.1:1, because the finish is a gradient with a dark stop. Sampling the background is the
  * fix it names and declines for cost ("hiding one mark and re-shooting per mark"); hiding every
  * mark at once costs one extra shot per slide, since no two marks of a chart overlap.
  *
@@ -246,8 +246,8 @@ async function markContrast(browser, html) {
   for (const [member, list] of Object.entries(declaredMarks())) {
     const hue = list.filter((m) => m.encodes === 'hue' || m.encodes === 'layered').map((m) => m.class);
     if (hue.length) marks[member] = hue;
-    // EVERY declared mark leaves the backdrop shot, not just the measured ones: a line's dots sit
-    // on its own path, and with only the dots hidden the "backdrop" under each one was the line,
+    // EVERY declared mark leaves the background shot, not just the measured ones: a line's dots sit
+    // on its own path, and with only the dots hidden the "background" under each one was the line,
     // in the same ink, which scored every line chart at 1.0:1.
     for (const m of list) hide.add(`.${m.class}`);
   }
@@ -290,12 +290,12 @@ async function markContrast(browser, html) {
           ratios.push(r);
         }
         if (!ratios.length) continue;
-        // THE LOWER QUARTILE, not the single worst point. The backdrop shot shows what the marks
+        // THE LOWER QUARTILE, not the single worst point. The background shot shows what the marks
         // COVER as well as what surrounds them: a gridline running behind a bar scored a bar that
         // clearly stands off a dark slide at 1.74:1, because one row of the 5x5 grid landed on the
         // hairline. A hairline is at most one row (a fifth of the points); a gradient's darker
         // half, or a mark sitting on a second surface, is more, and still sets the score. The
-        // chart's own text (an in-bar value) is hidden in the backdrop shot with the marks, so a
+        // chart's own text (an in-bar value) is hidden in the background shot with the marks, so a
         // label is never read as the surface a mark sits on.
         ratios.sort((p, q) => p - q);
         const worst = ratios[Math.floor((ratios.length - 1) / 4)];

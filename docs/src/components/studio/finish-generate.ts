@@ -53,11 +53,11 @@ export type FinishRecipe = {
 	texture: { type: TextureType; intensity: number; scale: number };
 	mark: { type: MarkType; placement: Placement; glyph?: string; x?: number; y?: number; scale?: number; angle?: number; anchor?: 'corner'; inset?: number };
 	edge: { type: EdgeType; intensity: number; rich?: { intensity?: number; reach?: number } };
-	// The BAKED backdrop layer, the finish's FIFTH (strength 0–1, clearance, or a spotlight
+	// The BAKED restraint layer, the finish's FIFTH (strength 0–1, clearance, or a spotlight
 	// window), emitted as `--fin-*` tokens. A deck overrides it, and any other layer,
 	// through the `finish-override:` front-matter map (see `mergeFinishOverride`). Clearance and
 	// spotlight are two shapes of the one `.finish-layer-mask` overlay; spotlight wins if both are set.
-	backdrop?: { strength?: number; clearance?: boolean; spotlight?: { x: number; y: number; radius: number } };
+	restraint?: { strength?: number; clearance?: boolean; spotlight?: { x: number; y: number; radius: number } };
 };
 
 // A FACE decides the fade end of every full-bleed gradient: 'rich' (screen) fades to

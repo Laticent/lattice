@@ -83,7 +83,7 @@
    * rather than clashing with the warm accent. Dark mode lifts the
    * garnet to a brighter shade that keeps AA contrast on dark canvas — and the
    * dark arm is solved against redline's own-hue band (a 12% tint OF --fail, so
-   * the backdrop moves with the value), which is a stricter surface than the
+   * the background moves with the value), which is a stricter surface than the
    * canvas and is what set #E784B9 — solved jointly with --warn, because clearing
      that band alone rotated --fail into --warn under tritanopia (#1704). */
   /* RESPACED FOR THE MONOCHROMACY FLOOR. Under achromatopsia only lightness

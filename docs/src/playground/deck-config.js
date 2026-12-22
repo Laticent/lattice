@@ -4,7 +4,7 @@ import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
 import finishAxes from '../../../lib/finishes/finish-axes.js';
 
 // What `key` resolves to under the deck's `theme:` when the deck does not write it — the
-// engine's own table (lib/core/front-matter-key.js), so a theme's backdrop or card lift reads
+// engine's own table (lib/core/front-matter-key.js), so a theme's finish layer or card lift reads
 // as the deck's current value here, and picking the engine default under a theme that
 // changes it WRITES the override instead of deleting the key (which would hand control back
 // to the theme). engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
@@ -44,8 +44,8 @@ const FIELD_DEFAULTS = {
   // (Accessibility / color-vision-deficiency is no longer a separate front-matter
   // key — the a11y-* palettes are plain themes now, written through `palette:` like
   // any other. There is no `accessibility:` axis.)
-  // `finish` is the deck-wide BACKDROP register (lib/core/resolve-finish.js):
-  // '' / 'none' is the baseline (omitted), 'atrium' … 'gallery' opt in a backdrop.
+  // `finish` is the deck-wide FINISH LAYER register (lib/core/resolve-finish.js):
+  // '' / 'none' is the baseline (omitted), 'atrium' … 'gallery' opt in a finish layer.
   finish: '',
   // `drawing` is the deck-wide DRAWING register (lib/core/resolve-drawing.js):
   // '' / 'clean' is the baseline (omitted), 'sketch' / 'sketch-headings' opt in.
@@ -115,7 +115,7 @@ const MANAGED = Object.keys(FIELD_DEFAULTS);
 const LOOK_KEYS = ['headline-align', 'heading-rule', 'eyebrow', 'slide-corners'];
 
 // The theme picker's rows: each theme's name, label and the finish it sets, so the row's
-// chip can show that backdrop. From the engine's own table, in its order.
+// chip can show that finish layer. From the engine's own table, in its order.
 export const THEME_OPTIONS = frontMatterKey.THEME_NAMES.map((name) => ({
   name,
   label: frontMatterKey.DECK_THEMES[name].label,
@@ -152,7 +152,7 @@ function splitFrontMatter(source) {
     // A NESTED block: a bare `key:` header (column 0, no value) whose following lines are
     // indented — e.g. `finish-override:`. Capture its raw child lines verbatim as one
     // entry `[key, { block: [...] }]`, so a flat Deck-setup edit re-emits the block
-    // untouched instead of flattening it into stray scalars. (The retired `backdrop:`
+    // untouched instead of flattening it into stray scalars. (The retired `backdrop:` (rename-vocabulary: keep, the old key)
     // block, if any leftover, rides the same preserve path.)
     const head = /^([A-Za-z_][\w-]*):[ \t]*$/.exec(line);
     if (head && i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) {
@@ -200,7 +200,7 @@ export function readFrontMatter(source) {
     // comment-only value as written, and the label must agree with what the engine renders.
     themePalette: scalarOf(entries, 'palette') ? '' : themeRecommends(scalarOf(entries, 'theme'), 'palette'),
     themeColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : themeRecommends(scalarOf(entries, 'theme'), 'color-mode'),
-    // A theme's backdrop reads as the current value; `none` stays the empty baseline.
+    // A theme's finish layer reads as the current value; `none` stays the empty baseline.
     // The NAME the deck renders: its own, else its theme's (an axis-only line keeps the theme's name, as the engine does).
     finish: finishNameOf(map.finish) || (lookBaseline(map.theme, 'finish') === 'none' ? '' : lookBaseline(map.theme, 'finish')),
     split: (map.split || 'headings').trim().toLowerCase() === 'rule' ? 'rule' : 'headings',
@@ -264,7 +264,7 @@ function isDefault(key, value) {
   // `validate` is binary, default ON — so on (any non-falsey) is the omitted
   // default; only an explicit `validate: off` is written into the block.
   if (key === 'validate') return !FALSEY.test(String(value).trim());
-  // 'none' is the named backdrop baseline — the same no-class result as omitting
+  // 'none' is the named finish layer baseline — the same no-class result as omitting
   // finish, so it's treated as the default and dropped from the block.
   if (key === 'finish') { const f = (value == null ? '' : String(value)).trim().toLowerCase(); return f === '' || f === 'none'; }
   // 'clean' is the named drawing baseline — dropped from the block.
@@ -313,8 +313,8 @@ function normalize(key, value, theme) {
   // the canonical `off`. The switch passes a boolean (checked = validation on).
   if (key === 'validate') return value === false || FALSEY.test(String(value).trim()) ? 'off' : null;
   const v = (value == null ? '' : String(value)).trim();
-  // none = backdrop baseline → omit (same no-class render as no key at all).
-  // Under a theme with a backdrop, `none` is the override that gets written.
+  // none = finish layer baseline → omit (same no-class render as no key at all).
+  // Under a theme with a finish layer, `none` is the override that gets written.
   if (key === 'finish') {
     const name = finishNameOf(v);
     const axes = finishAxisWordsOf(v);

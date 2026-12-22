@@ -114,7 +114,7 @@ key does two jobs:
 | **Finish** | `finish:` | the background treatment painted *behind* content: `finish: <name> <strength> <mask>`, `none` / `atrium` … `gallery` |
 
 The Theme also carries an **accent** sub-family — small marks on chrome (not
-backdrops), each its own front-matter key, palette-blind, defaulting to today's render:
+finishes), each its own front-matter key, palette-blind, defaulting to today's render:
 
 | Register (human) | Key | What it sets |
 |---|---|---|

@@ -3,7 +3,7 @@
  *
  * Pure mapping from the deck front-matter `drawing:` value (clean / sketch /
  * sketch-headings) to the CSS class tokens the three render paths append to every
- * section. The sibling of resolve-finish (the backdrop axis); the two compose.
+ * section. The sibling of resolve-finish (the finish layer axis); the two compose.
  */
 
 const { test, describe } = require('node:test');

@@ -156,7 +156,7 @@ section.compare-prose.rejected > .cell-stage > :is(ul, ol) > li:last-child:not(:
 /* decision composes chosen (second card) with a de-emphasized first card and
  * a chevron amplified into a labeled DECISION connector. */
 /* De-emphasis on the losing card is INK, never opacity — same call as agenda and
- * kanban (#1717). An `opacity` composites the subtree's ink AND its backdrop in one
+ * kanban (#1717). An `opacity` composites the subtree's ink AND its background in one
  * buffer, so it does not step each ink down evenly: it steps each down in proportion to
  * the headroom it had. Measured here, `opacity: .72` took the label chip — white on
  * --accent, a perfectly sound 5.41:1 pairing — to 3.24:1, while the prose beside it,

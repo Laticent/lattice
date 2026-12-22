@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// #1656 — the finish backdrop must composite against THIS SLIDE'S surface.
+// #1656 — the finish layer must composite against THIS SLIDE'S surface.
 //
 // Every finish layer is palette-blind by mixing toward the slide's canvas. Those
 // mixes used to name `var(--bg)` directly, which is right only while `--bg` IS the

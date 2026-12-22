@@ -155,7 +155,7 @@ describe('markdown-it-plugins', () => {
     assert.ok(cls.includes('sketch-headings'));
   });
 
-  test('deckClassPropagate: `drawing:` (mode) and `finish:` (backdrop) COMPOSE on every section', () => {
+  test('deckClassPropagate: `drawing:` (mode) and `finish:` (finish) COMPOSE on every section', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = ['---', 'class: numbered', 'drawing: sketch', 'finish: atrium', '---', '', '# Slide'].join('\n');
     const { html } = m.render(md);
@@ -248,14 +248,14 @@ describe('markdown-it-plugins', () => {
       '# Slide 1 (gets the deck sketch)', '',
       '---', '',
       '<!-- @meta{class=no-sketch} -->',
-      '# Slide 2 (clean, but keeps the backdrop)',
+      '# Slide 2 (clean, but keeps the finish layer)',
     ].join('\n');
     const { html } = m.render(md);
     const sections = [...html.matchAll(/<section[^>]*class="([^"]*)"/g)].map(x => x[1].split(/\s+/).filter(Boolean));
     assert.ok(sections[0].includes('sketch'), `slide 1 should be sketch; got [${sections[0].join(', ')}]`);
     assert.ok(!sections[1].includes('sketch'), `slide 2 opted out; should NOT be sketch; got [${sections[1].join(', ')}]`);
-    // …but the deck-wide finish backdrop still applies to the opted-out slide.
-    assert.ok(sections[1].includes('finish-atrium'), `slide 2 should keep the backdrop; got [${sections[1].join(', ')}]`);
+    // …but the deck-wide finish layer still applies to the opted-out slide.
+    assert.ok(sections[1].includes('finish-atrium'), `slide 2 should keep the finish layer; got [${sections[1].join(', ')}]`);
   });
 
   test('deckClassPropagate: an unknown `finish:` value maps to no class (silent baseline)', () => {

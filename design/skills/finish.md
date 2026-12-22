@@ -1,6 +1,6 @@
 ---
 name: finish
-description: "Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content."
+description: "Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content."
 kind: make
 studio: true
 ---
@@ -9,11 +9,11 @@ studio: true
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-> Author a new `finish:` backdrop — a z-stack of up to four palette-blind CSS
+> Author a new `finish:` — a z-stack of up to four palette-blind CSS
 > layers painted behind slide content — that reads as boardroom atmosphere, not
 > decoration, and survives PDF export clean.
 
-**Read this when** you are asked to create a new deck backdrop, texture, or
+**Read this when** you are asked to create a new deck finish, texture, or
 "surface" treatment. **You'll produce** one row in the finish register plus a
 finish CSS block; authors then select it with `finish: <name>` in front matter.
 
@@ -45,7 +45,7 @@ slide.
 ## Mental model — the layer stack
 
 A finish paints on a `.finish-layer` wrapper that the engine injects as the first child
-of every finish section. The compositor blends up to **four backdrop layers**
+of every finish section. The compositor blends up to **four finish layers**
 beneath the content, bottom to top:
 
 | z | Layer | Slot | Examples |
@@ -56,7 +56,7 @@ beneath the content, bottom to top:
 | z4 | **edge** — vignette / frame | `--fin-edge` / `--fin-frame` | vignette, fold, margin rule, keyline |
 | z5 | content | — | painted above every layer, untouched |
 
-> **Naming note — two unrelated "textures."** This `--fin-texture` is a *backdrop
+> **Naming note — two unrelated "textures."** This `--fin-texture` is a *finish
 > pattern layer* (z2 above). It is **not** the categorical `--cat-N-texture` channel
 > from the palette skill (`engineering/textures.md`), which fills diagram categories
 > with a pattern in place of hue. Same word, different mechanism and prefix — a
@@ -77,7 +77,7 @@ every `<section>`. The base `finish` class is the compositor; each `finish-<name
 sets the per-role custom properties the compositor blends. Unset slots default to
 no-ops, so a finish declares only what it uses.
 
-**`finish:` is only the backdrop.** The sibling register `drawing:`
+**`finish:` is only the finish.** The sibling register `drawing:`
 (`clean`/`sketch`/`sketch-headings`) is the *typographic hand* — a separate axis
 that composes freely (`drawing: sketch` + `finish: atrium`). Don't conflate them.
 
@@ -234,7 +234,7 @@ with `<!-- @meta{class=no-finish} -->`.
 
 ## What bad looks like
 
-- Accent at 40% alpha — the backdrop competes with the text.
+- Accent at 40% alpha — the finish layer competes with the text.
 - A radial wash ending on `transparent` with no opaque mirror → muddy gray in the
   exported PDF.
 - An upper layer (a second bloom, a vignette) whose opaque mirror ends on the solid

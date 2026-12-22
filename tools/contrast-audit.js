@@ -154,7 +154,7 @@ function rgbToHex({ r, g, b }) {
   return '#' + [r, g, b].map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
 }
 
-// Composite a translucent white ink (alpha 0..1) over an opaque hex backdrop.
+// Composite a translucent white ink (alpha 0..1) over an opaque hex background.
 function compositeWhiteOver(alpha, bgHex) {
   const bg = parseHex(bgHex);
   if (!bg) return null;
@@ -193,7 +193,7 @@ function _wcagGrade(ratio) {
 // seam gates). PAIRS keeps its name here for the CLI and its callers.
 const { SURFACE_PAIRS: PAIRS } = require('../lib/palette/contract.js');
 
-// Every backdrop (bg) token in PAIRS resolves from a theme file (or its @import
+// Every background (bg) token in PAIRS resolves from a theme file (or its @import
 // chain). (The only NON-theme tokens are the on-dark-* ink FOREGROUNDS, resolved
 // via the built-in ON_DARK_DEFAULTS ramp since this tool skips the `lattice`
 // import.) So there is no allowlist of "expected skips": any pair the resolver
@@ -225,7 +225,7 @@ function auditTheme(theme) {
   let checks = 0;
 
   for (const [fg, bg, ctx, minRatio = 4.5] of PAIRS) {
-    // Every PAIRS backdrop (bg) is theme-owned (or resolved via its @import chain
+    // Every PAIRS background (bg) is theme-owned (or resolved via its @import chain
     // — the on-dark-* ink foregrounds resolve via ON_DARK_DEFAULTS), so a bg we
     // can't reduce to hex is a real coverage hole — record it in `missing` (the
     // gate asserts missing===0) rather than silently dropping the pair.

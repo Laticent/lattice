@@ -74,7 +74,7 @@ Nothing on screen predicts it.
 
 1. **A fade ending on `transparent` in the opaque face.** A gray cloud in
    every PDF.
-2. **Accent alpha too high across the full page.** The backdrop competes
+2. **Accent alpha too high across the full page.** The finish layer competes
    with the words.
 3. **`--fin-frame: none`.** Invalid inside a shadow list, so the declaration
    dies and takes the tone rail with it. Use `0 0 transparent`.

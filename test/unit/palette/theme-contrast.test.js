@@ -378,7 +378,7 @@ describe('theme-contrast', () => {
       assert.equal(Math.round(row.ratio), 21);
     });
 
-    test('a TRANSLUCENT alpha is NOT measured — the composite depends on the backdrop', () => {
+    test('a TRANSLUCENT alpha is NOT measured — the composite depends on the background', () => {
       assert.equal(readableHex('#00000080'), null);
       assert.equal(readableHex('#0008'), null);
       assert.equal(readableHex('#000000fe'), null, 'nearly opaque is still not opaque');

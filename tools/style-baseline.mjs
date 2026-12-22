@@ -74,7 +74,7 @@ if (flag('--modules')) {
 function measure({ modules, runs }) {
   const strip = (s) =>
     s
-      .replace(/::?(before|after|marker|placeholder|first-line|first-letter|selection|backdrop|-webkit-[a-z-]+|-moz-[a-z-]+)/g, '')
+      .replace(/::?(before|after|marker|placeholder|first-line|first-letter|selection|backdrop|-webkit-[a-z-]+|-moz-[a-z-]+)/g, '') // rename-vocabulary: keep, the ::backdrop pseudo-element
       .replace(/:(hover|focus|focus-visible|focus-within|active|visited|target)\b/g, '');
   const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
   const r = {};

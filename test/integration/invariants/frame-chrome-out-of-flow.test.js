@@ -6,13 +6,13 @@
  * THE RULE THIS WAS WRITTEN AGAINST NO LONGER EXISTS — read the history below as history.
  * The slide plane model (2026-08-12-slide-plane-model.md) deleted both of the rules quoted
  * here and the gated exclusion list that held them back; the decorative planes are now
- * negative, so nothing has to be lifted off the backdrop and no rule reaches across a
+ * negative, so nothing has to be lifted off the finish layer and no rule reaches across a
  * section's children to set `position`. The INVARIANT is unchanged and still worth
  * asserting: no treatment, present or future, may drag frame chrome into flow. What the
  * history explains is why that is worth a render test rather than a comment.
  *
  * WHY IT WAS WRITTEN. `finish:` did exactly that, and it shipped. To put its content
- * above the backdrop layer, `base.finish.css` declared
+ * above the finish layer, `base.finish.css` declared
  *
  *     section.finish > *:not(.finish-layer) { position: relative; z-index: 2; }
  *

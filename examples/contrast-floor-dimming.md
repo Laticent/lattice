@@ -91,7 +91,7 @@ So the gate stopped grading on size. One floor, 4.5:1, applied to every run.
 ## The losing card recedes, and its label stays readable.
 
 - Dim with opacity
-  - Composites ink and backdrop together, so it weakens each ink by the headroom it had. The element with the least headroom is rarely the one you were watching.
+  - Composites ink and background together, so it weakens each ink by the headroom it had. The element with the least headroom is rarely the one you were watching.
 - Dim with an ink
   - The palette already names a de-emphasis role, and a role token is scheme-aware for free. Markers and status keep full strength.
 

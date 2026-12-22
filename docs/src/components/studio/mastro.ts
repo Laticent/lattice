@@ -696,11 +696,11 @@ const vocab = (a: readonly string[]) => a.join('|');
 // The TEACHING exemplars — the shipped finishes and their layer recipes, sourced from
 // finish-catalog.ts (the same blurbs the picker shows), so the model is grounded in
 // combinations that ACTUALLY read well on a boardroom deck and the list can't drift from
-// what ships. `none` is the baseline (no backdrop), so it is excluded from the exemplars.
+// what ships. `none` is the baseline (no finish), so it is excluded from the exemplars.
 const FINISH_EXEMPLARS = FINISHES.filter((f) => f.group === 'finish').map((f) => `  • ${f.label} — ${f.blurb.replace(/\.$/, '')}`);
 
 export const FINISH_SYSTEM = [
-	'You design a SLIDE FINISH — a subtle, palette-blind backdrop composed of four stacked layers, painted BEHIND boardroom content.',
+	'You design a SLIDE FINISH — a subtle, palette-blind finish composed of four stacked layers, painted BEHIND boardroom content.',
 	'The four layers, bottom to top: WASH (an ambient color field), TEXTURE (a fine repeating pattern), MARK (a single placed emblem), EDGE (a vignette or frame).',
 	'Return ONLY a JSON object (no prose, no CSS) with this exact shape and ONLY values from these closed vocabularies:',
 	'{',

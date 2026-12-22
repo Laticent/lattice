@@ -461,7 +461,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 		});
 
 		it('preserves a nested block and does not reorder around it', () => {
-			const src = '---\ntitle: Old\nfinish-override:\n  backdrop:\n    strength: 0.4\nsize: wide\n---\n\n# Q4\n';
+			const src = '---\ntitle: Old\nfinish-override:\n  restraint:\n    strength: 0.4\nsize: wide\n---\n\n# Q4\n';
 			expect(rename(src)).toBe(src.replace('title: Old', 'title: "New Name"'));
 		});
 
@@ -555,7 +555,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 				'---\ntitle: A\n---\n\n# H\n',
 				'---\r\ntitle: A\r\nsize: wide\r\n---\r\n\r\n# H\r\n',
 				'---\n# note\ntitle: A\npalette: indaco\n---\n\n# H\n',
-				'---\nfinish-override:\n  backdrop:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
+				'---\nfinish-override:\n  restraint:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
 				'---\ntitle: A\nterms:\n  "α": alpha\n---\n\n# H\n',
 			];
 			for (const shape of shapes) {

@@ -744,7 +744,7 @@ a fifth of one down. A mark wholly under a label counts (a dot printed under a
 name). A label wholly inside a mark is an in-mark label (a funnel stage's name, a
 stacked segment's share) and passes; so does a small index set against its name
 (`Closed¹⁰`). Untagged or unfilled marks are not seen: a slope's dots and lines,
-a bullet's target tick; slope's collisions are caught by the label arm. Backdrops are
+a bullet's target tick; slope's collisions are caught by the label arm. Finish layers are
 not marks (a bullet's qualitative band, a heatmap cell, a map region, a
 quadrant's tinted quarter), nor are strokes, translucent washes, or Mermaid
 diagrams, which place their own labels. The CLI prints

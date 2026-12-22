@@ -592,7 +592,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
   comes out on A4 or Letter portrait with both sides of every slide cut off, slides run together across pages,
-  and dark slides print with a black backdrop and a white corner on page 1.
+  and dark slides print with a black background and a white corner on page 1.
 - **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
   `@page` size and margin, prints a landscape GTK page setup as blank pages, does not break pages between flex or
   grid items, and paints any CSS-filtered box solid black (the finish's blurred clear layer). Two traps for a fix:

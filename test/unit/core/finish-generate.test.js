@@ -155,7 +155,7 @@ test('the engine flip and a saved finish’s flip are both the EXPORT_FACES tabl
   assert.deepEqual(declsIn(regionPrint), gen.exportFlipDecls('print'));
   assert.deepEqual(declsIn(regionRaster), gen.exportFlipDecls('raster'));
 
-  for (const r of [recipe('strata'), { ...recipe('atrium'), backdrop: { spotlight: { x: 70, y: 36, radius: 38 } } }]) {
+  for (const r of [recipe('strata'), { ...recipe('atrium'), restraint: { spotlight: { x: 70, y: 36, radius: 38 } } }]) {
     const css = gen.generateFinishCss('mine', r);
     const print = css.slice(css.indexOf('@media print'), rasterAt(css));
     const raster = css.slice(rasterAt(css));

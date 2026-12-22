@@ -637,9 +637,9 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   });
 });
 
-// The .finish-layer wrapper (the backdrop layer that hosts the finish compositor).
+// The .finish-layer wrapper (the finish layer that hosts the finish compositor).
 // engineering/decisions/2026-07-01-finish-restraint-controls.md (#669).
-describe('backdrop layer', () => {
+describe('finish layer', () => {
   test('injects .finish-layer as a direct child of a finish section', () => {
     const { html } = makeEngine().render('---\nfinish: atrium\n---\n\n# A\n', 'lattice');
     assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/);
@@ -657,9 +657,9 @@ describe('backdrop layer', () => {
     assert.ok(it === -1 || bd < it, 'the .finish-layer is a sibling BEFORE .image-text, not buried inside it');
   });
 
-  test('backdrop restraint is BAKED into the finish CSS — the wrapper carries no deck-level stamp', () => {
+  test('finish restraint is BAKED into the finish CSS — the wrapper carries no deck-level stamp', () => {
     // Retired: a top-level `backdrop:` map (strength / clearance) no longer stamps an
-    // inline var or a `finish-clear` class. Backdrop is a baked finish layer now
+    // inline var or a `finish-clear` class. Restraint is a baked finish layer now
     // (--fin-*), tuned by the deck through the Studio `finish-override:` map.
     const html = makeEngine().render('---\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n# A\n', 'lattice').html;
     assert.match(html, /<div class="finish-layer" aria-hidden/, 'the wrapper is injected without an inline style');
@@ -669,7 +669,7 @@ describe('backdrop layer', () => {
 
   test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .finish-layer (no deck-wide finish:)', () => {
     // The reported gap: `<!-- @meta{layout=title, class=finish-atrium} -->` with NO deck-wide
-    // `finish:` must activate the backdrop on that slide by itself.
+    // `finish:` must activate the finish layer on that slide by itself.
     const { html } = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice');
     assert.match(html, /class="[^"]*\bfinish-atrium\b[^"]*"/, 'the variant class is present');
     assert.match(html, /class="[^"]*\bfinish\b[^"]*"/, 'the bare `finish` compositor class is implied');

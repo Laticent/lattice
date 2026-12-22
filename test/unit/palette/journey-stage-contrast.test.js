@@ -104,19 +104,19 @@ const contrast = (a, b) => {
 };
 
 /**
- * Composite a possibly-translucent ink over its opaque backdrop, in sRGB — what the
+ * Composite a possibly-translucent ink over its opaque background, in sRGB — what the
  * browser does. `--on-bg-inverse` is `color-mix(in srgb, white 92%, transparent)`,
  * and scoring it as if it were opaque white would have UNDER-reported the very defect
  * this file covers.
  */
-function flatten(inkExpr, vars, dark, backdropHex) {
+function flatten(inkExpr, vars, dark, backgroundHex) {
   const raw = String(resolveTokenExpr(inkExpr, vars, dark)).trim();
   const rgba = /^rgba?\(([^)]+)\)$/i.exec(raw);
   if (rgba) {
     const p = rgba[1].split(/[,\s/]+/).filter(Boolean).map(Number);
     if (p.length >= 3 && !p.some(Number.isNaN)) {
       const a = p.length > 3 ? p[3] : 1;
-      const b = backdropHex.replace('#', '').match(/../g).map((h) => parseInt(h, 16));
+      const b = backgroundHex.replace('#', '').match(/../g).map((h) => parseInt(h, 16));
       return `#${p.slice(0, 3).map((c, i) => Math.round(c * a + b[i] * (1 - a)).toString(16).padStart(2, '0')).join('')}`;
     }
   }

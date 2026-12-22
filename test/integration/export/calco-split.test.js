@@ -84,21 +84,21 @@ describe('calco roles and background split in Chromium', () => {
         bg: getComputedStyle(el).backgroundColor,
         image: getComputedStyle(el).borderImageSource,
         h2: getComputedStyle(el.querySelector('h2')).visibility,
-        backdrop: getComputedStyle(el.querySelector('.finish-layer')).visibility,
+        finishLayer: getComputedStyle(el.querySelector('.finish-layer')).visibility,
         styles: document.querySelectorAll('head style').length,
       }));
     const before = await state();
     await h.evaluate(splitSlide, 'background');
     const bg = await state();
     assert.equal(bg.h2, 'hidden');
-    assert.equal(bg.backdrop, 'visible', 'the decorative layer under the content is the background');
+    assert.equal(bg.finishLayer, 'visible', 'the decorative layer under the content is the background');
     assert.equal(bg.bg, before.bg, 'the slide keeps its own fill');
     assert.equal(bg.image, before.image, 'and its rule');
     await h.evaluate(restoreSplit);
     await h.evaluate(splitSlide, 'foreground');
     const fg = await state();
     assert.equal(fg.h2, 'visible');
-    assert.equal(fg.backdrop, 'hidden');
+    assert.equal(fg.finishLayer, 'hidden');
     assert.equal(fg.bg, 'rgba(0, 0, 0, 0)');
     assert.equal(fg.image, 'none', 'the border-image rule is the background, not the foreground');
     await h.evaluate(restoreSplit);

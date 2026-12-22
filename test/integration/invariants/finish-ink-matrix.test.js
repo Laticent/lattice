@@ -7,7 +7,7 @@
  * their field — and those covers only started carrying a finish when the splitter learned to
  * keep the deck's surface registers (lib/core/surface-registers.js). Measured before the token
  * existed: atrium on an indaco `lat-split-cover` changed 0.06% of the page's pixels, all of them
- * in the spectrum bar. The backdrop was in the DOM and painted nothing a reader could see.
+ * in the spectrum bar. The finish layer was in the DOM and painted nothing a reader could see.
  *
  * The assertion is a contrast floor between the two resolved tokens, on every theme, for every
  * accent-field cover (stamped and unstamped, every `cat-N` tint split-panel knows) under every

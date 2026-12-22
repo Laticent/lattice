@@ -826,7 +826,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// lint's `key-renamed` fix, lib/finishes/finish-key-merge.js). A Marp bundle's settings block is left whole.
 		const bundle = renamed.includes(fold.EXPORT_MARK) || !!fold.settingsBlockAt(renamed);
 		const next = bundle ? renamed : (finishKeyMerge as { foldRetiredBackdropKey: (s: string) => string }).foldRetiredBackdropKey(renamed);
-		const label = renamed === text ? 'Fold backdrop: into finish:' : next === renamed ? 'Rename theme: to palette:' : 'Rename theme: to palette: and fold backdrop: into finish:';
+		const label = renamed === text ? 'Fold backdrop: into finish:' : next === renamed ? 'Rename theme: to palette:' : 'Rename theme: to palette: and fold backdrop: into finish:'; // rename-vocabulary: keep, the labels name the retired key
 		if (next !== text) setSource(next, { label, origin: 'lint' });
 	}, [sourceEpoch, setSource]);
 	// Live (2026-10-20 note §7.5): a tour in a session plays on a PRACTICE deck. `source` then holds the
@@ -1339,7 +1339,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// NEXT open lands on the default filter, not Docs.
 	React.useEffect(() => { if (!libraryOpen) setLibInitialFilter(undefined); }, [libraryOpen]);
 	const [presentOpen, setPresentOpen] = React.useState(false);
-	// Present OVERLAYS the current view (its z-100 backdrop fully covers Foundry), so it
+	// Present OVERLAYS the current view (its z-100 backdrop fully covers Foundry; rename-vocabulary: keep, a modal's backdrop), so it
 	// does NOT leave Foundry — Escape returns you there with your in-progress theme/component
 	// work intact. Present renders its OWN preview (PresentOverlay), so opening it never
 	// disturbs the editor's in-flow preview; an earlier version unmounted Foundry to force a
@@ -1372,7 +1372,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// second regression, caught in review): the chunk fetch is async, so between the click and
 	// the mount there is a window where `presentOpen` is true but nothing has mounted yet. If
 	// the latch fired eagerly on click, that window's Suspense boundary could never unmount —
-	// Escape/backdrop-dismiss below flips `presentOpen` back to false, but with the latch
+	// Escape/backdrop-dismiss (rename-vocabulary: keep, a modal's backdrop) below flips `presentOpen` back to false, but with the latch
 	// already true the wrapping condition stays true regardless, so the loading fallback would
 	// keep showing, unresponsive, until the fetch happens to finish. Gating the latch on actual
 	// mount instead means that same Escape/dismiss, pressed before the first mount, unmounts the
@@ -3295,7 +3295,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// per-slide `finish-<slug>`; deck-wide still also stamps the class via previewFm).
 	// Built-ins flow through the engine's `finish:` register, untouched.
 	// The deck's `finish-override:` map (a partial recipe the author tunes over the applied
-	// finish's baked layers — backdrop strength/clearance and any other layer). Empty when
+	// finish's baked layers — restraint strength/clearance and any other layer). Empty when
 	// absent. Only the DECK-WIDE active finish honors it; per-slide finishes render baked.
 	const finishOverride = React.useMemo(() => parseFinishOverride(source), [source]);
 	// The saved finishes this deck uses: the `finish-<slug>` class token as a whole word
@@ -3319,7 +3319,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			return used
 				.map((f) => {
 					// The active deck-wide finish REGENERATES with the override deep-merged into its
-					// recipe (backdrop + any layer); every other used finish renders its baked CSS.
+					// recipe (restraint + any layer); every other used finish renders its baked CSS.
 					const isActive = finish === `finish-${f.name}` || finish === f.name;
 					return isActive && hasOverride ? generateFinishCss(f.name, mergeFinishOverride(f.recipe, finishOverride)) : f.css;
 				})
@@ -7523,7 +7523,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				{typographyField}
 				<Field setting="drawing" desc="Crisp, or hand-drawn." find="mode drawing sketch clean hand drawn" help={<>The rendering hand: <strong>Clean</strong> is the default; <strong>Sketch</strong> draws headings, boxes and rules by hand. Separate from Finish — the two combine.</>}>
 					{/* How the slides are DRAWN (clean / sketch / sketch-headings) — a separate axis
-					    from Finish (the backdrop). The two compose. Front-matter key `drawing:`. */}
+					    from Finish (what paints behind). The two compose. Front-matter key `drawing:`. */}
 					<CatalogSelect ariaLabel={`Choose ${settingLabel('drawing').toLowerCase()}`} className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
 				</Field>
 				{/* The deck's `finish:` line — ONE key, three words (name, strength, mask), so one group of three rows
@@ -7569,7 +7569,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				)}
 				</KeyGroup>
 				{savedFinishes.length > 0 && (
-					<SettingsBlock terms="manage saved finishes backdrop delete" className="mt-2 space-y-0.5">
+					<SettingsBlock terms="manage saved finishes restraint delete" className="mt-2 space-y-0.5">
 						<div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">Manage saved finishes</div>
 						{savedFinishes.map((f) => (
 							<div key={f.id} className="group flex items-center gap-1.5 rounded-md px-1 py-1 hover:bg-[var(--accent-soft)]">
@@ -7609,7 +7609,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					})}
 				</KeyGroup>
 				{/* The deck `card-tag:` register — ONE line, four axes, so four rows of one select each
-				    (the Backdrop pattern). Auto on every axis removes the key. */}
+				    (the finish pattern). Auto on every axis removes the key. */}
 				<KeyGroup setting="card-tag" find="card tags label badge">
 					{CARD_TAG_ROWS.map((row) => (
 						<Field key={row.axis} setting="card-tag" axis={row.axis} desc={row.desc} find={`${row.label.toLowerCase()} ${row.find}`} help={row.help}>
