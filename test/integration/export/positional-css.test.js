@@ -2,14 +2,14 @@
 // lib/engine/positional.js; the plan on #4461, S1). Measured on main before the change: right in HTML only, never in
 // PNG, and on the slide after once a slide was hidden. The real CLI, one deck, four formats; each page is read for the
 // two marker colors in its top band. Needs Chromium and poppler (pdftoppm).
-const { test, describe, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
-const { spawnSync, execFileSync } = require('node:child_process');
-const { PNG } = require('pngjs');
 const JSZip = require('jszip');
+const assert = require('node:assert/strict');
+const os = require('node:os');
+const path = require('node:path');
+const { PNG } = require('pngjs');
+const { after, describe, test } = require('node:test');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');

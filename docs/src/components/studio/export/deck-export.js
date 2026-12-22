@@ -300,6 +300,9 @@ function bleedInkHost(dir, source) {
  *   bundle writes its CSS directly. `components` are the saved components the deck
  *   uses, embedded as `<style>` blocks exactly as the Markdown export embeds them.
  */
+/** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
+const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
+
 export async function exportMarp(source, name, palette, themeBase, { includeAgent = true, version, overflowMarker, extraTheme, components = [], pluginsOff = [], files = {} } = {}) {
 	const PG = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
@@ -307,9 +310,9 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	if (!marp) throw new Error('engine not ready — try again in a moment');
 	const { bakeSplits, bakeHidden, bakePositional, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
 	// An engine bundle from before hidden slides has no `bakeHidden`: the export still runs, as it did then.
-	const bakeHiddenOrSame = typeof bakeHidden === 'function' ? bakeHidden : (src) => src;
+	const bakeHiddenOrSame = orSame(bakeHidden);
 	// The positional bake (bake-splits.js `bakePositional`) is newer still; a cached bundle without it exports as before.
-	const bakePositionalOrSame = typeof bakePositional === 'function' ? bakePositional : (src) => src;
+	const bakePositionalOrSame = orSame(bakePositional);
 	// The agenda fill (lib/core/agenda-autofill.js) is newer than some cached bundles, as `bakeHidden` once was.
 	const fillAutoAgendaOrSame = typeof fillAutoAgenda === 'function' ? fillAutoAgenda : (src) => src;
 	// Every slide hidden (after `glossary: auto` appends its shown slides): the bundle would render nothing, as every

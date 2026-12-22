@@ -1087,7 +1087,7 @@ async function positionalTier() {
   const posPath = join(ROOT, 'lib/core/positional-css.mjs');
   if (!existsSync(posPath)) {
     console.log('\n=== POSITIONAL · not comparable (no lib/core/positional-css.mjs in this tree) ===');
-    return { summary: [] };
+    return { summary: [], finish: () => {} };
   }
   const { rewritePositional } = await import(posPath);
   const { createEngine } = requireHere('../../lib/engine/index.js');
@@ -1128,10 +1128,38 @@ async function positionalTier() {
     const ms = runs[k].sort((a, b) => a - b);
     summary.push({ dataset: `positional · gallery render, ${label}`, rules: label === 'no rule' ? 0 : 2, predicates: label === 'no rule' ? 0 : 2, stamped, ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] });
   });
+  report(summary);
+  return { summary, finish: () => finishPositional(summary) };
+}
+
+/** The tier's table. */
+function report(summary) {
   console.log('\n=== POSITIONAL · a slide picked by its place, carried as a class ===');
   console.log(`${'dataset'.padEnd(40)}${'rules'.padStart(7)}${'preds'.padStart(7)}${'stamped'.padStart(9)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
   for (const x of summary) console.log(`${x.dataset.padEnd(40)}${String(x.rules).padStart(7)}${String(x.predicates).padStart(7)}${String(x.stamped).padStart(9)}${x.ms.toFixed(2).padStart(11)}${x.p95.toFixed(2).padStart(9)}`);
-  return { summary };
+}
+
+/**
+ * The positional tier records and checks its own rows, after the main baseline is written, so the shared bless and
+ * check stay as they were. Gates on WORK, like the split tier: a moved rule, predicate or stamp count is a behavior
+ * change to re-bless with the PR saying why.
+ */
+function finishPositional(summary) {
+  if (!summary.length || !(wantBless || wantCheck)) return;
+  const base = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  if (wantBless) {
+    base.positionalDatasets = Object.fromEntries(summary.map((x) => [x.dataset, { rules: x.rules, predicates: x.predicates, stamped: x.stamped, ms: Math.round(x.ms * 100) / 100, p95: Math.round(x.p95 * 100) / 100 }]));
+    writeFileSync(BASELINE, `${JSON.stringify(base, null, 2)}\n`);
+    console.log(`Blessed ${summary.length} positional datasets.`);
+    return;
+  }
+  console.log('\n=== POSITIONAL CHECK \u00b7 rules, predicates and stamps vs committed baseline ===');
+  const have = base.positionalDatasets ?? {};
+  const moved = (x) => !have[x.dataset] || ['rules', 'predicates', 'stamped'].some((k) => have[x.dataset][k] !== x[k]);
+  for (const x of summary) console.log(`${x.dataset.padEnd(40)}  ${moved(x) ? 'MOVED or NEW (re-bless, and say why)' : 'ok'}`);
+  const missing = Object.keys(have).filter((name) => !summary.some((x) => x.dataset === name));
+  for (const name of missing) console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
+  if (summary.some(moved) || missing.length) process.exitCode = 1;
 }
 
 // ── THEME TIER (deriveTheme: the Foundry's theme maker and every derived palette) ──────
@@ -2688,7 +2716,7 @@ async function publicRenderRecord(render) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, positionalSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2800,10 +2828,6 @@ function blessBaseline(summary, render, opts = {}) {
   const splitOut = tierRows(splitSummary?.length ? splitSummary : null, 'splitDatasets', (s) => ({
     slides: s.slides, split: s.split, pages: s.pages, ms: round2(s.ms), p95: round2(s.p95),
   }));
-  // THE POSITIONAL TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
-  const positionalOut = tierRows(positionalSummary?.length ? positionalSummary : null, 'positionalDatasets', (s) => ({
-    rules: s.rules, predicates: s.predicates, stamped: s.stamped, ms: round2(s.ms), p95: round2(s.p95),
-  }));
   // THE THEME TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
   const themeOut = tierRows(themeSummary?.length ? themeSummary : null, 'themeDatasets', (s) => ({
     colors: s.colors, tokens: s.tokens, ms: round2(s.ms), p95: round2(s.p95),
@@ -2898,7 +2922,6 @@ function blessBaseline(summary, render, opts = {}) {
     ...(collageOut ? { collageDatasets: collageOut } : {}),
     // The structural split over the gallery: slides split and pages emitted. Blessed on every bless.
     ...(splitOut ? { splitDatasets: splitOut } : {}),
-    ...(positionalOut ? { positionalDatasets: positionalOut } : {}),
     // deriveTheme on a light and a dark essential set, every ramp strategy: work gated, timings recorded.
     ...(themeOut ? { themeDatasets: themeOut } : {}),
     // The undo history on the 134 KB deck: work counts gated, timings recorded. Blessed on every bless.
@@ -2922,7 +2945,7 @@ function blessBaseline(summary, render, opts = {}) {
   const tierCounts = [
     [summary, 'render'], [printSummary, 'print'], [sweepSummary, 'sweep'], [cliSummary, 'cli'], [exportSummary, 'export'],
     [editSummary, 'edit'], [flowchartSummary, 'flowchart'], [calloutsSummary, 'picture callouts'], [cameraSummary, 'slide camera'],
-    [collageSummary, 'collage'], [splitSummary, 'split'], [positionalSummary, 'positional'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'], [titlesSummary, 'titles'],
+    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'], [titlesSummary, 'titles'],
     [bootSummary, 'boot'], [squadraSummary, 'squadra'], [cssCheckSummary, 'css-check'], [inlineSummary, 'inline'],
   ];
   const wrote = tierCounts.filter(([rows], i) => i === 0 || rows?.length).map(([rows, name]) => `${rows.length} ${name}`);
@@ -3004,7 +3027,6 @@ function checkBaseline(summary, render, opts = {}) {
   const cameraSummary = opts.cameraSummary ?? null;
   const collageSummary = opts.collageSummary ?? null;
   const splitSummary = opts.splitSummary ?? null;
-  const positionalSummary = opts.positionalSummary ?? null;
   const themeSummary = opts.themeSummary ?? null;
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
@@ -3407,29 +3429,6 @@ function checkBaseline(summary, render, opts = {}) {
       if (!splitSummary.some((s2) => s2.dataset === name)) {
         drift = true;
         console.log(`${name.padEnd(30)}  MISSING (re-bless)`);
-      }
-    }
-  }
-
-  // THE POSITIONAL TIER. Gates on WORK, like the split tier: a moved rule, predicate or stamp count is a behavior change
-  // of the rewrite or the engine's stamp. Re-bless with the PR saying why.
-  if (positionalSummary?.length) {
-    console.log('\n=== POSITIONAL CHECK \u00b7 rules, predicates and stamps vs committed baseline ===');
-    for (const x of positionalSummary) {
-      const b = base.positionalDatasets?.[x.dataset];
-      if (!b) {
-        drift = true;
-        console.log(`${x.dataset.padEnd(40)}  NEW (re-bless)`);
-        continue;
-      }
-      const moved = b.rules !== x.rules || b.predicates !== x.predicates || b.stamped !== x.stamped;
-      if (moved) drift = true;
-      console.log(`${x.dataset.padEnd(40)}  stamped ${b.stamped} \u2192 ${x.stamped}, predicates ${b.predicates} \u2192 ${x.predicates}  ${moved ? 'MOVED (re-bless, and say why)' : 'ok'}`);
-    }
-    for (const name of Object.keys(base.positionalDatasets ?? {})) {
-      if (!positionalSummary.some((x) => x.dataset === name)) {
-        drift = true;
-        console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
       }
     }
   }
@@ -3841,7 +3840,7 @@ async function main() {
   if (wantBless) {
     blessBaseline(render.summary, render, {
       publicRecord,
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, positionalSummary: positionalT?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && lente?.t.skipped) {
@@ -3875,7 +3874,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, positionalSummary: positionalT?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
@@ -3976,6 +3975,8 @@ async function main() {
     !wantCallouts && '--callouts (picture callouts placement, ~10 s)',
     !wantCamera && '--camera (slide camera, page sheet vs the slide\'s own, ~40 s)',
   ].filter(Boolean);
+  // The positional tier records or checks its own rows, after the shared baseline is written.
+  positionalT.finish();
   console.log('\nDone.' + (missing.length ? ` (pass ${missing.join(' and ')} to time them too.)` : ''));
 }
 
