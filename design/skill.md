@@ -266,8 +266,8 @@ A deck's own CSS, written in the front matter's `style:` (not an HTML `<style>` 
 `section:nth-of-type(2n+1)`. Lattice counts the place in the deck **as you wrote it**: every slide counts,
 hidden ones too, and each page a heading split or a pane split makes counts as its own slide. The rule
 lands on that slide in every export the CLI writes (HTML, PDF, PNG, PowerPoint, Export to Marp). The Studio
-does not render a deck's own CSS yet (followups.d/2388-p2), and a reader view (lens) does not yet carry the full
-deck's places (next on the plan in #4461).
+does not render a deck's own CSS yet (followups.d/2388-p2). A reader view (lens) keeps each slide's place in the full
+deck: a rule on the deck's fourth slide still styles that slide when the lens shows it second.
 
 The engine does this by turning each such rule into a class named after the rule (`lattice-pos-n0p3` for
 the third slide) and stamping it on the slides that earn it. The prefix `lattice-pos-` is the engine's:
