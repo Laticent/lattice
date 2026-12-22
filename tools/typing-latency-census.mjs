@@ -33,11 +33,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { joinSlides, splitDeck } from './lib/lente-views.mjs';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pw = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
+import { galleryDeck, loadDeck, playwright as pw, ROOT, studioPage } from './lib/studio-bench.mjs';
 
 
 const BASE = process.env.BASE || 'http://localhost:4321';
@@ -49,15 +45,9 @@ const KEYS = Number(process.env.KEYS || 60);
 const GAP = Number(process.env.GAP || 400);
 const PROFILE = ENGINE === 'chromium' && process.env.PROFILE !== '0';
 
-const gallery = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-const { front: fm, slides: parts } = splitDeck(gallery);
-const deckParts = [];
-while (deckParts.length < N) deckParts.push(...parts);
 // The slide typed in: a plain prose slide in the middle, marked so the harness can find it.
 const MARK = 'Census target paragraph';
-const mid = Math.floor(N / 2);
-deckParts[mid] = `## The census slide\n\n${MARK} lives here`;
-const DECK = fm + joinSlides(deckParts.slice(0, N));
+const DECK = galleryDeck(N, (parts) => { parts[Math.floor(N / 2)] = `## The census slide\n\n${MARK} lives here`; });
 
 const q = (a, p) => {
   const v = a.filter(Number.isFinite).sort((x, y) => x - y);
@@ -120,10 +110,8 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopBurners(); 
 
 const launchOpts = ENGINE === 'chromium' ? { executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } : {};
 const browser = await pw[ENGINE].launch(launchOpts);
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-const page = await ctx.newPage();
+const page = await studioPage(browser);
 await page.addInitScript(() => {
-  try { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })); } catch {}
   const now = () => performance.now();
   const R = (window.__census = { rec: false, keys: [], cm: [], fr: [], raf: [], ev: [], lt: [], rs: [] });
   let lastSample = null;
@@ -192,14 +180,7 @@ if (process.env.SELFTEST === 'frozen') {
   // The other arm: the frame never reports a change, so key → patch must come back empty, never fast.
   await page.addInitScript(() => { window.MutationObserver = class extends MutationObserver { observe(t, o) { if (t.ownerDocument !== document && t !== document && t.nodeType === 9) return; super.observe(t, o); } }; });
 }
-await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-const ed = page.getByLabel('Deck source');
-await ed.waitFor({ timeout: 60000 });
-await ed.click();
-await page.keyboard.press('ControlOrMeta+a');
-await page.keyboard.press('Delete');
-await page.keyboard.insertText(DECK);
-await page.waitForTimeout(Math.max(4000, N * 8));
+await loadDeck(page, BASE, DECK, Math.max(4000, N * 8));
 
 // Put the caret at the end of the census paragraph through CodeMirror's own view, so the slide is the one shown.
 const placed = await page.evaluate((mark) => {
@@ -223,7 +204,7 @@ if (!shown.includes('Census')) console.warn(`warning: the preview shows "${shown
 
 let cdp = null;
 if (PROFILE) {
-  cdp = await ctx.newCDPSession(page);
+  cdp = await page.context().newCDPSession(page);
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
 }
@@ -330,120 +311,131 @@ async function resolver() {
 
 const norm = (src) => src.replace(/^(\.\.\/)+src\//, 'docs/src/').replace(/^(\.\.\/)+lib\//, 'lib/').replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/');
 
-async function split(profile, cal, keys) {
-  const resolve = await resolver();
+// Each profile node's stack, leaf first, with frames resolved through source maps; cached per node.
+function stackReader(profile, resolve) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n]));
   const parent = new Map();
   for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
-  const stackCache = new Map();
-  const stackOf = async (id) => {
-    if (stackCache.has(id)) return stackCache.get(id);
+  const cache = new Map();
+  return async (id) => {
+    if (cache.has(id)) return cache.get(id);
     const st = [];
     for (let cur = id; cur !== undefined; cur = parent.get(cur)) {
       const cf = byId.get(cur).callFrame;
       if (cf.functionName === '(root)') break;
       st.push(await resolve(cf));
     }
-    stackCache.set(id, st);
+    cache.set(id, st);
     return st;
   };
+}
+
+// Calibration: the first sample inside __censusCalibrate is at in-page time `cal`. It lands up to one sampling
+// interval (about 0.1 ms) after the loop starts. Returns the profile-to-page offset in ms, or null.
+async function clockOffset(profile, times, stackOf, cal) {
+  for (let i = 0; i < profile.samples.length; i++) {
+    const st = await stackOf(profile.samples[i]);
+    if (st.some((f) => f.fn === '__censusCalibrate')) return times[i] / 1000 - cal;
+  }
+  return null;
+}
+
+// The key whose window holds page time `at`, and which half: 'pre' (key → patch) or 'post' (patch → settled).
+function windowOf(keys, at) {
+  let k = -1;
+  for (let j = keys.length - 1; j >= 0; j--) if (keys[j].t <= at) { k = j; break; }
+  if (k < 0) return null;
+  const key = keys[k];
+  if (!Number.isFinite(key.patch)) return null; // a space key, or a key whose patch never came: no window to split
+  const endPre = key.t + key.patch;
+  const endPost = Number.isFinite(key.settled) ? key.t + key.settled : endPre;
+  if (at > endPost + 1) return null;
+  return { k, bucket: at <= endPre ? 'pre' : 'post' };
+}
+
+const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+const shortSrc = (src) => src.replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/');
+
+// Self time by leaf frame and by file, and inclusive time per app function (our own source, not node_modules):
+// each distinct function on the stack counts once.
+function attribute(acc, st, dt) {
+  const leaf = st.find((f) => f.src && !/^\(/.test(f.fn)) || st[0];
+  add(acc.hot, leaf ? `${shortSrc(leaf.src)}:${leaf.line} ${leaf.fn || '(anon)'}` : '?', dt);
+  add(acc.files, leaf?.src ? shortSrc(leaf.src) : leaf?.fn || '?', dt);
+  const seen = new Set();
+  for (const f of st) {
+    if (!f.src || /node_modules|^https?:|^\(/.test(f.src) || /^\(/.test(f.fn || '')) continue;
+    const w = `${norm(f.src)}:${f.line} ${f.fn || '(anon)'}`;
+    if (!seen.has(w)) { seen.add(w); add(acc.incl, w, dt); }
+  }
+}
+
+async function split(profile, cal, keys) {
+  const stackOf = stackReader(profile, await resolver());
   // Sample times, in the profile's microsecond clock.
   const times = []; let t = profile.startTime;
   for (const d of profile.timeDeltas) { t += d; times.push(t); }
-  // Calibration: the first sample inside __censusCalibrate is at in-page time `cal`.
-  const medianDelta = [...profile.timeDeltas].sort((a, b) => a - b)[profile.timeDeltas.length >> 1] || 100;
-  // The first sample inside the calibration loop lands up to one sampling interval (about 0.1 ms) after it starts.
-  let offset = null;
-  for (let i = 0; i < profile.samples.length; i++) {
-    const st = await stackOf(profile.samples[i]);
-    if (st.some((f) => f.fn === '__censusCalibrate')) { offset = times[i] / 1000 - cal; break; }
-  }
+  const medianDelta = [...profile.timeDeltas].sort((x, y) => x - y)[profile.timeDeltas.length >> 1] || 100;
+  const offset = await clockOffset(profile, times, stackOf, cal);
   if (offset === null) return null;
-  const perKeyStages = keys.map(() => ({ pre: {}, post: {} }));
-  const hot = {};
-  const files = {};
-  const incl = {};
+  const acc = { perKeyStages: keys.map(() => ({ pre: {}, post: {} })), hot: {}, files: {}, incl: {} };
   for (let i = 0; i < profile.samples.length; i++) {
     const at = times[i] / 1000 - offset;
+    const win = windowOf(keys, at);
+    if (!win) continue;
     const dt = (times[i + 1] !== undefined ? times[i + 1] - times[i] : medianDelta) / 1000;
-    let k = -1;
-    for (let j = keys.length - 1; j >= 0; j--) if (keys[j].t <= at) { k = j; break; }
-    if (k < 0) continue;
-    const key = keys[k];
-    if (!Number.isFinite(key.patch)) continue; // a space key, or a key whose patch never came: no window to split
-    const endPre = key.t + key.patch;
-    const endPost = Number.isFinite(key.settled) ? key.t + key.settled : endPre;
-    if (at > endPost + 1) continue;
     const st = await stackOf(profile.samples[i]);
-    const bucket = at <= endPre ? 'pre' : 'post';
     let stage = stageOf(st);
-    if (stage === 'idle') { if (bucket === 'post') continue; stage = 'idle (main thread waiting: frame, timer)'; }
-    perKeyStages[k][bucket][stage] = (perKeyStages[k][bucket][stage] || 0) + dt;
-    if (bucket === 'pre') {
-      const leaf = st.find((f) => f.src && !/^\(/.test(f.fn)) || st[0];
-      const where = leaf ? `${leaf.src.replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/')}:${leaf.line} ${leaf.fn || '(anon)'}` : '?';
-      hot[where] = (hot[where] || 0) + dt;
-      const file = leaf?.src ? leaf.src.replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/') : leaf?.fn || '?';
-      files[file] = (files[file] || 0) + dt;
-      // Inclusive time per app function (our own source, not node_modules): each distinct function on the stack once.
-      const seen = new Set();
-      for (const f of st) {
-        if (!f.src || /node_modules|^https?:|^\(/.test(f.src) || /^\(/.test(f.fn || '')) continue;
-        const w = `${norm(f.src)}:${f.line} ${f.fn || '(anon)'}`;
-        if (seen.has(w)) continue;
-        seen.add(w);
-        incl[w] = (incl[w] || 0) + dt;
-      }
-    }
+    if (stage === 'idle') { if (win.bucket === 'post') continue; stage = 'idle (main thread waiting: frame, timer)'; }
+    add(acc.perKeyStages[win.k][win.bucket], stage, dt);
+    if (win.bucket === 'pre') attribute(acc, st, dt);
   }
-  return { perKeyStages, hot, files, incl };
+  return acc;
+}
+
+const LATENCY_ROWS = [
+  ['key → editor', 'editor'], ['key → patch', 'patch'], ['key → next frame', 'frame'], ['key → runtime pass', 'runtimePass'],
+  ['key → settled', 'settled'], ['event timing', 'event'], ['keydown seen lag', 'seenLag'], ['renderer: engine', 'engine'],
+  ['renderer: sanitize', 'sanitize'], ['renderer: total', 'renderTotal'],
+];
+
+// One ranked list (ms per key), printed and kept.
+function topList(title, totals, nk, show, keep) {
+  const top = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, keep);
+  console.log(`  ${title} (ms per key):`);
+  for (const [w, ms] of top.slice(0, show)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
+  return Object.fromEntries(top.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
+}
+
+function stageTable(perKey, bucket) {
+  const names = new Set(perKey.flatMap((s) => Object.keys(s[bucket])));
+  const tbl = {};
+  for (const s of names) tbl[s] = stat(perKey.map((p) => p[bucket][s] || 0));
+  const sorted = Object.entries(tbl).sort((a, b) => b[1].p50 - a[1].p50 || b[1].p95 - a[1].p95);
+  console.log(`  CPU by stage, ${bucket === 'pre' ? 'key → patch' : 'patch → settled'} (ms per key):`);
+  for (const [s, v] of sorted.slice(0, 14)) console.log(`    ${s.padEnd(40)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)}`);
+  return Object.fromEntries(sorted);
+}
+
+function stageReport(out, stages, rows) {
+  const perKey = stages.perKeyStages.filter((_, i) => Number.isFinite(rows[i].patch));
+  const nk = perKey.length;
+  for (const bucket of ['pre', 'post']) out[`stages_${bucket}`] = stageTable(perKey, bucket);
+  out.hot = topList('hottest frames, key → patch', stages.hot, nk, 12, 25);
+  out.files = topList('hottest files (self time), key → patch', stages.files, nk, 12, 20);
+  out.inclusive = topList('our functions, inclusive time, key → patch', stages.incl, nk, 25, 40);
 }
 
 function summarize(name, rows, stages) {
-  const lat = {
-    'key → editor': stat(rows.map((r) => r.editor)),
-    'key → patch': stat(rows.map((r) => r.patch)),
-    'key → next frame': stat(rows.map((r) => r.frame)),
-    'key → runtime pass': stat(rows.map((r) => r.runtimePass)),
-    'key → settled': stat(rows.map((r) => r.settled)),
-    'event timing': stat(rows.map((r) => r.event)),
-    'keydown seen lag': stat(rows.map((r) => r.seenLag)),
-    'renderer: engine': stat(rows.map((r) => r.engine)),
-    'renderer: sanitize': stat(rows.map((r) => r.sanitize)),
-    'renderer: total': stat(rows.map((r) => r.renderTotal)),
-  };
-  const paths = {}; for (const r of rows) paths[r.writePath || 'none'] = (paths[r.writePath || 'none'] || 0) + 1;
+  const lat = Object.fromEntries(LATENCY_ROWS.map(([label, f]) => [label, stat(rows.map((r) => r[f]))]));
+  const paths = {}; for (const r of rows) add(paths, r.writePath || 'none', 1);
   const out = { latency: lat, writePaths: paths };
   console.log(`\n## ${name}  (${N} slides, ${ENGINE}, load ${LOAD}, ${rows.length} keys)`);
   console.log(`  render paths: ${JSON.stringify(paths)}`);
   const evMiss = rows.filter((r) => !Number.isFinite(r.event)).length;
   if (evMiss) console.log(`  event timing: ${evMiss} of ${rows.length} keys had no entry (the browser reports only events over 16 ms, or none matched within 4 ms)`);
   for (const [k, v] of Object.entries(lat)) console.log(`  ${k.padEnd(18)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)} ms (n=${v.n})`);
-  if (stages) {
-    stages.perKeyStages = stages.perKeyStages.filter((_, i) => Number.isFinite(rows[i].patch));
-    const nk = stages.perKeyStages.length;
-    for (const bucket of ['pre', 'post']) {
-      const names = new Set(stages.perKeyStages.flatMap((s) => Object.keys(s[bucket])));
-      const tbl = {};
-      for (const s of names) tbl[s] = stat(stages.perKeyStages.map((p) => p[bucket][s] || 0));
-      const sorted = Object.entries(tbl).sort((a, b) => b[1].p50 - a[1].p50 || b[1].p95 - a[1].p95);
-      console.log(`  CPU by stage, ${bucket === 'pre' ? 'key → patch' : 'patch → settled'} (ms per key):`);
-      for (const [s, v] of sorted.slice(0, 14)) console.log(`    ${s.padEnd(40)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)}`);
-      out[`stages_${bucket}`] = Object.fromEntries(sorted);
-    }
-    const hot = Object.entries(stages.hot).sort((a, b) => b[1] - a[1]).slice(0, 25);
-    console.log('  hottest frames, key → patch (ms per key, all keys):');
-    for (const [w, ms] of hot.slice(0, 12)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
-    out.hot = Object.fromEntries(hot.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
-    const files = Object.entries(stages.files).sort((a, b) => b[1] - a[1]).slice(0, 20);
-    console.log('  hottest files (self time), key → patch (ms per key):');
-    for (const [w, ms] of files.slice(0, 12)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
-    out.files = Object.fromEntries(files.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
-    const incl = Object.entries(stages.incl).sort((a, b) => b[1] - a[1]).slice(0, 40);
-    console.log('  our functions, inclusive time, key → patch (ms per key):');
-    for (const [w, ms] of incl.slice(0, 25)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
-    out.inclusive = Object.fromEntries(incl.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
-  }
+  if (stages) stageReport(out, stages, rows);
   return out;
 }
 
