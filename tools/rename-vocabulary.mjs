@@ -117,10 +117,13 @@ function keptAt(src, index) {
   return src.slice(start, end < 0 ? src.length : end).includes(KEEP);
 }
 
-/** Whether the line holding `index` is a Markdown quote (`> …`) in a file the map's `quotesKept` names: a quote keeps
- *  the words that were said, so neither --apply nor --check touches it. */
+/** Whether the line holding `index` is a Markdown quote (`> …`) in a file the map's `quotesKept` names, dated before
+ *  `quotesKeptBefore` (a `YYYY-MM-DD-` file or folder name): a quote keeps the words that were said, so neither --apply nor
+ *  --check touches it. A record written after the rename began gets no pass: its callouts use the new words. */
 function quotedAt(src, index, file, map) {
   if (!map.quotesKept || !matchesAny(file, map.quotesKept)) return false;
+  const dated = /(?:^|\/)(\d{4}-\d{2}-\d{2})-/.exec(file);
+  if (map.quotesKeptBefore && !(dated && dated[1] < map.quotesKeptBefore)) return false;
   const start = src.lastIndexOf('\n', index - 1) + 1;
   return /^[ \t]*>/.test(src.slice(start, index + 1));
 }

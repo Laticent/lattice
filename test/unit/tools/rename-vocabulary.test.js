@@ -147,6 +147,16 @@ test('a quote in a decision record keeps its words, and --check counts it; a pla
   assert.equal(bare.quoted, 0);
 });
 
+test('a record dated after the rename began gets no quote pass: a callout in it is caught', async () => {
+  const { census, loadMap } = await load();
+  const dir = tree();
+  fs.mkdirSync(path.join(dir, 'engineering', 'decisions'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'engineering', 'decisions', '2026-12-20-new.md'), '> **Note.** Pick a component for each slide.\n');
+  const entry = census(dir, loadMap(), { only: 'layout-word' })[0];
+  assert.equal(entry.quoted, 0);
+  assert.equal(entry.list.length, 1);
+});
+
 test('a deck written as a multi-line template literal is caught at the start of a line, not as an indented object key', async () => {
   const { census, loadMap } = await load();
   const dir = tree();
