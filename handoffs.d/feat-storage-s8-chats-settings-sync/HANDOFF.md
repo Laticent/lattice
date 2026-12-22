@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: feat-storage-s8-chats-settings-sync
 state: working
-updated: 2026-12-22T00:14:10Z
+updated: 2026-12-22T00:30:35Z
 budget: 1 agent run (Opus; checker a66ea110a13df4296, plan review)
 goal: Storage slice 8 — each deck's chat and the roaming settings sync between devices over Drive, merged, never overwritten
 waits_on: none
@@ -30,9 +30,9 @@ None.
 1. **P1 · Item 3: e2e + docs + changeset**
    - why: proof plan rows 7, 11
    - where: docs/e2e/drive-sync-chats.spec.ts, docs/src/lib/drive-sync/README.md, .changeset/drive-sync-chats-settings.md
-   - done when: e2e green on desktop, webkit-phone, gecko, and red on main
+   - done when: e2e green on 3 engines, red on main
    - evidence: the run output in the PR body
-   - verify: `E2E_PREBUILT=1 npx playwright test e2e/drive-sync-chats.spec.ts --project=desktop --project=webkit-phone --project=gecko`
+   - verify: `cd docs && npx playwright test e2e/drive-sync-chats.spec.ts`
 2. **P2 · #34 repeat and load, checker review + grade, card**
    - why: pre-merge card
    - where: PR #4462
