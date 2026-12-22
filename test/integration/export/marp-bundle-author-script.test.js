@@ -34,7 +34,7 @@ const TIMEOUT = 300000;
 // Each payload sets `top.__hit_<n>`. Quoted code (inline and fenced) must survive as text.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe
@@ -295,7 +295,7 @@ describe('Export-to-Marp math runs nothing and loads nothing — real marp-cli, 
   // and Lattice blanks (slice E). Each arm sees the payload once.
   const mathDeck = (port) => String.raw`---
 marp: true
-theme: indaco
+palette: indaco
 footer: '$a\style{background:url(http://127.0.0.1:${port}/beacon-footer)}{b}$'
 ---
 
