@@ -288,6 +288,92 @@ test('the divider derivation runs ONCE per deck, however many callers ask', () =
   assert.equal(core.sectionDerivationCount(), 2, 'an edited deck must re-derive');
 });
 
+// THE SLIDE MEMO (typing-latency census §2): a keystroke re-derives the deck, but re-reads only the slide it changed.
+// A count, not a time. The failing arm: drop the memo (read every chunk on each derivation) and the edit reads 40.
+test('a one-slide edit re-reads ONE slide, not the deck', () => {
+  const slides = Array.from({ length: 40 }, (_, i) => (i % 7 === 0 ? `<!-- @meta{layout=divider} -->\n\n# Part ${i}` : `## Slide ${i}\n\nBody ${i}.`));
+  const deck = slides.join('\n\n---\n\n');
+  core.clearSectionDerivationMemo();
+  core.deckSectionFor(deck, 0);
+  const cold = core.chunkDerivationCount();
+  slides[20] = '## Slide 20\n\nBody 20, edited.';
+  core.deckSectionFor(slides.join('\n\n---\n\n'), 0);
+  assert.equal(core.chunkDerivationCount() - cold, 1, 'only the edited slide is read again');
+});
+
+// A slide whose text changes in place gives up its old answer (the line's lead asked for this arm). The failing arm:
+// a memo keyed by slide position keeps the divider here.
+test('the slide memo drops a stale answer when a slide changes in place', () => {
+  const deck = (first) => `${first}\n\n---\n\n## B\n\n---\n\n<!-- @meta{layout=divider} -->\n\n# C`;
+  core.clearSectionDerivationMemo();
+  assert.equal(core.deckSectionFor(deck('<!-- @meta{layout=divider} -->\n\n# A'), 2).total, 2);
+  assert.equal(core.deckSectionFor(deck('## A, no longer a divider'), 2).total, 1);
+});
+
+// Bounded: after a long run of edits the memo holds the current deck's slides and nothing older.
+test('the slide memo holds only the current deck', () => {
+  core.clearSectionDerivationMemo();
+  const slides = Array.from({ length: 30 }, (_, i) => `## Slide ${i}`);
+  for (let edit = 0; edit < 200; edit++) {
+    slides[edit % 30] += 'x';
+    core.deckSectionFor(slides.join('\n\n---\n\n'), 0);
+  }
+  assert.equal(core.chunkMemoSize(), 30);
+});
+
+// THE CACHED ANSWER EQUALS THE COLD ONE, over seeded random edit sequences built from the shapes this derivation gets
+// wrong or refuses on: dividers in code and in list items, hidden slides, unclosed fences and comments, duplicate
+// slides. After every edit the warm derivation (memo carried from the edit before) must match one computed from an
+// empty memo. The failing arm: key the slide memo by slide POSITION instead of text, and the first edit that changes
+// a slide's text in place serves its old answer here.
+test('the slide memo never changes an answer: warm equals cold over seeded edits', () => {
+  const pool = [
+    '<!-- @meta{layout=divider} -->\n\n# Part', '<!-- @meta{class=divider} -->', '## Plain', 'Body text.', '- item', '',
+    '    <!-- @meta{layout=divider} -->', '```md\n<!-- @meta{layout=divider} -->\n```', '```', '`<!-- @meta{layout=divider} -->`',
+    '<!-- @meta{hide} -->', '<!-- @meta{layout=divider, hide} -->', '<!-- open', '-->', '---', '***', '> quote',
+    'Title\n===', '<!-- _class: divider -->', '~~~\nx\n~~~',
+  ];
+  const rand = mulberry32(0x5e9);
+  const pick = (a) => a[Math.floor(rand() * a.length)];
+  for (let run = 0; run < 25; run++) {
+    const slides = Array.from({ length: 3 + Math.floor(rand() * 10) }, () => `${pick(pool)}\n\n${pick(pool)}`);
+    core.clearSectionDerivationMemo();
+    for (let edit = 0; edit < 30; edit++) {
+      const i = Math.floor(rand() * slides.length);
+      const r = rand();
+      if (r < 0.6) slides[i] = `${slides[i]}\n\n${pick(pool)}`;
+      else if (r < 0.8) slides.splice(i, 0, pick(pool));
+      else if (slides.length > 1) slides.splice(i, 1);
+      const deck = slides.join('\n\n---\n\n');
+      const n = splitSlides(deck).length;
+      const k = Math.floor(rand() * n);
+      const warm = [core.deckSectionFor(deck, k), core.supplyablePosition(deck, k, n)];
+      core.clearSectionDerivationMemo();
+      const cold = [core.deckSectionFor(deck, k), core.supplyablePosition(deck, k, n)];
+      assert.deepEqual(warm, cold, `run ${run} edit ${edit}: ${JSON.stringify(deck)}`);
+      // Re-warm from the previous deck, so the next edit's derivation carries a memo again.
+      core.deckSectionFor(deck, 0);
+    }
+  }
+});
+
+// A change of the boundary parser's rules changes what a hide reads as, so the slide memo starts empty. The failing
+// arm: drop the generation check and the memo serves the answer parsed under the old rules.
+test('the slide memo forgets what it read under other parser rules', async () => {
+  const { setBoundaryPluginsOff } = await import('../../../lib/core/boundary-parser.mjs');
+  const deck = '<!-- @meta{layout=divider} -->\n\n# A\n\n---\n\n## B';
+  core.clearSectionDerivationMemo();
+  core.deckSectionFor(deck, 0);
+  const before = core.chunkDerivationCount();
+  try {
+    setBoundaryPluginsOff([]);
+    core.deckSectionFor(`${deck} `, 0);
+    assert.equal(core.chunkDerivationCount() - before, 2, 'both slides are read again under the new rules');
+  } finally {
+    setBoundaryPluginsOff([]);
+  }
+});
+
 test('deckSectionFor bails when a divider appears inside code — FAIL SAFE, not fail wrong', () => {
   // As a probe, matching a divider in prose cost a wasted parse and produced correct output. As a
   // COUNTER the same match paints an extra dot and bumps the watermark glyph — wrong output.

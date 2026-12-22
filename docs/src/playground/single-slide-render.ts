@@ -700,12 +700,20 @@ function recordHasWord(text: string, word: string): boolean {
 // because it is cheap to write. Each entry widens a real latency cliff for every deck that
 // matches it. A false negative renders wrong output, which is still worse — that is why the
 // bias exists at all — but the trade is a trade, not a freebie.
+//
+// PER SLIDE, BY CONTRACT. `probes` and `test` must answer the same for the deck as the OR of their answers over its
+// slide segments (`deckSegments` below), so a keystroke re-tests only the segment it changed. A fact that needs the
+// whole deck says so in `deckTest`, which runs on the whole deck only once the slide half matched. The contract is
+// enforced, not trusted: single-slide-render.deck-context-memo.test.ts checks every entry, per segment against whole
+// deck, over every committed deck and a fuzzed one.
 export const DECK_DERIVED_FACTS: ReadonlyArray<{
 	fact: string;
 	why: string;
 	probes: RegExp[];
-	/** For a fact no single regex can express. Checked after `probes`. */
+	/** For a fact no single regex can express. Checked after `probes`. Slide-local, like the probes. */
 	test?: (deck: string) => boolean;
+	/** The whole-deck half, run only on a deck whose slide half matched. */
+	deckTest?: (deck: string) => boolean;
 }> = [
 	{
 		// NOT pagination. The page number is `slide k of N` — positional metadata the caller
@@ -751,7 +759,10 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 		fact: 'ambiguous divider count',
 		why: 'a `_class: divider` inside code makes the raw and code-stripped counts disagree, so a supplied section could paint the wrong rail',
 		probes: [],
-		test: (deck) => (recordHasWord(deck, 'divider') || /<!--[^>]*\b_?class\s*:[^>]*\bdivider\b/.test(deck)) && deckSectionFor(deck, 0) === undefined,
+		// The mention is the slide half; the count, a whole-deck answer kept per slide by its own memo
+		// (slice-equivalence-core.mjs, the slide memo), is the deck half.
+		test: (deck) => recordHasWord(deck, 'divider') || /<!--[^>]*\b_?class\s*:[^>]*\bdivider\b/.test(deck),
+		deckTest: (deck) => deckSectionFor(deck, 0) === undefined,
 	},
 	{
 		// An agenda with a heading and no list fills itself from EVERY divider in the deck, and a
@@ -827,7 +838,101 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
  * preview took the expensive path without re-implementing the match.
  */
 export function deckDerivedFactsFor(deck: string): string[] {
-	return DECK_DERIVED_FACTS.filter((f) => f.probes.some((p) => p.test(deck)) || (f.test ? f.test(deck) : false)).map((f) => f.fact);
+	if (factsMemo?.deck === deck) return factsMemo.facts.slice();
+	const local = new Set<string>();
+	const prev = segmentMemo;
+	const next = new Map<string, readonly string[]>();
+	for (const segment of deckSegments(deck)) {
+		let hits = next.get(segment) ?? prev.get(segment);
+		if (!hits) {
+			segmentTests += 1;
+			hits = DECK_DERIVED_FACTS.filter((f) => slideHalf(f, segment)).map((f) => f.fact);
+		}
+		next.set(segment, hits);
+		for (const h of hits) local.add(h);
+	}
+	segmentMemo = next;
+	const facts = DECK_DERIVED_FACTS.filter((f) => local.has(f.fact) && (!f.deckTest || f.deckTest(deck))).map((f) => f.fact);
+	factsMemo = { deck, facts };
+	return facts.slice();
+}
+
+/** A fact's slide half: its probes, then its predicate. */
+const slideHalf = (f: (typeof DECK_DERIVED_FACTS)[number], text: string) => f.probes.some((p) => p.test(text)) || (f.test ? f.test(text) : false);
+
+/** The registry asked of the whole deck in one piece, with no memo: what `deckDerivedFactsFor` must always equal.
+ *  The tests' oracle, and nothing else's. */
+export function deckDerivedFactsUncached(deck: string): string[] {
+	return DECK_DERIVED_FACTS.filter((f) => slideHalf(f, deck) && (!f.deckTest || f.deckTest(deck))).map((f) => f.fact);
+}
+
+// ── THE SEGMENT MEMO — each slide's answers, kept across keystrokes ──────────
+// A keystroke changes one slide, and the registry used to re-test the whole deck: 17.9 ms of each key at 1,000 slides,
+// most of it the divider mention and the records read again on 999 slides that had not changed (typing-latency census,
+// engineering/decisions/2026-12-21-typing-latency-census.md §2). So the deck is cut into segments, each segment's
+// slide-half answers are kept by its text, and a key re-tests only the segment whose text changed.
+//
+// KEYED BY THE SEGMENT'S TEXT, the same key a Lente slide record stands for (it changes exactly when its slide's text
+// does), without handing Lente to this module. Generational, like the slide memo in slice-equivalence-core.mjs: each
+// call keeps only this deck's segments, so memory stays at one deck. No parser-rules generation, unlike that memo:
+// every slide half reads text with regexes and the record reader, never the boundary parser, so a change of parser
+// rules cannot change a slide half's answer. The deck half that does parse goes through that memo, which checks it. `factsMemo` answers the same deck string asked
+// twice (the route gate, then the diagnostic) without even the cut.
+let segmentMemo = new Map<string, readonly string[]>();
+let factsMemo: { deck: string; facts: string[] } | null = null;
+let segmentTests = 0;
+
+/**
+ * The deck cut into segments whose concatenation is the deck, each starting at a `---` line, never inside a comment.
+ *
+ * WHY THESE CUTS KEEP EVERY TEST EXACT. Each segment after the first opens with its `---` line, so no line-anchored
+ * probe can match across a cut: `^\s*` cannot eat a `---`. A test that reads inside a comment (a record, a `_class`)
+ * sees the whole comment, because a cut never falls between a `<!--` and the first `-->` after it, and an opener with
+ * no closer keeps the rest of the deck in one segment. A cut line ends at `\n` both sides, so a probe's `[^\n]*`,
+ * which crosses a lone `\r`, never crosses a cut. The agenda test splits on `---` lines too, and every cut here is
+ * one of its lines, so each of its chunks lies inside one segment. Fewer cuts are always safe, only slower.
+ */
+export function deckSegments(deck: string): string[] {
+	const out: string[] = [];
+	let start = 0;
+	let commentEnd = -1;
+	let nextOpen = deck.indexOf('<!--');
+	// A cut line is bounded by `\n` on both sides, never by a lone `\r`: `[^\n]*` in a probe crosses a lone `\r`.
+	const cut = /(^|\n)[ \t]*---[ \t]*\r?(?=\n|$)/g;
+	for (let m = cut.exec(deck); m; m = cut.exec(deck)) {
+		const at = m.index + m[1].length;
+		while (nextOpen !== -1 && nextOpen < at) {
+			const close = deck.indexOf('-->', nextOpen + 4);
+			if (close === -1) {
+				out.push(deck.slice(start));
+				return out;
+			}
+			commentEnd = close + 3;
+			nextOpen = deck.indexOf('<!--', commentEnd);
+		}
+		if (at < commentEnd || at === start) continue;
+		out.push(deck.slice(start, at));
+		start = at;
+	}
+	out.push(deck.slice(start));
+	return out;
+}
+
+/** Drop the registry's memos. Tests only: they are pure-function caches, so clearing one costs a recompute. */
+export function clearDeckFactsMemo() {
+	segmentMemo = new Map();
+	factsMemo = null;
+	segmentTests = 0;
+}
+
+/** How many segments the registry has actually tested (memo misses). A one-slide edit tests one: a count, not a time. */
+export function deckFactsSegmentTestCount() {
+	return segmentTests;
+}
+
+/** How many segments the memo holds: the current deck's distinct segments, never an older deck's. Tests only. */
+export function deckFactsMemoSize() {
+	return segmentMemo.size;
 }
 
 /** "Is that list non-empty" — literally, so the two cannot drift apart. */
