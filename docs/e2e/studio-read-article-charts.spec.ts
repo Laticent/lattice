@@ -72,7 +72,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		// when the gallery lands the deck chip shrinks from the seed's long title to "chart" and the
 		// posture dial moves about 85px left. Under load the press went down on Read and came up on
 		// Craft: no click, and the article button never appeared (2 in 100 loaded WebKit runs).
-		await expect(page.getByRole('banner').getByRole('button', { name: new RegExp(`^${GALLERY_TITLE} \\d+ pages, more if a slide overflows$`) })).toBeVisible({ timeout: 60_000 });
+		await expect(page.getByRole('banner').getByRole('button', { name: new RegExp(`^${GALLERY_TITLE} \\d+ pages$`) })).toBeVisible({ timeout: 60_000 });
 
 		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
 		// THE FENCE'S OWN CLAIM: the deck sheet reaches the figures and nothing of the app. The

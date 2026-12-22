@@ -101,7 +101,7 @@ function DeckPill({ title }: { title: string }) {
 		>
 			<span className="hidden size-2 shrink-0 rounded-full bg-[var(--text-body)] min-[1100px]:block" />
 			<span className="ssr-deck-title min-w-0 truncate text-sm font-semibold text-[var(--text-heading)]">{title}</span>
-			{/* The app shows a page-count meta here from `xl` up ("7 pages, more if a slide overflows"). The count is deck
+			{/* The app shows a page-count meta here from `xl` up ("7 pages"). The count is deck
 			    content the shell cannot know, so it is NOT drawn — the SLOT is reserved instead,
 			    and its width comes from `DECK_META_SLOT`, the same constant the app's meta uses.
 			    This was `w-[53px]`, a width fitted to the welcome deck's own "7 slides" and

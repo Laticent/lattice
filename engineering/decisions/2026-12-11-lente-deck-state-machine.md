@@ -502,8 +502,11 @@ After this design:
   export's expected count all read it, at a stated layout.
 - **The render's own pages are the render's.** The measured split and the auto-split exist only in a render. Once a
   render exists, anything that shows "page N of M" uses the render's count (Fuoco's `pages` report, `hub.ts:162`) and
-  `pageOf(lens, stamp)` to name the slide. Before a render, the label says "6 pages, more if a slide overflows", never a
-  bare 6 that the PDF will contradict.
+  `pageOf(lens, stamp)` to name the slide. Before a render, the label said "6 pages, more if a slide overflows", never a
+  bare 6 that the PDF will contradict. **Amended 2026-12-22 (owner, events a4895bb3 and bad7dac7; PR #4482):** the label
+  is the last known count, with no hedge. A built-in deck ships the count its PDF render measured (builtin-pages.json,
+  tools/build-builtin-pages.mjs); each slide the preview splits counts as it rendered, stored under its text's
+  fingerprint; an export stores its total; every other slide counts as `pages` says (studio-store `deckPages`).
 - **A test holds them together**: where nothing overflows, the engine's shown numbers equal `pages` at every size; at
   every size, `pageOf` round-trips every stamp (spine §9 slice 6).
 

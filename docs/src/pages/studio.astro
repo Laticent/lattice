@@ -267,7 +267,7 @@ const DECK_RATIOS: Record<string, [number, number]> = Object.fromEntries(
 // Built-in deckId → title, so the seed can best-effort correct the shell topbar title to the
 // LAST-ACTIVE deck (not just DECKS[0]) for a returning visitor — a title, never slide content.
 const DECK_TITLES: Record<string, string> = Object.fromEntries(DECKS.map((d) => [d.id, d.title]));
-// Built-in deckId → the preview status strip's caption ("16 : 9 · 7 slides"), counted with the
+// Built-in deckId → the preview status strip's caption ("16 : 9 · 7 pages"), counted with the
 // app's own slide index (buildDeckIndex, the outliner the Studio's focus hub runs) over the full
 // deck, which is the lens the app boots with. The shell draws it so that its largest text is on
 // screen at first paint: without it a phone's largest paint is the app's copy of the caption,
@@ -647,7 +647,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// (color-scheme is pinned earlier, by <ColorSchemeSeed> at the top of <head>.
 					//  data-ssr-shell is set ABOVE, before this try, so the shell shows even if a
 					//  storage read throws.)
-					// CAPTION SEED — the status strip's "16 : 9 · 7 slides" (DECK_CAPTIONS). The shell states it
+					// CAPTION SEED — the status strip's "16 : 9 · 7 pages" (DECK_CAPTIONS). The shell states it
 					// only when it is sure which deck the app will boot, so it resolves the boot deck by the
 					// rules of loadBootDeck (studio-store.ts): the active deck when the index lists it, else
 					// index[0], else DECKS[0]. Any doubt shows the neutral bar instead: an active id the index
