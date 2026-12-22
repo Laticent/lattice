@@ -36,10 +36,11 @@ async function open(browser: Browser, size: (typeof SIZES)[number]): Promise<Pag
 }
 
 /** Raise an Undo toast (or, with `message` null, raise nothing) and film every box, frame by frame, until the toast has
- *  held still for 10 frames. `duration` overrides `ACTION_DURATION` (docs/src/lib/notify.ts). */
-async function film(page: Page, message: string | null, duration?: number): Promise<Frame[]> {
+ *  held still for 10 frames. The toast stays until the test ends: these tests measure where it stands, not how long it
+ *  stays, and on a loaded runner its 6 s `ACTION_DURATION` (docs/src/lib/notify.ts) ran out before filming settled. */
+async function film(page: Page, message: string | null): Promise<Frame[]> {
 	return page.evaluate(
-		({ type, message, duration }) =>
+		({ type, message }) =>
 			new Promise<Frame[]>((done, fail) => {
 				const frames: Frame[] = [];
 				const box = (el: Element): Box | null => {
@@ -94,10 +95,10 @@ async function film(page: Page, message: string | null, duration?: number): Prom
 					if (frames.length > 600) return fail(new Error(`the toast never settled: ${sig}`));
 					requestAnimationFrame(tick);
 				};
-				if (message) window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {}, duration } } }));
+				if (message) window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } }));
 				requestAnimationFrame(tick);
 			}),
-		{ type: NOTIFY_ACTION_EVENT, message, duration },
+		{ type: NOTIFY_ACTION_EVENT, message },
 	);
 }
 
@@ -218,10 +219,8 @@ for (const size of [SIZES[0], SIZES[2]]) {
 	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}${size.name} (${size.width}px): a toast up when Share opens stays ${size.phone ? 'bottom-center' : 'bottom-right'} and the sheet makes room under it`, async ({ browser }, testInfo) => {
 		const page = await open(browser, size);
 		if (size.phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-		// The toast must outlive opening Share, which on a loaded runner took longer than its dwell, and the second film
-		// then saw none. This test measures where the toast stands and the room the sheet makes, not how long it stays,
-		// so it stays until the test ends.
-		await film(page, 'Slide deleted', Number.POSITIVE_INFINITY);
+		// The toast must outlive opening Share; film() keeps it up until the test ends.
+		await film(page, 'Slide deleted');
 		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
 		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
 		// The sheet slides in: its rows are read where they stand, once its entrance has finished (a signal, not a
