@@ -1383,3 +1383,17 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   (`git checkout -- <path>`) until then. Don't edit files while a commit's hooks run: lefthook has
   stashed the unstaged ones.
 - **Removable when:** the corpus tests skip index entries missing from disk, or list from the tree.
+
+## A rename pass fails pre-commit: the regex census refuses a "new" literal in `lib/**`
+
+- **Symptom:** after a search-and-replace that touches a regex literal in `lib/**` (a renamed class
+  name or word inside `/…/`), the commit fails in the regex census: the literal has no verdict, or
+  it uses a backreference.
+- **Cause:** `tools/regex-census.json` keys each verdict on the literal's text, so a renamed literal
+  is a new one, and `--write` refuses a new literal that recheck does not call linear. Backreferences
+  are refused outright. Seen on #4403, 2026-12-20, in the vocabulary rename.
+- **Fix:** run `npm run regex:census -- --write` to decide the renamed literals. If it refuses one,
+  rewrite it without a backreference (match each spelling) rather than mark it. Never `--no-verify`
+  (HARD RULE #14).
+- **Triggered by:** any rename that edits text inside a regex literal under `lib/`.
+- **Removable when:** the census carries a verdict across a literal whose shape did not change.
