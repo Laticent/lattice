@@ -1,5 +1,5 @@
 import { documentSettled } from './barriers';
-import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { enterPresent, expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // #1551 — a preview frame holds ONE slide, or says why it cannot.
 //
@@ -75,9 +75,7 @@ test('a preview frame never stacks two slides, and says so when it cannot show o
 	// Typing leaves the caret at the end of the deck, so Present would otherwise open
 	// on the last slide — and slide 1 is the one that carries the stray block.
 	await railButtons(page).nth(0).click();
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
+	const dialog = await enterPresent(page);
 
 	// Present steps through every PAGE (#4456, Lente's `pageRuns`): slide 1 makes two, because the pasted block's
 	// setext heading splits it, and the counter names the written slide, so it reads "1 / 2" on both. Each step
