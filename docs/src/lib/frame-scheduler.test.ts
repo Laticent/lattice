@@ -29,6 +29,24 @@ describe('createFrameScheduler', () => {
 		expect(render).toHaveBeenCalledTimes(1);
 	});
 
+	it('schedule(now) commits at once, for a caller already on a frame, but still waits out a heavy render\'s coalesce window', async () => {
+		let heavy = false;
+		const render = vi.fn(async () => ({ heavy }));
+		const s = createFrameScheduler({ render });
+		s.schedule(true);
+		expect(render, 'no frame to wait for').toHaveBeenCalledTimes(1);
+		await tick(0);
+		heavy = true;
+		s.schedule(true);
+		expect(render).toHaveBeenCalledTimes(2);
+		await tick(0);
+		// The last render was a full write: the next one waits the 120 ms window, as `schedule()` does.
+		s.schedule(true);
+		expect(render).toHaveBeenCalledTimes(2);
+		await tick(130);
+		expect(render).toHaveBeenCalledTimes(3);
+	});
+
 	it('applies backpressure — a schedule mid-render does not overlap; it renders once the in-flight one settles', async () => {
 		let release: () => void = () => {};
 		const render = vi.fn(

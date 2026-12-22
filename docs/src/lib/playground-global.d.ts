@@ -56,6 +56,8 @@ export interface LatticePlaygroundEngine {
 	chartsNeeded?: (markdown: string) => string[];
 	/** Whether the deck writes a callout and this engine build has not got the half that draws it. */
 	calloutsNeeded?: (markdown: string) => boolean;
+	/** Whether the deck could hold a positional rule and the ESM engine has not loaded the rewrite (lib/core/positional-load.js). */
+	positionalNeeded?: (markdown: string) => boolean;
 	/** Whether a render needed the callout layer and had none, since the last call. Taking clears it. */
 	takeMissingCallouts?: () => boolean;
 	/** The chart layouts a render met with no kernel loaded, since the last call. */

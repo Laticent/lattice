@@ -5120,9 +5120,13 @@ async function renderBody(browser, g, closeBrowser) {
   // probing again; where the engine split a slide, it re-checks each candidate at the deck's own `fit:` level so it
   // answers only a warning the export gave (fit-grace.js `plan`). A cut that is entirely inside the
   // running footer is listed apart: a claim that drops the footer would "fix" it without fitting anything.
+  // `authored` maps each page to the slide it came from (1-based, lib/core/auto-split.js authoredIndexOfRuns), so grace
+  // can render many one-slide trials as one deck at the deck's own `fit:` level and still tell which trial clipped.
   if (process.env.LATTICE_FIT_REPORT) {
+    const runs = await g(() => page.evaluate((src) => new Function('return (' + src + ')')()(document).map((s) => s.getAttribute('data-split-run')), DECK_SLIDES_SRC), 'read split runs');
     fs.writeFileSync(process.env.LATTICE_FIT_REPORT, JSON.stringify({
-      pages: await g(() => page.evaluate((src) => new Function('return (' + src + ')')()(document).length, DECK_SLIDES_SRC), 'count pages'),
+      pages: runs.length,
+      authored: require('./lib/core/auto-split').authoredIndexOfRuns(runs),
       overflow: overflowing,
       clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
       footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),

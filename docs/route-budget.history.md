@@ -6,6 +6,24 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-22 — raise the engineJsGz ceilings: studio, playground, home and components by 1,024 B (712,966 → 713,990) and getting-started by 1,536 B (360,341 → 361,877), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event 7bc08fae-e033-422c-a99a-590ff6e8d3b2): "+1,024 B / +1,536 B (Recommended)", to "Deck links PR #4352 is over a second size cap, the ENGINE code limit (the slide-rendering code, separate from the Studio startup cap raised this morning): 566 bytes over on the Studio/playground/home pages and 1,225 bytes over on Getting Started. About 780 bytes is the press-and-hold link-address bubble you asked for; the rest came from today's merges (#4468 put Getting Started right at its limit). It can't trim 1.2 KB from its own code. How much should the engine caps go up?" Chosen over +768 B / +1,280 B and over trimming instead.
+
+Why: PR 4352's press-and-hold address bubble (the owner's "Fix it in #4352 first", event 473a4e63 in that PR's session) adds about 780 B gzipped to the frame-agents script, which the engine metric counts; PR 4468 (positional CSS) took getting-started to about its ceiling.
+
+Measured by a local build of PR 4352 (77c7060f) merged with `main` 3ff31c61: studio-family engineJsGz 713,532 B against 712,966 B (566 B over) and getting-started engineJsGz 361,566 B against 360,341 B (1,225 B over). CI's docs build skips the root build and reads about 200–260 B lower. The raise leaves about 450 B and 310 B.
+
+Written by hand, as the earlier raises were, so only the ceilings move; the soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| playground | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| home | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| components | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 361877 |
+
 ### 2026-12-22 — raise the studio eagerJsGz ceiling by 1,024 B (650,668 → 651,692), by hand, for PR 4352 (and room for PR 4421), at the owner's direction
 
 Owner OK 2026-12-22, relayed by the command center (event 01dbdbdc-db95-8a08-ab10-239bb27e028b): "31A", to the option "Raise the Studio startup-code cap by 1,024 bytes (~670 B left), enough for both #4352 and #4421 (which has 59 B spare) to land; ~0.16% of startup code." Chosen over +512 B.

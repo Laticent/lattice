@@ -170,6 +170,8 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     ['explicitly shown', [BODY(1), hide(BODY(2), '<!-- @meta{hide=false} -->'), BODY(3)]],
     ['hidden divider', [DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)]],
     ['hidden divider, rail on', [DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)], RAIL_ON],
+    // A slide picked by its place (lib/engine/positional.js): the place counts the hidden slide, alone as in the deck.
+    ['positional rules, a slide hidden', [BODY(1), hide(BODY(2)), BODY(3), BODY(4), BODY(5)], 'style: "section:nth-of-type(3) h2 { outline: 1px solid } section:last-child { outline: 0 } section:nth-of-type(odd) { x: 1 }"\n'],
   ];
 
   test('a `hide` shown inside code is not a directive, and the slice path still positions every slide', () => {
@@ -180,7 +182,7 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     const full = sectionsOf(createEngine().render(deck, 'lattice').html);
     assert.deepEqual(full.map((x) => attr(x, 'data-lattice-pagination')), ['1', '2', '3']);
     assert.equal(attr(full[1], 'data-lattice-hidden'), undefined);
-    assert.deepEqual(core.supplyablePosition(deck, 1, slides.length), { offset: 1, total: 3, deckSection: undefined });
+    assert.deepEqual(core.supplyablePosition(deck, 1, slides.length), { offset: 1, total: 3, at: 2, of: 3, deckSection: undefined });
   });
 
   for (const [label, slides, fm = ''] of cases) {
@@ -197,6 +199,9 @@ describe('slice path: the supplied position == the whole-deck render', () => {
           assert.equal(attr(alone, a), attr(full[k], a), `${label}: ${a} differs on slide ${k + 1}`);
         }
         assert.equal(rail(alone), rail(full[k]), `${label}: rail differs on slide ${k + 1}`);
+        // A slide's place in the deck (lib/engine/positional.js): alone, it earns the classes it earns in its deck.
+        const pos = (x) => (attr(x, 'class') || '').split(/\s+/).filter((c) => c.startsWith('lattice-pos-')).join(' ');
+        assert.equal(pos(alone), pos(full[k]), `${label}: position classes differ on slide ${k + 1}`);
         assert.equal(glyph(alone), glyph(full[k]), `${label}: glyph differs on slide ${k + 1}`);
       });
     });

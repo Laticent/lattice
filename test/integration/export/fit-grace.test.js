@@ -176,3 +176,53 @@ describe('fit-grace stops on a signal', { skip: skipWithoutChrome(resolveChrome(
     assert.deepEqual(left, []);
   });
 });
+
+// One trial deck for the slides the engine split (engineering/decisions/2026-12-22-pdf-export-profile.md §5, fix A).
+// Legal gallery slides 4 and 5 split into 3 or 4 pages at square and heal; slide 32 still clips. They were checked one
+// render each; now the ones that carry no running state render as one deck at the deck's own `fit:` level, and the fit
+// report's `authored` map says which trial each page came from. A slide that carries state still renders alone, so its
+// running state cannot reach a later trial. The trial renders are counted by their deck names (`verdict`'s tag).
+describe('fit-grace checks split candidates in one render', { skip: skipWithoutChrome(resolveChrome()) }, () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cp = require('node:child_process');
+  const legal = path.join(__dirname, '../../../lib/components/legal');
+  const { slides } = deckParts(fs.readFileSync(path.join(legal, 'legal.gallery.md'), 'utf8'));
+  const fm = '---\ntheme: indaco\nsize: square\npagination: true\nheader: "Header"\nfooter: "Footer"\n---\n\n';
+  /** plan() with each trial render's tag recorded: a fresh copy of fit-grace, so it binds the wrapped spawnSync. */
+  const planCounted = (deck) => {
+    const real = cp.spawnSync;
+    const tags = [];
+    cp.spawnSync = (cmd, args, opts) => {
+      const md = args.find((a) => /\.fit-grace-\d+-.*\.md$/.test(a));
+      if (md) tags.push(path.basename(md).replace(/^\.fit-grace-\d+-|\.md$/g, ''));
+      return real(cmd, args, opts);
+    };
+    const id = require.resolve('../../../lib/cli/fit-grace.js');
+    delete require.cache[id];
+    try {
+      return { p: require(id).plan(deck, { dir: legal }), tags };
+    } finally {
+      cp.spawnSync = real;
+      delete require.cache[id];
+    }
+  };
+
+  test('two healed slides and one that clips: one joined render, and it names only the one that clips', () => {
+    const { p, tags } = planCounted(`${fm}${[slides[3], slides[31], slides[4]].join('\n\n---\n\n')}\n`);
+    assert.deepEqual(p.clipped, [2]);
+    assert.deepEqual(tags.filter((t) => t.startsWith('alone')), ['alone'], 'one joined render, no per-slide trials');
+  });
+  test('a slide that carries running state is checked alone, and the advice is the same', () => {
+    const carrying = `${slides[4].trimEnd()}\n\n<!-- @meta{pagination=false, carry} -->`;
+    const { p, tags } = planCounted(`${fm}${[slides[3], slides[31], carrying].join('\n\n---\n\n')}\n`);
+    assert.deepEqual(p.clipped, [2]);
+    assert.deepEqual(tags.filter((t) => t.startsWith('alone')), ['alone', 'alone-3']);
+  });
+  test('a slide with its own <style> is checked alone: the style is not scoped to its section', () => {
+    const styled = `${slides[4].trimEnd()}\n\n<style>section h2 { letter-spacing: 0.01em; }</style>`;
+    const { p, tags } = planCounted(`${fm}${[slides[3], slides[31], styled].join('\n\n---\n\n')}\n`);
+    assert.deepEqual(p.clipped, [2]);
+    assert.deepEqual(tags.filter((t) => t.startsWith('alone')), ['alone', 'alone-3']);
+  });
+});
