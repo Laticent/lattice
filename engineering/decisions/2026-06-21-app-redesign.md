@@ -10,7 +10,7 @@ summary: Unify Playground + Drawing Board + Workbench into one Studio — one ap
 > chose, then **§11.5 (pre-mortem)** + the **§16 amendment** (v2→v3 shell) for the kill-criteria that constrain it — a
 > few PM-# override the §0 defaults. The rest is reasoning and build order. This continues the work in
 > `2026-06-09-shadcn-migration.md` (now landed): that effort gave us the
-> *layout spine* (React + Tailwind v4 + shadcn, the token bridge, the shared
+> *component spine* (React + Tailwind v4 + shadcn, the token bridge, the shared
 > `SiteHeader`). This effort fixes the *information architecture* the spine
 > still wears — three overlapping tools, four scattered settings surfaces, an
 > export menu that mixes two intents, and no front door for the reader.

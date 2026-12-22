@@ -16,7 +16,7 @@ Open the relevant file before starting work. Only load what the current task nee
 |------|------|
 | **Understanding the catalog** — purpose families, frames, content kinds, the layout model | [design-system.md](./design-system.md) — the canonical four-decision model |
 | Writing or editing slide content | [design.md](./design-principles.md) + `lib/layouts/<name>/<name>.docs.md` per layout |
-| **Picking a layout** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-functions) — function families table |
+| **Picking a layout** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-purposes) — purpose families table |
 | **Cross-cutting authoring patterns** (eyebrow, subtitle, key-insight, state markers, dark/mirror/numbered, etc.) | [../lib/base/base.docs.md](../lib/base/base.docs.md) |
 | Scaffolding a new slide from a known layout | `lattice layouts skeleton <layout>` (`npm run new:slide <layout>` in a clone); `lattice layouts` lists every shipped layout with its capacity |
 | Adding a treatment — tint or mark (`tint-*` / `mark-*` classes, `at-*` placement) | [treatments.md](../engineering/treatments.md) |

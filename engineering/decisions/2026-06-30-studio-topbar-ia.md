@@ -20,18 +20,18 @@ summary: The Studio topbar packs up to ~15 controls into one 54px row; on a port
 > **Implemented** (`StudioShell.tsx`) — built on top of merged #635 per the sequencing
 > below. Owner confirmed scope **1(a) + 2(a)**: full Appearance grouping + the one-rule
 > `⋯` overflow, with the light/dark toggle kept a standalone 1-tap icon on compact.
-> Desktop (≥1100) renders the Appearance **segment** (palette + mode in one bordered group),
+> Desktop (≥1100) renders the Appearance **segment** (theme + mode in one bordered group),
 > the ⌘K pill, and the full bar; compact (≤1099) keeps Present · Share · Architect ·
-> Inspector · mode primary and folds palette · Library · Workspace · Search into a single
+> Inspector · mode primary and folds theme · Library · Workspace · Search into a single
 > controlled `⋯` menu that resets on every breakpoint flip (H4). Verified at **390 / 844 /
 > 820 / 1440, light + dark** — the compact bar is legible (the M-b check passes), so `⋯`
 > earns its keep. Unit coverage: the new `StudioShell — topbar information architecture`
 > suite (desktop full bar, compact fold, `⋯` membership, Search→palette, open→resize→close).
 >
-> **Device-test correction (palette = inline, NOT a side submenu).** The first cut used a
-> Radix `DropdownMenuSub` for the palette picker inside `⋯`. On a real phone that flyout
+> **Device-test correction (theme = inline, NOT a side submenu).** The first cut used a
+> Radix `DropdownMenuSub` for the theme picker inside `⋯`. On a real phone that flyout
 > opens to the *side* and, with no room on a ≤844px screen, renders **off the left edge
-> (clipped)**; in landscape it also truncated the long palette list with **no "more below"
+> (clipped)**; in landscape it also truncated the long theme list with **no "more below"
 > affordance**. Fix: drop the submenu and render `ThemeMenuItems` **inline** in the one
 > `⋯` `DropdownMenuContent`, actions first — so the menu stays anchored on-screen.
 > Because the OS hides native scrollbars on touch and Radix `DropdownMenu` has **no**

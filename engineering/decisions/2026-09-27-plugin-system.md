@@ -473,7 +473,7 @@ an inflater into a plugin never takes it out of the census.
 
 > **Amended 2026-10-05 (§9 decisions 6 and 9).** This section decides when a loaded plugin's
 > PAYLOAD (and its bake) runs. It no longer decides whether a plugin is loaded at all: every
-> plugin is loaded explicitly — the default set, the deck's `plugins:` import list, or a layout
+> plugin is loaded explicitly — the default set, the deck's `plugins:` import list, or a component
 > that requires it (`lib/plugins/host-grammar.mjs` `admitPlugins`). The probe below never admits
 > one.
 

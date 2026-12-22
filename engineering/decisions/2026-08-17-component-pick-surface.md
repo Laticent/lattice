@@ -36,7 +36,7 @@ something breaks.
 The sharpest evidence is that the repo already knew the shape of the answer.
 `AGENTS.md` says, verbatim:
 
-> `layouts.json` is for *picking*; each layout's generated
+> `layouts.json` is for *picking*; each component's generated
 > `lib/layouts/<bucket>/<name>/<name>.docs.md` is for *authoring inside* the one
 > you picked.
 

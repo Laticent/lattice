@@ -54,11 +54,11 @@ when nothing is configured (back to a pristine deck).
 
 ## Decision 2 — palette IS a control here, synced three ways (revised)
 
-> **Revised 2026-06-11.** The first cut excluded palette (the picker "owned"
+> **Revised 2026-06-11.** The first cut excluded theme (the picker "owned"
 > it and `withTheme()` overrode any source `theme:`, so a control looked
 > like a no-op). The prompt pushed back: that override is *magic* — what
 > you pick never appears in the deck and is lost on export. The fix isn't to
-> hide palette; it's to make `theme:` the explicit single source of truth.
+> hide theme; it's to make `theme:` the explicit single source of truth.
 
 The deck's `theme:` front matter is **the** value. Three controls are
 synced views of it:

@@ -142,8 +142,8 @@ CSS. Measured: all 32 shipped palettes compose byte-identically across the chang
 
 ## The ask
 
-> "Whether we want direct css editing for palettes, css and manifest for
-> layouts, css editing for finish … we should allow power users to do hand
+> "Whether we want direct css editing for themes, css and manifest for
+> components, css editing for finish … we should allow power users to do hand
 > editing. I don't think our current design is suited for that. We have a rich
 > point and click editor with preview today but we are missing a code editor."
 

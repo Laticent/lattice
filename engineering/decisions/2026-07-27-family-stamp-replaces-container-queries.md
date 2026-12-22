@@ -622,11 +622,11 @@ another, which is the exact failure this whole note is about.
 
 > **⚠ SUPERSEDED — the skeleton prescription above was checked, and it does not
 > hold (2026-07-28, #1234).** The *diagnosis* stands: `density.soft` is more
-> generous than real authoring on **23 of the 25** measurable layouts, and
+> generous than real authoring on **23 of the 25** measurable components, and
 > tighter on none. The *prescription* is backwards. A skeleton is a shape template
 > with placeholder filler ("One-sentence description"), not a length specimen — it
 > runs more than 30% terser than real authoring on **8 of 25**, and a terser basis
-> measures a **higher** ceiling. For `inventory`, the very layout the paragraph
+> measures a **higher** ceiling. For `inventory`, the very component the paragraph
 > below is about, the skeleton basis moves the measured `tall` ceiling from **3 to
 > 5** — away from the truth, and in the direction that makes the linter quieter
 > about slides that clip.

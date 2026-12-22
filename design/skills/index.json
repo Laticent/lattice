@@ -170,7 +170,7 @@
       "description": "Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3296
+      "tokens": 3295
     },
     {
       "name": "review-slides",

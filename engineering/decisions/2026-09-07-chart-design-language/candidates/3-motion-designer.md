@@ -174,7 +174,7 @@ the dark face where `--chart-cat-base` is black. Stated properly, in the unit th
 reports:
 
 > **A stratum-3 mark's OKLab distance from its own stratum-2 backdrop must be at least N times
-> that backdrop's OKLab distance from the canvas** — measured per palette and per simulated
+> that backdrop's OKLab distance from the canvas** — measured per theme and per simulated
 > condition, on both canvases.
 
 `N` is derived, not asserted, the way `cat-adjacency-floor.test.js` derives its two floors: take

@@ -66,7 +66,7 @@ summary: Finish — the surface artifact of the existing Finish axis, a single f
 >
 > The AI proposes a **structured finish recipe** (layers + params from the closed
 > vocabulary above), which the deterministic generator turns into palette-blind
-> CSS/SVG — mirroring the Palette Studio AI (model proposes within a contract, code
+> CSS/SVG — mirroring the Theme Studio AI (model proposes within a contract, code
 > disposes). This delivers "converse to generate" and real CSS/SVG output **without**
 > letting model text reach the same-origin preview frame (HARD RULE #22 intact). A
 > sanitized raw-SVG motif channel (DOMPurify, no `url()`/`@import`) is a documented
@@ -383,5 +383,5 @@ sequence it into never.
 
 > Resolved out of "open" by Round 2 and folded into the invariant table: the
 > contrast-scrim mechanism (was "gated by the WCAG audit" — it can't be), the AA
-> palette count (16 families/32 files, not 14), the security sink-gating, the
+> theme count (16 families/32 files, not 14), the security sink-gating, the
 > dual-export sign-off, and the finish→class mapping source-of-truth.

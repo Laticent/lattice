@@ -198,7 +198,7 @@
           "description": "Plugins this layout uses when present and works without."
         }
       },
-      "description": "The plugins (lib/plugins/) this layout depends on. A plugin is a capability that works on any slide; a layout is a layout that may be designed around one, so the dependency points FROM the layout TO the plugin, never the reverse (engineering/decisions/2026-09-27-plugin-system.md §4.1). Checked, not trusted: `tools/build-plugin-registry.js` parses this layout's own gallery (`<name>.gallery.md`) with every plugin's grammar and fails the build when that gallery uses a plugin this block does not name."
+      "description": "The plugins (lib/plugins/) this layout depends on. A plugin is a capability that works on any slide; a layout is a slide design that may be built around one, so the dependency points FROM the layout TO the plugin, never the reverse (engineering/decisions/2026-09-27-plugin-system.md §4.1). Checked, not trusted: `tools/build-plugin-registry.js` parses this layout's own gallery (`<name>.gallery.md`) with every plugin's grammar and fails the build when that gallery uses a plugin this block does not name."
     },
     "projection": {
       "type": "object",

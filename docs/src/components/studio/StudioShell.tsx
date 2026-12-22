@@ -3729,7 +3729,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		refreshThemes();
 		refreshLayouts();
 		refreshFinishes();
-		const got = [t.themes && `${t.themes} theme(s)`, t.components && `${t.components} component(s)`, t.finishes && `${t.finishes} finish(es)`].filter(Boolean).join(' + ');
+		const got = [t.themes && `${t.themes} palette(s)`, t.components && `${t.components} layout(s)`, t.finishes && `${t.finishes} finish(es)`].filter(Boolean).join(' + ');
 		const detail = [
 			t.renamed.length ? `Saved under another name, and this deck now uses it: ${t.renamed.join(', ')}.` : null,
 			t.unchanged ? `${t.unchanged} already in your Library, unchanged.` : null,
@@ -7841,10 +7841,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			keywords: 'white label client',
 			body: () => (
 			<div>
-				<TabNote>Where your accent shows. Set the theme accent to a client's brand color and everything here follows it, white-labeling the deck.</TabNote>
-				{/* The three spectrum keys, one row per axis (lib/core/resolve-spectrum.js). Set the theme accent
+				<TabNote>Where your accent shows. Set the palette accent to a client's brand color and everything here follows it, white-labeling the deck.</TabNote>
+				{/* The three spectrum keys, one row per axis (lib/core/resolve-spectrum.js). Set the palette accent
 				    to a client's brand and Solid follows. */}
-				<Field setting="spectrum" desc="The stripe along the slide edge." find="spectrum spectrum rainbow brand bar" help={<>The colored stripe on each slide's edge (a divider shows it as a left rail). <strong>Rainbow</strong> is the default; <strong>Solid accent</strong> repaints it in the theme accent — set that accent to a client's brand color to white-label the deck. Written as one line, <code>spectrum:</code>, one word per row below.</>}>
+				<Field setting="spectrum" desc="The stripe along the slide edge." find="spectrum spectrum rainbow brand bar" help={<>The colored stripe on each slide's edge (a divider shows it as a left rail). <strong>Rainbow</strong> is the default; <strong>Solid accent</strong> repaints it in the palette accent — set that accent to a client's brand color to white-label the deck. Written as one line, <code>spectrum:</code>, one word per row below.</>}>
 					<CatalogSelect ariaLabel="Choose spectrum style" className="w-full" {...autoField(spectrumStyle, spectrumAuto('spectrum', 'style'), setSpectrumWord('spectrum', 'style', 'Spectrum'), [{ options: catalogOptions(SPECTRA) }])} />
 				</Field>
 				{spectrumStyle !== 'off' && (

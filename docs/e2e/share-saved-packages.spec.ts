@@ -158,7 +158,7 @@ test('a .lattice project carries its saved theme and layout to another Studio', 
 		expect(before).not.toBe(origin.accent);
 		// By name: Playwright's download path has no extension, and the Studio picks the reader by it.
 		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer: fs.readFileSync(file) });
-		await expectNotice(p2, /Added the deck's 1 theme\(s\) \+ 1 layout\(s\) to your Library/, { timeout: 30_000 });
+		await expectNotice(p2, /Added the deck's 1 palette\(s\) \+ 1 layout\(s\) to your Library/, { timeout: 30_000 });
 		// The oracle is the render. The layout's rule outlines the section (nothing else in the engine sets `outline`); the
 		// theme's accent must match the origin's, and it is not the site palette's (the
 		// other Studio falls back to that when the deck's theme is unknown).

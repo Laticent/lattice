@@ -259,7 +259,7 @@ render never diverge — the two editors stay perfectly in sync.
 >   stateful slides and decorates `table_cell` only, so Compose's badge matches the
 >   engine exactly. `STATEFUL_CLASSES` is now the single source of truth for *both*
 >   the picker and the decoration (documented as the pipe-table subset of the spec's
->   five marker-bearing layouts — the other three carry markers in lists, not
+>   five marker-bearing components — the other three carry markers in lists, not
 >   cells, so they are correctly out of a table picker's scope).
 
 ## Phasing (one branch → one PR, HARD RULE #17)

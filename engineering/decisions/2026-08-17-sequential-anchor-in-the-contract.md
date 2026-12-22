@@ -46,7 +46,7 @@ summary: >
 fixed**, and this is its first paragraph:
 
 > **The base's own default anchor still has the defect.** `--seq-500: var(--accent)`
-> is the fallback for any palette that declares none — a Studio-generated palette, a
+> is the fallback for any palette that declares none — a Studio-generated theme, a
 > `tools/new-theme.js` scaffold before its anchor is curated, a consumer palette.
 
 The two halves of #1697's fix live in different files on purpose. The **poles**

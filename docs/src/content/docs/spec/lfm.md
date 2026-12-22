@@ -663,7 +663,7 @@ LFM 1.0 deliberately does **not**:
 | Version | Date | Change |
 |---|---|---|
 | **1.0** | 2026-11-27 | First published version. Design record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
-| **1.0** | 2026-12-20 | The vocabulary rename, edited into 1.0 before it is published: `palette:` names the colors (was `theme:`), `theme:` names the whole look (was `preset:`), `finish:` takes the strength and mask `backdrop:` took, and a layout is a layout. No retired entries: the names were never published (EXTENDING §3). Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
+| **1.0** | 2026-12-20 | The vocabulary rename, edited into 1.0 before it is published: `palette:` names the colors (was `theme:`), `theme:` names the whole look (was `preset:`), `finish:` takes the strength and mask `backdrop:` took, and the per-slide pick is named a layout. No retired entries: the names were never published (EXTENDING §3). Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
 
 ## Appendix A — A worked example (informative)
 

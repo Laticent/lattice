@@ -25,7 +25,7 @@ companion:
 > narrates to **its heading and eyebrow only.** Read-aloud/the `.vtt` say *"Boxes and arrows.
 > The most-used diagram type."* and then go silent: the nodes, the arrows, the decision
 > branches — the entire substance — are never spoken. **Root cause:** the speech projection
-> classes `diagram` as a MEDIA layout and SKIPS its visual (`prose-projection.mjs`
+> classes `diagram` as a MEDIA component and SKIPS its visual (`prose-projection.mjs`
 > `MEDIA_COMPONENTS`, `projectDeckToSpeech` "prose caption only; visual skipped"), and no
 > narrator fills the gap (the 5 chart narrators in `lib/core/chart-narration.js` don't cover
 > `diagram`). **Decision (this doc):** add ONE narrator — `narrateDiagram` — that reads a

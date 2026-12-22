@@ -200,7 +200,7 @@ candidate fails one surface — and sometimes the mark itself is the best compro
 
 **(d) The gate computes the obligation.** `checkNoSafeDefaultTokens`:
 
-> a token **shipped palettes declare at `:root`** (so it is part of the palette
+> a token **shipped palettes declare at `:root`** (so it is part of the theme
 > vocabulary), that **the engine gives no default THAT READ can reach**, and that
 > **`lib/**` reads with no fallback that RESOLVES** — counting the Mermaid map, whose
 > `readToken` has no fallback parameter at all — **must be in `REQUIRED_TOKENS`**.

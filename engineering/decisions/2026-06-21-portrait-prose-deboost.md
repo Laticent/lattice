@@ -10,7 +10,7 @@ builds-on: 2026-06-20-typography-categories.md, 2026-06-18-component-adaptive-si
 # Portrait prose de-boost — dense layouts stop clipping
 
 > **SUPERSEDED / PURGED (2026-06-22).** The `--prose-deboost` token and the
-> `--dense-*` roles were removed from the engine, runtime, and every layout
+> `--dense-*` roles were removed from the engine, runtime, and every component
 > stylesheet. The mechanism is **shrink-to-fit**, which
 > `2026-06-22-the-fit-spine.md` rejects on principle: readability is a hard floor,
 > and density is absorbed by the Fit Ladder (collapse → shed → split → honest

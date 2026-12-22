@@ -28,7 +28,7 @@ builds-on: 2026-06-16-form-manifest-medium-independent-contract.md, 2026-07-08-r
 > support."
 >
 > "everything is a form 2d/standard. they are sovereign but have no business not using form.
-> every layout must honor form semantics."
+> every component must honor form semantics."
 >
 > "medium is the right lever. form is always on and the default medium is 2d. future is unknown
 > but the engine has the necessary interface to support future forms."

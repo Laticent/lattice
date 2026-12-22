@@ -116,13 +116,13 @@ unchanged) and `lattice-emulator.js` `require`s it. Demo: `examples/print-handou
 > paper fit). When this note and a shipped surface disagree, the shipped surface wins.
 >
 > **Build B — what shipped (2026-07-12):** a universal `--print-*` band
-> (`base.tokens.css`, one default every palette inherits — no per-palette band needed,
+> (`base.tokens.css`, one default every theme inherits — no per-theme band needed,
 > since print is brand-neutral ink-on-white); a `section.print` token remap
 > (`base.modifiers.css`); categorical **texture** fills re-scoped from the a11y set
 > to print (`base.print-textures.css` — pie/funnel/Mermaid/pie-slice + radar
 > dash-arrays + status glyphs); a Mermaid `forcePrint` themeVars bake
 > (`lattice-emulator.js`) for its offline-baked node text/lines; the journey
-> layout's `:root`-derived ramp re-resolved on `section.print.journey`; the
+> component's `:root`-derived ramp re-resolved on `section.print.journey`; the
 > `--print` engine flag; and a **contrast gate** asserting the band vs white
 > (`test/unit/palette/contrast.test.js`). Demo: `examples/print-mode.md`.
 

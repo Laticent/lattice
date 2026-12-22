@@ -42,7 +42,7 @@ docs site.
 > highlighting (wire highlight.js into the markdown-it instance), soft line
 > breaks (`breaks: true`), inline-math `$…$` delimiter guards (currency prose no
 > longer mathified), `_paginate: false` slide counting (absolute position +
-> whole-deck total), and a playground front-matter bug (forced palette is now
+> whole-deck total), and a playground front-matter bug (forced theme is now
 > injected *inside* the YAML, not via a leading comment that displaced the fence).
 > The benchmark confirms the engine's own HTML is cheap (~15 ms / jargon); the
 > render-time gap vs marp is the **marp CSS packer the lattice path still borrows**

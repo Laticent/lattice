@@ -82,7 +82,7 @@ for (const [label, width, height] of [
 
 		await importZip(page);
 		const imported = await expectNotice(page, 'Imported 1 plugin(s)');
-		expect(`${imported.message}\n${imported.description ?? ''}`).not.toContain('0 theme');
+		expect(`${imported.message}\n${imported.description ?? ''}`).not.toContain('0 palette');
 		// A plugin-only zip opens on the Plugins pill, and the shelf is not the empty state.
 		await expect(tabs.getByRole('tab', { name: 'Plugins', exact: true })).toHaveAttribute('aria-selected', 'true');
 		await expect(page.getByText('No saved assets yet')).toHaveCount(0);

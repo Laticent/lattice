@@ -448,11 +448,11 @@ data-series narrator first) but not built.
 > - **The abbreviation over-split is fixed**, with the under-split it mirrors —
 >   `./2026-09-21-narration-segmentation.md`, which also records the two regressions the
 >   first draft of that fix put onto shipped decks and how a whole-corpus scan found them.
-> - **Recommendation 8 is built**: a generic data-series narrator now covers every layout
+> - **Recommendation 8 is built**: a generic data-series narrator now covers every component
 >   whose manifest declares data plus an `svg`/`spatial` figure —
 >   `./2026-09-21-generic-data-series-narration.md`. Finding 1's coverage table is
->   superseded; mean coverage is 0.839 across 71 layouts, and the silent tier this record
->   names is gone except for the `flow` layouts, whose low scores have a different cause.
+>   superseded; mean coverage is 0.839 across 71 components, and the silent tier this record
+>   names is gone except for the `flow` components, whose low scores have a different cause.
 > - **The nine token passthroughs are decided**: no rule, a coach —
 >   `./2026-09-21-token-passthrough-coaching.md`. That note also commits the token corpus
 >   this record's "19 raw of 52 → 9 of 59" came from, which was a scratch script, and

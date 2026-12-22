@@ -68,8 +68,8 @@ Three findings were worse than mere inconsistency:
 comment said so, and said why it would not be enough:
 
 > STATUS: this is the primitive + its FIRST consumer (FeedbackSheet). The other surfaces
-> … were normalized in place this pass and adopt these layouts incrementally — so the
-> cohesion is enforced by this layout only where it's actually wired, not yet
+> … were normalized in place this pass and adopt these components incrementally — so the
+> cohesion is enforced by this component only where it's actually wired, not yet
 > repo-wide.
 
 "Normalized in place" held the **header** grammar — every panel did lead with a 15px title

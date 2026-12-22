@@ -332,6 +332,6 @@ We recommend a monthly cap before renewals open in March.
 - `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md` — why
   themes work the way they do.
 <!-- /repo-only -->
-- `lattice layouts` — choosing a layout for a layout swap.
+- `lattice layouts` — choosing the layout to swap in.
 - The `finish` and `palette` skills — creating a new backdrop
   or palette.

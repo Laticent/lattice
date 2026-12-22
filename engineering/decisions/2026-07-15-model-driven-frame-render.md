@@ -62,10 +62,10 @@ forces the rendered DOM to equal what the frame declared, so it drifts.
 
 ## 2. The invariant (north star, made enforceable — by a GATE, not an interpreter)
 
-> **The rendered DOM of every layout that opts into `conformance: strict` must equal
-> its declared `{frame.cells} ∩ {layout.slots}` — every declared cell materialized,
+> **The rendered DOM of every component that opts into `conformance: strict` must equal
+> its declared `{frame.cells} ∩ {component.slots}` — every declared cell materialized,
 > every present slot hoisted into its cell, nothing loose, no dead `> .cell-stage`. A
-> conformance test renders each opted-in layout and fails the build on drift.**
+> conformance test renders each opted-in component and fails the build on drift.**
 
 Why a gate, not a runtime `buildFrame` interpreter (the trio's core cut):
 - The interpreter is `forms.md` §11's *execute-the-manifest* rung — a **non-goal the

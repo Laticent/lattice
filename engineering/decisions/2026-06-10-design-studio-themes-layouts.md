@@ -52,7 +52,7 @@ design turns on the difference (`design/design-system.md` four-decision model):
   one **already exists** (`PG.addThemes([cssText])` / `PG.hasTheme`,
   `live-render.js`), and the asset note already specs `theme` as an
   importable kind. The studio is a small, well-supported step.
-- **A layout is a Form-layer layout**: a `_class` name + palette-blind
+- **A layout is a Form-layer component**: a `_class` name + palette-blind <!-- rename-vocabulary: keep (the record tells layout and component apart) -->
   `styles.css` + (sometimes) a JS `transform.js` + manifest + docs +
   gallery, and it is **build-time and committed**. There is **no
   runtime layout-loading mechanism today** — no `addLayout()`. The
@@ -165,14 +165,14 @@ mechanism** — the studio is the producer; the asset system is the pipe.
 ## Faculty 2 — the Layout Studio (Form layer, CSS-only first)
 
 > **Term check (matches today's semantic, `design/design-system.md`).** The
-> codebase is *"organized as **layouts**"* — a layout is the unit (the
+> codebase is *"organized as **components**"* — a component is the unit (the
 > manifest-bearing folder in `lib/layouts/<bucket>/<name>/`, the entry in
 > `layouts.json`). **"Layout" is the Form layer and the author-facing
-> verb** — *"each layout is a layout," "the layout name (the layout)"*
+> verb** — *"each layout is a component," "the component name (the layout)"* <!-- rename-vocabulary: keep (the record tells layout and component apart) -->
 > (`§6`). So in this note: **you design a *layout*; the asset you get is a
-> *layout*** (`kind:'component'`). The CSS-only first reach is exactly
+> *component*** (`kind:'component'`). The CSS-only first reach is exactly <!-- rename-vocabulary: keep (the record tells layout and component apart) -->
 > what `design-system.md:163,440` calls *"a pure-CSS layout" / "a new prose
-> layout"* — a layout whose composition is pure CSS over prose/structure.
+> layout"* — a component whose composition is pure CSS over prose/structure.
 
 ### What a "local component" is allowed to be — the constraint that makes it safe
 

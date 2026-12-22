@@ -424,7 +424,7 @@ function excludedImports(graph) {
 
 /**
  * The imports in every `.astro` file's front matter (the `---` block), which dependency-cruiser
- * does not read: a layout or layout in an `.astro` file sits on its folder's layer like any other
+ * does not read: a component or layout in an `.astro` file sits on its folder's layer like any other (rename-vocabulary: keep, an Astro component)
  * file, so its imports are held to the same rules.
  */
 /**

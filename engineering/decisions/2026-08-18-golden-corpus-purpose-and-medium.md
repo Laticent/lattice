@@ -83,7 +83,7 @@ through the emulator and pixel-diffs it against its golden. It is **structurally
 capable** of catching everything in §2.3. Why it never runs —
 `.github/workflows/ci.yml:278`:
 
-> `── (Visual regression gate REMOVED — pivoted to layout invariants) ──`
+> `── (Visual regression gate REMOVED — pivoted to component invariants) ──`
 
 It is wired to **no workflow and no hook**. And the fix was already written down —
 `2026-08-04-committed-pdf-freshness.md:153` prescribes adding `regress` to
@@ -114,7 +114,7 @@ visually drifted deck measured, and nearly invisible by size.
 
 ### 2.4 Why it leaks into unrelated PRs — issue #1730
 
-> *"any PR that happens to touch a layout absorbs that layout's share of the
+> *"any PR that happens to touch a component absorbs that component's share of the
 > drift into its own diff, where it reads as a visual change the PR made."*
 
 Its `golden-diff` showed 5 changed slides, only 2 its own. **A green nightly

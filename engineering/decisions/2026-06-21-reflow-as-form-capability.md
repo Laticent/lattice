@@ -28,7 +28,7 @@ Form (`design/forms.md`) is not a layout; it is a **generative grammar**: a
 **Frame** slices a box into **Cells**; each Cell holds a **Tile**. A "look" is a
 point in a product space:
 
-> **(which Frame) × (which box) × (resolution) × (palette) → a look.**
+> **(which Frame) × (which box) × (resolution) × (theme) → a look.**
 
 Authoring variety is one axis (pick a Frame, get a composition). **Reflow is
 just the *box* axis of the same product** — hold content + Frame fixed, change

@@ -27,7 +27,7 @@ summary: >
 
 ## 0. The ask
 
-> "one of the cool things we do today is we actually render the real layout when doing
+> "one of the cool things we do today is we actually render the real component when doing
 > things like add slide in the studio. while this is fantastic and we spent quite a lot
 > optimizing the experience on mobile am seeing memory issues and page reload and such on my
 > iphone 15 pro and ipad air 4. I wonder if we still have bugs or if it is better to create a

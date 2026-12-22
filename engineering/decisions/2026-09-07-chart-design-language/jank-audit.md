@@ -16,7 +16,7 @@ positioned pseudo-element — a running mark, a reserved band — and ask whethe
 holds its place as content grows. `--anchors` reports the same thing on every one
 of the 21:
 
-> none. This layout draws no positioned pseudo the walk can place, so there is
+> none. This component draws no positioned pseudo the walk can place, so there is
 > nothing for `--anchor` to name.
 
 **0 of 21.** That is not a failure of the members; a chart's furniture is drawn

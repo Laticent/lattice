@@ -15,7 +15,7 @@ export check deck: 57 to 125px). Tracing it showed alignment is decided in about
 in their own CSS; split pages center through `--split-place`; and the stage carries six per-slide
 `align-*` classes (#527) with a vocabulary of their own. The owner's ruling:
 
-> "I think alignment today being owned by layouts is a very bad design, each layout can declare
+> "I think alignment today being owned by components is a very bad design, each component can declare
 > its alignment but alignment horizontally and vertically should be one two global front mater
 > controls … one unified alignment front matter key to control alignment as well as controls in
 > specific slide/component. the alignment should have entries in deck and slide settings as well as

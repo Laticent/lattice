@@ -17,8 +17,8 @@ companion:
 > parts (via `slots`, `adapt`), but narration never reads that knowledge — it flattens Markdown in
 > document order. **Decision (this doc):** don't jump to "a `speech` block on 56 manifests." Two rounds
 > of adversarial review (five lenses on the design, then a second trio on THIS doc — §11) converged on a
-> smaller, verified plan: fix the token lexicon layout-blind (the one deterministically-verifiable
-> win), do the natural value→label reorder on the DOM projection path where layout identity already
+> smaller, verified plan: fix the token lexicon component-blind (the one deterministically-verifiable
+> win), do the natural value→label reorder on the DOM projection path where component identity already
 > lives (`data-class`), and add NO manifest field until a real case demands it. This is the design
 > record and the corrected plan; the forks at the end await a scope call.
 

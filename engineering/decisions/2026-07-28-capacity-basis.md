@@ -21,7 +21,7 @@ The reflow note (`2026-07-27-family-stamp-replaces-container-queries.md`, "What 
 NOT fixed") diagnosed the capacity numbers like this:
 
 > **capacity cannot be grounded until density is honest**, and the right basis is
-> neither `density.soft` nor any constant — it is each layout's own SKELETON,
+> neither `density.soft` nor any constant — it is each component's own SKELETON,
 > the canonical authored element already sitting in every manifest.
 
 Issue #1234 restates it as the group's whole point: *"The real fix is the basis…
@@ -133,7 +133,7 @@ The repo already renders the real thing. `tools/check-family-tiers.js`'s overflo
 oracle renders **each layout's own gallery slide at all five registered @sizes**
 and freezes which ones clip, with the reasoning stated in its own source:
 
-> The gallery is the repo's own canonical authoring — if a layout clips THERE,
+> The gallery is the repo's own canonical authoring — if a component clips THERE,
 > it clips for a user who followed the docs.
 
 That is ground truth, it runs in the nightly tier, and it already catches

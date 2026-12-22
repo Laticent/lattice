@@ -13,7 +13,7 @@ supersedes: the trigger clause of 2026-07-29-autosplit-is-not-a-toggle.md; the p
 > does not fit still splits one element a page, as below; packing several onto a page is #2988's measured split. The
 > fit is decided from the markup and the stored glyph widths in each kind's transform (`kanban.transform.js`,
 > `roadmap.transform.js`, `journey.transform.js` § ON A PAGE READ ON A PHONE), never a render, so the same deck always
-> splits the same way. Every other layout still gets one element per page.
+> splits the same way. Every other component still gets one element per page.
 >
 > **This overlaps #2988, on purpose.** #2988's measured split (`fit: pack`) also keeps a slide whole when it fits, by
 > measuring the render, but only in a deck that opts in, and its kanban, roadmap and journey strategies do not read a

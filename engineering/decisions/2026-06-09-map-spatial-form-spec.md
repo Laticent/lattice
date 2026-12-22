@@ -7,7 +7,7 @@ summary: Design spec for the `map` layout and the new `spatial` form — geograp
 
 > Status: **spec / design model. No code.** Deferred deliberately on the
 > coach-industry-coverage branch (2026-06-09): `map` is the one candidate
-> layout that changes the design-system's **form** taxonomy, so it earns its
+> component that changes the design-system's **form** taxonomy, so it earns its
 > own decision before any kernel is written. Companion to the two shipped gap
 > closers (`logo-wall`, `pricing`) and the chart-bucket `funnel`.
 

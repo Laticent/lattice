@@ -830,7 +830,7 @@ holds it, and the proposed path, kind and change.
 |---|---:|---|
 | Keep the words; add the opening and the close from front matter | 102 | Most docs pages; the hubs; the Learn pages; the library demos |
 | Keep the words; the shared frame changes under the page | 91 | The 80 layout pages and 11 plugin demos |
-| Adapt | 6 | Palettes and palettes, Privacy, the Craft hub, the two model pages, the layouts index |
+| Adapt | 6 | Themes and palettes, Privacy, the Craft hub, the two model pages, the layouts index |
 | Refresh | 2 | What is Lattice?, Features |
 | Split | 2 | Getting started, Authoring decks |
 | Rewrite | 1 | The Docs front door (Overview) |

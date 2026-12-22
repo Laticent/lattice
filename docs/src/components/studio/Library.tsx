@@ -989,7 +989,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			const notesLine = notes.length ? `Adjusted on import: ${notes.join('; ')}.` : null;
 			const detail = [refusals.length ? refusedDetail(refusals) : null, renamedLine, notesLine].filter(Boolean).join('\n') || undefined;
 			// Only what landed: a plugin-only zip used to read "Imported 0 theme(s) + 0 component(s) + 1 plugin(s)".
-			const parts = [nThemes && `${nThemes} theme(s)`, nComps && `${nComps} component(s)`, nFinishes && `${nFinishes} finish(es)`, nScenes && `${nScenes} motion(s)`, nPlugins && `${nPlugins} plugin(s)`].filter(Boolean);
+			const parts = [nThemes && `${nThemes} palette(s)`, nComps && `${nComps} layout(s)`, nFinishes && `${nFinishes} finish(es)`, nScenes && `${nScenes} motion(s)`, nPlugins && `${nPlugins} plugin(s)`].filter(Boolean);
 			const tally = `Imported ${parts.join(' + ') || '0 items'}${nPlugins ? ' (see the Plugins tab, and Deck settings → Plugins to list it)' : ''}.`;
 			// A zip that held only plugins opens on the Plugins pill, where they are; every other import keeps the view it has,
 			// and so does a drop that also carried files or images (it already landed on All).
@@ -1212,8 +1212,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					{/* biome-ignore lint/suspicious/noArrayIndexKey: a fixed positional color ramp — the index IS the swatch identity */}
 					<div className="flex h-[88px] w-full">{themeSwatches(t).map((c, i) => <span key={`${k}-${i}`} className="flex-1" style={{ background: c }} />)}</div>
 					<div className="p-2.5">
-						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{t.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Theme</span>{importedTag(t.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
-						{metaLine(<>{t.name} · {t.essentials ? `${Object.keys(t.essentials).length} essentials` : 'theme'} · AA</>, { id: t.id, label: t.label })}
+						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{t.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Palette</span>{importedTag(t.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
+						{metaLine(<>{t.name} · {t.essentials ? `${Object.keys(t.essentials).length} essentials` : 'palette'} · AA</>, { id: t.id, label: t.label })}
 						<div className="mt-2.5 flex items-center gap-1.5">
 							<button type="button" onClick={() => onApplyTheme(t.name, t.label)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{/* Icon-only, like Share: the row is already tight at mobile. This is
@@ -1534,7 +1534,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					<span className="shrink-0 font-semibold text-foreground">{total} {total === 1 ? 'item' : 'items'}</span>
 					<span className={cn('min-w-0 truncate', docked ? 'hidden @[18rem]:inline' : 'hidden xs:inline')}>
 						{[
-							themes.length && `${themes.length} theme${themes.length === 1 ? '' : 's'}`,
+							themes.length && `${themes.length} palette${themes.length === 1 ? '' : 's'}`,
 							components.length && `${components.length} component${components.length === 1 ? '' : 's'}`,
 							finishes.length && `${finishes.length} finish${finishes.length === 1 ? '' : 'es'}`,
 							shownMedia.length - videoCount && `${shownMedia.length - videoCount} image${shownMedia.length - videoCount === 1 ? '' : 's'}`,

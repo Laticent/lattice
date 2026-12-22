@@ -183,7 +183,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/glossary-auto.mjs:213 | autoGlossarySections | pages `glossary: auto` adds | whole deck | appendAutoGlossary | lattice.js:7570 | — |
 | lattice.js:2683 | engineSlides | rendered sections | rendered HTML | DOM | export | — |
 
-#### Layouts and layouts, per slide and per deck
+#### Layouts, per slide and per deck
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
 | lib/core/class-directive-scan.mjs:109 | slideClassDirectives | the class in force on each slide | whole deck | MS, **no memo** | review-core:236, scorecard:247, deck-lint, fit-grace:75 | lint-core:188 (memoized copy) |

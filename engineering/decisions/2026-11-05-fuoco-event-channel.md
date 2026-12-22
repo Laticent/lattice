@@ -635,7 +635,7 @@ failure in `stats` and continues; a drain is capped per top-level call and repor
   - *Every writer of slide content, which build 4 must cover.* The full writes above;
     `patchSections` (`deck-render.js:33`, both branches: its count-change branch rebuilds the
     body through one `innerHTML`, so an id goes into the strings); `restyleDocument`
-    (`deck-render.js:97-112`, a palette or palette flip); the virtual mount (`applyWindow` and its
+    (`deck-render.js:97-112`, a palette or theme flip); the virtual mount (`applyWindow` and its
     swap, `deck-render.js:213` on, which turns placeholders into sections from the latest patch's
     strings as the reader scrolls); and `patchSlideBody` (`single-slide-render.ts:274`, which
     replaces the whole `.lattice` body). The Print frame (`PrintOptionsPanel.tsx:196`, `role: 'print'`) is

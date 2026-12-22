@@ -143,7 +143,7 @@ deck breaks and its parsing is untouched:
 
 ```yaml
 finish: atrium          # UNCHANGED — the treatment (scalar)
-backdrop:               # NEW — controls on the backdrop layer
+backdrop:               # NEW — controls on the backdrop layer  (rename-vocabulary: keep, the key as it was then)
   strength: 0.6         # 0–1 — dim the whole finish (default 1)
   clearance: on         # keep the finish clear of the content (default off, opt-in)
   spotlight: 84 30 40   # x% y% radius% — a reveal window (power-user)

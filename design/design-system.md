@@ -341,7 +341,7 @@ can expect it to do once picked.
 
 ## 6. The layout model
 
-**Each layout is a LAYOUT with a short, memorable name.**
+**Each layout has a short, memorable name.**
 
 This is the load-bearing decision in the design system, and it's
 borrowed directly from mature web-component libraries (shadcn, Chakra,

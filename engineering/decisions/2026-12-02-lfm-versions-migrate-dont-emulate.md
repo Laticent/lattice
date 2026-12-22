@@ -180,8 +180,8 @@ change log gains a row for this change):
 **LFM §3.4, replacing "A `meaning` read added to a layout that already exists changes what an existing deck shows, so
 it is a registry **major**.":**
 
-> A `meaning` read is never added to a layout that already exists: it would change what an existing deck shows
-> (EXTENDING §7). A new meaning gets a new spelling, a new layout or a new variant, which is a registry minor.
+> A `meaning` read is never added to a component that already exists: it would change what an existing deck shows
+> (EXTENDING §7). A new meaning gets a new spelling, a new component or a new variant, which is a registry minor.
 
 **LFM §2.1, the version line, appended:** "A version line that is not a version is refused (EXTENDING §6)."
 

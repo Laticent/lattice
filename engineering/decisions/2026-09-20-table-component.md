@@ -39,7 +39,7 @@ it precisely:
 
 > NO first-column emphasis here, deliberately. […] Base cannot make that bet.
 > […] it is simply wrong on a leading ordinal (`| # | Finding |`), a status
-> tick, a citation index, or a single-column table. **A layout that knows its
+> tick, a citation index, or a single-column table. **A component that knows its
 > first column is a label says so itself.**
 
 That sentence is the whole difference between "a table" and "the table

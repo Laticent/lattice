@@ -320,13 +320,13 @@ only `if (show('mode') && modes.length)`. **The Playground's Mode row never rend
 > optional `fields` list instead, and its sheet passes none.
 
 > **Superseded (2026-09-14) — the `theme:` row is back in the Playground.** The
-> table's footnote above ("the top bar owns palette there") restated `deck-config.js`'s
+> table's footnote above ("the top bar owns theme there") restated `deck-config.js`'s
 > own reasoning for the `noTheme` profile, and neither noticed that the top bar's
 > palette `<select>` is hidden below the `lg` breakpoint (`PaletteControls`' `compact`
 > prop). On a phone the near control was withheld in favor of a far one that was not
-> rendered, so the surface had **no** palette control at all — the audit's §4.2 defect
+> rendered, so the surface had **no** theme control at all — the audit's §4.2 defect
 > shape (a field in the profile whose row never draws) with the halves reversed: a row
-> deliberately removed on an assumption about a different layout. The sheet now uses
+> deliberately removed on an assumption about a different component. The sheet now uses
 > the `author` profile, and the row leads with an **Automatic** stop that clears the key
 > — the state the old row could not express, which is why "P omits it" was not obviously
 > wrong at the time: there was no way to say "this deck follows the site" either.
@@ -345,7 +345,7 @@ front-matter one has the better argument (the choice belongs to the deck that ne
 Every row carries a `desc` that is one to three full sentences, always visible. Sampled:
 
 > "Which way the framing text — eyebrow, heading, rule, subtitle, note, key insight,
-> caption — aligns. Auto keeps each layout's own default; Left / Center / Right pin
+> caption — aligns. Auto keeps each component's own default; Left / Center / Right pin
 > the whole cluster." — 32 words, Accent tab, one of eight such rows.
 
 Eight rows × ~30 words = a wall of gray the eye skips, which defeats the purpose the

@@ -14,7 +14,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 > (bundled `mermaid` + `lattice-runtime` loaded by two appended `<script>` tags)
 > have landed. Decisions taken: **Q1** — ship the self-contained engine for
 > zero-install rendering AND a `marp-cli` config (both); **Q2** — diagrams +
-> layouts render client-side from the exported HTML via the injected runtime
+> components render client-side from the exported HTML via the injected runtime
 > (chosen over server-side SVG pre-bake); **Q3** — the deck's palette + dark
 > only. **P3** (Drawing-Board button) remains.
 
@@ -26,7 +26,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 > Mermaid. Rationale: bundling our whole Node CLI to render a *Marp* artifact was
 > off-axis and heavy; a recipient who wants Marp should get a clean Marp bundle.
 > Changes: (a) `STATIC_ASSETS` drops `dist/lattice-emulator.js`; `lattice.css`
-> moves to the bundle root. (b) Palettes ship **minified** (`dist/themes/*.min.css`,
+> moves to the bundle root. (b) Themes ship **minified** (`dist/themes/*.min.css`,
 > built by `tools/build-css.js`); the playground serves the same minified bytes,
 > so the CLI and Drawing-Board producers stay identical. (c) A `.vscode/settings.json`
 > registers the palette via `markdown.marp.themes` for the VS Code preview. (d) The
@@ -53,7 +53,7 @@ That reframe leaves a promise to keep: a user must be able to take their deck
 discussion):
 
 > "Marp just becomes another format — a zip that has everything the user needs
-> to use it with Marp, including all the palettes and styles, with a README."
+> to use it with Marp, including all the themes and styles, with a README."
 
 This proposal designs that bundle. It also resolves, properly, the one
 documented limitation of the heading divider: stock Marp (incl. the marp-vscode

@@ -6,10 +6,10 @@ summary: Every layout's slide root is already a Frame with a stage Cell (forms.m
 # One Frame model — no layouts outside the Frame / Cell / Tile grammar
 
 > **Vocabulary note.** This doc's canonical nouns are `forms.md`'s: **Frame ·
-> Cell · Tile · Layout**. An earlier draft floated a "stage species" term (and
+> Cell · Tile · Component**. An earlier draft floated a "stage species" term (and
 > a biological analogy) as *thinking scaffolding*; it is deliberately NOT adopted —
 > coining `stage-*` / "species" would be a `design-system.md` §2.5 third-synonym
-> violation (see §3.3). The only new artifact is a Cell property: a layout
+> violation (see §3.3). The only new artifact is a Cell property: a component
 > declares how its stage Cell is sized, `stage: "flow" | "canvas"`.
 
 **Date:** 2026-07-14
@@ -24,8 +24,8 @@ merge — same DOM, same byte-identical constraint, already has an owner-go-ahea
 
 ## 1. The invariant (the vision — correct)
 
-> **Every layout's slide root is a Frame. Every Frame has a stage Cell.
-> Layouts differ only in WHICH Cells their Frame carries and how the stage Cell
+> **Every component's slide root is a Frame. Every Frame has a stage Cell.
+> Components differ only in WHICH Cells their Frame carries and how the stage Cell
 > is sized — never in whether they are a Frame at all.**
 
 In the one grammar: every slide root is a **Frame** that carves the slide into

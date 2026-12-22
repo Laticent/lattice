@@ -10,9 +10,9 @@ summary: >
 
 # Status is one system (2026-10-24)
 
-> **Amended 2026-11-16** (`2026-11-16-status-triplets.md`): a brand palette now curates the ink ON each status solid
+> **Amended 2026-11-16** (`2026-11-16-status-triplets.md`): a brand theme now curates the ink ON each status solid
 > and its border per status (the status triplet), so "its drawn mark in the one ink (`--on-mark`)" below holds only
-> for a palette that curates none, the a11y palettes among them. Every other rule here stands.
+> for a theme that curates none, the a11y palettes among them. Every other rule here stands.
 
 ## 1. The question
 

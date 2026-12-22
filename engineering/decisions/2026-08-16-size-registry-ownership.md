@@ -140,7 +140,7 @@ installed dependency; `lib/core/marp-bundle.js` ships the prebuilt
 `tools/build-marp-kit.js` assembles the standalone kit.
 
 For that consumer the `@size` block is genuinely required — marp-cli and the
-Marp for VS Code extension read geometry out of the palette comment, and
+Marp for VS Code extension read geometry out of the theme comment, and
 `test/unit/tools/marp-kit.test.js:93` asserts it survives into the artifact.
 
 But that requirement is a property of **the export**, not of Lattice's source

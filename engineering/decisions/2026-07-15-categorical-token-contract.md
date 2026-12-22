@@ -66,7 +66,7 @@ record below stands as the rationale for that future move.
 ### Historical: Decision — Seed & Roles, locked (2026-07-15)
 
 > Surfaced while writing `design/skills/palette.md`: the skill's advice on `--cat-on-*`
-> contradicted the shipped palettes, and pulling that thread exposed a systemic issue in the
+> contradicted the shipped themes, and pulling that thread exposed a systemic issue in the
 > categorical token model. This doc is the "design before code" step for the fix.
 
 A 5-track **design-competition** (17 agents: 5 design tracks + fresh critics + a shared

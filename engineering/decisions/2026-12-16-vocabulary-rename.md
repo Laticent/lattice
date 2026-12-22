@@ -433,6 +433,17 @@ Recorded verbatim on #4273 with their event ids.
   not checked. Failing case shown: a planted "component" in a tracked file exits 1.
 - **The Marp export bytes changed, and the owner signed them off** (2026-12-21, "ok 23"): `themes/` → `palettes/`,
   `--backdrop-*` → `--finish-*`, the README's words, and the deck settings keys. The slides render pixel-identical.
+- **Quotes stay verbatim.** A Markdown quote line (`> …`) in a decision record keeps the words that were said, the
+  owner's included, even where it uses a retired word. The map's `quotesKept` holds them, and `--check` prints how many it
+  passed over. R9 had rewritten 125 quoted lines; they are restored.
+- **The deck fact `components` keeps its name.** It is in the published facts catalog (`lib/core/deck-facts.lock.json`),
+  like the other contract names in §6.6.
+- **Breaks that ship with no conversion** (each listed in §6.5 or §6.6): a Studio layout saved before R8 keeps its old
+  manifest keys, a `.lattice-component.zip` keeps its name, a Studio finish saved under an axis word collides with that
+  axis, and the agent `.md`/`.json` URLs and the old manifest schema URL have no forward. Lattice is not GA.
+- **The word "backdrop" is not yet covered.** The key, the classes and the paint layer are renamed (R7), and the CI step
+  now fails on a `backdrop:` key in a deck. The prose word and the code identifiers that use it (about 1,030 lines
+  outside dated records) have no retired rule yet.
 - **Old `/components/…` links redirect in the browser** (a static page that bounces to `/layouts/…`), not with an HTTP
   301: the site is static.
 

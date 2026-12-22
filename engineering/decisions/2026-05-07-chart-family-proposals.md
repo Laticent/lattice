@@ -5,7 +5,7 @@ summary: Chart-family layout proposals turning list/sublist plus inline-code pil
 
 # Lattice — Chart-Family Layout Proposals
 
-> **Not canonical.** Sibling to [2026-05-04-authoring-proposals.md](2026-05-04-authoring-proposals.md). That note frames the layout model, the modifier catalogue, the original 14 new-layout proposals, and the rollout plan. This note is the chart-family extension drafted three days later. For ground truth, use:
+> **Not canonical.** Sibling to [2026-05-04-authoring-proposals.md](2026-05-04-authoring-proposals.md). That note frames the component model, the modifier catalogue, the original 14 new-layout proposals, and the rollout plan. This note is the chart-family extension drafted three days later. For ground truth, use:
 >
 > - **`../references/templates.md`** — canonical template / layout reference.
 > - **`../../examples/gallery.md`** — canonical authoring examples that actually render.
@@ -317,7 +317,7 @@ The discipline test for adding a layout is the one named in §1: _"only promote 
 
 > **Shipped** (2026-06-09, #111). Canonical reference:
 > [`lib/layouts/chart/funnel/funnel.docs.md`](../../lib/layouts/chart/funnel/funnel.docs.md)
-> (layout docs are ground truth now that `templates.md` is retired). The
+> (component docs are ground truth now that `templates.md` is retired). The
 > shipped authoring shape is simpler than the sketch below: each `<li>` is
 > `Label \`value\``; the stage-to-stage conversion % is **always** computed and
 > printed in the gaps (no optional drop-off pill), and the `inverted` /

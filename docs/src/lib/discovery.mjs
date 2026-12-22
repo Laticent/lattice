@@ -55,7 +55,7 @@ export function isIndexable(pathname) {
  */
 /**
  * Every layout page the site served under `/components/` when the catalog moved to `/layouts/`
- * (2026-12-16-vocabulary-rename.md: a slide layout is a layout, not a layout). A frozen record,
+ * (2026-12-16-vocabulary-rename.md: the per-slide pick took the name layout). A frozen record,
  * bucket → names: a layout added after the move never had a `/components/` page, so it never joins.
  */
 const LAYOUT_PAGES_AT_RENAME = Object.freeze({

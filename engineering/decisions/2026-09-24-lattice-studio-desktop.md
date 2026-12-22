@@ -109,7 +109,7 @@ a second, private seam is the one the next port misses.
 | **Present audience window** | `window.open` + `getScreenDetails` (Chromium only) | A second native window placed with Tauri's monitor API | Planned |
 | **Print** | `iframe.print()` for every layout | Same: 1-up, 2-up, 4-up and Notes all print an HTML document through the hidden print frame | **Shipped here** |
 | **Vector print / PDF** | `iframe.print()` | Native print. `print_to_pdf` exists only in WebView2 | Planned |
-| **Light/dark** | `prefers-color-scheme` | Same query; confirm WebKitGTK follows the GTK palette on a real desktop | To verify |
+| **Light/dark** | `prefers-color-scheme` | Same query; confirm WebKitGTK follows the GTK theme on a real desktop | To verify |
 
 **Every seam is callable from any same-origin frame, so a seam that RETURNS a secret needs
 a caller check.** Tauri injects its IPC bridge into the main frame only, but the Studio's

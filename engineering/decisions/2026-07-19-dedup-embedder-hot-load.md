@@ -14,7 +14,7 @@ summary: Fabricate's "describe a component" froze — and on low-memory browsers
 
 ## Symptom
 
-> "When creating a layout via prompt in Fabricate the page crashes and reloads."
+> "When creating a component via prompt in Fabricate the page crashes and reloads."
 
 Reported for the Layout tab's "Describe a component" front door. The Palette
 tab's "Describe a look" worked fine — the tell that this was layout-specific,

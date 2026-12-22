@@ -132,6 +132,29 @@ test('--check names every kept line, so the marker never hides one silently', as
   assert.deepEqual(entry.kept, ['test/kept.js:9']);
 });
 
+test('a quote in a decision record keeps its words, and --check counts it; a plain line is still caught', async () => {
+  const { census, loadMap } = await load();
+  const dir = tree();
+  fs.mkdirSync(path.join(dir, 'engineering', 'decisions'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'engineering', 'decisions', '2026-01-01-x.md'), '> Pick a component for each slide.\n\nPick a component for each slide.\n');
+  const map = loadMap();
+  const entry = census(dir, map, { only: 'layout-word' })[0];
+  assert.deepEqual(entry.list.map((h) => h.split(':').slice(0, 2).join(':')), ['engineering/decisions/2026-01-01-x.md:3'], 'only the plain line counts');
+  assert.equal(entry.quoted, 1);
+  // The failing arm: without `quotesKept`, the quote counts like any other line.
+  const bare = census(dir, { ...map, quotesKept: undefined }, { only: 'layout-word' })[0];
+  assert.equal(bare.list.length, 2);
+  assert.equal(bare.quoted, 0);
+});
+
+test('a deck written as a multi-line template literal is caught at the start of a line, not as an indented object key', async () => {
+  const { census, loadMap } = await load();
+  const dir = tree();
+  fs.writeFileSync(path.join(dir, 'test', 'literal.spec.ts'), "const DECK = `---\ntheme: indaco\n---\n\n# A`;\nconst opts = {\n  theme: 'indaco',\n};\n".replace(/\\n/g, '\n'));
+  const hits = census(dir, loadMap(), { only: 'palette-key' })[0].list.filter((h) => h.startsWith('test/literal.spec.ts'));
+  assert.deepEqual(hits.map((h) => h.split(':')[1]), ['2'], 'the line-start deck key counts; the indented object key does not');
+});
+
 test('a finish named for a strength or mask word stops R7 and fails --check', async () => {
   const { apply, finishNameCollisions, loadMap } = await load();
   const dir = tree();

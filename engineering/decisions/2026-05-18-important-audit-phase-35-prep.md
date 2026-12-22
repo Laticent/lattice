@@ -12,7 +12,7 @@ Branch: `claude/organize-components-AmQcL`
 > retired as a render path after this audit, which reclassified
 > `lib/integrations/markdown-it/scaffold.css` from the "library-override"
 > category below (it overrode Marpit's live scaffold) to **internal**: with no
-> marp-core scaffold loading after the palette, those rules compete only with the
+> marp-core scaffold loading after the theme, those rules compete only with the
 > owned engine scaffold and won without `!important`. A marp-cli pixel probe
 > confirmed it, and all 12 scaffold `!important` were removed, along with 1 in
 > `chart-family.css`, 2 in `base.variants.css`, and 7 in `base.sketch.css` (22

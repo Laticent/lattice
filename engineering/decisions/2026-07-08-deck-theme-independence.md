@@ -9,10 +9,10 @@ summary: The deck's own `theme:` front matter is always honored when previewing/
 
 ## The complaint
 
-> Changing the deck palette shouldn't change the website palette. Changing the website
-> palette shouldn't change the deck palette. The deck has `theme:` front matter and that
+> Changing the deck theme shouldn't change the website theme. Changing the website
+> theme shouldn't change the deck theme. The deck has `theme:` front matter and that
 > should always be respected. If the deck doesn't have a `theme:` then it can adopt
-> the website palette. Color mode should be respected by the website and the deck —
+> the website theme. Color mode should be respected by the website and the deck —
 > though the deck's ability to explicitly set slides (and the whole deck) to dark
 > mode should be respected and not changed based on the website color mode.
 

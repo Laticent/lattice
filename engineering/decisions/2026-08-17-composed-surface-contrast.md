@@ -19,7 +19,7 @@ ended with **§ Logged, not fixed**: two more blockers of a different shape, whi
 it correctly said were *not* structurally detectable the way the first one was.
 
 > a palette's own CURATED value is simply worse than base's default on a surface
-> a LAYOUT composes — and no gate looks at composed surfaces.
+> a COMPONENT composes — and no gate looks at composed surfaces.
 
 That is this note. `tools/contrast-audit.js` checks each ink against `--bg` and
 `--bg-alt`, the two opaque canvases a palette declares. It cannot see:

@@ -300,7 +300,7 @@ The red team ran last, over `ecc793f` — a head that had already been through a
 twice and an inversion. It found a HIGH-severity defect **created by the previous
 round's fix**:
 
-> After one save, Save is permanently disabled. You cannot save the same layout or
+> After one save, Save is permanently disabled. You cannot save the same component or
 > finish twice.
 
 Two changes, each correct in isolation, deadlocked. Not pinning the id on a fresh save

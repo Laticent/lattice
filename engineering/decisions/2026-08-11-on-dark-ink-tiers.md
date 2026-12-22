@@ -13,7 +13,7 @@ summary: A user reported indaco's dark bookends and split rails reading washed o
 
 ## The report
 
-> "when using indaco palette it seems to me dark backgrounds like title, divider and
+> "when using indaco theme it seems to me dark backgrounds like title, divider and
 > closing as well as split panel don't contrast well with body text. heading and
 > headers look ok … eyebrow, subtitle, content, blockquote left line, etc are not
 > readable or bearably visible"

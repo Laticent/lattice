@@ -15,7 +15,7 @@ npm run dev      # http://localhost:4321/lattice/
 
 - `src/content/docs/` — the pages (intro, getting started, guides, reference).
 - `src/styles/lattice.css` — Lattice branding (indaco accent, the engine's fonts).
-- `astro.config.mjs` — `site` + `base` (`/lattice`), sidebar, palette.
+- `astro.config.mjs` — `site` + `base` (`/lattice`), sidebar, theme.
 - `scripts/sync-portal.mjs` — copies the generated plain-Markdown
   layout reference (`../dist/docs/layouts.md`) into `public/` before
   each build, so it ships as a static download at `/lattice/layouts.md`.

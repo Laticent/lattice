@@ -14,7 +14,7 @@ summary: A split front-matter key driving heading-based slide division, defaulti
 > something we patch — the Lattice-native surfaces (Drawing Board preview, PDF
 > export) are always correct, and vanilla-Marp portability is served by a planned
 > "Export to Marp" bundle that bakes the computed splits into literal `---`
-> (self-contained `.md` + palettes + README). See §Known limitation / §Follow-ups.
+> (self-contained `.md` + themes + README). See §Known limitation / §Follow-ups.
 
 ## Problem
 

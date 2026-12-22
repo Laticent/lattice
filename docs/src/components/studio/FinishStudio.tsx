@@ -73,7 +73,7 @@ const PREVIEW_SLUG = 'preview';
 // stamps — so the generated rule's opaque export face shows live (the flatter PDF/PPTX
 // look the designer would otherwise never see until after export).
 const specimen = (exporting: boolean) =>
-	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' lattice-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the theme accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
+	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' lattice-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the palette accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
 
 export function FinishStudio({
 	options,

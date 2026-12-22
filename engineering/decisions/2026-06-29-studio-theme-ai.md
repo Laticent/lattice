@@ -9,7 +9,7 @@ summary: The Palette Studio gains an AI front door that delivers a COMPLETE, AA-
 
 > "the ai needs to give full pallet set with AA verified so users don't have to
 > tweak colors themselves at all."
-> "we should also give the ai our full tokens example palette or readme file so it
+> "we should also give the ai our full tokens example theme or readme file so it
 > understands the task."
 > "should we be using oklab colors? can the ai generate them? will ai have
 > sufficient context to make greater decisions?"

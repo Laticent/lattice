@@ -286,7 +286,7 @@ no token that carries CODE sits below a repaired comment.
 > 4.57:1) and looked at them: the comments read comfortably."* Probed in Chromium,
 > all four of those `.scratch/after-*.html` files paint `#637777` — the
 > **unrepaired base** value — because the emulator loads the base last (§7d). The
-> repaired palette values were never on screen, and on that path they cannot be. The
+> repaired theme values were never on screen, and on that path they cannot be. The
 > renders were real; they were renders of the old value. That is exactly the HARD
 > RULE #23 failure the rule exists for, committed while quoting the rule.
 >

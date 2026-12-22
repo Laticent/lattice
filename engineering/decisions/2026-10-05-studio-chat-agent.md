@@ -16,7 +16,7 @@ companion:
 
 > The chat in the studio seems broken. It sometimes fails on basic usage. It feels
 > pre-canned: one can't have a conversation about the content of the deck and ideas one
-> could want to introduce. It should know the layouts, universals, how to author a
+> could want to introduce. It should know the components, universals, how to author a
 > deck, how to apply finishes, how to configure the deck with front matter, the deck's
 > word budget, best practices. It needs to be an agent I can talk to about anything but
 > that still understands its purpose. It has to be efficient.

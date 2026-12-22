@@ -17,7 +17,7 @@ build.~~ **PIVOTED 2026-06-13 — see §0.**
 > That exposed the deeper problem: **post-marp, a self-golden pixel gate detects
 > _change_, not _correctness_** — a golden blessed with a bug passes forever — and
 > it fights machine physics to do even that. **We're pivoting from the pixel gate
-> to per-layout SEMANTIC INVARIANTS.** See **§0 — Pivot**. Everything from §2
+> to per-component SEMANTIC INVARIANTS.** See **§0 — Pivot**. Everything from §2
 > onward is preserved as the historical design + the still-valid env findings,
 > but the "pixel regression is the CI gate" conclusion is retired.
 

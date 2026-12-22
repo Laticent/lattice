@@ -20,11 +20,11 @@ of the 25 `native` layouts, *would* a portrait/tall structural reflow help,
 and *what would it cost*?
 
 > **Two layers, two parts.** **Part I** (below, unchanged) answers the
-> *layout* question: are the layouts structurally reflow-*capable*? **Part II**
+> *component* question: are the layouts structurally reflow-*capable*? **Part II**
 > (appended v2) answers the *capability* question that motivated it — what an
 > end-to-end responsive **viewing** experience for the reader requires (fluid-box
 > reflow, content autofit, and engine-owned re-pagination). Part II **stands on**
-> Part I (a responsive viewer is only as good as the layouts it reflows) but
+> Part I (a responsive viewer is only as good as the components it reflows) but
 > deliberately steps past Part I's "structure axis only" scope: it also touches
 > scale (autofit) and slide count (re-pagination). Read Part I for the cheap,
 > shippable backlog; read Part II for the bigger capability and its phasing.

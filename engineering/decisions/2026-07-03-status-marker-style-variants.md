@@ -32,7 +32,7 @@ The semantic token sets a **label** + a **palette color**; the style token sets 
 **shape**. They compose: `<!-- _class: confidential stamp-seal -->` = the Confidential
 label, `--fail` color, seal shape. Because every color is a palette token
 (`--fail`/`--warn`/`--accent`/`--text-muted`), every style is automatically on-brand
-across palettes and palettes (verified in the gallery's live palette switcher).
+across palettes (verified in the gallery's live palette switcher).
 
 **Default:** state → `tab` (a clean, contained top-right corner tab); tone → `rail`
 (the current left rail — least surprising). Markers differ only by label + color at

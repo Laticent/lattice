@@ -88,16 +88,16 @@ Chrome whose ink hardly shows on its layout's flat ground (under 1.5:1) sits on 
 paints, such as a split slide's dark half, so it stays on the slide. A slide with no background in `deck.backgrounds`
 keeps its own opaque picture and its own chrome, because a layout paints under the slide's picture.
 
-## Palette
+## Theme
 
-The `.pptx` carries the deck's palette, not Office's (`readTheme`, palette.ts): the palette fonts are the faces the deck's titles and
-body are drawn in; the twelve palette colors are the body ink and ground, the heading ink and a second ground, and six accents,
+The `.pptx` carries the deck's theme, not Office's (`readTheme`, theme.ts): the theme fonts are the faces the deck's titles and
+body are drawn in; the twelve theme colors are the body ink and ground, the heading ink and a second ground, and six accents,
 the saturated colors the deck paints with most. They are written the Office way: `dk1`/`dk2` the dark pair and `lt1`/`lt2` the
 light one, so a dark deck's text is `lt1`, and its master's color map reads text from the light pair (`bg1="dk1" tx1="lt1"`),
-as Office's own dark palettes do; a layout whose ground is the other way from the deck's (a navy divider in a light deck)
-overrides the map. The master's text styles take the palette's text colors (`tx1`, `tx2`), so a text box, table or chart
+as Office's own dark themes do; a layout whose ground is the other way from the deck's (a navy divider in a light deck)
+overrides the map. The master's text styles take the theme's text colors (`tx1`, `tx2`), so a text box, table or chart
 added on any layout reads on it. Each layout's placeholders are in its own type and ink, checked to read on its ground
-(3:1 or more, else recolored), so a slide added in PowerPoint looks like the deck. Existing text keeps its explicit colors and faces: a palette switch could not recolor the slides' pictures. Every run also
+(3:1 or more, else recolored), so a slide added in PowerPoint looks like the deck. Existing text keeps its explicit colors and faces: a theme switch could not recolor the slides' pictures. Every run also
 states its weight, slant, caps and letter-spacing when they are off, so it never inherits a bold or all-caps master style.
 
 A host that knows its palette passes it: `captureOfficeSlides(host, n, { palette: { dk1: 'var(--text-body)', accent1:
@@ -152,7 +152,7 @@ CFF face is named instead, so a reader without it sees a substitute.
 the `.odp`: the content types and relationships, the document properties, one slide master with
 a layout for each look (`planMasters`), a notes master, the slides and their notes pages, the
 fonts, and the media, one part per distinct picture, named by a hash of its bytes. Each master
-has its own palette, the parts are in the order the ISO/IEC 29500 schema gives, and every shape id
+has its own theme, the parts are in the order the ISO/IEC 29500 schema gives, and every shape id
 is unique on its slide. `outputType` is JSZip's (`uint8array`, the default, `nodebuffer`,
 `arraybuffer`, `blob`, `base64`); `buildPptx(JSZip, deck)` returns the zip unwritten.
 

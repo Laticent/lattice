@@ -8,7 +8,7 @@ summary: Lattice layouts run first-party JS transformers (`lib/transformers/*`, 
 ## 1. The question
 
 > "components in lattice can have js do some magic. the question is when authoring
-> layouts can we have designers create and use js transformers too?"
+> components can we have designers create and use js transformers too?"
 
 Lattice layouts run **transformers** — JS that rewrites the rendered structure
 (`lib/transformers/*` + per-layout `*.transform.js`). Today those are written
@@ -121,7 +121,7 @@ declarative side actually inert) are distinct, and both must be answered.
 > the same-origin frame; chart SVG / MathML / `url()` backgrounds / `<del>`-`<ins>`
 > survive. T-CSS is closed by `findCssExfil` in `lib/layout/gate.js`, which blocks
 > `@import`, remote `url()`, `expression()`, `-moz-binding`, and `javascript:`/`vbscript:`
-> in layout CSS (inline `data:`/`#fragment` still allowed). Declarative layout
+> in component CSS (inline `data:`/`#fragment` still allowed). Declarative component
 > sharing / AI-generation is now safe to build on. The original analysis is kept below.
 
 The trust-boundary shift in §3 makes two *existing* surfaces exploitable with the

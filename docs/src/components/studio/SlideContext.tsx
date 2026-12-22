@@ -866,7 +866,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									<Switch label="Compact spacing" on={has('compact')} onClick={() => toggle('compact')} />
 								</Row>
 							)}
-							{accepts('accent') && <Row label="Accent" desc="Emphasize this layout's key element." help={<>Picks out whatever this layout treats as its focal element and paints it in the theme accent.</>}><Switch label="Accent treatment" on={has('accent')} onClick={() => toggle('accent')} /></Row>}
+							{accepts('accent') && <Row label="Accent" desc="Emphasize this layout's key element." help={<>Picks out whatever this layout treats as its focal element and paints it in the palette accent.</>}><Switch label="Accent treatment" on={has('accent')} onClick={() => toggle('accent')} /></Row>}
 						</div>
 			),
 		}] : []),
@@ -1143,7 +1143,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			body: () => (
 						<div className="py-1">
 							<TabIntro>Where the accent shows on this slide — the spectrum on the slide edge, on the cards, on the trim, and the heading marks. The deck decides anything you don't set.</TabIntro>
-							<Row label="Spectrum" hint={spectrum.state === 'inherited' ? 'from deck' : undefined} desc="The stripe on the slide's edge." help={<>A divider slide shows it as a left rail instead. <strong>None</strong> removes it; <strong>Solid</strong> / <strong>Duo</strong> / <strong>Mono</strong> repaint it in the theme accent.</>}>
+							<Row label="Spectrum" hint={spectrum.state === 'inherited' ? 'from deck' : undefined} desc="The stripe on the slide's edge." help={<>A divider slide shows it as a left rail instead. <strong>None</strong> removes it; <strong>Solid</strong> / <strong>Duo</strong> / <strong>Mono</strong> repaint it in the palette accent.</>}>
 								<Picker ariaLabel="Spectrum style" value={spectrumValue} onChange={onSpectrum} groups={spectrumGroups} />
 							</Row>
 							<Row label="Spectrum edge" hint={edgeProv.state === 'inherited' ? 'from deck' : undefined} desc="Which edge the stripe sits on." help={<>Top, left, right or bottom — for this slide only.</>}>

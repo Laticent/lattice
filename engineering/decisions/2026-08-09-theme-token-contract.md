@@ -117,7 +117,7 @@ It declares `role` · `extends` · `family` · `tier` · `order` · `modes` ·
 The governing rule, and the reason this version survives where inventory manifests did
 not:
 
-> **The manifest owns SCOPE — which palettes a rule applies to.**
+> **The manifest owns SCOPE — which themes a rule applies to.**
 > **The code owns CONTRACT — what the rule requires.**
 
 Every field is either impossible to state in CSS (`family`, `tier`, `order`, `swatch`,

@@ -48,7 +48,7 @@ and cyclic names.
 
 > `ThemeStore.resolveThemeImports` stays. It inlines `@import 'x'` against whatever is
 > registered, and it must, because the store serves callers who never touched a manifest —
-> the Studio's user-authored palettes, a shared deck payload, an external `./engine` consumer.
+> the Studio's user-authored themes, a shared deck payload, an external `./engine` consumer.
 > The store is the last line, working from content alone.
 
 That is not a soft constraint. `lib/engine` ships as the `./engine` export and as

@@ -109,7 +109,7 @@ Across all four external renderers the shape is already consistent:
 
 > **Register a markdown trigger → pass the body to a library verbatim (Lattice
 > owns registration, theming, and degradation — never the body grammar) → emit
-> inline SVG/HTML → palette-blind via `var(--token)` → fail soft to a code
+> inline SVG/HTML → theme palette-blind via `var(--token)` → fail soft to a code
 > block, never throw.**
 
 This is the spine of the model. It is even pre-litigated: the

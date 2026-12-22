@@ -350,7 +350,7 @@ Three base tokens, two color spaces, eight distinct percentages, and **no palett
 
 > **Rule: all reference furniture builds on `--muted-mark`** — the token whose documented
 > job is exactly this ("de-emphasized DECORATION — rules, hairlines… 3:1 graphical"),
-> curated in all 13 palettes — **in oklab, at three named values and ONE weight.**
+> curated in all 13 themes — **in oklab, at three named values and ONE weight.**
 
 **One weight, three values.** Today the three strokes are `0.5 / 0.6 / 0.7` user units on a
 420-unit viewBox: sub-pixel differences nobody sees. Separating by *tone* instead of weight

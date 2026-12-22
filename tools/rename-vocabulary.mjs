@@ -88,14 +88,15 @@ const YAML_EXT = new Set(['md', 'mdx', 'yml', 'yaml']);
 /**
  * Compile one rule for one file to { re, replace(match, ...groups) }, or null for a path rule.
  * A frontmatter-value key is matched as a deck writes it: a YAML line (only in a Markdown or YAML file),
- * or a deck inside a code string, right after a quote, a backtick or an escaped `\n`. Never a code
- * object key (`{ theme: 'x' }`): its readers are code, renamed with the identifiers.
+ * or a deck inside a code string: right after a quote, a backtick or an escaped `\n`, or at the very start of a line
+ * (a deck written as a multi-line template literal). Never an indented code object key (`{ theme: 'x' }`): its
+ * readers are code, renamed with the identifiers.
  */
 export function compile(rule, sets, file = '') {
   if (rule.kind === 'path') return null;
   if (rule.kind === 'frontmatter-value') {
     const values = [...sets[rule.values]].sort((a, b) => b.length - a.length).map(reEscape).join('|');
-    const lead = YAML_EXT.has(path.extname(file).slice(1)) ? `(^[ \\t]*|\\\\n|['"\`])` : `(\\\\n|['"\`])`;
+    const lead = YAML_EXT.has(path.extname(file).slice(1)) ? `(^[ \\t]*|\\\\n|['"\`])` : `(^|\\\\n|['"\`])`;
     const re = new RegExp(`${lead}${reEscape(rule.key)}(\\s*:\\s*['"]?)(${values})(?![\\w-])`, 'gm');
     return { re, replace: (_m, lead, sep, value) => `${lead}${rule.to}${sep}${value}` };
   }
@@ -116,6 +117,14 @@ function keptAt(src, index) {
   return src.slice(start, end < 0 ? src.length : end).includes(KEEP);
 }
 
+/** Whether the line holding `index` is a Markdown quote (`> …`) in a file the map's `quotesKept` names: a quote keeps
+ *  the words that were said, so neither --apply nor --check touches it. */
+function quotedAt(src, index, file, map) {
+  if (!map.quotesKept || !matchesAny(file, map.quotesKept)) return false;
+  const start = src.lastIndexOf('\n', index - 1) + 1;
+  return /^[ \t]*>/.test(src.slice(start, index + 1));
+}
+
 function ruleApplies(rule, file) {
   if (rule.include && !matchesAny(file, rule.include)) return false;
   if (rule.exclude && matchesAny(file, rule.exclude)) return false;
@@ -132,7 +141,7 @@ export function census(root, map, { only } = {}) {
   const report = [];
   for (const rule of map.rules) {
     if (only && rule.id !== only) continue;
-    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [] };
+    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [], quoted: 0 };
     if (rule.kind === 'path') {
       for (const [from] of rule.moves) {
         const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
@@ -149,6 +158,10 @@ export function census(root, map, { only } = {}) {
       const src = fs.readFileSync(path.join(root, file), 'utf8');
       let n = 0;
       for (const m of src.matchAll(re)) {
+        if (quotedAt(src, m.index, file, map)) {
+          entry.quoted++;
+          continue;
+        }
         if (keptAt(src, m.index)) {
           entry.kept.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
           continue;
@@ -238,7 +251,7 @@ export function apply(root, map, { slice } = {}) {
       const text = out;
       out = out.replace(re, (...args) => {
         const at = args.findLast((a) => typeof a === 'number');
-        return keptAt(text, at) ? args[0] : replace(...args);
+        return keptAt(text, at) || quotedAt(text, at, file, map) ? args[0] : replace(...args);
       });
     }
     if (out !== src) {
@@ -290,11 +303,14 @@ function main(argv) {
     return 0;
   }
   if (argv.includes('--check')) {
-    const left = check(root, map);
+    const report = census(root, map);
+    const left = report.filter((e) => e.retired && e.hits > 0);
     // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
-    for (const e of census(root, map).filter((r) => r.retired && r.kept.length)) {
+    for (const e of report.filter((r) => r.retired && r.kept.length)) {
       console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
     }
+    const quoted = report.filter((r) => r.retired && r.quoted);
+    if (quoted.length) console.log(`kept as quotes (map quotesKept): ${quoted.map((e) => `${e.id} ${e.quoted}`).join(', ')}`);
     for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
     const clash = finishNameCollisions(root, map);
     for (const name of clash) console.log(`collision: lib/finishes/${name}/ is named for a finish strength or mask word`);

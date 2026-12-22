@@ -270,7 +270,7 @@ export async function packBundle(themes: { theme: StudioTheme; showcase?: Blob |
 	const { themePackage, componentPackage, finishPackage, motionPackage } = await packageZip();
 	const pkgs = [...themes.map((t) => themePackage(t.theme)), ...components.map(componentPackage), ...finishes.map(finishPackage), ...scenes.map(motionPackage)];
 	const extras: Record<string, string | Blob> = {
-		'README.md': `# Lattice asset bundle\n\n${themes.length} theme(s) + ${components.length} component(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Lattice package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
+		'README.md': `# Lattice asset bundle\n\n${themes.length} palette(s) + ${components.length} layout(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Lattice package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
 	};
 	for (const { theme, showcase } of themes) if (showcase) extras[`showcases/${theme.name}-showcase.pdf`] = showcase;
 	// A single-item "bundle" still lands under its type folder, so a bundle is always the same shape.

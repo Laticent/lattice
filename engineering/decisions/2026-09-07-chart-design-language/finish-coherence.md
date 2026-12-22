@@ -5,8 +5,8 @@ byte-identical under all three finishes.** Three of the six kept a gradient body
 that no finish was allowed to replace.
 
 > **Correction (2026-09-09).** The first revision of this note claimed the result
-> was measured across 8 palette × mode combinations. It was not. The harness set
-> `stage.dataset.theme`, and the prototype switches palette by injecting a
+> was measured across 8 theme × mode combinations. It was not. The harness set
+> `stage.dataset.theme`, and the prototype switches theme by injecting a
 > stylesheet and re-rendering — so the attribute did nothing, silently, and all
 > four "themes" were **indaco**. It also passed `achromatopsia` where the control
 > vocabulary says `a11y-achromatopsia`, a key that matched nothing. The tool now

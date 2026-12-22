@@ -10,7 +10,7 @@ builds-on: 2026-06-22-the-fit-spine.md, 2026-06-21-reflow-as-form-capability.md,
 > and `code`'s `PROPOSED` processor is built. See
 > [`2026-09-13-a-component-splits-its-variants-did-not.md`](2026-09-13-a-component-splits-its-variants-did-not.md).
 
-> **SUPERSEDED IN PART (2026-09-01).** This note's STRUCTURAL ruling is what the engine now does, and the §0a envelope is built. Two things in it are not current, and BOTH were edited into it after it was authored: the "it fires on measured FIT" clause in the ★ section below (added 2026-07-28, seven days later, and it overwrote this note's own trigger), and §0b's per-layout PACING — a page now carries ONE structural element, so nothing reads `perPage`/`sweet`/`soft`/`hard` to size a cut. §0b's own point, that atomizing WITHOUT a wayfinding signal is unreadable, is kept and widened: every run carries one now, not the four layouts that declared a `relationship`. See
+> **SUPERSEDED IN PART (2026-09-01).** This note's STRUCTURAL ruling is what the engine now does, and the §0a envelope is built. Two things in it are not current, and BOTH were edited into it after it was authored: the "it fires on measured FIT" clause in the ★ section below (added 2026-07-28, seven days later, and it overwrote this note's own trigger), and §0b's per-component PACING — a page now carries ONE structural element, so nothing reads `perPage`/`sweet`/`soft`/`hard` to size a cut. §0b's own point, that atomizing WITHOUT a wayfinding signal is unreadable, is kept and widened: every run carries one now, not the four components that declared a `relationship`. See
 > [`2026-09-01-autosplit-splits-on-structure.md`](2026-09-01-autosplit-splits-on-structure.md).
 > Read that note before acting on anything below about the split TRIGGER or its PACING.
 >
@@ -108,7 +108,7 @@ irreducible authored intent, and where the real, buildable win actually is.
 > to re-author a cover→content sequence — but not the POLICY.** So the win is not
 > "delete the declarations." It is two things: **DEFAULT the intent vector from
 > the required `form`/`substance` classification where that is provably safe
-> (fewer authored fields for a new layout, but the opt-in gate is RETAINED so
+> (fewer authored fields for a new component, but the opt-in gate is RETAINED so
 > undeclared never means auto-split); and collapse the 9 bespoke DOM-parsing
 > carousel builders into slot-driven re-authors GATED by content-conservation**
 > (retiring the hand-parsing for the ~45 flow layouts; the ~14 sovereign builders

@@ -19,7 +19,7 @@ summary: >
 
 > "We really could use a runtime library that is generic, that can scan the deck and only load styles
 > for the specific slides that are needed, not one gigantic lattice.css. lattice.css would just have
-> base styles. Dynamic fetch of sorts. We don't need a palette we don't use. We don't need a layout we
+> base styles. Dynamic fetch of sorts. We don't need a theme we don't use. We don't need a component we
 > don't use. We don't need a finish we don't use. And so on. The library needs to be super fast and
 > efficient. It needs to be generic and usable in different domains."
 
@@ -45,7 +45,7 @@ Deck: `test/integration/baseline-decks/gallery.md` (120 slides, declares `size: 
 | `dist/lattice.css` | 2,662,086 B (minified 933,322 B) |
 | The gallery page's `<style>` blocks | 4 blocks, about 2,497 KB |
 | of which embedded fonts | 1,186 KB (47%): 37 `@font-face` faces as base64 `data:` URLs, 17 families (Shantell Sans 227 KB, Playfair Display 202, Outfit 163, Caveat 130, JetBrains Mono 123, KaTeX 20 faces about 340) |
-| of which layout and layout rules | 1,311 KB (53%): about 5,150 rules; about 140 KB gzipped |
+| of which layout rules | 1,311 KB (53%): about 5,150 rules; about 140 KB gzipped |
 | Layout stylesheets | 75 files, 1,343,285 B (`lib/layouts/<bucket>/<name>/<name>.styles.css`), concatenated into `lattice.css` by `tools/build-css.js` |
 | Palettes | 33 directories under `palettes/` (5 accessibility palettes plus 14 light and dark pairs); the page's per-deck palette block is about 18 KB |
 | HTML of the 120 slides | 423 KB total, 3.5 KB per slide |
@@ -101,7 +101,7 @@ reproducible (HARD RULE #19).
 
 ## 5. Design questions to settle first (CLAUDE.md "design-before-code"; one `AskUserQuestion` round, measured options, a recommendation)
 
-1. **What is a style module?** Candidates: base, per-layout, per-palette or palette, per-finish, per-modifier,
+1. **What is a style module?** Candidates: base, per-layout, per-palette, per-finish, per-modifier,
    per-plugin, per-font-face. Declare for each: `id`, `css`, `requires`, `order`, and what it adds at
    runtime (the safelist problem from the player prune, made a declaration).
 2. **How does the scanner know what a unit needs?** Static scan of Markdown and front matter (`_class`,

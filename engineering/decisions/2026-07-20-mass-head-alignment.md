@@ -24,12 +24,12 @@ summary: >
 
 ## The problem (verbatim from the brief)
 
-> "Some layouts center their mass-head content, some left-align it. But
+> "Some layout components center their mass-head content, some left-align it. But
 > this centering and left-alignment is inconsistent when it comes to eyebrow,
 > heading rule, below-note, key insight, etc. This is jarring and aesthetically
-> displeasing. This alignment choice should not be baked into the layout but
+> displeasing. This alignment choice should not be baked into the component but
 > dictated by the user via configuration — deck-wide or at the slide level.
-> Layouts can have their own default, and we should respect it; in that
+> Components can have their own default, and we should respect it; in that
 > instance it is `auto`."
 
 ## What "mass head" is, and where the inconsistency actually lives
@@ -421,7 +421,7 @@ them to no token; the linter flags them as `unknown-headline`).
 principle the human named explicitly:
 
 > "Components should be agnostic to design decisions an author makes. We can give
-> them a **preset**, but the author makes the decision. A layout doesn't own
+> them a **preset**, but the author makes the decision. A component doesn't own
 > placement of the masthead, footer, etc. — it shouldn't own alignment. Authors
 > author, and tune via configuration."
 

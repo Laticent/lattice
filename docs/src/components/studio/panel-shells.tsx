@@ -291,7 +291,7 @@ export const libraryIconOnly = (docked: boolean | undefined, phone: boolean) => 
 export const LIBRARY_KINDS: Partial<Record<LibrarySection, Array<{ value: LibraryFilter; label: string }>>> = {
 	design: [
 		{ value: 'design', label: 'All design' },
-		{ value: 'theme', label: 'Themes' },
+		{ value: 'theme', label: 'Palettes' },
 		{ value: 'component', label: 'Layouts' },
 		{ value: 'finish', label: 'Finishes' },
 		{ value: 'motion', label: 'Motions' },

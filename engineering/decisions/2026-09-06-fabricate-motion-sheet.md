@@ -30,7 +30,7 @@ companion:
 > **CORRECTED 2026-09-06, after review.** An earlier revision of this note argued the sheet should
 > BE the Fabricate Motion tab. That was wrong, and the reason is worth keeping: **Fabricate is for
 > crafting.** Each of its tabs brings a named, reusable asset into existence that did not exist
-> before — a palette, a layout, a finish — with a live preview and a Library shelf. The sheet
+> before — a theme, a component, a finish — with a live preview and a Library shelf. The sheet
 > inspects and adjusts things the engine already draws. That is a property editor, and property
 > editors are the Inspector's job. It now lives under the deck Inspector's **Motion** tab, beneath
 > the Play/Style/Speed controls whose consequence it reports; the Fabricate tab strip returns to

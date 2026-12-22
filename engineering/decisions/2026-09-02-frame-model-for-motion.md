@@ -129,7 +129,7 @@ is absolute rather than conditional.
 > examples/anima-chart.md --player` produces a file carrying **108 `data-anima-role` marks and ZERO
 > hydration**: no `hydrateScene`, no `scene-live`, no `data-scene-spec`, no `data-anima-state`. The
 > cause is structural rather than a bug — `player-core.mjs:2298` gates the injected player JS on
-> `hasScene = /<section[^>]*\sdata-scene-spec=/`, which only an authored `scene` layout emits;
+> `hasScene = /<section[^>]*\sdata-scene-spec=/`, which only an authored `scene` component emits;
 > a chart builds its scene at runtime from rendered marks via `chartToScene`, and
 > `anima-player-bundle.generated.mjs` contains no reference to `chartToScene`, `hydrateChart` or
 > `data-anima-role` at all. `anima-scenes.ts:14` already said so in a comment —

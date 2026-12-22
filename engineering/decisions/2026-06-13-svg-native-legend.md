@@ -270,7 +270,7 @@ block.
 > fan-out. Only the stated reason was false.
 >
 > It was found by the `render` field's derivation (#1201), which measures what a
-> layout actually draws and reported word-cloud as `hybrid` — prompting the
+> component actually draws and reported word-cloud as `hybrid` — prompting the
 > question this paragraph had answered incorrectly. That is the argument for
 > deriving rather than asserting, made against this document.
 >

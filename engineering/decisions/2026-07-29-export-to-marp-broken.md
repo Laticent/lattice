@@ -91,7 +91,7 @@ applies it to every stylesheet the bundle ships.
 > **SUPERSEDED 2026-07-29.** This section originally added *"`dist/lattice.min.css`
 > is untouched for every other consumer — the rewrite happens at export time."*
 > Export-time-only was the wrong layer: it left the manual marp-vscode recipe
-> (palettes pointed straight at `dist/lattice.css`) fully broken. The distribution
+> (themes pointed straight at `dist/lattice.css`) fully broken. The distribution
 > now runs in `tools/build-css.js` `bundle()`, so **every** stylesheet `dist/`
 > ships is distributed, and the min sheet grows ~3.0%.
 

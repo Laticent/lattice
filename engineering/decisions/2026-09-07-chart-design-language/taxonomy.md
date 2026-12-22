@@ -154,7 +154,7 @@ rung the tool could not score, one only needs colour taken away, and exactly one
 
 > **Rule R1 — a redundant channel must be at least as WIDE as the channel it backs
 > up.** The categorical palette is 8 slots; the engine emits 8 chart textures; the
-> a11y palettes wire **6**. So categories 7 and 8 silently wear the textures of 1 and
+> a11y themes wire **6**. So categories 7 and 8 silently wear the textures of 1 and
 > 2, and at the pie's own documented 11-slice ceiling, slices 7–11 repeat 1–5. A
 > redundant channel narrower than the channel it backs up is not redundancy — it is
 > a silent merge, and it must be gated against `--chart-cat1..8` rather than left

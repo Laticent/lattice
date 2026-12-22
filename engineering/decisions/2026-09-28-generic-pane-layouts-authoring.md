@@ -51,7 +51,7 @@ An author who knows how to write a slide already knows how to write a pane. The 
 that teach the whole feature:
 
 > Put `columns` or `rows` in `_class`, and start each pane with `<!-- _pane: … -->` or a `###`
-> heading. Name a layout in `_pane` when the pane is not plain text.
+> heading. Name a component in `_pane` when the pane is not plain text.
 
 This note records the authoring design, and §12 how it was built. §10 lists the internal-structure
 questions the design raised; §12 answers each.

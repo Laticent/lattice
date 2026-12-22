@@ -38,11 +38,11 @@ component") is necessary but, applied alone, too permissive — a preset label
 engine at all. The test this analysis applies, which §13 implies but the prior
 audit dropped:
 
-> Two layouts are the **same layout** when they share `form` + `substance`
+> Two layouts are the **same component** when they share `form` + `substance`
 > **and** drive the **same DOM transform** with the **same slot grammar**
 > (same selectors, same nesting depth, same cardinality). If they differ only
 > in a preset label, a visual weight, a counter style, or a universal modifier
-> (`dark`), they are **one layout + variants** — regardless of how the
+> (`dark`), they are **one component + variants** — regardless of how the
 > manifest *describes* the data.
 
 Applying it surfaces five genuine redundancy clusters. (Counts: deck = `.md`

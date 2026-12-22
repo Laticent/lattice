@@ -86,7 +86,7 @@ toolkit, and freezing a version is what a published API needs anyway.
 
 > **Superseded (owner, 2026-09-25): per-package bundling, §8.** A, B and C all assumed one
 > shared set of helpers. The owner's test was what we let people export: a sandbox that lacks
-> a helper one of our own layouts uses breaks that layout the moment it is exported.
+> a helper one of our own components uses breaks that component the moment it is exported.
 
 ## 4. Where the sandbox runs
 
