@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 50% (picard)
-updated: 2026-12-21T16:08:58Z
-budget: 12-21 4 of 4 sessions (full)
+checkpoint: 75% (picard)
+updated: 2026-12-22T16:15:21Z
+budget: 12-22 2 of 4 sessions
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -79,6 +79,16 @@ Owner's question pending via the command center: shards 5/6 hit the 45-min Studi
 macOS today: 4 diagnosis + 12 on the owner's grant (b9025db6) + 1 lint harness during the hold (reported to the command center).
 Rejected as not flakes: player-host-parity (#4403's own fixture rename, re-blessed there); #4440 docs-test cancel (slow runner).
 
+12-22 16:15Z, 75% checkpoint.
+Nightly 51052473679 (9902d80): the 12-21 fixes hold (newcomer-bake, deck-drop, scroll-sync), and no shard hit the 45-min cap. 10 new reds in 5 specs, all test contracts made stale by PRs in the window:
+- drive-sync-undo:107 (4 projects): #4457's staged "Delete now" purges; the test used it to empty the Trash. #4473 merged 3ff31c6. Not data loss.
+- decks:65, read-article-charts:62, present-chunk-hr:67: #4456's intended pages wording and Present stepping by heading. #4476 (session_01DPMMjDxWuuUYgXFfCEJYub).
+- toast-clearance:141 gecko (no pointer events in a touch context): #4474. toast-clearance:233/:266 (the 6 s toast expires under load; film() now pins toasts, and a new lifetime spec covers dismissal): #4478. Same session.
+#4442 merged 75c3777 (ghost deck); the first nightly with it is 12-23.
+#4464 (another session) fixed check-lint-coverage:152 at 8c8ad55; green on main since.
+Owner: "Build it" (b26e3f48), stored page count per deck; "Add image list too" (7bc08fae). The deck-chip session builds both after its fix PRs.
+CI speed: the owner picked A (54d88b5b): find slow tests, no limit change; session_01DPMMjGF1REUdqJhmdvvZyU has the timings.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -99,28 +109,30 @@ Rejected as not flakes: player-host-parity (#4403's own fixture rename, re-bless
 - 2026-12-21, command-center event b9025db6-0e80-4d16-be88-820d3df9370d: "12 runs is fine. didn't we solve this kind of problem before?" (macOS for #4425).
 - 2026-12-21, desk event 2a62a556-d3dd-8175-b9de-05a718bfd700: "ok 4425" (real-iPhone first visit on the preview).
 
+- 2026-12-21, command-center event 54d88b5b-5fd7-8765-a019-ce67753f3aeb: "4. A" (find slow tests; no CI limit change).
+
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Read the 12-22 Studio nightly**
-   - why: proves #4444 #4445 #4446 on main
+1. **P1 · Read the 12-23 Studio nightly**
+   - why: first run with #4442 and #4473
    - where: Studio E2E nightly on main
-   - done when: those specs green; new reds owned
+   - done when: fixed specs green; new reds owned
    - evidence: run URL
-   - verify: the 12-22 13:00Z reminder
-2. **P1 · Land #4442 and check gecko**
-   - why: product fix for a ghost deck
-   - where: #4442, then the gecko nightly
-   - done when: merged and studio-deleted green
-   - evidence: the nightly run
+   - verify: the 12-23 13:30Z reminder
+2. **P1 · Land #4474 #4476 #4478**
+   - why: each holds a red on main
+   - where: session_01DPMMjDxWuuUYgXFfCEJYub
+   - done when: merged and green in a nightly
+   - evidence: commits on main
    - verify: git log origin/main
-3. **P2 · Shard and docs-test timeouts**
-   - why: the suite grew into its CI caps
-   - where: the owner's answer via the command center
-   - done when: decided and routed
-   - evidence: the owner's word
-   - verify: the next nightly's shard times
+3. **P2 · Prove #4425 on the iPhone suite**
+   - why: no main run since the fix
+   - where: the next ios-safari suite run
+   - done when: chat-storage-iphone green on main
+   - evidence: the run URL
+   - verify: platform suites on main
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
