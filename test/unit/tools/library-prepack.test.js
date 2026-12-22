@@ -90,6 +90,20 @@ test('an AGPL-3.0-only library gets the root LICENSE copied in', (t) => {
   assert.deepEqual(fs.readFileSync(path.join(lib, 'LICENSE')), AGPL_TEXT);
 });
 
+test('an AGPL copy already in place is not rewritten; a stale one is replaced whole', (t) => {
+  const { root, lib } = fixture(t, { license: 'AGPL-3.0-only' });
+  assert.equal(stageLicense(lib, root), null);
+  const own = path.join(lib, 'LICENSE');
+  const writes = ['copyFileSync', 'writeFileSync', 'renameSync'].map((m) => t.mock.method(fs, m));
+  assert.equal(stageLicense(lib, root), null);
+  assert.deepEqual(writes.map((w) => w.mock.callCount()), [0, 0, 0], 'a second pack rewrote a LICENSE that was already right');
+  for (const w of writes) w.mock.restore();
+  fs.writeFileSync(own, 'stale\n');
+  assert.equal(stageLicense(lib, root), null);
+  assert.deepEqual(fs.readFileSync(own), AGPL_TEXT);
+  assert.deepEqual(fs.readdirSync(lib).filter((f) => f.includes('.tmp-')), [], 'the rename left its temp file behind');
+});
+
 test('any other license value is refused', (t) => {
   const { root, lib } = fixture(t, { license: 'MIT' });
   assert.match(stageLicense(lib, root), /names license "MIT"/);
