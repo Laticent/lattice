@@ -10,7 +10,7 @@ tags:
   - pr:4466
 line: typing-latency
 state: working
-updated: 2026-12-22T05:53:54Z
+updated: 2026-12-22T06:00:06Z
 budget: 1 agent run (Opus, one checker)
 goal: the preview's deck-context checks re-read only the slide a key changed (typing-latency S4)
 waits_on: none
