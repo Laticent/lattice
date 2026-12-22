@@ -755,7 +755,7 @@ with its reason.
 
 ### 13.12 One path classification (2026-10-17)
 
-`changedComponents` (the per-PR render tier) and `selectGalleries` (the player-contrast sweep) each kept
+`changedLayouts` (the per-PR render tier) and `selectGalleries` (the player-contrast sweep) each kept
 a copy of "which paths can change a rendered component". Both now call `classifyPath` in
 `lib/conformance/changed-paths.js`, which returns `non-render`, `component`, `theme` or `other`; the
 selector keeps its conservative default (`other` selects every gallery) and the render tier keeps

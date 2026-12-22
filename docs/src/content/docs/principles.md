@@ -258,11 +258,11 @@ typography into the stylesheet and left the writer with the words.
 
 "Everything looks the same" is really two worries. Inside one company,
 decks looking alike is the goal — that's what a brand is. Across
-companies, the look is yours to set: a palette is a full visual identity,
-not a color swap, and two palettes diverge as far as two websites do. The
+companies, the look is yours to set: a theme is a full visual identity,
+not a color swap, and two themes diverge as far as two websites do. The
 one real version of the worry is the lazy one — everybody shipping on
-the default palette, the way the early web all ran on the same template.
-The answer is to make your own palette cheap to build and deep to change.
+the default theme, the way the early web all ran on the same template.
+The answer is to make your own theme cheap to build and deep to change.
 Whether you take that up is a choice the engine can't make for you.
 
 Consistency and creativity work on different layers. One is the

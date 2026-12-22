@@ -42,7 +42,7 @@ A theme can now set the heading rule's weight, style and ink, the card rail's th
 2. Card rail
    - A thin spectrum rail down each card's left edge.
 3. Card corner
-   - The palette's medium radius on every card surface.
+   - The theme's medium radius on every card surface.
 
 The hooks read today's values as their fallbacks, so every existing deck keeps its bytes.
 
@@ -87,7 +87,7 @@ One rule in the deck's `style:` block sets `--rule-w`, `--rule-mark`, `--rail-w`
 ## Step cards take the same square corner.
 
 1. Unset
-   - Rounded at the palette's medium radius, as before.
+   - Rounded at the theme's medium radius, as before.
 2. Set once
    - One token squares every card surface on the slide.
 3. Pills stay round

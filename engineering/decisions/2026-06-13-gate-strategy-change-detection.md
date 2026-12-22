@@ -87,7 +87,7 @@ explicitly:
 - **L1** — one deck/example source (`preview.js:131`).
 - **L2** — one layout's `.styles.css` / `.transform.js` / `.gallery.md`
   (`preview.js:126`) → that layout's gallery **plus every deck that uses the
-  layout** (`decksUsingComponent`, `preview.js:159`).
+  layout** (`decksUsingLayout`, `preview.js:159`).
 - **L3 (full)** — shared `lib/_*.css`, `palettes/`, `lattice-emulator.js`,
   `dist/lattice.css`, `marp.config.js`, the chart-family, the cross-cutting
   `lib/*.js` transforms (`preview.js:106`). **Any one of these fans out to every
@@ -118,7 +118,7 @@ builders' `--only` take the same name — `build-galleries.js:159`,
 `build-bucket-galleries.js:208`). So a **change→`--only` set** is a thin adapter
 over the existing L2 logic. The two gaps to close before trusting it in CI:
 
-1. **`decksUsingComponent` only scans `examples/` (`ALL_DECKS`, `preview.js:64`,
+1. **`decksUsingLayout` only scans `examples/` (`ALL_DECKS`, `preview.js:64`,
    currently just `gallery-jargon`)** — it does *not* yet enumerate the
    per-bucket survey galleries, which pull in many layouts. A naive reuse
    would under-scope bucket galleries. The map must add: layout → its own

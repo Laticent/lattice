@@ -298,7 +298,7 @@ slide, because it stamped open tags rather than finding where a slide ends, but 
 wrapper inside an HTML comment that quoted a finish section, and into a `<section
 class="finish">` an author nested inside a slide. It now walks top-level sections through
 `mapSections`. Its DOM twin, `injectFinishLayers` in `lib/runtime/index.js`, skips nested sections
-the way `applyDefaultComponent` already did, so both paths wrap the same sections. A never-closed
+the way `applyDefaultLayout` already did, so both paths wrap the same sections. A never-closed
 author `<section>` now ends the walk, so nothing after it is wrapped. That is deliberate: the
 deck is already broken on every path, and every other `mapSections` pass stops at the same byte.
 

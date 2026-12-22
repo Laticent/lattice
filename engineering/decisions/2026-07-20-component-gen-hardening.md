@@ -7,7 +7,7 @@ summary: Trio-directed hardening of the layout generator (folded into the manual
   remote reference from the same-origin srcdoc frame (#22) — plus four smaller guards: an
   effort-regression guard (a self-refine round must strictly beat the model's own rating of
   the original), a one-click Undo before every generate/refine overwrite, a no-op guard on
-  refineComponent, an honest gate-repair count when effort swaps in a design round, and a
+  refineLayout, an honest gate-repair count when effort swaps in a design round, and a
   recursion cap on the two untrusted-CSS walkers.
 ---
 
@@ -62,12 +62,12 @@ the gate wired into every caller; blocking where the untrusted CSS originates is
   a one-click **Undo last change** control (single level — the last overwrite). `notify`
   can't carry an action, so the affordance is a dedicated button gated on a snapshot, not a
   toast action.
-- **No-op guard on `refineComponent`.** If the model echoes the draft back unchanged (it
+- **No-op guard on `refineLayout`.** If the model echoes the draft back unchanged (it
   applied nothing), the bridge now returns `nochange` instead of claiming a "Refined" — the
   author's draft already stands. Mirrors `refineSelection`'s `next === text` check, via a
   field-by-field `sameComponentDraft` compare.
 - **Honest gate-repair count.** `improveDesign` now returns the WINNING candidate's repair
-  count, and `generateComponent` reports that when a design round wins — so "auto-fixed N
+  count, and `generateLayout` reports that when a design round wins — so "auto-fixed N
   gate passes" describes the draft actually shown, not the discarded first draft's repairs.
 
 ## The recursion cap (defense on untrusted CSS)
@@ -96,7 +96,7 @@ regardless, so nothing slips.
 
 **Unit / layout:** `component-ai.test.js` (+`baselineRating` parsing, the refine prompt's
 same-scale baseline ask, and a 200-deep-nest no-crash test for both walkers);
-`architect.test.ts` (+regression-guard accept/reject rounds, +the `refineComponent` no-op
+`architect.test.ts` (+regression-guard accept/reject rounds, +the `refineLayout` no-op
 echo → `nochange`); `LayoutStudio.test.tsx` (+the F1 guard withholds `extraCss` on a `css-*`
 finding and shows the note, +a non-exfil finding still previews). Full studio suite, biome,
 typecheck, build:check green.

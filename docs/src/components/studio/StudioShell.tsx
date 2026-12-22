@@ -7467,7 +7467,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const themeManager = (
 		<>
 			{savedThemes.length > 0 && (
-				<SettingsBlock terms="manage saved themes palette delete" className="mt-2 space-y-0.5">
+				<SettingsBlock terms="manage saved palettes theme delete" className="mt-2 space-y-0.5">
 					<div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">Manage saved</div>
 					{savedThemes.map((t) => (
 						<div key={t.id} className="group flex items-center gap-1.5 rounded-md px-1 py-1 hover:bg-[var(--accent-soft)]">
@@ -9275,7 +9275,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
-		{ id: 'library', group: 'actions', label: 'Library — saved themes & layouts', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
+		{ id: 'library', group: 'actions', label: 'Library — saved palettes & layouts', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
 		{ id: 'workspace', group: 'actions', label: 'Settings', icon: SettingsCog, keywords: ['workspace', 'preferences', 'options'], run: () => setWorkspaceOpen(true) },
 		{ id: 'shortcuts', group: 'actions', label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['keys', 'hotkeys', 'help', '?'], run: () => setShortcutsOpen(true) },
 		{ id: 'watch-demo', group: 'actions', label: 'Watch demo — the Studio drives itself', icon: MonitorPlay, run: () => showMe() },

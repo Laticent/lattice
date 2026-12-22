@@ -381,7 +381,7 @@ Each line names what landed, where, and what is still open. §1 stays as written
 it is the record of what was wrong.
 
 - **Phase 0, export and shadowing fixes: done.** The Markdown and Marp exports
-  carry the saved layouts a deck uses (`StudioShell.tsx` `usedLocalComponents`
+  carry the saved layouts a deck uses (`StudioShell.tsx` `usedLocalLayouts`
   feeds both the preview and `ShareSheet`). The Marp bundle writes a saved palette's
   own CSS and fails with the palette's name when it can't bundle one; the `indaco`
   fallback is gone (`deck-export.js` `exportMarp`). Shipped palette and layout

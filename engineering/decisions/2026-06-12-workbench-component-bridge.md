@@ -92,7 +92,7 @@ duplicate it" discipline `lint-core.js` already follows).
 
 ## Where the code lands
 
-- **`lib/layout/bridge.js`** (NEW, pure, unit-tested) — `referencedComponents(source,
+- **`lib/layout/bridge.js`** (NEW, pure, unit-tested) — `referencedLayouts(source,
   names)` + `embedComponentsInMarkdown(source, layouts)` + `collidesWithShipped(
   name, shippedNames)`. Bundled into `layout-core.generated.js` (the same
   Node-tested core the studio runs), alongside `gate.js` / `scaffold.js` / `starters.js`.

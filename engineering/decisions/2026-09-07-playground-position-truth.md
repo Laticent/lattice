@@ -529,7 +529,7 @@ documents: the pencil opens whatever deck is on screen, so pick-then-pencil edit
 gallery you just chose.
 
 **Loading the gallery into the EDITOR was tried first and abandoned**, and the reason is
-worth recording because it looks like the obvious fix. `draftComponent` is DERIVED by
+worth recording because it looks like the obvious fix. `draftLayout` is DERIVED by
 detecting the layout from the draft's source, and detection reads the first slide —
 which on a gallery is the gallery's own title slide. So the picker renamed itself `title`
 straight after a pick of `q-and-a`. Applying the explicit pick last fixed the label until a

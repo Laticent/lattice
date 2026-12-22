@@ -41,7 +41,7 @@ untouched deck. The author's only way to learn their edit hadn't happened was to
 at the slide.
 
 The codebase already knew this was a defect elsewhere. `refineSelection` guards
-`next === text`, and `refineComponent` carries the comment *"the model can echo the
+`next === text`, and `refineLayout` carries the comment *"the model can echo the
 input unchanged (applied nothing), and calling that a 'refine' is dishonest."* The
 edit path never got the same treatment.
 

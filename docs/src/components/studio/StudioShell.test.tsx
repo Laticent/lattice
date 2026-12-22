@@ -465,7 +465,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// about what the COMMAND does, not which transport carried it, so they wait for the
 		// field and then target the command itself wherever it rendered.
 		await screen.findByPlaceholderText(/Search or run a command/i);
-		await user.click(screen.getByText(/Library — saved themes/));
+		await user.click(screen.getByText(/Library — saved palettes/));
 		// Craft is revealed (launcher present) and the Library slot is open (its launcher lit).
 		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true');
 		// …with the saved posture still Write (revealing Craft never persists it).

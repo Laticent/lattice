@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/3459
 
 why now   — #3459 fixed `share-saved-packages.spec.ts:100`, which read this frame and went red under load. The test
             now waits for the styled render; the Studio still paints the unstyled one first.
-where     — `docs/src/components/studio/StudioShell.tsx`: saving a layout calls `refreshComponents`, which lists the
+where     — `docs/src/components/studio/StudioShell.tsx`: saving a layout calls `refreshLayouts`, which lists the
             layouts from IndexedDB asynchronously; the preview takes the layout's CSS from that list
             (`usedLocalCss` → `previewExtraCss`). A deck set before the list lands renders without the CSS, then again
             with it.

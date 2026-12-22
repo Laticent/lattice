@@ -25,8 +25,8 @@ Motion's Director mode already has exactly this shape (`generateScene(prompt,
 current?)`, one `runDescribe(text, refine)` handler, a "Refine" panel of semantic
 chips + a freeform nudge). Ported verbatim in spirit to layouts:
 
-- **`refineComponent(instruction, current)`** (architect.ts) — a dedicated bridge
-  (not a branch of `generateComponent`, whose dedup + effort loop don't fit an edit):
+- **`refineLayout(instruction, current)`** (architect.ts) — a dedicated bridge
+  (not a branch of `generateLayout`, whose dedup + effort loop don't fit an edit):
   it runs `askComponentRefineMessages(current, instruction)`, coerces the reply, and
   gate-repairs it through the SAME `repairToClean` — so a nudge can never smuggle a
   hex/margin past the gate. No dedup (we're editing, not creating), no effort
@@ -36,20 +36,20 @@ chips + a freeform nudge). Ported verbatim in spirit to layouts:
   return the full layout." Pure + testable.
 - **UI** (Fabricate.tsx) — a "Refine" row (shown once a model is connected): four
   semantic chips (Simpler / Bolder / Tighter copy / More whitespace) + a freeform
-  nudge input, both calling `runDescribeComponent(text, refine=true)`. One handler
+  nudge input, both calling `runDescribeLayout(text, refine=true)`. One handler
   serves describe (fresh) and refine (nudge the current draft) — exactly Motion's
   `runDescribe(text, refine)`. On success the refined draft loads into the editors
   where the live gate re-checks it; the toast reads "Refined …".
 
-### Why a separate bridge, not `generateComponent(current)`
+### Why a separate bridge, not `generateLayout(current)`
 
 Motion has ONE function because a scene generate and refine share all their
 machinery. A layout generate carries dedup (near-neighbor reuse) and the effort
 self-refine loop — neither of which applies to an author editing an existing draft.
-Folding a `current` branch into `generateComponent` would thread `if (refine)` guards
-through both; a dedicated `refineComponent` that REUSES `repairToClean`/`gateDraft` is
+Folding a `current` branch into `generateLayout` would thread `if (refine)` guards
+through both; a dedicated `refineLayout` that REUSES `repairToClean`/`gateDraft` is
 cleaner and keeps the two intents legible. The UI still unifies them behind one
-`runDescribeComponent(text, refine)` handler, so the author-facing shape matches Motion.
+`runDescribeLayout(text, refine)` handler, so the author-facing shape matches Motion.
 
 ## Verification
 

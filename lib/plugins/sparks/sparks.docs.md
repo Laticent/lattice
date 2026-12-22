@@ -108,7 +108,7 @@ the whole deck:
 |---|---|---|
 | Frame | `framed` · `bare` (no frame, just ink) | `framed` |
 | Look | `pigment` · `etch` · `tone` (how the color is spent, below) | `pigment` |
-| Corners | `square` · `rounded` (the palette's small radius) | `square` |
+| Corners | `square` · `rounded` (the theme's small radius) | `square` |
 
 - **One spark:** the word in the spark, `` `~{1 3 2, bare}` `` or `` `~{1 3 2, etch, rounded}` ``.
 - **One slide:** the word as a class with `spark-` in front, `<!-- @meta{table, class=spark-bare} -->`.

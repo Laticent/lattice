@@ -212,7 +212,7 @@ ordering defect in the browser runtime, found by an independent checker on the
 continuation**, so the FIRST `runAllContentTransforms()` pass read every section
 *before* its deck-wide tokens landed. The bootstrap comment already named that
 hazard and leaned on a later re-run to converge the two render paths — but the
-re-run is gated on `applyDefaultComponent()` reporting a change, so a deck whose
+re-run is gated on `applyDefaultLayout()` reporting a change, so a deck whose
 slides all name their own layout (`_class: gantt` on every slide) never gets
 one. And chart-family's `chart-frame` idempotency guard makes the re-run a no-op
 for charts even when it does fire.
@@ -277,7 +277,7 @@ all 14 chart layouts, and belongs in its own PR with its own checker.
 The paragraph above named the two defects and deferred them. Both are now gone,
 and the residue it measured with them.
 
-**The re-run was gated on the wrong question.** `if (applyDefaultComponent())
+**The re-run was gated on the wrong question.** `if (applyDefaultLayout())
 runAllContentTransforms();` asked whether the DEFAULT-COMPONENT stamp had
 changed — a signal with no relationship to whether the deck's own registers had
 landed. For a deck whose every slide names its own layout it is permanently

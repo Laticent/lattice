@@ -175,13 +175,13 @@ silent and in the direction of less coverage than before.
 reason down** — its docblock says exactly this, in the repo's own words. It is the kernel that
 answers "which class governs this slide?" the way the renderer answers it, it was already in
 the docs browser bundle, and `lint.ts` already imports a sibling from `lib/core/`. So the fix
-is a delegation, not a regex: `usedComponents` and `slideClass` now ask it (HARD RULE #1, #15).
+is a delegation, not a regex: `usedLayouts` and `slideClass` now ask it (HARD RULE #1, #15).
 That also settles the indent question the first cut hedged on — a tab- or four-space-indented
 directive is an indented code block, the kernel says so, and the rail now agrees with the
 linter and the export rather than with the preview.
 
 **One consequence to know:** the kernel resolves the class in force per chunk, so an
-OVERRIDDEN directive is not reported. `usedComponents` dedupes on the winning directive's own
+OVERRIDDEN directive is not reported. `usedLayouts` dedupes on the winning directive's own
 line, which keeps a running global counted once rather than once per slide it governs — the
 count `issues` displays is a count of things an author has to go and fix.
 
@@ -204,7 +204,7 @@ DIFFERENTIAL table whose expected column is the engine's own output.
 
 ## 4. "Fix all issues" was gated on a count that is not its own
 
-The shell gated the button on `unknownComponents(source, lintKnown).length` while the button
+The shell gated the button on `unknownLayouts(source, lintKnown).length` while the button
 runs lint-core's `applyAllFixes`, which repairs a different set. Wrong in both directions, both
 reproduced on the built Studio:
 
@@ -387,7 +387,7 @@ with the sweep's twelve op families above is a coincidence, not a correspondence
 | 5 | `slideClass` back to first-wins | `@smoke the rail names the layout…` | `Expected "quote", Received "big-number"` |
 | 6 | editor-state carry removed | `@smoke undo still works after a trip through Compose` | `⌘Z did nothing` |
 | 7 | carry guard loses its DECK KEY | `editor-carry.test.ts` | the predicate admits a foreign deck |
-| 8 | Fix-all gated on `unknownComponents` | `Fix all is offered exactly when…` | `a fixable finding must offer Fix all` |
+| 8 | Fix-all gated on `unknownLayouts` | `Fix all is offered exactly when…` | `a fixable finding must offer Fix all` |
 | 9 | carry guard loses its DOCUMENT check (`state.doc === value`) | `a Compose edit deliberately drops the carried history` | `a stale history must not be replayed over a Compose edit` — the pre-Compose deck came back and wiped `COMPOSEMARK` |
 | 10 | `onFix` computes its repair and drops the dispatch | `the inline Quick fix applies the repair its underline promised` | `the Quick fix did not repair the directive` (`kpii` still there) |
 | 11 | `loadSource` trims one trailing `\n` | `the deck source survives a reload byte for byte` | one character short, byte for byte |

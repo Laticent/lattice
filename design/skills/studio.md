@@ -104,7 +104,7 @@ when they would do something):
   "Move slide left", "Move slide right", "Delete slide", "Insert an icon…"
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
-- Elsewhere: "Reshape for a reader", "Library — saved palettes & components",
+- Elsewhere: "Reshape for a reader", "Library — saved palettes & layouts",
   "Foundry — Palette & Layout Studio", "Settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"

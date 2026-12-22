@@ -692,7 +692,7 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    knew only the layouts this repo ships, so a package's `section.my-card li` was never
    twinned — each pane's own layout (the first class of its `<lat-pane>`, `paneLayouts`)
    now counts; and a layout used only in a pane was not "used", so its CSS never shipped
-   (`referencedComponents` and the Studio's saved-component set read pane markers now).
+   (`referencedLayouts` and the Studio's saved-component set read pane markers now).
 4. **Audit the runtime's section-keyed passes** — **closed** (the pane-follow-ups PR). Every pass
    in `lib/runtime/index.js` and `fluid-view-policy.js` that keys on a slide's layout was
    checked against a rendered pane. The layout mirrors (verdict-grid and pricing badges,

@@ -1,4 +1,4 @@
-// The Lattice asset-share format — a portable `.zip` of saved themes, components,
+// The Lattice asset-share format — a portable `.zip` of saved palettes, layouts,
 // finishes and motion.
 //
 // SINCE 2026-09 THE ZIP IS THE PACKAGE FOLDER (engineering/decisions/2026-09-23-portable-

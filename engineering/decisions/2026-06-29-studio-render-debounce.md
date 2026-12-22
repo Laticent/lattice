@@ -31,7 +31,7 @@ Cloudflare Pages. **Always profile the production build for a main-thread claim.
 
 **Finding 2 — the worker plan doesn't pay.** The two pure paths the backlog wanted on
 workers are already trivial: `deriveTheme`+`auditBoth`+`serialize` = **0.5 ms**, the
-lint scan (`scoreDeck`/`unknownComponents`) = **0.006 ms**. The one real per-keystroke
+lint scan (`scoreDeck`/`unknownLayouts`) = **0.006 ms**. The one real per-keystroke
 cost is the engine *preview render*, whose dominant slice is DOM injection + the
 Fit-Spine measurement + paint — all of which **must** stay on the main thread. The
 workerable slice (markdown→HTML) is ~1 ms of a ~38 ms render. A worker would add

@@ -373,8 +373,8 @@ target in section 7, and nearly flat; the remaining growth is two native string 
 the deck and shifting the chunk records after the edit.
 
 **What still costs.** Typing is still 60 ms because the shell keeps the deck text in React
-state and re-renders on every keystroke; the profile shows `unknownComponents` /
-`usedComponents` re-parsing the deck three times per key and the preview's own deck-context
+state and re-renders on every keystroke; the profile shows `unknownLayouts` /
+`usedLayouts` re-parsing the deck three times per key and the preview's own deck-context
 scan. Neither is sync, and both are recorded as follow-ups rather than widened into this change.
 
 **Verified on the real Studio** (production build, headless Chromium) at 1440, 820 and 390 px:

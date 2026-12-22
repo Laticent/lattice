@@ -103,7 +103,7 @@ instinct without contaminating the description.
 ## Generation model (author-time only)
 
 - **Reuse the existing AI one-shot pattern** — `docs/src/components/studio/architect.ts`
-  (controller) + the pure prompt/coerce halves in `lib/layout/ai.js` (`coerceComponent`,
+  (controller) + the pure prompt/coerce halves in `lib/layout/ai.js` (`coerceLayout`,
   `:671`) + `lib/palette/ai.js`. A `{ note, description }` generator is a straight analog: a
   new pure builder + a coerce + one `architect.ts` action. BYO-key OAuth PKCE, client-side,
   streaming SSE, budget guard already exist (`architect-model.js:170` key in localStorage;

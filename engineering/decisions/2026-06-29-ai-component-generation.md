@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: AI layout generation that produces layouts which feel native to Lattice's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the layout analog of THEME_CANON) that teaches the model Lattice's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container lattice` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the layout catalog (dist/docs/layouts.json), SUGGEST the top similar layouts with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateComponent + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE layouts only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing layouts (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped layouts (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
+summary: AI layout generation that produces layouts which feel native to Lattice's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the layout analog of THEME_CANON) that teaches the model Lattice's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container lattice` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the layout catalog (dist/docs/layouts.json), SUGGEST the top similar layouts with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateLayout + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE layouts only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing layouts (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped layouts (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
 ---
 
 # AI layout generation — native-feeling layouts, not generic CSS
@@ -86,7 +86,7 @@ makes a layout read as native Lattice:
 | `THEME_CANON` fed as model context | **knowledge file** (§4) — the whole design language |
 | model proposes 10 essentials + ramp | model proposes **manifest + scoped CSS + skeleton**, grounded in the knowledge file |
 | — | **dedup-first** (§5): embed → rank vs catalog → suggest reuse → proceed |
-| `deriveTheme` → `auditBoth` → AA-repair | `gateComponent` + `findCssExfil` + **design-audit** (§6) |
+| `deriveTheme` → `auditBoth` → AA-repair | `gateLayout` + `findCssExfil` + **design-audit** (§6) |
 | honesty contract (show a failing pair) | honesty contract (show the design findings; never fake a pass) |
 
 **The analogy is load-bearing but NOT total — and the difference is the whole risk.**
@@ -233,7 +233,7 @@ auto-fix only for provably-safe textual/structural edits; everything spatial is
 flagged and fed back to the model to regenerate — never silently mutated.**
 
 Three layers, reusing what exists plus one new audit:
-- **Existing gates**: `gateComponent` (manifest validity, CSS scoping, no-hex,
+- **Existing gates**: `gateLayout` (manifest validity, CSS scoping, no-hex,
   skeleton coherence — `lib/layout/gate.js`) + `findCssExfil` (#616 — no `@import`/
   remote `url()`/`expression()`).
 - **New design-audit**: the *native-ness* checks the gate doesn't cover —
@@ -269,7 +269,7 @@ This still front-loads the cheap fixes (your UX goal) while keeping the gate
 describe → [dedup: embed/fuse → suggest similar → reuse? or proceed]
         → model proposes {manifest, css, skeleton}  (knowledge file in context)
         → safe auto-fix (text/structure only)
-        → gateComponent + findCssExfil + design-audit (incl. adapt/capacity)
+        → gateLayout + findCssExfil + design-audit (incl. adapt/capacity)
             ├─ clean → preview → human review (the aesthetic gate) → accept (§7.1)
             └─ fail  → show findings → regenerate with the failures fed back
 ```
@@ -381,11 +381,11 @@ All three pillars landed, faithful to the design above:
   what-each-is-for, the 10/10 rubric, the `@container lattice` doubled-class reflow recipe
   written concretely, and **three fully-worked examples** (card-grid, ledger, and a REUSE
   case) — each **gate-verified by a unit test** (`test/unit/layout/component-ai.test.js`).
-- **§5 dedup** — `dedupComponents` (`architect.ts`): bge-small **embeddings** (`model.embed`
+- **§5 dedup** — `dedupLayouts` (`architect.ts`): bge-small **embeddings** (`model.embed`
   → `cosineRank`) as the primary signal, the **shipped fuse.js** lexical path as the
   fallback, and the pure `rankSimilar` token-overlap as the final floor. Suggest-then-proceed
   in the UI; **default-on with a Workspace toggle** (§8, `readDedupEnabled`).
-- **§6/§7 guardrails** — `gateComponent` + `findCssExfil` + the margin/typography design-audit,
+- **§6/§7 guardrails** — `gateLayout` + `findCssExfil` + the margin/typography design-audit,
   PLUS `auditComponentDesign` (adapt/capacity coherence) and a **data:-URI size cap**. Repair
   is split by safety: card-nesting + scope-prefix auto-apply (spatially-neutral, the
   scope-prefix self-verifies); every spatial violation is flagged, never mutated.
@@ -425,7 +425,7 @@ All three pillars landed, faithful to the design above:
   `::before` bullet marker with `margin-right` — closed by a targeted no-margin reinforcement
   (markers space with `padding`/`gap`; self-scan the CSS before returning).
 - **The skeleton is pure markdown — raw HTML is gated out (generation-time complement to HARD RULE
-  #22).** `gateComponent` now rejects ANY raw HTML tag in the skeleton (`findSkeletonHtml`) — not
+  #22).** `gateLayout` now rejects ANY raw HTML tag in the skeleton (`findSkeletonHtml`) — not
   just the XSS set (`<script>`/`<style>`/`<iframe>`/`<img onerror>`) the preview sanitizer forbids,
   but benign tags too (`<div>`/`<span>`/`<br>`) — because the engine renders structure from the
   markdown DOM and a tag only smuggles presentation past the palette-blind token contract. Code shown

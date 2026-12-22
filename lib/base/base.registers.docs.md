@@ -1494,7 +1494,7 @@ It takes up to three words, one per axis, in any order:
 | Look | `etch` | `spark-etch` | The color is the line: a clear tile, ink edge and marks |
 | Look | `tone` | `spark-tone` | One hue by value: a pale tile, a mid edge and body, a deep line |
 | Corners | `square` | `spark-square` | Hard corners. **The default** |
-| Corners | `rounded` | `spark-rounded` | The palette's small radius (`--radius-sm`) |
+| Corners | `rounded` | `spark-rounded` | The theme's small radius (`--radius-sm`) |
 
 ```markdown
 ---
@@ -1552,7 +1552,7 @@ slide.
 | `slide-corners:` value | Token | Effect |
 |---|---|---|
 | `square` | *(none)* | Hard corners. **The default** (omit the key). |
-| `rounded` | `slide-corners-rounded` | The slide rounds, at the palette's radius. |
+| `rounded` | `slide-corners-rounded` | The slide rounds, at the theme's radius. |
 
 `slide-corners:` shapes the slide, never its cards. A card's corner is the separate `--radius-card`
 token (unset: `--radius-md`), which a theme sets; see "Theme hooks" in
@@ -1572,7 +1572,7 @@ There is deliberately **no theme-facing radius token**. An earlier cut shipped o
 engine-owns-names / theme-owns-values reading of
 `engineering/decisions/2026-08-09-color-theme-ownership.md` — but that charter is about
 *color*. A corner has no per-palette answer worth varying, no palette in the tree wanted
-one, and a palette that ever does is CSS: redeclare `--slide-radius` under
+one, and a theme that ever does is CSS: redeclare `--slide-radius` under
 `section.slide-corners-rounded`.
 
 Two implementation notes worth knowing before you touch either:
@@ -1667,7 +1667,7 @@ Record, with the per-format measurements on both exporters:
 | `sketch-headings` | Keep hand headings + boxes; return prose to the clean `--font-body` for text-dense slides. |
 | `--sketch-ink` | The ink the boxes are drawn in (defaults to `--text-heading`); a palette override seam. |
 | `--sketch-font-display` / `--sketch-font-body` | The hand fonts; swap either to re-flavor the whole finish in one line. |
-| `--pill-font` | Re-pointed at the hand body face under `sketch` so label chips/badges read hand-drawn; override per palette to restore a clean label font. |
+| `--pill-font` | Re-pointed at the hand body face under `sketch` so label chips/badges read hand-drawn; override per theme to restore a clean label font. |
 | `--font-label` | The label voice (table headers, stat sub-labels, header/footer, pagination — not the eyebrow, which takes `--eyebrow-face`); defaults to `--font-mono`, re-pointed at the hand sans under `sketch`. |
 | `--rough-ink-stroke` | **Enrollment.** A structure with a non-empty value gets its lines drawn in rough.js, in this color. Set it (and `--rough-ink-width`) to opt a new structure in. |
 | `--rough-ink-width` | Stroke weight for that structure's ink, in px. The frame is drawn a little heavier than the rules it encloses. |

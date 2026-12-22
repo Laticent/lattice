@@ -209,7 +209,7 @@ export function DeckConfigPanel({
 			{show('footer') && <TextField label={settingLabel('footer')} hint="Running footer text on every slide" value={fm.footer} placeholder="e.g. Confidential" onCommit={(v) => apply('footer', v)} />}
 
 			{group('Editing', ['validate', 'glossary'])}
-			{show('validate') && <SwitchRow label={settingLabel('validate')} hint="Underline layout/component grammar issues as you type, with a hover fix" on={fm.validate} onChange={(on) => apply('validate', on)} />}
+			{show('validate') && <SwitchRow label={settingLabel('validate')} hint="Underline layout grammar issues as you type, with a hover fix" on={fm.validate} onChange={(on) => apply('validate', on)} />}
 			{show('glossary') && (
 				<SwitchRow label={settingLabel('glossary')} hint="Append a glossary slide built from your terms: definitions — needs at least one term with a definition" on={fm.glossary} onChange={(on) => apply('glossary', on)} />
 			)}

@@ -74,7 +74,7 @@ in English.** Localizing descriptions later is a clean, isolated follow-up.
   (+ standing instructions, when set) into the system turn. Applied at the four
   prose paths only; `voicedModel()` wraps the model handed to `requestSlideFix` so
   the findings-fix bridge (which builds its own messages) inherits it. The
-  `generateTheme`/`generateComponent` calls are left untouched.
+  `generateTheme`/`generateLayout` calls are left untouched.
 - **`WorkspaceSheet.tsx`** — an "Output language" `Select` atop the Instructions
   tab, and the standing-instructions textarea rewired to the store with a
   `placeholder` (so an untouched field injects nothing — the displayed text is now

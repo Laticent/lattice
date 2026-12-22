@@ -9,7 +9,7 @@
  * WHAT IT DOES
  *   1. Writes a fixed probe deck (title, content with header + meta + footer + eyebrow, divider,
  *      quote, big number, cards, bar, piechart, line chart with a source line) to a temp folder.
- *   2. Renders it with the real CLI (`dist/lattice.js`) to HTML, under `--theme` and `--mode`,
+ *   2. Renders it with the real CLI (`dist/lattice.js`) to HTML, under `--palette` and `--mode`,
  *      with an optional `--style <file.css>` appended as the deck's `style:` block. A style file may
  *      load its own fonts with `@font-face` and absolute `file://` URLs.
  *   3. Opens the HTML in Playwright Chromium at 1280×720 and reads every visible text run's
@@ -26,7 +26,7 @@
  *      footer), and whether the meta line shares the eyebrow's row.
  *
  * USAGE
- *   node tools/type-voice-audit.mjs [--theme cuoio] [--mode light|dark] [--typography <set>] [--style recipe.css]
+ *   node tools/type-voice-audit.mjs [--palette cuoio] [--mode light|dark] [--typography <set>] [--style recipe.css]
  *                                   [--json] [--keep <dir>]
  *
  * `--typography` writes the deck's `typography:` key (classic, editorial, condensed, festival —
@@ -47,7 +47,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
-const theme = opt('theme', 'cuoio');
+const palette = opt('palette', 'cuoio');
 const mode = opt('mode', 'light');
 const styleFile = opt('style', null);
 const typography = opt('typography', null);
@@ -56,7 +56,7 @@ const asJson = args.includes('--json');
 
 const PROBE = `---
 marp: true
-palette: ${theme}
+palette: ${palette}
 color-mode: ${mode}
 ${typography ? `typography: ${typography}\n` : ''}pagination: true
 header: "Northwind · Board review"
@@ -355,8 +355,8 @@ async function main() {
   };
 
   if (unloaded.length) console.error(`warning: no loaded face for ${unloaded.join(', ')}; those rows measure a fallback font`);
-  if (asJson) { console.log(JSON.stringify({ theme, mode, style: styleFile, typography, unloaded, roles: list, collisions: pairs, space }, null, 2)); return; }
-  console.log(`type-voice-audit · ${theme} · ${mode}${styleFile ? ` · ${path.basename(styleFile)}` : ''}\n`);
+  if (asJson) { console.log(JSON.stringify({ palette, mode, style: styleFile, typography, unloaded, roles: list, collisions: pairs, space }, null, 2)); return; }
+  console.log(`type-voice-audit · ${palette} · ${mode}${styleFile ? ` · ${path.basename(styleFile)}` : ''}\n`);
   console.log('| Role | Face | px @1280 | Weight | Case · tracking | Contrast (worst slide) |');
   console.log('|---|---|---|---|---|---|');
   for (const v of list) console.log(`| ${v.role} | ${v.face}${v.italic ? ' italic' : ''} | ${v.px} | ${v.weight} | ${v.caps ? 'capitals' : 'as written'} · ${v.tracking}em | ${v.contrast}:1${v.minContrast < v.contrast ? ` (${v.minContrast}:1 on slide ${v.minContrastSlide})` : ''} |`);

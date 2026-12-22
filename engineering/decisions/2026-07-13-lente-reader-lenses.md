@@ -354,7 +354,7 @@ export function lensSlides(slides: string[], reg: LensRegistry, lensId: string):
 export function lensIndices(slides: string[], reg: LensRegistry, lensId: string): number[];
 export function readerLenses(slides: string[], reg: LensRegistry): LensDef[];
 export function validateRegistry(slides: string[], reg: LensRegistry): Diagnostic[];
-export function unknownLensTokens(src: string, reg: LensRegistry): string[]; // Graft 3 — mirrors unknownComponents
+export function unknownLensTokens(src: string, reg: LensRegistry): string[]; // Graft 3 — mirrors unknownLayouts
 
 // ── suggest path — a SEPARATE module; pure, NO AI, returns proposals, writes nothing ──
 export interface Suggestion { index: number; lensId: string; member: boolean; reason: string; }

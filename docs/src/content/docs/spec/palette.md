@@ -294,4 +294,4 @@ and check only the contract fields.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-05 | First published version. |
-| 1.0 | 2026-12-20 | Renamed from the palette contract before it is published: a palette is the colors; a palette is now the whole look (LFM 1.0 §4.2). Meaning unchanged. Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
+| 1.0 | 2026-12-20 | Renamed from the theme contract before it is published: a palette is the colors; a theme is now the whole look (LFM 1.0 §4.2). Meaning unchanged. Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |

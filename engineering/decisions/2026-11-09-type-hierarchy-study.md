@@ -42,7 +42,7 @@ checks them on a fixed probe deck.
 
 ## 2 — How it was measured
 
-`node tools/type-voice-audit.mjs [--theme t] [--mode light|dark] [--style recipe.css] [--json]` writes a fixed probe
+`node tools/type-voice-audit.mjs [--palette p] [--mode light|dark] [--style recipe.css] [--json]` writes a fixed probe
 deck (title; a content slide with `header:`, `meta:`, `footer:` and an eyebrow; divider; quote; big number; cards; bar;
 piechart; line chart with a source line), renders it with the real CLI to HTML, opens it in Playwright Chromium at
 1280 × 720 and reads the computed style of every visible text run. SVG text is scaled by its screen matrix, so a
@@ -278,7 +278,7 @@ checked (`2026-11-09-type-hierarchy-study/`):
 | `festival-title.jpg` · `festival-quote.jpg` | A festival deck (cuoio): the cover and a pull quote |
 | `chart-bar.jpg` · `chart-pie.jpg` | A chart-heavy deck (indaco): data labels, categories, the key and the source line |
 
-Re-run any number in this note with `node tools/type-voice-audit.mjs --theme <t> --mode <m> [--style <recipe.css>]`.
+Re-run any number in this note with `node tools/type-voice-audit.mjs --palette <p> --mode <m> [--style <recipe.css>]`.
 A recipe file is plain CSS: `@font-face` rules with absolute `file://` URLs, then the token and selector overrides the
 type-voices note lists under § What we tried.
 

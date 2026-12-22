@@ -25,7 +25,7 @@ export const REGION = {
 	editor: '#studio-pane-editor',
 	/** The preview pane: the live preview, the slide navigator, New slide. */
 	preview: '#studio-pane-preview',
-	/** The Library pane: saved themes, layouts and decks. */
+	/** The Library pane: saved palettes, layouts and decks. */
 	library: '#studio-library',
 	/** The assistant pane: the Coach card, Mastro's chat, the reader-view review. */
 	assistant: '#studio-assistant',

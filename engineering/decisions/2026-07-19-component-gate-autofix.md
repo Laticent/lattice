@@ -44,7 +44,7 @@ Three candidate layers, cheapest-first; the user chose the first two for this PR
    UI shows a live **"Refining — fixing N issues…"** cue via an `onStatus` callback,
    so the extra latency is legible, not mysterious. Deterministic auto-fix was
    rejected for hex/margin: hex→token is a *semantic* choice (is `#00ff00` `--pass`
-   or a `--cat-*`?) and margin→padding is a *spatial* change `coerceComponent`
+   or a `--cat-*`?) and margin→padding is a *spatial* change `coerceLayout`
    already refuses to auto-apply (it shifts the render). The model fixes those
    meaningfully; code can't safely. The repair is re-gated, never trusted blind —
    same model-proposes / gate-disposes contract as generation.
@@ -58,7 +58,7 @@ Three candidate layers, cheapest-first; the user chose the first two for this PR
   (pure; the repair prompt with the token/margin remediation). Re-exported through
   the layout-core bundle.
 - `architect.ts` — `gateDraft(coerced)` (the shared "is this clean" judge, used by
-  the first pass AND each repair pass) and the repair loop in `generateComponent`
+  the first pass AND each repair pass) and the repair loop in `generateLayout`
   (`MAX_REPAIR_PASSES = 2`, budget-guarded per pass, `onStatus` progress, a `refined`
   count on the outcome).
 - `Fabricate.tsx` — a `compStatus` line ("Refining — fixing N issues…") during the

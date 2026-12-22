@@ -395,7 +395,7 @@ export function backupRestoreGaps(report: PackReport): string[] {
 	const limit = (n: number) => `${Math.floor(n / 1_048_576)} MB`;
 	const gaps: string[] = [];
 	if ((report.libraryBytes ?? 0) > MAX_ZIP_BYTES || (report.libraryEntries ?? 0) > MAX_ZIP_ENTRIES || (report.libraryInflatedBytes ?? 0) > MAX_INFLATED_BYTES) {
-		gaps.push(`your saved themes, components and finishes (${mb(report.libraryBytes ?? 0)} packed, ${mb(report.libraryInflatedBytes ?? 0)} unpacked, ${report.libraryEntries ?? 0} files) are over what a restore reads (${limit(MAX_ZIP_BYTES)} packed, ${limit(MAX_INFLATED_BYTES)} unpacked, ${MAX_ZIP_ENTRIES.toLocaleString('en-US')} files), so this backup will not restore at all`);
+		gaps.push(`your saved palettes, layouts and finishes (${mb(report.libraryBytes ?? 0)} packed, ${mb(report.libraryInflatedBytes ?? 0)} unpacked, ${report.libraryEntries ?? 0} files) are over what a restore reads (${limit(MAX_ZIP_BYTES)} packed, ${limit(MAX_INFLATED_BYTES)} unpacked, ${MAX_ZIP_ENTRIES.toLocaleString('en-US')} files), so this backup will not restore at all`);
 	}
 	if ((report.stateBytes ?? 0) > MAX_INFLATED_BYTES) gaps.push(`your decks, chats and settings (${mb(report.stateBytes ?? 0)}) are over the ${limit(MAX_INFLATED_BYTES)} a restore reads, so this backup will not restore at all`);
 	if (report.refdocsBytes > MAX_REFDOCS_BYTES) gaps.push(`your reference docs (${mb(report.refdocsBytes)}) are over the ${limit(MAX_REFDOCS_BYTES)} a restore reads, so they will not come back from it`);

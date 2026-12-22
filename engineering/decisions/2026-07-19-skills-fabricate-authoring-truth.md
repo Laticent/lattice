@@ -65,7 +65,7 @@ touch them). It grounds on its OWN hand-written prompts:
 - **`THEME_CANON` + `ASK_SYSTEM`** — `lib/palette/ai.js:41-76`, bundled into `theme-core.generated.js`,
   fed as `generateTheme`'s system turn (~630-token turn; `THEME_CANON` ≈ 205 of them).
 - **`COMPONENT_CANON` + 5 worked examples** — `lib/layout/ai.js:42-430`, ~7,900-token turn to
-  `generateComponent`.
+  `generateLayout`.
 - **`FINISH_SYSTEM`** — hand-inlined in `architect.ts:429-440`.
 - The **deck** path (`runArchitect`/`chatComplete`) uses a tiny ~350-char `SYSTEM`
   (`architect.ts:37-42`) that hand-inlines HARD RULE #5 — the same card rule the skills teach —
@@ -131,7 +131,7 @@ The **layout** path did NOT drift the same way, and shows the pattern that holds
 
 - `COMPONENT_CANON` inlines its enums (`FUNCTIONS`/`FORMS`/`BUCKETS`) **programmatically from
   `gate.js`** (`lib/layout/ai.js:413-416`) — they cannot drift from source.
-- The model **proposes**; `gateComponent` + `findCssExfil` **dispose** (reject hex, non-reset
+- The model **proposes**; `gateLayout` + `findCssExfil` **dispose** (reject hex, non-reset
   margin, unscoped selectors, oversized CSS). It never tells the model to use `@layer`, so the
   footgun #1084 fixed in the skill cannot occur in generated output.
 

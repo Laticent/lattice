@@ -396,7 +396,7 @@ entry cannot rewrite what it reads.
 | `docs/src/lib/compose/deck-source.ts` | `PANE_MARKER_RE` keeps a marker in place | Compose moves a record-form marker like a directive |
 | `docs/src/lib/code-packages/door.ts` | `/^pane\s*:/` (`:266`) adds the pane's layout to the packages a deck needs | **Already a live gap today:** the pattern does not match the canonical `_pane:` form, only the alias, so a package used only in a `_pane:` pane is not offered. Fixing it at the door fixes today's bug too |
 | `lib/core/bake-splits.js` | `parseMarker` and `mayHavePanes` at `:99,119,129`, in Studio export | follows `pane-spec`; no regex of its own |
-| `lib/layout/bridge.js` | `referencedComponents` calls `parseMarker` per line | follows `pane-spec`. Its caller is the CLI (`lib/cli/package-render.js:24`, `lattice.js:1818`); no Studio code calls it |
+| `lib/layout/bridge.js` | `referencedLayouts` calls `parseMarker` per line | follows `pane-spec`. Its caller is the CLI (`lib/cli/package-render.js:24`, `lattice.js:1818`); no Studio code calls it |
 
 Four more files reach pane markers only through `mayHavePanes` or `splitPaneMarkdown` from `pane-spec`, so they follow
 `pane-spec` with no edit of their own: `lib/authoring/lint-core.js` (`:2765,2777,2887`), `lib/authoring/review-core.js`

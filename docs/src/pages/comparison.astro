@@ -207,7 +207,7 @@ const RECEIPTS = [
 const WEAKNESSES = [
 	{
 		head: 'No free-form canvas',
-		body: 'Compose lets you write a deck without any Markdown, but you still fill components rather than drag boxes around a page. A slide’s layout comes from the component you pick, not from where you drop things. If you think in pictures instead of structure, that grates.',
+		body: 'Compose lets you write a deck without any Markdown, but you still fill layouts rather than drag boxes around a page. A slide’s shape comes from the layout you pick, not from where you drop things. If you think in pictures instead of structure, that grates.',
 	},
 	{
 		head: 'A vocabulary to learn',
@@ -219,7 +219,7 @@ const WEAKNESSES = [
 	},
 	{
 		head: 'A young ecosystem',
-		body: 'The Studio runs in a browser tab, installs as an app, lets you keep writing offline once you’ve used it, and exports PDF and PowerPoint right in the browser. The command line still needs Node and a browser, and the desktop app hasn’t shipped. The engine hasn’t reached 1.0: components and tokens are stable, and the tooling around them is young. You’re early.',
+		body: 'The Studio runs in a browser tab, installs as an app, lets you keep writing offline once you’ve used it, and exports PDF and PowerPoint right in the browser. The command line still needs Node and a browser, and the desktop app hasn’t shipped. The engine hasn’t reached 1.0: layouts and tokens are stable, and the tooling around them is young. You’re early.',
 	},
 	{
 		head: 'Editable PowerPoint keeps charts as pictures',
@@ -434,7 +434,7 @@ const ROADMAP = [
 						</div>
 					</div>
 					<!-- Shared showcase render (docs/public/showcase/), generated from the funnel
-					     component's committed gallery PDF by docs/scripts/rasterize-showcase.mjs and
+					     layout's committed gallery PDF by docs/scripts/rasterize-showcase.mjs and
 					     freshness-gated by `npm run showcase:check` (part of the docs build) against
 					     scripts/showcase-sources.json — so the "rendered by the engine" caption below
 					     cannot rot. Regenerate: `npm run showcase` under docs/. -->
@@ -665,7 +665,7 @@ const ROADMAP = [
 					<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 						<h3 class="m-0 mb-3 t-body text-[17px] font-semibold text-[var(--text-heading)]">What Lattice is now</h3>
 						<ul class="m-0 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.55] text-foreground lg:columns-2 lg:gap-10 [&>li]:break-inside-avoid">
-							<li><strong>{layoutCount} components</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
+							<li><strong>{layoutCount} layouts</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
 							<li>A <strong>design-token system</strong> and <strong>14 editorial palettes + 4 color-blind-safe</strong>. Layouts never name a color.</li>
 							<li><strong>Boardroom-grade defaults</strong> and WCAG-AA contrast in every palette, light and dark.</li>
 							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and layout holds across browsers.</li>

@@ -113,7 +113,7 @@ How much of the font a file carries follows the export's **Emoji font** setting 
 (the default) carries the deck's icons, `used` and `full` the whole set. Under `system` no file carries
 it, and since no computer has our icons, every export draws them as `svg` instead.
 
-`svg` keeps any line weight a palette sets through `--icon-stroke`; the font ships the three in use (1.5,
+`svg` keeps any line weight a theme sets through `--icon-stroke`; the font ships the three in use (1.5,
 2 and 2.25). Design: `engineering/decisions/2026-11-01-icon-font.md`.
 
 ## Cloud services: a role icon and the service's name

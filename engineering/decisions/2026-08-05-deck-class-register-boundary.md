@@ -45,7 +45,7 @@ But on a SINGLE-LAYOUT deck — `class: kpi`, no per-slide directive anywhere �
 did exactly what it said, and this change retires that: those slides fall back to
 `content`. An earlier draft of this record claimed the register "never worked"
 and had "no correct behavior to preserve". That was wrong, and the diff itself
-says so — it removes an ordering comment in `defaultComponent` written to make
+says so — it removes an ordering comment in `defaultLayout` written to make
 `class: <layout>` count (#1292), a runtime comment describing `kpi` alone as
 the reference answer, and a passing test named *"a deck-wide `class: image` still
 builds the .image-text panel"*.
@@ -315,7 +315,7 @@ untouched renders differently.
   design. A layout named `dark` would now be refused for the wrong reason.
 - **A USER-DEFINED library layout is not refused.** `isComponentToken` reads the
   shipped stage catalog, which a library layout (`lib/layout/bridge.js`
-  `referencedComponents`) is not in — so `class: <my-component>` deck-wide still
+  `referencedLayouts`) is not in — so `class: <my-component>` deck-wide still
   stamps, with the same collision the ban exists for. Extending the refusal there
   means injecting a vocabulary the pure kernel cannot read, which is a design
   question rather than a patch.

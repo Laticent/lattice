@@ -22,14 +22,14 @@ not a general Studio/model fault.
 
 ## Root cause
 
-`generateComponent` (architect.ts) runs a dedup pass **before** the model call:
+`generateLayout` (architect.ts) runs a dedup pass **before** the model call:
 
 ```js
-const similar = readDedupEnabled() ? await dedupComponents(prompt, catalog, model) : [];
+const similar = readDedupEnabled() ? await dedupLayouts(prompt, catalog, model) : [];
 // ...then: await model.complete(...)
 ```
 
-`dedupComponents`' primary signal is bge-small embeddings:
+`dedupLayouts`' primary signal is bge-small embeddings:
 
 ```js
 const vecs = await model.embed([prompt, ...catalog.map(corpusText)]); // 54+ catalog texts
@@ -94,7 +94,7 @@ model in the generate hot path.**
   `warmEmbedder()`. With `allowLoad:false`, `embed` returns `null` immediately
   unless the embedder is **already warm** — it never triggers the cold import +
   pipeline init.
-- `architect.ts` `dedupComponents`: calls `model.embed(list, { allowLoad: false })`.
+- `architect.ts` `dedupLayouts`: calls `model.embed(list, { allowLoad: false })`.
   A cold embedder → `null` → the instant lexical ranker (step 2/3) does the work.
 
 Semantic (embedding) dedup is preserved *when the embedder happens to be warm*

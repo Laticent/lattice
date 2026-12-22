@@ -809,7 +809,7 @@ Outfit's x-height, not a system Inter at 100%.
 size were then scaled by the body face's factor, and Inter at an unfactored role read 15% larger. The
 face-keyed factor removed both.)
 
-**Checking a set.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>`
+**Checking a set.** `node tools/type-voice-audit.mjs --palette <p> --mode <m> --typography <set>`
 prints every role's measured face, size and contrast and every content/chrome collision;
 `test/integration/type-voices/typography-sets.test.js` runs it over every palette × every
 set in both modes and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA

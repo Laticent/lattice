@@ -38,7 +38,7 @@ model effort for a better result.
   | maximum | 3 | |
 
   The user-facing default is **medium** (one refine on every generation) — set in
-  `readComponentEffort`. `generateComponent`'s `?? 'low'` is only a programmatic
+  `readComponentEffort`. `generateLayout`'s `?? 'low'` is only a programmatic
   fallback for a non-UI caller that passes no effort (keeps tests/API cheap).
 
 - **"Best" needs a judge.** The gate is pass/fail — it can't rank two clean designs.
@@ -58,7 +58,7 @@ model effort for a better result.
 - `architect.ts` — the repair loop factored into `repairToClean` (reused per
   candidate); `improveDesign` (the N-round loop: refine → gate-repair → keep
   highest-rated, budget-guarded, `onStatus: 'improving'`); `EFFORT_ROUNDS` map;
-  `generateComponent` gains `opts.effort` and an `improved` count on the outcome.
+  `generateLayout` gains `opts.effort` and an `improved` count on the outcome.
 - `drawing-board-settings.js` — `readComponentEffort`/`writeComponentEffort`
   (`lattice-db-component-effort`, default `medium`).
 - `Fabricate.tsx` — the effort segmented control (persisted), the "Improving the

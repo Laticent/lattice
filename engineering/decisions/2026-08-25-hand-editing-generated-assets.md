@@ -349,7 +349,7 @@ Two consequences the design owes:
   hand-edited palette destroys the record exactly as "re-derive from essentials"
   would, but reached from a text box rather than a button that announces itself.
   Both need the same explicit-overwrite affordance. The same shape applies to the
-  layout faculty's `runDescribeComponent`.
+  layout faculty's `runDescribeLayout`.
 
 ## Layout — nothing to reconcile
 

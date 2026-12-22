@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * cli-packages-bench — a command-line render of one deck with 0, 5 and 20 installed layout packages, timed. The CLI
- * re-gates every installed layout before each render (`withInstalledComponents` → `refusePackage` → `gateCss`), so
+ * re-gates every installed layout before each render (`withInstalledLayouts` → `refusePackage` → `gateCss`), so
  * this is where the trust checks' cost reaches a user who never opens the Studio (the decision note, § When the checks
  * run). Each package is a real shipped layout sheet, renamed, so the gate reads real CSS of real sizes: the largest
  * sheets under lib/layouts and lib/plugins, in size order.

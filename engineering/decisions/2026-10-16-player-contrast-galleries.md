@@ -128,7 +128,7 @@ returns to being blessed on `main`.
 
 ## 7. Follow-ups
 
-* `tools/conformance-render.js` (#2729) has its own `changedComponents`, a regex over layout
+* `tools/conformance-render.js` (#2729) has its own `changedLayouts`, a regex over layout
   paths. When that lands, share one classification between the two (HARD RULE #15). It was not
   stacked here (#17).
 * The 44 findings by gallery: `heatmap` 24, `diagram` 10, `split-panel` 4, `flowchart` 3, `citation-card` 2, `regulatory-update` 1. They are baselined as known, as before, and tracked in #1745.

@@ -118,7 +118,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
   Hidden: 3 source spellings and 1 DOM reader. Asset references: 5. CSS modules: 4.
 - **Some re-read the whole deck on every call.** `scanMetaSource` has no memo of its own, and everything built on it without
   one (`slideClassDirectives` in `class-directive-scan.mjs`, `classEntries`, `slideClassValue`, `slidesStep`) re-walks every
-  comment; the Studio reaches it from `reviewText`, the scorecard, `usedComponents` and `unknownComponents` (twice, at
+  comment; the Studio reaches it from `reviewText`, the scorecard, `usedLayouts` and `unknownLayouts` (twice, at
   `StudioShell.tsx:2469` and `:2470`). `slideSourceHidden` runs a markdown-it parse per call on any slide whose text contains `hide`. `agenda-autofill`
   `readDeck` and `pluginFences` each parse the whole body per call. `deckWebImages` and `galleryRemoteRefs` render the whole
   deck to answer one question. `deck-ops` `read`, `slideCount`, `renderedCount` and `isHiddenAt` rebuild the deck index per call (`isHiddenAt` unless
@@ -191,14 +191,14 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/class-directive-scan.mjs:87/128 | metaAt / classDirectiveAt | the class above the caret | lines 1..n | MS | editor | — |
 | lib/core/class-entries.mjs:27 | classEntries | every class and its slide | whole deck | MS | coach setsClass:43, style-needs-audit:93 | — |
 | lib/core/class-entries.mjs:48 | slideClassValue | one slide's class | one slide | MS | rehearsal:74, mastro-agent:157, chart-authoring-census:128 | lente commentClassReader |
-| docs/src/lib/deck-lint.ts:121 | usedComponents | layout names written | whole deck | slideClassDirectives | StudioShell:2014, :2466 | deckClassTokens |
-| docs/src/lib/deck-lint.ts:134 | unknownComponents | names not known | whole deck | usedComponents | StudioShell:2469 **and** :2470 | — |
+| docs/src/lib/deck-lint.ts:121 | usedLayouts | layout names written | whole deck | slideClassDirectives | StudioShell:2014, :2466 | deckClassTokens |
+| docs/src/lib/deck-lint.ts:134 | unknownLayouts | names not known | whole deck | usedLayouts | StudioShell:2469 **and** :2470 | — |
 | docs/src/lib/deck-lint.ts:157 | slideClass | one slide's chip label | one slide | slideClassDirectives + paneMarkerLines | rail, map | slideClasses:217 |
 | docs/src/lib/deck-lint.ts:217 | slideClasses | per-slide labels | slide texts | per-text cache | SlideRail, Map | — |
 | lib/core/deck-plugins.mjs:165 | deckClassTokens | every class token anywhere | whole deck | RX + readRecord | host-grammar:96, package-render | motion-sheet.ts:202 (**same name**, front matter only) |
-| lib/cli/package-render.js:20 | embedInstalledComponents | installed layouts the deck uses | whole deck | referencedComponents | `.lattice` writer | StudioShell:2011 |
+| lib/cli/package-render.js:20 | embedInstalledLayouts | installed layouts the deck uses | whole deck | referencedLayouts | `.lattice` writer | StudioShell:2011 |
 | lib/cli/package-render.js:37 | usedFinishNames | saved finishes used | whole deck | readFrontMatterFinish + deckClassTokens | `.lattice` writer | — |
-| docs/src/components/studio/StudioShell.tsx:2011 | usedLocalComponents | local layouts used, panes included | whole deck | usedComponents + paneMarkerComponents | usedLocalCss, deckPackages:4920 | package-render:20 |
+| docs/src/components/studio/StudioShell.tsx:2011 | usedLocalLayouts | local layouts used, panes included | whole deck | usedLayouts + paneMarkerLayouts | usedLocalCss, deckPackages:4920 | package-render:20 |
 | docs/src/lib/lente/suggest.ts:21 | commentClassReader | a slide's class from an old `_class:` comment | one slide | RX (a removed syntax) | suggestMembership default | slideClassValue |
 | docs/src/components/studio/coach/coach-core.ts:43 | setsClass | does a class start with X | whole deck | classEntries | theAsk, structureCheck, hasContent | — |
 | lib/authoring/lint-core.js:7930 | classSlides | slides of one chart class | whole deck | slideClassDirectives | chart rules | — |
@@ -350,7 +350,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/authoring/lint-core.js:2581 / 9428 / 9480 | codeFences / findLatticeplotFences / findShellFenceTags | code fences per slide | slide / deck | RX | lint | scanFences |
 | docs/src/lib/lente/tags.ts:28 | fenceRanges | fenced line ranges | slide | RX | findDirectiveComment | lib/core/fence-ranges.mjs:30 |
 | lib/core/pane-spec.js:183; docs/src/components/studio/pane-probe.ts:20 | mayHavePanes; mayHavePaneSlides | might any slide have panes | text | RX over-match | review-core, engine; StudioShell:1999 | each other |
-| lib/core/meta-door.mjs:409 / 385; docs/src/components/studio/pane-pages.ts:113; docs/src/lib/deck-lint.ts:141 | hasPaneMarker / parsePaneMarker; paneMarkerComponents; paneMarkerLines | a pane marker; pane layouts; marker lines | comment / deck / slide | record reader / line scan | deck-plugins, StudioShell:2014, slideClass | lattice.js paneLayouts (DOM) |
+| lib/core/meta-door.mjs:409 / 385; docs/src/components/studio/pane-pages.ts:113; docs/src/lib/deck-lint.ts:141 | hasPaneMarker / parsePaneMarker; paneMarkerLayouts; paneMarkerLines | a pane marker; pane layouts; marker lines | comment / deck / slide | record reader / line scan | deck-plugins, StudioShell:2014, slideClass | lattice.js paneLayouts (DOM) |
 | lib/diagnostics/slice-equivalence-core.mjs:285; lib/core/pane-css.js:235/242/211 | needsPaneMap; paneClasses / paneLayouts / hasPanes | does the map need pane counts; panes that rendered | deck; HTML | RX; DOM | positionIsTrustworthy; lattice.js:2851 | — |
 | lib/core/resolve-narration.mjs:252 / 260 / 243 | termEntries / termsSpokenMap / termsIssues | the `terms:` registry | deck | RX block parser | glossary, lint, StudioShell:3367, PresentOverlay:1168, share-export:1611, mastro-agent:693 | — |
 | lib/core/glossary-auto.mjs:73 / 84 / 170 / 196 | resolveGlossaryMode / glossaryEntries / glossaryPages / appendAutoGlossary | `glossary: auto`; terms; pages | deck | readFrontMatterScalar + termEntries | lattice.js:2379/2384, share-export:1111 | single-slide-render probe (whole deck, unscoped) |

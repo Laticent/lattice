@@ -7,7 +7,7 @@
 // area, with a details column. Same table styling as the comparison matrix, but
 // "just Lattice" (no competitor columns). Static, zero client JS.
 //
-// Honesty bar: the component/bucket/palette counts and the per-bucket name
+// Honesty bar: the layout/bucket/palette counts and the per-bucket name
 // lists are GENERATED from the manifests and theme tokens at build time — a
 // new layout or palette updates this page on the next build, so the counts
 // can't rot (they did: this page shipped "53 / 12" while the engine held
@@ -87,7 +87,7 @@ const CATALOG = [
 	{
 		cat: 'Authoring',
 		rows: [
-			[`${layoutCount} components, ${bucketCount} buckets`, 'Pick a component per slide by intent; the engine composes it. Full catalog two sections down.'],
+			[`${layoutCount} layouts, ${bucketCount} buckets`, 'Pick a layout per slide by intent; the engine composes it. Full catalog two sections down.'],
 			['Purpose · Layout · Content · Theme', 'Four decisions for choosing a layout by what it’s for — not by scrolling a gallery.'],
 			['Nested-list slots', 'Structured titles and bodies come from ordinary lists. No drawing tools.'],
 			['Deck settings', 'Set theme, header, footer, pagination, eyebrow, and subtitle once; they apply deck-wide, from the Deck panel. In Source they are the front matter.'],
@@ -95,18 +95,18 @@ const CATALOG = [
 		],
 	},
 	{
-		cat: 'Component catalog — field-native',
+		cat: 'Layout catalog — field-native',
 		rows: catalogRows,
 	},
 	{
 		cat: 'Theming & brand',
 		rows: [
 			[`${editorialPalettes.length} palettes, light + dark`, 'Every editorial palette pairs a dark variant. Switch the whole deck in one line.'],
-			['Palette-blind components', 'Components never name a color — they read var(--token). Restyle a deck by editing one line.'],
+			['Palette-blind layouts', 'Layouts never name a color — they read var(--token). Restyle a deck by editing one line.'],
 			['WCAG AA in every palette', 'Every palette’s text colors meet AA on the slide and on cards, light and dark, checked on every change. Shipped decks are held to a list of known misses that only shrinks.'],
 			[`${cbSafePalettes.length} color-blind-safe palettes`, `Beyond the ${editorialPalettes.length} editorial palettes: deuteranopia-, protanopia-, tritanopia-, and achromatopsia-safe palettes, selectable in the picker.`],
 			['12-token type scale', 'A fixed --fs-* scale. No t-shirt sizes, no per-slide drift.'],
-			['23 treatments', '12 tint and 11 mark peripheral accents (washes, geometric marks) plus a reset, composable on any component.'],
+			['23 treatments', '12 tint and 11 mark peripheral accents (washes, geometric marks) plus a reset, composable on any layout.'],
 			['Native dark canvas', 'Driven by the CSS color-scheme cascade, not class-list hacks — one mechanism across every render path.'],
 		],
 	},
@@ -127,15 +127,15 @@ const CATALOG = [
 			['git-diffable', 'A deck is a text file. Revisions read like code review — line by line.'],
 			['Command line & CI', 'One command renders a deck from a terminal or a build; the output extension picks the format.'],
 			['Built-in linter', 'One deterministic checker runs in the editor, the CLI, and the browser, with stable rule IDs and a published diagnostic spec.'],
-			['Regression-tested', 'Every component carries a semantic-invariant baseline that gates each release.'],
+			['Regression-tested', 'Every layout carries a semantic-invariant baseline that gates each release.'],
 		],
 	},
 	{
 		cat: 'AI authoring',
 		id: 'ai-authoring',
 		rows: [
-			['Machine catalog + spec', 'A machine-readable component catalog and a published authoring spec let an agent compose valid, on-brand decks.'],
-			['Describe it', 'Describe a theme, component, finish or drawing in words. The model proposes; Lattice\'s own checks (AA contrast, scoped CSS) decide what lands.'],
+			['Machine catalog + spec', 'A machine-readable layout catalog and a published authoring spec let an agent compose valid, on-brand decks.'],
+			['Describe it', 'Describe a palette, layout, finish or drawing in words. The model proposes; Lattice\'s own checks (AA contrast, scoped CSS) decide what lands.'],
 			['Bring your own model', 'Drive 500+ models through OpenRouter on your own account. The key stays in this browser; a failed request says why (out of credits, rate-limited, key revoked). Default: Claude Sonnet.'],
 			['Cloud read-aloud', 'Narrate a deck in a hosted voice on the same key, or on-device with no key at all.'],
 			['Cost controls', 'Deterministic-first checks, prompt caching, a session budget cap, and live spend + balance on screen.'],
@@ -150,7 +150,7 @@ const CATALOG = [
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native layouts across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>
@@ -258,7 +258,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 						</table>
 					</div>
 					<p class="mt-4 text-[13px] leading-[1.6] text-muted-foreground">
-						{layoutCount} components across {bucketCount} buckets · {editorialPalettes.length} palettes (light + dark) · four output formats from one source.
+						{layoutCount} layouts across {bucketCount} buckets · {editorialPalettes.length} palettes (light + dark) · four output formats from one source.
 						Counts are live against the engine — see the <a href={url('layouts/')} class="font-semibold text-primary hover:underline">layout reference</a> for every layout with a live preview.
 					</p>
 				</div>

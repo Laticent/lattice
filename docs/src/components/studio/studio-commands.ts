@@ -70,7 +70,7 @@ export const COMMAND_DESCRIPTIONS: Record<StudioCommandId, string> = {
 	focus: 'Hides every panel but the editor and the preview.',
 	foundry: 'Opens the studio for making your own themes and components.',
 	'read-article': 'Shows the deck as one continuous article to read.',
-	library: 'Opens your saved themes, components, finishes and photos.',
+	library: 'Opens your saved palettes, layouts, finishes and photos.',
 	workspace: 'Opens preferences, the AI model and key, and storage for the whole workspace.',
 	'watch-demo': 'Plays a guided tour that drives the Studio by itself while you watch.',
 	feedback: 'Opens a form that drafts a GitHub issue for you to review and send.',

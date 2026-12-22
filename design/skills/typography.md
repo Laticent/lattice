@@ -128,7 +128,7 @@ For two sizes of reading text, `npm run audit:reading-size` lists each layout's 
 4. **Don't style chrome.** The header, footer and page number belong to the frame. A layout never
    restyles them.
 <!-- repo-only -->
-5. **Check it.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>` prints
+5. **Check it.** `node tools/type-voice-audit.mjs --palette <p> --mode <m> --typography <set>` prints
    every role's face, size and contrast, and every collision. Run it in both modes. Then run
    `npm test`.
 

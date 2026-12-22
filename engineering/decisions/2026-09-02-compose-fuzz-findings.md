@@ -272,7 +272,7 @@ one's place.
 
 Inserting from the gallery moved the rail and painted the preview, but left the
 caret behind, so the next keystroke went into the previous slide.
-`onInsertComponent` now reveals the new slide in whichever editor is mounted,
+`onInsertLayout` now reveals the new slide in whichever editor is mounted,
 taking focus only on a fine pointer (the same rule the preview picker uses — on
 touch, focusing raises the keyboard on every insert).
 

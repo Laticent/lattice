@@ -418,7 +418,7 @@ lines above, in the same files.
 - **Under `align-center` the below-note's hairline shrinks to its text.**
   `.below-note::before` is `left:0; right:0` on a shrink-to-fit box. Pre-existing;
   §1 merely makes it reachable from more slides.
-- **The runtime path is UNVERIFIED on the surface it exists for.** `applyDefaultComponent`
+- **The runtime path is UNVERIFIED on the surface it exists for.** `applyDefaultLayout`
   only matters where sections arrive unstamped — the marp-vscode webview. The
   Playground bundle carries the markdown-it plugin and stamps at parse time; the
   emulator's sidecar arrives pre-stamped. Neither reviewer could drive marp-vscode
