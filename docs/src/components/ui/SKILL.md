@@ -208,7 +208,9 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   top, standing on the keyboard while a field in it has focus, 16px under its last row, up to the screen
   less a 54px band of the page and scrolling past that. It lands in the same place every time it opens.
   The dialog is a card centered in the visible area (`visualViewport`), 16px from every edge, keyboard up
-  or down, and it glides when the keyboard opens or closes. Pad a sheet's rows at the sides (`px-4`, as
+  or down, and it glides when the keyboard opens or closes. If you give a dialog with fields its
+  own `max-h`, keep the visible area in it (`max-h-[min(90dvh,calc(var(--vvh)-2rem))]`), or its top goes off
+  the screen above a keyboard. Pad a sheet's rows at the sides (`px-4`, as
   `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
 - **The page holds still under a drawer or dialog.** On a touch screen an open bottom `sheet` or

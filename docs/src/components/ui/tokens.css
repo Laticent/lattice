@@ -389,6 +389,16 @@
 	}
 }
 
+/* HIGH-CONTRAST MODE (forced colors) removes every box-shadow, and the ring `input` and `textarea` draw is one, so there
+ * the outline is their focus mark. Outside any layer, to win over their own `outline-none`; on the site it also puts back
+ * what the page-wide outline skips for these two (styles/native-widgets.css). */
+@media (forced-colors: active) {
+	:where([data-slot='input'], [data-slot='textarea']):focus-visible:not([data-focus-ring='container']) {
+		outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
+		outline-offset: var(--ctl-focus-offset);
+	}
+}
+
 /* A COMMAND SEARCH FIELD'S WRAPPER PAINTS ITS FOCUS (ui/command.tsx): the field draws no outline (the site's page-wide
  * outline opts it out by its slot, styles/native-widgets.css), because a dialog clips anything outside the field: that
  * outline showed as a gold box cut off at the top (site search, a real iPhone). A wrapper whose field already

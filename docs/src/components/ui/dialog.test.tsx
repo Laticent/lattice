@@ -131,6 +131,8 @@ describe('a dialog on a touch screen', () => {
 			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
 			const { rerender, unmount } = render(note(true));
 			const body = document.body.style;
+			// iOS can scroll the page to a focused field before the pin has loaded: it still pins where the page was on open.
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 750 });
 			await waitFor(() => expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']));
 			expect(body.getPropertyValue('top')).toBe('-600px');
 			rerender(note(false));

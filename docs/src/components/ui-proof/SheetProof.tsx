@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
  *   - a bottom DRAWER (`sheet`, side bottom): full width, riding the keyboard, standing on the visible bottom at rest;
  *   - a DIALOG: a card centered in the visible area, keyboard up or down.
  * `?tall` adds rows to the drawer, so its height cap and its scroll show; `?nofocus` opens it with no field focused (each
- * otherwise focuses its field when it opens, as every kit sheet and dialog does: Radix moves focus into it).
+ * otherwise focuses its field when it opens with a mouse; on a touch screen its box takes focus, ui/focus-return.ts).
  *
  * THE READOUT, a line inside each, prints what it is placed from and where it landed, so a screenshot from a real iPhone
  * carries Safari's own numbers (the iOS Simulator cannot raise a keyboard): the layout height, the visible area

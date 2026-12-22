@@ -70,6 +70,21 @@ afterEach(() => {
 });
 
 describe('useKeyboardInset', () => {
+	it('does not read a pinch zoom as a keyboard, and still reads a keyboard on a zoomed page', () => {
+		vi.stubGlobal('innerHeight', 844);
+		const vv = Object.assign(fakeViewport(844), { scale: 1 });
+		const read = () => ['--kb', '--vvh', '--vv-top'].map((v) => document.documentElement.style.getPropertyValue(v));
+		const { unmount } = render(<Probe active />);
+		// Zoomed to 3x and panned: a third of the height, 200px down.
+		Object.assign(vv, { scale: 3, offsetTop: 200 });
+		vv.set(844 / 3);
+		expect(read()).toEqual(['0px', '844px', '0px']);
+		// The keyboard comes up over it: 336px of the page, 112 of the zoomed pixels.
+		vv.set((844 - 336) / 3);
+		expect(read()).toEqual(['336px', '508px', '0px']);
+		unmount();
+	});
+
 	it('publishes the keyboard height while active and removes it on unmount', async () => {
 		vi.stubGlobal('innerHeight', 844);
 		const vv = fakeViewport(844);

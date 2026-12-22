@@ -80,10 +80,10 @@ async function latticeSheetFitProbe(step) {
 		const v = visible();
 		check('the backdrop covers the whole screen', s.top <= 0 && s.left <= 0 && s.right >= innerWidth - 0.5 && s.bottom >= Math.max(innerHeight, v.bottom) - 0.5, JSON.stringify(s));
 	};
-	const oneRing = (field) => {
+	const oneRing = (field, atRest) => {
 		const cs = getComputedStyle(field);
 		const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
-		check('one focus ring: the field draws its own, with no outline around it', !outline && cs.boxShadow !== 'none', `outline ${cs.outlineStyle} ${cs.outlineWidth}; shadow ${cs.boxShadow.slice(0, 60)}`);
+		check('one focus ring: the field draws its own, with no outline around it', !outline && cs.boxShadow !== atRest, `outline ${cs.outlineStyle} ${cs.outlineWidth}; shadow ${cs.boxShadow === atRest ? 'the same as at rest' : 'changed on focus'}`);
 	};
 	const pressEscape = () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 	const drawerChecks = (r) => {
@@ -102,10 +102,12 @@ async function latticeSheetFitProbe(step) {
 	};
 	const focusChecks = async (slot, box) => {
 		const field = q(`[data-proof=${slot}]`);
+		// The field has a small shadow at rest, so its ring shows as a CHANGE of shadow.
+		const atRest = getComputedStyle(field).boxShadow;
 		field.focus();
 		await until('the field to take focus', () => document.activeElement === field);
 		await still(box);
-		oneRing(field);
+		oneRing(field, atRest);
 		held('focus');
 	};
 	const openWith = async (opener, box) => {

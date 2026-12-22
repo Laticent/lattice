@@ -88,11 +88,10 @@ let pinRefs = 0;
 let unpinPage: (() => void) | null = null;
 const PINNED = ['position', 'top', 'left', 'right', 'width'];
 
-function pinOnce(): (() => void) | null {
+function pinOnce(x: number, y: number): (() => void) | null {
 	if (getComputedStyle(document.documentElement).overflowY === 'hidden' || window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
 		return null;
 	const { style } = document.body;
-	const { scrollX: x, scrollY: y } = window;
 	const saved = PINNED.map((prop) => [prop, style.getPropertyValue(prop), style.getPropertyPriority(prop)]);
 	// `important`: Radix's scroll lock writes `body[data-scroll-locked] { position: relative !important }`
 	// (react-remove-scroll-bar), which beats a plain inline style; an inline `!important` beats it (Vaul does the same).
@@ -108,9 +107,10 @@ function pinOnce(): (() => void) | null {
 	};
 }
 
-/** Refcounted: a dialog opened over a drawer pins once. Returns the undo. */
-export function pinPage(): () => void {
-	if (!pinRefs++) unpinPage = pinOnce();
+/** Pins the page at the scroll position it had when the overlay opened. Refcounted: a dialog opened over a drawer pins once,
+ *  at the drawer's position. Returns the undo. */
+export function pinPage(x: number, y: number): () => void {
+	if (!pinRefs++) unpinPage = pinOnce(x, y);
 	return () => {
 		pinRefs -= 1;
 		if (!pinRefs) {

@@ -161,7 +161,7 @@
 }
 /* The kit's Input and Textarea (ui/input.tsx, ui/textarea.tsx) opt out by their slots too: each draws its own focus ring
  * (the control layer's ring), and this outline drew a second one around it, the double ring the owner reported from a
- * phone on #4421. A drawer's and a dialog's box opt out as well: a script focuses the box on open, and the outline drew
+ * phone on #4421 (ui/tokens.css puts the outline back in high-contrast mode, which removes their ring). A drawer's and a dialog's box opt out as well: a script focuses the box on open, and the outline drew
  * a frame around the whole surface (ui/tokens.css says the rest). */
 /* Every command-style search field (ui/command.tsx) opts out by its slot above; its wrapper paints the focus. That
  * rule is the kit's, in components/ui/tokens.css, so an app outside the site gets it too. */

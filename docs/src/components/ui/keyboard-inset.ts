@@ -12,10 +12,16 @@ function startKeyboardInset(): (() => void) | null {
 	if (!vv) return null;
 	const root = document.documentElement;
 	const read = () => {
+			// A pinch zoom shrinks the visual viewport too, and it is not a keyboard: read as one, it shrank an open dialog and
+			// dragged it along as the person panned (#4421). Zoomed in, the height is scaled back to the page's own pixels and
+			// the offset, which is then the pan, is dropped; a keyboard over a zoomed page still counts.
+			const zoomed = vv.scale > 1;
+			const height = zoomed ? vv.height * vv.scale : vv.height;
+			const top = zoomed ? 0 : vv.offsetTop;
 			// Clamp at 0: the delta also moves a few px as the URL bar animates, and
 			// iOS rubber-banding can report a viewport TALLER than innerHeight — a
 			// negative inset would GROW the sheet past its cap.
-			const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+			const kb = Math.max(0, window.innerHeight - height - top);
 			root.style.setProperty('--kb', `${Math.round(kb)}px`);
 			// The VISIBLE height. `dvh` is not a substitute: with the keyboard up iOS still
 			// reports a dvh spanning the area behind the URL bar, so a sheet sized from it
@@ -24,10 +30,10 @@ function startKeyboardInset(): (() => void) | null {
 			// palette's title were both invisible while typing. Sizing from the visual
 			// viewport puts the top at `offsetTop + inset`: the top of what is actually
 			// visible, whatever chrome is showing.
-			root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+			root.style.setProperty('--vvh', `${Math.round(height)}px`);
 			// Where the visible area starts in the layout viewport: iOS scrolls it down under the keyboard while a fixed
 			// element stays put, so a phone's top-center toast stands under it (ui/sonner.tsx (5)).
-			root.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+			root.style.setProperty('--vv-top', `${Math.max(0, Math.round(top))}px`);
 		};
 	read();
 	vv.addEventListener('resize', read);

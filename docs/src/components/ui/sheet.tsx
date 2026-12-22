@@ -51,7 +51,7 @@ function SheetOverlay({
 
 /** THE PHONE DRAWER'S BOX, shared by the kit's bottom sheet and every phone panel (ui/panel.tsx), so the two cannot drift:
  *  full width on the bottom edge, rounded top corners, and standing on the software keyboard while a field in it has
- *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/panel.tsx `useSheetTapHold`).
+ *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/touch-overlay.ts `useSheetTapHold`).
  *  Written out, not composed: inside a variant the class must be a literal for Tailwind's scan. */
 export const PHONE_DRAWER =
   "inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t"

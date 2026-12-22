@@ -98,7 +98,7 @@ test.describe('the kit drawer on a phone @mobile @webkit-phone', () => {
 	};
 
 	test('at rest: the Studio drawer, full width on the bottom edge, rounded on top, a band of the page above it', async ({ page }) => {
-		// No field focused: the drawer otherwise focuses its field as it opens.
+		// No field focused: with a mouse the drawer otherwise focuses its field as it opens.
 		await open(page, 'sheet', '?tall&nofocus');
 		await expect(page.locator(FIELD.sheet)).not.toBeFocused();
 		const sheet = await settled(page, 'sheet', await onLayoutBottom(page));
@@ -272,14 +272,46 @@ test.describe('a focused kit field @mobile @webkit-phone', () => {
 	for (const which of ['sheet', 'dialog'] as const) {
 		test(`in the ${which === 'sheet' ? 'drawer' : 'dialog'} draws one ring`, async ({ page }) => {
 			await open(page, which);
-			await page.locator(FIELD[which]).click();
-			await expect(page.locator(FIELD[which])).toBeFocused();
-			const style = await page.locator(FIELD[which]).evaluate((el) => {
-				const cs = getComputedStyle(el);
-				return { outline: cs.outlineStyle, shadow: cs.boxShadow };
-			});
-			expect(style.outline).toBe('none');
-			expect(style.shadow).not.toBe('none');
+			const field = page.locator(FIELD[which]);
+			const shadow = () => field.evaluate((el) => getComputedStyle(el).boxShadow);
+			// The field has a small shadow at rest, so "it has a shadow" would pass with no ring at all: compare the two.
+			// With a mouse (the `mobile` project) the field already has focus on open, so let it go first; its shadow transitions.
+			await field.evaluate((el: HTMLElement) => el.blur());
+			await field.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))));
+			const atRest = await shadow();
+			await field.click();
+			await expect(field).toBeFocused();
+			await expect.poll(shadow, { message: 'focus draws the ring' }).not.toBe(atRest);
+			expect(await field.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
 		});
 	}
+});
+
+// HIGH-CONTRAST MODE removes every box-shadow, and the kit field's ring is one: there the outline has to be the focus mark.
+test('a focused kit field keeps a focus mark in high-contrast mode @mobile', async ({ page }) => {
+	await page.emulateMedia({ forcedColors: 'active' });
+	await open(page, 'dialog');
+	await page.locator(FIELD.dialog).click();
+	const style = await page.locator(FIELD.dialog).evaluate((el) => {
+		const cs = getComputedStyle(el);
+		return { outline: cs.outlineStyle, width: Number.parseFloat(cs.outlineWidth), shadow: cs.boxShadow };
+	});
+	expect(style.shadow, 'witness: this mode removed the ring').toBe('none');
+	expect(style.outline).toBe('solid');
+	expect(style.width).toBeGreaterThan(0);
+});
+
+// PINCH ZOOM IS NOT A KEYBOARD. Both shrink `visualViewport.height`, so a person who zoomed in to read a dialog got a
+// shorter, scrolling one that moved as they panned (the code review of #4421). A real page zoom, through Chrome's protocol.
+test('zooming the page leaves an open dialog its size and place @mobile', async ({ page }) => {
+	await open(page, 'dialog');
+	const before = await settled(page, 'dialog', centered);
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
+	await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBeCloseTo(3, 1);
+	// Published on the viewport's own event: tell the listeners once more, so the read below cannot come before it.
+	await page.evaluate(() => window.visualViewport?.dispatchEvent(new Event('resize')));
+	const after = await settled(page, 'dialog', () => true);
+	expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(SLACK);
+	expect(Math.abs(after.bottom - before.bottom)).toBeLessThanOrEqual(SLACK);
 });
