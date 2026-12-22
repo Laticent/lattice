@@ -87,7 +87,9 @@ rule, gated on work counts.
 
 - A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only, and a lens that
   moves its neighbor still refuses to export (the #2053 check). The lint rule `positional-css-as-written` names each
-  one at its line (S3; lib/authoring/lint-core.js `findPositionalAsWritten`).
+  one at its line (S3; lib/authoring/lint-core.js `findPositionalAsWritten`). The browser host loads the rewrite for
+  a deck that holds one (`readsPositional`, lib/core/positional-gate.js), so the Studio's lint names it as the CLI does;
+  the engine keeps the narrower `wantsPositional`, since it has nothing to do for such a rule.
 - A lens whose own `size:` or `split:` pages a kept slide differently from the full deck (two heading-split pages
   become one) keeps the deck's rules as written: which page a rule on the full deck's second page means there is not
   knowable. The #2053 check compares the result, as on main.

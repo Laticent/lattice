@@ -28,3 +28,20 @@ test('a rule that picks a slide by its place, or by a class, is not named', () =
 test('a deck with no CSS of its own is not read', () => {
   assert.deepEqual(ours('# One\n\n---\n\n# Two\n'), []);
 });
+
+test('a `<style>` shown in a code fence, or commented out, is not read: neither renders a rule', () => {
+  const fenced = '# One\n\n---\n\n```html\n<style>\nsection + section h1 { color: red }\n</style>\n```\n';
+  const commented = '# One\n\n<!--\n<style>section + section h1 { color: red }</style>\n-->\n';
+  assert.deepEqual(ours(fenced), []);
+  assert.deepEqual(ours(commented), []);
+});
+
+test('each reason the rewrite gives has its own words; an unreadable count says so', () => {
+  const words = (css) => core.lintTextWith(`# One\n\n<style>\n${css}\n</style>\n`, vocab).filter((f) => f.rule === 'positional-css-as-written').map((f) => f.message);
+  assert.match(words('section + section h1 { color: red }')[0], /picks a slide by its neighbor \(`\+`\)/);
+  assert.match(words('section:has(+ section) h1 { color: red }')[0], /picks a slide by its neighbor \(`:has/);
+  assert.match(words('section:nth-child(2 of .x) h1 { color: red }')[0], /among those that match a selector/);
+  const odd = words('section:nth-of-type(\\32) h1 { color: red }')[0];
+  assert.match(odd, /counts slides in a form Lattice does not read/);
+  assert.doesNotMatch(odd, /match a selector/);
+});

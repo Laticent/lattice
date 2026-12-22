@@ -736,7 +736,6 @@
     "/<\\/section>\\s*$/i": "safe",
     "/<\\/span[\\t\\n\\f\\r ]*>/gi": "safe",
     "/<\\/span[\\t\\n\\f\\r ]*>|</gi": "safe",
-    "/<\\/style>/i": "safe",
     "/<\\/svg\\s*>$/": "safe",
     "/<\\/table\\b/gi": "safe",
     "/<\\/thead\\s*>/i": "safe",
