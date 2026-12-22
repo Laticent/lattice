@@ -213,12 +213,11 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   the screen above a keyboard. Pad a sheet's rows at the sides (`px-4`, as
   `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
-- **The page holds still while you type in a drawer or dialog.** On a touch screen, once a field in an open
-  bottom `sheet` or `dialog` takes focus, the kit pins the page where it was (`usePagePin` in `touch-overlay`) and puts it back on close,
-  because iOS scrolls a page to a focused field through Radix's scroll lock. A tapped field also takes focus
-  without the view sliding to it, so the surface does not jump as you move between fields. A page whose root cannot
-  scroll, like the Studio's, is left alone. Call `usePagePin(open)` for an overlay of your own. Checked in
-  WebKit on a long page (`e2e/sheet-phone-fit.spec.ts`).
+- **The page holds still while you type in a drawer or dialog.** On a touch screen a tapped field in an open
+  bottom `sheet` or `dialog` takes focus without iOS sliding the view to it, so nothing jumps as you move between
+  fields. If typing moved the page behind anyway, it goes back when the surface closes. Radix's scroll lock does
+  neither. Call `usePageHold(open)` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
+  (`e2e/sheet-phone-fit.spec.ts`).
 - **No keyboard on open.** On a touch screen a drawer or dialog whose first control is a text field
   focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text

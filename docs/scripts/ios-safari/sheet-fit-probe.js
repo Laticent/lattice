@@ -10,8 +10,7 @@
  *   'prepare'      — scroll a long page to 600px (30px before the swipe) and note where a row sits;
  *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the backdrop covering the screen, the drawer full width on
  *                    the visible bottom with rounded top corners;
- *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held (and pinned on a
- *                    long page, left alone on a page that cannot scroll);
+ *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held and not pinned;
  *   'blur'         — let the field go: back on the visible bottom;
  *   'close'        — Escape: the drawer gone, the page back where it was, unpinned;
  *   'reopen'       — open again: the same place to the pixel, nothing focused;
@@ -106,11 +105,11 @@ async function latticeSheetFitProbe(step) {
 		const atRest = getComputedStyle(field).boxShadow;
 		field.focus();
 		await until('the field to take focus', () => document.activeElement === field);
-		if (scrolls) await until('the page pin (it loads on demand)', pinned, 5000).catch(() => {});
 		await still(box);
 		oneRing(field, atRest);
 		held('focus');
-		check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
+		// Pinning a scrolled page as a field took focus blanked the owner's iPhone for 117 to 183 ms (#4421).
+		check('the page is not pinned, and its scroll did not move', !pinned() && Math.abs(scrollY - state.scrollY) <= 1, `${getComputedStyle(document.body).position}, scrollY ${scrollY} (was ${state.scrollY})`);
 	};
 	const openWith = async (opener, box) => {
 		const button = await until('the hydrated opener', () => q(`[data-proof=${opener}][data-ready]`), 60000);

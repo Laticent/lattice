@@ -240,14 +240,15 @@ test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 
 // THE PAGE BEHIND HOLDS STILL, AND NOTHING RAISES THE KEYBOARD BUT A TAP (the owner's fourth iPhone check, 2026-12-21). On
 // an ordinary scrolling page (/proto/sheet-page/) iOS scrolls the document when a field in a drawer or dialog takes focus
-// (1826 to 2198 on the owner's iPhone), and leaves it there. The kit pins the page on a touch screen from the first field
-// that takes focus until the overlay closes, and opens without focusing a field (ui/touch-overlay.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
+// (1826 to 2198 on the owner's iPhone), and leaves it there. The kit stops the scroll a tap makes (below), puts the page
+// back on close if something else moved it, and opens without focusing a field (ui/touch-overlay.ts `usePageHold`,
+// ui/focus-return.ts `focusBoxOverField`). It never pins the page: that blanked the owner's screen on the first tap. Touch only:
 // on a mouse both leave the page and Radix's focus alone, so these run in the touch project (`@webkit-phone`).
 test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () => {
 	const rowTop = (page: Page) => page.locator('[data-proof-row]').nth(20).evaluate((el) => el.getBoundingClientRect().top);
 
 	for (const which of ['sheet', 'dialog'] as const) {
-		test(`the ${which === 'sheet' ? 'drawer' : 'dialog'} holds the page still, covers it, and puts it back on close`, async ({ page }) => {
+		test(`the ${which === 'sheet' ? 'drawer' : 'dialog'} leaves the page in place, covers it, and puts it back on close`, async ({ page }) => {
 			await page.goto('/proto/sheet-page/');
 			const opener = which === 'sheet' ? 'open-sheet' : 'open-dialog';
 			await expect(page.locator(`[data-proof=${opener}][data-ready]`)).toBeVisible();
@@ -258,14 +259,13 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 			await expect(page.locator(`[data-proof=${which}]`)).toBeVisible();
 			// Nothing is focused but the surface itself: the keyboard waits for a tap on the field.
 			await expect(page.locator(FIELD[which])).not.toBeFocused();
-			const pinned = () => page.evaluate(() => getComputedStyle(document.body).position === 'fixed');
-			expect(await pinned(), 'nothing typed into yet: the page is left alone').toBe(false);
-			// What iOS does when a field takes focus: it tries to scroll the page. The pinned page does not move.
 			await page.locator(FIELD[which]).tap();
 			await expect(page.locator(FIELD[which])).toBeFocused();
-			await expect.poll(pinned).toBe(true);
-			await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
+			// The tap left the page where it was, scroll and all: a pinned page reads scroll 0.
+			expect(await page.evaluate(() => window.scrollY)).toBe(600);
 			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
+			// Something else moves it: iOS does when the keyboard's arrows go to the next field.
+			await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
 			// The backdrop covers the whole window.
 			const scrim = await page.locator(which === 'sheet' ? '[data-slot=sheet-overlay]' : '[data-slot=dialog-overlay]').evaluate((el) => {
 				const r = el.getBoundingClientRect();

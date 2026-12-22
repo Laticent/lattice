@@ -74,71 +74,9 @@ export function holdTaps(): () => void {
 	};
 }
 
-/**
- * HOLDS THE PAGE STILL WHILE SOMEONE TYPES IN A DRAWER OR DIALOG ON A TOUCH SCREEN (owner, #4421). The Studio's page cannot scroll
- * (studio.astro: `html, body { height: 100%; overflow: hidden }`), so when a field in a sheet takes focus iOS moves the
- * visual viewport and nothing else, and `--kb` places the sheet right. On an ordinary scrolling page iOS also scrolls
- * the document, and leaves it there: on the owner's iPhone typing in a drawer took the page from 1826 to 2198, with
- * Radix's scroll lock on (`react-remove-scroll`: `overflow: hidden` and blocked touchmove does not stop that scroll). With
- * the body pinned where it was (`position: fixed` at minus the scroll) and put back on close, it did not move: the
- * standard fix (Vaul's `usePositionFixed` does the same). The pin waits for the first field to take focus and then stays
- * until the overlay closes: only typing moves the page, and a pinned page more often shows a strip without the backdrop
- * under Safari's toolbar (28 of 90 opens in the iOS Simulator, 1 of 20 unpinned). A page whose root cannot scroll, like
- * the Studio's, is left alone, and so is a mouse or trackpad, where the lock already holds. Refcounted: a dialog opened
- * over a drawer pins once.
- */
-let pinRefs = 0;
-let unpinPage: (() => void) | null = null;
-const PINNED = ['position', 'top', 'left', 'right', 'width'];
-
-function pinOnce(x: number, y: number): (() => void) | null {
-	if (getComputedStyle(document.documentElement).overflowY === 'hidden' || window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
-		return null;
-	const { style } = document.body;
-	const saved = PINNED.map((prop) => [prop, style.getPropertyValue(prop), style.getPropertyPriority(prop)]);
-	// `important`: Radix's scroll lock writes `body[data-scroll-locked] { position: relative !important }`
-	// (react-remove-scroll-bar), which beats a plain inline style; an inline `!important` beats it (Vaul does the same).
-	const pinned = ['fixed', `${-y}px`, `${-x}px`, '0', '100%'];
-	PINNED.forEach((prop, i) => {
-		style.setProperty(prop, pinned[i], 'important');
-	});
-	return () => {
-		// An empty value removes the property, so a body with no inline style of its own is left with none.
-		for (const [prop, value, priority] of saved) style.setProperty(prop, value, priority);
-		// `instant`: a page with `scroll-behavior: smooth` (the docs site's landing.css) would glide back into place.
-		window.scrollTo({ left: x, top: y, behavior: 'instant' });
-	};
-}
-
+const finePointer = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
-
-/** Pins the page once a text field or `select` has focus, where it is at that moment: iOS scrolls it only afterwards. A field that had
- *  focus before this module loaded may have moved it already, so that one uses `x`, `y`, read as the overlay opened. They
- *  are no use later: a dialog that opened while a drawer still had the page pinned read 0. Refcounted: a dialog opened over
- *  a drawer pins once, at the drawer's position. Returns the undo. */
-function pinPage(x: number, y: number): () => void {
-	let held = false;
-	const pin = (left: number, top: number) => {
-		// A `select` raises no keyboard, but iOS scrolls the page to it all the same.
-		if (held || !(typing() || document.activeElement?.matches('select'))) return;
-		held = true;
-		if (!pinRefs++) unpinPage = pinOnce(left, top);
-	};
-	const onFocus = () => pin(window.scrollX, window.scrollY);
-	pin(x, y);
-	document.addEventListener('focusin', onFocus);
-	return () => {
-		document.removeEventListener('focusin', onFocus);
-		if (!held) return;
-		pinRefs -= 1;
-		if (!pinRefs) {
-			unpinPage?.();
-			unpinPage = null;
-		}
-	};
-}
-
 
 /**
  * FOCUSES A TAPPED FIELD WITHOUT LETTING iOS SLIDE THE VIEW TO IT. With the keyboard's bar up, iOS centers every field that
@@ -154,7 +92,6 @@ function pinPage(x: number, y: number): () => void {
  * text counts as a tap on its field, at the `click`; a button or a second field inside the label is what was tapped.
  */
 function focusInPlace(): () => void {
-	if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return () => {};
 	const viewport = window.visualViewport;
 	const reveal = () => {
 		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) document.activeElement?.scrollIntoView?.({ block: 'nearest' });
@@ -178,12 +115,31 @@ function focusInPlace(): () => void {
 	};
 }
 
-/** What an open drawer or dialog needs on a touch screen: the page pinned while someone types, and no slide to a field. */
+/**
+ * PUTS THE PAGE BACK WHERE IT WAS when a drawer or dialog closes, if typing in it moved the page. `focusInPlace` stops the
+ * move a tap makes; the keyboard's own arrows, and a field focused some other way, can still make one, and iOS leaves the
+ * page there (the owner's iPhone went from 1826 to 2198, #4421). The page is NOT pinned meanwhile (`position: fixed` on the
+ * body, as Vaul does): pinning a scrolled page as a field took focus drew a blank screen for 117 to 183 ms on that iPhone,
+ * and in the Simulator it left a strip without the backdrop under Safari's toolbar more often (28 of 90 opens, 1 of 20
+ * without). Overlays that overlap share the first one's
+ * position: a dialog that opens over a drawer may open on a page the drawer's typing has moved. A mouse is left alone.
+ */
+let open = 0;
+let place = { left: 0, top: 0 };
 export function holdStill(x: number, y: number): () => void {
-	const unpin = pinPage(x, y);
+	if (finePointer()) return () => {};
+	if (!open++) place = { left: x, top: y };
 	const stop = focusInPlace();
+	let typed = typing();
+	const onFocus = () => {
+		typed ||= typing() || !!document.activeElement?.matches('select');
+	};
+	document.addEventListener('focusin', onFocus);
 	return () => {
 		stop();
-		unpin();
+		document.removeEventListener('focusin', onFocus);
+		open -= 1;
+		// `instant`: a page with `scroll-behavior: smooth` (the docs site's landing.css) would glide back into place.
+		if (typed && (window.scrollX !== place.left || window.scrollY !== place.top)) window.scrollTo({ ...place, behavior: 'instant' });
 	};
 }

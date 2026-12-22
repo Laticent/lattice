@@ -124,44 +124,67 @@ describe('a dialog on a touch screen', () => {
 		</Dialog>
 	);
 
-	it('pins the page where it was once a field has focus, and puts it back on close', () =>
+	/** A page a test can scroll, as a browser reports it. */
+	const scrollingPage = (top: number) => {
+		const page = { top };
+		Object.defineProperty(window, 'scrollY', { configurable: true, get: () => page.top });
+		window.scrollTo = ((to: { top: number }) => {
+			page.top = to.top;
+		}) as typeof window.scrollTo;
+		return page;
+	};
+
+	it('puts the page back on close when typing moved it, and never pins it meanwhile', () =>
 		withPointer(coarse, async () => {
-			const calls: unknown[] = [];
-			window.scrollTo = ((arg: unknown) => calls.push(arg)) as typeof window.scrollTo;
-			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+			const page = scrollingPage(600);
 			const { rerender, unmount } = render(note(true));
-			const body = document.body.style;
 			await touchWork();
-			expect(body.getPropertyValue('position')).toBe(''); // open, nothing typed into: the page is left alone
 			screen.getByLabelText('Note').focus();
-			expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']);
-			expect(body.getPropertyValue('top')).toBe('-600px');
+			expect(document.body.style.position).toBe('');
+			page.top = 750; // the keyboard's arrows: iOS scrolls the page to the next field
 			rerender(note(false));
-			expect(body.getPropertyValue('position')).toBe('');
-			expect(body.getPropertyValue('top')).toBe('');
-			expect(calls).toEqual([{ left: 0, top: 600, behavior: 'instant' }]);
+			expect(page.top).toBe(600);
 			unmount();
 		}));
 
-	it('pins where the page was on open when a field had focus before the pin loaded', () =>
+	it('puts the page back when the field had focus before the work loaded', () =>
 		withPointer(coarse, async () => {
-			window.scrollTo = (() => {}) as typeof window.scrollTo;
-			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
-			const { unmount } = render(note(true));
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
 			screen.getByLabelText('Note').focus(); // before the hook's import has resolved
-			Object.defineProperty(window, 'scrollY', { configurable: true, value: 750 }); // iOS scrolled to it meanwhile
-			await waitFor(() => expect(document.body.style.getPropertyValue('top')).toBe('-600px'));
+			page.top = 750;
+			await touchWork();
+			rerender(note(false));
+			expect(page.top).toBe(600);
+			unmount();
+		}));
+
+	it('leaves the page where it is when nobody typed: a row that scrolled the page keeps its scroll', () =>
+		withPointer(coarse, async () => {
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
+			await touchWork();
+			page.top = 900;
+			rerender(note(false));
+			expect(page.top).toBe(900);
+			unmount();
+		}));
+
+	it('leaves a mouse page alone', () =>
+		withPointer(finePointer, async () => {
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
+			await touchWork();
+			screen.getByLabelText('Note').focus();
+			page.top = 750;
+			rerender(note(false));
+			expect(page.top).toBe(750);
 			unmount();
 		}));
 
 	it('keeps the reader\'s place when a dialog takes over from another one that was typed in', () =>
 		withPointer(coarse, async () => {
-			let at = 600;
-			// As a browser reports it: a pinned page has no scroll.
-			Object.defineProperty(window, 'scrollY', { configurable: true, get: () => (document.body.style.position === 'fixed' ? 0 : at) });
-			window.scrollTo = ((to: { top: number }) => {
-				at = to.top;
-			}) as typeof window.scrollTo;
+			const page = scrollingPage(600);
 			const two = (first: boolean, second: boolean) => (
 				<>
 					<Dialog open={first}>
@@ -181,15 +204,15 @@ describe('a dialog on a touch screen', () => {
 			const { rerender, unmount } = render(two(true, false));
 			await touchWork();
 			screen.getByLabelText('First field').focus();
-			expect(document.body.style.position).toBe('fixed');
-			rerender(two(true, true)); // the second opens while the first still has the page pinned
+			page.top = 750; // iOS moved the page while the first was typed in
+			rerender(two(true, true)); // the second opens on the moved page
 			await touchWork();
 			rerender(two(false, true));
-			await waitFor(() => expect(document.body.style.position).toBe(''));
 			screen.getByLabelText('Second field').focus();
-			expect(document.body.style.top).toBe('-600px');
+			page.top = 800;
+			rerender(two(false, false));
+			expect(page.top).toBe(600);
 			unmount();
-			expect(at).toBe(600);
 		}));
 
 	it('focuses a tapped text field without scrolling to it, and leaves a radio to the browser', () =>
@@ -233,22 +256,6 @@ describe('a dialog on a touch screen', () => {
 			press(height);
 			expect(calls).toEqual(['height', 'height']);
 			unmount();
-		}));
-
-	it('leaves a mouse page, and a page whose root cannot scroll (the Studio), alone', () =>
-		withPointer(finePointer, async () => {
-			const { unmount } = render(note(true));
-			await touchWork(); // a pin that had started loading would have landed by now
-			screen.getByLabelText('Note').focus();
-			expect(document.body.style.getPropertyValue('position')).toBe('');
-			unmount();
-			window.matchMedia = coarse;
-			document.documentElement.style.overflowY = 'hidden'; // jsdom does not expand the `overflow` shorthand
-			const again = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
-			expect(document.body.style.getPropertyValue('position')).toBe('');
-			again.unmount();
 		}));
 
 	it('focuses the box, not the field, on open: the keyboard waits for a tap', () =>

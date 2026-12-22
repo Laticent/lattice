@@ -5,7 +5,7 @@ import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
-import { usePagePin, useSheetTapHold } from "@/components/ui/touch-overlay"
+import { usePageHold, useSheetTapHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -276,8 +276,8 @@ function SheetContent({
   // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
   useKeyboardInset(drawerOpen)
   // On a touch screen the page holds still while you type in an open bottom drawer (a sheet with no backdrop leaves the page live, so
-  // it does not pin), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
-  usePagePin(drawerOpen && overlay !== false)
+  // it is not held), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
+  usePageHold(drawerOpen && overlay !== false)
   useSheetTapHold(drawerOpen)
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's

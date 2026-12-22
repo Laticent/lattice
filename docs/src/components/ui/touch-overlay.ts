@@ -3,7 +3,7 @@ import * as React from 'react';
 // Two hooks for a drawer or dialog on a touch screen. Their work lives in ui/touch-overlay-phone.ts and loads when one
 // opens, because the site header mounts the kit sheet on every docs page (#4421 route budget). So the work can arrive after
 // iOS has already scrolled the page to a focused field (a search dialog focuses its field on open): the scroll position is
-// read HERE, as the overlay opens, and handed to the pin.
+// read HERE, as the overlay opens, and handed on.
 
 type Work = typeof import('./touch-overlay-phone');
 let loading: Promise<Work> | undefined;
@@ -29,14 +29,14 @@ function useTouchWork(active: boolean, start: (m: Work, x: number, y: number) =>
 	}, [active, start]);
 }
 
-const pin = (m: Work, x: number, y: number) => m.holdStill(x, y);
+const still = (m: Work, x: number, y: number) => m.holdStill(x, y);
 const hold = (m: Work) => m.holdTaps();
 
-/** While `active`, pins a scrolling page where it was from the first field that takes focus, on a touch screen only: with a mouse Radix's scroll lock holds, and
- *  the pin does nothing. A tapped field also takes focus without iOS sliding the view to it (touch-overlay-phone.ts
- *  `holdStill`). */
-export function usePagePin(active: boolean): void {
-	useTouchWork(active, pin);
+/** While `active`, keeps the page still behind typing on a touch screen: a tapped field takes focus without iOS sliding the
+ *  view to it, and if typing moved the page all the same, it goes back when the overlay closes. With a mouse Radix's scroll
+ *  lock holds, and this does nothing (touch-overlay-phone.ts `holdStill`). */
+export function usePageHold(active: boolean): void {
+	useTouchWork(active, still);
 }
 
 /** Holds a phone sheet still through the tap that ends the typing (touch-overlay-phone.ts `holdTaps`). With a mouse too: a

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
-import { usePagePin } from "@/components/ui/touch-overlay"
+import { usePageHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -93,7 +93,7 @@ export function DialogCloseButton() {
 function WhileOpen() {
   useKeyboardInset(true)
   // The page holds still while you type in an open dialog on a touch screen (ui/touch-overlay.ts).
-  usePagePin(true)
+  usePageHold(true)
   return null
 }
 
