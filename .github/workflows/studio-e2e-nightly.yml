@@ -58,7 +58,8 @@ permissions:
 # What each test records (docs/playwright.config.ts): no video, and a trace kept only for a test that failed, with its
 # screenshot. Recording every test was about a third of the run's time. Owner's 15A, 2026-12-21, which reverses the
 # video half of the 2026-06-28 call to record trace + video by default (decision doc §"Watching a run"). For one failing
-# test's full recording, re-run it locally, where recording is on by default. Every job below inherits this.
+# test's full recording, re-run it locally, where recording is on by default. Every job below inherits this; e2e-ai's
+# spec turns trace, video and screenshot off itself, so its key never reaches an artifact.
 env:
   E2E_RECORD: on-failure
 

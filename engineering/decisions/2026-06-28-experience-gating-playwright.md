@@ -319,7 +319,7 @@ afterthought. Four modes, in rough order of how interactive they are:
   real site by hand and it writes the script. Useful for drafting a new flow.
 - **Trace + video artifacts** (`trace: 'on'`, `video: 'on'`) — every run saves a
   scrubable trace (filmstrip + before/after screenshots + DOM/network/console)
-  and an `.mp4`. This is the same trace the §3 nightly relies on to make a 3am
+  and a `.webm` video. This is the same trace the §3 nightly relies on to make a 3am
   failure reproducible — so we get the watchable record *for free* on every run.
 
 **Remote-sandbox caveat (this matters here).** Headed mode opens a window on the
@@ -327,30 +327,34 @@ machine *running* the test — in the cloud sandbox that's the container, with n
 display a human can see. So the two practical paths are: **(a)** run the suite
 locally for live headed/UI poking, or **(b)** in the sandbox/CI, run headless
 with `trace`+`video` **on by default** and review the artifacts after the fact
-(`SendUserFile` the `.mp4`/trace). The scaffold (PR A) therefore enables
+(`SendUserFile` the `.webm`/trace). The scaffold (PR A) therefore enables
 `trace`+`video` by default precisely so the watchable record exists everywhere,
 not just on a developer's local machine. (Boundary: Playwright drives browsers —
 and the Tauri wrapper's webview content — but not native desktop chrome, unlike a
 general desktop RPA tool. For our web surfaces that boundary doesn't bite.)
 
-**Amended 2026-12-21: CI keeps a trace only for a failed test, and no video.**
+**Amended 2026-12-21: the Studio nightly keeps a trace only for a failed test, and no video.**
 The owner picked 15A (command center, event
 `4616fe8e-4a1c-836e-9677-98595fe3bf40`): "Video off at night, trace kept only for
 failed tests." Recording every test was about a third of a run's time, and the
 nightly's legs had reached 42 of their 45 minutes. This reverses the video half of
-the call above, for CI only. What each run records now, set by `E2E_RECORD` in
+the call above, for the Studio nightly only. What each run records now, set by `E2E_RECORD` in
 `docs/playwright.config.ts`:
 
 | Where | `E2E_RECORD` | Trace | Video | Screenshot |
 |---|---|---|---|---|
 | A local run (sandbox or laptop) | unset (`on`) | every test | every test | on failure |
-| The Studio nightly, every job | `on-failure` | failed tests only | none | on failure |
-| The per-PR smoke jobs | `off` | none | none | on failure |
+| The Studio nightly, every job ¹ | `on-failure` | failed tests only | none | on failure |
+| perf-nightly (`@perf`) | unset (`on`) | every test | every test | on failure |
+| The per-PR smoke jobs, the platform suites | `off` | none | none | on failure |
+
+¹ Except e2e-ai: `ai-mastro.spec.ts` turns trace, video and screenshot off, so the
+OpenRouter key never reaches an uploaded artifact.
 
 A failed nightly test still uploads its trace (filmstrip, DOM snapshots, network,
 console), which replays the failure step by step. **For the full recording of one
 failing test, video included, re-run it locally, where recording is on by
-default:** `npx playwright test <spec> --project=<project> --grep '<test title>'`,
+default:** `cd docs && npx playwright test <spec> --project=<project> --grep '<test title>'`,
 then open `test-results/` (`npx playwright show-trace <trace.zip>`).
 
 ## Out of scope (explicit)

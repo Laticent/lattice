@@ -40,8 +40,8 @@ import { BASE_URL, storagePin } from './e2e/storage-pin';
 // playwright install here", which once stopped an investigation of #1554, a WebKit-only bug.
 //
 // trace + video are ON by default for a local run (decision doc §"Watching a run") so a run you start
-// leaves an RPA-style, scrubable record. CI records less (E2E_RECORD, below): the nightly keeps a trace
-// for each failed test, which is what makes a 3am failure reproducible without re-running.
+// leaves an RPA-style, scrubable record. The Studio nightly records less (E2E_RECORD, below): it keeps a
+// trace for each failed test, which is what makes a 3am failure reproducible without re-running.
 
 // THE DEVICE TIER, PINNED TO LITE in every context the suite opens (lib/device-tier.ts, decision note
 // 2026-11-12-device-capability-tiers.md). Lite is what every engine effectively runs at in CI today. Chromium draws in
@@ -81,8 +81,8 @@ const shard = (projects: Project[]): Project[] =>
 // E2E_RECORD picks what each test records (decision doc §"Watching a run"). Unset or `on`: a trace and a video for every
 // test, the local default, so a run you start yourself leaves the full scrubable record. `on-failure`: no video, and a
 // trace kept only for a test that failed; the Studio nightly sets it (owner's 15A, 2026-12-21). `off`: neither; the
-// per-PR smoke jobs set it. Any other value stops the run, so a typo cannot quietly change what is kept.
-const E2E_RECORD = process.env.E2E_RECORD ?? 'on';
+// per-PR smoke jobs and the platform suites set it. Unset or empty means `on`. Any other value stops the run, so a typo cannot quietly change what is kept.
+const E2E_RECORD = process.env.E2E_RECORD || 'on'; // empty counts as unset, as it did before
 const RECORDING = {
 	on: { trace: 'on', video: 'on' },
 	'on-failure': { trace: 'retain-on-failure', video: 'off' },
@@ -138,11 +138,12 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		storageState: storagePin(),
 		// What each test records, from E2E_RECORD (above). Recording is about a third of a run's time (measured
-		// on 4 cores, 2 workers, the 155 @smoke tests: 11.9 min recorded, 8.2 min not, the same 155 pass), so CI
-		// records less: the per-PR smoke jobs nothing (`off`), the Studio nightly a trace for each failed test
-		// and no video (`on-failure`). Every failure still keeps its screenshot and error context. For the full
+		// on 4 cores, 2 workers, the 155 @smoke tests: 11.9 min recorded, 8.2 min not, the same 155 pass), so the
+		// per-PR smoke jobs record nothing (`off`) and the Studio nightly a trace for each failed test and no
+		// video (`on-failure`); perf-nightly leaves it unset. A failure keeps its screenshot and error context
+		// unless its spec turns them off (ai-mastro does, to keep the key out of artifacts). For the full
 		// recording of one failing test (its video too), re-run it locally, where recording is on by default:
-		// `npx playwright test <spec> --project=<project> --grep '<test title>'`.
+		// `cd docs && npx playwright test <spec> --project=<project> --grep '<test title>'`.
 		trace: RECORD.trace,
 		video: RECORD.video,
 		screenshot: 'only-on-failure',

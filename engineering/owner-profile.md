@@ -156,9 +156,9 @@ wasted energy.")
   tests and, with the owner's sign-off, the export. (2026-12-02, command center: "playwright for new tests",
   event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`; `engineering/testing.md` §Integration tier.)
 
-- **CI records a trace only for a failed browser test, and no video.** Local runs still record
+- **The Studio nightly records a trace only for a failed test, and no video.** Local runs still record
   everything; for one failing test's video, re-run it locally. Reverses the video half of the 2026-06-28
-  "trace + video on by default" call, for CI. (2026-12-21, command center: "15A", which picked "Video off at
+  "trace + video on by default" call, for that nightly. (2026-12-21, command center: "15A", which picked "Video off at
   night, trace kept only for failed tests", event `4616fe8e-4a1c-836e-9677-98595fe3bf40`;
   `engineering/decisions/2026-06-28-experience-gating-playwright.md` §Watching a run.)
 
