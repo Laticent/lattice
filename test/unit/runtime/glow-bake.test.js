@@ -56,6 +56,34 @@ test('bakeInkIndices: each 2×2 block tracks a ramp within a quarter level (plai
   assert.ok(worst <= 0.3, `worst 2×2 block error ${worst.toFixed(3)} levels`);
 });
 
+test('bakeInkIndices: grain still breaks the steps after a half-pixel redraw; the 2×2 pattern does not', () => {
+  // A browser that scales a slide, or draws it half a pixel off, averages each 2×2 neighborhood before the screen rounds
+  // to whole levels. The 2×2 pattern averages back to the undithered value, so the rounded steps return at full width.
+  const W = 1920, H = 1080;
+  const opacityAt = m.glowOpacity(m.parseBakeSpec(NIMBUS), W, H);
+  const C = 51, A = 229; // a dark canvas and a light accent, one channel: the widest span a Nimbus glow covers
+  const meanRun = (dither) => {
+    const { indices } = m.bakeInkIndices({ width: W, height: H, ink: [130, 200, A], opacityAt, dither });
+    const at = (x, y) => indices[y * W + x] / 255;
+    let runs = 0, n = 0;
+    for (const y of [200, 300, 900]) {
+      let prev = null;
+      for (let x = 40; x < 900; x++, n++) {
+        const v = Math.round(C + (A - C) * ((at(x, y) + at(x + 1, y) + at(x, y + 1) + at(x + 1, y + 1)) / 4));
+        if (v !== prev) runs++;
+        prev = v;
+      }
+    }
+    return n / runs;
+  };
+  const ordered = meanRun('ordered');
+  assert.ok(ordered > 30, `the 2×2 pattern should leave wide flat bands after the redraw, got ${ordered.toFixed(1)} px`);
+  for (const dither of ['grain', 'grain2']) {
+    const r = meanRun(dither);
+    assert.ok(r < 8, `${dither} should keep the flat runs short after the redraw, got ${r.toFixed(1)} px`);
+  }
+});
+
 test('bakeInkPng: a palette PNG with transparency, small for a full-HD glow, the same with or without breathing', async () => {
   const spec = m.parseBakeSpec(NIMBUS);
   const o = { width: 1920, height: 1080, ink: [130, 200, 229], opacityAt: m.glowOpacity(spec, 1920, 1080) };
