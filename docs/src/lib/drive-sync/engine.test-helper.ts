@@ -2,7 +2,6 @@
  * The sync engine's test clock and settle (HARD RULE #32), shared by `engine.test.ts` and `engine.merge.test.ts`: a
  * clock that moves only when the test says, and a wait on every registered engine's `busy()` signal, not a count.
  */
-import type { DeckVault } from '../../components/studio/deck-vault';
 import type { Clock, SyncEngine } from './engine';
 
 type Timer = { at: number; fn: () => void; seq: number };
@@ -45,7 +44,7 @@ export function manualClock(start = Date.UTC(2026, 0, 1)) {
 /** Every engine in the test, so time moves only once each has finished its work or waits on the clock. */
 export const engines = new Set<SyncEngine>();
 /** Every deck engine, whose promotion timers run on the same clock. */
-export const deckEngines = new Set<DeckVault>();
+export const deckEngines = new Set<{ busy(): boolean }>();
 
 /** Wait on a signal, not a count (HARD RULE #32): until no engine is working (`busy()`: a cycle running and not asleep
  *  on the clock). Crypto and IndexedDB-shaped awaits finish on real time, so a fixed number of ticks loses the race
