@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.51,
-    "duplicateClones": 466,
+    "duplicatedPercent": 1.5,
+    "duplicateClones": 465,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2230,
-      "complexOver15": 376,
+      "complexOver15": 375,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -124,8 +124,8 @@
       "hubModules": 0
     },
     "tools": {
-      "clones": 376,
-      "duplicatedLines": 7285,
+      "clones": 375,
+      "duplicatedLines": 7272,
       "complexOver15": 403,
       "worstComplexity": 105,
       "cycles": 0,
@@ -371,7 +371,7 @@
     "docs/src/components/studio/present/stage-window.js::buildStageDoc#0": 16,
     "docs/src/components/studio/present/stage-window.js::onMsg#0": 20,
     "docs/src/components/studio/PresentOverlay.tsx::onKey#0": 24,
-    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 225,
+    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 221,
     "docs/src/components/studio/PreviewFidelityOverlay.tsx::Overlay#0": 23,
     "docs/src/components/studio/PrintOptionsPanel.tsx::PrintOptionsPanel#0": 43,
     "docs/src/components/studio/ReadAloudOverlay.tsx::ReadAloudOverlay#0": 31,
@@ -731,7 +731,6 @@
     "docs/src/lib/trama/radial.ts::scorePlaced#0": 16,
     "docs/src/lib/trama/radial.ts::solveStar#0": 33,
     "docs/src/lib/vault/browser.ts::openBrowserVault#0": 27,
-    "docs/src/lib/vault/deck-doc.ts::applyLineDiff#0": 18,
     "docs/src/lib/vault/deck-doc.ts::lineDiff#0": 21,
     "docs/src/lib/vault/fake-drive.test-helper.ts::dispatch#0": 36,
     "docs/src/lib/vault/fake-drive.test-helper.ts::handler#0": 16,
