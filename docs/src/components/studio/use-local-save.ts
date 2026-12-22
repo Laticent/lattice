@@ -5,6 +5,7 @@
  * the order they always did. Storage formats, sync and conflict policy stay in studio-store and the vault.
  */
 import * as React from 'react';
+import { type DeckIndex, deckPageCount } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import { hashString } from '@/playground/deck-preview-attrs.js';
@@ -27,12 +28,9 @@ export interface LocalSaveInputs {
 	writesStopped: () => boolean;
 	/** Which deck `sourceRef` holds the text of. The shell's switch paths move it with `sourceRef`. */
 	sourceOwnerRef: Ref<string>;
-	/** The open deck's page count when `src` is the very text the shell counted, else undefined: stored with the deck's
-	 *  list entry so the switcher names its pages without reading it (studio-store `saveSource`, `deckMetaFor`). */
-	pagesOfRef?: Ref<(src: string) => number | undefined>;
 }
 
-export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, pagesOfRef }: LocalSaveInputs) {
+export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef }: LocalSaveInputs) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the refs and `liveShared` are the shell's, stable, and read at call time.
 	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
 		if (writesStopped()) return;
@@ -42,7 +40,10 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// as they were, still in step with each other; the author hears about it below.
 		// The open deck's save merges against the text its editor derives from (vault slice 3, `saveSource` fromShell).
 		const open = id === deckIdRef.current;
-		if (!saveSource(id, src, { fromShell: open, pages: open ? pagesOfRef?.current(src) : undefined })) return;
+		// The page count for the deck list, only for the very text the hub outlines: a newer text (a pending keystroke)
+		// stores none, and the switcher counts that deck once when it opens (studio-store `deckMetaFor`).
+		const ix = open ? (hub.outline() as DeckIndex | null) : null;
+		if (!saveSource(id, src, { fromShell: open, pages: ix?.source === src ? deckPageCount(ix) : undefined })) return;
 		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
 		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
 		// during a live session: the history did not record those, so they read as outside changes.

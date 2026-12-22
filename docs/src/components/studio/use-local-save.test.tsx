@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildDeckIndex } from '@/lib/deck-outline';
 
 const store = vi.hoisted(() => ({
 	saveSource: vi.fn((_id: string, _src: string, _opts?: { fromShell?: boolean; pages?: number }) => true),
@@ -27,7 +28,7 @@ import { useLocalSave } from './use-local-save';
 
 type Props = { deckId: string; source: string };
 
-function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string }; pagesOf?: (src: string) => number | undefined } = {}) {
+function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string }; outlined?: string } = {}) {
 	const sourceRef = { current: first.source };
 	const sourceOwnerRef = { current: first.deckId };
 	const deckIdRef = { current: first.deckId };
@@ -38,9 +39,8 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 		practiceRef: { current: opts.practice ?? null },
 		liveShared: () => !!opts.live?.on,
 		caretColumnNowRef: { current: () => null },
-		hub: { get: () => ({ line: '' }) } as never,
+		hub: { get: () => ({ line: '' }), outline: () => (opts.outlined === undefined ? null : buildDeckIndex(opts.outlined)) } as never,
 		writesStopped: () => !!opts.stopped,
-		pagesOfRef: { current: opts.pagesOf ?? (() => undefined) },
 	};
 	const view = renderHook(({ deckId, source }: Props) => useLocalSave(deckId, source, inputs), {
 		initialProps: first,
@@ -185,19 +185,20 @@ describe('useLocalSave', () => {
 		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', expect.any(Number));
 	});
 
-	it('the open deck\'s save carries the page count the shell holds for exactly the saved text', () => {
-		// The shell counts only the text its index outlines (StudioShell `pagesOfRef`): here, '# AB'.
-		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { pagesOf: (src) => (src === '# AB' ? 3 : undefined) });
-		type('# AB');
+	it('the open deck\'s save carries the page count of exactly the text the hub outlines', () => {
+		// The hub outlines THREE (three pages); a newer text, or another deck with the same text, stores no count.
+		const THREE = '# A\n\n---\n\n# B\n\n---\n\n# C';
+		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { outlined: THREE });
+		type(THREE);
 		act(() => void vi.advanceTimersByTime(400));
-		type('# ABC'); // a text the shell has not counted: saved with no count
+		type(`${THREE}!`); // a pending keystroke the hub has not outlined: saved with no count
 		act(() => result.current.flushActiveDeck());
-		act(() => void result.current.saveSourceGuarded('d2', '# AB')); // another deck, same text: not the open deck's count
-		expect(pagesSaved()).toEqual(['d1:# AB:3', 'd1:# ABC:undefined', 'd2:# AB:undefined']);
+		act(() => void result.current.saveSourceGuarded('d2', THREE)); // another deck, same text: not the open deck's count
+		expect(pagesSaved()).toEqual([`d1:${THREE}:3`, `d1:${THREE}!:undefined`, `d2:${THREE}:undefined`]);
 	});
 
-	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the shell counted', () => {
-		const { type } = setup({ deckId: 'd1', source: '# Practice' }, { practice: { real: '# Shared' }, pagesOf: (src) => (src === '# Practice!' ? 4 : undefined) });
+	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the hub outlines', () => {
+		const { type } = setup({ deckId: 'd1', source: '# Practice' }, { practice: { real: '# Shared' }, outlined: '# Practice!' });
 		type('# Practice!');
 		act(() => void vi.advanceTimersByTime(400));
 		expect(pagesSaved()).toEqual(['d1:# Shared:undefined']);

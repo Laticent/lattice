@@ -1005,8 +1005,7 @@ function listEntry(length: number, source: string, pages?: number): ListTitle {
 	return withPages(size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)], pages);
 }
 function withPages(e: ListTitle, pages: number | undefined): ListTitle {
-	if (Number.isInteger(pages) && (pages as number) >= 0) return [e[0], e[1], e[2] ?? null, pages];
-	return e[2] ? [e[0], e[1], e[2]] : [e[0], e[1]];
+	return Number.isInteger(pages) && (pages as number) >= 0 ? [e[0], e[1], e[2] ?? null, pages] : e;
 }
 function readListTitles(): Record<string, ListTitle> {
 	const v = read<Record<string, ListTitle>>(LIST_TITLES_LS);

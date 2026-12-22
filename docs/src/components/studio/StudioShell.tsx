@@ -420,12 +420,6 @@ const DEFAULT_SIZE = '16:9';
 // shape, never a hardcoded 16:9. SIZE_RATIO/sizeRatio, ratioText and deckCaption are the shared
 // source of truth (also used by the pre-hydration instant shell); see slide-size.ts.
 // Relative time for the version-history list (just now / Nm / Nh / Nd).
-/** The page count of the one text `index` outlines, or none for any other text: `stale` says the index is of text the
- *  editor has typed past, so it outlines nothing a save could store. */
-function pagesOfIndexed(stale: boolean, indexed: string, index: DeckIndex): (src: string) => number | undefined {
-	return (src) => (!stale && src === indexed ? deckPageCount(index) : undefined);
-}
-
 function timeAgo(ts: number): string {
 	const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
 	if (s < 45) return 'just now';
@@ -2804,12 +2798,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
 	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
 	const sourceOwnerRef = React.useRef(deck.id);
-	// The open deck's page count, for the deck list's stored count. A save stores it only for the very text `deckIndex`
-	// outlines: a newer text (a pending keystroke) or an index of text the editor typed past stores none, and the switcher
-	// counts that deck once when it opens (studio-store `deckMetaFor`). No pane rule: the unit the switcher counts in.
-	const pagesOfRef = React.useRef<(src: string) => number | undefined>(() => undefined);
-	pagesOfRef.current = pagesOfIndexed(isStaleEditorEcho(source), source, deckIndex);
-	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, pagesOfRef });
+	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef });
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
 
