@@ -215,7 +215,8 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
 - **The page holds still while you type in a drawer or dialog.** On a touch screen a tapped field in an open
   bottom `sheet` or `dialog` takes focus without iOS sliding the view to it, so nothing jumps as you move between
-  fields. If typing moved the page behind anyway, it goes back when the surface closes. Radix's scroll lock does
+  fields. If typing moved the page behind anyway, it goes back when the surface closes. A scroll your
+  app makes as it closes (a search result that jumps down the page) is kept; start a SMOOTH one after the close. Radix's scroll lock does
   neither. Call `usePageHold(open)` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
   (`e2e/sheet-phone-fit.spec.ts`).
 - **No keyboard on open.** On a touch screen a drawer or dialog whose first control is a text field

@@ -170,6 +170,76 @@ describe('a dialog on a touch screen', () => {
 			unmount();
 		}));
 
+	it('keeps a scroll the app made on the way out: a search result that jumps down the page', () =>
+		withPointer(coarse, async () => {
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
+			await touchWork();
+			screen.getByLabelText('Note').focus();
+			page.top = 750; // iOS
+			screen.getByText('New note').click(); // the person's tap
+			page.top = 4000; // the app
+			rerender(note(false));
+			expect(page.top).toBe(4000);
+			unmount();
+		}));
+
+	it('puts the page back when the tap that closes comes after the move', () =>
+		withPointer(coarse, async () => {
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
+			await touchWork();
+			screen.getByLabelText('Note').focus();
+			page.top = 750;
+			screen.getByText('New note').click();
+			rerender(note(false));
+			expect(page.top).toBe(600);
+			unmount();
+		}));
+
+	it('leaves the page where it is when the phone was turned: the text has reflowed', () =>
+		withPointer(coarse, async () => {
+			const page = scrollingPage(600);
+			const { rerender, unmount } = render(note(true));
+			await touchWork();
+			screen.getByLabelText('Note').focus();
+			page.top = 750;
+			const wide = window.innerWidth;
+			Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide - 100 });
+			rerender(note(false));
+			Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
+			expect(page.top).toBe(750);
+			unmount();
+		}));
+
+	it('brings a tapped field into view inside its own box, and asks nothing of the page', () =>
+		withPointer(coarse, async () => {
+			const page = scrollingPage(600);
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Long</DialogTitle>
+						<div data-testid="box" style={{ overflowY: 'auto' }}>
+							<input aria-label="Low" />
+						</div>
+					</DialogContent>
+				</Dialog>
+			);
+			await touchWork();
+			const box = screen.getByTestId('box');
+			const low = screen.getByLabelText('Low');
+			Object.defineProperty(box, 'scrollHeight', { value: 900 });
+			Object.defineProperty(box, 'clientHeight', { value: 300 });
+			box.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
+			low.getBoundingClientRect = () => new DOMRect(0, 460, 300, 40);
+			let asked = 0;
+			low.scrollIntoView = () => void asked++;
+			low.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+			await waitFor(() => expect(box.scrollTop).toBe(100));
+			expect([asked, page.top]).toEqual([0, 600]);
+			unmount();
+		}));
+
 	it('leaves a mouse page alone', () =>
 		withPointer(finePointer, async () => {
 			const page = scrollingPage(600);

@@ -78,6 +78,24 @@ const finePointer = () => !!window.matchMedia?.('(hover: hover) and (pointer: fi
 const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
 
+/** Scrolls the field into view in its own scrolling box, inside the dialog. Not `scrollIntoView`: that may scroll every box
+ *  around the field, the page included, which is the move this file exists to stop. */
+function revealInBox(field: HTMLElement): void {
+	let box = field.parentElement;
+	while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) {
+		if (box.matches('[role="dialog"]')) return;
+		box = box.parentElement;
+	}
+	if (!box) return;
+	const f = field.getBoundingClientRect();
+	const b = box.getBoundingClientRect();
+	const above = f.top - b.top;
+	const below = f.bottom - b.bottom;
+	// A field taller than its box, showing at both edges, stays as it is.
+	if (above < 0 && below < 0) box.scrollTop += Math.max(above, below);
+	else if (above > 0 && below > 0) box.scrollTop += Math.min(above, below);
+}
+
 /**
  * FOCUSES A TAPPED FIELD WITHOUT LETTING iOS SLIDE THE VIEW TO IT. With the keyboard's bar up, iOS centers every field that
  * takes focus, needed or not, by sliding the visual viewport over 200 ms. The page is told the final offset at once, so the
@@ -94,7 +112,7 @@ const typing = () => document.activeElement instanceof HTMLElement && isTextFiel
 function focusInPlace(): () => void {
 	const viewport = window.visualViewport;
 	const reveal = () => {
-		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) document.activeElement?.scrollIntoView?.({ block: 'nearest' });
+		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) revealInBox(document.activeElement as HTMLElement);
 	};
 	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
 	const onPress = (e: MouseEvent) => {
@@ -123,6 +141,9 @@ function focusInPlace(): () => void {
  * and in the Simulator it left a strip without the backdrop under Safari's toolbar more often (28 of 90 opens, 1 of 20
  * without). Overlays that overlap share the first one's
  * position: a dialog that opens over a drawer may open on a page the drawer's typing has moved. A mouse is left alone.
+ * So is a scroll the APP made on the way out, such as a search result that jumps down the page: the scroll then differs
+ * from what it was at the person's last tap or key. And so is a page whose width changed (the phone was turned): its text
+ * has reflowed, and the old position is somewhere else in it.
  */
 let open = 0;
 let place = { left: 0, top: 0 };
@@ -134,12 +155,22 @@ export function holdStill(x: number, y: number): () => void {
 	const onFocus = () => {
 		typed ||= typing() || !!document.activeElement?.matches('select');
 	};
+	const width = window.innerWidth;
+	let acted: number | null = null;
+	const onAct = () => {
+		acted = window.scrollY;
+	};
 	document.addEventListener('focusin', onFocus);
+	document.addEventListener('click', onAct, true);
+	document.addEventListener('keydown', onAct, true);
 	return () => {
 		stop();
 		document.removeEventListener('focusin', onFocus);
+		document.removeEventListener('click', onAct, true);
+		document.removeEventListener('keydown', onAct, true);
 		open -= 1;
+		if (!typed || window.innerWidth !== width || (acted !== null && acted !== window.scrollY)) return;
 		// `instant`: a page with `scroll-behavior: smooth` (the docs site's landing.css) would glide back into place.
-		if (typed && (window.scrollX !== place.left || window.scrollY !== place.top)) window.scrollTo({ ...place, behavior: 'instant' });
+		if (window.scrollX !== place.left || window.scrollY !== place.top) window.scrollTo({ ...place, behavior: 'instant' });
 	};
 }
