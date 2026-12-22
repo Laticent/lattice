@@ -70,6 +70,23 @@ afterEach(() => {
 });
 
 describe('useKeyboardInset', () => {
+	it('reads the keyboard from the page\'s real height: iOS takes its own slide off innerHeight', () => {
+		// The owner's iPhone (Firefox, 2026-12-22, #4421): a 651px page with a keyboard that leaves 349px. As iOS slid the
+		// view down to a field, innerHeight fell by the slide, 651 to 597 to 469, while a fixed element kept its place.
+		vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(651);
+		const vv = fakeViewport(651);
+		vi.stubGlobal('innerHeight', 651);
+		const { unmount } = render(<Probe active />);
+		for (const [slide, keyboard] of [[0, 302], [54, 248], [182, 120]]) {
+			vi.stubGlobal('innerHeight', 651 - slide);
+			vv.offsetTop = slide;
+			vv.set(349);
+			expect(kb(), `slid ${slide}px`).toBe(`${keyboard}px`);
+		}
+		unmount();
+		vi.restoreAllMocks();
+	});
+
 	it('does not read a pinch zoom as a keyboard, and still reads a keyboard on a zoomed page', () => {
 		vi.stubGlobal('innerHeight', 844);
 		const vv = Object.assign(fakeViewport(844), { scale: 1 });

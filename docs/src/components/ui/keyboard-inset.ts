@@ -21,7 +21,11 @@ function startKeyboardInset(): (() => void) | null {
 			// Clamp at 0: the delta also moves a few px as the URL bar animates, and
 			// iOS rubber-banding can report a viewport TALLER than innerHeight — a
 			// negative inset would GROW the sheet past its cap.
-			const kb = Math.max(0, window.innerHeight - height - top);
+			// From the page's real height, not `innerHeight` alone: when iOS slides the view down to a field, it takes the
+			// slide off `innerHeight` too (651 read 597, then 469, on the owner's iPhone, #4421), so subtracting `offsetTop`
+			// as well counted the slide twice and the drawer stood that far below the keyboard's top. `clientHeight` keeps
+			// the whole height; `innerHeight` is the larger one while Safari's toolbar is tucked away.
+			const kb = Math.max(0, Math.max(window.innerHeight, root.clientHeight) - height - top);
 			root.style.setProperty('--kb', `${Math.round(kb)}px`);
 			// The VISIBLE height. `dvh` is not a substitute: with the keyboard up iOS still
 			// reports a dvh spanning the area behind the URL bar, so a sheet sized from it

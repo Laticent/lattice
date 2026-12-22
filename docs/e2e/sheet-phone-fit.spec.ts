@@ -173,6 +173,34 @@ test.describe('the kit drawer on a phone @mobile @webkit-phone', () => {
 	});
 });
 
+// AS A REAL IPHONE REPORTS IT (the owner's recording, 2026-12-22): when iOS slides the view down to a field, it takes the
+// slide off `innerHeight` too, while a fixed element keeps its place in the whole page. Read from innerHeight, the drawer
+// sat that far too low: Send went behind the keyboard's bar, then behind the keyboard.
+test('iOS slides the view to a field: the drawer still stands on the keyboard @mobile @webkit-phone', async ({ page }) => {
+	await open(page, 'sheet');
+	await page.locator(FIELD.sheet).click();
+	for (const slide of [0, 54, 182]) {
+		await page.evaluate((slide) => {
+			const page = document.documentElement.clientHeight;
+			Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => page - slide });
+		}, slide);
+		const visible = await page.evaluate(
+			({ slide, keyboard }) => {
+				const vv = window.visualViewport;
+				if (!vv) throw new Error('no visualViewport');
+				const height = document.documentElement.clientHeight - keyboard;
+				Object.defineProperty(vv, 'height', { configurable: true, get: () => height });
+				Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => slide });
+				vv.dispatchEvent(new Event('scroll'));
+				return { top: slide, bottom: slide + height, width: 0 };
+			},
+			{ slide, keyboard: KEYBOARD },
+		);
+		await expect.poll(async () => Math.abs((await box(page, '[data-proof=sheet]')).bottom - visible.bottom), { message: `slid ${slide}px` }).toBeLessThanOrEqual(SLACK);
+		expect((await box(page, FIELD.sheet)).bottom).toBeLessThanOrEqual(visible.bottom - EDGE + SLACK);
+	}
+});
+
 test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 	test('a card centered in the window, with equal room at both sides', async ({ page }) => {
 		await open(page, 'dialog');
