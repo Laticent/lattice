@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lattice.style/schemas/ui.manifest.schema.json",
-  "title": "ui kit layout manifest",
-  "description": "One file per ui kit layout or helper (docs/src/components/ui/<name>.manifest.json), shaped like a deck layout's manifest. `exports`, `dependencies`, `cssVars` and `themeColors` are read from the source and held to it by test/unit/ui-kit/manifests.test.js; the rest is written by hand.",
+  "title": "ui kit component manifest",
+  "description": "One file per ui kit component or helper (docs/src/components/ui/<name>.manifest.json), shaped like a deck layout's manifest. `exports`, `dependencies`, `cssVars` and `themeColors` are read from the source and held to it by test/unit/ui-kit/manifests.test.js; the rest is written by hand.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "name", "kind", "purpose", "whenToUse", "exports", "dependencies", "cssVars", "themeColors", "a11y", "states"],
   "properties": {
     "$schema": { "const": "./ui.manifest.schema.json" },
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The file's base name: button for button.tsx." },
-    "kind": { "enum": ["component", "helper"], "description": "A layout draws something; a helper is a hook or a layer other kit layouts use." },
+    "kind": { "enum": ["component", "helper"], "description": "A component draws something; a helper is a hook or a layer other kit components use." },
     "purpose": { "type": "string", "minLength": 20, "description": "One or two sentences: what it is and the job it does." },
     "whenToUse": { "type": "array", "$ref": "#/$defs/notes", "minItems": 1 },
     "antiPatterns": { "$ref": "#/$defs/notes" },

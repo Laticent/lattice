@@ -15,7 +15,7 @@ tell them apart.
 1. **The light or dark version of a deck.** "Check both canvases" means
    check the deck in light mode and in dark mode. This is the palette track's
    meaning, and by far the most common.
-2. **A Form value** — `canvas` is one of the shapes a layout can select,
+2. **A Frame value** — `canvas` is one of the shapes a layout can select,
    meaning one undivided block. `statement.canvas` is a layout that puts
    a single block on the slide.
 3. **`--fin-canvas`**, a token naming the surface a particular slide is
@@ -24,7 +24,7 @@ tell them apart.
 
 **Layer** likewise:
 
-1. **The four backdrop layers** of a finish — wash, texture, mark, edge.
+1. **The four layers** of a finish — wash, texture, mark, edge.
    These genuinely stack.
 2. **The three "layers"** of the categorical contrast contract. These do
    not stack; they are three tests each color has to pass. Named for the

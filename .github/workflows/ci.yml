@@ -402,8 +402,13 @@ jobs:
       # engineering/quality-assessment.md has the rules and how to lower the baseline.
       - name: Quality ratchet
         run: npm run quality:check
+      # The vocabulary rename stays done: no retired word (component for a layout, theme for a palette, preset,
+      # backdrop) comes back. The owner's call, 2026-12-20 (#4273, "Yes, add the CI step");
+      # engineering/decisions/2026-12-16-vocabulary-rename.md §6 item 1. About 30 seconds.
+      - name: No retired vocabulary
+        run: node tools/rename-vocabulary.mjs --check
       # ── Artifact freshness — ALWAYS runs, on EVERY PR ──────────────────────
-      # build:check regenerates EVERY committed generated artifact (spec docs, component
+      # build:check regenerates EVERY committed generated artifact (spec docs, layout
       # docs, catalogs) and byte-diffs, and runs the SOURCE validators of the three
       # generated indexes (capabilities, decisions, gotchas), which are built into
       # dist/engineering/ and never committed
@@ -620,7 +625,7 @@ jobs:
   # across runs (keyed on the lockfile, which moves when puppeteer bumps).
   # Runs once: the engine/Puppeteer render pipeline doesn't vary by Node.
   # The PR-blocking slice of the render tier: shared-kernel cross-path WIRING
-  # (parity/), the export pipeline (export/), and the per-component computed-style
+  # (parity/), the export pipeline (export/), and the per-layout computed-style
   # correctness gate (invariants/). The heavier fresh-render REGRESSION suites
   # (galleries, components, exemplars=45 decks, mermaid-smoke, screenshot) moved
   # OFF this critical path to integration-nightly.yml — their only catch is
@@ -787,7 +792,7 @@ jobs:
           node --test test/integration/export/installed-package.test.js
       # The per-PR "Component conformance, changed components" report (report-only, owner ruling
       # 2026-10-16) lived here and ran on pull_request only. It left with the tier on 2026-11-21: in a
-      # queue-only job it could never run. The nightly still runs all components; locally,
+      # queue-only job it could never run. The nightly still runs all layouts; locally,
       # `node tools/conformance-render.js --changed=origin/main` gives the same report.
       # The venue conformance ratchet ran here, on shard 4, until 2026-11-29; it is now its own leg,
       # `integration-venue` below.
@@ -807,7 +812,7 @@ jobs:
           retention-days: 7
 
   # ── Integration, fifth leg — the venue conformance ratchet ─────────────
-  # Renders every component at laptop / huddle / conference / hall on all four canvas families and
+  # Renders every layout at laptop / huddle / conference / hall on all four canvas families and
   # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
   # `KNOWN` entry that no longer fails, so the list can only shrink (owner brief 2026-10-22, #2862
   # follow-up P1). Blocking, with no `continue-on-error`; `--strict` also fails when no Chromium is found.
@@ -862,11 +867,11 @@ jobs:
   # lattice-engine AND marp, with marp as the external oracle. That gate's job
   # was to catch engine↔marp drift DURING the migration; with marp retired the
   # owned engine is canonical, so "diverges from marp" is no longer meaningful.
-  # Visual correctness is now the per-component SEMANTIC-INVARIANT suite (runs in
+  # Visual correctness is now the per-layout SEMANTIC-INVARIANT suite (runs in
   # the `integration` job above, marp-free). See
   # engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md §0.
 
-  # ── (Visual regression gate REMOVED — pivoted to component invariants) ──────
+  # ── (Visual regression gate REMOVED — pivoted to layout invariants) ──────
   # P4 originally wired `npm run regress` (fresh render == committed golden) in as
   # the CI visual gate. That pixel gate is RETIRED: across GitHub's heterogeneous
   # runners Skia's CPU-dispatched rasterization isn't bit-identical, so it flaked
@@ -878,7 +883,7 @@ jobs:
   # `integration-nightly.yml`, where a cross-runner flake costs a line in a rolling
   # tracking issue instead of a red PR — which is also how the flake rate finally
   # gets MEASURED rather than assumed. The CI visual-correctness gate is still the
-  # per-component SEMANTIC-INVARIANT suite (render via lib/engine → assert
+  # per-layout SEMANTIC-INVARIANT suite (render via lib/engine → assert
   # computed-style / structure; deterministic + machine-independent). `golden-diff`
   # below stays — it diffs two committed PDFs on one runner, so it isn't flaky. See
   # engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md §0.

@@ -99,7 +99,7 @@ indaco `#006599`, laguna `#00636C`, magnolia `#8B404A`, mustard `#6A5112`) or
 the dark ink is lifted (burgundy `#CD838E`). Target: ≥5.0:1 on the card wash —
 margin over the 4.5:1 AA floor — in both light and dark mode. Ratios are
 documented inline in each palette. The wash percentages (10% fill / 22% border)
-stay structural and shared; only the ink is a per-palette palette decision.
+stay structural and shared; only the ink is a per-palette decision.
 
 The audit method (chip ink on a 10% currentColor wash over the surface) and the
 full per-palette table are reproducible from the surface tokens; the card surface

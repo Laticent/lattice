@@ -468,7 +468,7 @@
       "slice": "R9",
       "kind": "census",
       "retired": true,
-      "note": "A comment line (// , /* , * , {/* ) in code that says component meaning a layout. Same kept words as layout-word. CSS is left out: its comments ship in dist/lattice.css and export bytes.",
+      "note": "A comment line (// , /* , * , {/* ) in code that says component meaning a layout. Same kept words as layout-word. CSS is left out: its comments ship in dist/lattice.css and export bytes. test/unit/ui-kit/ is excluded with docs/src/components/: it tests the React UI kit, where a component is a UI part.",
       "pattern": "(?:^[ \\t]*(?:/?\\*+|\\{/\\*)|(?<![:\\w\"'\\x60\\\\/])//)[^\\n]*?(?:(?<!\\b(?:React|Preact|UI|ui|third-party|[Ss]ystem|path|software|Astro|astro|[Ww]eb|island|Island|@layer|layer|docs-site|site|shadcn|Svelte|Vue|Solid|Starlight|JSX|TSX|Radix|Mermaid|C4|colou?r|RGB|CMYK|alpha|[Cc]onnected|Greengrass|Tauri|Rust|class|[Ff]unction|functional|wrapper|server|client|[Hh]eadless|Ark|Bits|Base) )(?<![\\w/@.:'\"\\x60\\\\-])(?:[cC]omponents?|COMPONENTS?)(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)(?!, semi-universal)(?!\\((?!s\\)))(?! (?:state|states|props|tree|lifecycle|libraries)\\b)|(?<![\\w/@.:'\"\\x60\\\\-])(?:(?:[Pp]er|[Cc]ross|[Nn]on|[Ss]ingle|[Oo]ne|[Mm]ulti|[Tt]wo|[Aa]ny|[Ss]ub)-[cC]omponents?|[cC]omponent-(?:specific|level|aware|scoped|local|owned|blind|agnostic|wide|shaped|centric|sized|by-component|first|neutral))(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b))",
       "ext": [
         "js",
@@ -480,6 +480,7 @@
         "rs"
       ],
       "exclude": [
+        "test/unit/ui-kit/**",
         "docs/src/components/**",
         "test/fixtures/**",
         "test/integration/**/*.md",

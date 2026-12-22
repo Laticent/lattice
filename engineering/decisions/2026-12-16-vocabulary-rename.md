@@ -416,6 +416,26 @@ Recorded verbatim on #4273 with their event ids.
 - **Pixel check:** the galleries regression gate matches the pre-R8 baseline on every render (status and worst
   fraction equal).
 
+### 6.7 Calls made while doing R9 and R10 (open to the owner on the card)
+
+- **Prose changes by meaning, not by word.** Kept as they are: Mermaid's own `theme` (its `themeVariables`, the diagram
+  gallery), the React UI kit's `component` and `theme` (`docs/src/components/ui/`, `test/unit/ui-kit/`), general English
+  in `engineering/kit/**` and `.github/instructions/**`, and old key names where a dated record quotes the keys of its
+  time.
+- **CSS comments that ship in `dist/lattice.css` keep their words.** Editing them changes export bytes for no reader.
+- **Two Studio tour lines keep "component".** They have recorded voice clips; new clips need the paid speech service.
+- **The four decisions are Purpose · Layout · Content · Theme.** In `lib/concepts`, the old component join folds into
+  the Layout node, so no second "layout" id exists.
+- **Narrowed retired patterns.** `prose-theme` retires per/cross/multi/hand/derived-theme only, since "theme tokens" can
+  be right again now that a theme sets tokens. `prose-preset` retires deck/deck-look/built-in preset. `four-decisions`
+  retires the old model names; plain "four axes" stays (board labels, card-tag axes).
+- **The CI step reads `git ls-files`.** A file a PR adds is tracked, so the step sees it; an untracked local file is
+  not checked. Failing case shown: a planted "component" in a tracked file exits 1.
+- **The Marp export bytes changed, and the owner signed them off** (2026-12-21, "ok 23"): `themes/` → `palettes/`,
+  `--backdrop-*` → `--finish-*`, the README's words, and the deck settings keys. The slides render pixel-identical.
+- **Old `/components/…` links redirect in the browser** (a static page that bounces to `/layouts/…`), not with an HTTP
+  301: the site is static.
+
 ## 7. Risks
 
 - **Every open branch conflicts** (the owner chose normal flow, no freeze). The script is the
