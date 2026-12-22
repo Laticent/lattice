@@ -2144,6 +2144,7 @@
     "/^<\\/(div|section|aside|figure|details|article)>/i": "safe",
     "/^<\\/(ul|ol)\\s*>$/i": "safe",
     "/^<\\/?([A-Za-z][A-Za-z0-9-]*)/": "safe",
+    "/^<\\/style>/i": "safe",
     "/^<\\?/": "safe",
     "/^<blockquote/i": "safe",
     "/^<blockquote[^>]*>\\s*/": "safe",

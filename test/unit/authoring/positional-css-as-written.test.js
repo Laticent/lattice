@@ -49,3 +49,7 @@ test('each reason the rewrite gives has its own words; an unreadable count says 
 test('a `<style>` written inside a paragraph is read: the engine applies it too', () => {
   assert.deepEqual(ours('# One\n\n---\n\nText <style>section + section h1 { color: red }</style> inline\n'), [[2, 'Text <style>section + section h1 { color: red }</style> inline']]);
 });
+
+test('a `<style>` shown in a code span is not read: it renders as code text', () => {
+  assert.deepEqual(ours('# One\n\n---\n\nUse `<style>section + section h1 { color: red }</style>` to style.\n'), []);
+});
