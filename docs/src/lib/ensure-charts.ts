@@ -15,6 +15,7 @@ import { engineBase, SAFE_CHUNK, sameOriginAsset } from './engine-base';
 
 const loads = new Map<string, Promise<void>>();
 const CALLOUT_ENTRY = 'callout-place.js';
+const POSITIONAL_ENTRY = 'positional.js';
 let chunkList: Promise<Record<string, string[]>> | null = null;
 
 /** esm/chunks.json: each entry's static chunks, so all of them start downloading at once. */
@@ -107,6 +108,32 @@ export function ensureCalloutLayer(needed: boolean): Promise<void> {
 			},
 		);
 		loads.set(CALLOUT_ENTRY, p);
+	}
+	return p;
+}
+
+/**
+ * Load the positional rewrite (lib/core/positional-css.mjs) for a deck that could hold a positional rule, before the
+ * synchronous render (engineering/decisions/2026-12-22-positional-css.md). Resolves at once for every other deck and
+ * on the single-file engine, which carries it. Rejects with a ChunkLoadError when it will not load: a positional rule
+ * on the wrong slide would be a confident wrong answer.
+ */
+export function ensurePositional(needed: boolean): Promise<void> {
+	if (!needed) return Promise.resolve();
+	const base = engineBase();
+	if (!base) return Promise.reject(chunkLoadError(new Error('the engine has not loaded')));
+	let p = loads.get(POSITIONAL_ENTRY);
+	if (!p) {
+		void preloadEntry(base, POSITIONAL_ENTRY);
+		const url = sameOriginAsset(base, `esm/${POSITIONAL_ENTRY}`);
+		p = (url ? import(/* @vite-ignore */ url.href) : Promise.reject(new Error(`not an engine asset: ${POSITIONAL_ENTRY}`))).then(
+			() => undefined,
+			(e) => {
+				loads.delete(POSITIONAL_ENTRY);
+				throw chunkLoadError(e);
+			},
+		);
+		loads.set(POSITIONAL_ENTRY, p);
 	}
 	return p;
 }

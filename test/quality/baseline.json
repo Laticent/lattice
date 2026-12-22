@@ -15,14 +15,14 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 956,
+    "complexityFunctionsAboveThreshold": 954,
     "worstFunctionComplexity": 185
   },
   "areas": {
     "cli": {
-      "clones": 15,
-      "duplicatedLines": 350,
-      "complexOver15": 25,
+      "clones": 14,
+      "duplicatedLines": 338,
+      "complexOver15": 24,
       "worstComplexity": 340,
       "cycles": 0,
       "hubModules": 1
@@ -54,7 +54,7 @@
     "lib/core": {
       "clones": 90,
       "duplicatedLines": 1661,
-      "complexOver15": 242,
+      "complexOver15": 241,
       "worstComplexity": 173,
       "cycles": 0,
       "hubModules": 1
@@ -256,7 +256,7 @@
     "docs/src/components/studio/embedded-source.ts::extractFromPdf#0": 19,
     "docs/src/components/studio/export/deck-export.js::createCaptureFrame#0": 22,
     "docs/src/components/studio/export/deck-export.js::exportImageSet#0": 15,
-    "docs/src/components/studio/export/deck-export.js::exportMarp#0": 34,
+    "docs/src/components/studio/export/deck-export.js::exportMarp#0": 33,
     "docs/src/components/studio/export/deck-export.js::exportOffice#0": 30,
     "docs/src/components/studio/export/deck-export.js::finishBake#0": 21,
     "docs/src/components/studio/export/deck-export.js::provenance#0": 16,
@@ -853,7 +853,6 @@
     "lib/cli/complete.js::completeLayouts#0": 17,
     "lib/cli/complete.js::completePackages#0": 22,
     "lib/cli/complete.js::completeRender#0": 17,
-    "lib/cli/fit-grace.js::planWith#0": 15,
     "lib/cli/layouts.js::list#0": 15,
     "lib/cli/lint-deck.js::main#0": 83,
     "lib/cli/migrate-meta.mjs::main#0": 26,
@@ -1036,7 +1035,6 @@
     "lib/core/overflow-probe.js::probeFigureLegibility#0": 59,
     "lib/core/overflow-probe.js::probeLabelOverprint#0": 62,
     "lib/core/overflow-probe.js::probeSectionOverflow#0": 57,
-    "lib/core/pane-css.js::widenStyleBlocks#0": 20,
     "lib/core/panes.js::carveSlide#0": 21,
     "lib/core/panes.js::flush#0": 16,
     "lib/core/panes.js::headBlock#0": 16,

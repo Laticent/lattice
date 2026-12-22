@@ -282,6 +282,9 @@ function bleedInkHost(dir, source) {
 // (window.LatticePlayground.loadMarp()), shared with the CLI so the two can't drift.
 // `themeBase` is the hashed `…/playground/v/<hash>/themes/` URL the Drawing Board
 // already fetches palettes from; the static assets sit beside it under export/.
+/** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
+const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
+
 /**
  * @param {string} source deck markdown
  * @param {string} name deck name (slugged for every path in the bundle)
@@ -306,9 +309,11 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
 	const marp = PG?.marp ?? (await PG?.loadMarp?.());
 	if (!marp) throw new Error('engine not ready — try again in a moment');
-	const { bakeSplits, bakeHidden, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
+	const { bakeSplits, bakeHidden, bakePositional, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
 	// An engine bundle from before hidden slides has no `bakeHidden`: the export still runs, as it did then.
-	const bakeHiddenOrSame = typeof bakeHidden === 'function' ? bakeHidden : (src) => src;
+	const bakeHiddenOrSame = orSame(bakeHidden);
+	// The positional bake (bake-splits.js `bakePositional`) is newer still; a cached bundle without it exports as before.
+	const bakePositionalOrSame = orSame(bakePositional);
 	// The agenda fill (lib/core/agenda-autofill.js) is newer than some cached bundles, as `bakeHidden` once was.
 	const fillAutoAgendaOrSame = typeof fillAutoAgenda === 'function' ? fillAutoAgenda : (src) => src;
 	// Every slide hidden (after `glossary: auto` appends its shown slides): the bundle would render nothing, as every
@@ -415,7 +420,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// The pane markers go after the split bake (bake-splits.js `stripPaneMarkers`): Marp cannot
 	// carve a pane and would read each marker as a speaker note.
 	const unpaned = stripPaneMarkers(split);
-	const shown = bakeHiddenOrSame(unpaned);
+	const unhidden = bakeHiddenOrSame(unpaned);
+	const shown = bakePositionalOrSame(unhidden);
 	// Marp shows a comment of Lattice-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
 	const marpOnlyReport = withMarpDirectivesOnly(shown);
 	const marpOnly = marpOnlyReport.markdown;
