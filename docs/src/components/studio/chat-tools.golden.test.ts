@@ -45,7 +45,7 @@ function snapshot() {
 
 describe('the chat tool definitions are byte-identical to the frozen fixture', () => {
 	const { snap, json } = snapshot();
-	if (process.env.UPDATE_GOLDEN === '1') writeFileSync(FIXTURE, `${JSON.stringify(snap, null, '\t')}\n`);
+	if (process.env.UPDATE_GOLDEN === '1') writeFileSync(FIXTURE, `${JSON.stringify(snap, null, '\t')}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
 	const golden = JSON.parse(readFileSync(FIXTURE, 'utf8')) as typeof snap;
 	for (const key of Object.keys(golden.offered))
 		it(`offered tools: ${key}`, () => {

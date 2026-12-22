@@ -2505,8 +2505,12 @@ describe('check-ownership', () => {
   // through the commit path, and no Studio surface keeps an undo stack beside Filo's.
   describe('Filo commit-path gate', () => {
     const ROOT = path.join(__dirname, '..', '..', '..');
+    // The fixture tree lives in the OS temp folder, never under ROOT: a folder written into the
+    // checkout is one a concurrent walk of the repo can list and then lose (HARD RULE #32, F7).
+    // The gate names files relative to ROOT, so a sanction here reads `../…/X.tsx`; `rel` below
+    // is computed the same way.
     const run = (files, sanctioned = []) => {
-      const dir = fs.mkdtempSync(path.join(ROOT, '.scratch-filo-gate-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-filo-gate-'));
       try {
         for (const [name, body] of Object.entries(files)) {
           fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
