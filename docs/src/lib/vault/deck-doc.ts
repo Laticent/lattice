@@ -133,16 +133,19 @@ export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 		} else run += srcLine === total ? `\n${line}` : `${line}\n`;
 	}
 	flush();
-	if (ytext.toString() !== to) {
-		// The trailing-line edge cases: finish with one character splice, which is always exact.
-		const cur = ytext.toString();
-		let p = 0;
-		while (p < cur.length && p < to.length && cur[p] === to[p]) p++;
-		let q = 0;
-		while (q < cur.length - p && q < to.length - p && cur[cur.length - 1 - q] === to[to.length - 1 - q]) q++;
-		ytext.delete(p, cur.length - p - q);
-		ytext.insert(p, to.slice(p, to.length - q));
-	}
+	spliceTo(ytext, to);
+}
+
+/** Bring `ytext` to `to` with one character splice: the line diff's trailing-line edge cases. Always exact. */
+export function spliceTo(ytext: Y.Text, to: string): void {
+	const cur = ytext.toString();
+	if (cur === to) return;
+	let p = 0;
+	while (p < cur.length && p < to.length && cur[p] === to[p]) p++;
+	let q = 0;
+	while (q < cur.length - p && q < to.length - p && cur[cur.length - 1 - q] === to[to.length - 1 - q]) q++;
+	ytext.delete(p, cur.length - p - q);
+	ytext.insert(p, to.slice(p, to.length - q));
 }
 
 /**

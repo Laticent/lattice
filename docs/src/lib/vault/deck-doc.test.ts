@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, spliceTo, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -45,38 +45,34 @@ const clone = (doc: Y.Doc, clientID: number) => {
 	return d;
 };
 
-/** The line-by-line applyLineDiff the run-of-adds version replaced: the reference its bytes must match. */
-function applyLineDiffByLine(ytext: Y.Text, from: string, to: string) {
-	const ops = lineDiff(from, to);
+/** The edits the line-by-line applyLineDiff made, one per changed line: [position, characters deleted, text inserted]. */
+function perLineEdits(from: string, to: string): [number, number, string][] {
 	const total = from.split('\n').length;
+	const edits: [number, number, string][] = [];
 	let pos = 0;
-	let srcLine = 0;
-	for (const [op, line] of ops) {
-		if (op === '=') {
-			pos += line.length + (srcLine < total - 1 ? 1 : 0);
-			srcLine++;
-		} else if (op === '-') {
-			const last = srcLine === total - 1;
-			if (last && pos > 0) {
-				ytext.delete(pos - 1, line.length + 1);
-				pos -= 1;
-			} else ytext.delete(pos, line.length + (last ? 0 : 1));
-			srcLine++;
-		} else {
-			const s = srcLine === total ? `\n${line}` : `${line}\n`;
-			ytext.insert(pos, s);
-			pos += s.length;
+	let src = 0;
+	for (const [op, line] of lineDiff(from, to)) {
+		if (op === '+') {
+			const text = src === total ? `\n${line}` : `${line}\n`;
+			edits.push([pos, 0, text]);
+			pos += text.length;
+			continue;
 		}
+		const last = src++ === total - 1;
+		if (op === '=') pos += line.length + (last ? 0 : 1);
+		else if (last && pos > 0) edits.push([--pos, line.length + 1, '']); // the '\n' before the last line goes with it
+		else edits.push([pos, line.length + (last ? 0 : 1), '']);
 	}
-	if (ytext.toString() !== to) {
-		const cur = ytext.toString();
-		let p = 0;
-		while (p < cur.length && p < to.length && cur[p] === to[p]) p++;
-		let q = 0;
-		while (q < cur.length - p && q < to.length - p && cur[cur.length - 1 - q] === to[to.length - 1 - q]) q++;
-		ytext.delete(p, cur.length - p - q);
-		ytext.insert(p, to.slice(p, to.length - q));
+	return edits;
+}
+
+/** The applyLineDiff the run-of-adds version replaced: the reference its bytes must match. */
+function applyLineDiffByLine(ytext: Y.Text, from: string, to: string) {
+	for (const [at, del, text] of perLineEdits(from, to)) {
+		if (del) ytext.delete(at, del);
+		if (text) ytext.insert(at, text);
 	}
+	spliceTo(ytext, to);
 }
 
 describe('a run of added lines goes in as one insert (2026-12-22)', () => {
