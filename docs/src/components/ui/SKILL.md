@@ -213,13 +213,15 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   the screen above a keyboard. Pad a sheet's rows at the sides (`px-4`, as
   `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
+- **A drawer you type in is never taller than what is visible.** `tokens.css` caps it at `--vvh` while a field in it has
+  focus, outside any cascade layer, so a `max-h` class of yours applies only at rest.
 - **The page holds still while you type in a drawer or dialog.** On a touch screen a tapped field in an open
   bottom `sheet` or `dialog` takes focus without iOS sliding the view to it, so nothing jumps as you move between
   fields. If typing moved the page behind anyway, it goes back when the surface closes. A scroll your
   app makes as it closes (a search result that jumps down the page) is kept; start a SMOOTH one after the close. Radix's scroll lock does
   neither. Call `useTouchHold(open, "page")` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
   (`e2e/sheet-phone-fit.spec.ts`).
-- **No keyboard on open.** On a touch screen a drawer or dialog whose first control is a text field
+- **No keyboard on open.** On a touch screen a drawer or dialog with a text field
   focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
   above it, as the Studio's panels do; a phone drawer keeps the keyboard up through a tap on its chrome

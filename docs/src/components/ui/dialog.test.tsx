@@ -330,6 +330,22 @@ describe('a dialog on a touch screen', () => {
 			unmount();
 		}));
 
+	it('focuses the box when a control nobody can use comes before the field: Radix skips it and would focus the field', () =>
+		withPointer(coarse, async () => {
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent showCloseButton={false}>
+						<DialogTitle>New note</DialogTitle>
+						<input type="hidden" />
+						<input type="checkbox" aria-label="Pinned" disabled />
+						<input aria-label="Note" />
+					</DialogContent>
+				</Dialog>
+			);
+			await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
+			unmount();
+		}));
+
 	it('focuses the box when a link comes before the field: Radix skips links and would focus the field', () =>
 		withPointer(coarse, async () => {
 			const { unmount } = render(

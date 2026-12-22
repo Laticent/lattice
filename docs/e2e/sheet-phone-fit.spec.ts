@@ -136,6 +136,16 @@ test.describe('the kit drawer on a phone @mobile @webkit-phone', () => {
 		expect(sheet.bottom - field.bottom).toBeLessThanOrEqual(EDGE + SLACK);
 	});
 
+	test('while typing: a drawer taller than the visible area keeps its top on screen and scrolls inside', async ({ page }) => {
+		await open(page, 'sheet', '?tall');
+		await setVisible(page, { cut: KEYBOARD });
+		await page.locator(FIELD.sheet).click();
+		const sheet = await settled(page, 'sheet', onBottom);
+		const v = await visible(page);
+		expect(sheet.top, 'the title and the close button stay in view').toBeGreaterThanOrEqual(v.top - SLACK);
+		expect(await page.locator('[data-proof=sheet]').evaluate((el) => el.scrollHeight > el.clientHeight), 'witness: it is taller than its box').toBe(true);
+	});
+
 	test('the same place every time: opened again with the keyboard up, it lands where it did the first time', async ({ page }) => {
 		await open(page, 'sheet');
 		await setVisible(page, { cut: KEYBOARD });

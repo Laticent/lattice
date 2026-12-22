@@ -198,9 +198,10 @@ export function useFocusHandBack({
 function focusBoxOverField(e: Event): void {
   if (e.defaultPrevented || viaKeyboard || finePointer()) return
   const box = e.currentTarget as HTMLElement
-  const field = box.querySelector<HTMLElement>("input,textarea,[contenteditable]")
+  // The first TEXT field, whatever stands before it: Radix skips a link, a hidden input or a disabled control to reach it.
+  const field = [...box.querySelectorAll<HTMLElement>("input,textarea,[contenteditable]")].find(isTextField)
   // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
-  if (!field || !isTextField(field) || field.matches("[role=combobox],[type=search]")) return
+  if (!field || field.matches("[role=combobox],[type=search]")) return
   e.preventDefault()
   box.focus({ preventScroll: true })
 }

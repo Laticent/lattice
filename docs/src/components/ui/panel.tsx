@@ -221,7 +221,7 @@ export { TOAST_ROOM_MOBILE };
  * to generate for a single surface (the command palette stayed pinned under the
  * keyboard while every other sheet lifted clear). See that declaration's comment.
  *
- * The typing cap is spelled out here too (`max-h-(--vvh)`), so a panel's height and cap read as one pair.
+ * The cap while typing (`max-height: var(--vvh)`) is `.lx-sheet-bottom:has(…)` in ui/tokens.css, for every bottom drawer.
  */
 export const MOBILE_HEIGHT =
 	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)]';
@@ -277,7 +277,7 @@ export const MOBILE_HEIGHT =
  */
 // The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
 // `useTouchHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/touch-overlay.ts, so the
-// kit's bottom drawer holds its layout by the same code as every panel. Both are re-exported for the panels that import them here.
+// kit's bottom drawer holds its layout by the same code as every panel. `useKeyboardInset` is re-exported for the panels that import it here.
 export { useKeyboardInset };
 
 /**
