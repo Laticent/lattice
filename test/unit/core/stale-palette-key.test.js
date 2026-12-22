@@ -38,6 +38,15 @@ test('stale theme: an empty palette: beside it is left for the author, by both',
   assert.equal(lintFix(src).found[0].autofixable, false);
 });
 
+test('stale theme: a palette: line that is only a comment is empty too, so the old line stays for the author', () => {
+  // The checker's finding on #4403: the engine's scalar reader keeps a `#` that opens the value, so `palette: # later`
+  // read as a palette, the old line "lost" to it, and both the Studio and --fix deleted `indaco`, the one color named.
+  for (const src of ['---\ntheme: indaco\npalette: # pick one later\n---\n# A\n', '---\ntheme: indaco\npalette:   #x\n---\n# A\n']) { // rename-vocabulary: keep
+    assert.equal(renameStalePaletteKey(src), src);
+    assert.equal(lintFix(src).found[0].autofixable, false);
+  }
+});
+
 test('stale theme: no front matter, no theme:, a nested theme: and a Marp bundle are untouched', () => {
   for (const src of [
     '# A\n',
