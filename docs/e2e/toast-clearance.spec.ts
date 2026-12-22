@@ -140,11 +140,26 @@ test('@crosswidth @webkit-phone @gecko phone (390px): on the edit pane the toast
 
 test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
+	// A pointer resting on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hides
+	// after 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race). The hold lands
+	// in the page, in the same task that sees the stack show, as the `pointerover` a resting pointer sends. It used to be
+	// `locator.hover()` after the stack showed, which raced the 1.5 s from Node, and on gecko never held at all: Firefox's
+	// `isMobile` emulation sends a mouse move no pointer events, so `engage` never ran and the stack hid on its idle
+	// timer (nightly 51052473679; 20 of 30 gecko runs failed under load, 0 of 30 with the hold here).
+	await page.evaluate(() => {
+		const sel = '[data-slot=quick-scroll][data-dir=bottom][data-state=shown]';
+		const hold = () => {
+			const el = document.querySelector(sel);
+			if (!el) return false;
+			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse', isPrimary: true }));
+			return true;
+		};
+		if (hold()) return;
+		const mo = new MutationObserver(() => hold() && mo.disconnect());
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+	});
 	await revealComposeStack(page);
 	await expect(page.locator('[data-slot=quick-scroll][data-dir=bottom]')).toHaveAttribute('data-state', 'shown');
-	// A pointer resting on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hid
-	// after 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race).
-	await page.locator('[data-slot=quick-scroll][data-dir=bottom]').hover();
 	const frames = await film(page, 'Slide deleted');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-quick-scroll.png') });
 	expectClear(frames, '390px Compose');
