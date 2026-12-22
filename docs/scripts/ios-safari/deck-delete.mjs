@@ -122,8 +122,10 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			if (!early) await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
 			note(`first visit (${label}): tapping the switcher, then the trash at once`);
 			const touch = async ({ x, y }) => {
-				const extra = finger ? { width: finger, height: finger } : {};
-				await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y, ...extra }, { type: 'pointerDown', button: 0, ...extra }, { type: 'pointerUp', button: 0 }] }] });
+				const send = (extra) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y, ...extra }, { type: 'pointerDown', button: 0, ...extra }, { type: 'pointerUp', button: 0 }] }] });
+				// A driver that refuses a touch's size still gets the tap, as a point, and the log says so.
+				if (!finger) await send({});
+				else await send({ width: finger, height: finger }).catch(async (e) => { note(`${label}: the driver refused a ${finger} px touch (${String(e.message ?? e).slice(0, 80)}); tapping a point`); await send({}); });
 				await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 			};
 			await touch(await page('async () => center(switcher())'));
