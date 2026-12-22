@@ -56,7 +56,7 @@ const CACHE = env.CACHE || (env.WARM === '1' ? 'reload' : 'cold');
 const INPUT = env.INPUT !== '0';
 // SETTLE (ms): with CACHE=reload or sw, wait this long after the cold load before reloading, so work the first visit starts
 // in the background (a large saved deck's one-time move into the vault) finishes first and the reload times a later open.
-const SETTLE = Number(env.SETTLE || 0);
+const SETTLE = Math.max(0, Number(env.SETTLE) || 0); // a bad or negative value means no wait
 const ARMS = env.ARMS
 	? list(env.ARMS).map((a) => {
 			const i = a.indexOf('=');
