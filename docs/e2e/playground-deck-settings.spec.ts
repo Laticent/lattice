@@ -143,7 +143,7 @@ test('@crosswidth the Theme row pins the deck’s own palette, and Auto clears i
 
 	// Read the source back a LINE AT A TIME. CodeMirror renders each line as its own
 	// `.cm-line` element, so `.cm-content.textContent` concatenates them with no
-	// separator — "---marp: truetheme: crepuscolo---" — and any newline-anchored match
+	// separator — "---marp: truepalette: crepuscolo---" — and any newline-anchored match
 	// silently returns nothing, which reads as "the panel never wrote" rather than as a
 	// broken oracle. `innerText` would restore the breaks but depends on the pane being
 	// rendered, which is not what this test should be asserting about.

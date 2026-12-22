@@ -175,7 +175,7 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     // the runtime before the engine's `</title></svg></svg></math></iframe>` and the trailer's guard line (measured).
     for (const [name, end] of Object.entries(TAILS)) {
       const deck = path.join(OUT, `${name}.md`);
-      fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n${end}`);
+      fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n${end}`);
       const e = spawnSync(process.execPath, [EXPORT_CLI, deck, path.join(OUT, `${name}-out`), '--no-agent'], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
       assert.equal(e.status, 0, `export-marp failed:\n${e.stdout}\n${e.stderr}`);
       const dir = path.join(OUT, `${name}-out`, name);

@@ -111,7 +111,7 @@ test('set_palette stages the theme change, from the Studio\'s own theme list @cr
 	await openChatAtWidth(page, 1440);
 	await send(page, 'use the cuoio theme');
 	await page.getByRole('button', { name: /^Apply( all)?$/ }).click({ timeout: 30_000 });
-	await expect.poll(async () => (await storedSources(page)).some((v) => /^---[\s\S]*theme: cuoio/.test(v))).toBe(true);
+	await expect.poll(async () => (await storedSources(page)).some((v) => /^---[\s\S]*palette: cuoio/.test(v))).toBe(true);
 	// The theme list the model was offered is the Studio's own.
 	const def = bodies[0].tools?.find((t) => t.function.name === 'set_palette') as unknown as { function: { parameters: { properties: { name: { enum: string[] } } } } };
 	expect(def.function.parameters.properties.name.enum).toContain('cuoio');
