@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A slide a deck's own CSS picks by its place (`section:nth-of-type(3)`, `:first-child`, `:last-of-type`) gets the rule in every format. On main it worked only in the HTML export (never in PNG; wrong in PDF and HTML once a slide was hidden; lost in a lens, #2053). Each such pseudo-class becomes a class named after the rule, which the engine stamps on the slides that earn it, counted in the deck as written. S1 ships the kernel and every export route; S2 carries the full deck's places into a lens; S3 lints what the rewrite refuses. Replaces the approval binding #4461 first built.
+summary: A slide a deck's own CSS picks by its place (`section:nth-of-type(3)`, `:first-child`, `:last-of-type`) gets the rule in every format. On main it worked only in the HTML export (never in PNG; wrong in PDF and HTML once a slide was hidden; lost in a lens, #2053). Each such pseudo-class becomes a class named after the rule, which the engine stamps on the slides that earn it, counted in the deck as written. S1 ships the kernel and every export route; S2 carries the full deck's places into a lens, so a lens with such a rule exports instead of refusing; S3 lints what the rewrite refuses. Replaces the approval binding #4461 first built.
 ---
 
 # Positional CSS lands on the authored slide (2026-12-22)
@@ -59,6 +59,15 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
   positional rule (`lib/core/positional-gate.js`, docs/src/lib/ensure-charts.ts `ensurePositional`); the Marp bundle,
   itself a lazy chunk, installs it. With it not loaded, every caller leaves the deck exactly as main did. Node and the
   CLI carry it as before. Measured: the engine went 696.8 → 695.3 KB gzip, under its 696.3 KB ceiling.
+- **A lens, `lib/core/lente-cut.mjs` (S2).** A lens drops slides, so a rule written for the full deck's places would land
+  on other slides in the lens's deck. When the cut drops or composes slides, it rewrites each rule to the places the
+  slides it picked take in the cut: the full deck's page 4, the lens's second, becomes `section:is(:nth-of-type(2))`, and
+  a rule whose pages the lens leaves out becomes `section:not(*)`. Pages are counted as the engine counts them, from
+  Lente's `rendered` with the CLI's pane rule (hidden slides, heading-split and pane-split pages included). The engine
+  then stamps the lens's deck as it stamps any deck. Every consumer of the cut gets it: `--lens`, `--player --lenses`, the
+  Studio's Lenses panel. The style walk is shared with the Marp bake (`lib/core/deck-styles.js`). The #2053 check
+  (lib/export/lens-guard.js) still compares every kept slide, and now pairs a slide whatever its stylesheet's text, since
+  the cut rewrote it; what the sheet does is what it compares.
 - **What a place is**: the slide's position among the deck's rendered top-level sections, as the full deck's HTML
   counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<lat-pane>`) never does.
 
@@ -76,7 +85,18 @@ rule, gated on work counts.
   the Studio does not. The Studio's one-slide frame does stamp each slide with its full-deck place
   (docs/e2e/positional-css.spec.ts), so the rules land the day the Studio renders deck CSS.
 
-- A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only. S3's lint names it.
+- A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only, and a lens that
+  moves its neighbor still refuses to export (the #2053 check). S3's lint names it.
+- A lens whose own `size:` or `split:` pages a kept slide differently from the full deck (two heading-split pages
+  become one) keeps the deck's rules as written: which page a rule on the full deck's second page means there is not
+  knowable. The #2053 check compares the result, as on main.
+- **An approval made before S2 covers the new export.** A lens's approval hashes the deck's source and its stylesheets
+  (`latticeCutAdapter.rules`), never the cut's output, so no stored approval changes. A lens approved before S2 whose
+  deck holds a rule that picks a slide by its place now exports with the full deck's places, where main refused it. No
+  approver saw a different look: main never exported such a lens, and the Studio renders no deck CSS
+  (followups.d/2388-p2).
+- A `<style>` block on a slide a lens leaves out goes with that slide, as before; the check refuses when the kept slides
+  needed it. The front matter's `style:` reaches every lens.
 - A tall deck whose panes split into slides in Lattice is one slide in the Marp bundle (Marp cannot carve panes). The
   bake counts the bundle's slides, so after such a slide a positional rule can land one slide off from Lattice there.
 - A multi-line quoted `style:` value is not rewritten in the Marp bundle (a one-line quoted value and a `|` block are).
