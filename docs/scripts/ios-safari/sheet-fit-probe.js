@@ -165,10 +165,22 @@ async function latticeSheetFitProbe(step) {
 			const r = rect(drawer());
 			result.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
 			check('a point on the drawer to drag from', true, JSON.stringify(result.point));
+			// What the page saw of the drag, for a drag that does not close the drawer: where it landed, and what ended it.
+			const saw = (state.saw = []);
+			for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchmove']) {
+				document.addEventListener(
+					type,
+					(e) => {
+						const at = e.touches?.[0] ?? e;
+						if (saw.length < 14) saw.push(`${type} ${Math.round(at.clientX)},${Math.round(at.clientY)}${type === 'touchmove' ? ` cancelable ${e.cancelable}` : ''}${type === 'pointerdown' ? ` on ${e.target.closest?.('[data-slot]')?.dataset.slot ?? e.target.tagName}` : ''}`);
+					},
+					{ capture: true, passive: true },
+				);
+			}
 		},
 		async swiped() {
 			const closed = await until('the drawer to close after the drag', () => !drawer(), 5000).then(() => true, () => false);
-			check('a downward swipe closes the drawer', closed, closed ? '' : 'still open 5 s after the drag');
+			check('a downward swipe closes the drawer', closed, `${closed ? '' : 'still open 5 s after the drag; '}scrollY ${scrollY}; ${(state.saw ?? []).join('; ')}`);
 		},
 		async 'dialog-open'() {
 			await openWith('open-dialog', dialog);
