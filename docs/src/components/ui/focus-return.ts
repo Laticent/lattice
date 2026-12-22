@@ -197,9 +197,9 @@ export function useFocusHandBack({
 function focusBoxOverField(e: Event): void {
   if (e.defaultPrevented || viaKeyboard || finePointer()) return
   const box = e.currentTarget as HTMLElement
-  // The first tabbable, read the way Radix's focus scope reads it.
+  // What Radix would focus: the first tabbable that is not a link.
   const first = [...box.querySelectorAll<HTMLElement>("*")].find(
-    (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
+    (el) => el.tabIndex >= 0 && el.tagName !== "A" && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
   )
   // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
   if (!first || !isTextField(first) || first.matches("[role=combobox], [type=search]")) return

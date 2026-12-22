@@ -164,6 +164,21 @@ describe('a dialog on a touch screen', () => {
 			unmount();
 		}));
 
+	it('focuses the box when a link comes before the field: Radix skips links and would focus the field', () =>
+		withPointer(coarse, async () => {
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Sign up</DialogTitle>
+						<a href="#terms">Terms</a>
+						<input aria-label="Email" />
+					</DialogContent>
+				</Dialog>,
+			);
+			await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
+			unmount();
+		}));
+
 	it('still focuses a search field on open: typing is why a search opens', () =>
 		withPointer(coarse, async () => {
 			const { unmount } = render(
