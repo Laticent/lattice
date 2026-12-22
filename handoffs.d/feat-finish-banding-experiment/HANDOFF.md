@@ -30,7 +30,7 @@ None.
    - verify: npm run queue:precheck exits 0
 
 ## Gotchas met
-- The docs finish-recipe gate wants every emitted `--fin-*` slot read by base.finish.css; `--fin-bake` is read by the runtime, so it sits in the gate's RUNTIME_READS map, which checks the reader still reads it.
+- The Studio's first load (eagerJsGz) sits 0.3 KB under its ceiling; finish-generate.js ships in it, so the bake numbers live in lib/finishes/finish-bake-spec.js (build-time only). Studio-built custom finishes do not bake yet (PR 2).
 - The studio route budget counts the preview runtime; the bake loads on demand (`lattice-glow-bake.js`) to stay under the engine ceiling.
 - Headless Chromium dithers gradients itself, so no sandbox render shows the bands.
 - Engine CSS cannot select the page's <html>: the preview packer reads `:root` as the slide.

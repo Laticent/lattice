@@ -89,7 +89,8 @@ test('remember: the shared cache keeps finished pictures and drops the oldest pa
 
 test('--fin-bake mirrors the CSS it stands in for, for every radial wash, strength, spread and position', () => {
   const gen = require('../../../lib/finishes/finish-generate.js');
-  const { layerPlan, ENGINE_TOKENS, bakeSpec } = gen._presetInternals;
+  const { layerPlan, ENGINE_TOKENS } = gen._presetInternals;
+  const { bakeSpec } = require('../../../lib/finishes/finish-bake-spec.js');
   const num = String.raw`([\d.]+)`;
   const bloomRe = new RegExp(String.raw`radial-gradient\((?:ellipse )?${num}% ${num}% at ${num}% ${num}%, color-mix\(in srgb, [^)]*\) ${num}%, transparent\) 0%, (?:transparent|[^ ]+) ${num}%\)`);
   const edgeRe = /radial-gradient\(78% 78% at 50% 50%, transparent 60%, color-mix\(in srgb, var\(--text-heading\) ([\d.]+)%, transparent\) 100%\)/;

@@ -178,6 +178,14 @@ shared cache on the top window keeps finished pictures only (a frame torn down m
 settled), capped at 8 M characters. A bake yields between bands of rows. Measured: PDF and PNG exports byte-identical to
 `main`, PPTX different only in its timestamp. The HTML player has no runtime and keeps the CSS glow until PR 2.
 
+**Where the numbers live, and what that costs the Studio.** Each preset's `--fin-bake` spec is written by the build's
+preset writer from lib/finishes/finish-bake-spec.js, which restates the glow numbers of finish-generate.js. They are not
+shared from finish-generate.js because that file ships in the Studio's first load, which sits 0.3 KB under its ceiling:
+sharing the numbers there cost 0.46 KB gzipped (CI measured the merged Studio at the ceiling). The unit test draws about
+700 recipes both ways and fails on a 1-point drift. The cost: a finish made in the Studio's finish builder writes no
+spec yet, so it keeps the CSS glow; PR 2 can add it without growing the first load. The bake code itself loads on demand,
+so the Studio's engine payload grows 0.4 KB (693.6 to 694.0 KB, under the 696.3 KB ceiling).
+
 **Through the real export pipelines (prototype, not committed).** The bake ran in the CLI's export page from the PDF
 writer's bundle:
 

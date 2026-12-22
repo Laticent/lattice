@@ -27,15 +27,6 @@ function compositorReads(css: string): Set<string> {
 	return out;
 }
 
-// Slots the compositor CSS does not read because the screen runtime does: `--fin-bake` is the glow-bake spec that
-// lib/runtime/glow-bake.mjs reads through getComputedStyle (decision 2026-12-21-finish-banding). Each entry must
-// still be read by its named file, so the exemption cannot outlive its reader.
-const RUNTIME_READS: Record<string, string> = { '--fin-bake': '../lib/runtime/glow-bake.mjs' };
-for (const [slotName, file] of Object.entries(RUNTIME_READS)) {
-	const src = readFileSync(resolve(process.cwd(), file), 'utf8');
-	if (!src.includes(`getPropertyValue('${slotName}')`)) throw new Error(`${file} no longer reads ${slotName}`);
-}
-
 // Every `--fin-*` custom property the generator DECLARES (a `--fin-x:` declaration),
 // across both faces of a generated rule.
 function emittedSlots(css: string): Set<string> {
@@ -98,7 +89,6 @@ function structure(block: string) {
 describe('finish recipe ↔ engine gate (no silent drift)', () => {
 	it('every emitted --fin-* slot is read by the compositor (no dead/undriven slot)', () => {
 		const reads = compositorReads(baseFinishCss);
-		for (const s of Object.keys(RUNTIME_READS)) reads.add(s);
 		for (const name of Object.keys(PRESET_RECIPES)) {
 			const emitted = emittedSlots(generateFinishCss(name, PRESET_RECIPES[name]));
 			for (const s of emitted) {

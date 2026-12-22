@@ -169,13 +169,7 @@ function deflateSink(Deflate: DeflateCtor) {
 		async finish(): Promise<Uint8Array> {
 			await writer.close();
 			await reading;
-			const out = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
-			let off = 0;
-			for (const p of pieces) {
-				out.set(p, off);
-				off += p.length;
-			}
-			return out;
+			return concat(pieces);
 		},
 	};
 }
@@ -199,14 +193,18 @@ function pngFile(W: number, H: number, colorType: number, extra: Uint8Array[], i
 	dv.setUint32(4, H);
 	ihdr[8] = 8;
 	ihdr[9] = colorType;
-	const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), ...extra, chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
-	const png = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+	return concat([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), ...extra, chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))]);
+}
+
+/** The pieces, end to end, in one array. */
+function concat(parts: Uint8Array[]): Uint8Array {
+	const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
 	let at = 0;
 	for (const p of parts) {
-		png.set(p, at);
+		out.set(p, at);
 		at += p.length;
 	}
-	return png;
+	return out;
 }
 
 /** Reads rows `y0` to `y0 + rows - 1` of a palette picture: `rows * width` palette indices, one byte a pixel. */
