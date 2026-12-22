@@ -4123,25 +4123,12 @@ async function checkLensStyle(browser) {
   const decks = { css: deckStyle, full: engineSlides(LENS_DECKS.full), cut: engineSlides(LENS_DECKS.cut) };
   const t1 = Date.now();
   const r = await lensStyleDrift(browser, decks);
-  if (!QUIET) console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
-  if (r.unpaired.length && !QUIET) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
-  // THE PAGE RULE (the state machine note §9.5): the lens deck renders exactly the pages its slides make, panes split as
-  // the engine splits them at this size. The render's own split pages (`N.k`) are the render's, so one stamp counts once.
-  const { openDoc, pages } = require('@laticent/lente');
-  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
-  const { paneSplitLine } = require('./lib/authoring/lint-core.js');
-  const want = pages(openDoc(latticeCutAdapter, LENS_DECKS.cut), { pieces: (u) => (paneSplitLine(u, LENS_DECKS.cut) >= 0 ? 2 : 1) }).length;
-  const got = new Set(decks.cut.map((sec) => (/data-lattice-slide="(\d+)/.exec(sec) || [])[1]).filter(Boolean)).size;
-  if (got !== want) {
-    console.error(`error: --lens ${flags.lens}: nothing exported, because the lens deck renders ${got} page(s) where its slides make ${want}. Please report the deck.`);
-    lensStyleVerdict = false;
-    return false;
-  }
+  if (!QUIET) logLensCheck(r, t0, t1);
+  if (!lensPagesHold(decks.cut)) return (lensStyleVerdict = false);
   // A check that paired no slide compared nothing, so it cannot vouch for the file (fail closed).
   if (r.compared === 0 && decks.cut.length > 0) {
     console.error(`error: --lens ${flags.lens}: nothing exported, because no slide of the lens deck could be compared with the full deck. Please report the deck.`);
-    lensStyleVerdict = false;
-    return false;
+    return (lensStyleVerdict = false);
   }
   // Differences the author approved with them shown (§12): the lens's `styles:` digest, which its approval binds (the
   // eligibility `lensSource` checked). Exactly those differences export; any other set refuses.
@@ -4149,16 +4136,43 @@ async function checkLensStyle(browser) {
   lensStyleVerdict = r.drift.length === 0 || (approvedStyles !== null && approvedStyles === r.digest);
   if (lensStyleVerdict && r.drift.length && !QUIET) {
     console.log(`  lens check: ${r.drift.length} slide(s) look different once the other slides are dropped, as approved with them shown`);
-    for (const d of r.drift.slice(0, 5)) console.log(`    page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+    printLensDrift(console.log, r.drift);
   }
-  if (!lensStyleVerdict) {
-    const why = approvedStyles ? 'they are not the differences the lens was approved with (check its styles again in the Studio\'s Lenses panel and re-approve)' : 'the lens was not approved with them shown';
-    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped and ${why}. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
-    for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
-    // The digest an approval with these differences shown would bind, so a mismatch can be read against the lens's own.
-    console.error(`  these differences: ${r.digest}${approvedStyles ? `; the lens was approved with ${approvedStyles}` : ''}`);
-  }
+  if (!lensStyleVerdict) refuseLensStyle(r, approvedStyles);
   return lensStyleVerdict;
+}
+
+/** What the lens check compared and how long it took, and the pages it could not pair. */
+function logLensCheck(r, t0, t1) {
+  console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
+  if (r.unpaired.length) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
+}
+
+/** THE PAGE RULE (the state machine note §9.5): the lens deck renders exactly the pages its slides make, panes split as
+ *  the engine splits them at this size. The render's own split pages (`N.k`) are the render's, so one stamp counts once. */
+function lensPagesHold(cutSections) {
+  const { openDoc, pages } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const { paneSplitLine } = require('./lib/authoring/lint-core.js');
+  const want = pages(openDoc(latticeCutAdapter, LENS_DECKS.cut), { pieces: (u) => (paneSplitLine(u, LENS_DECKS.cut) >= 0 ? 2 : 1) }).length;
+  const got = new Set(cutSections.map((sec) => (/data-lattice-slide="(\d+)/.exec(sec) || [])[1]).filter(Boolean)).size;
+  if (got === want) return true;
+  console.error(`error: --lens ${flags.lens}: nothing exported, because the lens deck renders ${got} page(s) where its slides make ${want}. Please report the deck.`);
+  return false;
+}
+
+/** The first five drifted pages, three differences each, through `write` (console.log or console.error). */
+function printLensDrift(write, drift, indent = '    ') {
+  for (const d of drift.slice(0, 5)) write(`${indent}page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+}
+
+/** Why a lens with style differences did not export, the differences, and the digest an approval with them would bind. */
+function refuseLensStyle(r, approvedStyles) {
+  const why = approvedStyles ? 'they are not the differences the lens was approved with (check its styles again in the Studio\'s Lenses panel and re-approve)' : 'the lens was not approved with them shown';
+  console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped and ${why}. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
+  printLensDrift(console.error, r.drift, '  ');
+  // The digest an approval with these differences shown would bind, so a mismatch can be read against the lens's own.
+  console.error(`  these differences: ${r.digest}${approvedStyles ? `; the lens was approved with ${approvedStyles}` : ''}`);
 }
 
 /** The `styles:` digest the exported lens was approved with (§12), or null when it carries none. */

@@ -23,14 +23,24 @@ function mount(check: StyleCheck, list = tagged) {
 	const utils = render(<LensesPanel source={deckOf(fm, list)} slides={list} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={() => {}} onCheckStyles={onCheckStyles} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 	return { ...utils, onWriteRegistry, onCheckStyles };
 }
+type User = ReturnType<typeof userEvent.setup>;
+/** Open the view and run Check styles. */
+async function openAndCheck(user: User) {
+	await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+	await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+}
+/** Preview the view, then approve it. */
+async function previewAndApprove(user: User) {
+	await user.click(screen.getByRole('button', { name: /^Preview$/ }));
+	await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+}
 const written = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.at(-1)?.[1].lenses.find((l: { id: string }) => l.id === 'brief');
 
 describe('LensesPanel: Check styles and Approve (§12)', () => {
 	it('shows the differences, and Approve binds their digest, hashed with it', async () => {
 		const user = userEvent.setup();
 		const { onWriteRegistry, onCheckStyles } = mount(found);
-		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+		await openAndCheck(user);
 		expect(onCheckStyles).toHaveBeenCalledTimes(1);
 		expect(onCheckStyles.mock.calls[0][0]).toContain('# The number');
 		expect(await screen.findByText(/1 slide looks different once the other slides are dropped/)).toBeInTheDocument();
@@ -38,8 +48,7 @@ describe('LensesPanel: Check styles and Approve (§12)', () => {
 		// Said plainly: the view shows something the full deck hides.
 		expect(screen.getByText(/Slide 1 shows something the full deck hides/)).toBeInTheDocument();
 		await user.click(screen.getByRole('checkbox', { name: /Approve the view with these differences: readers will see what the full deck hides/ }));
-		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
-		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		await previewAndApprove(user);
 		const lens = written(onWriteRegistry);
 		expect(lens.styles).toBe(DIGEST);
 		expect(lens.approved).toBe(approvalHashV2(openDoc(latticeCutAdapter, deckOf(fm, tagged)), 'brief', lens));
@@ -48,43 +57,36 @@ describe('LensesPanel: Check styles and Approve (§12)', () => {
 	it('the failing arm: a check the author did not accept binds nothing, so the export refuses', async () => {
 		const user = userEvent.setup();
 		const { onWriteRegistry } = mount(found);
-		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+		await openAndCheck(user);
 		await screen.findByText(/1 slide looks different/);
-		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
-		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		await previewAndApprove(user);
 		expect(written(onWriteRegistry).styles).toBeUndefined();
 	});
 
 	it('a check that found nothing binds nothing, and Approve with no check binds nothing', async () => {
 		const user = userEvent.setup();
 		const a = mount(clean);
-		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+		await openAndCheck(user);
 		expect(await screen.findByText(/Every kept slide looks the same/)).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
-		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		await previewAndApprove(user);
 		expect(written(a.onWriteRegistry).styles).toBeUndefined();
 		a.unmount();
 		const b = mount(found);
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
-		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		await previewAndApprove(user);
 		expect(written(b.onWriteRegistry).styles).toBeUndefined();
 	});
 
 	it('a check the deck has moved past binds nothing: an edit after the check clears it', async () => {
 		const user = userEvent.setup();
 		const { rerender, onWriteRegistry } = mount(found);
-		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+		await openAndCheck(user);
 		await screen.findByText(/1 slide looks different/);
 		await user.click(screen.getByRole('checkbox', { name: /Approve the view with these differences/ }));
 		const edited = ['# Cover', '<!-- @meta{lens=brief} -->\n# The number, revised'];
 		rerender(<LensesPanel source={deckOf(fm, edited)} slides={edited} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={() => {}} onCheckStyles={async () => found} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		expect(screen.queryByText(/1 slide looks different/)).not.toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
-		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		await previewAndApprove(user);
 		expect(written(onWriteRegistry).styles).toBeUndefined();
 	});
 });

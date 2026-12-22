@@ -595,7 +595,7 @@ function LensRow({
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
 					<BrokenNote show={status === 'broken'} detail={fact.broken} onFollow={onFollow} />
 					<OldRuleNote show={oldRule} onApprove={onApprove} />
-					{onCheckStyles && members > 0 && <StyleCheckNote check={styleCheck} status={status} boundDigest={lens.styles} accepted={stylesAccepted} onAccept={onAcceptStyles} onCheck={onCheckStyles} />}
+					<StyleCheckNote show={members > 0} check={styleCheck} status={status} boundDigest={lens.styles} accepted={stylesAccepted} onAccept={onAcceptStyles} onCheck={onCheckStyles} />
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
 					<ComposedSlides compose={lens.compose} />
@@ -733,59 +733,80 @@ const KIND_WORDS: Record<DifferenceKind, string> = {
 	restyles: 'looks different',
 };
 
+/** The check's phase, for tests and styling: idle, running, or whether its result found differences. */
+function styleCheckPhase(check: StyleCheckState | undefined): string {
+	if (check && 'result' in check) return check.result.drift.length ? 'differences' : 'none';
+	return check && 'running' in check ? 'running' : 'idle';
+}
+
+/** The check's one-line state: running, its result, why it could not run, or what an approval already bound. */
+function styleCheckHeadline(check: StyleCheckState | undefined, status: string, boundDigest?: string): string {
+	if (check && 'running' in check) return 'Checking how each slide looks without the others…';
+	if (check && 'error' in check) return check.error;
+	if (check && 'result' in check) {
+		const pages = check.result.drift.length;
+		if (!pages) return 'Every kept slide looks the same as in the full deck.';
+		return `${pages} slide${pages === 1 ? ' looks' : 's look'} different once the other slides are dropped.`;
+	}
+	if (!boundDigest) return 'Check that each slide looks the same once the other slides are dropped.';
+	return status === 'drifted'
+		? 'This view was approved with style differences. Check styles again before you re-approve, or they are dropped and its export is refused.'
+		: 'Approved with style differences. Check again to see them.';
+}
+
+/** Each slide that looks different, in plain words, with every difference; then the slides the check could not pair. */
+function StyleCheckList({ result }: { result: StyleCheck }) {
+	const n = result.unpaired.length;
+	return (
+		<>
+			<ul className="mt-1.5 space-y-1.5">
+				{result.drift.map((d) => (
+					<li key={d.page} className="text-[11px] leading-snug">
+						<span className="font-semibold text-[var(--warn)]">Slide {d.page} {differenceKinds(d.entries).map((k) => KIND_WORDS[k]).join(', and ')}.</span>
+						<span className="mt-0.5 block text-muted-foreground">{d.differences.join('; ')}</span>
+					</li>
+				))}
+			</ul>
+			{n > 0 && (
+				<p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">Slide{n === 1 ? '' : 's'} {result.unpaired.join(', ')} change by what the engine fills in from position (an agenda, a contents list), so {n === 1 ? 'it was' : 'they were'} not compared.</p>
+			)}
+		</>
+	);
+}
+
+/** The explicit choice to approve the differences a check showed (the trio on the Lente plan's PR 8). */
+function AcceptStyles({ result, accepted, onAccept }: { result: StyleCheck; accepted: boolean; onAccept: (yes: boolean) => void }) {
+	const reveals = result.drift.some((d) => differenceKinds(d.entries).includes('reveals'));
+	return (
+		<label className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-[var(--text-heading)]">
+			<input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5" />
+			<span>
+				Approve the view with these differences{reveals ? ': readers will see what the full deck hides' : ''}. Unticked, Approve records none, and the view's export is refused while they remain.
+			</span>
+		</label>
+	);
+}
+
 /**
  * The #2053 check for one lens (Lente note §12), in plain words: each slide that looks different once the others are
  * dropped, with every difference, and an explicit choice to approve them. Approve binds the differences only when the
  * author accepts them here; a `--lens` export with any other difference, or with none accepted, is refused.
  */
-function StyleCheckNote({ check, status, boundDigest, accepted, onAccept, onCheck }: { check?: StyleCheckState; status: string; boundDigest?: string; accepted: boolean; onAccept: (yes: boolean) => void; onCheck: () => void }) {
+function StyleCheckNote({ show, check, status, boundDigest, accepted, onAccept, onCheck }: { show: boolean; check?: StyleCheckState; status: string; boundDigest?: string; accepted: boolean; onAccept: (yes: boolean) => void; onCheck?: () => void }) {
+	if (!show || !onCheck) return null;
 	const running = !!check && 'running' in check;
 	const result = check && 'result' in check ? check.result : undefined;
-	const pages = result?.drift.length ?? 0;
-	const reveals = result?.drift.some((d) => differenceKinds(d.entries).includes('reveals')) ?? false;
+	const differs = !!result && result.drift.length > 0;
 	return (
-		<div className="mt-2 rounded-md border border-border px-2 py-1.5" data-lens-style-check={result ? (pages ? 'differences' : 'none') : running ? 'running' : 'idle'}>
+		<div className="mt-2 rounded-md border border-border px-2 py-1.5" data-lens-style-check={styleCheckPhase(check)}>
 			<div className="flex items-center gap-2">
-				<p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
-					{running
-						? 'Checking how each slide looks without the others…'
-						: result
-							? pages
-								? `${pages} slide${pages === 1 ? ' looks' : 's look'} different once the other slides are dropped.`
-								: 'Every kept slide looks the same as in the full deck.'
-							: check && 'error' in check
-								? check.error
-								: boundDigest && status === 'drifted'
-									? 'This view was approved with style differences. Check styles again before you re-approve, or they are dropped and its export is refused.'
-									: boundDigest
-										? 'Approved with style differences. Check again to see them.'
-										: 'Check that each slide looks the same once the other slides are dropped.'}
-				</p>
+				<p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">{styleCheckHeadline(check, status, boundDigest)}</p>
 				<button type="button" onClick={onCheck} disabled={running} className="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-wait disabled:opacity-60">
 					{result ? 'Check again' : 'Check styles'}
 				</button>
 			</div>
-			{pages > 0 && result && (
-				<ul className="mt-1.5 space-y-1.5">
-					{result.drift.map((d) => (
-						<li key={d.page} className="text-[11px] leading-snug">
-							<span className="font-semibold text-[var(--warn)]">Slide {d.page} {differenceKinds(d.entries).map((k) => KIND_WORDS[k]).join(', and ')}.</span>
-							<span className="mt-0.5 block text-muted-foreground">{d.differences.join('; ')}</span>
-						</li>
-					))}
-				</ul>
-			)}
-			{result && result.unpaired.length > 0 && (
-				<p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">Slide{result.unpaired.length === 1 ? '' : 's'} {result.unpaired.join(', ')} change by what the engine fills in from position (an agenda, a contents list), so {result.unpaired.length === 1 ? 'it was' : 'they were'} not compared.</p>
-			)}
-			{pages > 0 && result && status !== 'approved' && (
-				<label className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-[var(--text-heading)]">
-					<input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5" />
-					<span>
-						Approve the view with these differences{reveals ? ': readers will see what the full deck hides' : ''}. Unticked, Approve records none, and the view's export is refused while they remain.
-					</span>
-				</label>
-			)}
+			{result && <StyleCheckList result={result} />}
+			{result && differs && status !== 'approved' && <AcceptStyles result={result} accepted={accepted} onAccept={onAccept} />}
 		</div>
 	);
 }

@@ -21,6 +21,12 @@ ${['# Board summary\n\nWhere the quarter landed.', '<!-- @meta{lens=-brief} -->\
 /** The deck as the Studio saved it (`persistedSource` reads the stored JSON string). */
 const saved = async (page: Parameters<typeof persistedSource>[0]) => JSON.parse((await persistedSource(page)) || '""') as string;
 
+/** Preview the view, then approve it. */
+async function previewAndApprove(page: Parameters<typeof persistedSource>[0]) {
+	await page.getByRole('button', { name: /^Preview$/ }).click();
+	await page.getByRole('button', { name: /Approve for readers/ }).click();
+}
+
 test.beforeEach(async ({ page }) => {
 	await withoutWorkspaceLenses(page);
 	await gotoStudio(page);
@@ -39,8 +45,7 @@ test('Check styles lists the slide that looks different once the others are drop
 	await expect(check.getByText(/shows something the full deck hides/)).toBeVisible();
 	await check.getByRole('checkbox', { name: /Approve the view with these differences/ }).check();
 
-	await page.getByRole('button', { name: /^Preview$/ }).click();
-	await page.getByRole('button', { name: /Approve for readers/ }).click();
+	await previewAndApprove(page);
 	// The view now carries the digest of exactly these differences, beside its approval.
 	await expect.poll(() => saved(page), { timeout: 15_000 }).toMatch(/brief: \{[^}]*approved: "sha256v2:[0-9a-f]{64}"[^}]*styles: "styles1:[0-9a-f]{64}"/);
 	// The deck as approved, for the cross-check that the CLI's `--lens` accepts the Studio's digest (claim 10 of the PR's
@@ -55,8 +60,7 @@ test('the failing arm: a view whose kept slides look the same records no differe
 	await page.getByRole('button', { name: /^Check styles$/ }).click();
 	const check = page.locator('[data-lens-style-check]');
 	await expect(check).toHaveAttribute('data-lens-style-check', 'none', { timeout: 30_000 });
-	await page.getByRole('button', { name: /^Preview$/ }).click();
-	await page.getByRole('button', { name: /Approve for readers/ }).click();
+	await previewAndApprove(page);
 	await expect.poll(() => saved(page), { timeout: 15_000 }).toMatch(/brief: \{[^}]*approved: "sha256v2:/);
 	expect(await saved(page)).not.toMatch(/styles:/);
 });

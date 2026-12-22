@@ -115,12 +115,6 @@ function parseInlineMap(id: string, body: string): ParsedEntry {
 			// merge and re-enroll it in the ladder. (completeDef normalizes the redundant case away.)
 			case 'kind': if (raw === 'rung' || raw === 'cut') def.kind = raw as LensKind; break;
 			case 'approved': def.approved = stripQuotes(raw); break;
-			case 'styles': {
-				// `styles: ""`, `styles: null` and `styles: none` read as no digest, as a missing key does.
-				const v = stripQuotes(raw);
-				if (v && v !== 'null' && v !== 'none') def.styles = v;
-				break;
-			}
 			case 'drop': drop = raw === 'true'; break;
 			default: readV2Key(def, key, raw); // v2 keys, or an unknown key (forward-compatible: ignored)
 		}
@@ -128,7 +122,7 @@ function parseInlineMap(id: string, body: string): ParsedEntry {
 	return { def, drop };
 }
 
-/** The approval-v2 keys of an inline lens map (Lente note §3.2, §3.3): `select`, `layout`, `compose`. Anything else is
+/** The approval-v2 keys of an inline lens map (Lente note §3.2, §3.3, §12): `select`, `layout`, `compose`, `styles`. Anything else is
  *  an unknown key, ignored so an older reader skips a newer field. */
 function readV2Key(def: Partial<LensDef>, key: string, raw: string): void {
 	if (key === 'select') {
@@ -143,7 +137,15 @@ function readV2Key(def: Partial<LensDef>, key: string, raw: string): void {
 		if (layout.size || layout.split) def.layout = layout;
 	} else if (key === 'compose' && raw) {
 		def.compose = raw;
+	} else if (key === 'styles') {
+		def.styles = stylesDigest(raw);
 	}
+}
+
+/** A `styles:` value as a digest: `styles: ""`, `styles: null` and `styles: none` read as none, as a missing key does. */
+function stylesDigest(raw: string): string | undefined {
+	const v = stripQuotes(raw);
+	return v && v !== 'null' && v !== 'none' ? v : undefined;
 }
 
 /** Read every `id: { … }` child under the `lenses:` header. Returns entries in document order. */
