@@ -183,8 +183,8 @@ preset writer from lib/finishes/finish-bake-spec.js, which restates the glow num
 shared from finish-generate.js because that file ships in the Studio's first load, which sits 0.3 KB under its ceiling:
 sharing the numbers there cost 0.46 KB gzipped (CI measured the merged Studio at the ceiling). The unit test draws about
 700 recipes both ways and fails on a 1-point drift. The cost: a finish made in the Studio's finish builder writes no
-spec yet, so it keeps the CSS glow; PR 2 can add it without growing the first load. The bake code itself loads on demand,
-so the Studio's engine payload grows 0.4 KB (693.6 to 694.0 KB, under the 696.3 KB ceiling).
+spec yet, so it keeps the CSS glow; PR 2 can add it without growing the first load. The bake code itself loads on demand;
+the first-paint pass stays always loaded (Size, §9).
 
 **Through the real export pipelines (prototype, not committed).** The bake ran in the CLI's export page from the PDF
 writer's bundle:
@@ -226,9 +226,10 @@ pictures from the real kernel): fine random grain looks best; grain in 2 px bloc
 | 2 px grain | 230 KB | 166 ms | 6.6 px |
 
 The pictures never leave the viewer's machine: no download, no deck or export grows. Their cost is the bake time and
-memory, so fine grain is the default and 2 px grain the fallback (`chooseGrain`): a machine that asks to save data, has
-4 GB of memory or less, or would take longer than 600 ms for the fine picture (one band timed, scaled by the measured
-5.5× cost of compressing grain) gets 2 px grain. A sharp screen (2× and up) and the lite mode keep the CSS glow.
+memory, so fine grain is the default and 2 px grain the fallback (`chooseGrain`): a machine that asks to save data, or
+would take longer than 1.5 s for the fine picture (one band timed, scaled by the measured 5.5× cost of compressing
+grain), gets 2 px grain. A sharp screen (2× and up), the lite mode and a machine reporting 2 GB of memory or less keep
+the CSS glow.
 
 **SVG was considered.** A plain SVG gradient bands like CSS (same drawing code); a grain layer over it is added after the
 screen has already rounded the glow, so it cannot help (§3); an SVG filter could dither inside the drawing, but filters
@@ -295,20 +296,21 @@ engine payload ceiling once merged with `main`. (11) Only the first-paint pass s
 decoded in the page, and starts decoding one drawn but not decoded, showing it when ready if nothing has painted the
 slide. Holding a visible slide, warming, pruning, the pages telling each other and the drawing load on demand with the
 bake, and the loader reuses the runtime's own script URL. The docs preview runtime is 1.1 KB gzipped smaller than before
-(gzip -9). Three cuts in between cost slide 1 of Present its grain in WebKit under CPU load, because Present shows its
-frame about 150 ms after the slide exists, about as long as fetching the bake file takes there: a stub that counted any
-backdrop on a visible page as seen; a pass that waited for idle before fetching the bake; and a stub that decoded early
-but left the showing to the bake. Fetching the bake as the runtime boots gained nothing (in Present the slide arrives in
-the same task). (12) The bake decodes and shows what is drawn at once, waits for idle only to draw, and starts no worker
-with nothing to draw. (13) The checker caught that an edit in place could flip the slide on screen to its picture, and a
-second review that the in-place hold never fired at all: the glow read the host's `data-lattice-swap` stamp after
-Mermaid's pass had cleared it (since the hold was written). The runtime now passes the swap kind the observer read
-first; a replacement that inherits a hold keeps it through every later pass until it leaves view (a picture can finish
-decoding before its first frame); and a page holding decoded pictures runs the bake's pass even when no slide asks, so
-they are let go. A Studio e2e types into the slide on screen while it holds its CSS glow and records every frame; with
-the swap kind not passed it fails in Firefox and WebKit. Unit tests pin each rule in the runtime's real order and fail
-with it undone; the Present e2e passes 18 of 18 under load in Chromium, Firefox and WebKit, and WebKit's warm arm 6 of
-6.
+(gzip -9); against `main`, the Studio's engine load grows 1.3 KB (CI: 695.3 to 696.6 KB, ceiling 697.3 KB), which is
+most of the headroom raised for #4352. Three cuts in between cost slide 1 of Present its grain in WebKit under CPU load,
+because Present shows its frame about 150 ms after the slide exists, about as long as fetching the bake file takes
+there: a stub that counted any backdrop on a visible page as seen; a pass that waited for idle before fetching the bake;
+and a stub that decoded early but left the showing to the bake. Fetching the bake as the runtime boots gained nothing
+(in Present the slide arrives in the same task). (12) The bake decodes and shows what is drawn at once, waits for idle
+only to draw, and starts no worker with nothing to draw. (13) The checker caught that an edit in place could flip the
+slide on screen to its picture, and a second review that the in-place hold never fired at all: the glow read the host's
+`data-lattice-swap` stamp after Mermaid's pass had cleared it (since the hold was written). The runtime now passes the
+swap kind the observer read first; a replacement that inherits a hold keeps it through every later pass until it leaves
+view (a picture can finish decoding before its first frame); and a page holding decoded pictures runs the bake's pass
+even when no slide asks, so they are let go. A Studio e2e types into the slide on screen while it holds its CSS glow and
+records every frame; with the swap kind not passed it fails in Firefox and WebKit. Unit tests pin each rule in the
+runtime's real order and fail with it undone; the Present e2e passes 18 of 18 under load in Chromium, Firefox and
+WebKit, and WebKit's warm arm 6 of 6.
 
 ## 10. Next
 
