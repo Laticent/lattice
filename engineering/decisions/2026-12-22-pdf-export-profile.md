@@ -20,7 +20,7 @@ summary: Profiles the CLI's vector PDF export by phase on a 9-slide and a 125-pa
   it, **capture** (the slide camera photographing each slide) is 80% to 90% of the time: 290 ms to 400 ms a slide.
 - **Cold and warm differ by 6% to 8%.** The CLI keeps no cache of its own, so cold is only the OS page cache. Nothing
   in the profile is a cold-start cost worth fixing on its own.
-- **Recommended part 2, in order:** batch fit grace's trial renders (saves about 115 s on the large deck, no PDF byte
+- **Recommended part 2, in order:** batch fit grace's trial renders (saves about 110 s on the large deck, no PDF byte
   changes), then move the camera's PNG encode off the critical path (about 10 s, no byte changes). Two more fixes would
   change bytes, and each needs the owner's sign-off.
 
