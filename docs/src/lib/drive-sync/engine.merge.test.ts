@@ -1,7 +1,8 @@
 // @vitest-environment node
 /**
- * Mergeable files (storage slice 8): each deck's chat, `.lattice/chats/<id>.yjs`, carried between devices over the
- * fake Drive. Devices are memory vaults with the real hook (`chat-sync.ts`); the chat store is an in-memory one that merges with the app's own function
+ * Mergeable files (storage slice 8): each deck's chat, `.lattice/chats/<id>.yjs`, and the settings that roam,
+ * `.lattice/settings.json`, carried between devices over the fake Drive. Devices are memory vaults with the real hooks
+ * (`chat-sync.ts`, `settings-sync.ts`); the chat store is an in-memory one that merges with the app's own function
  * (`chat-doc.ts` `mergeChatState`). Waits are on the engines' `busy()` signal and a controlled clock, Yjs client ids and
  * message ids are seeded, and the property test prints its seeds (HARD RULE #32).
  */
@@ -11,6 +12,7 @@ import * as Y from 'yjs';
 import { applyDiff, chatDocOk, holdsMore, mergeChatState, messagesOf, viewOf, type Yjs } from '../../components/studio/chat-doc';
 import { type ChatSyncStore, chatSyncHooks } from '../../components/studio/chat-sync';
 import { DeckVault } from '../../components/studio/deck-vault';
+import { mergeSettings, parseSettingsFile, ROAMING_SETTINGS, type SettingsIo, settingsBytes, settingsSyncHooks, stampSettings } from '../../components/studio/settings-sync';
 import type { ChatMessage } from '../../components/studio/studio-store';
 import { DRIVE_FILE_SCOPE } from '../drive-auth/protocol';
 import { TokenCore } from '../drive-auth/token-core';
@@ -137,9 +139,30 @@ function memChats(client: number): MemChats {
 	};
 }
 
-type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; chats: MemChats; dev: ReturnType<FakeDrive['device']>; before: { fn: ((path: string, init?: RequestInit) => Promise<void>) | null } };
+// ── Settings: an in-memory Studio ────────────────────────────────────────────────────────────────────────────────────
 
-async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { client?: number; merges?: boolean } = {}): Promise<Dev> {
+const DEFAULTS: Record<string, unknown> = { validation: true, pageNumbers: true, headerFooter: false, language: 'en-US', handleStyle: 'knob', posture: 'write', editMode: 'compose', crashReports: false, calloutGrid: false };
+function memSettings(clock: { now(): number }, skew = 0): SettingsIo & { stored(): Record<string, unknown>; set(p: Record<string, unknown>): void; applied: number } {
+	let raw: Record<string, unknown> = {};
+	const io = {
+		applied: 0,
+		current: () => ({ ...DEFAULTS, ...raw }),
+		stored: () => raw,
+		apply(p: Record<string, unknown>) {
+			raw = { ...raw, ...p };
+			io.applied++;
+		},
+		set(p: Record<string, unknown>) {
+			raw = { ...raw, ...p };
+		},
+		now: () => clock.now() + skew,
+	};
+	return io;
+}
+
+type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; chats: MemChats; settings: ReturnType<typeof memSettings>; dev: ReturnType<FakeDrive['device']>; before: { fn: ((path: string, init?: RequestInit) => Promise<void>) | null } };
+
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { client?: number; skew?: number; merges?: boolean } = {}): Promise<Dev> {
 	let n = 0;
 	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
 	const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock, hidden: () => false });
@@ -149,8 +172,9 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 	core.adopt(drive.token('me', 400 * 24 * 3600_000), 30 * 24 * 3600, DRIVE_FILE_SCOPE, null);
 	await core.profile({ photo: false });
 	const chats = memChats(opts.client ?? name.charCodeAt(0));
+	const settings = memSettings(clock, opts.skew ?? 0);
 	const before: Dev['before'] = { fn: null };
-	const merges: MergeHooks[] = opts.merges === false ? [] : [chatSyncHooks(vault, chats)];
+	const merges: MergeHooks[] = opts.merges === false ? [] : [chatSyncHooks(vault, chats), settingsSyncHooks(vault, settings)];
 	const engine = new SyncEngine({
 		vault,
 		call: async (p, i) => {
@@ -168,7 +192,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 	});
 	engines.add(engine);
 	engine.start();
-	return { name, vault, decks, engine, chats, dev, before };
+	return { name, vault, decks, engine, chats, settings, dev, before };
 }
 
 async function run(clock: ReturnType<typeof manualClock>, ...devs: Dev[]) {
@@ -373,6 +397,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 		const clock = manualClock();
 		const a = await device(drive, clock, 'a');
 		a.chats.send('q3', msg('a1', 'user', 'hello'));
+		a.settings.set({ calloutGrid: true });
 		await rounds(clock, 2, a);
 		const quiet = drive.calls.length;
 		await rounds(clock, 3, a);
@@ -384,5 +409,88 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 		const kinds = drive.calls.slice(before).map((c) => c.kind).filter((k) => k !== 'changes');
 		// One head read (metadata, 5 units) and one update (write, 50 units): the chat costs no download or list.
 		expect(kinds.sort()).toEqual(['metadata', 'write']);
+	});
+});
+
+describe('settings sync: last writer wins per key (storage slice 8)', () => {
+	it('two devices that change different settings both keep both; the same setting goes to the later change', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.settings.set({ calloutGrid: true });
+		clock.advance(10);
+		b.settings.set({ pageNumbers: false });
+		await rounds(clock, 3, a, b);
+		for (const d of [a, b]) expect(d.settings.current()).toMatchObject({ calloutGrid: true, pageNumbers: false });
+		a.settings.set({ language: 'it-IT' });
+		await clock.advance(5_000);
+		b.settings.set({ language: 'fr-FR' });
+		await rounds(clock, 3, a, b);
+		for (const d of [a, b]) expect(d.settings.current().language).toBe('fr-FR');
+		// Per device: never in the file, never applied elsewhere.
+		a.settings.set({ posture: 'craft', editMode: 'code', crashReports: true });
+		await rounds(clock, 3, a, b);
+		expect(b.settings.current()).toMatchObject({ posture: 'write', editMode: 'compose', crashReports: false });
+		const file = drive.files().find((f) => f.path === 'Lattice/.lattice/settings.json');
+		const keys = Object.keys(JSON.parse(new TextDecoder().decode(file?.bytes as Uint8Array)).keys);
+		expect(keys.every((k) => (ROAMING_SETTINGS as readonly string[]).includes(k))).toBe(true);
+	});
+
+	it('a device whose clock runs hours ahead does not win a change made after its own was seen; a reset roams', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const fast = await device(drive, clock, 'f', { skew: 3 * 3600_000 });
+		const slow = await device(drive, clock, 's');
+		fast.settings.set({ handleStyle: 'bar' });
+		await rounds(clock, 2, fast, slow);
+		expect(slow.settings.current().handleStyle).toBe('bar');
+		slow.settings.set({ handleStyle: 'dot' }); // after seeing fast's change, by its own (slower) clock
+		await rounds(clock, 3, slow, fast);
+		expect(fast.settings.current().handleStyle).toBe('dot');
+		// A reset to the default is a change like any other.
+		fast.settings.set({ handleStyle: 'knob' });
+		await rounds(clock, 3, fast, slow);
+		expect(slow.settings.current().handleStyle).toBe('knob');
+	});
+
+	it('a new device’s untouched defaults never overwrite settings another device chose', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		a.settings.set({ validation: false });
+		await rounds(clock, 2, a);
+		await clock.advance(60_000);
+		const fresh = await device(drive, clock, 'n');
+		await rounds(clock, 3, fresh, a);
+		expect(fresh.settings.current().validation).toBe(false);
+		expect(a.settings.current().validation).toBe(false);
+	});
+
+	it('reads only allowlisted settings of the right type from a file in Drive', () => {
+		const f = parseSettingsFile(
+			JSON.stringify({
+				v: 1,
+				keys: {
+					calloutGrid: { value: true, at: 5, by: 'x' },
+					openRouterKey: { value: 'sk-or-secret', at: 9, by: 'x' },
+					posture: { value: 'craft', at: 9, by: 'x' },
+					language: { value: 'x'.repeat(500), at: 9, by: 'x' },
+					pageNumbers: { value: { evil: 1 }, at: 9, by: 'x' },
+					validation: { value: false, at: Number.POSITIVE_INFINITY, by: 'x' },
+				},
+			}),
+		);
+		expect(f?.keys).toEqual({ calloutGrid: { value: true, at: 5, by: 'x' } });
+		expect(parseSettingsFile('{"v":2,"keys":{}}')).toBeNull();
+		expect(parseSettingsFile('not json')).toBeNull();
+		// An unknown key on this device is never stamped.
+		expect(stampSettings(null, { secretKey: 'x', calloutGrid: true }, { secretKey: 'x', calloutGrid: true }, 1, 'd')?.keys).toEqual({ calloutGrid: { value: true, at: 1, by: 'd' } });
+		// Ties go to the larger device id, the same on both sides.
+		const l = { v: 1 as const, keys: { language: { value: 'a', at: 7, by: 'b' } } };
+		const r = { v: 1 as const, keys: { language: { value: 'z', at: 7, by: 'a' } } };
+		expect(mergeSettings(l, r).merged.keys.language?.value).toBe('a');
+		expect(mergeSettings(r, l).merged.keys.language?.value).toBe('a');
+		expect(new TextDecoder().decode(settingsBytes(mergeSettings(l, r).merged))).toBe(new TextDecoder().decode(settingsBytes(mergeSettings(r, l).merged)));
 	});
 });

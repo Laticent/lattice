@@ -43,7 +43,7 @@ export const LIST_TITLES_LS = 'lattice-studio-list-titles';
 const ACTIVE_LS = 'lattice-studio-active';
 // THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
 const TAB_SS = 'lattice-studio-tab-deck';
-const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
+export const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
 const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
 const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
 

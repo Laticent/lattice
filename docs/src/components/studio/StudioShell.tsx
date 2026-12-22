@@ -204,7 +204,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, SETTINGS_LS, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2122,7 +2122,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setCalloutGrid(loadSettings().calloutGrid);
 		};
 		window.addEventListener(SETTINGS_EVENT, sync);
-		return () => window.removeEventListener(SETTINGS_EVENT, sync);
+		// A setting another tab wrote (the tab that syncs applies the ones that roam from Drive): this tab's listeners hear it
+		// as their own, since the native event fires only in other tabs and nothing listened for it.
+		const fromOtherTab = (e: StorageEvent) => {
+			if (e.key === SETTINGS_LS) window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
+		};
+		window.addEventListener('storage', fromOtherTab);
+		return () => {
+			window.removeEventListener(SETTINGS_EVENT, sync);
+			window.removeEventListener('storage', fromOtherTab);
+		};
 	}, []);
 	const editorRef = React.useRef<EditorHandle>(null);
 	const slideShown = useFirstSlideShown();

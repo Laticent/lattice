@@ -130,13 +130,14 @@ function start(): Promise<void> {
 				});
 			}
 			if (!live()) return releaseNow();
-			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }, chatSync, { loadDeckList }] = await Promise.all([
+			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }, chatSync, settingsSync, { loadDeckList }] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
 				import('./media-vault'),
 				import('./deck-shelf-io'),
 				import('./media-sync'),
 				import('./chat-sync'),
+				import('./settings-sync'),
 				import('./studio-store'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
@@ -148,9 +149,10 @@ function start(): Promise<void> {
 				publish({ ...IDLE, phase: 'error', error: 'This browser cannot keep files for sync' });
 				return releaseNow();
 			}
-			// Each deck's chat (storage slice 8): files every device writes, merged, never overwritten.
+			// Chats and the settings that roam (storage slice 8): files every device writes, merged, never overwritten.
 			const chats = chatSync.chatSyncHooks(vault, await chatSync.studioChatSyncStore((id) => loadDeckList().some((d) => d.id === id)));
 			stopChats = chats.stop;
+			const settings = settingsSync.settingsSyncHooks(vault, await settingsSync.studioSettingsIo());
 			engine = new SyncEngine({
 				vault,
 				call: (path, init) => tokenContext.drive(path, init),
@@ -158,7 +160,7 @@ function start(): Promise<void> {
 				store: idbStore(),
 				decks: decks?.syncHooks() ?? null,
 				library: mediaSyncHooks(vault),
-				merges: [chats],
+				merges: [chats, settings],
 				seed: (Math.random() * 2 ** 31) >>> 0,
 				visible: anyVisible,
 			});
