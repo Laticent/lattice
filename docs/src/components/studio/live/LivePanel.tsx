@@ -945,7 +945,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 									{view.unshared.map((u) => (
 										<li key={u.key} className="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5">
 											<span className="flex min-w-0 flex-1 flex-col">
-												<span className="text-[10.5px] text-muted-foreground">{u.kind === 'look' ? 'Session look' : u.kind === 'theme' ? 'Theme' : u.kind === 'finish' ? 'Finish' : 'Component'}</span>
+												<span className="text-[10.5px] text-muted-foreground">{u.kind === 'look' ? 'Session look' : u.kind === 'theme' ? 'Theme' : u.kind === 'finish' ? 'Finish' : 'Layout'}</span>
 												<span className="truncate text-[12.5px] font-semibold text-foreground">{u.name}</span>
 											</span>
 											{u.tooLarge ? (

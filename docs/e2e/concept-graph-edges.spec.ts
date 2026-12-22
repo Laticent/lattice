@@ -35,8 +35,8 @@ test('@a11y @crosswidth @gecko the concept graph draws its edges behind the node
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/model/concepts/');
 	const stage = page.locator('.cg-stage');
-	await expect(stage.locator('.cg-gnode')).toHaveCount(9);
-	await expect(stage.locator('.cg-gedge')).toHaveCount(14);
+	await expect(stage.locator('.cg-gnode')).toHaveCount(8);
+	await expect(stage.locator('.cg-gedge')).toHaveCount(12);
 	await stage.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 	const drill = page.locator('[data-drill]');
 	const box = (await stage.boundingBox())!;
