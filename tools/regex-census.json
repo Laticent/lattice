@@ -172,6 +172,7 @@
     "/ /g": "safe",
     "/ aria-(labelledby|describedby)=\"[^\"]*\"/g": "safe",
     "/ class=\"lattice-pos-@(\\d+)of(\\d+)\"/": "safe",
+    "/ class=\"lattice-pos-[^\"]*\"| lattice-pos-[a-z0-9]+/g": "safe",
     "/ data-([a-z0-9]+)=\"([^\"]*)\"/g": "safe",
     "/ data-step(?:-recede)?=\"/": "safe",
     "/ id=\"([^\"]+)\"/g": "safe",
