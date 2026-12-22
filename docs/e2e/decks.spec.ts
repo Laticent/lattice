@@ -64,10 +64,12 @@ test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name
 // rows must still read right: the active deck's from the live editor, the other deck's from storage.
 test('the switcher labels the active deck and a saved deck with their slide counts', async ({ page }) => {
 	await gotoStudio(page);
-	const first = (await deckSwitcher(page).textContent()) ?? '';
-	const firstCount = /(\d+ slides?)$/.exec(first.trim())?.[1];
-	expect(firstCount, `no slide count in the switcher button: "${first}"`).toBeTruthy();
-	const firstTitle = first.trim().slice(0, -(firstCount as string).length).trim();
+	// innerText, not textContent: the chip holds a short and a long label and shows one by width (page-runs.tsx
+	// `DeckPageCount`); textContent ran both together after the title. At 1440 the chip reads the sentence
+	// ("6 pages, more if a slide overflows", 2026-12-11-lente-deck-state-machine.md §6).
+	const [firstTitle, label = ''] = (await deckSwitcher(page).innerText()).split('\n').map((s) => s.trim());
+	const pages = /^(\d+) pages?, more if a slide overflows$/.exec(label)?.[1];
+	expect(pages, `no page count in the switcher button: "${firstTitle}" / "${label}"`).toBeTruthy();
 
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
@@ -75,9 +77,10 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 
 	await page.locator('header').getByRole('button', { name: /Untitled deck/ }).first().click();
 	const rows = page.getByRole('menuitem');
-	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its row reads "No slides" until the first keystroke.
-	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No slides');
-	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(firstCount as string);
+	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its active row reads "No pages" until the first
+	// keystroke. The saved deck's row is counted from storage when the menu opens (`deckMetaFor`), in slides.
+	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No pages');
+	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(new RegExp(`\\b${pages} slides?$`));
 });
 
 // Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
