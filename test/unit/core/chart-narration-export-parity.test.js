@@ -1,13 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { splitSourceToSections } = require('../../../lib/core/section-source-split.js');
+const { splitSourceToSections } = require('../../helpers/engine-section-sources.js');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const latticeEngine = require('../../../lib/engine');
 
-// Export ↔ Present chart-narration parity + alignment (#902 Gap 1). The export's
-// writeCaptionsSidecar recovers per-rendered-section Markdown with `splitSourceToSections`,
-// then runs the SAME shared `narrateChart` Present's PresentOverlay runs on its own
-// per-slide Markdown. These pin the two guarantees a browser-free unit test can assert:
+// Export ↔ Present chart-narration parity + alignment (#902 Gap 1). `splitSourceToSections` (a test oracle in
+// test/helpers since 2026-12-21: the engine's own section split, written without Lente) recovers per-rendered-section
+// Markdown, then runs the SAME shared `narrateChart` Present's PresentOverlay runs on its own per-slide Markdown. These pin the two guarantees a browser-free unit test can assert:
 //   1. ALIGNMENT — the recovered blocks line up 1:1 with the engine's rendered
 //      `<section>` split, so a chart's computed narration substitutes onto the RIGHT
 //      slide (not a parallel line-splitter that drifts on ***/setext/empty sections —

@@ -1066,8 +1066,9 @@ the Q3 fixture all 16 narrated slides now say the same words on both paths (8 of
 before, when the Studio stood its projection down for the extra section). What the two still
 cannot share: any OTHER surplus of rendered sections (an autosplit slide) stands
 the Studio's projection down to the markdown flatten, while the CLI narrates each rendered page.
-A split `panes` slide is folded back onto its source slide by the Studio (`foldPaneSplits`) and
-narrated page by page by the CLI. `--player-mode light|dark|system` on the player export (and
+A slide that renders several sections, a split `panes` slide or a slide split on headings, is
+folded back onto its shown slide by the Studio (`foldPages`, counted by Lente's `pageRuns` in
+`lib/core/lente-host.mjs`) and narrated page by page by the CLI. `--player-mode light|dark|system` on the player export (and
 `--mode` on `lattice video`) sets the mode the file opens in.
 
 The video is the export's own player, captured (the owner's rule in

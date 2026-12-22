@@ -258,6 +258,20 @@ export function checkpointMeta(cp: Checkpoint): string {
 	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
 }
 
+/** The deck chip's label (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6): the pages the source makes,
+ *  and that a render can make more. Before a render, a bare count is one the PDF may contradict: a slide that overflows
+ *  splits into more pages (the measured split, the structural auto-split). */
+export function pageCountLabel(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'}, more if a slide overflows`;
+}
+
+/** The same, where the header is too narrow for the sentence (below 1440px): still never a bare count. */
+export function pageCountShort(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'} or more`;
+}
+
 /** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
 export function slideCountLabel(rendered: number): string {
 	// An empty deck has none, and says so: it used to read "1 slide" beside a status bar's "0 slides"

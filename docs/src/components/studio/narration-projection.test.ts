@@ -79,7 +79,7 @@ describe('projectSectionsToSpeech — project ALREADY-rendered sections (no seco
 describe('projectDeckSpeech through a split panes slide (the REAL engine render)', () => {
 	// A portrait deck splits its panes slide into one slide per pane, so the render has one more
 	// section than the deck has source slides. Present and the narration bake index by source slide
-	// and used to refuse the whole projection on that mismatch; `foldPaneSplits` folds the split
+	// and used to refuse the whole projection on that mismatch; `foldPages` folds the split
 	// back so the deck keeps projecting.
 	it('projects one script per SOURCE slide, the split slide narrating both panes, its title once', async () => {
 		// eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -98,6 +98,40 @@ describe('projectDeckSpeech through a split panes slide (the REAL engine render)
 		expect(out[1]).toContain('5.3');
 		expect(out[1].split(title.replace(/\.$/, '')).length - 1).toBe(1);
 		expect(out[2]).toContain('The slide after it');
+	});
+});
+
+describe('projectDeckSpeech through heading parts, a hidden slide and a leading link definition (the REAL engine render)', () => {
+	// Present and the narration bake index by SHOWN written slide. A heading-split slide renders one section per part and
+	// used to miss the fold (the old map counted panes only), so the whole deck fell back to the markdown flatten. Lente's
+	// `pages` view now says how many sections each shown slide renders as (lib/core/lente-host.mjs `pageRuns`).
+	it('projects one script per shown slide: heading parts keep their titles, a split pane says its masthead once', async () => {
+		// eslint-disable-next-line @typescript-eslint/no-require-imports
+		const engine = require('../../../../lib/engine/index.js') as { render: (md: string, theme: string) => { html: string } };
+		// eslint-disable-next-line @typescript-eslint/no-require-imports
+		const { withoutHiddenSlides } = require('../../../../lib/core/hidden-slides.mjs') as { withoutHiddenSlides: (h: string, s: unknown) => { html: string } };
+		const { splitSections } = await import('@/lib/ordito/sections');
+		const title = 'EMEA carried the quarter while APAC held flat.';
+		const source = [
+			'---\nsize: 9:16\n---\n\n[a]: https://example.com',
+			'# Opening',
+			'<!-- @meta{hide} -->\n\n# Backup\n\nHidden from the room.',
+			'## First half\n\nThe first part.\n\n## Second half\n\nThe second part.',
+			`## ${title}\n\n<!-- @meta{pane=list} -->\n\n- EMEA closed three late deals\n\n<!-- @meta{pane=table} -->\n\n| Region | Q3 |\n|---|---|\n| EMEA | 5.3 |`,
+		].join('\n\n---\n\n');
+		// What `buildDeckRender` hands over: the engine's render with the hidden slide dropped.
+		html.current = withoutHiddenSlides(engine.render(source, 'lattice').html, splitSections).html;
+		expect((html.current.match(/<section\b/g) || []).length).toBe(5); // Opening, two parts, two panes
+		const out = await projectDeckSpeech(opts, source);
+		expect(out).toHaveLength(4); // the link definition, Opening, the heading-split slide, the panes slide
+		expect(out[0]).toBe('');
+		expect(out[1]).toContain('Opening');
+		expect(out[2]).toContain('First half');
+		expect(out[2]).toContain('Second half');
+		expect(out[2]).toContain('The second part');
+		expect(out[3]).toContain('5.3');
+		expect(out[3].split(title.replace(/\.$/, '')).length - 1).toBe(1);
+		expect(out.join(' ')).not.toContain('Hidden from the room');
 	});
 });
 
