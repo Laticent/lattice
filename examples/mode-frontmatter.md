@@ -47,9 +47,7 @@ mode — so `cards-grid` here renders as a hand-drawn grid with no extra markup.
 
 ## Mode and finish are two axes — layer a finish on the hand.
 
-Because they're separate registers, a deck can wear both: the sketch *hand* over
-an atrium *finish*, with no magic and no fighting for one key. Add a per-slide
-`class=no-sketch` to make one slide clean while the deck stays hand-drawn.
+Because they're separate registers, a deck can wear both: the sketch *hand* over an atrium *finish*, with no magic and no fighting for one key. Add a per-slide `class=no-sketch` to make one slide clean while the deck stays hand-drawn.
 
 - One deck, both axes
   - `drawing: sketch` + `finish: atrium` = a hand-drawn deck on a gridded glow.
