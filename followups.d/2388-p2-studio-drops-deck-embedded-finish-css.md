@@ -33,3 +33,10 @@ Found while verifying #2388 through the Studio's image export; not caused by it.
                    `node lattice.js` on the same source draws the grid.
        verify    — tier: Studio e2e (preview frame probe + Images export) on the built site.
 ```
+
+## Owner's decision (2026-12-22)
+
+The Studio applies a deck's front-matter `style:` (through `sanitizeStyleText`, HARD RULE #22), as the CLI's exports
+do. It does not apply an HTML `<style>` tag written in a slide: decks style through the front matter, not inline
+`<style>`. Asked in Session B (https://claude.ai/code/session_01DPMMjGdCQNNCRm2FeBLE7W) while building the positional
+CSS fix (plan on #4461, which takes the front-matter half as its step S4).

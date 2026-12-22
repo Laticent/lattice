@@ -8,7 +8,7 @@ import { lazyPanel, type Warmable, warmPanels } from './lazy-panel';
 import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
 
 // The chart loader the warm-up reaches through a dynamic import, as spies (vitest hoists both above the imports).
-const charts = vi.hoisted(() => ({ ensureCharts: vi.fn(async (_kinds: readonly string[]) => {}), ensureCalloutLayer: vi.fn(async (_needed: boolean) => {}) }));
+const charts = vi.hoisted(() => ({ ensureCharts: vi.fn(async (_kinds: readonly string[]) => {}), ensureCalloutLayer: vi.fn(async (_needed: boolean) => {}), ensurePositional: vi.fn(async (_needed: boolean) => {}) }));
 vi.mock('../../lib/ensure-charts', () => charts);
 
 // The queue's branches, without fetching anything: a fake `warmPanels` records the queue it is
@@ -82,6 +82,7 @@ describe('startStudioWarmUp', () => {
 		vi.stubGlobal('LatticePlayground', { chartsNeeded, calloutsNeeded });
 		charts.ensureCharts.mockClear();
 		charts.ensureCalloutLayer.mockClear();
+		charts.ensurePositional.mockClear();
 		let show: () => void = () => {};
 		const firstSlide = new Promise<void>((r) => {
 			show = r;
@@ -95,6 +96,8 @@ describe('startStudioWarmUp', () => {
 		expect(chartsNeeded).toHaveBeenCalledWith(source);
 		expect(charts.ensureCharts).toHaveBeenCalledWith(['bar']);
 		expect(charts.ensureCalloutLayer).toHaveBeenCalledWith(true);
+		// The deck has no CSS of its own, so the positional rewrite is not needed (lib/core/positional-gate.js).
+		expect(charts.ensurePositional).toHaveBeenCalledWith(false);
 	});
 
 	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Foundry for a browser that asked for it', () => {

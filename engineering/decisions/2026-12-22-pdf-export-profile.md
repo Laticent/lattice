@@ -114,6 +114,15 @@ start fit grace.
 runs the same code in the Studio and the CLI so a slide is the same pixels from either host (`lib/export/cli-camera.js`
 header). A native screenshot would break that.
 
+**Fix A shipped (2026-12-22, branch `perf/fit-grace-batch`).** The candidates that carry no running state render as
+one trial deck; the fit report gained an `authored` page-to-slide map so pages map back to trials. On the large deck,
+grace went from 31 trial renders (127 s) to 3 (15.1 s), and the export from 174.9 s to 57.8 s, one run each. The advice
+and the PDF bytes are identical to `main`'s. A slide that carries running state or brings its own `<style>` still
+renders alone. **The owner's call (2026-12-22, question 34 on #4471, event `4b8cded5`): "Count test now".** A test that counts the
+trial renders guards the path on any machine; the timed bench row is saved later, on a machine of the class that blessed
+the baseline, because a bless restamps the whole baseline with the blessing machine (`engineering/workflow/performance.md`
+§Performance). The same holds for fixes B to D until that row exists.
+
 **Order and cost.** A first: it is the largest saving, the smallest change, and it changes no exported bytes, so it
 needs no owner sign-off. B next, for the same reason. C and D wait until A and B have landed and been measured, because
 both need the owner's sign-off on renders. A and B together take the large deck from about 174 s to about 50 s.

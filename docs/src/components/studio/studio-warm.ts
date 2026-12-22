@@ -179,8 +179,8 @@ function chartKernelWarmFor(source: string, after: Promise<unknown>): Warmable {
 		await after;
 		const PG = window.LatticePlayground;
 		if (!PG) return;
-		const { ensureCalloutLayer, ensureCharts } = await import('@/lib/ensure-charts');
-		await Promise.all([ensureCharts(PG.chartsNeeded?.(source) ?? []), ensureCalloutLayer(PG.calloutsNeeded?.(source) ?? false)]);
+		const { ensureCalloutLayer, ensureCharts, ensurePositional } = await import('@/lib/ensure-charts');
+		await Promise.all([ensureCharts(PG.chartsNeeded?.(source) ?? []), ensureCalloutLayer(PG.calloutsNeeded?.(source) ?? false), ensurePositional(PG.positionalNeeded?.(source) ?? false)]);
 	});
 	chartKernelWarm = { source, warm };
 	return warm;

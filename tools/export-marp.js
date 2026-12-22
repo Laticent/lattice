@@ -78,7 +78,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { DEFAULT_PALETTE } = require('../lib/core/default-palette');
-const { bakeSplits, bakeHidden, stripPaneMarkers } = require('../lib/core/bake-splits');
+const { bakeSplits, bakeHidden, bakePositional, stripPaneMarkers } = require('../lib/core/bake-splits');
 const { liftImageBgImages } = require('../lib/core/bg-image-lift');
 const { recordsToComments } = require('../lib/core/meta-door.mjs');
 const { withoutLegacySettings } = require('../lib/core/without-legacy-settings.mjs');
@@ -519,7 +519,9 @@ function main(argv) {
   //    read every marker as a speaker note, so a panes slide exports as its panes, stacked.
   const split = bakeSplits((glossedFm ? glossedFm[0] : '') + withImagePanels);
   const unpaned = stripPaneMarkers(split);
-  const baked = bakeHidden(unpaned);
+  // A slide picked by its place in the deck lands where it lands in Lattice (bake-splits.js `bakePositional`).
+  const unhidden = bakeHidden(unpaned);
+  const baked = bakePositional(unhidden);
   const fmMatch = baked.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   const localizedFm = fmMatch ? localizeFrontMatter(fmMatch[0], deckDir, dest, copied) : '';
   const bakedBody = fmMatch ? baked.slice(fmMatch[0].length) : baked;

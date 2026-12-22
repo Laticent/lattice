@@ -24,7 +24,8 @@ under 1 s.
                    of it capture.
        where     — lib/cli/fit-grace.js (fix A); lib/export/cli-camera.js and lib/core/canvas-encode.mjs (fix B);
                    lastra encodePng (fix C); lib/core/slide-camera.mjs (fix D). The note's §5 ranks them.
-       done when — fixes A and B have landed, each with before and after timings, and the large deck exports in
+       done when — fix A landed 2026-12-22 (export 174.9 s to 57.8 s); fix B lands with before and
+                   after timings, and the large deck exports in
                    about 50 s with the PDF bytes unchanged. C and D are then decided with the owner, because both
                    change bytes and need dark and light renders signed off.
        evidence  — node tools/pdf-profile.mjs on both decks before and after, and a large-deck row in

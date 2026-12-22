@@ -14,7 +14,7 @@
       "why": "loads a built asset by URL at runtime in the browser (the lint core, esm/lint.js, by the address the page sends), not a repo module"
     },
     "docs/src/lib/ensure-charts.ts": {
-      "count": 2,
+      "count": 3,
       "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"
     },
     "docs/src/lib/ensure-code-format.ts": {
