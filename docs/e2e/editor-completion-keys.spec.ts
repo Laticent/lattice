@@ -151,10 +151,10 @@ test('Tab accepts a suggestion, and picking a key opens its values @crosswidth @
 	// Seeding by insertText reads as typing, which can open the key menu over the editor on a phone: close it first.
 	await page.keyboard.press('Escape');
 	await watchMenuOpen(page);
-	await appendToEditor(page, 'them');
-	await expect(menu(page).getByRole('option', { name: /^theme/ })).toBeVisible();
+	await appendToEditor(page, 'palet');
+	await expect(menu(page).getByRole('option', { name: /^palette/ })).toBeVisible();
 	await acceptWithTab(page);
-	await expect(editorText(page)).toContainText('theme:');
+	await expect(editorText(page)).toContainText('palette:');
 	// The palettes open without another key: the next thing the author types is the value.
 	await expect(menu(page).getByRole('option', { name: /^indaco/ })).toBeVisible();
 	await page.keyboard.type('indac');
@@ -173,10 +173,10 @@ test('a front-matter key already set is not offered again @crosswidth @webkit-ph
 	await gotoStudio(page);
 	await setEditorContent(page, '---\npalette: indaco\n');
 	await page.keyboard.press('Escape');
-	await appendToEditor(page, 't');
-	// The menu is open (the other `t…` keys are offered) before the absence is read, so the check cannot pass early.
-	await expect(menu(page).getByRole('option', { name: /^title/ })).toBeVisible();
-	await expect(menu(page).getByRole('option', { name: /^theme/ })).toHaveCount(0);
+	await appendToEditor(page, 'pa');
+	// The menu is open (the other `pa…` keys are offered) before the absence is read, so the check cannot pass early.
+	await expect(menu(page).getByRole('option', { name: /^pagination/ })).toBeVisible();
+	await expect(menu(page).getByRole('option', { name: /^palette/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, '---\ntitle: Keys\n');
 	await page.keyboard.press('Escape');
