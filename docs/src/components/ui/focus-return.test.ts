@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { caretWithin, FOCUS_RETURN, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
+import { caretWithin, FOCUS_RETURN, focusClaimed, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
 
 const real = window.matchMedia;
 const pointer = (fine: boolean) => {
@@ -200,5 +200,45 @@ describe('caretWithin and returnFocus', () => {
 		expect(caret.stop()).toBe(false);
 		ed.append(document.createElement('p'));
 		expect(caret.stop()).toBe(false);
+	});
+});
+
+describe('keepClaimedFocus', () => {
+	const setup = () => {
+		const box = el('<div><button>item</button></div>');
+		const field = el('<textarea></textarea>');
+		document.body.append(box, field);
+		return { box, item: box.querySelector('button') as HTMLButtonElement, field, done: () => { box.remove(); field.remove(); } };
+	};
+	/** The close event as Radix dispatches it: cancelable, on the popup, heard there (so `currentTarget` is the popup). */
+	const close = (box: HTMLElement, before?: (e: Event) => void) => {
+		const e = new Event('focusScope.autoFocusOnUnmount', { cancelable: true });
+		box.addEventListener(e.type, (ev) => { before?.(ev); keepClaimedFocus(ev); }, { once: true });
+		box.dispatchEvent(e);
+		return e;
+	};
+	it('keeps focus the person moved out of the closing popup (a click in the editor during the exit animation)', () => {
+		const { box, field, done } = setup();
+		field.focus();
+		expect(focusClaimed(box)).toBe(true);
+		expect(close(box).defaultPrevented).toBe(true);
+		done();
+	});
+	it('hands back as before when focus is still in the popup (Escape, a chosen item) or on the page', () => {
+		const { box, item, done } = setup();
+		item.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		item.blur();
+		expect(document.activeElement).toBe(document.body);
+		expect(close(box).defaultPrevented).toBe(false);
+		done();
+	});
+	it("leaves a caller's own choice alone", () => {
+		const { box, field, done } = setup();
+		field.focus();
+		let seen = false;
+		const e = close(box, (ev) => { seen = true; ev.preventDefault(); });
+		expect(seen && e.defaultPrevented).toBe(true);
+		done();
 	});
 });

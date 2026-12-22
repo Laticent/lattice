@@ -4,6 +4,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
+import { keepClaimedFocus } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { cn } from "@/lib/utils"
 
@@ -83,6 +84,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   alert = false,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -103,6 +105,11 @@ function DialogContent({
         // engineering/gotchas/studio-playground.md "A dialog's description is read after every control".
         {...(alert ? { role: "alertdialog" } : { "aria-describedby": undefined })}
         data-slot="dialog-content"
+        // The trigger gets focus back only if the person has not put it elsewhere (focus-return.ts `keepClaimedFocus`).
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          keepClaimedFocus(e)
+        }}
         className={cn(
           // lx-ui carries the scoped reset (tailwind.css) into the Radix portal,
           // which mounts outside the island root. Keep first.

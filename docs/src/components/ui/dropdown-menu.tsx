@@ -2,6 +2,7 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import type * as React from "react"
 
+import { keepClaimedFocus } from "@/components/ui/focus-return"
 import { TapAway, useOpenState } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +46,7 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -52,6 +54,11 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        // The trigger gets focus back only if the person has not put it elsewhere (focus-return.ts `keepClaimedFocus`).
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          keepClaimedFocus(e)
+        }}
         className={cn(
           // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
           "z-(--z-popup) max-h-(--radix-dropdown-menu-content-available-height) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-md) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",

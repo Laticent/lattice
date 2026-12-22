@@ -139,6 +139,26 @@ export function returnFocus(el: HTMLElement, caret: Caret | null): void {
   }
 }
 
+/**
+ * Whether the person has put focus somewhere else since `box` (a closing popup) held it: focus is on an element that is
+ * neither inside `box` nor the page itself.
+ */
+export function focusClaimed(box: EventTarget | null): boolean {
+  const active = typeof document === "undefined" ? null : document.activeElement
+  return !!active && active !== document.body && !(box instanceof Node && box.contains(active))
+}
+
+/**
+ * A popup's `onCloseAutoFocus`: focus goes back to the trigger only while nobody claimed it. Radix hands focus back when
+ * the popup UNMOUNTS, after its exit animation. A click in that window (the editor, a field) already moved focus, and the
+ * hand-back took it away again, so the next keys went to the trigger (undo-switch-race.spec.ts: Escape on the deck menu,
+ * a click in the editor, then Z typed into the deck switcher). A close with focus still in the popup, or on the page,
+ * hands back as before. Runs after the caller's own handler, and does nothing once that prevented the default.
+ */
+export function keepClaimedFocus(e: Event): void {
+  if (!e.defaultPrevented && focusClaimed(e.currentTarget)) e.preventDefault()
+}
+
 /** For tests: forget the last input. */
 export function resetLastInput(): void {
   viaKeyboard = false
