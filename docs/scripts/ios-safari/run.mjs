@@ -2118,7 +2118,9 @@ async function runSheetFitProbe(id) {
 			script: `${source}\nconst done = arguments[arguments.length - 1];\nlatticeSheetFitProbe(${JSON.stringify(stepName)}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
 			args: [],
 		});
-	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport. */
+	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport, and Safari's driver
+	 *  seems to count the page's scroll in that check (not in where the finger lands), so the swipe's page is scrolled only a
+	 *  little (sheet-fit-probe.js 'prepare'). */
 	const drag = async (at, dy) => {
 		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 		const moves = Array.from({ length: 6 }, (_, i) => ({ type: 'pointerMove', duration: 40, x: at.x, y: at.y + Math.round((dy * (i + 1)) / 6) }));
@@ -2149,13 +2151,11 @@ async function runSheetFitProbe(id) {
 			steps.push(...(r.steps || []));
 			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
 			if (/open|focus/.test(stepName)) deviceShot(`${slug}-${stepName}`);
-			if (r.point) await drag(r.point, 200).catch((e) => console.log(`${LABEL}: sheet-fit ${slug} the touch drag did not run: ${String(e).slice(0, 300)}`));
-			// On a page that is scrolled and not pinned, a touch aimed at the viewport never reached the page (harness run 3 on
-			// #4421): Safari's driver adds the scroll. So when the page saw nothing, aim again with the scroll taken off; 'swiped'
-			// checks that the finger landed on the drawer.
-			if (r.point && r.scrollY && !(await call('swipe-saw')).landed) {
-				console.log(`${LABEL}: sheet-fit ${slug} the page saw no touch; aiming again ${r.scrollY}px higher`);
-				await drag({ x: r.point.x, y: r.point.y - r.scrollY }, 200).catch((e) => console.log(`${LABEL}: sheet-fit ${slug} the second drag did not run: ${String(e).slice(0, 300)}`));
+			if (r.point) {
+				const refused = await drag(r.point, 200).then(() => '', (e) => String(e.message || e).slice(0, 300));
+				r.steps.push({ name: `${page} ${stepName}: the driver sent the drag`, pass: !refused, detail: refused });
+				steps.push(r.steps.at(-1));
+				if (refused) r.ok = false;
 			}
 			report(slug, stepName, r);
 			if (r.error) return;
