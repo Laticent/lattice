@@ -4,7 +4,7 @@ import { frontMatterBlock } from '../../lib/front-matter';
 import BUILTIN_PAGES from './builtin-pages.json';
 import { DECKS, deckSource } from './decks';
 import { slideTotal } from './share-export';
-import { deckMetaFor, deckPages, deckRendered, onPagesMeasured, shelfInternals, slideRendered } from './studio-store';
+import { clearAllDecks, deckMetaFor, deckPages, deckRendered, loadDeckList, onPagesMeasured, saveSource, shelfInternals, slideRendered, storeDeckPages } from './studio-store';
 
 // The deck's pages as last known (owner, 2026-12-22, event bad7dac7): a whole-deck render's count for its exact text,
 // else Lente's count per slide with each slide the preview measured counted as it rendered. Each test uses its own
@@ -35,7 +35,7 @@ describe('deckPages', () => {
 		const tall = '# Tall one\n\n- a\n- b\n- c';
 		const src = `${fm}# Cover\n\n---\n\n${tall}\n\n---\n\n# End`;
 		expect(pagesOf(src)).toBe(3);
-		slideRendered(frontMatterBlock(src), tall, 3);
+		slideRendered(frontMatterBlock(src), tall, 3, 1);
 		expect(pagesOf(src)).toBe(5);
 		expect(pagesOf(src, [0, 1])).toBe(4);
 		// The same slide under another front matter is another render: its count does not carry.
@@ -45,10 +45,57 @@ describe('deckPages', () => {
 		expect(pagesOf(src.replace('- c', '- c\n- d'))).toBe(3);
 	});
 
+	it("stores nothing for a render Lente already counts, and drops a count a render no longer gives", () => {
+		const slide = '# Same as Lente says';
+		const src = `# Cover same\n\n---\n\n${slide}`;
+		let heard = 0;
+		const off = onPagesMeasured(() => heard++);
+		slideRendered('', slide, 1, 1);
+		expect(heard, 'a one-page render of a one-page slide writes nothing').toBe(0);
+		slideRendered('', slide, 2, 1);
+		expect(pagesOf(src)).toBe(3);
+		slideRendered('', slide, 1, 1);
+		expect(pagesOf(src), 'the slide fits again: Lente counts it').toBe(2);
+		off();
+		expect(heard).toBe(2);
+		expect(JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')[shelfInternals.fnv(slide)]).toBeUndefined();
+	});
+
+	it("lets the preview's drawing of a built-in slide win over the shipped count", () => {
+		const src = deckSource(DECKS[1]);
+		const ix = buildDeckIndex(src);
+		const shipped = (BUILTIN_PAGES as Record<string, number>)[shelfInternals.fnv(src)];
+		const fm = frontMatterBlock(src);
+		slideRendered(fm, ix.source.slice(ix.units[1].from, ix.units[1].end).trim(), 3, 1);
+		expect(pagesOf(src)).toBe(shipped + 2);
+		slideRendered(fm, ix.source.slice(ix.units[1].from, ix.units[1].end).trim(), 1, 1);
+		expect(pagesOf(src)).toBe(shipped);
+	});
+
+	it("the switcher's row takes an export's total, and a count measured after the save", () => {
+		const id = loadDeckList()[0].id;
+		const src = '# Saved deck\n\n---\n\n# Two';
+		saveSource(id, src, { pages: 2 });
+		expect(deckMetaFor(id)).toBe('2 pages');
+		deckRendered(src, 5);
+		expect(deckMetaFor(id), 'an export of the stored text').toBe('5 pages');
+		storeDeckPages(id, src, 4);
+		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[id][3]).toBe(4);
+		storeDeckPages(id, `${src}!`, 9);
+		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[id][3], 'never for other text').toBe(4);
+	});
+
+	it('Delete Everything clears the measured counts with the decks', () => {
+		deckRendered('# Cleared with the decks', 3);
+		clearAllDecks();
+		expect(localStorage.getItem('lattice-studio-pages')).toBeNull();
+		expect(pagesOf('# Cleared with the decks')).toBe(1);
+	});
+
 	it('leaves a hidden slide out, whatever a render measured for it', () => {
 		const hidden = '<!-- @meta{hide} -->\n\n## Backup slide';
 		const src = `# Cover hidden\n\n---\n\n${hidden}`;
-		slideRendered(frontMatterBlock(src), hidden, 4);
+		slideRendered(frontMatterBlock(src), hidden, 4, 1);
 		expect(pagesOf(src)).toBe(1);
 	});
 

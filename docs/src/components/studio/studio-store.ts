@@ -1,5 +1,4 @@
 import { buildDeckIndex, type DeckIndex } from '@/lib/deck-outline';
-import { unitText } from '@/lib/fuoco/outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { pageRuns } from '../../../../lib/core/lente-host.mjs';
@@ -274,19 +273,23 @@ export function pagesLabel(pages: number): string {
 // THE PAGES A RENDER MEASURED (owner, 2026-12-22, event bad7dac7: no extra render, ever). Each entry is a page count
 // under the `fnv` fingerprint of the text a render drew: a whole deck (an export, `deckRendered`) or one slide with its
 // deck's front matter (the preview, `slideRendered`). The built-in decks' counts ship measured by the PDF's render
-// (builtin-pages.json, tools/build-builtin-pages.mjs). A count is kept for its exact text only, so it never goes stale.
+// (builtin-pages.json, tools/build-builtin-pages.mjs). A count is kept for its exact text and front matter. What lives
+// outside both (a saved finish, a custom theme's CSS, the palette picker) can change a split: the count then stands until
+// the preview draws that slide again.
 const PAGES_LS = 'lattice-studio-pages';
 const PAGES_MAX = 400;
 let pagesMemo: Record<string, number> | undefined;
 const measured = () => (pagesMemo ??= read<Record<string, number>>(PAGES_LS) ?? {});
 const pageListeners = new Set<() => void>();
 let pagesRev = 0;
-function notePages(text: string, n: number): void {
+/** Store `n` pages for `text`. A count Lente already gives (`base`) is not stored, and drops one stored before, so a
+ *  render of a slide that does not split writes nothing and the cap holds only the counts that correct Lente's. */
+function notePages(text: string, n: number, base = 0): void {
 	const m = measured();
 	const k = fnv(text);
-	if (m[k] === n || !(n > 0)) return;
+	if (n === base ? !(k in m) : m[k] === n || !(n > 0)) return;
 	delete m[k]; // the newest last, so the oldest goes first past the cap
-	m[k] = n;
+	if (n !== base) m[k] = n;
 	const keys = Object.keys(m);
 	if (keys.length > PAGES_MAX) delete m[keys[0]];
 	write(PAGES_LS, m);
@@ -294,8 +297,8 @@ function notePages(text: string, n: number): void {
 	pagesRev++;
 	for (const l of pageListeners) l();
 }
-/** The preview drew slide `slide` (its text, with its deck's front matter `fm`) as `n` pages. */
-export const slideRendered = (fm: string, slide: string, n: number) => notePages(fm + slide, n);
+/** The preview drew slide `slide` (its text, with its deck's front matter `fm`) as `n` pages; Lente counts `base`. */
+export const slideRendered = (fm: string, slide: string, n: number, base: number) => notePages(fm + slide, n, base);
 /** An export drew the whole deck `source` as `n` pages. */
 export const deckRendered = (source: string, n: number) => notePages(source, n);
 /** For `useSyncExternalStore`: a count changed. */
@@ -304,6 +307,12 @@ export function onPagesMeasured(l: () => void): () => void {
 	return () => pageListeners.delete(l);
 }
 export const pagesMeasuredRev = () => pagesRev;
+/** The open deck's list entry takes the count the chip now shows, when the entry is of this very text: a measurement after
+ *  the save (a slide the preview drew later, an export) reaches the switcher's row without another save. */
+export function storeDeckPages(id: string, source: string, pages: number): void {
+	const known = readListTitles()[id];
+	if (known?.[4] && known[4] === fnv(normalizeSourceText(source)) && known[3] !== pages) recordListTitles({ [id]: withPages(known, pages, known[4]) });
+}
 
 /**
  * The pages deck `ix` makes, as last known: an exact count for this very text (a built-in, an export), else Lente's
@@ -312,12 +321,19 @@ export const pagesMeasuredRev = () => pagesRev;
  */
 export function deckPages(ix: DeckIndex, fm: string, o: { units?: readonly number[]; pieces?: (unitText: string) => number } = {}): number {
 	const m = measured();
-	const exact = o.units ? undefined : (m[fnv(ix.source)] ?? (BUILTIN_PAGES as Record<string, number>)[fnv(ix.source)]);
-	if (exact) return exact;
+	const exported = o.units ? undefined : m[fnv(ix.source)];
+	if (exported) return exported;
 	const runs = pageRuns(ix.doc, { shown: true, pieces: o.pieces });
 	let n = 0;
-	for (const u of o.units ?? runs.keys()) if (runs[u]) n += (ix.units[u]?.parts.length === 1 && m[fnv(fm + unitText(ix, u))]) || runs[u];
-	return n;
+	let drawn = false;
+	for (const u of o.units ?? runs.keys()) {
+		const k = runs[u] && ix.units[u]?.parts.length === 1 ? m[fnv(fm + ix.source.slice(ix.units[u].from, ix.units[u].end).trim())] : undefined;
+		if (k) drawn = true;
+		n += k || runs[u];
+	}
+	// A built-in's shipped count stands until the preview draws one of its slides otherwise: a render here is newer
+	// evidence than the build's (an engine change since can split a slide).
+	return (!drawn && !o.units && (BUILTIN_PAGES as Record<string, number>)[fnv(ix.source)]) || n;
 }
 
 /**
@@ -1094,7 +1110,7 @@ export function deckMetaFor(id: string): string {
 	// consistent, like the title (owner, 2026-12-22, event b26e3f48).
 	const stored = storedLength(id);
 	const known = readListTitles()[id];
-	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pagesLabel(known[3] as number);
+	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pagesLabel((known[4] && measured()[known[4]]) || (known[3] as number));
 	const entry = loadIndex().find((e) => e.id === id);
 	const own = loadSource(id);
 	const text = own ?? (entry ? canonicalSource(entry) : '');
@@ -1631,6 +1647,8 @@ export function clearAllDecks(): void {
 	clearShelf();
 	remove(INDEX_LS);
 	remove(LIST_TITLES_LS); // deck titles: deck content, cleared with it
+	remove(PAGES_LS); // the measured page counts: fingerprints of deck and slide text
+	pagesMemo = undefined;
 	remove(ACTIVE_LS); // the boot pointer is deck CONTENT state — clear it with the rest
 	setTabDeck(null);
 	bootDeckId = ''; // no deck open here until the tab records one, as after a delete

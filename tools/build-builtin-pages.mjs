@@ -7,8 +7,9 @@
  * can ship with it: this step renders each deck in docs/src/components/studio/decks.ts to a PDF with this repo's own
  * engine (dist/lattice.js, the CLI's render, HARD RULE #1), counts the PDF's pages, and writes
  * docs/src/components/studio/builtin-pages.json as `{ "<fnv of the deck text>": pages }`. The Studio trusts a count
- * only for text with that fingerprint (studio/slide-pages.ts `deckPages`), so an edited built-in falls back to its
- * own measured count.
+ * only for text with that fingerprint (studio-store.ts `deckPages`), so an edited built-in falls back to its
+ * own measured count. The key is the deck's text, not the engine: after an engine change that splits a built-in slide,
+ * run this with `--force`. Until then the preview's own measurement of that slide wins over the shipped count.
  *
  * A plain build renders only when a deck's fingerprint is missing from the file (a deck changed or was added), so it
  * costs nothing on most builds. `--check` (build:check, pre-push and CI) reads sources only: it fails when the file
@@ -20,9 +21,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'docs/src/components/studio/builtin-pages.json');
 const ENGINE = path.join(ROOT, 'dist/lattice.js');
 
@@ -84,7 +85,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   main().catch((e) => {
     console.error(e.message || e);
     process.exit(1);

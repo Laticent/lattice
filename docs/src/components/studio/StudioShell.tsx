@@ -160,7 +160,7 @@ import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
-import { previewPageRuns, shownPages } from './page-runs';
+import { previewPageRuns, useDeckPages } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import type { PanelEditSession } from './panel-session';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
@@ -204,7 +204,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onPagesMeasured, onSourceWriteError, type Posture, pagesLabel, pagesMeasuredRev, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2515,13 +2515,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return n + viewSection;
 	}, [deckIndex, viewChunks, viewIndex, viewSection]);
 	const viewFlatTotal = React.useMemo(() => viewChunks.reduce((n, c) => n + (deckIndex.units[c]?.parts.length ?? 1), 0), [deckIndex, viewChunks]);
-	// The deck's pages as last known (studio-store `deckPages`): a count a render measured stands, so a slide the preview
-	// split counts as it rendered. The status strip's caption counts the pages in view in the same unit; the navigator
-	// above it counts every slide the editor can step to, hidden ones included.
-	const pagesRev = React.useSyncExternalStore(onPagesMeasured, pagesMeasuredRev, pagesMeasuredRev);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `pagesRev` is a recount trigger: a render measured a count `deckPages` reads.
-	const deckPageN = React.useMemo(() => shownPages(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source, pagesRev]);
-	const viewPageTotal = React.useMemo(() => (viewChunks.length === deckIndex.units.length ? deckPageN : shownPages(deckIndex, paneMod, hasPaneMarker, source, viewChunks)), [deckPageN, deckIndex, paneMod, hasPaneMarker, source, viewChunks]);
+	// The deck's pages as last known, in one unit for the chip, the switcher's open row and the status strip's caption
+	// (page-runs `useDeckPages`); the navigator above the strip counts every slide the editor can step to.
+	const pages = useDeckPages(deckIndex, paneMod, hasPaneMarker, source, deck.id, viewChunks);
 	/** Move the focus to FULL-deck chunk `chunkIndex` — once the hub holds `after`, when given: the
 	 *  text a deck switch or a slide operation is about to put in place. No frame to wait for. */
 	const goToChunk = React.useCallback(
@@ -6235,9 +6231,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Lente counts (./page-runs, lib/core/lente-host.mjs `pageRuns`): the pages each written slide makes in the
 	// preview's render, hidden slides included, heading parts and split panes each one page, a leading link
 	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
-	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
-	// The deck chip waits while a panes deck's rule loads, so its number never changes in front of the reader.
-	const deckChip = hasPaneMarker && !paneMod ? null : pagesLabel(deckPageN);
 	// The live preview may draw the editor's newest text before this shell commits it (FocusedPreview THE LEAD) only
 	// where nothing but the text decides what it draws: the full deck (a lens reshapes it), no live session (its edits
 	// take another path), no local components and no saved finishes (the text picks their CSS).
@@ -8814,7 +8807,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    DECK_CAPTIONS). Keep the two on deckCaption: Lighthouse takes this span as the
 				    page's largest paint on a phone when the shell's copy is missing, and that moved
 				    mobile LCP from about 5 s to 14 s (issue #2085). */}
-				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, viewPageTotal)}</span>
+				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, pages.inView)}</span>
 			</div>
 			)}
 		</section>
@@ -9124,7 +9117,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{deckChip}
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{pages.chip}
 					</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
@@ -9163,7 +9156,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						    never reaches into the row above or below, where a tap would delete the wrong deck; one tap deletes and the notice's Undo brings the deck back, as for a Library
 						    photo (owner's pick A, 2026-12-21). */}
 						<span className="ml-auto flex shrink-0 items-center gap-1 not-pointer-coarse:relative">
-							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? pagesLabel(deckPageN) : <DeckSwitcherMeta id={d.id} />}</span>
+							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? pages.label : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button
 									type="button"
