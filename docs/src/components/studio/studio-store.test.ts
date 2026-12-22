@@ -122,7 +122,7 @@ describe('studio-store — deck index', () => {
 		expect(before?.[3], 'no count yet').toBeUndefined();
 		expect(deckMetaFor(d.id)).toBe('2 pages or more');
 		const after = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d.id];
-		expect(after).toEqual([before[0], before[1], null, 2]);
+		expect(after).toEqual([before[0], before[1], null, 2, expect.stringMatching(/^\d+:[0-9a-z]+$/)]);
 	});
 
 	it('createDeck appends a persisted, editable deck', () => {
@@ -1153,8 +1153,8 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		st.saveSource(sq.id, '---\nsize: square\n---\n# Square\n', { pages: 1 });
 		st.saveSource(plain.id, '# Plain\n', { pages: 1 });
 		const counted = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
-		expect(counted[sq.id]?.slice(2)).toEqual(['square', 1]);
-		expect(counted[plain.id]?.slice(2)).toEqual([null, 1]);
+		expect(counted[sq.id]?.slice(2, 4)).toEqual(['square', 1]);
+		expect(counted[plain.id]?.slice(2, 4)).toEqual([null, 1]);
 	});
 
 	it('a mirror entry written before the size field learns the size when its deck is opened', async () => {

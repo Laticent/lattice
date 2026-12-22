@@ -504,6 +504,22 @@ describe('the page count stored with a vault deck (#4482 review)', () => {
 		expect(entry('deck-b')?.[3], 'the hydrate kept the count').toBe(7);
 		expect(deckMetaFor('deck-b')).toBe('7 pages or more');
 	});
+	it('text from another device of the same length drops the count: the fingerprint, not the length, decides', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await hydrate();
+		expect(saveSource('deck-b', deckB, { pages: 7 })).toBe(true);
+		await deckVaultSettled();
+		// Another device's edit, the same stored length as deck B, and two pages where the stored count says 7.
+		const elsewhere = '# Beta\n---\n# Tw\n';
+		expect(JSON.stringify(elsewhere).length).toBe(JSON.stringify(deckB).length);
+		await vault.write(deckPath('deck-b'), new Blob([elsewhere]));
+		reload();
+		mem.delete(BOOT_SRC_LS);
+		await hydrate();
+		expect(entry('deck-b')?.[3], 'the hydrate dropped a count of other text').toBeUndefined();
+		expect(deckMetaFor('deck-b')).toBe('2 pages or more');
+	});
 	it('a deck the shelf has not read yet is not counted into the list from its stand-in text', async () => {
 		seedLegacy();
 		await moveDecksIntoVault({ pack: pack('x') });

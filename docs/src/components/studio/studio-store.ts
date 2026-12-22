@@ -840,7 +840,8 @@ export const shelfInternals = {
 	 *  stored page count stays while the text is still the length it was counted at, the same check `deckMetaFor` makes. */
 	heardEntry: (id: string, n: number, s: string) => {
 		const known = readListTitles()[id];
-		return listEntry(n, s, known && known[0] === n ? known[3] : undefined);
+		const text = normalizeSourceText(s); // the text `saveSource` fingerprints
+		return listEntry(n, text, known?.[4] === fnv(text) ? known[3] : undefined);
 	},
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
@@ -986,9 +987,11 @@ export function loadDeckList(): StudioDeck[] {
 
 // The deck's `size:` rides along when it names one, for the pre-paint of a tab that has no copy of the deck's text (a tab iOS
 // Safari restored from its address: studio.astro reads it to draw the right slide shape before the app loads).
-// `pages` is the deck's page count for the text of that length (`saveSource`'s `pages`, or counted once by `deckMetaFor`),
-// so the switcher never reads a saved deck to label it. A deck with a count and no size holds null for the size.
-type ListTitle = [storedLength: number, title: string | null, size?: string | null, pages?: number];
+// `pages` is the deck's page count (`saveSource`'s `pages`, or counted once by `deckMetaFor`), so the switcher never reads a
+// saved deck to label it, and `of` is the `fnv` fingerprint of the text it counted: text that arrives from elsewhere keeps
+// the count only when its fingerprint matches (`heardEntry`; owner, 2026-12-22, event 91885979). A deck with a count and
+// no size holds null for the size.
+type ListTitle = [storedLength: number, title: string | null, size?: string | null, pages?: number, of?: string];
 /** A deck's list title from its text, or null when the text names none (the index label stands in). */
 function listTitleOf(source: string): string | null {
 	return titleFromSource(source, '') || null;
@@ -997,15 +1000,15 @@ function listTitleOf(source: string): string | null {
 function learnSize(id: string, text: string): void {
 	const known = readListTitles()[id];
 	const size = known && typeof known[2] !== 'string' ? sizeFromSource(text) : '';
-	if (size) recordListTitles({ [id]: withPages([known[0], known[1], size], known[3]) });
+	if (size) recordListTitles({ [id]: withPages([known[0], known[1], size], known[3], known[4]) });
 }
 /** The mirror's entry for a deck whose stored text is `length` long and reads `source`, with its page count if known. */
 function listEntry(length: number, source: string, pages?: number): ListTitle {
 	const size = sizeFromSource(source);
-	return withPages(size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)], pages);
+	return withPages(size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)], pages, pages === undefined ? undefined : fnv(source));
 }
-function withPages(e: ListTitle, pages: number | undefined): ListTitle {
-	return Number.isInteger(pages) && (pages as number) >= 0 ? [e[0], e[1], e[2] ?? null, pages] : e;
+function withPages(e: ListTitle, pages: number | undefined, of: string | undefined): ListTitle {
+	return Number.isInteger(pages) && (pages as number) >= 0 && of ? [e[0], e[1], e[2] ?? null, pages, of] : e;
 }
 function readListTitles(): Record<string, ListTitle> {
 	const v = read<Record<string, ListTitle>>(LIST_TITLES_LS);
@@ -1057,7 +1060,7 @@ export function deckMetaFor(id: string): string {
 	const pages = slideCount(text);
 	// Stored only when the count is of the deck's own text: a vault deck the shelf has not read yet is counted from its
 	// stand-in text, which says nothing true about its pages.
-	if (stored !== null && stored >= 0 && own !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
+	if (stored !== null && stored >= 0 && own !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages, fnv(text)) : listEntry(stored, text, pages) });
 	return pageCountShort(pages);
 }
 
