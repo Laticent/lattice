@@ -2293,19 +2293,6 @@ function linkTapKit(id) {
 	return k;
 }
 
-/** CONTROLS for the press-and-hold (reported, never judged): the same hold on a plain link in the top page, and on one in a
- *  bare srcdoc frame with no Lattice code. The owner's iPhone selected text on a hold in the preview (2026-12-21); these
- *  say whether a frame alone does that in Safari, or something in the preview does. */
-async function linkTapControls(k) {
-	const link = '<p style="font:28px/1.6 sans-serif;padding:40px 24px"><a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a></p>';
-	const page = { top: link, frame: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=${JSON.stringify(link)}></iframe>` };
-	for (const [name, html] of Object.entries(page)) {
-		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-control?${name}` }, { timeoutMs: 120000 });
-		const at = await wd('POST', `/session/${k.id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(html)}; const f = document.getElementById('cf'); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + 30), y: Math.round(o.top + r.top + r.height / 2) }); }; !f || f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
-		await k.press(at.x, at.y, 1500, `9-control-${name}-hold`);
-	}
-}
-
 /** The pages LT_CASE holds a link on, one per harness run (a hold that opens Safari's menu ends the session). A function,
  *  not a top-level const: run.mjs runs its probe from top-level code above this point, before a const here is set. */
 function linkTapCasePages() {
@@ -2445,8 +2432,8 @@ async function linkTapPhone(k, base, result) {
  *   slide  a slide link moves the preview to its slide, and the frame stays a srcdoc frame (it never loads the page);
  *   web    a tap on the web link opens it in a NEW TAB, with no opener, and the Playground stays where it was;
  *   phone  a phone link is handed to Safari as it is (the page does not cancel it), which offers the call;
- *   hold   a press-and-hold on the web link opens nothing, and the device screen shows what Safari drew (its link menu
- *          is outside the page, so the screenshot is its evidence), then the two controls (linkTapControls).
+ *   hold   a press-and-hold on the web link shows the preview's own bubble with the link's address, and opens nothing.
+ *          (Safari's long-press UI never shows on the hosted simulator, not even for a plain link: LT_CASE says so.)
  *
  * Each step captures the device screen (`simctl io screenshot`). A tap a slow simulator stretched into a long press
  * (tap-guard.mjs LONG_PRESS_MS) is not the stimulus a tap step tests: it is sent again once, the shape the flake desk
@@ -2467,7 +2454,6 @@ async function runLinkTapProbe(id) {
 		['the web tap', (base) => linkTapWeb(k, base)],
 		['the phone link', (base) => linkTapPhone(k, base, result)],
 		['the press-and-hold on the web link', (base) => linkTapHold(k, base)],
-		['the press-and-hold controls', () => linkTapControls(k)],
 	];
 	const base = {};
 	let doing = 'reading the user agent';
