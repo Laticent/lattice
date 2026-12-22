@@ -30,6 +30,9 @@ None.
    - owner (2026-12-22): fine grain looks best, 2 px grain is decent; the post-render swap flickers and the audience notices
    - proposed (awaiting owner go): decide by device once; prepare one picture per finish+color mix at deck open; apply only before a slide's first paint, never swap a visible slide (else it keeps CSS); decode before use; prove with a frame recording across Present open and slide changes
    - grain dither landed as an option (`dither: 'grain'`), default still ordered
+   - BUILT (owner said build it, 2026-12-22): lib/runtime/glow-apply.mjs (no change on a visible slide), fine grain default + 2 px fallback (chooseGrain), siblings from the stylesheet, predecode/prune, LRU store cap 24; checker third pass found 3 blockers (IO loop, eviction of live URLs, unbounded decodes), all fixed with failing arms
+   - proof: docs/e2e/finish-glow-bake-present.spec.ts, Chromium + Firefox (@gecko), warm + cold, 12/12 under load; broken-rule arm fails in both
+   - next: push, ci:run, card; owner checks the preview in Firefox Present + Stage
 1. **P1 · Pre-merge card for PR 1**
    - why: the owner merges from the card
    - where: #4437, workflow/pre-merge-card.md
