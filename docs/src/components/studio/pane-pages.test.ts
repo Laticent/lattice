@@ -11,7 +11,7 @@ import { SLIDE_SEP } from './deck-ops';
 import { foldPages, type SlideScript } from './narration-projection';
 import { paneMarkerComponents, panePageOfCaret, paneRule, paneSplitLineOf } from './pane-pages';
 
-// The module under test reads the split rule from lib/authoring/pane-split.mjs, never the lint core, so nothing loads the
+// The module under test reads the split rule from lib/core/pane-split.mjs, never the lint core, so nothing loads the
 // core first: a regression back to `authoring()` throws here (engineering/decisions/2026-12-19-studio-lighthouse.md §S2).
 
 
