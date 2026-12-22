@@ -53,7 +53,7 @@ export async function pauseFrames(page: Page): Promise<void> {
  * own clock through the whole batch, so two windows (Present's console and the Stage popup) can drift up to `frames`
  * apart. Batch only when the assertion does not time one window against another. What a batch saves is calls: each
  * `runFor` is a round trip that evaluates in every frame of every page in the context, adds an init script to the
- * context, and is one more traced action in the nightly, which records a trace of every test.
+ * context, and is one more traced action in the nightly, which traces every test (and keeps a failed one's trace).
  */
 export async function stepFrame(page: Page, frames = 1): Promise<void> {
 	await page.clock.runFor(FRAME_MS * frames);
