@@ -837,7 +837,8 @@ export const shelfInternals = {
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
 	/** The entry for `source` as the vault hands it over (a boot's hydrate, another tab's save, a deck moving in): its
-	 *  stored page count stays while the text is still the length it was counted at, the same check `deckMetaFor` makes. */
+	 *  stored page count stays only when the text's `fnv` fingerprint is the one stored with the count. Every writer of a
+	 *  deck's text rewrites its entry this way, so `deckMetaFor`'s read trusts the cheaper length check. */
 	heardEntry: (id: string, n: number, s: string) => {
 		const known = readListTitles()[id];
 		const text = normalizeSourceText(s); // the text `saveSource` fingerprints
