@@ -6,7 +6,7 @@
       "html": "studio/index.html",
       "eagerJsGz": {
         "soft": 571778,
-        "hard": 651692
+        "hard": 655788
       },
       "htmlRaw": {
         "soft": 226628,
@@ -22,7 +22,7 @@
       },
       "lintCoreGz": {
         "soft": 177055,
-        "hard": 202924
+        "hard": 203436
       },
       "chartKernelsGz": {
         "soft": 231477,

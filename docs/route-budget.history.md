@@ -6,6 +6,19 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-22 — raise the studio eagerJsGz ceiling by 4,096 B (651,692 → 655,788) and lintCoreGz by 512 B (202,924 → 203,436), by hand, for PR 4403, at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event f060c86c-be27-4f87-a750-94b352396fa8): "Raise the cap in #4403 (Recommended)", to the option "Raise Studio startup cap +4 KB and lint cap +0.5 KB inside #4403, every byte named in its budget note." Chosen over lazy-loading the code and over a separate raise PR.
+
+Why: the vocabulary rename's own features load with the Studio: `theme:` as the whole look (the theme register and resolve-theme), the read-once fold of the old `backdrop:` key into `finish:`, the finish-word lint rules, and the package and library kind conversion. CI on PR 4403 (d115170b): studio eagerJsGz 640.1KB against the 636.4KB ceiling (+3.7KB), lintCoreGz 198.4KB against 198.2KB (+0.2KB); the growth against `main` is declared in docs/route-budget.d/4403-vocabulary-rename.md. Sized to the rename alone: PRs 4352 and 4421 bring their own.
+
+Written by hand, as the earlier raises were, so only the ceilings move; the soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 571778 | +0 | 655788 |
+| studio | lintCoreGz | 177055 | 177055 | +0 | 203436 |
+
 ### 2026-12-22 — raise the studio eagerJsGz ceiling by 1,024 B (650,668 → 651,692), by hand, for PR 4352 (and room for PR 4421), at the owner's direction
 
 Owner OK 2026-12-22, relayed by the command center (event 01dbdbdc-db95-8a08-ab10-239bb27e028b): "31A", to the option "Raise the Studio startup-code cap by 1,024 bytes (~670 B left), enough for both #4352 and #4421 (which has 59 B spare) to land; ~0.16% of startup code." Chosen over +512 B.
@@ -1280,7 +1293,6 @@ Owner-approved, after an adversarial review. The measurement now follows static 
 | components | htmlRaw | 547870 | 547870 | +0 | 602657 |
 | getting-started | eagerJsGz | 76600 | 149548 | +72948 | 164503 |
 | getting-started | htmlRaw | 81000 | 81000 | +0 | 89100 |
-
 
 ## Before 2026-09-29: the single-number ledger
 
