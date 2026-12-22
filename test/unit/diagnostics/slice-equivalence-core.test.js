@@ -365,7 +365,7 @@ test('deckSectionFor token-tests the class, exactly as the tiles do', () => {
 
 test('supplyablePosition composes the three fields, or hands over nothing', () => {
   const deck = '<!-- @meta{layout=divider} -->\n# A\n\n---\n\n# a1';
-  assert.deepEqual(core.supplyablePosition(deck, 1, 2), { offset: 1, total: 2, deckSection: { index: 1, total: 1, slides: 2 } });
+  assert.deepEqual(core.supplyablePosition(deck, 1, 2), { offset: 1, total: 2, at: 2, of: 2, deckSection: { index: 1, total: 1, slides: 2 } });
   assert.equal(core.supplyablePosition(deck, undefined, 2), undefined);
   assert.equal(core.supplyablePosition(deck, -1, 2), undefined);
   assert.equal(core.supplyablePosition(deck, 1, 5), undefined, 'an untrusted count supplies nothing at all');
@@ -843,8 +843,8 @@ test('supplyablePosition refuses a panes deck without a map, and offsets through
   const deck = '---\npagination: true\n---\n\nOpening\n\n---\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=table} -->\n\n| x |\n|---|\n| 1 |\n\n---\n\nAfter';
   assert.equal(core.positionIsTrustworthy(deck, 3), false);
   assert.equal(core.supplyablePosition(deck, 2, 3), undefined);
-  assert.deepEqual(core.supplyablePosition(deck, 2, 3, [1, 2, 1]), { offset: 3, total: 4, deckSection: undefined });
-  assert.deepEqual(core.supplyablePosition(deck, 0, 3, [1, 2, 1]), { offset: 0, total: 4, deckSection: undefined });
+  assert.deepEqual(core.supplyablePosition(deck, 2, 3, [1, 2, 1]), { offset: 3, total: 4, at: 4, of: 4, deckSection: undefined });
+  assert.deepEqual(core.supplyablePosition(deck, 0, 3, [1, 2, 1]), { offset: 0, total: 4, at: 1, of: 4, deckSection: undefined });
   assert.equal(core.supplyablePosition(deck, 2, 3, [1, 2]), undefined, 'a map of the wrong length is no map');
   // One marker is not a panes slide: nothing to refuse.
   assert.equal(core.positionIsTrustworthy('A\n\n---\n\n<!-- @meta{pane=list} -->\n\n- a', 2), true);

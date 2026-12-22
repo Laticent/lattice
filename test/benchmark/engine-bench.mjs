@@ -1075,6 +1075,65 @@ async function splitTier() {
   return { summary };
 }
 
+// ── POSITIONAL TIER (a slide picked by its place in the deck, lib/core/positional-css.mjs; plan on #4461, S1) ──────
+//
+// The rewrite reads a deck's own CSS on the Segno tokenizer and the engine stamps each slide with the classes its place
+// earns. IT GATES ON WORK, like the split tier: `rules` (rules rewritten), `predicates` (distinct positions asked) and
+// `stamped` (slides that earned a class) are the same on every machine, so a moved one is a behavior change to re-bless
+// with the PR saying why. `ms` (median of 30) and `p95` are the cost record, reported, not gated. The gallery rows are
+// the price of the pass on a real deck: with no positional rule the pass never runs (bytes unchanged), and with one the
+// engine pays one scan of the style blocks and one class swap.
+async function positionalTier() {
+  const posPath = join(ROOT, 'lib/core/positional-css.mjs');
+  if (!existsSync(posPath)) {
+    console.log('\n=== POSITIONAL · not comparable (no lib/core/positional-css.mjs in this tree) ===');
+    return { summary: [] };
+  }
+  const { rewritePositional } = await import(posPath);
+  const { createEngine } = requireHere('../../lib/engine/index.js');
+  const time = (fn, n = 30) => {
+    for (let i = 0; i < 5; i++) fn();
+    const ms = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = process.hrtime.bigint();
+      fn();
+      ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    }
+    ms.sort((a, b) => a - b);
+    return { ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] };
+  };
+  const summary = [];
+  // The worst case the spike measured: 57 KB of author CSS, 200 positional rules, on a deck of 200 slides.
+  const heavy = `${Array.from({ length: 200 }, (_, i) => `section:nth-of-type(${i % 3 ? '2n+1' : i + 1}) h1 .x${i} { color: red; padding: ${i}px }`).join('\n')}\n${'section .filler { margin: 0 }\n'.repeat(1500)}`;
+  const r = rewritePositional(heavy);
+  const rules = (heavy.match(/nth-of-type/g) || []).length - (r.css.match(/nth-of-type/g) || []).length;
+  summary.push({ dataset: 'positional · rewrite 57 KB, 200 rules', rules, predicates: r.predicates.length, stamped: 0, ...time(() => rewritePositional(heavy)) });
+  const engine = createEngine();
+  const gallery = readFileSync(join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8').replace(/\r\n?/g, '\n');
+  const withRule = gallery.replace(/\n---\n/, '\n---\n\n<style>\nsection:nth-of-type(3n+1) h2 { outline: 1px solid } section:last-child { outline: 0 }\n</style>\n\n');
+  // The two decks alternate, run for run, so neither row pays for the other's warm-up or garbage collection.
+  const decks = [['no rule', gallery], ['two rules', withRule]];
+  for (let i = 0; i < 3; i++) for (const [, md] of decks) engine.render(md, 'indaco');
+  const runs = decks.map(() => []);
+  for (let i = 0; i < 15; i++) {
+    decks.forEach(([, md], k) => {
+      const t0 = process.hrtime.bigint();
+      engine.render(md, 'indaco');
+      runs[k].push(Number(process.hrtime.bigint() - t0) / 1e6);
+    });
+  }
+  decks.forEach(([label, md], k) => {
+    const html = engine.render(md, 'indaco').html;
+    const stamped = (html.match(/<section\b[^>]*class="[^"]*lattice-pos-/g) || []).length;
+    const ms = runs[k].sort((a, b) => a - b);
+    summary.push({ dataset: `positional · gallery render, ${label}`, rules: label === 'no rule' ? 0 : 2, predicates: label === 'no rule' ? 0 : 2, stamped, ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] });
+  });
+  console.log('\n=== POSITIONAL · a slide picked by its place, carried as a class ===');
+  console.log(`${'dataset'.padEnd(40)}${'rules'.padStart(7)}${'preds'.padStart(7)}${'stamped'.padStart(9)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
+  for (const x of summary) console.log(`${x.dataset.padEnd(40)}${String(x.rules).padStart(7)}${String(x.predicates).padStart(7)}${String(x.stamped).padStart(9)}${x.ms.toFixed(2).padStart(11)}${x.p95.toFixed(2).padStart(9)}`);
+  return { summary };
+}
+
 // ── THEME TIER (deriveTheme: the Foundry's theme maker and every derived palette) ──────
 //
 // `deriveTheme` turns a theme's ten essential colors into its full token set, and the Studio's Foundry runs it on
@@ -2629,7 +2688,7 @@ async function publicRenderRecord(render) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, positionalSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2741,6 +2800,10 @@ function blessBaseline(summary, render, opts = {}) {
   const splitOut = tierRows(splitSummary?.length ? splitSummary : null, 'splitDatasets', (s) => ({
     slides: s.slides, split: s.split, pages: s.pages, ms: round2(s.ms), p95: round2(s.p95),
   }));
+  // THE POSITIONAL TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
+  const positionalOut = tierRows(positionalSummary?.length ? positionalSummary : null, 'positionalDatasets', (s) => ({
+    rules: s.rules, predicates: s.predicates, stamped: s.stamped, ms: round2(s.ms), p95: round2(s.p95),
+  }));
   // THE THEME TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
   const themeOut = tierRows(themeSummary?.length ? themeSummary : null, 'themeDatasets', (s) => ({
     colors: s.colors, tokens: s.tokens, ms: round2(s.ms), p95: round2(s.p95),
@@ -2835,6 +2898,7 @@ function blessBaseline(summary, render, opts = {}) {
     ...(collageOut ? { collageDatasets: collageOut } : {}),
     // The structural split over the gallery: slides split and pages emitted. Blessed on every bless.
     ...(splitOut ? { splitDatasets: splitOut } : {}),
+    ...(positionalOut ? { positionalDatasets: positionalOut } : {}),
     // deriveTheme on a light and a dark essential set, every ramp strategy: work gated, timings recorded.
     ...(themeOut ? { themeDatasets: themeOut } : {}),
     // The undo history on the 134 KB deck: work counts gated, timings recorded. Blessed on every bless.
@@ -2858,7 +2922,7 @@ function blessBaseline(summary, render, opts = {}) {
   const tierCounts = [
     [summary, 'render'], [printSummary, 'print'], [sweepSummary, 'sweep'], [cliSummary, 'cli'], [exportSummary, 'export'],
     [editSummary, 'edit'], [flowchartSummary, 'flowchart'], [calloutsSummary, 'picture callouts'], [cameraSummary, 'slide camera'],
-    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'], [titlesSummary, 'titles'],
+    [collageSummary, 'collage'], [splitSummary, 'split'], [positionalSummary, 'positional'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'], [titlesSummary, 'titles'],
     [bootSummary, 'boot'], [squadraSummary, 'squadra'], [cssCheckSummary, 'css-check'], [inlineSummary, 'inline'],
   ];
   const wrote = tierCounts.filter(([rows], i) => i === 0 || rows?.length).map(([rows, name]) => `${rows.length} ${name}`);
@@ -2940,6 +3004,7 @@ function checkBaseline(summary, render, opts = {}) {
   const cameraSummary = opts.cameraSummary ?? null;
   const collageSummary = opts.collageSummary ?? null;
   const splitSummary = opts.splitSummary ?? null;
+  const positionalSummary = opts.positionalSummary ?? null;
   const themeSummary = opts.themeSummary ?? null;
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
@@ -3346,6 +3411,29 @@ function checkBaseline(summary, render, opts = {}) {
     }
   }
 
+  // THE POSITIONAL TIER. Gates on WORK, like the split tier: a moved rule, predicate or stamp count is a behavior change
+  // of the rewrite or the engine's stamp. Re-bless with the PR saying why.
+  if (positionalSummary?.length) {
+    console.log('\n=== POSITIONAL CHECK \u00b7 rules, predicates and stamps vs committed baseline ===');
+    for (const x of positionalSummary) {
+      const b = base.positionalDatasets?.[x.dataset];
+      if (!b) {
+        drift = true;
+        console.log(`${x.dataset.padEnd(40)}  NEW (re-bless)`);
+        continue;
+      }
+      const moved = b.rules !== x.rules || b.predicates !== x.predicates || b.stamped !== x.stamped;
+      if (moved) drift = true;
+      console.log(`${x.dataset.padEnd(40)}  stamped ${b.stamped} \u2192 ${x.stamped}, predicates ${b.predicates} \u2192 ${x.predicates}  ${moved ? 'MOVED (re-bless, and say why)' : 'ok'}`);
+    }
+    for (const name of Object.keys(base.positionalDatasets ?? {})) {
+      if (!positionalSummary.some((x) => x.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
   // THE THEME TIER. Gates on WORK, like the split tier: a moved color or token count is a behavior change of the
   // derivation. Re-bless with the PR saying why.
   if (themeSummary?.length) {
@@ -3720,6 +3808,8 @@ async function main() {
   const collage = await collageTier();
   // In-process (~3s), and blessed on its work counts: the structural split's cost record (Fluid).
   const split = await splitTier();
+  // In-process (~5s), and blessed on its work counts: the positional rewrite's HARD RULE #19 record.
+  const positionalT = await positionalTier();
   // In-process (~3s), REPORTED only: the code door's HTML reader on hostile slides (its gate is the unit test's work count).
   const slideFactsT = await slideFactsTier();
   // In-process (~15s), and blessed on its work counts: deriveTheme's HARD RULE #19 record.
@@ -3751,7 +3841,7 @@ async function main() {
   if (wantBless) {
     blessBaseline(render.summary, render, {
       publicRecord,
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, positionalSummary: positionalT?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && lente?.t.skipped) {
@@ -3785,7 +3875,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, positionalSummary: positionalT?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
