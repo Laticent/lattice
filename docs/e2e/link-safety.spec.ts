@@ -164,15 +164,17 @@ test.describe('deck links', () => {
 	// A press-and-hold on a phone: Safari's link menu does not reach a link in the srcdoc preview (the owner's iPhone
 	// selected the text instead, 2026-12-21), so the preview draws its own bubble with the address (frame-agents.mjs
 	// `linkGuardAgent`). A finger held still shows the address and its lift opens nothing; a quick tap still opens.
-	test('the Playground preview: a press-and-hold shows the address and opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
+	test('the Playground preview: a press-and-hold shows the address and opens nothing @crosswidth @webkit-tablet @webkit-phone @parity', async ({ page, context }) => {
 		await page.addInitScript((s) => {
 			try {
 				localStorage.setItem('lattice-docs-pg-source', s);
 			} catch {}
 		}, DECK);
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
-		// A phone's Edit view hides the preview: a reader opens Explore (the eye) to see the deck, and so does this test.
-		if (isPhone(page)) await page.getByRole('tab', { name: 'Explore' }).click();
+		// Below the two-pane width (a phone, a portrait tablet) Edit hides the preview: a reader opens Explore (the eye) to
+		// see the deck, and so does this test.
+		await page.locator('.cm-content').waitFor();
+		if (!(await page.locator('#preview').isVisible())) await page.getByRole('tab', { name: 'Explore' }).click();
 		await expect(page.frameLocator('#preview').locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 40_000 });
 		const frame = (await (await page.locator('#preview').elementHandle())?.contentFrame()) as Frame;
 		const link = frame.locator(`a[href="${WEB}"]`);
