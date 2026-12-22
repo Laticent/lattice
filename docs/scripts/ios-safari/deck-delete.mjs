@@ -109,22 +109,35 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	let ua = '';
 	let width = 0;
 	try {
-		// 0. The owner's first visit: no storage, no settings, one quick tap on the trash as soon as it shows.
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await page('async () => { localStorage.clear(); sessionStorage.clear(); for (const d of (await indexedDB.databases?.()) ?? []) if (d.name) indexedDB.deleteDatabase(d.name); try { const root = await navigator.storage.getDirectory(); for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true }); } catch {} for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k); return {}; }');
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await page('async () => { await until("the Studio first render", () => switcher(), 150000); window.__tapLog = []; const t0 = performance.now(); const name = (el) => { if (!el || !el.closest) return String(el); const b = el.closest("button,[role=menuitem],[data-demo]"); return (el.tagName + " " + (b ? (b.getAttribute("aria-label") || b.getAttribute("data-demo") || b.textContent.trim().slice(0, 30)) : "")).slice(0, 70); }; for (const t of ["pointerdown","pointerup","pointercancel","touchstart","touchend","mousedown","mouseup","click"]) window.addEventListener(t, (e) => window.__tapLog.push(Math.round(performance.now() - t0) + " " + t + (e.pointerType ? "/" + e.pointerType : "") + " @" + Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1) + "," + Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1) + " " + name(e.target)), true); const frame = () => { const m = [...document.querySelectorAll("[role=menu]")].find(live); const tr = trash("Q3 Board Review"); if (m) window.__tapLog.push(Math.round(performance.now() - t0) + " frame menu " + JSON.stringify(m.getBoundingClientRect().toJSON(), (k, v) => typeof v === "number" ? Math.round(v) : v) + (tr ? " trash " + JSON.stringify(center(tr)) : "")); if (performance.now() - t0 < 60000 && window.__tapLog.length < 600) requestAnimationFrame(frame); }; requestAnimationFrame(frame); return {}; }');
-		note('first visit up; tapping the switcher, then the trash at once');
-		await tap(await page('async () => center(switcher())'));
-		const quick = await page('async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }');
-		if (quick?.error) throw new Error(quick.error);
-		await tap(quick);
-		const firstTap = await page('async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.filter((l) => !l.includes(" frame ")).slice(-30), frames: window.__tapLog.filter((l) => l.includes(" frame ")).filter((_, i, a) => i < 8 || i % 10 === 0 || i > a.length - 4).slice(0, 40) }; }');
-		for (const l of firstTap?.log ?? []) note(`event ${l}`);
-		for (const l of firstTap?.frames ?? []) note(`frame ${l}`);
-		await shot('first-tap');
-		step('the first tap on a first visit deletes the deck (owner, 2026-12-22)', firstTap?.deleted && !firstTap?.deletedTab, JSON.stringify({ tappedAt: quick, deleted: firstTap?.deleted, deletedTab: firstTap?.deletedTab, menu: firstTap?.menu }));
-		await closeSheet();
+		// 0. The owner's first visit: no storage, no settings, one quick tap on the trash as soon as it shows. Three runs on fresh
+		// storage: a point tap; a finger-sized touch; a finger-sized touch the moment the switcher shows, before the first load
+		// ends. Each logs the events with their targets, and per frame the menu's box, the trash, the Deleted item's top and
+		// whether the vault's code has loaded.
+		const firstRuns = [];
+		for (const [label, finger, early] of [['point tap', 0, false], ['finger tap', 40, false], ['finger tap during the first load', 40, true]]) {
+			await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
+			await page('async () => { localStorage.clear(); sessionStorage.clear(); for (const d of (await indexedDB.databases?.()) ?? []) if (d.name) indexedDB.deleteDatabase(d.name); try { const root = await navigator.storage.getDirectory(); for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true }); } catch {} for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k); return {}; }');
+			await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+			await page('async () => { await until("the switcher", () => switcher(), 150000); window.__tapLog = []; const t0 = performance.now(); const name = (el) => { if (!el || !el.closest) return String(el); const b = el.closest("button,[role=menuitem],[data-demo]"); return (el.tagName + " " + (b ? (b.getAttribute("aria-label") || b.getAttribute("data-demo") || b.textContent.trim().slice(0, 30)) : "")).slice(0, 70); }; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchstart","touchend","touchcancel","mousedown","mouseup","click","scroll"]) window.addEventListener(t, (e) => { if (t === "pointermove" && window.__tapLog.filter((l) => l.includes("pointermove")).length > 20) return; window.__tapLog.push(Math.round(performance.now() - t0) + " " + t + (e.pointerType ? "/" + e.pointerType + " " + Math.round(e.width ?? 0) + "x" + Math.round(e.height ?? 0) : "") + " @" + Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1) + "," + Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1) + " " + name(e.target)); }, true); const vault = () => performance.getEntriesByType("resource").some((r) => /deck-vault\./.test(r.name)) ? "vault-code" : "no-vault-code"; let last = ""; const frame = () => { const m = [...document.querySelectorAll("[role=menu]")].find(live); if (m) { const tr = trash("Q3 Board Review"); const del = item("Deleted"); const line = "menu " + Math.round(m.getBoundingClientRect().top) + "+" + Math.round(m.getBoundingClientRect().height) + " scroll " + Math.round(m.scrollTop) + (tr ? " trash " + JSON.stringify(center(tr)) : " no-trash") + (del ? " deleted-top " + Math.round(del.getBoundingClientRect().top) : "") + " rows " + [...document.querySelectorAll("[role=menu] button[aria-label]")].filter((b) => b.getAttribute("aria-label").startsWith("Delete ")).length + " " + vault(); if (line !== last) { window.__tapLog.push(Math.round(performance.now() - t0) + " frame " + line); last = line; } } if (performance.now() - t0 < 60000 && window.__tapLog.length < 400) requestAnimationFrame(frame); }; requestAnimationFrame(frame); return {}; }');
+			if (!early) await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
+			note(`first visit (${label}): tapping the switcher, then the trash at once`);
+			const touch = async ({ x, y }) => {
+				const extra = finger ? { width: finger, height: finger } : {};
+				await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y, ...extra }, { type: 'pointerDown', button: 0, ...extra }, { type: 'pointerUp', button: 0 }] }] });
+				await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+			};
+			await touch(await page('async () => center(switcher())'));
+			const quick = await page('async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }');
+			if (quick?.error) throw new Error(quick.error);
+			await touch(quick);
+			const r = await page('async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }');
+			for (const l of r?.log ?? []) note(`${label}: ${l}`);
+			await shot(`first-tap-${firstRuns.length + 1}`);
+			firstRuns.push({ label, tappedAt: quick, deleted: r?.deleted, deletedTab: r?.deletedTab });
+			note(`first visit (${label}): ${JSON.stringify(firstRuns.at(-1))}`);
+			await closeSheet();
+		}
+		step('the first tap on a first visit deletes the deck, three ways (owner, 2026-12-22)', firstRuns.every((r) => r.deleted && !r.deletedTab), JSON.stringify(firstRuns));
 		await page('async () => { localStorage.clear(); return {}; }');
 
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
