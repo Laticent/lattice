@@ -112,3 +112,16 @@ test('--fin-bake mirrors the CSS it stands in for, for every radial wash, streng
         }
   assert.ok(baked > 600, `${baked} recipes checked`);
 });
+
+test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime URL of its own it loads nothing', async () => {
+  const lazy = await import(path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs'));
+  const calls = [];
+  const doc = { defaultView: { LatticeGlowBake: { bakeGlows: async (d, o) => calls.push([d, o]) } } };
+  await lazy.bakeGlows(doc, { cache: 'c' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1].cache, 'c');
+  let created = 0;
+  const bare = { defaultView: {}, createElement: () => { created++; return {}; } };
+  assert.equal(await lazy.bakeGlows(bare), undefined);
+  assert.equal(created, 0, 'no <script> without the runtime URL to resolve it against');
+});
