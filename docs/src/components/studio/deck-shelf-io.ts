@@ -570,10 +570,11 @@ function dropStaleKept(ids: string[]): void {
 }
 
 /**
- * A deck off the index that a vault read must not list again: moving under this tab's work or on its way to the Trash
- * (`inFlight`: deleted in this tab while the vault was being read, or a built-in's text kept for a moment), or deleted with Undo still open (`staged`: its files stay until the window ends, and listing it again
- * would undo the delete, or the Undo of a restore, on its own). A restore from the Deleted tab is heard as sync, so a read
- * it starts can land after that Undo (studio-deleted.spec.ts). Undo lists the deck again; the purge deletes its files.
+ * A deck off the index that a vault read must not list again: moving under this tab's work or on its way to the
+ * Trash (`inFlight`: deleted in this tab while the vault was being read, or a built-in's text kept for a moment), or
+ * deleted with Undo still open (`staged`: its files stay until the window ends, and listing it again would undo the
+ * delete, or the Undo of a restore, on its own). A restore from the Deleted tab is heard as sync, so a read it starts
+ * can land after that Undo (studio-deleted.spec.ts). Undo lists the deck again; the purge deletes its files.
  */
 function leavingList(id: string, staged: Set<string>): boolean {
 	return inFlight(id) || staged.has(id);
