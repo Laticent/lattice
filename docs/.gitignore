@@ -19,6 +19,8 @@ src/lib/cenno/LICENSE
 src/lib/fluido/LICENSE
 src/lib/lente/LICENSE
 src/lib/trama/LICENSE
+# the copy lands through a rename; a run killed mid-copy leaves this behind
+src/lib/*/LICENSE.tmp-*
 # generated types
 .astro/
 # portal copies staged from ../docs by scripts/sync-portal.mjs

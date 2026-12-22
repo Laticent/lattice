@@ -43,7 +43,19 @@ function stageLicense(libDir, root = ROOT) {
     return null;
   }
   if (pkg.license === 'AGPL-3.0-only') {
-    fs.copyFileSync(path.join(root, 'LICENSE'), own);
+    // A copy already in place is left alone, and a new one lands whole through a rename: `npm pack`
+    // runs this in the real library folders, from tests too (package-nodenext-types.test.js), and
+    // a truncate-then-write copy could be read half-written by a pack running beside it.
+    const text = fs.readFileSync(path.join(root, 'LICENSE'));
+    if (fs.existsSync(own) && fs.readFileSync(own).equals(text)) return null;
+    const tmp = `${own}.tmp-${process.pid}`;
+    try {
+      fs.writeFileSync(tmp, text);
+      fs.renameSync(tmp, own);
+    } catch (e) {
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
     return null;
   }
   return `${pkg.name} names license "${pkg.license}"; a library is Apache-2.0 or AGPL-3.0-only (LICENSING.md)`;

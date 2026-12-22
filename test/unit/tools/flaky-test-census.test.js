@@ -312,7 +312,7 @@ describe('the guide-named shapes: offset-geometry, clock-resume, tree-write', ()
     assert.deepEqual(flakyTestHits(`stream.${'res'}${'ume'}();`, 'test/a.test.js'), {});
   });
 
-  test('tree-write: a write into the repository\'s own lib/ or examples/ is counted', () => {
+  test('tree-write: a write into the repository\'s own lib/ or examples/ is counted, from any base', () => {
     assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'lib', 'x.tmp.md'), 'x');`), { 'tree-write': 1 });
     assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'examples/probe.md'), 'x');`), { 'tree-write': 1 });
     // Through a const, a cwd-relative literal, the destination of a copy, and process.cwd().
@@ -335,12 +335,32 @@ describe('the guide-named shapes: offset-geometry, clock-resume, tree-write', ()
     assert.deepEqual(flakyTestHits(`${ROOTED}fse.outputFileSync(path.join(ROOT, 'examples', 'a.md'), 'x');`), { 'tree-write': 1 });
   });
 
-  test('not a tree-write: a `..` that stops short of the root is measured against the file\'s depth', () => {
-    // From test/unit/tools/, one `..` is test/unit, so its lib/ is not the repository's.
-    assert.deepEqual(flakyTestHits(`const UP = path.join(__dirname, '..');\nfs.${WRITE}(path.join(UP, 'lib', 'a'), 'x');`, 'test/unit/tools/a.test.js'), {});
-    assert.deepEqual(flakyTestHits(`const HERE = path.join(__dirname, '.');\nfs.${WRITE}(path.join(HERE, 'lib', 'a'), 'x');`, 'test/unit/tools/a.test.js'), {});
-    // A name joined straight onto the root is not known to land in lib/ or examples/.
+  test('a `..` is measured against the file\'s depth: short of the root is still the repository, past it is not', () => {
+    // From test/unit/tools/, one `..` is test/unit: its lib/ is not the repository's lib/, but it is inside the repository.
+    assert.deepEqual(flakyTestHits(`const UP = path.join(__dirname, '..');\nfs.${WRITE}(path.join(UP, 'lib', 'a'), 'x');`, 'test/unit/tools/a.test.js'), { 'tree-write': 1 });
+    // Four `..` from test/unit/tools/ leave the repository.
+    assert.deepEqual(flakyTestHits(`fs.${WRITE}(path.join(__dirname, '..', '..', '..', '..', 'lib', 'a'), 'x');`, 'test/unit/tools/a.test.js'), {});
+    // A name joined straight onto the root may land in .scratch/, so it is not counted.
     assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, name), 'x');`), {});
+    // The same, spelled from the file's own folder.
+    assert.deepEqual(flakyTestHits(`fs.${WRITE}(path.join(__dirname, '..', '..', name), 'x');`, 'test/unit/a.test.js'), {});
+  });
+
+  test('tree-write: anywhere else in the repository counts from a known base, a mkdtemp folder included', () => {
+    // The Filo gate test's own fixture folder, at the repository root, before 2026-12-22.
+    assert.deepEqual(flakyTestHits(`${ROOTED}const dir = fs.mkdtempSync(path.join(ROOT, '.scratch-filo-gate-'));`), { 'tree-write': 1 });
+    assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'docs', 'src', 'playground', 'unread.generated.js'), 'x');`), { 'tree-write': 1 });
+    assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'docs', name), 'x');`), { 'tree-write': 1 });
+    assert.deepEqual(flakyTestHits(`fs.${WRITE}(path.join(__dirname, 'fixtures', 'golden.json'), 'x');`, 'test/unit/tools/a.test.js'), { 'tree-write': 1 });
+  });
+
+  test('not a tree-write: a bare literal outside lib/ and examples/, .scratch/, node_modules/, a name straight on the root', () => {
+    // A `rename` that is not fs's takes words, not paths.
+    assert.deepEqual(flakyTestHits(`await rename(page, 'Launch plan', 'Pilot plan');`, 'docs/e2e/a.spec.ts'), {});
+    assert.deepEqual(flakyTestHits(`drive.web().rename(id, 'Renamed in Drive.md');`), {});
+    assert.deepEqual(flakyTestHits(`${ROOTED}fs.mkdtempSync(path.join(ROOT, '.scratch', 'x-'));`), {});
+    assert.deepEqual(flakyTestHits(`${ROOTED}fs.mkdtempSync(path.join(ROOT, 'node_modules', '.cache', 'x-'));`), {});
+    assert.deepEqual(flakyTestHits(`${ROOTED}fs.mkdtempSync(path.join(os.tmpdir(), 'x-'));`), {});
   });
 
   test('not a tree-write: a temp folder, a deeper base, a copy FROM the tree, a let that may be reassigned', () => {

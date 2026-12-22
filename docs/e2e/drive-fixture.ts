@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
-import type { FakeDrive } from '../src/lib/vault/fake-drive.test-helper';
+import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, reloadAsNewTab } from './studio-fixture';
 import { showEditor as showVaultEditor } from './vault-profile';
 
@@ -195,4 +195,27 @@ export async function secondDevice(devices: Devices): Promise<Page> {
 	await closeLibrary(b);
 	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
 	return b;
+}
+
+/** The deck's text as Drive holds it now ('' before it is there). */
+export const mdText = (drive: FakeDrive, id = ID) => new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/Decks/${id}.md` && !f.trashed)?.bytes ?? new Uint8Array());
+
+/** Two devices, the deck synced to both and open on B, B's sync resumed after the reload that opened it. `setup` runs on
+ *  each device's context first (a mocked model, say). */
+export async function livePair(devices: Devices, setup: (ctx: BrowserContext, device: 'a' | 'b') => Promise<void> = async () => {}) {
+	const drive = fakeDrive();
+	for (const d of ['a', 'b'] as const) {
+		await stubGoogle(devices[d], drive, undefined, d);
+		await setup(devices[d], d);
+	}
+	const a = await devices.a.newPage();
+	await seedDeck(a);
+	await connect(a);
+	await closeLibrary(a);
+	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
+	const b = await secondDevice(devices);
+	await reloadAsNewTab(b, ID);
+	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
+	await resume(b);
+	return { drive, a, b };
 }

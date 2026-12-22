@@ -11,6 +11,7 @@ import { tokenContext } from '@/lib/drive-auth/client';
 import type { SyncEngine, SyncStatus } from '@/lib/drive-sync/engine';
 import { anyVisible, setLeader, wirePresence } from './drive-presence';
 import { SYNC_PHASE_KEY } from './storage-copy';
+import { loadDeckList } from './studio-store';
 
 export type StudioSync = SyncStatus & { leader: boolean };
 
@@ -24,6 +25,8 @@ let engine: SyncEngine | null = null;
 let starting: Promise<void> | null = null;
 let wired = false;
 let releaseLock: (() => void) | null = null;
+/** Stops the chat hook's listener (chat-sync.ts) with the engine. */
+let stopChats: (() => void) | null = null;
 /** Bumped by every stop: a start that a stop overtook while it awaited the lock or its imports builds nothing. */
 let generation = 0;
 
@@ -128,12 +131,14 @@ function start(): Promise<void> {
 				});
 			}
 			if (!live()) return releaseNow();
-			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }] = await Promise.all([
+			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }, chatSync, settingsSync] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
 				import('./media-vault'),
 				import('./deck-shelf-io'),
 				import('./media-sync'),
+				import('./chat-sync'),
+				import('./settings-sync'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
 			if (!live() || engine) {
@@ -144,6 +149,10 @@ function start(): Promise<void> {
 				publish({ ...IDLE, phase: 'error', error: 'This browser cannot keep files for sync' });
 				return releaseNow();
 			}
+			// Chats and the settings that roam (storage slice 8): files every device writes, merged, never overwritten.
+			const chats = chatSync.chatSyncHooks(vault, await chatSync.studioChatSyncStore((id) => loadDeckList().some((d) => d.id === id)));
+			stopChats = chats.stop;
+			const settings = settingsSync.settingsSyncHooks(vault, await settingsSync.studioSettingsIo());
 			engine = new SyncEngine({
 				vault,
 				call: (path, init) => tokenContext.drive(path, init),
@@ -151,6 +160,7 @@ function start(): Promise<void> {
 				store: idbStore(),
 				decks: decks?.syncHooks() ?? null,
 				library: mediaSyncHooks(vault),
+				merges: [chats, settings],
 				seed: (Math.random() * 2 ** 31) >>> 0,
 				visible: anyVisible,
 			});
@@ -190,6 +200,8 @@ function stop() {
 	}
 	engine?.stop();
 	engine = null;
+	stopChats?.();
+	stopChats = null;
 	releaseNow();
 	publish(IDLE);
 }
