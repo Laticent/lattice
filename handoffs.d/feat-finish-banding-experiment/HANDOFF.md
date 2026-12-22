@@ -22,6 +22,11 @@ PR 1 (#4437) is built and committed (4ffd9f92d): the runtime bakes radial-glow f
 None.
 
 ## Next steps, in order
+0. **P0 · The owner still sees rings in Present (2026-12-22, Firefox, Windows, preview 8ce06e5)**
+   - why: the 2x2 ordered dither is erased by any half-pixel or scaling resample (model: mean flat run 75 px, same as CSS); random per-pixel dither survives (2-2.5 px)
+   - where: lib/runtime/glow-bake.mjs bakeInkIndices; .scratch/../resample.mjs model
+   - done when: owner confirms no rings and no visible shift when the bake lands
+   - verify: a ring test that goes through the Present scaling path, on the owner's laptop
 1. **P1 · Pre-merge card for PR 1**
    - why: the owner merges from the card
    - where: #4437, workflow/pre-merge-card.md
