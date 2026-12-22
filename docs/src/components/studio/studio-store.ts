@@ -1053,11 +1053,12 @@ export function deckMetaFor(id: string): string {
 	const known = readListTitles()[id];
 	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pageCountShort(known[3] as number);
 	const entry = loadIndex().find((e) => e.id === id);
-	const text = loadSource(id) ?? (entry ? canonicalSource(entry) : '');
+	const own = loadSource(id);
+	const text = own ?? (entry ? canonicalSource(entry) : '');
 	const pages = slideCount(text);
 	// Stored only when the count is of the deck's own text: a vault deck the shelf has not read yet is counted from its
 	// stand-in text, which says nothing true about its pages.
-	if (stored !== null && stored >= 0 && loadSource(id) !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
+	if (stored !== null && stored >= 0 && own !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
 	return pageCountShort(pages);
 }
 
