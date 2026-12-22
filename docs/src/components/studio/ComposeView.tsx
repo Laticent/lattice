@@ -48,6 +48,7 @@ import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
+import { titleFallback, titleGuess } from '../../../../lib/authoring/title-guess.mjs';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import stateMarks from '../../../../lib/core/checks-registry.js';
@@ -761,26 +762,8 @@ function formatSyncPlugin() {
 	});
 }
 
-// THE LINT CORE, for a slide title's suggestion (the "Title · not shown" field, `titleOf`; lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
-// loads ./deck-lint: the core is 256 KB the first slide does not need. Null until it arrives.
-// biome-ignore lint/suspicious/noExplicitAny: the lint core's own CJS shape.
-let titleCore: any = null;
-// biome-ignore lint/suspicious/noExplicitAny: as above.
-let titleCoreLoading: Promise<any> | null = null;
 // The title writer, once the first title written has loaded it (./title-writer).
 let titleWriter: Awaited<ReturnType<typeof loadTitleWriter>> = null;
-const loadTitleCore = () =>
-	(titleCoreLoading ??= import('./deck-lint')
-		.then((m) => m.loadLintCore())
-		.then((c) => {
-			titleCore = c;
-			if (!c) titleCoreLoading = null;
-			return c;
-		})
-		.catch(() => {
-			titleCoreLoading = null;
-			return null;
-		}));
 
 // THE SLIDE'S TITLE WHEN IT IS NOT SHOWN (design/editorial.md §One title per slide, one heading per pane). Every slide has
 // one title. Most draw it: their `##`, edited where it is drawn. A slide that draws none (a quote, a big number, a contact
@@ -850,9 +833,10 @@ const hasContent = (slide: PMNode) => {
 /** The slide's recorded title (`title=` in its record), '' when it has none. */
 const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
 
-/** The fill rule's suggestion for `slide`, slide number `n`, or null while the lint core loads (it is 256 KB). */
+/** The fill rule's suggestion for `slide`, slide number `n`, or null when no guess is good. Read from
+ *  lib/authoring/title-guess.mjs, the module the lint core re-exports, so it is the guess `lattice lint` prints, without
+ *  loading the 256 KB lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). */
 function suggestedTitle(slide: PMNode, n: number): string | null {
-	if (!titleCore) return null;
 	const layout = slideLayout(slide);
 	// A pane slide's suggestion comes from its own text above the panes, never a pane's (lib/authoring/slide-titles.js).
 	const info = slidePanes(slide);
@@ -863,7 +847,7 @@ function suggestedTitle(slide: PMNode, n: number): string | null {
 		for (let i = 0; i < end; i++) size += slide.child(i).nodeSize;
 		text = slide.copy(slide.content.cut(0, size));
 	}
-	return titleCore.titleGuess(serializeSlideNode(text), { layout, fallback: titleCore.titleFallback?.(layout, n) ?? null }) || null;
+	return titleGuess(serializeSlideNode(text), { layout, fallback: titleFallback(layout, n) }) || null;
 }
 
 /** Write `title` into slide `index`'s record ('' takes it out), one history step. False when nothing changed. */
@@ -929,7 +913,6 @@ function slideTitleField(view: EditorView, getPos: () => number | undefined): Ti
 		const guess = recorded ? null : suggestedTitle(slide, i + 1);
 		input.value = recorded || guess || '';
 		box.toggleAttribute('data-guess', !recorded && !!guess);
-		if (!recorded && !guess && !titleCore) void loadTitleCore().then(() => box.isConnected && document.activeElement !== input && show());
 	};
 	// Every transaction asks; only a field whose slide changed, or moved (the last step names its number), reads it again.
 	box.refresh = () => {
@@ -3707,12 +3690,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (drawsTitle(first)) return { heading: true, recorded: '', guess: null };
 			const recorded = recordedTitle(first);
 			if (recorded) return { heading: false, recorded, guess: null };
-			// The suggestion comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide
-			// again once it has loaded, since the author may have typed meanwhile.
-			if (!titleCore) await loadTitleCore();
-			const slide = read();
-			if (!slide) return null;
-			return { heading: false, recorded, guess: suggestedTitle(slide, index + 1) };
+			// The suggestion is the fill rule's guess (lib/authoring/title-guess.mjs), the one `lattice lint` prints.
+			return { heading: false, recorded, guess: suggestedTitle(first, index + 1) };
 		},
 		async setTitle(index: number, title: string) {
 			const v = viewRef.current;
@@ -4052,10 +4031,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const getFencesStable = React.useCallback(() => slideFencesRef.current, []);
 	React.useEffect(() => {
 		let live = true;
-		import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())
+		// Their own entry (esm/inline-editors.js), never the lint core: through the lint door they cost its whole 256 KB on the
+		// main thread at boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4).
+		import('@/playground/inline-editors-source.js').then((src) => src.loadInlineEditors())
 			.then((m) => {
 				if (!live) return;
-				const kernels = (m as unknown as { inlineEditors: InlineKernels }).inlineEditors;
+				const kernels = m as InlineKernels;
 				kernelsRef.current = kernels;
 				// Text that is an object becomes one now that the engine can say which spans those are.
 				const v = viewRef.current;

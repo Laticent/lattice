@@ -102,8 +102,8 @@ free functions.
   DEFLATE text. This design keeps that rule. A file in OPFS or Drive is the original bytes.
 - **`2026-11-13-image-library.md`, `2026-10-08-library-audit.md`.** The Library's catalog model and the image decoders.
   This design changes where bytes live, not how they are decoded.
-- **`2026-11-12-chat-threads-crdt.md` and `followups.d/3147-p1-yjs-chat-store.md`.** The owner chose Yjs for chats:
-  one Y.Doc per deck, loaded lazily. That makes chats the one store whose sync merge is free: two Yjs states merge by
+- **`2026-11-12-chat-threads-crdt.md`.** The owner chose Yjs for chats: one Y.Doc per deck, loaded lazily, built in
+  its §11 (the S8 gate). That makes chats the one store whose sync merge is free: two Yjs states merge by
   applying one to the other.
 - **`2026-06-14-yjs-collaboration-exploration.md`, `2026-10-21-follow-over-tavola.md`.** Tavola is the live layer
   (peers over WebRTC, found through Nostr relays). It is session state, not storage. Sync does not use it, and it does

@@ -686,6 +686,37 @@ The gate stays at 5 ms. `bench:check` still exits 1 on some runs, on other rows 
 rows read 0.072 to 0.101 ms at 100 slides (gate 0.1) and 0.154 to 0.225 ms at 1,000 (gate 0.2), and `lente · type() ·
 1,000 slides` read up to 4.92 ms once (gate 4.5). Those gates run close to their spread; followup 4351-p1 carries them.
 
+**Every Lente row inside its gate (2026-12-20, #4416, followups 4351-p1 and 4382-p1 retired).** The gates did not move;
+the code and the measurement did. Five causes, each measured:
+
+- **The watched folds walked every slide.** A typed key changes one slide's record, but each whole-deck fold (slide and
+  word counts, `components`, talk time) re-walked all of them, and the watcher serialized each fresh answer. The folds now
+  step the last revision's answer by the positions whose record changed (`STEPS`, `stepsMemo` in
+  `lib/core/deck-facts.mjs`), and hand back the same, frozen answer when nothing moved, which a watcher skips without
+  serializing it. A differential test holds the steps to a fresh whole fold over 400 random edits.
+- **The note reader parsed every slide.** Since #4371 a slide's notes came from a structural parse of the slide, about
+  half the cold pass, though most slides hold none. A note starts with exactly `@note{`, `@say{`, `@alt{` or
+  `@handout{`, so a slide without one skips the parse (`lib/core/slide-notes.mjs`, held to the full read on every example
+  slide).
+- **A keystroke kept every earlier revision alive**, about 1 MB a key at 1,000 slides (1,012 MB after 1,000 keys): memo
+  keys that were V8 views of the deck, `memoGet` re-keying a hit by the caller's view, the facts' revision chain and
+  slide records read from the deck. All four are gone (16 MB after 1,000 keys; `test/unit/core/lente-host-memory.test.js`).
+  The 2026-12-11 note §7 records it.
+- **The bench's own process.** Inside the bench's long-lived process, after twenty other tiers, the rows read 20 to 60%
+  higher than the group alone, where the gates were set; `npm run bench` now runs the group in its own process.
+- **Five samples.** The cold row took the median of five samples a run, so one GC pause read as the row's cost; it takes
+  fifteen.
+
+| row (gate) | `main` 6ffd529, alone | #4416, `bench:check`, 5 quiet runs | #4416, 5 runs beside two CPU-bound processes |
+|---|---:|---:|---:|
+| facts · all cold (p50) · 100 slides (5 ms) | 4.3-5.0 ms | 2.90-3.30 ms | 2.95-3.17 ms |
+| facts · all cold (p50) · 1,000 slides (40 ms) | 7.7-8.2 ms | 5.41-5.85 ms | 5.70-6.04 ms |
+| facts · watch dispatch, 20 watchers · 100 slides (0.1 ms) | 0.070-0.081 ms | 0.014-0.031 ms | 0.013-0.030 ms |
+| facts · watch dispatch, 20 watchers · 1,000 slides (0.2 ms) | 0.129-0.162 ms | 0.019-0.033 ms | 0.021-0.048 ms |
+
+`bench:check` exited 0 on all ten runs. A slowed build (25 µs added to each slide read, 0.1 ms to `advance`) exits 1 on the
+cold and watch-dispatch rows at 100 slides (5.80 and 0.133 ms), so the gates still catch a regression.
+
 ## 7. The slices
 
 All six go in **one PR on session B** (a 7th PR in the plan, §8 question 6), one commit each, so nothing waits on another

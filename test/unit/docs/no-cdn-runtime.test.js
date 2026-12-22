@@ -166,10 +166,11 @@ const sanctionedHosts = new Set([...SANCTIONED_CDN_IMPORTS.keys()].map((u) => u.
 // This test file itself, which necessarily spells the hosts out.
 const SELF = path.relative(REPO, __filename);
 
-// A working tree is not a frozen tree. `tools/check-lint-coverage.js` writes real probe
-// files (`_lint-teeth-probe-*`) into docs/src and removes them within its own run, so a
-// test file running beside it can list a probe and find it gone a moment later. That
-// failed this test at pre-commit on `docs/src/components/studio/lessons/_lint-teeth-probe-*.ts`.
+// A working tree is not a frozen tree. `tools/check-lint-coverage.js` used to write probe
+// files (`_lint-teeth-probe-*`) into docs/src and remove them within its own run, so a test
+// file running beside it listed a probe and found it gone a moment later; that failed this
+// test at pre-commit on `docs/src/components/studio/lessons/_lint-teeth-probe-*.ts`. The probes
+// now go into a temp mirror; other processes can still delete a file mid-walk.
 // The fix is the one `style-guard-census.test.js` made for #2117: swallow ENOENT, and only
 // for a path the walk itself just listed. A file that exists and cannot be read still
 // throws, and a file that is gone cannot load anything from a CDN.

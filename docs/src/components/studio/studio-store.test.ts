@@ -877,23 +877,23 @@ describe('studio-store — a workspace backup normalizes line endings at ingest'
 });
 
 describe('studio-store — Privacy & Data (clearAllDecks / deckContentStats)', () => {
-	it('deckContentStats counts the deck index and grows with edited content', () => {
+	it('deckContentStats counts the deck index and grows with edited content', async () => {
 		const before = deckContentStats();
 		expect(before.count).toBe(DECKS.length);
 		const d = createDeck('Extra');
 		saveSource(d.id, '# Extra\n\nbody');
 		saveCheckpoint(d.id, '# Extra v1', 'first', 1000);
-		saveChat(d.id, [{ role: 'user', content: 'hi' }]);
+		await saveChat(d.id, [{ role: 'user', content: 'hi' }]);
 		const after = deckContentStats();
 		expect(after.count).toBe(DECKS.length + 1);
 		expect(after.bytes).toBeGreaterThan(before.bytes);
 	});
 
-	it('clearAllDecks wipes every deck\'s content and resets the index to the built-in seed', () => {
+	it('clearAllDecks wipes every deck\'s content and resets the index to the built-in seed', async () => {
 		const d = createDeck('Temp');
 		saveSource(d.id, '# Temp\n\nbody');
 		saveCheckpoint(d.id, '# Temp v1', 'first', 1000);
-		saveChat(d.id, [{ role: 'user', content: 'hi' }]);
+		await saveChat(d.id, [{ role: 'user', content: 'hi' }]);
 		saveChatDraft(d.id, 'unsent thought');
 		// A built-in deck carrying local edits should also lose its override.
 		saveSource(DECKS[0].id, '# Edited built-in');
@@ -922,10 +922,10 @@ describe('studio-store — Privacy & Data (clearAllDecks / deckContentStats)', (
 		expect(loadInstructions()).toBe('Board voice.');
 	});
 
-	it('deleteDeck also clears the deck\'s checkpoints, chat, and chat draft (previously left orphaned — a red-team/checker finding)', () => {
+	it('deleteDeck also clears the deck\'s checkpoints, chat, and chat draft (previously left orphaned — a red-team/checker finding)', async () => {
 		const d = createDeck('Temp2');
 		saveCheckpoint(d.id, '# Temp2 v1', 'first', 1000);
-		saveChat(d.id, [{ role: 'user', content: 'hi' }]);
+		await saveChat(d.id, [{ role: 'user', content: 'hi' }]);
 		saveChatDraft(d.id, 'unsent draft');
 		addComment(d.id, 1, 'a comment');
 
@@ -937,14 +937,14 @@ describe('studio-store — Privacy & Data (clearAllDecks / deckContentStats)', (
 		expect(listComments(d.id)).toEqual([]);
 	});
 
-	it('clearAllDecks sweeps ORPHANED sidecar keys too — content a deck no longer in the index left behind (the pre-fix deleteDeck gap; "Delete Everything" must not leave this)', () => {
+	it('clearAllDecks sweeps ORPHANED sidecar keys too — content a deck no longer in the index left behind (the pre-fix deleteDeck gap; "Delete Everything" must not leave this)', async () => {
 		// Simulate exactly what the pre-fix deleteDeck() left behind: checkpoint/
 		// chat/chat-draft/comment keys for an id that is NOT (or no longer) in the
 		// deck index. These helpers write straight to localStorage regardless of
 		// index membership, so this reproduces the orphan without needing a real
 		// stale deleteDeck build.
 		saveCheckpoint('orphan-1', '# Orphan v1', 'first', 1000);
-		saveChat('orphan-1', [{ role: 'user', content: 'hi' }]);
+		await saveChat('orphan-1', [{ role: 'user', content: 'hi' }]);
 		saveChatDraft('orphan-1', 'unsent');
 		addComment('orphan-1', 1, 'leftover comment');
 		expect(loadCheckpoints('orphan-1').length).toBeGreaterThan(0);

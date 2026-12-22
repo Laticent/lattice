@@ -381,7 +381,7 @@ describe('ops on a rendered slide inside a heading-split block (§6)', async () 
 	const { addAfterAt, addBeforeAt, deleteAt, duplicateAt, moveAt } = await import('./deck-apply');
 	const { renderedCount } = await import('./deck-ops');
 	const { buildDeckIndex } = await import('@/lib/deck-outline');
-	const sectionSplit = (await import('../../../../lib/core/section-source-split.js')).default as { splitSourceToSections: (s: string) => string[] };
+	const sectionSplit = (await import('../../../../test/helpers/engine-section-sources.js')).default as { splitSourceToSections: (s: string) => string[] };
 	// The ENGINE's slides, trimmed: what a cut must leave exactly as it was.
 	const engine = (src: string) => sectionSplit.splitSourceToSections(src).map((t) => t.trim()).filter(Boolean);
 	// The rendered slide at flat position `f`, as the strip names it.

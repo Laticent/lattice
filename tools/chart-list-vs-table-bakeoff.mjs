@@ -23,13 +23,11 @@
  *   node tools/chart-list-vs-table-bakeoff.mjs --json out.json
  */
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { slideClassValue } from '../lib/core/class-entries.mjs';
 import { corpus } from './chart-authoring-census.mjs';
+import { partSlides } from './lib/lente-views.mjs';
 
-const require = createRequire(import.meta.url);
-const { splitSourceToSections } = require('../lib/core/section-source-split.js');
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const CHARTS = ['radar', 'bullet', 'progress'];
@@ -41,7 +39,7 @@ function slidesByChart() {
     if (f.file.includes('layouts/inventory/')) continue; // the `list` layout's own `bullet` modifier
     const deck = (f.source.match(FRONT)?.[1].match(/^class:\s*(.+)$/m)?.[1] ?? '').replace(/["']/g, '').trim();
     let secs;
-    try { secs = splitSourceToSections(f.source); } catch { secs = [f.source]; }
+    try { secs = partSlides(f.source); } catch { secs = [f.source]; }
     secs.forEach((src, i) => {
       const cls = slideClassValue(String(src)); // a comment or a record, as the engine resolves it
       const mods = (cls || deck).split(/\s+/).filter(Boolean);

@@ -8,6 +8,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { analyze, partOf, isSeam, structureProblems, unreadModules, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
 
@@ -236,16 +237,23 @@ test('a file dependency-cruiser could not read is a problem, not a pass', () => 
 test('a file the cruise does not follow is not unread; a lib/ module with a missed require still is', () => {
   // A site bundle under docs/src/playground is scanned but not followed (structure.cruise.cjs doNotFollow), so
   // dependency-cruiser lists it with no edges even though its source imports lib/ modules, as read-along-core does.
-  // The rule reads the source from disk, so the bundle is a real file in the playground, removed afterwards.
-  const rel = `docs/src/playground/unread-${process.pid}.generated.js`;
-  const file = path.join(__dirname, '..', '..', '..', rel);
-  fs.writeFileSync(file, 'import { parseBoundaries } from "../../../lib/core/boundary-parser.mjs";\nexport { parseBoundaries };\n');
+  // The rule reads sources from disk, so the bundle is a real file, in a temp copy of the three files involved. It
+  // used to be written into the real docs/src/playground, where the tests that walk docs/src could list it and then
+  // find it gone (HARD RULE #32, shape F7).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'structure-unread-'));
+  const rel = 'docs/src/playground/unread.generated.js';
+  const put = (f, body) => {
+    fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+    fs.writeFileSync(path.join(root, f), body);
+  };
+  put(rel, 'import { parseBoundaries } from "../../../lib/core/boundary-parser.mjs";\nexport { parseBoundaries };\n');
+  for (const f of ['lib/core/boundary-parser.js', 'lib/core/boundary-parser.mjs']) put(f, fs.readFileSync(path.join(__dirname, '..', '..', '..', f), 'utf8'));
   try {
     const bundle = { source: rel, dependencies: [] };
     const door = { source: 'lib/core/boundary-parser.js', dependencies: [] }; // its one require went unlisted
-    assert.deepEqual(unreadModules({ modules: [bundle, door] }), ['lib/core/boundary-parser.js']);
+    assert.deepEqual(unreadModules({ modules: [bundle, door] }, root), ['lib/core/boundary-parser.js']);
   } finally {
-    fs.rmSync(file, { force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 

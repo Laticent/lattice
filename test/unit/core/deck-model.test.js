@@ -310,7 +310,7 @@ test('regressions from the adversarial review: math\'s cross-slide memo, and a B
 	assert.deepEqual(mine(b), oracle(b));
 	// section-source-split reads the body as markdown-it does: a BOM after the front matter is text, not a
 	// byte to strip, so the `---` after it is not a break (the engine renders it as one literal section).
-	const { splitSourceToSections } = require('../../../lib/core/section-source-split.js');
+	const { splitSourceToSections } = require('../../helpers/engine-section-sources.js');
 	assert.deepEqual(splitSourceToSections('---\npalette: indaco\n---\n﻿---\n\n# Two\n'), ['---\n\n# Two']);
 });
 

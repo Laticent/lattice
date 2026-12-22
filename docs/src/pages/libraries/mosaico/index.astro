@@ -61,7 +61,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				position: relative; width: 100%; max-height: 62vh; overflow: hidden; }
 			.frame .box { position: absolute; border: 0; padding: 0; border-radius: 6px; cursor: pointer;
 				background: linear-gradient(150deg, var(--tile), color-mix(in srgb, var(--tile) 70%, var(--accent))); color: var(--tile-ink);
-				display: grid; place-items: center; font: 600 12px var(--mono); transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease, filter .12s ease; }
+				display: grid; place-items: center; font: 600 12px var(--mono); transition: filter .12s ease; }
 			.frame .box:hover { filter: brightness(1.04); }
 			.frame .box:disabled { cursor: default; filter: none; }
 			@media (max-width: 560px) { .frame .box { font-size: 10px; } }

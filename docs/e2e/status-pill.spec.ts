@@ -1,6 +1,6 @@
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';
-import { expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
+import { deckSwitcher, expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
 
 // ONE status pill, not a pile.
 //
@@ -19,10 +19,6 @@ test.use({ storageState: RENDER_NOTICES });
 /** The toast elements themselves. This spec counts pills, so it needs the items. */
 function pills(page: import('@playwright/test').Page) {
 	return page.locator('[data-sonner-toast]');
-}
-
-function deckSwitcher(page: import('@playwright/test').Page) {
-	return page.locator('header').getByRole('button', { name: /slides?$/ }).first();
 }
 
 test('three confirmations inside one dwell leave a single pill', async ({ page }) => {

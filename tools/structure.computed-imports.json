@@ -61,6 +61,10 @@
       "count": 1,
       "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"
     },
+    "docs/src/playground/inline-editors-source.js": {
+      "count": 1,
+      "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"
+    },
     "docs/src/playground/kokoro-worker.js": {
       "count": 1,
       "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"

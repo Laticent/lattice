@@ -26,8 +26,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Mastro chat — rendered Markdown survives sanitizing', () => {
-	it('keeps tables, list starts, quotes and rules, and still strips script', () => {
-		saveChat('d', [
+	it('keeps tables, list starts, quotes and rules, and still strips script', async () => {
+		await saveChat('d', [
 			{ role: 'user', content: 'score it' },
 			{ role: 'assistant', content: '| Dimension | Score |\n|---|--:|\n| Argument | 9.5 |\n\n3. third\n4. fourth\n\n> note\n\n---\n\n<script>alert(1)</script>' },
 		]);

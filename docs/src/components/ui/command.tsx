@@ -1,4 +1,4 @@
-import { Command as CommandPrimitive } from "cmdk"
+import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import { SearchIcon } from "lucide-react"
 import * as React from "react"
 import {
@@ -166,12 +166,24 @@ function CommandGroup({
 
 function CommandSeparator({
   className,
+  alwaysRender = false,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+}: React.ComponentProps<"div"> & { alwaysRender?: boolean }) {
+  // Drawn here, not with cmdk's Separator: that one forces role="separator", and a listbox may
+  // hold only options and groups, so axe flags every palette as a critical ARIA error. A rule
+  // between groups is decoration, so it is hidden from assistive tech. Like cmdk's, it steps out
+  // while the reader searches, unless `alwaysRender`.
+  const searching = useCommandState((state) => state.search.length > 0)
+  if (searching && !alwaysRender) return null
   return (
-    <CommandPrimitive.Separator
+    // Full width by being a block child of the list, which has no side padding. A negative side
+    // margin used to overhang it 4px each side into the list's overflow, which clipped it back.
+    <div
       data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
+      cmdk-separator=""
+      role="none"
+      aria-hidden="true"
+      className={cn("h-px bg-border", className)}
       {...props}
     />
   )
@@ -210,10 +222,13 @@ function CommandShortcut({
   ...props
 }: React.ComponentProps<"span">) {
   return (
+    // Pushed to the row's end by taking the free space and right-aligning its text, not by an auto
+    // margin: the kit spaces with gap and padding only, and on Starlight pages a layered
+    // `* { margin: 0 }` beat the auto margin, so the shortcut sat beside its label.
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
+        "grow text-right text-xs tracking-widest text-muted-foreground",
         className
       )}
       {...props}

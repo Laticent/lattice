@@ -628,7 +628,6 @@ html[data-device-tier='lite'] *::after {
  * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
  * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
  * units so the pointer's path scales with it. */
-.wt { --wt-ease: cubic-bezier(0.23, 1, 0.32, 1); }
 .wt-line { display: grid; margin: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .wt-line > span { grid-area: 1 / 1; }
 .wt-ln2 { opacity: 0; }
@@ -734,7 +733,7 @@ html[data-device-tier='lite'] *::after {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.wt-win *, .wt-win *::after, .wt-line > span, .wt-m { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--wt-ease); animation-fill-mode: both; }
+	.wt-win *, .wt-win *::after, .wt-line > span, .wt-m { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--ease-out); animation-fill-mode: both; }
 	/* Two rules, not one: :is() cannot match a pseudo-element, so the tap rings (::after) need their own. */
 	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-line > span, .wt-m),
 	.wt:has(.wt-pause:checked) .wt-win *::after { animation-play-state: paused; }
@@ -843,7 +842,7 @@ html[data-device-tier='lite'] *::after {
  * only fades. A screen arrives on its beat as dark glass and lights only once its slide has painted
  * (`cl-ready`, set by CloseScreens.tsx with the time left to its beat in `--cl-light-at`); never on
  * an empty frame. Reduced motion keeps the order as one gentle fade, with no movement. */
-.cl { --cl-out: cubic-bezier(0.23, 1, 0.32, 1); --cl-in-out: cubic-bezier(0.77, 0, 0.175, 1); grid-template-columns: minmax(0, 1fr); }
+.cl { grid-template-columns: minmax(0, 1fr); }
 .cl-stage { position: relative; display: grid; justify-self: unsafe center; width: min(calc(100vw - 32px), 1040px); padding: clamp(18px, 3vw, 36px) 0 clamp(10px, 2vw, 20px); perspective: 1400px; }
 .cl-glow { position: absolute; inset: -12% -8%; z-index: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent 78%); pointer-events: none; }
 .cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); }
@@ -856,7 +855,7 @@ html[data-device-tier='lite'] *::after {
 .cl-s2 { --cl-at: translateZ(0); z-index: 2; transform: var(--cl-at); }
 .cl-s3 { --cl-at: translateX(66%) rotateY(-22deg) scale(0.74); --cl-dim: 0.18; transform: var(--cl-at); }
 .cl-mark { background: linear-gradient(var(--accent), var(--accent)) left bottom / 100% 3px no-repeat; padding-bottom: 2px; }
-.cl-cta { transition: transform 160ms var(--cl-out); }
+.cl-cta { transition: transform 160ms var(--ease-out); }
 .cl-cta:active { transform: scale(0.97); }
 @media (max-width: 520px) {
 	.cl-screen { width: 64%; }
@@ -866,28 +865,28 @@ html[data-device-tier='lite'] *::after {
 
 .cl.cl-wait :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-	.cl.cl-on :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { animation: cl-fade 0.4s var(--cl-out) backwards; }
+	.cl.cl-on :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { animation: cl-fade 0.4s var(--ease-out) backwards; }
 }
 @media (prefers-reduced-motion: no-preference) {
 	.cl.cl-wait .cl-clock span { clip-path: inset(0 100% 0 0); opacity: 1; }
 	.cl.cl-wait .cl-mark { background-size: 0% 3px; }
 	.cl:is(.cl-wait, .cl-on) .cl-screen:not(.cl-ready) .cl-glass::after { opacity: 0.72; }
 	.cl.cl-on .cl-clock span { animation: cl-type 0.5s steps(17, end) backwards; }
-	.cl.cl-on .cl-l1 { animation: cl-rise 0.6s var(--cl-out) 0.15s backwards; }
-	.cl.cl-on .cl-l2 { animation: cl-rise 0.6s var(--cl-out) 0.3s backwards; }
-	.cl.cl-on .cl-mark { animation: cl-sweep 0.5s var(--cl-in-out) 0.75s backwards; }
-	.cl.cl-on .cl-sub { animation: cl-up 0.5s var(--cl-out) 0.55s backwards; }
-	.cl.cl-on .cl-glow { animation: cl-glow 1.2s var(--cl-out) 0.7s backwards; }
-	.cl.cl-on .cl-s2 { animation: cl-arrive 0.6s var(--cl-out) 0.8s backwards; }
-	.cl.cl-on .cl-s1 { animation: cl-arrive 0.55s var(--cl-out) 0.95s backwards; }
-	.cl.cl-on .cl-s3 { animation: cl-arrive 0.55s var(--cl-out) 1.05s backwards; }
-	.cl.cl-on .cl-ready .cl-glass::after { animation: cl-unscrim 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
-	.cl.cl-on .cl-ready .cl-glass::before { animation: cl-flash 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
-	.cl.cl-on .cl-every { animation: cl-up 0.5s var(--cl-out) 1.25s backwards; }
-	.cl.cl-on .cl-rooms { animation: cl-fade 0.5s var(--cl-out) 1.35s backwards; }
-	.cl.cl-on .cl-cta { animation: cl-up 0.5s var(--cl-out) 1.45s backwards, cl-ring 0.9s var(--cl-out) 2.05s backwards; }
-	.cl.cl-on .cl-arrow { animation: cl-nudge 0.5s var(--cl-in-out) 2.05s backwards; }
-	.cl.cl-on .cl-fine { animation: cl-fade 0.5s var(--cl-out) 1.6s backwards; }
+	.cl.cl-on .cl-l1 { animation: cl-rise 0.6s var(--ease-out) 0.15s backwards; }
+	.cl.cl-on .cl-l2 { animation: cl-rise 0.6s var(--ease-out) 0.3s backwards; }
+	.cl.cl-on .cl-mark { animation: cl-sweep 0.5s var(--ease-in-out) 0.75s backwards; }
+	.cl.cl-on .cl-sub { animation: cl-up 0.5s var(--ease-out) 0.55s backwards; }
+	.cl.cl-on .cl-glow { animation: cl-glow 1.2s var(--ease-out) 0.7s backwards; }
+	.cl.cl-on .cl-s2 { animation: cl-arrive 0.6s var(--ease-out) 0.8s backwards; }
+	.cl.cl-on .cl-s1 { animation: cl-arrive 0.55s var(--ease-out) 0.95s backwards; }
+	.cl.cl-on .cl-s3 { animation: cl-arrive 0.55s var(--ease-out) 1.05s backwards; }
+	.cl.cl-on .cl-ready .cl-glass::after { animation: cl-unscrim 0.6s var(--ease-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-ready .cl-glass::before { animation: cl-flash 0.6s var(--ease-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-every { animation: cl-up 0.5s var(--ease-out) 1.25s backwards; }
+	.cl.cl-on .cl-rooms { animation: cl-fade 0.5s var(--ease-out) 1.35s backwards; }
+	.cl.cl-on .cl-cta { animation: cl-up 0.5s var(--ease-out) 1.45s backwards, cl-ring 0.9s var(--ease-out) 2.05s backwards; }
+	.cl.cl-on .cl-arrow { animation: cl-nudge 0.5s var(--ease-in-out) 2.05s backwards; }
+	.cl.cl-on .cl-fine { animation: cl-fade 0.5s var(--ease-out) 1.6s backwards; }
 }
 @keyframes cl-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes cl-rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }

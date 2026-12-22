@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTokenColor, STAGE_CHROME_CSS, stageChromeDecls, stageChromeTokens } from './stage-chrome.js';
+import { resolveTokenColor, STAGE_CHROME_CSS, stageChromeDecls, stageChromeTokens, stageMotionDecls } from './stage-chrome.js';
 
 /** `#rrggbb` → [r,g,b], the same shape `studio-stage.ts` hands the builder. */
 const hexRgb = (hex: string): [number, number, number] => {
@@ -133,5 +133,40 @@ describe('stage-chrome — the baked palette', () => {
 		// No font-family here: the sheet is injected into the CONSOLE too, where a stack
 		// would overwrite the site's own. The Stage states one on `#latt-chrome` instead.
 		expect(STAGE_CHROME_CSS).not.toContain('font-family');
+	});
+});
+
+// ── The audience chrome's motion ─────────────────────────────────────────────
+//
+// The Stage document has no Tailwind, so the sheet's `var(--ease-out)` / `var(--ease-in-out)` would resolve to nothing
+// there and its transitions would drop. The builder copies the opener's two curves in; nothing else may pass.
+describe('stage-chrome — the baked motion curves', () => {
+	const root = document.documentElement;
+	const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+	const IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+	it('copies the opener\'s two curves as declarations', () => {
+		root.style.setProperty('--ease-out', OUT);
+		root.style.setProperty('--ease-in-out', IN_OUT);
+		try {
+			expect(stageMotionDecls(root)).toBe(`--ease-out:${OUT};--ease-in-out:${IN_OUT};`);
+		} finally {
+			root.style.removeProperty('--ease-out');
+			root.style.removeProperty('--ease-in-out');
+		}
+	});
+	it('drops anything that is not a curve, so the <style> holds only a timing function', () => {
+		root.style.setProperty('--ease-out', 'ease;}</style><script>x</script>');
+		try {
+			expect(stageMotionDecls(root)).toBe('');
+		} finally {
+			root.style.removeProperty('--ease-out');
+		}
+	});
+	it('returns nothing with no live root', () => {
+		expect(stageMotionDecls(null)).toBe('');
+	});
+	it('the sheet reads the curves from tokens, never a literal', () => {
+		expect(STAGE_CHROME_CSS).not.toMatch(/cubic-bezier\(/);
+		expect(STAGE_CHROME_CSS).toMatch(/var\(--ease-in-out\)/);
 	});
 });

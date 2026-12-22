@@ -67,7 +67,6 @@ import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
 import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
@@ -162,6 +161,7 @@ import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
+import { DeckPageCount, deckChipLabels, previewPageRuns } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import type { PanelEditSession } from './panel-session';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
@@ -206,7 +206,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -215,6 +215,7 @@ import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
+import { useLocalSave } from './use-local-save';
 import { useRowFit } from './use-row-fit';
 import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
@@ -319,7 +320,7 @@ const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ defa
 // which warms unconditionally on Studio mount because it is the default pane — the chunk
 // is not fetched at startup: it arrives with the idle warm-up (`studio-warm.ts`), or on the
 // first "Present" click if that comes first.
-// Present reads the lint core synchronously (slide-notes.ts, pane-pages.ts), so its loader loads it too.
+// Present reads the lint core synchronously (slide-notes.ts), so its loader loads it too.
 const PresentOverlay = React.lazy(() =>
 	Promise.all([import('./PresentOverlay'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => ({ default: m.PresentOverlay })),
 );
@@ -2118,8 +2119,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let live = true;
 		// A failed load (a network blip, a chunk a deploy rotated away) is retried on the next deck,
 		// not left null for the rest of the session: `deck.id` is a dependency for that reason.
-		// pane-pages.ts reads the lint core synchronously, so it is set only once that has loaded.
-		Promise.all([import('./pane-pages'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => { if (live) setPaneMod(m); }).catch(() => {});
+		// Never the lint core: pane-pages.ts reads the split rule from its own small module (lib/authoring/pane-split.mjs).
+		// Loading the core here put its 256 KB on the main thread at every panes deck's boot, the welcome deck's included
+		// (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4).
+		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
 		return () => { live = false; };
 	}, [hasPaneMarker, paneMod, deck.id]);
 	const usedLocalLayouts = React.useMemo(() => {
@@ -2707,25 +2710,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		window.addEventListener(DECKS_CLEARED_EVENT, onCleared);
 		return () => window.removeEventListener(DECKS_CLEARED_EVENT, onCleared);
 	}, []);
-	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
-		if (decksClearedRef.current) return;
-		// A practice deck is never saved: the deck keeps the shared text.
-		if (practiceRef.current) src = practiceRef.current.real;
-		// A refused write (a full quota) leaves the stored source, its sidecar and its title mirror
-		// as they were, still in step with each other; the author hears about it below.
-		// The open deck's save merges against the text its editor derives from (vault slice 3, `saveSource` fromShell).
-		if (!saveSource(id, src, { fromShell: id === deckIdRef.current })) return;
-		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
-		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
-		// during a live session: the history did not record those, so they read as outside changes.
-		saveSourceSum(id, liveSharedRef.current || id !== deckIdRef.current ? null : hashString(src));
-		// Refresh the pre-paint shell's mirror. Deliberately derived from `src` HERE
-		// rather than passed in: this is the deck's real title as the deck states it —
-		// its `title:` override, else its heading — never its creation label (which stays
-		// put; see IndexEntry). Mirroring the RESOLVED title is what keeps the pre-paint
-		// shell from flashing a cover heading the override was set to replace.
-		syncDerivedTitle(id, resolveTitle(src)?.text ?? null);
-	}, []);
+	// The stores were cleared (Delete everything) or are being replaced (a Workspace restore, `holdShellWrites`) under
+	// this tab: its in-memory deck is stale until the reload, so nothing the shell holds is written back.
+	const writesStopped = React.useCallback(() => decksClearedRef.current || shellWritesHeld(), []);
 
 	// The active deck's TITLE, derived live from what's in the editor: a deck is named by
 	// its `title:` override when it sets one, else by its first heading — so typing either
@@ -2829,130 +2816,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the list's value, not its identity.
 	const deckOptions = React.useMemo(() => ({ ...options, webOrigins: webAllowed }), [options, webAllowedKey]);
 
-	// Persist the active deck's source (debounced) so edits survive a switch AND a reload.
-	//
-	// WHAT DID THIS DECK LOOK LIKE WHEN IT LOADED? The id AND the text, because the question the
-	// flush has to answer — "did the user change anything?" — is about VALUES, and any answer
-	// phrased in terms of how many times an effect has run is wrong on a build that runs effects
-	// twice.
-	//
-	// That is not hypothetical, it is where this landed twice. First attempt: a `firstSave`
-	// boolean plus a second effect keyed on `deck.id`; React runs effects in declaration order,
-	// so on mount the debounce consumed the flag and the reset effect put it straight back,
-	// swallowing the first edit of the session. Second attempt: this ref holding only the id,
-	// on the theory that "the first run for any deck is its LOAD and every later run is an
-	// edit". STRICTMODE FALSIFIES THAT — `StudioIsland.tsx` wraps the shell in `<StrictMode>`
-	// deliberately, and its mount → cleanup → mount replays this body with IDENTICAL deps, so
-	// run 2 took the edit branch and wrote a deck nobody had touched. Production React makes
-	// StrictMode inert, so the shipped site was fine and `npm run dev` was not — a split no
-	// guard here could see, since the unit tests render without a StrictMode wrapper and every
-	// e2e runs the production bundle.
-	//
-	// Comparing the TEXT is immune to both: a replayed run carries the same `source` it just
-	// saw, so it is not an edit, however many times it runs.
-	const loadedFor = React.useRef<{ id: string; src: string } | null>(null);
-	// Has THIS deck's source actually changed since it was loaded?
-	//
-	// WITHOUT IT THE FLUSH WRITES A DECK NOBODY EDITED — measured: open the Studio at Read,
-	// touch nothing, leave, and `lattice-studio-src-welcome` exists. That is not harmless.
-	// `studio-store.ts`'s `loadSource(id) ?? canonicalSource(deck)` then PINS a built-in deck
-	// to the copy shipped on the day you first visited, so a later release's improved sample
-	// never reaches you; and `shouldNudgeBackup` counts "decks carrying edits" as
-	// `loadSource(id) != null`, so merely browsing would arm the backup nudge its own docblock
-	// reserves for "real unbacked-up work".
-	//
-	// STICKY once set, deliberately: undoing back to the loaded text still leaves a deck the
-	// user edited, and writing a row identical to the canonical source is a far cheaper mistake
-	// than dropping a real one.
-	const dirty = React.useRef(false);
+	// The open deck's local save: guarded write, 400 ms autosave, flush, page exit, reload (use-local-save.ts, #4278).
+	// `liveSharedRef` is declared further down, so it is read through a stable getter at write time.
+	const liveSharedNow = React.useCallback(() => liveSharedRef.current, []);
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
-	// that moves `sourceRef`, so it never trails it (flushActiveDeck, below).
+	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
 	const sourceOwnerRef = React.useRef(deck.id);
-	// The pending debounced save, so a departure flush can cancel it (below).
-	const autosaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-	React.useEffect(() => {
-		if (loadedFor.current?.id !== deck.id) {
-			loadedFor.current = { id: deck.id, src: source };
-			dirty.current = false;
-			return;
-		}
-		if (!dirty.current && source === loadedFor.current.src) return; // a StrictMode replay, not an edit
-		dirty.current = true;
-		const id = setTimeout(() => { autosaveTimer.current = null; saveSourceGuarded(deck.id, source); }, 400);
-		autosaveTimer.current = id;
-		return () => { clearTimeout(id); if (autosaveTimer.current === id) autosaveTimer.current = null; };
-	}, [source, deck.id, saveSourceGuarded]);
-	/**
-	 * Write the active deck through NOW, skipping the debounce — but only if it was edited.
-	 *
-	 * Every "I am leaving this deck" path funnels through here: the four switch-away callers
-	 * below (switch, new, the demo's first deck, import) and the departure listeners above.
-	 * One helper because the `dirty` rule has to hold at all of them or it holds at none —
-	 * gating the departure flush while `loadDeck` still wrote unconditionally would have left
-	 * the incoherent state where browsing writes nothing but browsing-then-switching does.
-	 *
-	 * Skipping a clean deck is not a shortcut, it is the correct write: `source` was loaded as
-	 * `loadSource(id) ?? deckSource(d)`, so re-writing it changes no CONTENT — it only creates
-	 * a row whose mere existence means "this deck is edited" to `loadSource`'s fallback and to
-	 * `shouldNudgeBackup`.
-	 */
-	const flushActiveDeck = React.useCallback(() => {
-		// `sourceRef` moves to the next deck's text the moment a switch writes it, while `deck.id` here is the
-		// last COMMITTED deck. A switch that lands outside an event (an import after an await, a live session's
-		// callback) commits a task later, and a flush in that gap would write the new deck's text under the old
-		// id. Every switch path flushed the old deck before it wrote the new text, so there is nothing to save.
-		if (sourceOwnerRef.current !== deck.id) return;
-		// The caret's line, as it is now: a reload puts the caret back on it (the slide effect saves only on a slide change).
-		{
-			const active = loadTabDeck();
-			const line = hub.get().line;
-			if (active && active.deckId === deck.id && line) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
-		}
-		// The LATEST text: the last keystrokes may not have reached `source` (or the autosave effect) yet.
-		const latest = sourceRef.current;
-		if (dirty.current || (loadedFor.current?.id === deck.id && latest !== loadedFor.current.src)) {
-			// A save armed from an earlier render carries the text that render saw. Typing is a transition, so that can
-			// trail `latest`, and a page that lives on (a hidden tab, a back-forward cache restore) would let it land
-			// after this write and put the older text back. The next commit re-arms the timer with the newest text.
-			if (autosaveTimer.current !== null) { clearTimeout(autosaveTimer.current); autosaveTimer.current = null; }
-			saveSourceGuarded(deck.id, latest);
-		}
-	}, [deck.id, saveSourceGuarded, hub]);
+	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef });
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
-	// The backup path (workspace-backup.packWorkspace → requestSourceFlush) asks
-	// for an immediate write-through, so a download can't race the 400ms timer
-	// above — without this, a JUST-edited built-in deck could drop out of the
-	// backup entirely (no stored source yet at pack time).
-	//
-	// `pagehide` and a hide `visibilitychange` are on the SAME flush, and they are here
-	// because of the brand mark: it is an `<a href>` to the site home now, so the Studio
-	// has an in-app control that LEAVES THE PAGE, one tap from the editor. The 400ms
-	// debounce above means the last keystrokes before that tap were still in a pending
-	// timer, and an unmount does not run it — it clears it. The exposure predates the
-	// link (the browser's own back button, a bookmark, a closed tab all did this), but
-	// the link is what makes it a routine path rather than an edge, so it is fixed here
-	// rather than logged (HARD RULE #18: a latent fragility your change tips into
-	// failure is yours). Same two events, in the same order, as the preview-rect
-	// snapshot above: `pagehide` for a real navigation, `visibilitychange` for the
-	// mobile tab-switch that may never fire `pagehide` at all.
-	React.useEffect(() => {
-		const onVisibility = () => { if (document.visibilityState === 'hidden') flushActiveDeck(); };
-		window.addEventListener(FLUSH_EVENT, flushActiveDeck);
-		window.addEventListener('pagehide', flushActiveDeck);
-		document.addEventListener('visibilitychange', onVisibility);
-		return () => {
-			window.removeEventListener(FLUSH_EVENT, flushActiveDeck);
-			window.removeEventListener('pagehide', flushActiveDeck);
-			document.removeEventListener('visibilitychange', onVisibility);
-		};
-	}, [flushActiveDeck]);
-	// Before the preview swaps this tab onto a newer deploy (DeckPreview `beforeReload`): save the deck now and wait
-	// until the vault holds it. `pagehide` alone starts that write, and a navigation can cut an async write short.
-	const flushForReload = React.useCallback(async () => {
-		flushActiveDeck();
-		await deckVaultSettled();
-	}, [flushActiveDeck]);
 
 	// Record the deck + slide currently in view, so a reload (or an iOS memory-reclaim
 	// tab discard) boots back here instead of on deck #1 — and so studio.astro's pre-paint
@@ -2971,10 +2843,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// would overwrite the slide a reload must restore.
 	const deckEmpty = slides.length === 0 && deckLoaded(deck.id) && !loadSource(deck.id)?.trim();
 	React.useEffect(() => {
-		if (decksClearedRef.current) return;
+		if (writesStopped()) return;
 		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);
 		else if (deckEmpty) saveActiveDeck(deck.id, 0);
-	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub]);
+	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub, writesStopped]);
 	// BOOT AT THE SLIDE YOU LEFT ON — a navigation like any other, so the editor reveals it too.
 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
 	// when the index exists (the render above fed the hub).
@@ -3911,7 +3783,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (stored && stored === resolveTitle(source)?.text) return;
 		if (stored && retitleSource(source, t)) {
 			settingsWrite(`Rename → ${stored}`, (s) => retitleSource(s, t) ?? s, { outside: true });
-		} else if (!resolveTitle(source) && !decksClearedRef.current) {
+		} else if (!resolveTitle(source) && !writesStopped()) {
 			// Neither an override nor a heading to carry the name — record it as the deck's
 			// explicit label. Gated on `resolveTitle` being null rather than on retitleSource
 			// having failed: a deck that HAS a title source but produced no writable value
@@ -6022,7 +5894,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const painted = { ...savedSlideMetaRef.current };
 		const stillCurrent = () => {
 			const now = savedSlideMetaRef.current;
-			return !decksClearedRef.current && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
+			return !writesStopped() && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
 		};
 		const job = savedSlideSaveRef.current;
 		job.timer = window.setTimeout(() => {
@@ -6041,7 +5913,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				})
 				.catch(() => {});
 		}, SAVED_SLIDE_QUIET_MS);
-	}, [cancelSavedSlide]);
+	}, [cancelSavedSlide, writesStopped]);
 	// Delete Everything (and the page going away) cancels a save in flight; deleting a deck switches it, which the
 	// write's own check refuses.
 	React.useEffect(() => {
@@ -6360,13 +6232,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A HEADING-SPLIT slide rides the same map. The engine renders `# Title` + two `##` as three
 	// slides, and the index knows where each begins, so the map says 3 and the page shown is the
 	// focused SECTION. Before Fuoco such a deck never matched the engine's section count, fell back
-	// to rendering the slide alone, and always showed its first section (backlog #1570).
-	const panePaneCounts = React.useMemo(() => paneMod?.paneSplitCounts(viewSlides, editorSample), [paneMod, viewSlides, editorSample]);
-	const editorPaneCounts = React.useMemo(() => {
-		const sections = viewChunks.map((c) => deckIndex.units[c]?.parts.length ?? 1);
-		if (!panePaneCounts && !sections.some((n) => n > 1)) return undefined;
-		return sections.map((n, i) => Math.max(n, panePaneCounts?.[i] ?? 1));
-	}, [panePaneCounts, viewChunks, deckIndex]);
+	// to rendering the slide alone, and always showed its first section (backlog #1570). A heading-split
+	// slide whose last part is a split panes slide makes its parts plus one more page.
+	// Lente counts (./page-runs, lib/core/lente-host.mjs `pageRuns`): the pages each written slide makes in the
+	// preview's render, hidden slides included, heading parts and split panes each one page, a leading link
+	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
+	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
+	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
+	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two
 	// lenses whose sets differ only AT the shown position would key identically, because the
@@ -6784,12 +6657,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				owner: () => sourceOwnerRef.current,
 				source: () => sourceRef.current,
 				setSource: (t, intent) => shelfHooks.current.setSource(t, intent),
-				cancelAutosave: () => {
-					if (autosaveTimer.current !== null) clearTimeout(autosaveTimer.current);
-					autosaveTimer.current = null;
-				},
+				cancelAutosave,
 				flush: () => shelfHooks.current.flushActiveDeck(),
-				cleared: () => decksClearedRef.current,
+				cleared: writesStopped,
 				bootShown,
 				load: LOAD,
 			});
@@ -6798,7 +6668,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			gone = true;
 			stop();
 		};
-	}, []);
+	}, [writesStopped, cancelAutosave]);
 	// The same for the deck itself, which is worse: the edits on screen are not in this browser yet.
 	React.useEffect(() => {
 		let shownAt = Number.NEGATIVE_INFINITY;
@@ -8813,7 +8683,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} panePaneCounts={panePaneCounts} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
@@ -9253,7 +9123,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckPageCount(deckIndex))}</span>
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}><DeckPageCount labels={deckChip} />
+					</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
@@ -9269,7 +9140,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
 						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
+							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? (deckChip?.short ?? slideCountLabel(deckPageCount(deckIndex))) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}

@@ -104,11 +104,13 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // both hosts, the same +11,327 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
 // output. The bar reorders and gains the progress line, the chrome CSS gains the layer's menu chunk and the View and
 // progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons and the View pill take the Studio's lucide shapes. No packer stage changed.
-// Re-blessed 2026-12-21 (#4403, the vocabulary rename): the stages fixture's deck names its colors with
-// `palette: indaco`, renamed from the old key, and the player embeds the deck's source as base64. 125,868 -> +4 =
-// 125,872 bytes; the pre-prune document differs from main's only in that embedded source. No packer stage changed.
-const GOLDEN_SHA = 'b7aefc0bdd3c09be230ebf2290920fd8bf005e3a0858034b761d77d3672fc065';
-const GOLDEN_BYTES = 125872;
+// Re-blessed 2026-12-22, two changes merged (#4403 with main): the motion cleanup (#4441, engineering/motion.md rule 7;
+// the owner signed off the live players), where `.lx-ctl` names its transition properties instead of `transition: all`
+// (+107 bytes), and the vocabulary rename (#4403), where the stages fixture's deck names its colors with `palette:
+// indaco` and the player embeds the deck's source as base64 (+4 bytes). 125,868 -> 125,979 bytes, both hosts. No
+// packer stage changed.
+const GOLDEN_SHA = '93cdd2b2c50edb261e4d86c4d94099b8be9e74e0b8ec62d8f19ae0ae3dd974df';
+const GOLDEN_BYTES = 125979;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

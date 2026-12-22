@@ -80,7 +80,8 @@ slide's title (`lib/core/slide-title.mjs`).
 
 Use italic to stress the one word the claim turns on, `code` for a name the reader would type, and a
 subscript or superscript for a formula (H<sub>2</sub>O). Don't strike through a title to show a change:
-say what changed.
+say what changed. `lattice lint` warns on a heading with bold or a strikethrough (`title-marks`), and Fix all
+drops the bold.
 
 ## Titles are complete sentences
 

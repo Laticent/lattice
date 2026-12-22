@@ -1929,10 +1929,12 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
 	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
 	// The CSP hash moves with the script.
-	// Re-blessed for the palette rename (R4, engineering/decisions/2026-12-16-vocabulary-rename.md): the fixture's own
-	// source now says `palette: indaco` where it used the retired key, and the player embeds the source. Checked: the same
-	// assembler on the old source still gives the old sha; the player code moved nothing.
-	assert.equal(sha, 'c223c29e250855bc7ad3a397c0ae3ed065b16acd1c455a4388bb64146b084f49', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-22, two changes merged (#4403 with main). The motion cleanup (engineering/motion.md rule 7):
+	// `.lx-ctl` names its transition properties instead of `transition: all`; the bar renders pixel-identical and the owner
+	// signed off the renders. The palette rename (R4, engineering/decisions/2026-12-16-vocabulary-rename.md): the fixture's
+	// own source says `palette: indaco` where it used the retired key, and the player embeds the source. Neither moved
+	// the packer.
+	assert.equal(sha, '480af144b9512d4793ab4abda88d2b5967888e69d090f6d9fc1cee4aa250876a', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

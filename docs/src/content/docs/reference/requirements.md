@@ -369,7 +369,7 @@ How fast Lattice renders, and how light its website pages are.
 
 Five key pages of the Lattice website (the Studio, the playground, home, the layouts page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
 
-- **Value:** Studio 649,900 bytes; home 163,263 bytes (gzip)
+- **Value:** Studio 650,668 bytes; home 163,263 bytes (gzip)
 - **Enforced:** Gated
 - **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
 
@@ -566,7 +566,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
-- **Value:** 37 suites
+- **Value:** 39 suites
 - **Enforced:** Unverified
 - **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml); Source: [2026-10-18-platform-suites.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-18-platform-suites.md)
 

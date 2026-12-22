@@ -67,14 +67,30 @@ export function studioVocabSets(lintVocab: LintVocab, extra: { names?: readonly 
 	return sets;
 }
 
-/** Findings and fixable findings in `text`, or null when the pass could not run (never a made-up zero). */
-export async function lintCounts(text: string, sets: VocabSets): Promise<{ total: number; fixable: number } | null> {
+/** Findings and fixable findings in `text`, or null when the pass could not run (never a made-up zero); undefined when a
+ *  newer pass replaced this one before it ran (its text is stale; the caller drops it).
+ *
+ *  OFF THE MAIN THREAD. The pass runs in the Studio's lint worker (lint/lint-client.js), on the `compose-count` lane, as
+ *  the Source editor's does. Loading the core here instead put its 256 KB, and a whole-deck lint, on the main thread
+ *  about a second after every Compose boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). Where no
+ *  worker can run (`{ fallback }`), it lints here, as it always did. */
+export async function lintCounts(text: string, sets: VocabSets): Promise<{ total: number; fixable: number } | null | undefined> {
+	const count = (findings: Array<{ autofixable?: boolean }>) => ({ total: findings.length, fixable: findings.filter((f) => f?.autofixable).length });
+	let off: Awaited<ReturnType<typeof import('./lint/lint-client.js')['lintOffThread']>>;
+	try {
+		const { lintOffThread } = await import('./lint/lint-client.js');
+		off = await lintOffThread('compose-count', text, sets);
+	} catch {
+		off = { fallback: true };
+	}
+	if ('superseded' in off) return undefined;
+	if ('threw' in off) return null;
+	if ('findings' in off) return count(off.findings);
 	const c = await loadLintCore();
 	if (!c) return null;
 	try {
 		followDeckAdmission(text);
-		const findings: Array<{ autofixable?: boolean }> = c.lintTextWith(text, sets);
-		return { total: findings.length, fixable: findings.filter((f) => f?.autofixable).length };
+		return count(c.lintTextWith(text, sets));
 	} catch {
 		return null;
 	}
@@ -110,6 +126,8 @@ export async function composeLintPass(read: () => string, last: Linted, lintVoca
 	const text = read();
 	if (sets && last.text === text && last.vocab === lintVocab && last.extras === extras) return undefined;
 	const counts = sets ? await lintCounts(text, sets) : null;
+	// Replaced by a newer pass before it ran: nothing to record, and the newer pass answers.
+	if (counts === undefined) return undefined;
 	return { linted: { text, vocab: lintVocab, extras }, counts };
 }
 

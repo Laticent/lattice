@@ -469,6 +469,55 @@ records that a touch navigation guard once passed every Chromium check here and 
 failed on a real iPhone, which is why the `webkit-phone` project exists; no cell in it
 covers the exported player.
 
+## Which fingers count — a finger on a chart (2026-12-20)
+
+**The defect.** The controller counted `e.targetTouches`, chosen so a thumb parked on
+the editor pane would not count as a pinch finger. But `targetTouches` holds the contacts
+whose target is the event's own target *element*, not the surface's subtree. A chart with
+authored detail pins a `pointer-events:auto` hit-surface over itself
+(`docs/src/playground/chart-interact.js`, `2026-07-22-chart-detail-studio-preview.md`),
+so a pinch with one finger on the chart and one beside it has two targets. Each event
+carried one target touch, and the kernel never saw two fingers.
+
+Measured on the real built Studio with CDP touch before the fix (`touches=2`,
+`targetTouches=1` on every event):
+
+| Surface | desktop-touch (1440) | tablet-touch (820) | mobile-touch (390) |
+|---|---|---|---|
+| Studio preview | no zoom | no zoom | no zoom |
+| Present | no zoom; a sideways pinch turned the slide (2 → 3) | no zoom | no zoom |
+
+Present was worse because its gesture layer (`backdropRef`) sits *under* the slide
+card, and the hit-surface rides the card. A finger on the chart never reached the layer,
+so the other finger was a one-finger swipe. The same gap reached every verb that starts
+on a chart in Present: a swipe did not turn the slide, a pinch wholly on the chart did
+nothing, and a ctrl+wheel over it did not zoom.
+
+**The rule now.** A finger belongs to the surface when its target is the surface or
+inside it, read from `e.touches`. That keeps the parked-thumb exclusion and counts the
+chart finger. A surface can name one more element with `alsoOwns`. Every verb is bound on
+it too, and a finger on it counts. Present passes its slide card, which is the slide; the
+Studio preview needs nothing, because its hit-surface is already inside the surface.
+Present re-attaches when the card mounts or unmounts on a lens change.
+
+A press with nothing else of ours down is a fresh gesture, and the controller closes the
+old one first. A lift can go unheard: a contact whose target is removed mid-gesture sends
+its touchend to a detached node, which never bubbles to the surface. Before, that left
+the pinch flag set and muted every later swipe. This latch predates this change.
+
+**Unchanged.** The kernel (`createZoomGesture`) is untouched: it is inlined into the
+exported player, and a change there would move exported bytes. One stale line rides in
+those bytes: `player-core.mjs` describes Present as reading `targetTouches`. Its claim
+that Present ignores a contact on its rail or arrows still holds.
+
+**Evidence.** `docs/e2e/chart-pinch.spec.ts`: a horizontal pinch starting on a chart, on
+the preview and in Present, at every touch width; in Present, a swipe that starts on a
+chart and a ctrl+wheel over one. Each pinch cell first asserts finger A is on the
+hit-surface and finger B is not, so a moved chart cannot turn it into a plain pinch test.
+Every cell failed on a build without its part of the fix and passes on the fixed one.
+Four jsdom cases in `preview-zoom.test.ts` replay the events Chromium dispatched; each
+fails with its part of the fix removed. A real iPhone is UNVERIFIED.
+
 ## What this does NOT cover
 
 **A correction, because the sentence that stood here was false and the falsehood hid a

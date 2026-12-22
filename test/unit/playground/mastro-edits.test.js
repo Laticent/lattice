@@ -356,8 +356,6 @@ describe('fence-aware slide boundaries', () => {
     for (const src of corpus) {
       assert.deepEqual(ae.splitTopLevel(src), lib.splitTopLevel(src), `splitTopLevel drift on: ${JSON.stringify(src)}`);
       assert.equal(ae.fenceOpen(src), lib.fenceOpen(src), `fenceOpen drift on: ${JSON.stringify(src)}`);
-      const lines = src.split('\n');
-      assert.deepEqual([...ae.separatorLines(lines)], [...lib.separatorLines(lines)], `separatorLines drift on: ${JSON.stringify(src)}`);
     }
   });
 
@@ -566,5 +564,82 @@ describe('edit protocol — what the trio found', () => {
     // The orphan ``` used to be left behind, turning the rest of the chat into a code block.
     assert.doesNotMatch(text, /```/);
     assert.match(text, /Anything else\?/);
+  });
+});
+
+// The splice reads Lente's written slides (lib/core/lente-host.mjs `writtenSlideSpans`;
+// engineering/decisions/2026-12-21-lente-code-complete-plan.md, PR 3). The empty-front-matter, leading-break,
+// empty-slide and link-definition tests each fail against the kernel's line walk it replaced; the edge test guards
+// the bytes around a replaced slide, which the walk also kept.
+describe('the splice numbers the slides Lente cuts', () => {
+  test('`---` over `---` is no front matter: two slides, and no replace may turn the rules into a front matter fence', async () => {
+    const { applyEditChecked, sliceSlide, slideCount } = await load();
+    const deck = '---\n---\n\nIntro text.\n';
+    // The engine renders two pages here (lib/engine render, 2026-12-21). The kernel walk read the first rule as slide 1's
+    // text, so a replace of slide 1 overwrote the rule itself.
+    assert.equal(slideCount(deck), 2);
+    assert.equal(sliceSlide(deck, 1), '');
+    assert.equal(sliceSlide(deck, 2), 'Intro text.');
+    // Text between the two rules would make them a front matter block, and slide 1 would vanish: refused, not corrupted.
+    const one = applyEditChecked(deck, { action: 'replace', slide: 1, body: '## New' });
+    assert.equal(one.ok, false);
+    assert.equal(one.source, deck);
+    const two = applyEditChecked(deck, { action: 'replace', slide: 2, body: '## New' });
+    assert.equal(two.source, '---\n---\n\n## New\n');
+  });
+
+  test('a replace never lets a paragraph underline the next separator and merge two slides', async () => {
+    const { applyEditChecked, slideCount } = await load();
+    const deck = '# A\n---\n# B\n';
+    const r = applyEditChecked(deck, { action: 'replace', slide: 1, body: 'hello' });
+    assert.equal(r.ok, true);
+    assert.equal(r.source, 'hello\n\n---\n# B\n');
+    assert.equal(slideCount(r.source), 2);
+  });
+
+  test('a delete tidies only the seam: a code block elsewhere keeps its blank lines', async () => {
+    const { applyEdit } = await load();
+    const deck = '---\ntheme: x\n---\n\n# A\n\n```\na\n\n\n\nb\n```\n\n---\n\n# B\n\n---\n\n# C\n';
+    assert.equal(applyEdit(deck, { action: 'delete', slide: 2 }), '---\ntheme: x\n---\n\n# A\n\n```\na\n\n\n\nb\n```\n\n---\n\n# C\n');
+  });
+
+  test('a body that opens with a break: slide 1 is the slide the engine renders, not the break', async () => {
+    const { sliceSlide, numberSlides } = await load();
+    const deck = '---\nx: 1\n---\n\n---\n\n# A\n\n---\n\n# B\n';
+    assert.equal(sliceSlide(deck, 1), '# A');
+    assert.equal(numberSlides(deck), '[slide 1]\n# A\n\n---\n\n[slide 2]\n# B');
+  });
+
+  test('a replace keeps every byte outside the slide, the last slide\'s final newline included', async () => {
+    const { applyEdit } = await load();
+    const deck = '# One\n\n---\n\n# Two\n';
+    assert.equal(applyEdit(deck, { action: 'replace', slide: 2, body: '## Rewritten' }), '# One\n\n---\n\n## Rewritten\n');
+    assert.equal(applyEdit(deck, { action: 'replace', slide: 1, body: '## Rewritten' }), '## Rewritten\n\n---\n\n# Two\n');
+  });
+
+  test('an empty slide takes its replacement between blank lines, so a paragraph never underlines the next break', async () => {
+    const { applyEdit, slideCount } = await load();
+    const deck = '# One\n\n---\n\n---\n\n# Three\n';
+    assert.equal(slideCount(deck), 3);
+    const out = applyEdit(deck, { action: 'replace', slide: 2, body: 'Just a paragraph' });
+    assert.equal(out, '# One\n\n---\n\nJust a paragraph\n\n---\n\n# Three\n');
+    assert.equal(slideCount(out), 3);
+  });
+
+  test('a delete keeps the indent of the slide after it: indented code stays code', async () => {
+    const { applyEdit } = await load();
+    assert.equal(applyEdit('# A\n\n---\n\n# B\n\n---\n\n    code = 1\n', { action: 'delete', slide: 2 }), '# A\n\n---\n\n    code = 1\n');
+  });
+
+  test('a CRLF deck: a replace adds no blank line where one already is', async () => {
+    const { applyEdit } = await load();
+    assert.equal(applyEdit('# A\r\n\r\n---\r\n\r\n# B\r\n', { action: 'replace', slide: 1, body: 'hi' }), 'hi\r\n\r\n---\r\n\r\n# B\r\n');
+  });
+
+  test('a leading link definition is slide 1, as on the rail, and a delete of slide 2 keeps it', async () => {
+    const { applyEdit, sliceSlide } = await load();
+    const deck = '[a]: https://example.com\n\n---\n\n# One [a]\n\n---\n\n# Two [a]\n';
+    assert.equal(sliceSlide(deck, 1), '[a]: https://example.com');
+    assert.equal(applyEdit(deck, { action: 'delete', slide: 2 }), '[a]: https://example.com\n\n---\n\n# Two [a]\n');
   });
 });

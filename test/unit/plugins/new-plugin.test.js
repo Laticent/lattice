@@ -25,8 +25,12 @@ const manifest = JSON.parse(files[`${NAME}.manifest.json`]);
 
 /** The scaffold's render module, loaded from its own text. */
 function renderModule() {
-  // Inside the repo, so the scaffold's `require('@laticent/ordito')` resolves as it does from lib/plugins/<name>/.
-  const dir = fs.mkdtempSync(path.join(__dirname, '.tmp-new-plugin-'));
+  // Inside the repo, so the scaffold's `require('@laticent/ordito')` resolves as it does from lib/plugins/<name>/,
+  // but under node_modules/.cache, which no test walks. It used to sit in test/unit/plugins, where a test walking
+  // test/ could list the folder and find it gone (HARD RULE #32, shape F7).
+  const cache = path.join(__dirname, '..', '..', '..', 'node_modules', '.cache');
+  fs.mkdirSync(cache, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(cache, 'lattice-new-plugin-'));
   try {
     const file = path.join(dir, `${NAME}.render.js`);
     fs.writeFileSync(file, files[`${NAME}.render.js`]);

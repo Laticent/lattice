@@ -33,7 +33,7 @@ import { causeOf, LIBRARY_SCOPE, warnStorage } from './media-store';
 import { blobToDataUrl, dataUrlToBlob, MAX_DOC_BYTES } from './reference-doc';
 import { listRefDocs, MAX_DECK_REF_BYTES, type RefDocRecord, refDocBlob, saveRefDoc } from './reference-doc-store';
 import { listStoredScenes, putUnreadableScene, type StudioScene, saveStudioScene, type UnreadableScene, unreadableSceneShelf } from './scene-library';
-import { decksReady, deckVaultSettled, exportStudioState, type ImportSummary, importStudioState, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, type StudioExport, saveSource, titleFromSource } from './studio-store';
+import { decksReady, deckVaultSettled, exportStudioState, holdShellWrites, type ImportSummary, importStudioState, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, type StudioExport, saveSource, titleFromSource } from './studio-store';
 import { listStudioThemes, saveStudioTheme } from './theme-library';
 import { MAX_MEDIA_RESTORE_BYTES, MAX_MEDIA_ROWS, packMedia, renameAssetRefs, restoreMedia } from './workspace-media';
 import { declaredInflatedBytes, jsonGuard, MAX_INFLATED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES, readBudget, readBytesBudget } from './zip-limits';
@@ -548,6 +548,10 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 	// name the deck in the summary like a refusal the write reported at once.
 	const vaultRefused = new Set<string>();
 	const stopHearing = onSourceWriteError(({ deckId }) => vaultRefused.add(deckId));
+	// From here the decks are rewritten under the open editor: flush its newest edits, so the import compares against
+	// them, then hold its writes until the reload (studio-store.ts `holdShellWrites`). Synchronous with the import, so no
+	// save lands between them.
+	holdShellWrites();
 	const decks = importStudioState(state, now);
 	const summary: RestoreSummary = { ...decks, themes: 0, components: 0, finishes: 0, scenes: 0, unreadableScenes: 0, refdocs: 0, media: 0, mediaRenamed: 0, refused: [...decks.refused, ...refused] };
 

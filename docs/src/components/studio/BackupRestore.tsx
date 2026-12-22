@@ -3,7 +3,7 @@ import * as React from 'react';
 import { notify } from '@/lib/notify';
 import { saveReportsItself } from './download';
 import { decksLiveLine } from './storage-copy';
-import { lastBackupAt, markBackupTaken } from './studio-store';
+import { lastBackupAt, markBackupTaken, shellWritesHeld } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import type { PackReport } from './workspace-backup';
 import { downloadBlob, isEvictionProneBrowser, stashRestoreReport, storageSummary, WORKSPACE_ZIP_NAME } from './workspace-backup-meta';
@@ -94,7 +94,16 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			notify(`${done} Reloading…`, notRestored ? { description: notRestored } : undefined);
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
-			notify(`Restore failed: ${(e as Error)?.message || 'not a workspace backup'}`, { tone: 'error' });
+			const why = (e as Error)?.message || 'not a workspace backup';
+			// Failed after it began writing decks (`restoreWorkspace` holds the editor's writes from there): this tab's
+			// deck is stale, so it reloads onto what was restored, as a finished restore does, and says so. It does not claim
+			// the decks are all in: a deck the import refused would be lost from that claim.
+			if (shellWritesHeld()) {
+				notify('Restore stopped partway. Reloading…', { tone: 'error', description: why });
+				setTimeout(() => window.location.reload(), 1100);
+				return;
+			}
+			notify(`Restore failed: ${why}`, { tone: 'error' });
 			setBusy(null);
 		}
 	};

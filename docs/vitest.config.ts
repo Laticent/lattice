@@ -43,6 +43,8 @@ export default defineConfig({
 			{ find: /^\.\/lint-core-source\.js$/, replacement: fileURLToPath(new URL('./src/playground/lint-core-source.vitest.js', import.meta.url)) },
 			// The code record's writer: esm/code-record.js in the browser, the source here.
 			{ find: /^@\/playground\/code-record-source\.js$/, replacement: fileURLToPath(new URL('./src/playground/code-record-source.vitest.js', import.meta.url)) },
+			// Compose's pill editor kernels: esm/inline-editors.js in the browser, the source here.
+			{ find: /^@\/playground\/inline-editors-source\.js$/, replacement: fileURLToPath(new URL('./src/playground/inline-editors-source.vitest.js', import.meta.url)) },
 			// The Marp export's `![bg]` lift: esm/bg-image-lift.js in the browser, the source here.
 			{ find: /^.*\/playground\/bg-image-lift-source\.js$/, replacement: fileURLToPath(new URL('./src/playground/bg-image-lift-source.vitest.js', import.meta.url)) },
 			{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },

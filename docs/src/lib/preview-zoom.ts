@@ -74,6 +74,15 @@ export interface PreviewZoomOptions {
 	onInput?: () => void;
 	/** Refuse every gesture while true — an open overlay owns the input instead. */
 	inert?: () => boolean;
+	/**
+	 * An element OUTSIDE `surface` that is part of the same slide: every verb is bound
+	 * on it too, and a finger on it counts toward the gesture. Present needs this: its
+	 * gesture layer sits UNDER the slide card, and the chart reveal's hit-surface rides
+	 * the card, so a finger, a wheel or a middle button over a chart never reached the
+	 * layer. A pinch half on the chart read as a one-finger swipe and turned the slide;
+	 * a swipe or a pinch wholly on the chart did nothing. Resolved once, at attach.
+	 */
+	alsoOwns?: HTMLElement | null;
 	max?: number;
 }
 
@@ -89,6 +98,9 @@ function wheelPixels(e: WheelEvent, viewH: number): number {
 
 export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions): PreviewZoomHandle {
 	const { viewport, target, onNav, onZoom, onInput, inert } = opts;
+	// An element nested in the surface (or holding it) already shares its events: binding
+	// both would run every handler twice, so only a disjoint one is taken.
+	const also = opts.alsoOwns && !surface.contains(opts.alsoOwns) && !opts.alsoOwns.contains(surface) ? opts.alsoOwns : null;
 	const off = () => inert?.() === true;
 
 	// The transform is written straight to the element rather than through React
@@ -147,17 +159,31 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		y: p.clientY - f.top,
 	});
 	/**
-	 * TARGET touches only — the contacts on THIS surface, never `e.touches`.
+	 * The contacts that belong to THIS surface: every finger in `e.touches` whose target
+	 * is the surface or inside it (or inside `alsoOwns`). Neither of the two
+	 * obvious lists is right:
 	 *
-	 * `e.touches` is every contact on the DOCUMENT regardless of target. Reading it
-	 * meant a finger resting anywhere else on the page — a thumb parked on the editor
-	 * pane while the index finger swipes the preview, which is simply how a tablet is
-	 * held — counted as a second pinch finger. The gesture then read as a pinch:
-	 * navigation died silently and the slide zoomed instead. Counting the fingers is
-	 * this module's whole job; counting the WRONG fingers is the same defect wearing
-	 * a different hat.
+	 * - `e.touches` is every contact on the DOCUMENT. Reading it meant a thumb parked
+	 *   on the editor pane while the index finger swipes the preview, which is simply
+	 *   how a tablet is held, counted as a second pinch finger, and navigation died.
+	 * - `e.targetTouches` is the contacts whose target is the SAME ELEMENT as this
+	 *   event's, not the same subtree. A chart with detail pins a `pointer-events:auto`
+	 *   hit-surface over itself (chart-interact.js), so a pinch with one finger on the
+	 *   chart and one beside it delivered two events, each holding ONE target touch.
+	 *   The kernel never saw two fingers: the pinch did nothing, and a horizontal one
+	 *   was measured as a swipe and turned the deck. Measured on the real Studio with
+	 *   CDP touch at 1440 and 820 (touches=2, targetTouches=1).
+	 *
+	 * Counting the fingers is this module's whole job; counting the WRONG fingers is
+	 * the same defect wearing a different hat.
 	 */
-	const points = (list: TouchList, f: ReturnType<typeof frame>) => Array.from(list).map((t) => local(t, f));
+	const owned = (t: Touch) => {
+		const n = t.target as Node | null;
+		if (!n || typeof n.nodeType !== 'number') return false;
+		return surface.contains(n) || also?.contains(n) === true;
+	};
+	const mine = (e: TouchEvent) => Array.from(e.touches).filter(owned);
+	const points = (list: Touch[], f: ReturnType<typeof frame>) => list.map((t) => local(t, f));
 
 	// The browser must not claim the pinch (page zoom) or the drag (scroll) before a
 	// single event reaches us. Set here rather than as a class at the call site so
@@ -167,6 +193,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// "undefined" to a real element's style.
 	const priorTouchAction = surface.style.touchAction || '';
 	surface.style.touchAction = 'none';
+	const priorAlsoTouchAction = also ? also.style.touchAction || '' : '';
+	if (also) also.style.touchAction = 'none';
 
 	// ── Touch ────────────────────────────────────────────────────────────────
 	// `swipeStart` is deliberately separate from the kernel's pan anchor: the swipe
@@ -178,7 +206,14 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		onInput?.();
 		if (off()) return;
 		const f = frame();
-		const pts = points(e.targetTouches, f);
+		const pts = points(mine(e), f);
+		// ONE contact at a press means nothing else of ours is down: a fresh gesture.
+		// Close the last one first. A lift can go unheard: a contact whose target
+		// is removed mid-gesture (the preview re-renders, a chart's hit-surface is
+		// rebuilt) delivers its touchend to a detached node, which never bubbles here.
+		// Without this reset that gesture's pinch flag would stay set and mute every
+		// later swipe. Trust the browser's list over our own bookkeeping.
+		if (pts.length === 1) zoom.up(0);
 		zoom.down(pts);
 		if (pts.length === 1) swipeStart = pts[0];
 		// A second finger is never a page gesture here — claim it before Safari does.
@@ -187,7 +222,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	const onTouchMove = (e: TouchEvent) => {
 		if (off()) return;
 		const f = frame();
-		const kind = zoom.move(points(e.targetTouches, f), f);
+		const kind = zoom.move(points(mine(e), f), f);
 		// A pinch or a pan is OURS: without preventDefault the page zooms and scrolls
 		// underneath the slide we are already transforming.
 		if (kind) e.preventDefault();
@@ -196,7 +231,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		// `up()` runs even while inert. It is the ONLY thing that clears the
 		// "this gesture was a pinch" flag, so skipping it when `inert` flips
 		// mid-gesture would strand that flag and mute every later swipe.
-		const remaining = e.targetTouches.length;
+		const rest = mine(e);
+		const remaining = rest.length;
 		const { swipeBlocked } = zoom.up(remaining);
 		if (off()) {
 			if (remaining === 0) swipeStart = null;
@@ -205,7 +241,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		if (remaining > 0) {
 			// One finger of a pinch survives — re-anchor it so it pans smoothly from
 			// where it IS rather than jumping by the whole midpoint offset.
-			zoom.anchor(local(e.targetTouches[0], frame()));
+			zoom.anchor(local(rest[0], frame()));
 			return;
 		}
 		const start = swipeStart;
@@ -225,10 +261,10 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// so that finger's next move jumped the slide by the whole midpoint offset — a
 	// measured ~200px lurch. Re-anchor on whatever survives, exactly as touchend does.
 	const onTouchCancel = (e: TouchEvent) => {
-		const remaining = e.targetTouches.length;
-		zoom.up(remaining);
-		if (remaining > 0) {
-			zoom.anchor(local(e.targetTouches[0], frame()));
+		const rest = mine(e);
+		zoom.up(rest.length);
+		if (rest.length > 0) {
+			zoom.anchor(local(rest[0], frame()));
 			return;
 		}
 		swipeStart = null;
@@ -330,7 +366,11 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// map, so the pair is listed separately and bound through a widened signature
 	// rather than casting each call.
 	const bind = (on: boolean) => {
-		const fn = (on ? surface.addEventListener : surface.removeEventListener).bind(surface) as (
+		bindOn(surface, on);
+		if (also) bindOn(also, on);
+	};
+	const bindOn = (el: HTMLElement, on: boolean) => {
+		const fn = (on ? el.addEventListener : el.removeEventListener).bind(el) as (
 			t: string,
 			l: EventListener,
 			o?: AddEventListenerOptions,
@@ -383,6 +423,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		scale: () => zoom.state().scale,
 		dispose() {
 			surface.style.touchAction = priorTouchAction;
+			if (also) also.style.touchAction = priorAlsoTouchAction;
 			ro?.disconnect();
 			ro = null;
 			bind(false);

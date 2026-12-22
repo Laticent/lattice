@@ -363,6 +363,44 @@
       "docs_site": true
     },
     {
+      "name": "ios-safari-present-lifecycle-ipad",
+      "os": [
+        "macos-26"
+      ],
+      "paths": [
+        "docs/scripts/ios-safari/run.sh",
+        "docs/scripts/ios-safari/run.mjs",
+        "docs/scripts/ios-safari/present-lifecycle-probe.js",
+        "docs/scripts/ios-safari/present-keepalive-probe.js",
+        "docs/scripts/ios-safari/seed-settings.js",
+        "docs/src/components/studio/PresentOverlay.tsx",
+        "docs/src/components/studio/present/use-present-place.ts"
+      ],
+      "run": "PROBE=present-lifecycle DEVICES=iPad bash docs/scripts/ios-safari/run.sh",
+      "why": "One lifecycle of Present's place in real Mobile Safari, in an iPad iOS Simulator, turned by real WebDriver touch swipes (present-lifecycle-probe.js, #4458). Tap rail slide 3, Present must open on 3; two left swipes must reach 5; close; tap rail slide 2, Present must open on 2, not on 5. Playwright's WebKit on Linux is not iOS Safari, and its touch projects emulate the swipe. The checks judge states reached, never durations (HARD RULE #32). One device per job (DEVICES), as the undo and Studio suites run.",
+      "on_pull_request": false,
+      "docs_site": true
+    },
+    {
+      "name": "ios-safari-present-lifecycle-iphone",
+      "os": [
+        "macos-26"
+      ],
+      "paths": [
+        "docs/scripts/ios-safari/run.sh",
+        "docs/scripts/ios-safari/run.mjs",
+        "docs/scripts/ios-safari/present-lifecycle-probe.js",
+        "docs/scripts/ios-safari/present-keepalive-probe.js",
+        "docs/scripts/ios-safari/seed-settings.js",
+        "docs/src/components/studio/PresentOverlay.tsx",
+        "docs/src/components/studio/present/use-present-place.ts"
+      ],
+      "run": "PROBE=present-lifecycle DEVICES=iPhone bash docs/scripts/ios-safari/run.sh",
+      "why": "One lifecycle of Present's place in real Mobile Safari, in an iPhone iOS Simulator, turned by real WebDriver touch swipes (present-lifecycle-probe.js, #4458). Present must open on 1; two left swipes must reach 3; close; Present must open on 1 again, not on 3. Playwright's WebKit on Linux is not iOS Safari, and its touch projects emulate the swipe. The checks judge states reached, never durations (HARD RULE #32). One device per job (DEVICES), as the undo and Studio suites run.",
+      "on_pull_request": false,
+      "docs_site": true
+    },
+    {
       "name": "ios-safari-present-keepalive",
       "os": [
         "macos-26"
@@ -448,6 +486,9 @@
         "docs/scripts/ios-safari/chat-storage-probe.js",
         "docs/scripts/ios-safari/seed-settings.js",
         "docs/src/components/studio/chat-store.ts",
+        "docs/src/components/studio/chat-engine.ts",
+        "docs/src/components/studio/chat-doc.ts",
+        "docs/src/components/studio/chat-limits.ts",
         "docs/src/components/studio/local-quota.ts",
         "docs/src/components/studio/storage-notices.ts"
       ],
@@ -467,6 +508,9 @@
         "docs/scripts/ios-safari/chat-storage-probe.js",
         "docs/scripts/ios-safari/seed-settings.js",
         "docs/src/components/studio/chat-store.ts",
+        "docs/src/components/studio/chat-engine.ts",
+        "docs/src/components/studio/chat-doc.ts",
+        "docs/src/components/studio/chat-limits.ts",
         "docs/src/components/studio/local-quota.ts",
         "docs/src/components/studio/storage-notices.ts"
       ],

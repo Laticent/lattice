@@ -20,6 +20,8 @@
  *      a tool result is not the owner, and a subagent's own merge call is refused.
  *   5. Stops: a later "don't merge #N", "hold #N", "stop", "not yet", "stop all merges (except #N)",
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
+ *      A "don't" before a talk verb ("don't forget to update the docs") takes nothing back (`talkDont`;
+ *      owner, 2026-12-20).
  *      A stop in an answer to a question reaches only the PRs that question or answer names, and an
  *      answer that does not open with a stop stops only a PR it names (`answerStop`; owner, 2026-12-12).
  *      A typed stop that names no PR counts only in a merge context; outside one it holds for the AI

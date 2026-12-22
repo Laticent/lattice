@@ -56,7 +56,8 @@ const CATEGORY_DEFS: CategoryDef[] = [
 	// A deck's source and the small hash the Studio writes beside it (Filo's reload sidecar, FILO_SUM_PREFIX).
 	{ key: 'sources', label: 'deck sources', match: (k) => k.startsWith('lattice-studio-src-') || k === 'lattice-studio-boot-src' || k.startsWith('lattice-studio-filo-sum-') || k === 'lattice-studio-list-titles' || k.startsWith('lattice-studio-saved-slide') },
 	{ key: 'checkpoints', label: 'checkpoints', match: (k) => k.startsWith('lattice-studio-snap-') },
-	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('lattice-studio-chat-') },
+	// The legacy thread key, and the Yjs store's localStorage fallback (chat-store.ts CHAT_DOC_PREFIX): both are chats.
+	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('lattice-studio-chat-') || k.startsWith('lattice-studio-chatdoc-') },
 	{ key: 'drafts', label: 'chat drafts', match: (k) => k.startsWith('lattice-studio-chatdraft-') },
 	{ key: 'comments', label: 'review comments', match: (k) => k.startsWith('lattice-studio-comments-') },
 	{ key: 'snapshots', label: 'preview snapshots', match: (k) => k === 'lattice-studio-last-slide' || k === 'lattice-docs-pg-last-slide' },

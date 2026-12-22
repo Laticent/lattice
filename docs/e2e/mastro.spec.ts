@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, deckSwitcher, expect, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The notice a turn gets when no chat model is chosen: a fresh profile's state, and every case here. Since the model
 // spine (#3079) the notice names the selection's state (`offlineNotice` in MastroChat.tsx, case `unset`) instead of
@@ -181,7 +181,7 @@ test('a turn ending offline paints on the deck that asked, not the one on screen
 
 	// The Studio seeds several decks; deck ONE asks, deck TWO is where the author is
 	// standing when the answer comes back.
-	const switcher = page.locator('header').getByRole('button', { name: /slides$/ }).first();
+	const switcher = deckSwitcher(page);
 	const goToDeck = async (name: RegExp) => {
 		await switcher.click();
 		await page.getByRole('menuitem', { name }).first().click();

@@ -34,6 +34,9 @@
  *                         that writes `@callout` loads, so no chart kernel carries them
  *   esm/code-record.js    the code record's writer (lib/plugins/code/shared/record-edit.js), which only
  *                         the Studio's code-block options panel loads, so the lint core does not carry it
+ *   esm/inline-editors.js the Compose pill editor's kernels (lib/authoring/inline-editors.js), which Compose
+ *                         needs at boot: nearly all of it is already in the engine's chunks, so it costs about
+ *                         8 KB where loading them through the lint core cost the whole 256 KB on the main thread
  *   esm/chunk-*.js        modules more than one entry needs, shared by esbuild's code splitting
  *   esm/chunks.json       each entry's full static chunk list, so the host can preload it at once
  * The host loads the kernels a deck names before the synchronous render (docs/src/lib/
@@ -409,7 +412,12 @@ function assertLintParserIsolated(metafile) {
   for (const k of keys.filter((x) => !x.startsWith('lattice-lint:') && (x === path.relative(ROOT, ENTRY) || x.startsWith('lattice-chart:')))) {
     if (reach(k).has(lintCopy)) problems.push(`${k} reaches the lint core's own boundary parser`);
   }
-  if (problems.length) throw new Error(`build-playground: the lint core and the engine must not share a boundary parser: ${problems.join('; ')}`);
+  // The pill editor's kernels are their own entry so the Studio can load them at boot without the lint core
+  // (engineering/decisions/2026-12-19-studio-lighthouse.md): reaching lint-core.js would pull all of it back in.
+  const inlineEditors = keys.find((k) => k.endsWith('lib/authoring/inline-editors.js'));
+  const lintCoreModule = keys.find((k) => k.endsWith('lib/authoring/lint-core.js'));
+  if (inlineEditors && lintCoreModule && reach(inlineEditors).has(lintCoreModule)) problems.push('lib/authoring/inline-editors.js reaches lint-core.js, so esm/inline-editors.js would carry the whole lint core');
+  if (problems.length) throw new Error(`build-playground: an ESM entry reaches a module it must not (the lint core and the engine each keep their own boundary parser): ${problems.join('; ')}`);
 }
 
 const ESM_OPTIONS = {
@@ -421,6 +429,7 @@ const ESM_OPTIONS = {
     engine: ENTRY,
     lint: 'lattice-lint',
     'code-record': path.join(ROOT, 'lib', 'plugins', 'code', 'shared', 'record-edit.js'),
+    'inline-editors': path.join(ROOT, 'lib', 'authoring', 'inline-editors.js'),
     'callout-place': 'lattice-callout-place',
     ...Object.fromEntries(Object.keys(CHART_KERNELS).map((l) => [`chart-${l}`, `lattice-chart:${l}`])),
   },

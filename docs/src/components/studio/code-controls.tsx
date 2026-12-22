@@ -268,8 +268,8 @@ export function CodeControls({ view, source }: { view: EditorView; source: strin
 }
 
 /**
- * The engine's record reader (lib/authoring/inline-editors.js `code`), from the authoring bundle the
- * Markdown editor and the pill editor already load, and its writer (record-edit.js), the panel's own
+ * The engine's record reader (lib/authoring/inline-editors.js `code`), from the pill editor's kernels
+ * (esm/inline-editors.js, which Compose already loads; never through the lint core), and its writer (record-edit.js), the panel's own
  * load (code-record-source.js), so the lint core does not carry it. Both load after the Studio's first
  * paint. Null until they land, and the options button waits for them.
  */
@@ -283,7 +283,7 @@ function useCodeRecordKernel(): CodeRecordKernel | null {
 		// with the reason, rather than the button vanishing with only a console line to say why.
 		const unwritable: Writer = { editRecord: () => null, fieldProblem: () => 'the code options could not load their writer; reload the page' };
 		Promise.all([
-			import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()),
+			import('@/playground/inline-editors-source.js').then((src) => src.loadInlineEditors()),
 			import('@/playground/code-record-source.js')
 				.then((src) => src.loadCodeRecordWriter())
 				.catch((e) => {
@@ -292,7 +292,7 @@ function useCodeRecordKernel(): CodeRecordKernel | null {
 				}),
 		])
 			.then(([m, w]) => {
-				const reader = (m as unknown as { inlineEditors: { code: Reader } }).inlineEditors.code;
+				const reader = (m as { code: Reader }).code;
 				const writer = w as Writer;
 				if (live) setKernel({ ...reader, edit: writer.editRecord, problem: writer.fieldProblem });
 			})

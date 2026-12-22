@@ -72,7 +72,7 @@ describe('ComposeView — the slide title', () => {
 
 	it('shows a "Title · not shown" field only on a slide whose component draws no title', async () => {
 		const { view, handle } = mount();
-		await handle.titleOf(1); // the lint core, for the suggestion
+		await handle.titleOf(1); // the suggestion is synchronous now (lib/authoring/title-guess.mjs)
 		// The quote only: the columns slide draws its `##` slot, so its title is typed in place.
 		await vi.waitFor(() => expect(fields(view.container)).toHaveLength(1));
 		const [quote] = fields(view.container);

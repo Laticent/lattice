@@ -153,6 +153,7 @@ async function put(cacheName, request, response) {
 	try {
 		const cache = await caches.open(cacheName);
 		await cache.put(request, response);
+		storedHere.add(url);
 	} catch (e) {
 		// Nothing was stored (a quota error, say), so nothing will sweep it: drop its number here.
 		if (putOrder.get(url) === seq) putOrder.delete(url);
@@ -265,7 +266,7 @@ async function sweepEntries(cacheName, fresh) {
 		const kept = [];
 		for (const key of keys) {
 			const stale = key.url === url ? null : new URL(key.url).pathname.match(VERSIONED);
-			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await cache.delete(key);
+			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await forget(cache, key);
 			else kept.push(key);
 		}
 		keys = kept;
@@ -278,7 +279,7 @@ async function sweepEntries(cacheName, fresh) {
 		// so a plain FIFO trim would evict it exactly for the heavy users most
 		// likely to hit an unvisited page offline.
 		if (new URL(key.url).pathname === OFFLINE_URL) continue;
-		await cache.delete(key);
+		await forget(cache, key);
 		excess--;
 	}
 }
@@ -337,15 +338,80 @@ function staleWhileRevalidate(event, cacheName) {
 	);
 	// Double miss (nothing cached AND network down) rejects respondWith — a
 	// deliberate network error, the same outcome as having no worker at all.
-	return caches.match(event.request).then((cached) => cached || refresh);
+	// A cold visit's writes are queued (`coldWrites`): a read would wait behind them, so answer from the network.
+	const network = () => refresh.then((r) => (r.ok ? r : cachedOr(event.request, r)), (e) => cachedOr(event.request, e));
+	return readsCache(event.request).then((read) => (read ? caches.match(event.request).then((cached) => cached || refresh) : network()));
+}
+
+// NO READ WAITS BEHIND A COLD VISIT'S WRITES. WebKit runs Cache Storage operations one after another, so a
+// `caches.match` asked while puts are queued starts only after they finish. On a first visit every cache-first
+// request misses and queues a put; when each next request asked the cache first, a chain of module imports paid the
+// whole queue at every level, and in the iOS Simulator the Studio's island did not load within 150 s (the
+// ios-safari-chat-storage-iphone suite, 2026-12-21; #4296 is the same queue seen from a reload). While any put a
+// cache-first MISS started is still under way (`coldWrites`), the cache is cold and a read could only wait, so
+// cache-first and stale-while-revalidate go straight to the network and fall back to the cache only when it fails.
+// Only a miss's put counts: a warm load revalidates its SWR assets on every visit, and counting those would send
+// cached immutable chunks back to the network (the reload storm cache-first exists to stop). Ordered by
+// src/lib/sw-cold-reads.test.ts, against a fake that serializes as WebKit does.
+// A URL the cache holds is a hit worth reading even then: only a request for something it does not hold skips the cache
+// (a module chain on a first visit asks only for new URLs). `storedHere` is what this worker knows the cache holds: one
+// listing of each cache-first cache, then every put it makes and every eviction it sweeps. The listing starts at this
+// worker's first cache-first miss, after that miss's own read and before its put, so a request that waits for it never
+// waits behind a cache-first put (a navigation's or a revalidation's put, written as before, can be ahead of it). A
+// warm visit with no miss never lists at all (a listing is slow in WebKit, #4296). With no cold write under way, a
+// request reads the cache at once, as it did before this rule. An entry the browser evicted under storage pressure
+// stays in the set and reads as a plain miss, which falls through to the network.
+let coldWrites = 0;
+const storedHere = new Set();
+let listed = null;
+function listOnce() {
+	listed ??= Promise.all([ASSETS, FONTS].map((name) => caches.open(name).then((cache) => cache.keys())))
+		.then((lists) => {
+			for (const keys of lists) for (const key of keys) storedHere.add(key.url);
+		})
+		.catch(() => {});
+	return listed;
+}
+/** Whether to read the cache before the network: always with no cold write under way, else only for a URL it holds. */
+async function readsCache(request) {
+	if (!coldWrites) return true;
+	await listOnce();
+	return storedHere.has(request.url);
+}
+async function forget(cache, key) {
+	storedHere.delete(key.url);
+	await cache.delete(key);
+}
+function coldPut(cacheName, request, response) {
+	coldWrites++;
+	return put(cacheName, request, response).finally(() => coldWrites--);
+}
+/** A request that skipped the cache and got no usable answer (offline, or an old deploy's 404): the cached copy, if any. */
+async function cachedOr(request, answer) {
+	const cached = await caches.match(request);
+	if (cached) return cached;
+	if (typeof answer?.ok === 'boolean') return answer; // a Response: the network's own answer
+	throw answer;
 }
 
 /** Cache-first: for immutable bytes (gstatic .woff2 files never change in place). */
 async function cacheFirst(event, cacheName) {
-	const cached = await caches.match(event.request);
-	if (cached) return cached;
-	const response = await fetch(event.request);
-	event.waitUntil(put(cacheName, event.request, response.clone()));
+	const read = await readsCache(event.request);
+	if (read) {
+		const cached = await caches.match(event.request);
+		if (cached) return cached;
+	}
+	// A miss: the cache is being written from here on, so learn what it already holds, ahead of this miss's put.
+	listOnce();
+	let response;
+	try {
+		response = await fetch(event.request);
+	} catch (e) {
+		if (read) throw e;
+		return cachedOr(event.request, e);
+	}
+	if (!read && !response.ok) return cachedOr(event.request, response);
+	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
 }
 

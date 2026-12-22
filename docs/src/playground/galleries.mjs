@@ -15,7 +15,9 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { pages } from '@laticent/lente';
 import { deckTitle as deckTitleOf } from '../../../lib/core/deck-title.mjs';
+import { openDeck } from '../../../lib/core/lente-host.mjs';
 
 // Editorial showcases — the headline decks, in featured order.
 const SHOWCASES = [
@@ -88,18 +90,13 @@ function galleryAssetRefs(src, galleryDir) {
   return out;
 }
 
-// Slide count = the `---` slide separators, plus one, corrected for a front-
-// matter block. A deck that OPENS with front matter spends two fences on it
-// (`---` … `---`), so N slides read as N+1 fences → subtract one. A deck with NO
-// front matter (the bucket + showcase galleries, which open with an HTML comment
-// or `_class` directive) has exactly N-1 separators → add one. The old formula
-// assumed front matter unconditionally and undercounted every front-matter-less
-// deck by two. Good enough for a meta label; these decks don't use `---` for
-// anything but front matter and slide breaks.
+// Slide count = the pages the deck renders from its source: Lente's `pages` view (heading splits in, hidden slides
+// out; lib/core/lente-host.mjs), so a `***` break, a `---` inside a code fence or a front-matter-less deck counts as the
+// engine counts it. Until 2026-12-21 this counted `^---` lines with its own regex (the splitter census, PR 2 of
+// engineering/decisions/2026-12-21-lente-code-complete-plan.md). A panes slide counts whole: its split depends on the
+// size and on the lint core's pane rule, which this build-time module does not load.
 export function slideCount(src) {
-  const fences = (src.match(/^---[ \t]*$/gm) || []).length;
-  const hasFrontMatter = /^---[ \t]*\r?\n/.test(src);
-  return Math.max(1, hasFrontMatter ? fences - 1 : fences + 1);
+  return Math.max(1, pages(openDeck(src)).length);
 }
 
 function loadOne(repoRoot, { id, label, file, group }) {
@@ -182,10 +179,8 @@ export function deckTitle(src, slug) {
 
 /**
  * Every `examples/*.md` deck as { slug, title, slides, source }, A–Z by title.
- * `slideCount` counts `---` fences, which is right for the curated decks but wrong for any deck
- * that splits on headings (the engine default: `split-headings` reads "1 slide" and renders 7) or
- * shows a `---` inside a code fence. A caller that can load the engine passes `countSlides` (the
- * sync script does — the engine is the one render path, HARD RULE #1); this module is also bundled
+ * `slideCount` counts Lente's pages from the source, a panes slide whole. A caller that can load the engine passes
+ * `countSlides` (the sync script does — the engine is the one render path, HARD RULE #1); this module is also bundled
  * into the Astro build, where a relative `require` of lib/engine does not resolve.
  * @param {string} repoRoot absolute path to the lattice repo root
  * @param {(src: string) => number} [countSlides] defaults to the fence count

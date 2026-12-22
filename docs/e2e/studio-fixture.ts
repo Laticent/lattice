@@ -1094,6 +1094,13 @@ export function slideCount(page: Page): Promise<number> {
 	return railButtons(page).count();
 }
 
+/** A fresh Studio holding `deck`, once its rail shows all `slides` of it: the start of a spec that picks a slide. */
+export async function writeDeck(page: Page, deck: string, slides: number): Promise<void> {
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(slides);
+}
+
 /**
  * Open the Deck inspector via the always-visible scope rail (`CHROME.deckScope`).
  * Centralized so a rename of that control is a one-line fix in `CHROME` above,
@@ -1776,8 +1783,8 @@ export async function acceptCompletion(page: Page) {
 	await page.keyboard.press('Enter');
 }
 
-/** The header deck-switcher button (shows "<title><n slides>"; a phone's drops the count from its name): New deck,
- *  Rename and the deck list live in its menu. */
+/** The header deck-switcher button (shows "<title><n pages…>"; a phone's drops the count from its name): New deck,
+ *  Rename and the deck list live in its menu. Find it here, never by its name: the count's wording changes. */
 export function deckSwitcher(page: Page) {
 	return page.locator('header [data-demo="deck-switcher"]').filter({ visible: true }).first();
 }
