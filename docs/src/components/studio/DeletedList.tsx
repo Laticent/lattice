@@ -53,7 +53,8 @@ export default function DeletedList({
 	const [items, setItems] = React.useState<DeletedItem[] | null>(null);
 	const [busy, setBusy] = React.useState<string | null>(null);
 	const [confirming, setConfirming] = React.useState<string | null>(null);
-	const waiting = useLockWait(busy !== null);
+	const lockWait = useLockWait(busy !== null);
+	const waiting = lockWait === 'other-tab';
 	// The shell hands a new function each render: read through a ref, so the list is not read again on every render.
 	const purgeStagedRef = React.useRef(onPurgeStagedDeck);
 	purgeStagedRef.current = onPurgeStagedDeck;
@@ -180,7 +181,7 @@ export default function DeletedList({
 			<p className="mb-2 text-[11.5px] text-muted-foreground">Kept for 7 days after you delete them, then gone for good.</p>
 			<ul ref={listRef} className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
-					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key} data-staged={item.staged ? '' : undefined}>
+					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key} data-staged={item.staged ? '' : undefined} data-lock-wait={busy === item.key ? lockWait : undefined}>
 						<Thumb item={item} deps={deps} />
 						{/* Name and when, full width so the days left never truncate in the narrow sheet; the actions on their own line. */}
 						<span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -299,6 +300,9 @@ async function undoRestore(item: DeletedItem, deps: TrashDeps, onUndoDeck?: (id:
 /** The library's locks: the vault's (lib/vault/core `VAULT_LOCK`) and a deck's (deck-vault `withDeckLock`). */
 const LIBRARY_LOCK = /^lattice-(vault$|vault:|deck-doc:)/;
 const LOCK_WAIT_MS = 3000;
+/** What the last look found: none yet, no other tab in the way, or another tab holding a lock this one asks for. The
+ *  busy row carries it as `data-lock-wait`, so a test waits on the look itself, not on a guessed interval. */
+type LockWait = 'unknown' | 'none' | 'other-tab';
 let selfP: Promise<string | undefined> | null = null;
 /** This tab's Web Locks client id: read off a lock only this tab holds, for the moment it holds it. */
 function selfClientId(locks: LockManager): Promise<string | undefined> {
@@ -312,10 +316,10 @@ function selfClientId(locks: LockManager): Promise<string | undefined> {
  *  long write, or perhaps one a phone suspended in the background mid-write (the owner's "it hangs on restore",
  *  2026-12-21; not reproduced in the iOS Simulator, #4457). The action says why it waits and what frees it, and
  *  finishes by itself the moment the lock is let go. */
-function useLockWait(active: boolean): boolean {
-	const [waiting, setWaiting] = React.useState(false);
+function useLockWait(active: boolean): LockWait {
+	const [waiting, setWaiting] = React.useState<LockWait>('unknown');
 	React.useEffect(() => {
-		setWaiting(false);
+		setWaiting('unknown');
 		const locks = (globalThis.navigator as Navigator | undefined)?.locks;
 		if (!active || !locks?.query) return;
 		let live = true;
@@ -328,7 +332,7 @@ function useLockWait(active: boolean): boolean {
 			const self = await selfClientId(locks);
 			if (!live) return;
 			const asked = new Set((q?.pending ?? []).filter((l) => l.clientId === self && LIBRARY_LOCK.test(l.name ?? '')).map((l) => l.name));
-			setWaiting(!!self && !!q?.held?.some((l) => asked.has(l.name) && l.clientId !== self));
+			setWaiting(self && q?.held?.some((l) => asked.has(l.name) && l.clientId !== self) ? 'other-tab' : 'none');
 			timer = window.setTimeout(look, 1000);
 		};
 		timer = window.setTimeout(look, LOCK_WAIT_MS);

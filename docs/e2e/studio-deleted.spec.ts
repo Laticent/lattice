@@ -165,8 +165,8 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await row.getByRole('button', { name: 'Restore “Self locked deck”' }).click();
 		await expect(row.getByRole('button', { name: 'Restore “Self locked deck”' })).toHaveText('Restoring…');
 		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'lattice-vault'))).toBe(true);
-		// flaky-ok: a window with no line in it; the hook looks first at 3 s and then each second, so 4.5 s spans two looks.
-		await page.waitForTimeout(4500);
+		// The row's look at the locks (first at 3 s) found this tab's own hold, not another tab's.
+		await expect(row).toHaveAttribute('data-lock-wait', 'none', { timeout: 15_000 });
 		await expect(row.getByRole('status')).toHaveCount(0);
 		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
 		await expectNotice(page, 'Restored “Self locked deck”');
