@@ -62,7 +62,7 @@ test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name
 // The switcher counts a saved deck's slides when it OPENS (studio-store `deckMetaFor`), not when the
 // list loads at boot (engineering/decisions/2026-11-09-studio-react-mount-profile.md §4 lever 2). Both
 // rows must still read right: the active deck's from the live editor, the other deck's from storage.
-test('the switcher labels the active deck and a saved deck with their slide counts', async ({ page }) => {
+test('the switcher labels the active deck and a saved deck with their page and slide counts', async ({ page }) => {
 	await gotoStudio(page);
 	// innerText, not textContent: the chip holds a short and a long label and shows one by width (page-runs.tsx
 	// `DeckPageCount`); textContent ran both together after the title. At 1440 the chip reads the sentence
