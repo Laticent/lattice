@@ -667,7 +667,7 @@ describe('marp bundle — the overflow-marker export setting', () => {
 
 describe('marp-bundle — asset references (mapImageRefs, withSampleAssets)', () => {
   const { mapImageRefs, mapFrontMatterLogo, sampleAssetNames, withSampleAssets } = require('../../../lib/export/marp-bundle');
-  const DECK = '---\ntheme: indaco\nlogo: "sample:logo-acme-mark.svg"\n---\n\n'
+  const DECK = '---\npalette: indaco\nlogo: "sample:logo-acme-mark.svg"\n---\n\n'
     + '![bg right](sample:photo-wide.svg)\n![Ada](sample:portrait-ada.svg "Ada")\n'
     + '![x](https://x.test/a.png)\n![y](sample:../etc/passwd)\n![z](sample:photo-wide.svg)\n';
 

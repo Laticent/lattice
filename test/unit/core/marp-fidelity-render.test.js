@@ -679,7 +679,7 @@ const PROBES = {
     // this probe supplies that fetch, which is the plumbing that made the row look
     // un-probeable. It is the only reason it sat in AWAITING_PROBE.
     body: '## Title\n\nBody.',
-    deck: ['---', 'theme: indaco', 'class: dark', '---', '', '<!-- @meta{layout=content} -->', '', '## Title', '', 'Body.'].join('\n'),
+    deck: ['---', 'palette: indaco', 'class: dark', '---', '', '<!-- @meta{layout=content} -->', '', '## Title', '', 'Body.'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: dark', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     // SORTED, and that is load-bearing. Measured, the engine emits `content dark
     // form` and the runtime `content form dark` — the same set applied in a different
@@ -694,7 +694,7 @@ const PROBES = {
     min: 3,
     section: 'content with-progress silent',
     body: '## Title\n\nBody.',
-    deck: ['---', 'theme: indaco', 'class: no-progress no-pagination', '---', '', '<!-- @meta{layout=content, class=with-progress silent} -->', '', '## Title', '', 'Body.'].join('\n'),
+    deck: ['---', 'palette: indaco', 'class: no-progress no-pagination', '---', '', '<!-- @meta{layout=content, class=with-progress silent} -->', '', '## Title', '', 'Body.'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-progress no-pagination', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     probe: (doc) => [...doc.querySelectorAll('section')].flatMap((sec) =>
       [...sec.classList].filter((c) => /^(no|with)-|^silent$/.test(c)).sort()),
@@ -706,7 +706,7 @@ const PROBES = {
     min: 2,
     section: 'content',
     body: '## Stripped.',
-    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content} -->', '', '## Stripped.', '', '### Sub *head.*', '',
+    deck: ['---', 'palette: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content} -->', '', '## Stripped.', '', '### Sub *head.*', '',
       '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-period', '---', '', '## Stripped.', ''].join('\n'),
     markup: [
@@ -720,7 +720,7 @@ const PROBES = {
     min: 1,
     section: 'content with-period',
     body: '## Added',
-    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added', '', '## Asked?'].join('\n'),
+    deck: ['---', 'palette: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added', '', '## Asked?'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-period', '---', '', '## Added', ''].join('\n'),
     markup: `<svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720">${marpShaped('content with-period', '## Added\n\n## Asked?')}</foreignObject></svg>`,
     probe: (doc) => [...doc.querySelectorAll('h2')].map((h) => h.textContent.trim()),
@@ -733,7 +733,7 @@ const PROBES = {
     // A slide naming no layout at all. The default is resolved from the deck's
     // front matter, so this needs the same fetch as the row above.
     body: '## Title\n\nBody.',
-    deck: ['---', 'theme: indaco', '---', '', '## Title', '', 'Body.'].join('\n'),
+    deck: ['---', 'palette: indaco', '---', '', '## Title', '', 'Body.'].join('\n'),
     frontMatter: ['---', 'theme: indaco', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     probe: (doc) =>
       [...doc.querySelectorAll('section')].map((sec) =>

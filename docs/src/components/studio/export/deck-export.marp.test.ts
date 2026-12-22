@@ -194,11 +194,11 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 
 describe('exportMarp — the bundle carries the saved layouts the deck uses', () => {
 	it('embeds each layout’s CSS in the deck markdown', async () => {
-		const src = '---\ntheme: indaco\n---\n\n<!-- _class: mybox -->\n\n# Boxed';
+		const src = '---\npalette: indaco\n---\n\n<!-- _class: mybox -->\n\n# Boxed';
 		await exportMarp(src, 'deck', 'indaco', BASE, { includeAgent: false, components: [{ name: 'mybox', css: 'section.mybox{padding:1rem}' }] });
 		const md = await (await bundle()).file('deck/deck.md')?.async('string');
 		expect(md).toContain('section.mybox{padding:1rem}');
-		expect(md).toMatch(/^---\ntheme: indaco\n---\n/);
+		expect(md).toMatch(/^---\npalette: indaco\n---\n/);
 	});
 });
 
@@ -250,7 +250,7 @@ describe('exportMarp — the bundle carries the deck\'s `sample:` pictures', () 
 	const MISSING = ['portrait', 'missing.svg'].join('-');
 	const DECK = [
 		'---',
-		'theme: indaco',
+		'palette: indaco',
 		'logo: sample:logo-acme-mark.svg',
 		'---',
 		'',
@@ -359,7 +359,7 @@ describe('Markdown and Marp exports carry the photos the deck names', () => {
 	// 2026-11-16-markdown-export-is-the-source.md: the `.md` is the deck, byte for byte. It used to carry a 10 KB
 	// `<style>` theme dump even for a built-in theme.
 	it('Markdown is the deck source byte for byte: no style, no CSS, no comment added', async () => {
-		const deck = '---\ntheme: indaco\npagination: true\n---\n\n<!-- _class: title -->\n\n# Kickoff\n\n---\n\n## Plan\n\n- One\n';
+		const deck = '---\npalette: indaco\npagination: true\n---\n\n<!-- _class: title -->\n\n# Kickoff\n\n---\n\n## Plan\n\n- One\n';
 		await exportMarkdown(deck, 'deck');
 		expect(new TextDecoder().decode(await arrayBuffer(blobs[0]))).toBe(deck);
 	});
