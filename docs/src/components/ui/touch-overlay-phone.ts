@@ -112,7 +112,7 @@ const typing = () => document.activeElement?.matches('input,textarea,select,[con
 
 /** Pins the page at `x`, `y`, the scroll position it had when the overlay opened, once a field has focus. Refcounted: a
  *  dialog opened over a drawer pins once, at the drawer's position. Returns the undo. */
-export function pinPage(x: number, y: number): () => void {
+function pinPage(x: number, y: number): () => void {
 	let held = false;
 	const onFocus = () => {
 		if (held || !typing()) return;
@@ -129,5 +129,53 @@ export function pinPage(x: number, y: number): () => void {
 			unpinPage?.();
 			unpinPage = null;
 		}
+	};
+}
+
+const TEXT_FIELD = 'input,textarea,[contenteditable]';
+
+/**
+ * FOCUSES A TAPPED FIELD WITHOUT LETTING iOS SLIDE THE VIEW TO IT. With the keyboard's bar up, iOS centers every field that
+ * takes focus, needed or not, by sliding the visual viewport over 200 ms. The page is told the final offset at once, so the
+ * drawer moved the whole way first and then glided back: 67px, each time the owner's iPhone went into or out of a tall
+ * field (#4421). The drawer and dialog already place themselves above the keyboard, so the slide has no work to do.
+ * WebKit skips it for a focus made with `preventScroll` (WKContentView `_zoomToRevealFocusedElement`). Two events, because
+ * the tap's own focus carries no such option and WebKit keeps only one of the two: with the keyboard up it ignores a second
+ * focus of the same field, so ours has to come first (`mousedown`); with it down the last one wins (`click`). Neither
+ * event is prevented, so the tap still puts the caret where the finger was.
+ * `preventScroll` also stops the drawer's own scrolling to the field, so that is done here, now and when the keyboard has
+ * changed the drawer's height.
+ */
+function focusInPlace(): () => void {
+	if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return () => {};
+	const viewport = window.visualViewport;
+	const reveal = () => {
+		const field = document.activeElement;
+		if (field?.matches(TEXT_FIELD) && field.closest('[role="dialog"]')) field.scrollIntoView?.({ block: 'nearest' });
+	};
+	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
+	const onPress = (e: MouseEvent) => {
+		const field = e.target instanceof Element ? e.target.closest<HTMLElement>(TEXT_FIELD) : null;
+		if (!field?.closest('[role="dialog"]')) return;
+		field.focus({ preventScroll: true });
+		later();
+	};
+	document.addEventListener('mousedown', onPress, true);
+	document.addEventListener('click', onPress, true);
+	viewport?.addEventListener('resize', later);
+	return () => {
+		document.removeEventListener('mousedown', onPress, true);
+		document.removeEventListener('click', onPress, true);
+		viewport?.removeEventListener('resize', later);
+	};
+}
+
+/** What an open drawer or dialog needs on a touch screen: the page pinned while someone types, and no slide to a field. */
+export function holdStill(x: number, y: number): () => void {
+	const unpin = pinPage(x, y);
+	const stop = focusInPlace();
+	return () => {
+		stop();
+		unpin();
 	};
 }

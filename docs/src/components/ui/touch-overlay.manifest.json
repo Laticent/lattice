@@ -15,7 +15,7 @@
   },
   "states": [],
   "name": "touch-overlay",
-  "purpose": "Two hooks for a drawer or dialog. usePagePin(active) pins a scrolling page where it was once a field in the open overlay takes focus on a touch screen, and puts it back on close. useSheetTapHold(active) keeps a phone drawer's layout through the tap that ends the typing. Their work loads lazily from touch-overlay-phone.",
+  "purpose": "Two hooks for a drawer or dialog. usePagePin(active) pins a scrolling page where it was once a field in the open overlay takes focus on a touch screen, and puts it back on close; a tapped field also takes focus without iOS sliding the view to it. useSheetTapHold(active) keeps a phone drawer's layout through the tap that ends the typing. Their work loads lazily from touch-overlay-phone.",
   "whenToUse": [
     {
       "title": "An overlay over a page that scrolls",

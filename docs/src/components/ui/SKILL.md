@@ -215,7 +215,8 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
 - **The page holds still while you type in a drawer or dialog.** On a touch screen, once a field in an open
   bottom `sheet` or `dialog` takes focus, the kit pins the page where it was (`usePagePin` in `touch-overlay`) and puts it back on close,
-  because iOS scrolls a page to a focused field through Radix's scroll lock. A page whose root cannot
+  because iOS scrolls a page to a focused field through Radix's scroll lock. A tapped field also takes focus
+  without the view sliding to it, so the surface does not jump as you move between fields. A page whose root cannot
   scroll, like the Studio's, is left alone. Call `usePagePin(open)` for an overlay of your own. Checked in
   WebKit on a long page (`e2e/sheet-phone-fit.spec.ts`).
 - **No keyboard on open.** On a touch screen a drawer or dialog whose first control is a text field

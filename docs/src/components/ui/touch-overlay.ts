@@ -29,11 +29,12 @@ function useTouchWork(active: boolean, start: (m: Work, x: number, y: number) =>
 	}, [active, start]);
 }
 
-const pin = (m: Work, x: number, y: number) => m.pinPage(x, y);
+const pin = (m: Work, x: number, y: number) => m.holdStill(x, y);
 const hold = (m: Work) => m.holdTaps();
 
 /** While `active`, pins a scrolling page where it was from the first field that takes focus, on a touch screen only: with a mouse Radix's scroll lock holds, and
- *  `pinPage` does nothing (touch-overlay-phone.ts). */
+ *  the pin does nothing. A tapped field also takes focus without iOS sliding the view to it (touch-overlay-phone.ts
+ *  `holdStill`). */
 export function usePagePin(active: boolean): void {
 	useTouchWork(active, pin);
 }

@@ -282,6 +282,41 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 	}
 });
 
+// NO JUMP BETWEEN FIELDS. iOS slides the view to center a field that takes focus, and the drawer jumped 67px and glided back
+// (the owner's recording, 2026-12-22). WebKit's iOS code skips that for a focus made with `preventScroll`: with the keyboard
+// up it keeps the FIRST focus of a tap, with it down the LAST, so both have to carry it. No desktop engine slides, so this
+// reads the calls iOS decides from; the slide itself is only seen on an iPhone.
+for (const which of ['sheet', 'dialog'] as const) {
+	test(`a tapped field in the ${which === 'sheet' ? 'drawer' : 'dialog'} asks iOS not to slide the view, and the tap places the caret @webkit-phone`, async ({ page }) => {
+		await page.goto('/proto/sheet-page/');
+		await page.locator(`[data-proof=open-${which}][data-ready]`).tap();
+		const field = page.locator(FIELD[which]);
+		await expect(field).toBeVisible();
+		await field.evaluate((el: HTMLInputElement) => {
+			el.value = 'iiiiiiiiii';
+			el.setSelectionRange(10, 10);
+			const log: string[] = [];
+			(window as unknown as { focusLog: string[] }).focusLog = log;
+			const focus = el.focus.bind(el);
+			let during = '';
+			for (const type of ['mousedown', 'click']) window.addEventListener(type, () => { during = type; }, true);
+			el.focus = (options) => {
+				log.push(`${during} ${options?.preventScroll === true}`);
+				focus(options);
+			};
+		});
+		// The hold loads on demand: tap until it has seen one.
+		const box = (await field.boundingBox()) as { height: number };
+		await expect(async () => {
+			await field.evaluate((el: HTMLElement) => { el.blur(); (window as unknown as { focusLog: string[] }).focusLog.length = 0; });
+			await field.tap({ position: { x: 16, y: box.height / 2 } });
+			expect(await page.evaluate(() => (window as unknown as { focusLog: string[] }).focusLog)).toEqual(['mousedown true', 'click true']);
+		}).toPass({ timeout: 5000 });
+		await expect(field).toBeFocused();
+		expect(await field.evaluate((el: HTMLInputElement) => el.selectionStart)).toBeLessThan(5);
+	});
+}
+
 // NO PAGE BETWEEN THE DRAWER AND THE KEYBOARD. iOS draws the keyboard's own bar on a clear strip under the visible area, and
 // the page's text showed through it (the owner's recordings, 2026-12-22). The strip under the drawer is one flat color.
 test('while typing, the strip under the drawer hides the page @webkit-phone', async ({ page }) => {
