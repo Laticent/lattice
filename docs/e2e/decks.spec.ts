@@ -59,10 +59,10 @@ test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name
 	await expect(deckSwitcher(page)).toContainText('Kept by a tap');
 });
 
-// The switcher counts a saved deck's slides when it OPENS (studio-store `deckMetaFor`), not when the
+// The switcher reads a saved deck's stored page count when it OPENS (studio-store `deckMetaFor`), not when the
 // list loads at boot (engineering/decisions/2026-11-09-studio-react-mount-profile.md §4 lever 2). Both
 // rows must still read right: the active deck's from the live editor, the other deck's from storage.
-test('the switcher labels the active deck and a saved deck with their page and slide counts', async ({ page }) => {
+test('the switcher labels the active deck and a saved deck with their page counts', async ({ page }) => {
 	await gotoStudio(page);
 	// innerText, not textContent: the chip holds a short and a long label and shows one by width (page-runs.tsx
 	// `DeckPageCount`); textContent ran both together after the title. At 1440 the chip reads the sentence
@@ -78,9 +78,10 @@ test('the switcher labels the active deck and a saved deck with their page and s
 	await page.locator('header').getByRole('button', { name: /Untitled deck/ }).first().click();
 	const rows = page.getByRole('menuitem');
 	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its active row reads "No pages" until the first
-	// keystroke. The saved deck's row is counted from storage when the menu opens (`deckMetaFor`), in slides.
+	// keystroke. The saved deck's row reads its stored page count when the menu opens (`deckMetaFor`): the same pages,
+	// "or more", since a render can split a slide (#4482).
 	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No pages');
-	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(new RegExp(`\\b${pages} slides?$`));
+	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(new RegExp(`\\b${pages} pages? or more$`));
 });
 
 // Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
