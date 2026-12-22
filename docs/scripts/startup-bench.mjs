@@ -13,8 +13,8 @@
 //
 // CASES (CACHE=):
 //   cold        one load in a fresh context, service worker blocked
-//   reload      cold, wait for the network to go quiet, then reload in the same tab: the HTTP-cache warm visit. Both loads are
-//               recorded, so one iteration yields a cold sample AND a reload sample
+//   reload      cold, wait for the network to go quiet (and SETTLE ms more, if set), then reload in the same tab: the HTTP-cache
+//               warm visit. Both loads are recorded, so one iteration yields a cold sample AND a reload sample
 //   sw          the same pair with the service worker allowed: the reload is served by the worker when it has taken control
 //               (each record says whether the worker controlled the document from its start: `swControlled`)
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
@@ -54,6 +54,9 @@ const PROFILE_NAMES = list(env.PROFILES || env.PROFILE, 'phone');
 const DECK_NAMES = list(env.DECKS, 'welcome');
 const CACHE = env.CACHE || (env.WARM === '1' ? 'reload' : 'cold');
 const INPUT = env.INPUT !== '0';
+// SETTLE (ms): with CACHE=reload or sw, wait this long after the cold load before reloading, so work the first visit starts
+// in the background (a large saved deck's one-time move into the vault) finishes first and the reload times a later open.
+const SETTLE = Number(env.SETTLE || 0);
 const ARMS = env.ARMS
 	? list(env.ARMS).map((a) => {
 			const i = a.indexOf('=');
@@ -278,6 +281,7 @@ async function iteration(browser, arm, profileName, deckName) {
 		out.push({ ...base, visit: sw ? 'sw-cold' : 'cold', ...first });
 		if (CACHE !== 'cold' && first.outcome === 'ok') {
 			await waitQuiet(page, net);
+			if (SETTLE) await page.waitForTimeout(SETTLE);
 			if (sw) await page.evaluate(() => Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 15_000))])).catch(() => {});
 			const again = await measureLoad(page, net, () => page.reload({ waitUntil: 'commit' }));
 			out.push({ ...base, visit: sw ? 'sw-reload' : 'reload', ...again });
@@ -349,7 +353,7 @@ async function manifest(browser) {
 			return null;
 		}
 	};
-	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP };
+	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE };
 }
 
 async function main() {
