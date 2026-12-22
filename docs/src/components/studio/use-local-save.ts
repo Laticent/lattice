@@ -5,11 +5,12 @@
  * the order they always did. Storage formats, sync and conflict policy stay in studio-store and the vault.
  */
 import * as React from 'react';
-import { type DeckIndex, deckPageCount } from '@/lib/deck-outline';
+import type { DeckIndex } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import { hashString } from '@/playground/deck-preview-attrs.js';
-import { deckVaultSettled, FLUSH_EVENT, loadTabDeck, resolveTitle, saveActiveDeck, saveSource, saveSourceSum, syncDerivedTitle } from './studio-store';
+import { frontMatterBlock } from '../../lib/front-matter';
+import { deckPages, deckVaultSettled, FLUSH_EVENT, loadTabDeck, resolveTitle, saveActiveDeck, saveSource, saveSourceSum, syncDerivedTitle } from './studio-store';
 
 type Ref<T> = { readonly current: T };
 
@@ -43,7 +44,7 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// The page count for the deck list, only for the very text the hub outlines: a newer text (a pending keystroke)
 		// stores none, and the switcher counts that deck once when it opens (studio-store `deckMetaFor`).
 		const ix = open ? (hub.outline() as DeckIndex | null) : null;
-		if (!saveSource(id, src, { fromShell: open, pages: ix?.source === src ? deckPageCount(ix) : undefined })) return;
+		if (!saveSource(id, src, { fromShell: open, pages: ix?.source === src ? deckPages(ix, frontMatterBlock(src)) : undefined })) return;
 		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
 		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
 		// during a live session: the history did not record those, so they read as outside changes.

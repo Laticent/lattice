@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import { createFocusHub } from '@/lib/fuoco/hub';
+import { frontMatterBlock } from '../../lib/front-matter';
 import { builtinDeckCaptions } from './deck-captions';
 import { DECKS, deckSource } from './decks';
 import { deckCaption, sizeFromSource, sizeRatio } from './slide-size';
+import { deckPages } from './studio-store';
 
 // The pre-paint shell states each built-in deck's caption before the app loads. If it ever
 // disagrees with what the app then shows, the shell paints a count the app corrects, which the
@@ -21,8 +23,7 @@ describe('builtinDeckCaptions', () => {
 			const hub = createFocusHub({ outliner: deckOutliner });
 			hub.update(src, { by: 'shell' });
 			const ix = hub.outline() as DeckIndex;
-			const total = ix.units.reduce((n, u) => n + (u.parts.length ?? 1), 0);
-			expect(table[d.id]).toBe(deckCaption(sizeRatio(sizeFromSource(src)), total));
+			expect(table[d.id]).toBe(deckCaption(sizeRatio(sizeFromSource(src)), deckPages(ix, frontMatterBlock(src))));
 		});
 	}
 });

@@ -1,9 +1,12 @@
-import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
+import { buildDeckIndex, type DeckIndex } from '@/lib/deck-outline';
+import { unitText } from '@/lib/fuoco/outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
+import { pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, stripFrontMatter } from '../../lib/front-matter';
+import BUILTIN_PAGES from './builtin-pages.json';
 import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
 import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
@@ -241,43 +244,80 @@ const countMemo = new Map<string, number>();
 export function slideCount(source: string): number {
 	let n = countMemo.get(source);
 	if (n === undefined) {
-		n = deckPageCount(buildDeckIndex(source));
+		n = deckPages(buildDeckIndex(source), frontMatterBlock(source));
 		if (countMemo.size >= META_MAX) countMemo.delete(countMemo.keys().next().value as string);
 		countMemo.set(source, n);
 	}
 	return n;
 }
 export function metaFor(source: string): string {
-	return slideCountLabel(slideCount(source));
+	return pagesLabel(slideCount(source));
 }
 
 /** A Version history row's "N slides": the count stored with the version, else counted from its text
  *  (a version saved before counts were stored). The list used to parse every version, up to 25 deck
  *  copies, each time it opened (2026-11-11-studio-storage-pointer-records.md §4 item 2). */
 export function checkpointMeta(cp: Checkpoint): string {
-	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
+	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? pagesLabel(cp.slides as number) : metaFor(cp.source);
 }
 
-/** The deck chip's label (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6): the pages the source makes,
- *  and that a render can make more. Before a render, a bare count is one the PDF may contradict: a slide that overflows
- *  splits into more pages (the measured split, the structural auto-split). */
-export function pageCountLabel(pages: number): string {
-	if (!pages) return 'No pages';
-	return `${pages} page${pages === 1 ? '' : 's'}, more if a slide overflows`;
-}
-
-/** The same, where the header is too narrow for the sentence (below 1440px): still never a bare count. */
-export function pageCountShort(pages: number): string {
-	if (!pages) return 'No pages';
-	return `${pages} page${pages === 1 ? '' : 's'} or more`;
-}
-
-/** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
-export function slideCountLabel(rendered: number): string {
+/** A deck's pages, in one unit and with no hedge, wherever the Studio names them: the deck chip, the deck switcher, the
+ *  status bar and Version history (owner, 2026-12-22, event a4895bb3: "N pages or more makes us seem incompetent").
+ *  The count is the last one known (`deckPages`), so a slide the preview measured counts as it rendered. */
+export function pagesLabel(pages: number): string {
 	// An empty deck has none, and says so: it used to read "1 slide" beside a status bar's "0 slides"
 	// (2026-11-17-compose-empty-deck.md).
-	if (!rendered) return 'No slides';
-	return `${rendered} slide${rendered === 1 ? '' : 's'}`;
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'}`;
+}
+
+// THE PAGES A RENDER MEASURED (owner, 2026-12-22, event bad7dac7: no extra render, ever). Each entry is a page count
+// under the `fnv` fingerprint of the text a render drew: a whole deck (an export, `deckRendered`) or one slide with its
+// deck's front matter (the preview, `slideRendered`). The built-in decks' counts ship measured by the PDF's render
+// (builtin-pages.json, tools/build-builtin-pages.mjs). A count is kept for its exact text only, so it never goes stale.
+const PAGES_LS = 'lattice-studio-pages';
+const PAGES_MAX = 400;
+let pagesMemo: Record<string, number> | undefined;
+const measured = () => (pagesMemo ??= read<Record<string, number>>(PAGES_LS) ?? {});
+const pageListeners = new Set<() => void>();
+let pagesRev = 0;
+function notePages(text: string, n: number): void {
+	const m = measured();
+	const k = fnv(text);
+	if (m[k] === n || !(n > 0)) return;
+	delete m[k]; // the newest last, so the oldest goes first past the cap
+	m[k] = n;
+	const keys = Object.keys(m);
+	if (keys.length > PAGES_MAX) delete m[keys[0]];
+	write(PAGES_LS, m);
+	countMemo.clear();
+	pagesRev++;
+	for (const l of pageListeners) l();
+}
+/** The preview drew slide `slide` (its text, with its deck's front matter `fm`) as `n` pages. */
+export const slideRendered = (fm: string, slide: string, n: number) => notePages(fm + slide, n);
+/** An export drew the whole deck `source` as `n` pages. */
+export const deckRendered = (source: string, n: number) => notePages(source, n);
+/** For `useSyncExternalStore`: a count changed. */
+export function onPagesMeasured(l: () => void): () => void {
+	pageListeners.add(l);
+	return () => pageListeners.delete(l);
+}
+export const pagesMeasuredRev = () => pagesRev;
+
+/**
+ * The pages deck `ix` makes, as last known: an exact count for this very text (a built-in, an export), else Lente's
+ * count per slide (`pageRuns`: heading splits in, hidden slides out), each one-part slide counted as the preview last
+ * drew it under the deck's front matter `fm`. `units`: only these slides (a lens's view); `pieces`: the pane rule.
+ */
+export function deckPages(ix: DeckIndex, fm: string, o: { units?: readonly number[]; pieces?: (unitText: string) => number } = {}): number {
+	const m = measured();
+	const exact = o.units ? undefined : (m[fnv(ix.source)] ?? (BUILTIN_PAGES as Record<string, number>)[fnv(ix.source)]);
+	if (exact) return exact;
+	const runs = pageRuns(ix.doc, { shown: true, pieces: o.pieces });
+	let n = 0;
+	for (const u of o.units ?? runs.keys()) if (runs[u]) n += (ix.units[u]?.parts.length === 1 && m[fnv(fm + unitText(ix, u))]) || runs[u];
+	return n;
 }
 
 /**
@@ -377,7 +417,7 @@ export function loadSource(id: string): string | null {
  * full quota lost the author's edits without a word
  * (engineering/decisions/2026-11-11-studio-storage-pointer-records.md §3).
  *
- * `pages`: the open deck's page count for exactly this text (`deckPageCount`, the unit `deckMetaFor` counts), stored with
+ * `pages`: the open deck's page count for exactly this text (`deckPages`, the unit `deckMetaFor` counts), stored with
  * the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
@@ -1041,8 +1081,8 @@ function storedLength(id: string): number | null {
 }
 
 /**
- * The deck switcher's "N pages or more" for one saved deck: the open deck's chip says the same in the same unit
- * (`pageCountShort`, engineering/decisions/2026-12-11-lente-deck-state-machine.md §6).
+ * The deck switcher's "N pages" for one saved deck: the open deck's chip says the same in the same unit
+ * (`pagesLabel`, engineering/decisions/2026-12-11-lente-deck-state-machine.md §6).
  *
  * Asked for when the switcher OPENS, not when the list loads: a boot calls `loadDeckList` five times, and counting
  * is a full `buildDeckIndex` parse per deck (engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 1a,
@@ -1054,7 +1094,7 @@ export function deckMetaFor(id: string): string {
 	// consistent, like the title (owner, 2026-12-22, event b26e3f48).
 	const stored = storedLength(id);
 	const known = readListTitles()[id];
-	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pageCountShort(known[3] as number);
+	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pagesLabel(known[3] as number);
 	const entry = loadIndex().find((e) => e.id === id);
 	const own = loadSource(id);
 	const text = own ?? (entry ? canonicalSource(entry) : '');
@@ -1062,7 +1102,7 @@ export function deckMetaFor(id: string): string {
 	// Stored only when the count is of the deck's own text: a vault deck the shelf has not read yet is counted from its
 	// stand-in text, which says nothing true about its pages.
 	if (stored !== null && stored >= 0 && own !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages, fnv(text)) : listEntry(stored, text, pages) });
-	return pageCountShort(pages);
+	return pagesLabel(pages);
 }
 
 /**

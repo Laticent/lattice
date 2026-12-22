@@ -502,7 +502,7 @@ describe('the page count stored with a vault deck (#4482 review)', () => {
 		reload();
 		await hydrate();
 		expect(entry('deck-b')?.[3], 'the hydrate kept the count').toBe(7);
-		expect(deckMetaFor('deck-b')).toBe('7 pages or more');
+		expect(deckMetaFor('deck-b')).toBe('7 pages');
 	});
 	it('text from another device of the same length drops the count: the fingerprint, not the length, decides', async () => {
 		seedLegacy();
@@ -518,7 +518,7 @@ describe('the page count stored with a vault deck (#4482 review)', () => {
 		mem.delete(BOOT_SRC_LS);
 		await hydrate();
 		expect(entry('deck-b')?.[3], 'the hydrate dropped a count of other text').toBeUndefined();
-		expect(deckMetaFor('deck-b')).toBe('2 pages or more');
+		expect(deckMetaFor('deck-b')).toBe('2 pages');
 	});
 	it('a deck the shelf has not read yet is not counted into the list from its stand-in text', async () => {
 		seedLegacy();
@@ -533,7 +533,7 @@ describe('the page count stored with a vault deck (#4482 review)', () => {
 		deckMetaFor('deck-b');
 		expect(entry('deck-b')?.[3], 'no count written for text the shelf does not hold').toBeUndefined();
 		await hydrate();
-		expect(deckMetaFor('deck-b')).toBe('2 pages or more');
+		expect(deckMetaFor('deck-b')).toBe('2 pages');
 		expect(entry('deck-b')?.[3]).toBe(2);
 	});
 });
