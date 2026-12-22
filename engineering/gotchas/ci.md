@@ -1300,8 +1300,19 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   its own temp folder (HARD RULE #32, shape F7). Probes left by a run killed before this fix: delete
   exactly that run's id with
   `git ls-files --others --exclude-standard | grep '_lint-teeth-probe-<id>' | xargs -d '\n' rm -f`.
+- **Still seeing `_lint-teeth-probe-<id>` in an ENOENT?** The run's base predates #4424 (merged 2026-12-21
+  07:23 UTC): no gate on a later `main` writes that name into the tree. The rename session's
+  `marp-slide-only.test.js:97` failure on 2026-12-21 was one of these. Merge `main` in; do not chase it again.
+- **The audit after it (2026-12-22):** a full `npm test` under `inotifywait -m -r -e create -e moved_to`
+  over the checkout found three more writers into the tree: the Filo gate test's `mkdtemp` folders at the
+  root (`.scratch-filo-gate-*`), `render-inputs.test.js`'s dirty-path probe in `examples/`, and
+  `library-prepack.js` re-copying an AGPL library's `LICENSE` with a truncating copy whenever a test ran
+  `npm pack`. Now the fixture folder lives in `os.tmpdir()`, the probe lives in a scratch repo
+  (`changedPaths({ root })`), and the copy is skipped when already right and otherwise lands through a rename. `checkFlakyTests`' `tree-write`
+  shape now covers the whole repository, not only `lib/` and `examples/`, and counts `mkdtemp`. To audit
+  again, run that watch beside `npm test` and read the creates outside `.scratch/` and `node_modules/`.
 - **Triggered by:** `npm run build`, `npm run build:check` (pre-push, CI) or `node tools/check-lint-coverage.js`
-  running beside `npm test`.
+  running beside `npm test`, on a base older than #4424.
 - **Removable when:** never; the mirror is the fix.
 
 ## `npm run checkpoint -- --help` runs a checkpoint, and some tools treat `--help` as a run
