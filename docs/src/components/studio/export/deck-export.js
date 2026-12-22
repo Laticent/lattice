@@ -281,6 +281,9 @@ function bleedInkHost(dir, source) {
 // (window.LatticePlayground.loadMarp()), shared with the CLI so the two can't drift.
 // `themeBase` is the hashed `…/playground/v/<hash>/themes/` URL the Drawing Board
 // already fetches palettes from; the static assets sit beside it under export/.
+/** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
+const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
+
 /**
  * @param {string} source deck markdown
  * @param {string} name deck name (slugged for every path in the bundle)
@@ -300,9 +303,6 @@ function bleedInkHost(dir, source) {
  *   bundle writes its CSS directly. `components` are the saved components the deck
  *   uses, embedded as `<style>` blocks exactly as the Markdown export embeds them.
  */
-/** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
-const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
-
 export async function exportMarp(source, name, palette, themeBase, { includeAgent = true, version, overflowMarker, extraTheme, components = [], pluginsOff = [], files = {} } = {}) {
 	const PG = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
