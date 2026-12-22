@@ -9,7 +9,8 @@
  *   ltGo(n)              walk to slide n with Prev and Next;
  *   ltTarget(what)       where to touch, in the top page's CSS pixels: 'web', 'phone', 'slide' (a link, by its href)
  *                        or 'http' (the refused address, a text run), and what the link element carries;
- *   ltState()            the slide counter, both addresses, and the frame's log since the last read.
+ *   ltState()            the slide counter, both addresses, the address bubble a hold shows (frame-agents.mjs
+ *                        `linkGuardAgent`), and the frame's log since the last read.
  *
  * Plain browser JS: WebDriver's execute-script sends source text, not a module.
  */
@@ -156,5 +157,6 @@ function ltState() {
 	try {
 		frameUrl = win.location.href;
 	} catch {}
-	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log };
+	const tip = ltDoc()?.querySelector('[data-lat-link-tip]');
+	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: tip ? tip.textContent : null };
 }

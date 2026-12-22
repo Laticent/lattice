@@ -91,3 +91,65 @@ test('a preview scrolls a slide link to the slide with that id, else to the slid
   click('#go-x');
   assert.deepEqual(scrolled, ['two', 'two'], 'an id outside every slide moves nothing');
 });
+
+// Press and hold (frame-agents.mjs `linkGuardAgent`): Safari's link menu does not reach a link in the srcdoc preview, so
+// the frame shows the address itself. A touch held still for 500 ms shows it, and the lift opens nothing; a finger that
+// moves, and a mouse, show nothing. On a fake clock, so no test waits out the hold.
+async function holdPage() {
+  const { JSDOM } = await import('jsdom');
+  const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
+  const dom = new JSDOM(
+    '<!doctype html><body><section data-lattice-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a></section></body>',
+    { runScripts: 'outside-only' },
+  );
+  const win = dom.window;
+  const timers = [];
+  win.setTimeout = (fn, ms) => timers.push({ fn, ms }) - 1;
+  win.clearTimeout = (i) => {
+    if (timers[i]) timers[i].fn = null;
+  };
+  const opened = [];
+  win.open = (...args) => {
+    opened.push(args);
+    return null;
+  };
+  win.eval(linkGuardAgent());
+  const a = win.document.getElementById('web');
+  const pointer = (type, pointerType = 'touch', x = 10, y = 10) => {
+    const ev = new win.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+    Object.defineProperty(ev, 'pointerType', { value: pointerType });
+    a.dispatchEvent(ev);
+  };
+  const runTimers = (upTo) => {
+    for (const t of timers.splice(0)) if (t.fn && t.ms <= upTo) t.fn();
+  };
+  const tip = () => win.document.querySelector('[data-lat-link-tip]');
+  const click = () => a.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  return { win, pointer, runTimers, tip, click, opened };
+}
+
+test('a touch held still on a link shows its address, and the lift opens nothing', async () => {
+  const p = await holdPage();
+  p.pointer('pointerdown');
+  assert.equal(p.tip(), null, 'no bubble before the hold is done');
+  p.runTimers(500);
+  assert.equal(p.tip()?.textContent, 'https://example.com/docs');
+  assert.equal(p.tip().getAttribute('role'), 'tooltip');
+  p.pointer('pointerup');
+  p.click();
+  assert.deepEqual(p.opened, [], 'the click a lift brings opens nothing');
+  p.click();
+  assert.equal(p.opened.length, 1, 'the next tap opens the page again');
+});
+
+test('a finger that moves, and a mouse, show no address bubble', async () => {
+  const moved = await holdPage();
+  moved.pointer('pointerdown');
+  moved.pointer('pointermove', 'touch', 10, 40);
+  moved.runTimers(500);
+  assert.equal(moved.tip(), null, 'a finger that moved is a scroll');
+  const mouse = await holdPage();
+  mouse.pointer('pointerdown', 'mouse');
+  mouse.runTimers(500);
+  assert.equal(mouse.tip(), null, 'a mouse has the hover title');
+});

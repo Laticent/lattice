@@ -2373,8 +2373,12 @@ async function linkTapHold(k, base) {
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const target = await k.d.call(`ltTarget('web')`);
 	await k.d.call('ltState()');
-	await k.press(target.x, target.y, 1500, '4-web-hold');
+	// The press returns after the lift; the bubble stays up 2.5 s after it, so the page is read at once, then the screen.
+	await k.press(target.x, target.y, 1500);
+	const after = await k.d.call('ltState()');
+	k.d.shot('4-web-hold');
 	const tabs = (await k.handles()).length;
+	k.add('hold: the preview shows the address in its own bubble', after.tip === 'https://example.com/docs', `bubble: ${after.tip}; 4-web-hold.png`);
 	const l = target.link;
 	k.add('hold: the web link carries its real address for the menu', l.href === 'https://example.com/docs' && l.title === l.href && l.target === '_blank' && /noopener/.test(l.rel || ''), JSON.stringify(l));
 	k.add('hold: a press-and-hold opens nothing', tabs === base.tabs, `tabs ${tabs}; the device screen shows what Safari drew: 4-web-hold.png`);

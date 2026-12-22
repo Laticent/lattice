@@ -161,6 +161,42 @@ test.describe('deck links', () => {
 		await expectSafeOpens(page, context, frame, referers);
 	});
 
+	// A press-and-hold on a phone: Safari's link menu does not reach a link in the srcdoc preview (the owner's iPhone
+	// selected the text instead, 2026-12-21), so the preview draws its own bubble with the address (frame-agents.mjs
+	// `linkGuardAgent`). A finger held still shows the address and its lift opens nothing; a quick tap still opens.
+	test('the Playground preview: a press-and-hold shows the address and opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
+		await page.addInitScript((s) => {
+			try {
+				localStorage.setItem('lattice-docs-pg-source', s);
+			} catch {}
+		}, DECK);
+		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
+		// A phone's Edit view hides the preview: a reader opens Explore (the eye) to see the deck, and so does this test.
+		if (isPhone(page)) await page.getByRole('tab', { name: 'Explore' }).click();
+		await expect(page.frameLocator('#preview').locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 40_000 });
+		const frame = (await (await page.locator('#preview').elementHandle())?.contentFrame()) as Frame;
+		const link = frame.locator(`a[href="${WEB}"]`);
+		await link.scrollIntoViewIfNeeded();
+		const box = await link.evaluate((a) => {
+			const r = a.getBoundingClientRect();
+			return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+		});
+		const finger = (type: string) => link.dispatchEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: box.x, clientY: box.y });
+		// The links take no text selection or system callout: the hold is the frame's.
+		expect(await link.evaluate((a) => getComputedStyle(a).webkitUserSelect || getComputedStyle(a).userSelect)).toBe('none');
+		// Held still: the bubble names the address, and nothing opens on the lift (nor on the click a lift can bring).
+		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+		await finger('pointerdown');
+		await expect(frame.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+		await finger('pointerup');
+		await link.dispatchEvent('click');
+		expect(await opened, 'a press-and-hold opened a page').toBeNull();
+		// (A finger that moves, or a mouse, shows no bubble: test/unit/core/link-open.test.js, on a fake clock.)
+		// A quick tap still opens the page, safely.
+		const got = await clickWeb(context, frame, referers, CLICKS[0]);
+		expect(got).toEqual({ url: WEB, openerNull: true, referer: '' });
+	});
+
 	// Present's slide card is pointer-events-none by design (PresentOverlay.tsx: a tap or swipe moves the deck, and
 	// in-slide links do not fire in the delivery view). So the claim here is that it DRAWS the same safe links, and that
 	// no click on one opens anything or moves the console off the deck.
