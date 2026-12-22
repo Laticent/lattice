@@ -1,6 +1,6 @@
 ---
 title: "🧪 Flake fix: 12-22 nightly, deck chip pages (#4456) + toast-clearance"
-owner: John Luke Picard · session_01DPMMjEvjYWdC9gMTZgyu4R
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjEvjYWdC9gMTZgyu4R
 branch: feat/studio-stored-page-count
 pr: 4482
 role: worker
@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: page-count
 state: working
-updated: 2026-12-22T20:57:32Z
+updated: 2026-12-22T21:59:47Z
 budget: about 16 agent runs (Opus)
 goal: Exact page counts in the switcher, no hedge
 waits_on: none
@@ -18,12 +18,14 @@ unblocks: the image-list PR (7bc08fae)
 ---
 
 ## Where it stands
-P1 to P4 are built on this branch (1c20a96..6a1d4ab): built-in decks ship the PDF render's count (builtin-pages.json,
+P1 to P4 are built on this branch: built-in decks ship the PDF render's count (builtin-pages.json,
 tools/build-builtin-pages.mjs), the preview's split renders correct a deck's count (`deckPages`, `slideRendered`), a PDF
-export stores its total (`deckRendered`), and the chip, switcher, status strip and Version history read "N pages". Unit
-tests, the root suite and desktop e2e pass. Studio eager JS is +646 B vs main, about 410 B past the ceiling: it waits
-on #4403's +2 KB (the command center knows). Left: the failing arm for the two new e2e tests, the other e2e
-projects, the checker's code review and grade, the card.
+export stores its total (`deckRendered`), and the chip, switcher, status strip and Version history read "N pages". The
+checker's two code-review rounds are fixed (one P3 logged in followups.d) and it grades HIGH, the studio ui ceiling. The
+lint job's quality check is fixed: the shell's page counting moved into page-runs `useDeckPages`, studio-store dropped
+one import (hub limit 20), and the tool lost its import clone. Studio eager JS is past the ceiling (CI measured +534 B
+at 5ccf070, about 300 B past it); it waits on #4403's +2 KB, and the command center knows. Left: CI on the new head,
+re-measure and re-declare the bytes, close the handoff, post the card.
 
 ## Open questions
 None. The owner picked the plan below (bad7dac7).
