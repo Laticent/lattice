@@ -27,6 +27,9 @@ None.
    - where: lib/runtime/glow-bake.mjs bakeInkIndices; .scratch/../resample.mjs model
    - done when: owner confirms no rings and no visible shift when the bake lands
    - verify: a ring test that goes through the Present scaling path, on the owner's laptop
+   - owner (2026-12-22): fine grain looks best, 2 px grain is decent; the post-render swap flickers and the audience notices
+   - proposed (awaiting owner go): decide by device once; prepare one picture per finish+color mix at deck open; apply only before a slide's first paint, never swap a visible slide (else it keeps CSS); decode before use; prove with a frame recording across Present open and slide changes
+   - grain dither landed as an option (`dither: 'grain'`), default still ordered
 1. **P1 · Pre-merge card for PR 1**
    - why: the owner merges from the card
    - where: #4437, workflow/pre-merge-card.md
