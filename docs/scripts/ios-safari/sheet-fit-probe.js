@@ -7,7 +7,7 @@
  * still focused. Everything that needs the keyboard up stays UNVERIFIED on the card.
  *
  * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
- *   'prepare'      — scroll a long page to 600px and note where a row sits;
+ *   'prepare'      — scroll a long page to 600px (200px before the swipe) and note where a row sits;
  *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the backdrop covering the screen, the drawer full width on
  *                    the visible bottom with rounded top corners;
  *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held (and pinned on a
@@ -16,7 +16,8 @@
  *   'close'        — Escape: the drawer gone, the page back where it was, unpinned;
  *   'reopen'       — open again: the same place to the pixel, nothing focused;
  *   'swipe-target' — the point run.mjs drags down from (a real touch, through WebDriver actions);
- *   'swiped'       — the drawer closed after the drag;
+ *   'swipe-saw'    — whether the page saw the finger go down at all;
+ *   'swiped'       — the finger went down on the drawer, and the drawer closed after the drag;
  *   'dialog-open', 'dialog-focus', 'dialog-close' — the same for the dialog, a card centered in the visible area.
  * Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
@@ -124,8 +125,10 @@ async function latticeSheetFitProbe(step) {
 	const STEPS = {
 		async prepare() {
 			if (scrolls) {
-				window.scrollTo(0, 600);
-				await until('the scroll', () => Math.abs(scrollY - 600) <= 1);
+				// Less before the swipe, so that run.mjs can take the scroll off its aim and still touch the screen.
+				const top = state.first ? 200 : 600;
+				window.scrollTo(0, top);
+				await until('the scroll', () => Math.abs(scrollY - top) <= 1);
 			}
 			await frames(5);
 			Object.assign(state, { scrollY, refTop: ref(), innerHeight });
@@ -164,6 +167,8 @@ async function latticeSheetFitProbe(step) {
 		async 'swipe-target'() {
 			const r = rect(drawer());
 			result.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
+			state.point = result.point;
+			result.scrollY = scrollY;
 			check('a point on the drawer to drag from', true, JSON.stringify(result.point));
 			// What the page saw of the drag, for a drag that does not close the drawer: where it landed, and what ended it.
 			const saw = (state.saw = []);
@@ -178,7 +183,13 @@ async function latticeSheetFitProbe(step) {
 				);
 			}
 		},
+		async 'swipe-saw'() {
+			result.landed = (state.saw ?? []).length > 0;
+			check('asked the page whether it saw the finger', true, String(result.landed));
+		},
 		async swiped() {
+			const down = (state.saw ?? []).find((e) => e.startsWith('pointerdown'));
+			check('the finger went down on the drawer', down?.startsWith(`pointerdown ${state.point.x},${state.point.y} on sheet-`), down ?? 'the page saw no touch');
 			const closed = await until('the drawer to close after the drag', () => !drawer(), 5000).then(() => true, () => false);
 			check('a downward swipe closes the drawer', closed, `${closed ? '' : 'still open 5 s after the drag; '}scrollY ${scrollY}; ${(state.saw ?? []).join('; ')}`);
 		},

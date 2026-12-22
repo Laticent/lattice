@@ -2150,6 +2150,13 @@ async function runSheetFitProbe(id) {
 			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
 			if (/open|focus/.test(stepName)) deviceShot(`${slug}-${stepName}`);
 			if (r.point) await drag(r.point, 200).catch((e) => console.log(`${LABEL}: sheet-fit ${slug} the touch drag did not run: ${String(e).slice(0, 300)}`));
+			// On a page that is scrolled and not pinned, a touch aimed at the viewport never reached the page (harness run 3 on
+			// #4421): Safari's driver adds the scroll. So when the page saw nothing, aim again with the scroll taken off; 'swiped'
+			// checks that the finger landed on the drawer.
+			if (r.point && r.scrollY && !(await call('swipe-saw')).landed) {
+				console.log(`${LABEL}: sheet-fit ${slug} the page saw no touch; aiming again ${r.scrollY}px higher`);
+				await drag({ x: r.point.x, y: r.point.y - r.scrollY }, 200).catch((e) => console.log(`${LABEL}: sheet-fit ${slug} the second drag did not run: ${String(e).slice(0, 300)}`));
+			}
 			report(slug, stepName, r);
 			if (r.error) return;
 		}
