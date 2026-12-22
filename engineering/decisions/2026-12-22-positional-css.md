@@ -52,6 +52,13 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
 - **Export to Marp, `bakePositional`** (lib/core/bake-splits.js, after `bakeHidden` in the one pass list). marp-core
   renders each slide in its own `<svg>`, and the bundle drops hidden slides, so the bake writes the Marp `id`s of the
   slides each rule picks.
+- **Loaded on demand in the browser.** The kernel is 2.3 KB gzip, and the engine bundle every docs page loads had less
+  than that left under its ceiling. So the ESM playground build ships it as its own entry, `esm/positional.js`, the way
+  the callout layer and the chart kernels ship (`lib/core/positional-load.js`, swapped for a stand-in by
+  tools/build-playground.js). The host loads it before the synchronous render for a deck the gate says could hold a
+  positional rule (`lib/core/positional-gate.js`, docs/src/lib/ensure-charts.ts `ensurePositional`); the Marp bundle,
+  itself a lazy chunk, installs it. With it not loaded, every caller leaves the deck exactly as main did. Node and the
+  CLI carry it as before. Measured: the engine went 696.8 → 695.3 KB gzip, under its 696.3 KB ceiling.
 - **What a place is**: the slide's position among the deck's rendered top-level sections, as the full deck's HTML
   counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<lat-pane>`) never does.
 

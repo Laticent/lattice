@@ -65,3 +65,22 @@ test('only the slide tag is stamped: the marker spelled in text, code or an auth
   assert.match(html, /<span class="lattice-pos-@1of1">y<\/span>/);
   assert.match(html, /lattice-pos-@2of3 in text/);
 });
+
+test('a build that loads the rewrite on demand and has not got it renders the deck as written (no marker, no rewrite)', () => {
+  // The ESM engine's stand-in (tools/build-playground.js `positionalEsmPlugin`): lib/core/positional-load.js answers
+  // null until the host loads `esm/positional.js`. A fresh process with the loader replaced the same way.
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', '..', '..');
+  const script = `
+    const load = require.resolve(${JSON.stringify(path.join(root, 'lib/core/positional-load.js'))});
+    require.cache[load] = { id: load, filename: load, loaded: true, exports: Object.assign(() => null, { lazy: true }) };
+    const { createEngine } = require(${JSON.stringify(path.join(root, 'lib/engine'))});
+    const md = '---\\ntheme: indaco\\n---\\n\\n<style>\\nsection:first-child h2 { x: 1 }\\n</style>\\n\\n## A\\n\\n---\\n\\n## B\\n';
+    process.stdout.write(createEngine().render(md, 'lattice').html);
+  `;
+  const r = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /lattice-pos-/);
+  assert.match(r.stdout, /section:first-child h2/);
+});
