@@ -61,8 +61,8 @@ for (const m of loadAll()) {
 		}
 		const actual = Object.fromEntries(DELIVERIES.map((d) => [d, score(script, gestureOf(m), d)]));
 		if (bless) {
-			fs.mkdirSync(GOLDEN_DIR, { recursive: true });
-			fs.writeFileSync(file, `${JSON.stringify(actual, null, '\t')}\n`);
+			fs.mkdirSync(GOLDEN_DIR, { recursive: true }); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
+			fs.writeFileSync(file, `${JSON.stringify(actual, null, '\t')}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
 			return;
 		}
 		assert.ok(fs.existsSync(file), `${m.name}: no golden score — bless with UPDATE_DELIVERY_SCORES=1`);
@@ -123,8 +123,8 @@ for (const archetype of ARCHETYPE_NAMES) {
 		const actual = { component: m.name, ...Object.fromEntries(DELIVERIES.map((d) => [d, score(script, gestureOf(m), d)])) };
 		const file = path.join(GOLDEN_DIR, 'archetypes', `${archetype}.json`);
 		if (bless) {
-			fs.mkdirSync(path.dirname(file), { recursive: true });
-			fs.writeFileSync(file, `${JSON.stringify(actual, null, '\t')}\n`);
+			fs.mkdirSync(path.dirname(file), { recursive: true }); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
+			fs.writeFileSync(file, `${JSON.stringify(actual, null, '\t')}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
 			return;
 		}
 		assert.ok(fs.existsSync(file), `archetype ${archetype}: no golden score — bless with UPDATE_DELIVERY_SCORES=1`);

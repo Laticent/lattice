@@ -989,7 +989,7 @@ function measureFills() {
   return out;
 }
 const fillsNow = measureFills();
-if (process.env.BLESS_FILL_CVD) fs.writeFileSync(FILL_BASELINE, `${JSON.stringify(fillsNow, null, 1)}\n`);
+if (process.env.BLESS_FILL_CVD) fs.writeFileSync(FILL_BASELINE, `${JSON.stringify(fillsNow, null, 1)}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
 const fillsFrozen = JSON.parse(fs.readFileSync(FILL_BASELINE, 'utf8'));
 
 describe('CVD status-fill separation', () => {

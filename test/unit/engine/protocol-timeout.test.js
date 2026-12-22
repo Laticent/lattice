@@ -1,5 +1,5 @@
 /**
- * Unit: lattice.js lets the PDF writer finish before puppeteer gives up on it.
+ * Unit: the CLI lets the PDF writer finish before puppeteer gives up on it.
  *
  * Puppeteer's own per-call limit (`protocolTimeout`) is 180 s. `composePdfInPage` runs
  * the whole shared PDF writer inside ONE `page.evaluate`, with its own watchdog of
@@ -8,9 +8,10 @@
  * Chrome printed the deck instead: Type 3 fonts, a different PDF. Whether that happened
  * depended on machine speed, so one commit rendered two ways in the nightly golden bless.
  *
- * Pinned from the source because lattice.js is a script, not a module, and the failure
- * needs a four-minute render to reproduce. The numbers are read from the source, so a
- * change to the per-slide budget moves the check with it.
+ * Pinned from the source (lattice.js sets the ceiling; lib/export/cli-pdf.js runs the writer)
+ * because lattice.js is a script, not a module, and the failure needs a four-minute render to
+ * reproduce. The numbers are read from the source, so a change to the per-slide budget moves
+ * the check with it.
  */
 
 const { test } = require('node:test');
@@ -19,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lattice.js'), 'utf8');
+const writer = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'export', 'cli-pdf.js'), 'utf8');
 
 test('the render launch passes protocolTimeout, and nothing overrides it', () => {
   const launch = src.match(/const launchOpts = \{[\s\S]*?\n  \};/);
@@ -33,15 +35,20 @@ test('the ceiling sits above the compose watchdog, which is capped under it', ()
   assert.ok(ceiling, 'ceiling is derived from the guard');
   assert.ok(Number(ceiling[1]) > 180000, 'above puppeteer default');
   assert.match(src, /const COMPOSE_MAX_MS = PROTOCOL_TIMEOUT_MS - \d+;/);
-  assert.match(src, /const composeMs = Math\.min\(COMPOSE_MAX_MS, Math\.max\(RENDER_WATCHDOG_MS, handles\.length \* (\d+)\)\);/);
+  assert.match(src, /composeMaxMs: COMPOSE_MAX_MS\b/, 'lattice.js hands the ceiling to the writer');
+  assert.match(writer, /const composeMs = Math\.min\(composeMaxMs, Math\.max\(watchdogMs, handles\.length \* (\d+)\)\);/);
   // An ordinary large deck's watchdog must fit under the hour: 500 slides at the source's per-slide budget.
-  const perSlide = Number(src.match(/handles\.length \* (\d+)\)\);/)[1]);
+  const perSlide = Number(writer.match(/handles\.length \* (\d+)\)\);/)[1]);
   assert.ok(500 * perSlide <= Number(ceiling[1]) - 60000, '500 slides fit under the ceiling');
 });
 
 test('the evaluates around the PDF writer are guarded, not left to protocolTimeout', () => {
-  const body = src.slice(src.indexOf('async function composePdfInPage'));
-  const fn = body.slice(0, body.indexOf('\n}\n'));
+  const at = writer.indexOf('async function composePdfInPage');
+  assert.ok(at >= 0, 'lib/export/cli-pdf.js defines composePdfInPage');
+  const body = writer.slice(at);
+  // The function is nested in createCliPdf, so it ends at its own two-space closing brace.
+  const fn = body.slice(0, body.indexOf('\n  }\n'));
+  assert.match(fn, /page\.evaluate\(/, 'the slice holds the writer\'s evaluates, so the check below is not vacuous');
   const bare = fn.match(/^\s*await page\.evaluate\(/gm);
   assert.equal(bare, null, 'every page.evaluate in composePdfInPage goes through g()');
 });

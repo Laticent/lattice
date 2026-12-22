@@ -612,7 +612,8 @@ recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still
 uploads its screenshot and error context; for the trace, re-run the failed spec
 locally, where recording is on by default (`npx playwright test <spec>
---project=desktop`), or read it from the nightly, which records everything.
+--project=desktop`), or read it from the nightly, which keeps a trace for each
+failed test (`E2E_RECORD=on-failure`, no video).
 It runs on every docs-touching PR via the **`studio-smoke`** job in
 `ci.yml` — but **advisory**: it sits outside the required `ci` gate (like
 `golden-diff`), so a red reports fast but doesn't block merge or jam the queue.

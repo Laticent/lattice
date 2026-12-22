@@ -136,7 +136,7 @@ const built = (manifests) => JSON.parse(manifests ? portal.renderPortalJson(mani
 if (process.env.UPDATE_LAYOUTS_JSON_FIELDS === '1') {
   const doc = built();
   const record = { schemaVersion: doc.schemaVersion, fields: [...fieldPaths(doc)].sort() };
-  fs.writeFileSync(FIXTURE, `${JSON.stringify(record, null, 2)}\n`);
+  fs.writeFileSync(FIXTURE, `${JSON.stringify(record, null, 2)}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
 }
 
 const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));

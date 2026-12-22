@@ -100,17 +100,22 @@ let memo = null;
  *          answer (no repo, no git binary — e.g. an installed copy of the package). The
  *          caller then reports nothing rather than inventing a verdict: a gate that
  *          guesses is the thing this module exists to stop.
+ * @param {{ root?: string }} [opts] the checkout to ask; only the default (this repository) is
+ *          memoized. A test passes a scratch repo, so it never writes a dirty path into this one.
  */
-function changedPaths() {
-  if (memo) return memo;
+function changedPaths({ root = ROOT } = {}) {
+  if (root === ROOT && memo) return memo;
+  const keep = (result) => {
+    if (root === ROOT) memo = result;
+    return result;
+  };
   let out;
   try {
     out = execFileSync('git', ['status', '--porcelain', '-z'], {
-      cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     });
   } catch {
-    memo = { paths: new Set(), available: false };
-    return memo;
+    return keep({ paths: new Set(), available: false });
   }
   // `-z` records are NUL-separated, each beginning with a 2-char status + a space. A
   // rename/copy record carries its ORIGIN path as a second NUL-terminated field, so this
@@ -123,8 +128,7 @@ function changedPaths() {
     paths.add(records[i].slice(3));
     if (status[0] === 'R' || status[0] === 'C') i++; // skip the origin-path field
   }
-  memo = { paths, available: true };
-  return memo;
+  return keep({ paths, available: true });
 }
 
 /** Render inputs that changed — the shared set, deck sources excluded. */

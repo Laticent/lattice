@@ -252,12 +252,10 @@ const HOST_API_CEILING = 11;
  * a core file its second consumer just lowers it), so a file that left cannot quietly come back.
  * `npm run structure` lists them.
  *
- * 35, not 34, since lente-build PR 1 (the owner's choice A, 2026-12-12, in the Lente A session): Lente's Lattice adapter,
- * lib/core/lente-host.mjs, lives in core so the CLI and the Studio share one file (HARD RULE #1; slide spine §1), and
- * only the Studio's outliner imports it until PR 2's render readers or PR 4's CLI `--lens` do. The PR that gives it a
- * second consumer lowers this back to 34.
+ * 33 since #4279: lib/export/cli-pdf.js reads the pinned PDF clock from lib/core/pdf-timestamps.js, which had served
+ * only lattice.js. (It was 35 for lente-build PR 1, while lib/core/lente-host.mjs had one consumer; that file has two now.)
  */
-const CORE_SINGLE_CONSUMER_CEILING = 34;
+const CORE_SINGLE_CONSUMER_CEILING = 33;
 /**
  * The grammar compiler. A lib/core file this script imports, and nothing outside tools/ imports, is a grammar
  * source, compiled into a `*.generated.js` parser that sits beside it and that core's own reader imports.

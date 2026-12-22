@@ -55,6 +55,14 @@ permissions:
 # Now a branch probe only replaces an earlier pending probe on the SAME branch. `main` stays one
 # group because every issue-filing step below is gated on `refs/heads/main`: two main runs at once
 # could each open the same rolling issue. Owner's call, 2026-11-17 (#3284).
+# What each test records (docs/playwright.config.ts): no video, and a trace kept only for a test that failed, with its
+# screenshot. Recording every test was about a third of the run's time. Owner's 15A, 2026-12-21, which reverses the
+# video half of the 2026-06-28 call to record trace + video by default (decision doc §"Watching a run"). For one failing
+# test's full recording, re-run it locally, where recording is on by default. Every job below inherits this; e2e-ai's
+# spec turns trace, video and screenshot off itself, so its key never reaches an artifact.
+env:
+  E2E_RECORD: on-failure
+
 concurrency:
   group: studio-e2e-nightly-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
   cancel-in-progress: false
@@ -151,8 +159,8 @@ jobs:
 
       # playwright.config.ts's webServer builds (without the slow showcase:check)
       # then previews the production site, and the suite drives it across the
-      # desktop / tablet / mobile projects. trace + video are on, so the artifacts
-      # below are a full RPA-style record of every run.
+      # desktop / tablet / mobile projects. E2E_RECORD (top of file) keeps a trace and a
+      # screenshot for each failed test, so the artifacts below replay every failure.
       # @perf IS EXCLUDED, and it was not before. The `desktop` project only greps out
       # @mobile|@webkit, so studio-preview-perf.spec.ts has always run here — harmless while it
       # merely printed numbers, but it now carries wall-clock ceiling assertions. Leaving it in
@@ -227,7 +235,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Upload Playwright report + trace/video artifacts
+      - name: Upload Playwright report + failure traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -327,7 +335,7 @@ jobs:
           {
             echo "The nightly Studio E2E suite failed on \`main@${{ github.sha }}\` (legs: ${{ steps.merge.outputs.legs }})."
             echo ""
-            echo "What failed (full report + trace/video in the run's artifact):"
+            echo "What failed (full report + a trace per failed test in the run's artifact):"
             echo ""
             echo '```'
             # Matches the never-started case explicitly, not just spec-failure lines: a grep
@@ -516,7 +524,7 @@ jobs:
         env:
           CI: 'true'
 
-      - name: Upload Playwright report + trace/video artifacts
+      - name: Upload Playwright report + failure traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -916,7 +924,7 @@ jobs:
           PARITY_DECKS: ${{ matrix.decks }}
           PARITY_SKIP: ${{ matrix.skip }}
 
-      - name: Upload Playwright report + trace/video artifacts
+      - name: Upload Playwright report + failure traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
