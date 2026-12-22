@@ -6,6 +6,18 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-22 — raise the studio eagerJsGz ceiling by 2,048 B (655,788 → 657,836), by hand, for PR 4403 and the PRs queued behind it, at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event 550c7f27-6088-4f27-868e-ca2dd206b2e5): "+2 KB, cover what's queued (Recommended)", to the option "One raise that fits #4403 plus the drawer, deck links and stored page count, so we stop asking every hour. ~1.6 KB room after #4403 alone. Each later PR still declares its own bytes." Chosen over +1 KB for PR 4403 alone and over waiting.
+
+Why: PR 4403's own Studio startup code did not change (602a567e touched only the budget files, and the row read 640.2 KB on the three heads before it). Main's merges since then (PR 4475, preview from the hub; PR 4474; PR 4477) grew it to 640.8 KB against the 640.4 KB ceiling, using up the room the +4,096 B raise left. One raise covers that and the PRs queued behind it: the drawer (PR 4421, about 0.3 KB), deck links (PR 4352) and the stored page count (about 0.15 KB). Each of them still declares its own bytes in docs/route-budget.d.
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 571778 | +0 | 657836 |
+
 ### 2026-12-22 — raise the engineJsGz ceilings by 1,024 B (studio, playground, home, components 712,966 → 713,990; getting-started 360,341 → 361,365) and the studio lintCoreGz ceiling by 1,024 B (203,436 → 204,460), by hand, for PR 4403, at the owner's direction
 
 Owner OK 2026-12-22, relayed by the command center (event 1544adf9-ff43-4db6-b1ea-918f67bc4858): "Raise each by 1 KB (Recommended)", to the option "One commit in #4403. Leaves ~0.6 KB of room so the next main merge doesn't trip it again." Chosen over +0.5 KB and over lazy-loading or dropping part of the finish words and the Marp reader.
