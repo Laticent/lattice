@@ -22,6 +22,7 @@
 
 import type { MergeHooks } from '@/lib/drive-sync/engine';
 import { CHAT_RE, chatPath } from '@/lib/drive-sync/scope';
+import { sha256 as sha } from '@/lib/vault/path';
 import type { VaultHandle } from '@/lib/vault/types';
 
 /** A chat file past this is refused (a real chat of 4,000 sessions is about 450 KB; chat-threads-crdt.md §11.4). */
@@ -40,11 +41,6 @@ export interface ChatSyncStore {
 	/** Call `fn` with a deck id whenever a tab of this browser changes that deck's chat, or null when every chat may have
 	 *  changed (Clear all). Returns the unsubscribe. */
 	watch(fn: (deckId: string | null) => void): () => void;
-}
-
-async function sha(bytes: Uint8Array): Promise<string> {
-	const d = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
-	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function chatSyncHooks(vault: VaultHandle, store: ChatSyncStore): MergeHooks & { stop(): void } {

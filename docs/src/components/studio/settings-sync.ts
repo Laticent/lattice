@@ -72,23 +72,34 @@ function okValue(v: unknown): v is boolean | string {
 
 /** A settings file's text, checked; unknown keys and bad entries dropped. Null when it is not a settings file. */
 export function parseSettingsFile(text: string): SettingsFile | null {
-	let raw: unknown;
+	const keys = fileKeys(text);
+	if (!keys) return null;
+	const out: SettingsFile = { v: 1, keys: {} };
+	for (const [k, e] of Object.entries(keys)) {
+		const entry = ROAMING.has(k) ? entryOf(e) : null;
+		if (entry) out.keys[k as RoamingKey] = entry;
+	}
+	return out;
+}
+
+/** The `keys` object of a version-1 settings file, or null for anything else. */
+function fileKeys(text: string): Record<string, unknown> | null {
+	let raw: { v?: unknown; keys?: unknown } | null;
 	try {
 		raw = JSON.parse(text);
 	} catch {
 		return null;
 	}
-	if (!raw || typeof raw !== 'object' || (raw as { v?: unknown }).v !== 1) return null;
-	const keys = (raw as { keys?: unknown }).keys;
-	if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return null;
-	const out: SettingsFile = { v: 1, keys: {} };
-	for (const [k, e] of Object.entries(keys as Record<string, unknown>)) {
-		if (!ROAMING.has(k) || !e || typeof e !== 'object') continue;
-		const { value, at, by } = e as Record<string, unknown>;
-		if (!okValue(value) || typeof at !== 'number' || !Number.isFinite(at) || typeof by !== 'string' || by.length > 128) continue;
-		out.keys[k as RoamingKey] = { value, at, by };
-	}
-	return out;
+	const keys = raw && typeof raw === 'object' && raw.v === 1 ? raw.keys : null;
+	return keys && typeof keys === 'object' && !Array.isArray(keys) ? (keys as Record<string, unknown>) : null;
+}
+
+/** One entry of the file, structurally checked (its value is checked against its key on apply), or null. */
+function entryOf(e: unknown): SettingEntry | null {
+	if (!e || typeof e !== 'object') return null;
+	const { value, at, by } = e as Record<string, unknown>;
+	const stamped = typeof at === 'number' && Number.isFinite(at) && typeof by === 'string' && by.length <= 128;
+	return stamped && okValue(value) ? { value, at, by } : null;
 }
 
 /** The file's bytes: keys sorted, so two devices that hold the same settings write the same bytes (and stop sending). */

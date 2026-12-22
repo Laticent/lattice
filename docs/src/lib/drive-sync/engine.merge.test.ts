@@ -20,54 +20,11 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { seeded } from './drive-api';
-import { type Clock, MERGE_WALK, type MergeHooks, SyncEngine } from './engine';
+import { MERGE_WALK, type MergeHooks, SyncEngine } from './engine';
+import { deckEngines, engines, type ManualClock, manualClock, run } from './engine.test-helper';
 import { memoryStore } from './store';
 
 const Ym = Y as unknown as Yjs;
-type Timer = { at: number; fn: () => void; seq: number };
-
-function manualClock(start = Date.UTC(2026, 0, 1)) {
-	let t = start;
-	let seq = 0;
-	const timers: Timer[] = [];
-	const clock: Clock & { advance(ms: number): Promise<void> } = {
-		now: () => t,
-		setTimeout(fn, ms) {
-			const h = { at: t + Math.max(0, ms), fn, seq: seq++ };
-			timers.push(h);
-			return h;
-		},
-		clearTimeout(h) {
-			const i = timers.indexOf(h as Timer);
-			if (i >= 0) timers.splice(i, 1);
-		},
-		async advance(ms) {
-			const end = t + ms;
-			for (;;) {
-				await settle();
-				timers.sort((a, b) => a.at - b.at || a.seq - b.seq);
-				const next = timers[0];
-				if (!next || next.at > end) break;
-				timers.shift();
-				t = next.at;
-				next.fn();
-			}
-			t = end;
-			await settle();
-		},
-	};
-	return clock;
-}
-
-const engines = new Set<SyncEngine>();
-const deckEngines = new Set<DeckVault>();
-async function settle() {
-	const tick = () => new Promise<void>((r) => setImmediate(r));
-	await tick();
-	for (let i = 0; i < 100_000 && ([...engines].some((e) => e.busy()) || [...deckEngines].some((d) => d.busy())); i++) await tick();
-	await tick();
-}
-
 // ── An in-memory chat store: one Y.Doc per deck, merged with the app's own function ──────────────────────────────────
 
 type MemChats = ChatSyncStore & {
@@ -195,16 +152,29 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 	return { name, vault, decks, engine, chats, settings, dev, before };
 }
 
-async function run(clock: ReturnType<typeof manualClock>, ...devs: Dev[]) {
-	let done = false;
-	const all = Promise.all(devs.map((d) => d.engine.syncNow().then(() => d.engine.idle()))).finally(() => {
-		done = true;
-	});
-	for (let i = 0; i < 600 && !done; i++) await clock.advance(i === 0 ? 0 : 1_000);
-	await all;
-	const working = () => devs.some((d) => (d.engine as unknown as { running: unknown }).running !== null);
-	for (let i = 0; i < 600 && working(); i++) await clock.advance(i === 0 ? 0 : 1_000);
+/** A fake Drive, its clock, and devices a and b on it. */
+async function pair() {
+	const drive = fakeDrive();
+	const clock = manualClock();
+	return { drive, clock, a: await device(drive, clock, 'a'), b: await device(drive, clock, 'b') };
 }
+
+/** The race Drive cannot stop: a pushes first and passes its head check; just before its upload of the chat lands, b
+ *  pushes its own copy (which has not seen a's). a's upload then overwrites b's: Drive has no compare-and-swap. */
+async function overwriteRace(drive: FakeDrive, clock: ManualClock, a: Dev, b: Dev) {
+	const fileId = chatFile(drive)?.id as string;
+	expect(fileId).toBeTruthy();
+	let raced = false;
+	a.before.fn = async (p, init) => {
+		if (raced || init?.method !== 'PATCH' || !p.includes(`/upload/drive/v3/files/${fileId}`)) return;
+		raced = true;
+		await run(clock, b);
+	};
+	await run(clock, a);
+	a.before.fn = null;
+	expect(raced).toBe(true);
+}
+
 /** Cycles until every device has run `rounds` times in turn: what a few polls do. */
 async function rounds(clock: ReturnType<typeof manualClock>, n: number, ...devs: Dev[]) {
 	for (let i = 0; i < n; i++) for (const d of devs) await run(clock, d);
@@ -222,10 +192,7 @@ function driveView(drive: FakeDrive, deck = 'q3'): string[] {
 
 describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	it('carries turns both ways, online and offline, and keeps every turn once', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'Summarize Q3'));
 		await rounds(clock, 2, a, b);
 		expect(ids(b)).toEqual(['a1']);
@@ -248,27 +215,12 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('loses nothing when one device overwrites the other’s upload between its head check and its upload', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'first'));
 		await rounds(clock, 2, a, b);
-		const fileId = chatFile(drive)?.id as string;
-		expect(fileId).toBeTruthy();
 		a.chats.send('q3', msg('a2', 'user', 'from a'));
 		b.chats.send('q3', msg('b2', 'user', 'from b'));
-		// a pushes first and passes its head check; just before its upload lands, b pushes its own copy (which has not
-		// seen a's). a's upload then overwrites b's in Drive: Drive has no compare-and-swap.
-		let raced = false;
-		a.before.fn = async (p, init) => {
-			if (raced || init?.method !== 'PATCH' || !p.includes(`/upload/drive/v3/files/${fileId}`)) return;
-			raced = true;
-			await run(clock, b);
-		};
-		await run(clock, a);
-		a.before.fn = null;
-		expect(raced).toBe(true);
+		await overwriteRace(drive, clock, a, b);
 		expect(driveView(drive)).not.toContain('b2'); // b's upload was overwritten
 		// b still holds its turn: its next cycle sees a copy it did not write, merges it, and sends what it lacks.
 		await rounds(clock, 2, b, a);
@@ -278,25 +230,13 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('an overwritten upload comes back from Drive’s revisions even when the device that made it never returns', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		const c = await device(drive, clock, 'c');
 		a.chats.send('q3', msg('a1', 'user', 'first'));
 		await rounds(clock, 2, a, b, c);
-		const fileId = chatFile(drive)?.id as string;
 		a.chats.send('q3', msg('a2', 'user', 'from a'));
 		b.chats.send('q3', msg('b2', 'user', 'from b, then gone'));
-		let raced = false;
-		a.before.fn = async (p, init) => {
-			if (raced || init?.method !== 'PATCH' || !p.includes(`/upload/drive/v3/files/${fileId}`)) return;
-			raced = true;
-			await run(clock, b);
-		};
-		await run(clock, a);
-		a.before.fn = null;
-		expect(raced).toBe(true);
+		await overwriteRace(drive, clock, a, b);
 		expect(driveView(drive)).not.toContain('b2');
 		b.dev.offline = true; // wiped: b never syncs again
 		// c pulls a head it did not write, walks back to the revision it last merged, and finds b's turn on the way.
@@ -307,10 +247,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('a chat store that fails to write merges the same copy on the next cycle, and never overwrites Drive in its place', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'hello'));
 		await rounds(clock, 2, a, b);
 		a.chats.send('q3', msg('a2', 'assistant', 'from a'));
@@ -349,10 +286,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('keeps a removal: a turn deleted on one device stays deleted on the other, even from a stale copy', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'keep'));
 		a.chats.send('q3', msg('a2', 'assistant', 'regenerate me'));
 		await rounds(clock, 2, a, b);
@@ -408,10 +342,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	}, 120_000);
 
 	it('refuses a chat file from Drive that is not a chat, and sends its own state in its place', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'mine'));
 		await rounds(clock, 2, a, b);
 		const id = chatFile(drive)?.id as string;
@@ -439,10 +370,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('a deck deleted on one device drops its chat on the other, and Drive keeps no live chat file', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		const c = await device(drive, clock, 'c');
 		await a.decks.save('q3', '', '# Q3\n');
 		await a.decks.promoteAll();
@@ -483,10 +411,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 	});
 
 	it('a pulled chat costs one revision list and one download per upload since this device last merged, capped', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.chats.send('q3', msg('a1', 'user', 'hello'));
 		await rounds(clock, 2, a, b);
 		const pull = async () => {
@@ -516,10 +441,7 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 
 describe('settings sync: last writer wins per key (storage slice 8)', () => {
 	it('two devices that change different settings both keep both; the same setting goes to the later change', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { drive, clock, a, b } = await pair();
 		a.settings.set({ calloutGrid: true });
 		clock.advance(10);
 		b.settings.set({ pageNumbers: false });
@@ -591,10 +513,7 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 	});
 
 	it('a setting changed here while Drive’s copy was on its way keeps its value, and wins', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
+		const { clock, a, b } = await pair();
 		await rounds(clock, 1, a, b);
 		a.settings.set({ language: 'it-IT' });
 		await rounds(clock, 1, a);

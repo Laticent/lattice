@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, closeLibrary, connect, deckText, ID, resume, secondDevice, seedDeck, stubGoogle, test } from './drive-fixture';
-import { expect, livePreview, openChatAtWidth, openSettings, reloadAsNewTab, settingsSection } from './studio-fixture';
+import { ID, livePair, test } from './drive-fixture';
+import { connectMockModel, routeMockModel, say } from './mock-model';
+import { expect, livePreview, openChatAtWidth, openSettings, settingsSection } from './studio-fixture';
 
 // STORAGE SLICE 8: CHATS AND THE SETTINGS THAT ROAM, ON THE REAL STUDIO (lib/drive-sync/README.md §Chats and settings;
 // engineering/decisions/2026-11-22-local-first-drive-storage.md §10 row 8: "Two-context e2e"). Two persistent contexts are
@@ -15,30 +15,11 @@ test.describe.configure({ timeout: 480_000 });
 
 /** A change on A shows on B: up to 10 s to Drive (A's next poll publishes it) and up to 10 s to B's next poll. */
 const LIVE = { timeout: 90_000 };
-const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
-const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
-
-/** The model, mocked for one device: every reply is "<device> reply N". No real model is called. */
-async function mockModel(ctx: BrowserContext, who: string): Promise<void> {
-	await ctx.addInitScript(() => {
-		localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-		localStorage.setItem('lattice-db-or-model', 'test/model');
-	});
-	let n = 0;
-	await ctx.route('https://openrouter.ai/**', async (route) => {
-		const url = route.request().url();
-		if (!url.includes('/chat/completions')) {
-			await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.includes('/models') ? { data: MODELS } : { data: [] }) });
-			return;
-		}
-		const k = ++n;
-		const frames = [
-			{ id: `${who}${k}`, choices: [{ index: 0, delta: { content: `${who} reply ${k}` } }] },
-			{ id: `${who}${k}`, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } },
-		];
-		await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(frames) });
-	});
-}
+/** The model, mocked for one device: every reply is "<device> reply N". No real model is called (#24). */
+const mockModel = async (ctx: BrowserContext, device: 'a' | 'b') => {
+	await connectMockModel(ctx);
+	await routeMockModel(ctx, (_messages, n) => say(`${device.toUpperCase()} reply ${n}`));
+};
 
 const width = (p: Page) => p.viewportSize()?.width ?? 1440;
 async function send(page: Page, text: string): Promise<void> {
@@ -47,28 +28,9 @@ async function send(page: Page, text: string): Promise<void> {
 }
 const turn = (page: Page, text: string) => page.getByText(text, { exact: true });
 
-/** Two devices, the deck synced to both and open on B, B's sync resumed after the reload that opened it. */
-async function pair(devices: { a: BrowserContext; b: BrowserContext }) {
-	const drive = fakeDrive();
-	await stubGoogle(devices.a, drive, undefined, 'a');
-	await stubGoogle(devices.b, drive, undefined, 'b');
-	await mockModel(devices.a, 'A');
-	await mockModel(devices.b, 'B');
-	const a = await devices.a.newPage();
-	await seedDeck(a);
-	await connect(a);
-	await closeLibrary(a);
-	await expect.poll(() => drive.files().some((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed), CADENCE).toBe(true);
-	const b = await secondDevice(devices);
-	await reloadAsNewTab(b, ID);
-	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
-	await resume(b);
-	return { drive, a, b };
-}
-
 test.describe('Deck chats and roaming settings reach another open Studio, with no reload (storage S8) @crosswidth @webkit-phone @gecko', () => {
 	test('a chat turn on one device shows in the open chat of the other both ways, and a setting changed on one applies on the other', async ({ devices }) => {
-		const { drive, a, b } = await pair(devices);
+		const { drive, a, b } = await livePair(devices, mockModel);
 		let loads = 0;
 		b.on('load', () => loads++);
 

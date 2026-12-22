@@ -329,7 +329,7 @@ position with repeated slides, deleted slides put back in place, the slide cap; 
 test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, and connected with sync stopped. Chats and settings (slice 8): `engine.merge.test.ts` (turns both ways online and offline; an upload overwritten
 between another device's head check and its upload, recovered; a removal held against a stale copy; a seeded property
 test of three devices editing at random, seeds 3, 19, 47; refused copies; a deck delete carrying its chat; the cost;
-settings per key, clock skew, resets, new-device defaults, the allowlist), `chat-sync.test.ts` (the store's merge in one
+settings per key, clock skew, resets, new-device defaults, the allowlist), `chat-store.test.ts` §chat sync (the store's merge in one
 transaction, shown in two tabs, a concurrent save, a dropped chat, refused shapes, the localStorage store) and
 `e2e/drive-sync-chats.spec.ts` (two open Studios: a chat turn each way and a setting, with no reload, on three engines).
 
