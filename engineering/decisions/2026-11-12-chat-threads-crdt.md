@@ -420,7 +420,8 @@ it; the bench measures boot, and the time from opening the chat to a thread on s
 | 16 | Interaction: studio ui × ci: the two iOS chat-storage suites watch the store's new files (chat-engine.ts, chat-doc.ts, chat-limits.ts), so a dispatch runs them on any change to the store; no job or step changes | review | VERY HIGH |
 
 A desktop and a phone over sync is not claimed: chats do not reach Drive in this PR. That is storage slice 8, which
-this store unblocks.
+this store unblocks. Built 2026-12-22: each deck's chat syncs as `.lattice/chats/<id>.yjs` and merges into this store
+(`chat-engine.ts` `mergeSyncedChat`; `docs/src/lib/drive-sync/README.md` §Chats and settings).
 
 Plan reviewed by: checker (the trio's lens 3, 2026-12-20): added rows 3, 6, 7, 8 (the `chatdoc` key), 10, 13 and 14, the
 three engines on rows 1 and 2, and the split of route budget and bench.

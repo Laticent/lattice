@@ -68,6 +68,9 @@ function load(): Promise<Engine> {
 	});
 	return loadingEngine;
 }
+/** The engine, loaded and connected once (the chat sync hooks use it too: a second dynamic import of chat-engine.ts from
+ *  a lazy chunk would split this store's constants into a chunk of their own on first paint). */
+export const chatEngine = load;
 function track<T>(p: Promise<T>): Promise<T> {
 	pending.add(p);
 	p.finally(() => pending.delete(p)).catch(() => undefined);

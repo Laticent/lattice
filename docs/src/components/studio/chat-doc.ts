@@ -382,3 +382,4 @@ export function fromBase64(text: string): Uint8Array | null {
 		return null;
 	}
 }
+

@@ -36,16 +36,17 @@ const composeDeckPdf = (sections, host) => compose(sections, { subsetter: () => 
 globalThis.LatticePdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
 `;
 
-function build({ check = false, silent = false } = {}) {
+/** The bundle's text. `minify: false` keeps names (tools/pdf-profile.mjs --names, so a CPU profile names functions). */
+function bundle({ minify = true } = {}) {
 	fs.writeFileSync(ENTRY, ENTRY_SRC);
-	let iife;
 	try {
 		// esbuild's own API, not `node_modules/.bin/esbuild`: that shim is extensionless and Windows
 		// cannot spawn it, so this step failed there with ENOENT (#2459).
-		iife = require('esbuild').buildSync({
+		return require('esbuild').buildSync({
 			entryPoints: [ENTRY],
 			bundle: true,
-			minify: true,
+			minify,
+			keepNames: !minify,
 			format: 'iife',
 			platform: 'browser',
 			logLevel: 'error',
@@ -56,6 +57,10 @@ function build({ check = false, silent = false } = {}) {
 	} finally {
 		fs.rmSync(ENTRY, { force: true });
 	}
+}
+
+function build({ check = false, silent = false } = {}) {
+	const iife = bundle();
 	if (check) {
 		const cur = fs.existsSync(DIST) ? fs.readFileSync(DIST, 'utf8') : '';
 		if (cur !== iife) {
@@ -71,4 +76,4 @@ function build({ check = false, silent = false } = {}) {
 }
 
 if (require.main === module) build({ check: process.argv.includes('--check'), silent: process.argv.includes('--silent') });
-module.exports = { build };
+module.exports = { build, bundle };
