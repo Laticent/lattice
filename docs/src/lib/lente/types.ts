@@ -127,3 +127,17 @@ export interface WorkspaceLensConfig {
 
 /** The implicit, un-removable, always-eligible identity lens. */
 export const FULL_LENS_ID = 'full';
+
+/** BUILT-IN LENSES (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.5; the owner's answer 6: only `full`,
+ *  `author` and `chat` are built in). `author` is every unit, hidden ones included: the deck as its author edits it, never
+ *  reader-eligible. `chat` is what the chat and agents may read and address: today every unit, hidden ones included, by
+ *  their written place. Neither is in a registry, a deck cannot define either, and a slide cannot be tagged into either. */
+export const AUTHOR_LENS_ID = 'author';
+export const CHAT_LENS_ID = 'chat';
+export const BUILT_IN_LENS_IDS: readonly string[] = Object.freeze([FULL_LENS_ID, AUTHOR_LENS_ID, CHAT_LENS_ID]);
+
+/** Whether `id` names a built-in lens (`full`, `author`, `chat`). */
+export const isBuiltInLens = (id: string): boolean => BUILT_IN_LENS_IDS.includes(id);
+
+/** Whether `id` names a lens that holds every unit, hidden ones included, and no reader may pick (`author`, `chat`). */
+export const isAuthorSideLens = (id: string | undefined): boolean => id === AUTHOR_LENS_ID || id === CHAT_LENS_ID;

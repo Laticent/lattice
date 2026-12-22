@@ -6,6 +6,51 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-22 — raise the studio eagerJsGz ceiling by 1,024 B (650,668 → 651,692), by hand, for PR 4352 (and room for PR 4421), at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event 01dbdbdc-db95-8a08-ab10-239bb27e028b): "31A", to the option "Raise the Studio startup-code cap by 1,024 bytes (~670 B left), enough for both #4352 and #4421 (which has 59 B spare) to land; ~0.16% of startup code." Chosen over +512 B.
+
+Why again: PRs merged since PR 4434 grew the Studio's startup code by about 690 B, which used up PR 4352's room. PR 4352's own eager growth stays declared in docs/route-budget.d/4352-deck-links.md (studio +775); its press-and-hold address bubble ships in the preview-frame script, not the startup code. PR 4421 had 59 B to spare.
+
+Measured by a local build of PR 4352 (f2e6f628) merged with `main` 8eaf9f79: studio eagerJsGz 651,023 B against the 650,668 B ceiling, 355 B over. The raise leaves about 670 B.
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 571778 | +0 | 651692 |
+
+### 2026-12-21 — raise the studio lintCoreGz ceiling by 768 B (202,156 → 202,924) and the studio eagerJsGz ceiling by 512 B (650,156 → 650,668), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event d92ec2fa-fe0b-4711-bfa2-2b118569d2f0): "+768 B lint, +512 B startup (Recommended)", to "#4352 (deck link hardening) keeps getting pushed over the Studio's size limits by PRs that merge ahead of it. Today #4419 (the title warning) used up its room, so it's 366 B over on the lint code and 177 B over on the code the Studio loads at startup. How much should the two limits go up?" Chosen over +512 B lint and +256 B startup.
+
+Why again: PR 4419 grew the lint core by about 731 B against the 640 B budgeted for it in the last raise, and the Studio's startup code by about 179 B, which used up the room PR 4352 had.
+
+Measured by a local build of PR 4352 merged with `main` 468c993 (PR 4352 at 1673ffd4):
+- studio lintCoreGz: 202,522 B against the 202,156 B ceiling: 366 B over. The raise leaves about 400 B.
+- studio eagerJsGz: 650,333 B against the 650,156 B ceiling: 177 B over. PR 4352's own eager growth stays declared in docs/route-budget.d/4352-deck-links.md (studio +775). The raise leaves about 335 B.
+
+Written by hand, as the earlier raises were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 202924 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 650668 |
+
+### 2026-12-21 — raise the getting-started engineJsGz ceiling by 1,536 B (358,805 → 360,341), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event b9025db6-0e80-4d16-be88-820d3df9370d): "+1,536 B (Recommended)", to "#4352 (deck link hardening) is 930–1,030 B over the getting-started engine size ceiling after #4380 grew main's engine (CI confirmed). How much should the ceiling rise?" Chosen over +1,280 B and over no raise.
+
+Why again: PR 4380 (the lint core off the Studio's boot path) grew `main`'s getting-started engine to within about 0.5 KB of the 358,805 ceiling, and PR 4352 adds about 1.25 KB there.
+
+Measured by PR 4352's CI at d8020868, merged with `main` 14a0db11 (merge ref 43abce20, the preview job): getting-started engineJsGz 351.3 KB against the 350.4 KB ceiling, about 930–1,030 B over. A local build of the same tree read 359,764 B (959 B over). The raise leaves about 500–600 B.
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 360341 |
+
 ### 2026-12-21 — raise the studio lintCoreGz ceiling by 1,408 B (200,748 → 202,156) and the studio eagerJsGz ceiling by 256 B (649,900 → 650,156), by hand, for PRs 4352 and 4419, at the owner's direction
 
 Owner OK 2026-12-21, relayed by the command center (event 4808e17c-6da6-8b1e-bdfa-ea8437f6dfb4): "1 A", to the option "A. Linter +768 bytes and startup bundle +256 bytes, in one PR (recommended)." Then, the same day, relayed the same way (event 0283a368-aaa6-4162-bf18-e121b83ffb3f): "Grow #4418 to +1,408 B (Recommended)", whose option read "One raise PR covers both #4352 and the title warning (+768 +640); #4418 gets a quick re-card. No third raise PR." So the lint raise is 768 B for PR 4352 plus 640 B for PR 4419 (the title bold and strikethrough warning, which adds 592 B).

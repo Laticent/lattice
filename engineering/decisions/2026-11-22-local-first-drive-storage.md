@@ -102,8 +102,8 @@ free functions.
   DEFLATE text. This design keeps that rule. A file in OPFS or Drive is the original bytes.
 - **`2026-11-13-image-library.md`, `2026-10-08-library-audit.md`.** The Library's catalog model and the image decoders.
   This design changes where bytes live, not how they are decoded.
-- **`2026-11-12-chat-threads-crdt.md` and `followups.d/3147-p1-yjs-chat-store.md`.** The owner chose Yjs for chats:
-  one Y.Doc per deck, loaded lazily. That makes chats the one store whose sync merge is free: two Yjs states merge by
+- **`2026-11-12-chat-threads-crdt.md`.** The owner chose Yjs for chats: one Y.Doc per deck, loaded lazily, built in
+  its §11 (the S8 gate). That makes chats the one store whose sync merge is free: two Yjs states merge by
   applying one to the other.
 - **`2026-06-14-yjs-collaboration-exploration.md`, `2026-10-21-follow-over-tavola.md`.** Tavola is the live layer
   (peers over WebRTC, found through Nostr relays). It is session state, not storage. Sync does not use it, and it does
@@ -305,7 +305,7 @@ Lattice/
     Themes/  Components/  Finishes/  Motion/
   .lattice/                             Lattice's own records; safe to ignore
     index/<device-id>.json              stable ids ↔ paths, titles, kinds, content hashes; one file per device
-    chats/<deck-id>.yjs                 after #3147
+    chats/<deck-id>.yjs                 a deck's chat, its Yjs state (slice 8, built)
     decks/<deck-id>/                    base-<sha256>.yjs, updates/, and the state-vector sidecar (§6.4)
     settings.json                       settings that roam (not per-device ones)
 ```
@@ -653,7 +653,7 @@ Google. Publishing the Google app "In production" is a gate before slice 9 or sl
 | 4 | **The Library, local, with the Track 4 layout** (§7). Includes icon-only pills and the mask tokens added to the Studio sheet; shipping seven labeled pills first would wrap at 320 px. Takes over `3356-p1` after #3356 merges | e2e on three projects; `tools/screenshot.js` at 1440, 820 and 390 |
 | 5 | **Auth.** GIS token client, the `getAccessToken()` seam, Connect and Disconnect in the Library, the privacy page. **Gated on both §9.2 requirements** | The adversarial trio; e2e against a stubbed GIS; a real sign-in on a test Google account, otherwise UNVERIFIED (HARD RULE #23) |
 | 6 | **Sync v1, plus the review and every failure state, behind a flag.** Push and pull; changes polling; journal; retries; per-device update files and compaction; outside-edit adoption; the per-slide review; the copy rewrite (§9.1); the quota guardrails (§6.3, Quotas and cost). The hold and its way out ship together | A fake Drive server covering the API calls the engine uses, driven by e2e on three projects, with two browser contexts as two devices, offline and back; a seeded property test of the merge; the quota units an hour of editing spends; real Drive on a test account, otherwise UNVERIFIED |
-| 8 | **Chats and roaming settings sync**, after #3147 | Two-context e2e; Yjs merge test |
+| 8 | **Chats and roaming settings sync**, after #3147. **Built** (2026-12-22): mergeable files in the engine, a chat as `.lattice/chats/<id>.yjs`, the roaming settings as `.lattice/settings.json` with an allowlist (`docs/src/lib/drive-sync/README.md` §Chats and settings) | Two-context e2e; Yjs merge test |
 | 9 | **Broker.** The stateless Worker (§4.2); a later decision before sync goes public, not built now (§4.4) | The adversarial trio; e2e against a stubbed Google token endpoint; a real renewal on a test account, otherwise UNVERIFIED |
 | 10 | **Desktop:** the file-system vault plus loopback PKCE and the keychain. Waits on #2354 landing (5 weeks quiet, no merge base) | The desktop app under Xvfb: a deck edited on disk shows in the app, and the reverse |
 

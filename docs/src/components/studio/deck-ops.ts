@@ -111,3 +111,4 @@ export function slideCount(source: string): number {
 export function isHiddenAt(source: string, s: SlideAt, ix: DeckIndex = buildDeckIndex(source)): boolean {
 	return slideSourceHidden(unitText(ix, s.unit));
 }
+

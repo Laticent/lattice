@@ -81,7 +81,7 @@ describe('calco refusal budget', () => {
   after(async () => {
     await browser?.close();
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
-    if (BLESS) fs.writeFileSync(BUDGET, `${JSON.stringify(measured, null, 2)}\n`);
+    if (BLESS) fs.writeFileSync(BUDGET, `${JSON.stringify(measured, null, 2)}\n`); // flaky-ok: a bless write, run only by a person with its env flag set, never in a test run
   });
 
   for (const deck of DECKS) {

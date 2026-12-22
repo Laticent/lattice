@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { pages } from '@laticent/lente';
 import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
-import { deckBodyStart, latticeDocAdapter, openDeck, pageOf } from '../../../lib/core/lente-host.mjs';
+import { deckBodyStart, latticeDocAdapter, openDeck, pageOf, pageRuns, partTexts, writtenSlideSpans } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
@@ -345,8 +345,14 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
         const pieces = (unit) => (lintCore.paneSplitLine(unit, text) >= 0 ? 2 : 1);
         const shownPages = pages(doc, { pieces });
         let shown = 0;
+        const perUnit = new Array(doc.units.length).fill(0);
+        const shownPerUnit = new Array(doc.units.length).fill(0);
         for (const s of sections(text)) {
           const ref = pageOf(doc, s.stamp, { pieces });
+          if (ref && ref.run === 0) {
+            perUnit[doc.indexOf(ref.slide)] += 1;
+            if (!ref.hidden) shownPerUnit[doc.indexOf(ref.slide)] += 1;
+          }
           assert.ok(ref, `${name}: stamp ${JSON.stringify(s.stamp)} maps to a slide`);
           assert.equal(ref.hidden, s.hidden, `${name}: stamp ${s.stamp} hidden`);
           if (s.hidden) continue;
@@ -355,6 +361,9 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
           if (s.number) assert.equal(s.number, page.number, `${name}: stamp ${s.stamp} shows the page number pages gives`);
         }
         assert.equal(shown, shownPages.length, `${name}: every page is rendered`);
+        // `pageRuns` is the same render grouped by written slide: the preview's order, then the export's.
+        assert.deepEqual(pageRuns(doc, { pieces }), perUnit, `${name}: pageRuns is the render's sections per written slide`);
+        assert.deepEqual(pageRuns(doc, { pieces, shown: true }), shownPerUnit, `${name}: pageRuns shown leaves hidden slides out`);
       });
     }
   }
@@ -364,6 +373,21 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
     assert.equal(pageOf(doc, ''), null);
     assert.equal(pageOf(doc, 'x'), null);
     assert.deepEqual(pageOf(doc, '2.3'), { slide: doc.units[1].id, part: 0, piece: 0, hidden: false, run: 2 });
+  });
+  // An export drops hidden slides before it renders, so its stamp N is Lente's page N (lente-agreement drives the real CLI).
+  it('shown: a stamp counts shown pages, a heading part and a pane piece each one, and a leading link definition none', () => {
+    const text = '[a]: https://example.com\n\n---\n\n# One\n\n---\n\n<!-- @meta{hide} -->\n\n# Hidden\n\n---\n\n## Two A\n\nx\n\n## Two B\n\ny\n\n---\n\n# Three\n';
+    const doc = openDeck(text);
+    const at = (st, o) => {
+      const r = pageOf(doc, st, o);
+      return r && `${doc.indexOf(r.slide)}/${r.part}/${r.piece}/${r.run}`;
+    };
+    assert.deepEqual(['1', '2', '3', '4', '3.2'].map((st) => at(st, { shown: true })), ['1/0/0/0', '3/0/0/0', '3/1/0/0', '4/0/0/0', '3/1/0/1']);
+    assert.equal(at('5', { shown: true }), null);
+    assert.deepEqual(['1', '2', '3'].map((st) => at(st)), ['1/0/0/0', '2/0/0/0', '3/0/0/0'], 'the preview counts the hidden slide');
+    assert.deepEqual(pageRuns(doc), [0, 1, 1, 2, 1]);
+    assert.deepEqual(pageRuns(doc, { shown: true }), [0, 1, 0, 2, 1]);
+    assert.deepEqual(pageRuns(doc, { shown: true, pieces: (u) => (/Three/.test(u) ? 2 : 1) }), [0, 1, 0, 2, 2]);
   });
 });
 
@@ -406,3 +430,70 @@ describe('lente-host: every hide reader agrees with the engine', async () => {
     assert.equal(engineHidden(cases['two records on one line, hide first']), false);
   });
 });
+
+// The Studio's written view (engineering/decisions/2026-12-21-lente-code-complete-plan.md, PR 3): deck-lint's
+// `splitSlides` and `slideRanges`, the coach and the chat's splice read `writtenSlideSpans`, never a cut of their own.
+describe('lente-host: writtenSlideSpans, the written view without a Doc', () => {
+  const spansOfDoc = (doc) => doc.units.map((u) => ({ from: u.from, start: u.start, end: u.end }));
+  it("is the Doc's units on every fixture, hidden slides included", () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const got = writtenSlideSpans(text).map(({ from, start, end }) => ({ from, start, end }));
+      assert.deepEqual(got, spansOfDoc(openDeck(text)), name);
+    }
+  });
+  it("`to` ends each slide's trimmed text", () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const doc = openDeck(text);
+      assert.deepEqual(
+        writtenSlideSpans(text).map((r) => text.slice(r.start, r.to)),
+        texts(doc),
+        name,
+      );
+    }
+  });
+  it('reads a body as a body: a stripped body gives the same slides as its deck', () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const at = deckBodyStart(text);
+      const body = text.slice(at);
+      const whole = writtenSlideSpans(text).map((r) => text.slice(r.start, r.to));
+      assert.deepEqual(writtenSlideSpans(body, { body: true }).map((r) => body.slice(r.start, r.to)), whole, name);
+    }
+    // Without `body`, a body that opens with a separator would read its first slide as front matter (the Fuoco checker).
+    const body = '---\n\n# A\n\n---\n\n# B\n';
+    assert.deepEqual(writtenSlideSpans(body, { body: true }).map((r) => body.slice(r.start, r.to)), ['# A', '# B']);
+  });
+  it('F2: the leading link definition is a slide, so a rejoin keeps every link that uses it', () => {
+    const text = fixture('F2-leading-link-definition.md');
+    const slides = writtenSlideSpans(text).map((r) => text.slice(r.start, r.to));
+    assert.equal(slides[0], '[a]: https://example.com');
+    assert.equal(`${slides.join('\n\n---\n\n')}\n`, text);
+  });
+  it('an empty deck, and a blank one, have no written slides', () => {
+    assert.deepEqual(writtenSlideSpans(''), []);
+    assert.deepEqual(writtenSlideSpans('---\nx: 1\n---\n\n  \n'), []);
+  });
+});
+
+// followups.d/4433-p3 (closed): the engine drops ONE byte-order mark, at the start of the file. One after the front
+// matter is text to markdown-it, so `\uFEFF---` there is a paragraph, not a break.
+describe('lente-host: a byte-order mark after the front matter is text', () => {
+  const deck = '---\ntheme: indaco\n---\n\uFEFF---\n\n# Two\n';
+  it('keeps the line in the slide, as the engine renders it', () => {
+    assert.deepEqual(partTexts(deck), ['---\n\n# Two']);
+    assert.equal(openDeck(deck).units.length, 1);
+  });
+  it('a mark at the start of the file still drops (F5)', () => {
+    assert.deepEqual(partTexts('\uFEFF---\nx: 1\n---\n\n# One\n\n---\n\n# Two\n'), ['# One', '# Two']);
+  });
+  it('typing after it gives what opening the new text gives', () => {
+    let doc = openDeck(deck);
+    let text = deck;
+    for (const [at, ins] of [[text.indexOf('# Two') + 5, ' more'], [text.length, '\n---\n\n# Three\n']]) {
+      const next = text.slice(0, at) + ins + text.slice(at);
+      doc = doc.type(next, { from: at, toA: at, toB: at + ins.length }).doc;
+      text = next;
+      assert.deepEqual(spansOfUnits(doc), spansOfUnits(openDeck(text)));
+    }
+  });
+});
+const spansOfUnits = (doc) => doc.units.map((u) => [u.from, u.start, u.end, [...u.parts]]);

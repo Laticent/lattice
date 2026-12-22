@@ -252,12 +252,10 @@ const HOST_API_CEILING = 11;
  * a core file its second consumer just lowers it), so a file that left cannot quietly come back.
  * `npm run structure` lists them.
  *
- * 35, not 34, since lente-build PR 1 (the owner's choice A, 2026-12-12, in the Lente A session): Lente's Lattice adapter,
- * lib/core/lente-host.mjs, lives in core so the CLI and the Studio share one file (HARD RULE #1; slide spine §1), and
- * only the Studio's outliner imports it until PR 2's render readers or PR 4's CLI `--lens` do. The PR that gives it a
- * second consumer lowers this back to 34.
+ * 33 since #4279: lib/export/cli-pdf.js reads the pinned PDF clock from lib/core/pdf-timestamps.js, which had served
+ * only lattice.js. (It was 35 for lente-build PR 1, while lib/core/lente-host.mjs had one consumer; that file has two now.)
  */
-const CORE_SINGLE_CONSUMER_CEILING = 34;
+const CORE_SINGLE_CONSUMER_CEILING = 33;
 /**
  * The grammar compiler. A lib/core file this script imports, and nothing outside tools/ imports, is a grammar
  * source, compiled into a `*.generated.js` parser that sits beside it and that core's own reader imports.
@@ -334,19 +332,20 @@ const CRUISE_EXCLUDE = require('./structure.cruise.cjs').options.exclude.path.ma
 // as it skips `/dist/` and node_modules, which are not followed either.
 const CRUISE_NO_FOLLOW = require('./structure.cruise.cjs').options.doNotFollow.path.map((re) => new RegExp(re));
 const SPEC_EXTS = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.json', '/index.js', '/index.ts'];
-function scannedTarget(from, spec) {
+function scannedTarget(from, spec, root = ROOT) {
   if (spec.startsWith('@/')) return true;
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
-  const hit = SPEC_EXTS.map((e) => base + e).find((f) => fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).isFile());
+  const hit = SPEC_EXTS.map((e) => base + e).find((f) => fs.existsSync(path.join(root, f)) && fs.statSync(path.join(root, f)).isFile());
   return !!hit && !CRUISE_EXCLUDE.some((re) => re.test(hit));
 }
 
 /**
  * Modules dependency-cruiser listed with no local imports although their source has some. It exits
  * 0 on a parse error and reports the file with no dependencies, which would hide every edge the
- * file has, so the gate fails instead of passing a file it could not read.
+ * file has, so the gate fails instead of passing a file it could not read. `root` is the tree the
+ * sources are read from: the repo, or a test's temp copy, so a test never writes into the repo.
  */
-function unreadModules(graph) {
+function unreadModules(graph, root = ROOT) {
   const out = [];
   for (const m of graph.modules) {
     if (m.coreModule || m.couldNotResolve || /node_modules|\/dist\/|\.json$|\.css$/.test(m.source)) continue;
@@ -354,11 +353,11 @@ function unreadModules(graph) {
     if (m.dependencies.some((d) => !d.coreModule && !/node_modules/.test(d.resolved || ''))) continue;
     let src;
     try {
-      src = fs.readFileSync(path.join(ROOT, m.source), 'utf8');
+      src = fs.readFileSync(path.join(root, m.source), 'utf8');
     } catch {
       continue;
     }
-    const specs = [...stripComments(src).matchAll(SPECIFIER)].map((x) => x[1]).filter((spec) => !spec.includes('node_modules') && scannedTarget(m.source, spec));
+    const specs = [...stripComments(src).matchAll(SPECIFIER)].map((x) => x[1]).filter((spec) => !spec.includes('node_modules') && scannedTarget(m.source, spec, root));
     if (specs.length) out.push(m.source);
   }
   return out;

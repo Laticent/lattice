@@ -4,6 +4,9 @@
  * Synced: `Decks/`, `Library/`, each deck's doc files under `.lattice/decks/<id>/` (bases and update files), and each
  * Library photo or video's record, `.lattice/media/<id>.json` (its name, scope and details; the Studio's
  * `media-sync.ts` writes and reads them).
+ * Also synced, as MERGEABLE files (every device writes the one path, so the engine merges, never overwrites; engine.ts
+ * `MergeHooks`): each deck's chat, `.lattice/chats/<id>.yjs` (its Yjs state), and the settings that roam,
+ * `.lattice/settings.json` (last writer wins per key). Storage slice 8.
  * Never synced:
  *   · `.lattice/backups/`: the workspace backup holds a copy of every deck and photo (vault README).
  *   · `.lattice/decks/<id>/pending/`: one tab's edits since its last update file, rewritten on every save.
@@ -26,6 +29,16 @@ export const REVIEW_RE = /^\.lattice\/reviews\/[^/]+\.json$/;
 /** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
 export const MEDIA_RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 
+/** A deck's chat (§6.1, after #3147): its Yjs document's state, one file per deck, written by every device. */
+export const CHAT_RE = /^\.lattice\/chats\/([A-Za-z0-9_-]{1,128})\.yjs$/;
+export const chatPath = (id: string) => `.lattice/chats/${id}.yjs`;
+/** The settings that roam (§6.1): one small JSON file, last writer wins per key. */
+export const SETTINGS_PATH = '.lattice/settings.json';
+/** Written by every device at one path: merged on pull, and never overwritten blind on push (engine.ts `MergeHooks`). */
+export function mergeable(path: string): boolean {
+	return path === SETTINGS_PATH || CHAT_RE.test(path);
+}
+
 /** A local write that starts a cycle: one that can go up now. Not deck.md or a pending file, which wait for the update file. */
 export function triggers(path: string): boolean {
 	return syncs(path) && !DECK_MD_RE.test(path);
@@ -36,6 +49,7 @@ export function syncs(path: string): boolean {
 	if (path.startsWith('Library/')) return !path.startsWith('Library/Audio/');
 	if (MEDIA_RECORD_RE.test(path)) return true;
 	if (REVIEW_RE.test(path)) return true;
+	if (mergeable(path)) return true;
 	const m = /^\.lattice\/decks\/[^/]+\/(.+)$/.exec(path);
 	if (!m) return false;
 	return /^base-[0-9a-f]+\.yjs$/.test(m[1]) || /^updates\/[^/]+\.yjsu$/.test(m[1]);

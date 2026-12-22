@@ -1,18 +1,18 @@
-// The Studio's map through a split panes slide, against the REAL engine: the map is only worth
-// having if it predicts the section count the engine actually renders, so every case here renders.
+// The Studio's map through a split panes slide, against the REAL engine: Lente's `pageRuns` with this module's pane
+// rule (`paneRule`) is only worth having if it predicts the section count the engine actually renders, so every case
+// here renders.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { loadAuthoring } from '@/playground/authoring-door.js';
-import { splitSlides } from '../../lib/deck-lint';
+import { describe, expect, it } from 'vitest';
+import { openDeck, pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { frontMatterBlock, stripFrontMatter } from '../../lib/front-matter';
 import { SLIDE_SEP } from './deck-ops';
-import { foldPaneSplits, type SlideScript } from './narration-projection';
-import { paneMarkerComponents, panePageOfCaret, paneSplitCounts, paneSplitLineOf, renderedPageCounts } from './pane-pages';
+import { foldPages, type SlideScript } from './narration-projection';
+import { paneMarkerComponents, panePageOfCaret, paneRule, paneSplitLineOf } from './pane-pages';
 
-// The module under test reads the lint core synchronously; in the app, its loader awaits this first.
-beforeAll(() => loadAuthoring());
+// The module under test reads the split rule from lib/authoring/pane-split.mjs, never the lint core, so nothing loads the
+// core first: a regression back to `authoring()` throws here (engineering/decisions/2026-12-19-studio-lighthouse.md §S2).
 
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -52,13 +52,15 @@ function rendered(doc: string) {
 	return sectionsOf(engine.render(doc, 'lattice').html);
 }
 
-describe('paneSplitCounts (the map) predicts the engine', () => {
+/** The map the Studio hands the preview: Lente's pages per written slide, with this module's pane rule. */
+const runsOf = (doc: string) => pageRuns(openDeck(doc), { pieces: paneRule(doc) });
+const total = (runs: number[]) => runs.reduce((a, b) => a + b, 0);
+
+describe('pageRuns with paneRule (the map) predicts the engine', () => {
 	it('a portrait deck: the panes slide is two rendered slides, every later one shifts by one', () => {
 		const doc = deck('9:16');
-		const slides = splitSlides(stripFrontMatter(doc));
-		const counts = paneSplitCounts(slides, doc);
-		expect(counts).toEqual([1, 2, 1, 1]);
-		const sections = rendered(frontMatterBlock(doc) + slides.join(SLIDE_SEP));
+		expect(runsOf(doc)).toEqual([1, 2, 1, 1]);
+		const sections = rendered(doc);
 		expect(sections.length).toBe(5);
 		// Source slide 2 ("After the split") is rendered section 3, not 2 — the map's offset.
 		expect(sections[3]).toContain('After the split');
@@ -68,18 +70,15 @@ describe('paneSplitCounts (the map) predicts the engine', () => {
 		expect(sections[2]).not.toContain('EMEA closed three late deals');
 	});
 
-	it('a 16:9 deck whose panes fit: all ones — nothing moves, but the position guard is told so', () => {
+	it('a 16:9 deck whose panes fit: all ones — nothing moves', () => {
 		const doc = deck();
-		const slides = splitSlides(stripFrontMatter(doc));
-		expect(paneSplitCounts(slides, doc)).toEqual([1, 1, 1, 1]);
-		expect(rendered(doc).length).toBe(slides.length);
+		expect(runsOf(doc)).toEqual([1, 1, 1, 1]);
+		expect(rendered(doc).length).toBe(4);
 	});
 
 	it('a deck with a duplicated `size:` is planned at the size the engine renders (the last)', () => {
 		const doc = deck('9:16').replace('size: 9:16\n', 'size: 9:16\nsize: 16:9\n');
-		const slides = splitSlides(stripFrontMatter(doc));
-		const counts = renderedPageCounts(slides, doc);
-		expect(counts.reduce((a, b) => a + b, 0)).toBe(rendered(frontMatterBlock(doc) + slides.join(SLIDE_SEP)).length);
+		expect(total(runsOf(doc))).toBe(rendered(doc).length);
 	});
 
 	it('agrees with the engine on every size family, for every committed panes deck', () => {
@@ -87,26 +86,31 @@ describe('paneSplitCounts (the map) predicts the engine', () => {
 		for (const size of [undefined, '1:1', '4:5', '9:16']) {
 			const fm = frontMatterBlock(src);
 			const doc = size ? fm.replace(/^---\n/, `---\nsize: ${size}\n`) + stripFrontMatter(src) : src;
-			const slides = splitSlides(stripFrontMatter(doc));
-			const counts = renderedPageCounts(slides, doc);
-			const total = counts.reduce((a, b) => a + b, 0);
-			expect({ size, total }).toEqual({ size, total: rendered(frontMatterBlock(doc) + slides.join(SLIDE_SEP)).length });
+			expect({ size, total: total(runsOf(doc)) }).toEqual({ size, total: rendered(doc).length });
 		}
+	});
+
+	// A heading-split slide whose last part is a split panes slide makes its parts plus one more page; a hidden slide
+	// still renders (marked) in the preview; a leading link definition renders nothing. The old map took the larger of
+	// the heading count and the pane count, one page short here.
+	it('heading parts, split panes, a hidden slide and a leading link definition, against the render', () => {
+		const doc = `---\npagination: true\nsize: 9:16\n---\n\n[a]: https://example.com\n${SLIDE_SEP}# Opening${SLIDE_SEP}<!-- @meta{hide} -->\n\n# Hidden${SLIDE_SEP}## Intro part\n\nWords.\n\n${PANES}${SLIDE_SEP}## Closing`;
+		const runs = runsOf(doc);
+		expect(runs).toEqual([0, 1, 1, 3, 1]);
+		expect(total(runs)).toBe(rendered(doc).length);
 	});
 
 	// Record note §5.4.1: the record spelling is read by the same shared reader as `_pane:`, so the map and the
 	// engine agree on it too.
 	it('a portrait deck written in the record form splits where the engine splits it', () => {
 		const doc = deck('9:16').replace('<!-- @meta{panes=35/65} -->', '<!-- @meta{panes="35/65"} -->').replace('<!-- @meta{pane=list} -->', '<!-- @meta{pane="list"} -->').replace('<!-- @meta{pane=table} -->', '<!-- @meta{footer=x, pane="table"} -->');
-		const slides = splitSlides(stripFrontMatter(doc));
-		const counts = paneSplitCounts(slides, doc);
-		expect(counts).toEqual([1, 2, 1, 1]);
-		expect(rendered(frontMatterBlock(doc) + slides.join(SLIDE_SEP)).length).toBe(5);
+		expect(runsOf(doc)).toEqual([1, 2, 1, 1]);
+		expect(rendered(doc).length).toBe(5);
 	});
 
-	it('a deck with no panes pays one substring test per slide and returns nothing', () => {
+	it('a slide with no panes pays one substring test and is one piece', () => {
 		expect(paneSplitLineOf('# Just a slide\n\n- a\n- b', deck('9:16'))).toBe(-1);
-		expect(paneSplitCounts(['# a', '# b'], '---\nsize: 9:16\n---\n# a\n---\n# b')).toBeUndefined();
+		expect(paneRule(deck('9:16'))('# Just a slide')).toBe(1);
 	});
 });
 
@@ -129,38 +133,42 @@ describe('panePageOfCaret — which page of the split holds the caret line', () 
 	});
 });
 
-describe('foldPaneSplits — narration keeps projecting through a split', () => {
-	const doc = deck('9:16');
+describe('foldPages — narration keeps projecting through a split', () => {
+	const runs = runsOf(deck('9:16')); // [1, 2, 1, 1]
 	const s = (text: string, emphasis: SlideScript['emphasis'] = []): SlideScript => ({ text, emphasis });
 	it('folds the two pages onto their one source slide, masthead said once, emphasis shifted', () => {
 		const title = 'EMEA carried the quarter while APAC held flat.';
-		const out = foldPaneSplits(
+		const out = foldPages(
 			[s('Opening'), s(`${title} EMEA closed three late deals.`), s(`${title} Region table.`, [{ start: title.length + 1, end: title.length + 7, weight: 1 }]), s('After the split'), s('Closing')],
-			doc,
+			runs,
 			['', title, title, '', ''],
 		);
 		expect(out.map((x) => x.text)).toEqual(['Opening', `${title} EMEA closed three late deals. Region table.`, 'After the split', 'Closing']);
 		const e = out[1].emphasis[0];
 		expect(out[1].text.slice(e.start, e.end)).toBe('Region');
 	});
-	it('never drops a word two panes merely share — only the page\'s own masthead is cut', () => {
-		const out = foldPaneSplits([s('Opening'), s('Pipeline review. Revenue rose in EMEA.'), s('Pipeline review. Revenue fell in APAC.'), s('After'), s('Closing')], doc, ['', 'Pipeline review.', 'Pipeline review.', '', '']);
+	it("never drops a word two panes merely share — only the slide's repeated masthead is cut", () => {
+		const out = foldPages([s('Opening'), s('Pipeline review. Revenue rose in EMEA.'), s('Pipeline review. Revenue fell in APAC.'), s('After'), s('Closing')], runs, ['', 'Pipeline review.', 'Pipeline review.', '', '']);
 		expect(out[1].text).toBe('Pipeline review. Revenue rose in EMEA. Revenue fell in APAC.');
 		// No masthead text at all: nothing is cut, even a shared opening word.
-		const bare = foldPaneSplits([s('Opening'), s('Revenue rose.'), s('Revenue fell.'), s('After'), s('Closing')], doc);
+		const bare = foldPages([s('Opening'), s('Revenue rose.'), s('Revenue fell.'), s('After'), s('Closing')], runs);
 		expect(bare[1].text).toBe('Revenue rose. Revenue fell.');
 	});
+	it('gives a slide that renders nothing an empty script, so every later slide keeps its place', () => {
+		const out = foldPages([s('Opening'), s('Closing')], [0, 1, 1]);
+		expect(out.map((x) => x.text)).toEqual(['', 'Opening', 'Closing']);
+	});
 
-	it('keeps an unsplit slide\'s bindings, and drops a folded slide\'s (its ordinals count per page)', () => {
+	it("keeps an unsplit slide's bindings, and drops a folded slide's (its ordinals count per page)", () => {
 		const refs = [{ start: 0, end: 7, act: 'visit', unit: 'paragraph', id: { i: 1 } }];
-		const out = foldPaneSplits([{ ...s('Opening'), refs }, { ...s('Page one.'), refs }, { ...s('Page two.'), refs }, s('After'), s('Closing')], doc);
+		const out = foldPages([{ ...s('Opening'), refs }, { ...s('Page one.'), refs }, { ...s('Page two.'), refs }, s('After'), s('Closing')], runs);
 		expect(out[0].refs).toEqual(refs);
 		expect(out[1].refs).toBeUndefined();
 	});
 
-	it('leaves a projection the map does not account for untouched (the callers guard it)', () => {
+	it('leaves a projection the runs do not account for untouched (the callers guard it)', () => {
 		const scripts = [s('a'), s('b'), s('c')];
-		expect(foldPaneSplits(scripts, doc)).toBe(scripts);
+		expect(foldPages(scripts, runs)).toBe(scripts);
 	});
 });
 

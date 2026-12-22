@@ -4,7 +4,8 @@ import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, stripFrontMatter } from '../../lib/front-matter';
-import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
+import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
+import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
@@ -42,7 +43,7 @@ export const LIST_TITLES_LS = 'lattice-studio-list-titles';
 const ACTIVE_LS = 'lattice-studio-active';
 // THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
 const TAB_SS = 'lattice-studio-tab-deck';
-const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
+export const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
 const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
 const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
 
@@ -257,6 +258,20 @@ export function checkpointMeta(cp: Checkpoint): string {
 	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
 }
 
+/** The deck chip's label (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6): the pages the source makes,
+ *  and that a render can make more. Before a render, a bare count is one the PDF may contradict: a slide that overflows
+ *  splits into more pages (the measured split, the structural auto-split). */
+export function pageCountLabel(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'}, more if a slide overflows`;
+}
+
+/** The same, where the header is too narrow for the sentence (below 1440px): still never a bare count. */
+export function pageCountShort(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'} or more`;
+}
+
 /** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
 export function slideCountLabel(rendered: number): string {
 	// An empty deck has none, and says so: it used to read "1 slide" beside a status bar's "0 slides"
@@ -406,10 +421,10 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-function dropSource(id: string, files = true): void {
+function dropSource(id: string, files = true, keep?: string): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
-	dropFromShelf(id, files);
+	dropFromShelf(id, files, keep);
 	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
@@ -553,6 +568,9 @@ function hasLegacySource(id: string): boolean {
 	}
 }
 const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'vault';
+/** As `shelfTakesNewDecks`, while the vault is still being read too: what a list may promise before the first read ends.
+ *  A slow first read (an iPhone's first visit took over 35 s in the iOS Simulator, #4457) must not hide a delete. */
+const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
 /** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 function seedBoot(): void {
@@ -685,12 +703,15 @@ const deckOf = (raw: string | null) => {
 		return undefined;
 	}
 };
-/** The last-used key changed in another tab. It changes on every slide and caret move there, so only a change of DECK, off
+/** A key another tab changed. The last-used key changes on every slide and caret move there, so only a change of DECK, off
  *  this tab's deck, copies anything (a big deck's copy costs milliseconds). */
 function heardActive(e: { key: string | null; oldValue: string | null; newValue: string | null }): void {
 	const was = e.key === ACTIVE_LS ? deckOf(e.oldValue) : undefined;
 	// A clear (`key` null) ends the shared slot too.
 	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
+	// Settings another tab wrote (the tab that syncs applies the ones that roam from Drive): this tab's listeners hear them
+	// as their own, since the native event fires only in other tabs.
+	if (e.key === SETTINGS_LS) window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
 }
 if (typeof window !== 'undefined') {
 	window.addEventListener('storage', heardActive);
@@ -805,6 +826,8 @@ export const shelfInternals = {
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	awayDeck: (id: string) => awayDeck(id),
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
+	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
+	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
@@ -825,6 +848,8 @@ export const shelfInternals = {
 	decksReady: () => decksReady(),
 	titleFromSource,
 	SRC_PREFIX,
+	isKeeping: (id: string) => isKeeping(id),
+	doneKeeping: (id: string) => doneKeeping(id),
 };
 bindShelf(shelfInternals);
 
@@ -848,13 +873,15 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
-function dropFromShelf(id: string, files = true): void {
+/** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
+ *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
+function dropFromShelf(id: string, files = true, keep?: string): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
-	if (files) toIo((m) => m.removeDeck(id));
+	if (files) toIo((m) => m.removeDeck(id, keep));
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
@@ -1326,9 +1353,9 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string, { files = true }: { files?: boolean } = {}): void {
+export function deleteDeck(id: string, { files = true, keep }: { files?: boolean; keep?: string } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
-	dropSource(id, files);
+	dropSource(id, files, keep);
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
@@ -1347,9 +1374,50 @@ type StagedDelete = { entry: IndexEntry; at: number; t?: number };
 function loadStaged(): StagedDelete[] {
 	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
 }
+/** Fired in this tab when the staged set changes (a delete, its Undo, its purge), so the Deleted tab reads its list again.
+ *  Another tab hears the same change as a `storage` event on `STAGED_DELETES_LS` (`isStagedDeletesKey`). */
+export const STAGED_DELETES_EVENT = 'lattice:staged-deletes';
+export const isStagedDeletesKey = (key: string | null): boolean => key === STAGED_DELETES_LS;
 function saveStaged(list: StagedDelete[]): void {
 	if (list.length) write(STAGED_DELETES_LS, list);
 	else remove(STAGED_DELETES_LS);
+	if (typeof window !== 'undefined') window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
+}
+// A deck whose text is being written to the vault only to go to the Trash (`purgeDeckDelete`'s `keep`): every tab's shelf
+// skips it while the write and the remove land, so no tab lists it again from the file that lives for that moment
+// (deck-shelf-io `hydrate`). A mark older than a minute is stale (a tab closed mid-way) and ignored.
+const KEEPING_LS = 'lattice-studio-keeping'; // { [id]: ms }
+const KEEPING_MS = 60_000;
+function markKeeping(id: string): void {
+	write(KEEPING_LS, { ...(read<Record<string, number>>(KEEPING_LS) ?? {}), [id]: Date.now() });
+}
+/** Whether a deck is on its way to the Trash through its text's write (see `markKeeping`). */
+function isKeeping(id: string): boolean {
+	const at = read<Record<string, number>>(KEEPING_LS)?.[id];
+	return at !== undefined && Date.now() - at < KEEPING_MS;
+}
+/** The write and the remove landed: the deck is in the Trash. */
+function doneKeeping(id: string): void {
+	const marks = read<Record<string, number>>(KEEPING_LS) ?? {};
+	delete marks[id];
+	if (Object.keys(marks).length) write(KEEPING_LS, marks);
+	else remove(KEEPING_LS);
+}
+/** The decks inside their Undo window that will reach the vault's Trash, for the Deleted tab (Pentimento §5: the list
+ *  of deleted things undoes a delete too). Each with its name as the switcher showed it and when it went. A deck that
+ *  will not reach the Trash (no vault in this browser, or decks kept in localStorage) is left out: its row could not keep the 7 days it promises.
+ *  Before the vault's first read ends, a deck that will reach it is listed: its purge waits for that read (StudioShell
+ *  `removeDeck`), so its text goes to the Trash. */
+export function stagedDecks(): { id: string; name: string; at: number }[] {
+	return loadStaged()
+		.filter((s) => s.entry.vault || shelfWillTakeNewDecks())
+		.map((s) => {
+			// The text while the shelf still holds it; else the title the list last derived (a vault deck leaves the shelf's
+			// reach once it is off the index), else its canonical text's.
+			const text = loadSource(s.entry.id);
+			const name = text !== null ? titleFromSource(text, s.entry.title) : (s.entry.derived ?? titleFromSource(canonicalSource(s.entry), s.entry.title));
+			return { id: s.entry.id, name, at: s.t ?? Date.now() };
+		});
 }
 /** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
 export function stageDeckDelete(id: string): boolean {
@@ -1375,12 +1443,25 @@ export function restoreDeckDelete(id: string): boolean {
 	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
 	return true;
 }
-/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
-export function purgeDeckDelete(id: string): boolean {
+/** When a staged deck was staged (`t`), so a purge timer ends only the stage it was set for. */
+export function stagedAt(id: string): number | undefined {
+	return loadStaged().find((x) => x.entry.id === id)?.t;
+}
+/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). `at`: the stage's
+ *  time, from the timer set when it was staged; a stage made since (the deck restored from Deleted, then deleted again)
+ *  is not this timer's to end. The boot passes none. */
+export function purgeDeckDelete(id: string, at?: number): boolean {
 	const staged = loadStaged();
-	if (!staged.some((x) => x.entry.id === id)) return false;
-	saveStaged(staged.filter((x) => x.entry.id !== id));
-	deleteDeck(id);
+	const s = staged.find((x) => x.entry.id === id);
+	if (!s || (at !== undefined && s.t !== at)) return false;
+	// A deck with no file in the vault (a built-in never edited, or one still in its localStorage key) would leave nothing
+	// in the Trash, so Deleted could not bring it back (Pentimento §5, the owner's pick "2A"): its text goes to the vault
+	// first, and the remove sends it to the Trash for 7 days. A Restore lists it again as the same built-in (deck-shelf-io
+	// `entryFor`), its text in the vault from then on, as an edited built-in's is.
+	const keep = !s.entry.vault && shelfTakesNewDecks() ? (loadSource(id) ?? canonicalSource(s.entry)) : undefined;
+	if (keep !== undefined) markKeeping(id);
+	saveStaged(staged.filter((x) => x !== s));
+	deleteDeck(id, { keep });
 	return true;
 }
 /** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab.
@@ -1447,7 +1528,7 @@ export function clearAllDecks(): void {
 	// A deck still inside its Undo window: its entry names the deck, and an Undo after the clear would bring back an
 	// empty one, so the staged list goes too (its content goes with the sweep below).
 	for (const s of loadStaged()) dropSource(s.entry.id);
-	remove(STAGED_DELETES_LS);
+	saveStaged([]); // through saveStaged, so an open Deleted list drops the staged rows too
 	// Then sweep by KEY PREFIX for anything the index no longer knows about: a
 	// deck removed earlier via the ordinary deck-switcher delete could leave its
 	// checkpoint/chat/chat-draft/comment keys orphaned once its id fell out of
@@ -1640,9 +1721,7 @@ export function mapCheckpointSources(deckId: string, fn: (source: string) => str
 // ── Mastro chat history (per deck) ──────────────────────────────────────
 // Threads live in IndexedDB (chat-store.ts); CHAT_PREFIX is their legacy localStorage key and fallback,
 // re-exported here for the storage-overlay drift test and the prefix sweeps below.
-export { CHAT_PREFIX };
-
-const CHAT_CAP = 60;
+export { CHAT_DOC_PREFIX, CHAT_PREFIX };
 
 /** A reviewable, re-appliable proposed edit persisted on an assistant turn. Structural
  *  (matches mastro.ts ProposedEdit) so the store doesn't import the AI module. `raw`
@@ -1726,6 +1805,12 @@ export type ChatTrace = {
 };
 
 export type ChatMessage = {
+	/** A permanent id, 128 random bits (chat-doc.ts `newMessageId`): how a save names the message it changes or
+	 *  deletes (engineering/decisions/2026-11-12-chat-threads-crdt.md §11.2). Never sent to the model. Stamped by the
+	 *  store when a new message reaches it without one. */
+	id?: string;
+	/** Assistant turn only: the id of the question it answers, so it stays next to it (chat-doc.ts `viewOf`). */
+	replyTo?: string;
 	role: 'user' | 'assistant';
 	content: string;
 	/** User turn only: the photos attached to it. */
@@ -1775,40 +1860,16 @@ export type ChatMessage = {
 export function loadChat(deckId: string): ChatMessage[] {
 	return readChat(deckId);
 }
-/** Only this many of a thread's newest replies keep their Show-work trace. A trace is up to ~8 KB (chat-trace.ts), so 60 of them would be
- *  ~480 KB of an origin's ~5 MB. Older replies keep their text, usage and activity line. */
-export const CHAT_TRACE_KEEP = 20;
+/** Only this many of a thread's newest replies keep their Show-work trace (chat-doc.ts, where the store applies it). */
+export { CHAT_TRACE_KEEP };
 
-/** `messages` with `trace` dropped from every reply except the newest `keep`. */
-export function withoutOldTraces(messages: ChatMessage[], keep: number): ChatMessage[] {
-	let seen = 0;
-	const out = messages.slice();
-	for (let i = out.length - 1; i >= 0; i--) {
-		if (!out[i].trace) continue;
-		if (seen++ >= keep) {
-			const { trace: _drop, ...rest } = out[i];
-			out[i] = rest;
-		}
-	}
-	return out;
+/** Store a change to a deck's chat (chat-store.ts `writeChat`): the difference from `base`, the thread `next` was built
+ *  from, to `next`. Without `base`, add-only (a restore, a new deck's first line). The cap (`CHAT_CAP`) and old traces
+ *  are trimmed by the store on the merged thread. Resolves true once stored. */
+export function saveChat(deckId: string, next: ChatMessage[], base?: readonly ChatMessage[]): Promise<boolean> {
+	return writeChat(deckId, next, base);
 }
-
-/** Save a deck's chat (IndexedDB, chat-store.ts). A full storage must never cost the author a REPLY, so when the write falls back to
- *  localStorage and is refused there, the traces go first: all but the newest three, then all of them. The words, the proposals and the
- *  usage are never what gets dropped. Resolves true once the thread is stored. */
-export function saveChat(deckId: string, messages: ChatMessage[]): Promise<boolean> {
-	const kept = messages.slice(-CHAT_CAP);
-	// The briefing of a compaction rides the first message kept. When the cap trims that message off, carry the briefing onto the new first
-	// one: it still stands in for the history the model no longer receives, and dropping it would lose that context with no notice.
-	if (kept.length && !kept[0].compacted) {
-		const carried = messages
-			.slice(0, messages.length - kept.length)
-			.reverse()
-			.find((m) => m.compacted)?.compacted;
-		if (carried) kept[0] = { ...kept[0], compacted: carried };
-	}
-	return writeChat(deckId, [withoutOldTraces(kept, CHAT_TRACE_KEEP), withoutOldTraces(kept, 3), withoutOldTraces(kept, 0)]);
-}
+export { CHAT_CAP };
 
 // The unsent chat draft, per deck — so a closed (or unmounted) Mastro panel
 // keeps what the author was typing. Paired with the persisted history above, the
@@ -1823,7 +1884,7 @@ export const CHAT_DRAFT_PREFIX = 'lattice-studio-chatdraft-'; // + deckId → st
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

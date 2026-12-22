@@ -54,3 +54,11 @@ describe('the readers on a deck with a photo slide', () => {
     assert.equal(a.ok, true);
   });
 });
+
+test('flatCopy returns an equal string for any text: a BOM, CRLF, a lone surrogate, astral characters, the empty string', async () => {
+  const { flatCopy } = await import('../../../lib/core/meta-memo.mjs');
+  for (const s of ['', 'a', '\uFEFF---\r\nx', 'lone \uD800 high and \uDC00 low', '😀 astral', 'x'.repeat(10_000), `${'y'.repeat(500)}\u2014`]) {
+    assert.equal(flatCopy(s), s);
+  }
+  assert.equal(flatCopy(42), '42');
+});

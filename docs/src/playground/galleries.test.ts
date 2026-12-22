@@ -47,6 +47,13 @@ describe('slideCount', () => {
   it('never returns less than 1', () => {
     expect(slideCount('# just one slide, no fences')).toBe(1);
   });
+
+  // The shapes the old `^---` regex miscounted (the splitter census, 2026-12-21): a `***` break is a slide break, a
+  // `---` inside a code fence is not, and a hidden slide is not a page. The regex read 4 here; the engine renders 3.
+  it('counts as the engine does: a *** break, a fenced ---, a hidden slide', () => {
+    const deck = '---\ntitle: T\n---\n\n# One\n\n***\n\n# Two\n\n```yaml\n---\nkey: v\n```\n\n---\n\n<!-- @meta{hide} -->\n\n# Hidden\n\n---\n\n# Three\n';
+    expect(slideCount(deck)).toBe(3);
+  });
 });
 
 import { deckTitle } from './galleries.mjs';

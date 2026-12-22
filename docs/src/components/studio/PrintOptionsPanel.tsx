@@ -699,7 +699,7 @@ const STYLE = `
 .pod-stage{position:relative;height:180px;max-height:min(420px,55vh);border-radius:12px;padding:20px 20px 28px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%),var(--bg-inverse);box-shadow:inset 0 0 0 1px color-mix(in srgb,#ffffff 6%,transparent);}
 .pod-sheet{/* no size transition: pooled frames are re-measured on a throttled pass and lagged it, spilling past their cells */background:#fff;box-shadow:0 14px 38px -12px rgba(0,0,0,.6);border-radius:3px;position:relative;max-width:100%;max-height:100%;outline:1px solid rgba(0,0,0,.06);}
 .pod-cell{position:absolute;}
-.pod-frame{position:absolute;border:0;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 5px 14px -8px rgba(20,35,56,.35);transition:left .3s,top .3s,width .3s,height .3s;}
+.pod-frame{position:absolute;border:0;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 5px 14px -8px rgba(20,35,56,.35);/* no box transition: left/top/width/height re-lay out a live iframe every frame (engineering/motion.md rule 7), so a frame moves at once */}
 .pod-safe{position:absolute;border:1px dashed color-mix(in srgb,#142338 24%,transparent);border-radius:2px;pointer-events:none;}
 .pod-handout{position:absolute;inset:0;pointer-events:none;overflow:hidden;text-align:left;--pod-ink:#544639;--pod-ink-head:#1e1a15;--pod-ink-muted:#766854;--pod-ink-rule:#8f887d;--pod-ink-accent:#7a5a10;}
 .pod-rule{position:absolute;height:0;border-top:0.5px solid var(--pod-ink-rule);}
@@ -728,5 +728,5 @@ const STYLE = `
 .pod-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .pod-plat{font-size:10.5px;color:var(--text-muted);text-align:center;line-height:1.5;}
 .pod-dot{color:var(--pass-mark);}
-@media(prefers-reduced-motion:reduce){.pod-bar i{animation:none;width:100%;}.pod-sheet,.pod-frame{transition:none;}}
+@media(prefers-reduced-motion:reduce){.pod-bar i{animation:none;width:100%;}}
 `;

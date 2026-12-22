@@ -78,8 +78,8 @@ const GUARD = { label: 'ownership guard', script: 'check-ownership.js' };
 // Read-only preflight gates that run after the ownership guard and before any
 // artifact is (re)generated — a desynced font set should fail the build, not
 // bake a fallback PDF. Each only reads, so it is invoked plain (no --check).
-// (`check-lint-coverage.js` writes and removes probe files inside its own run, so it is
-// read-only from the build's point of view; it is here rather than in the ownership guard
+// (`check-lint-coverage.js` writes its probe files into a temp mirror, never the repo, so it
+// is read-only; it is here rather than in the ownership guard
 // because it shells out to Biome and git, which that pure-ish file does not.)
 const PREFLIGHT = [
   { label: 'font-embedding parity', script: 'check-fonts.js' },
@@ -107,8 +107,8 @@ const STEPS = [
   // Ordito, balanced-HTML string walking: the engine's transformers and the code plugin require it for the
   // code-line split, so it builds before anything that bundles lib/.
   { label: 'Ordito library dist (ESM + .d.ts)', script: 'build-ordito-lib.js', uncommitted: true },
-  // Segno Languages, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs and
-  // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
+  // Segno Languages, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs reads every
+  // slide boundary through it, so it builds before anything that
   // loads lib/core.
   { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
   // Lente, the deck's state machine (2026-12-11-lente-deck-state-machine.md): lib/core/lente-host.mjs imports

@@ -369,7 +369,7 @@ How fast Lattice renders, and how light its website pages are.
 
 Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
 
-- **Value:** Studio 650,156 bytes; home 163,263 bytes (gzip)
+- **Value:** Studio 651,692 bytes; home 163,263 bytes (gzip)
 - **Enforced:** Gated
 - **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
 
@@ -385,7 +385,7 @@ The Studio's live preview stays under fixed limits while you move between slides
 
 The engine's render time for a set of reference decks is recorded as a baseline, with the machine it ran on and the condition that machine was in. A result more than the band slower counts as a regression.
 
-- **Value:** p95 142.9 ms for 58 slides and 447.2 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-19 on one machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 CPUs, 16 GiB RAM, Linux 6.18.44-fc-v3140 (linux/x64), Node v22.23.5, Claude Code cloud sandbox. While it ran, a fixed Markdown-parse speed check took 4.891 ms, the one-minute load average read 1.07 as the timed runs began and 1.19 as they ended, and the CPU quota was unknown. That is one machine's measurement, not a promise for yours. `npm run bench:check` compares a later run's mean render time on the same machine with the baseline means (139.39 ms and 404.53 ms). A result more than 12% slower (a wider margin when the runs are noisy) that repeats on a second pass counts as a regression. On another machine it reports and does not fail.
+- **Value:** p95 116.8 ms for 58 slides and 346.4 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-22 on one machine: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 CPUs, 16 GiB RAM, Linux 6.18.44-fc-v4990 (linux/x64), Node v22.23.5, Claude Code cloud sandbox. While it ran, a fixed Markdown-parse speed check took 3.796 ms, the one-minute load average read 0.69 as the timed runs began and 0.85 as they ended, and the CPU quota was unknown. That is one machine's measurement, not a promise for yours. `npm run bench:check` compares a later run's mean render time on the same machine with the baseline means (124.6 ms and 377.4 ms). A result more than 12% slower (a wider margin when the runs are noisy) that repeats on a second pass counts as a regression. On another machine it reports and does not fail.
 - **Enforced:** Documented
 - **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [bench-record.mjs](https://github.com/Laticent/lattice/blob/main/test/benchmark/bench-record.mjs); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
@@ -566,7 +566,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
-- **Value:** 37 suites
+- **Value:** 39 suites
 - **Enforced:** Unverified
 - **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml); Source: [2026-10-18-platform-suites.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-18-platform-suites.md)
 

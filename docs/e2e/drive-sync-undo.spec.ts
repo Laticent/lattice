@@ -36,6 +36,40 @@ function pausedSteps(page: Page) {
 const deckMdOnDrive = (drive: ReturnType<typeof fakeDrive>) =>
 	new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
 const trashed = async (page: Page) => (await vaultRecords(page)).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
+/** End the deck's 7 days in the Trash, as the vault's Trash sweep does (lib/vault/core.ts, THE TRASH): each of its
+ *  tombstones loses `purgeAt`, so nothing can restore it; the bytes it held are left for the next scan's orphan sweep.
+ *  Under the vault's lock, as the sweep runs. Not through Deleted: there a deck inside its Undo window is the stage's
+ *  row, and its Delete now ends the window (#4457), which is a delete for good, not an emptied Trash. */
+const sweepDeckFromTrash = (page: Page) =>
+	page.evaluate(
+		(id) =>
+			navigator.locks.request('lattice-vault', { mode: 'exclusive' }, async () => {
+				const db: IDBDatabase = await new Promise((res, rej) => {
+					const r = indexedDB.open('lattice-vault');
+					r.onsuccess = () => res(r.result);
+					r.onerror = () => rej(r.error);
+				});
+				try {
+					await new Promise<void>((res, rej) => {
+						const tx = db.transaction('entries', 'readwrite');
+						const store = tx.objectStore('entries');
+						const q = store.getAll();
+						q.onsuccess = () => {
+							for (const rec of q.result as { path: string; purgeAt?: number }[]) {
+								if (rec.purgeAt === undefined || !rec.path.includes(id)) continue;
+								const { purgeAt: _gone, ...swept } = rec;
+								store.put(swept);
+							}
+						};
+						tx.oncomplete = () => res();
+						tx.onerror = () => rej(tx.error);
+					});
+				} finally {
+					db.close();
+				}
+			}),
+		ID,
+	);
 
 /** A saves a version, deletes the deck and holds its Undo; B, which has the deck, deletes it too; A's pull takes its files
  *  to A's Trash. Returns with A's clock paused and the Undo still open. */
@@ -80,7 +114,7 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	// A pulls (focus polls at once), its paused time stepped on until its vault holds the deck in the Trash.
 	await a.evaluate(() => window.dispatchEvent(new Event('focus')));
 	expect(await step(async () => (await trashed(a)).includes(DECK_MD)), 'A pulled B’s delete while its Undo was open').toBe(true);
-	return { a, b, drive, live, step };
+	return { a, b, drive, live };
 }
 
 test.describe('an Undo while another device deletes the same deck @crosswidth @webkit-phone @gecko', () => {
@@ -105,18 +139,11 @@ test.describe('an Undo while another device deletes the same deck @crosswidth @w
 	});
 
 	test('when this browser’s Trash no longer holds the files, it says the deck is back as a new copy, and it syncs', async ({ devices }) => {
-		const { a, drive, step } = await deleteOnBothWhileAHoldsUndo(devices);
-		// Emptied before the Undo (Delete now in Deleted), as 7 days would. The sheet loads on A's paused time too.
-		await deckSwitcher(a).click();
-		await a.getByRole('menuitem', { name: 'Deleted', exact: true }).click();
-		const row = a.getByRole('list', { name: 'Deleted items' }).getByRole('listitem').filter({ hasText: 'Synced deck' });
-		const now = row.getByRole('button', { name: 'Delete “Synced deck” now' });
-		expect(await step(() => now.isVisible())).toBe(true);
-		await now.click();
-		await row.getByRole('button', { name: 'Delete for good' }).click();
-		expect(await step(async () => !(await trashed(a)).includes(DECK_MD))).toBe(true);
-		await expectNotice(a, 'Deleted “Synced deck” for good');
-		await a.keyboard.press('Escape');
+		const { a, drive } = await deleteOnBothWhileAHoldsUndo(devices);
+		// The Trash's 7 days end before the Undo, as the sweep ends them (`sweepDeckFromTrash` says why not Delete now).
+		expect(await trashed(a)).toContain(DECK_MD);
+		await sweepDeckFromTrash(a);
+		expect((await trashed(a)).filter((p) => p.includes(ID))).toEqual([]);
 
 		await pressNotice(a, /^Deleted “Synced deck”\./, 'Undo');
 		await a.clock.resume(); // flaky-ok: the hold ends with the Undo; every later step waits on a signal, none on the paused clock

@@ -997,6 +997,34 @@ async function slideFactsTier() {
   return { summary };
 }
 
+// ── LENTE GROUP (its own process) ────────────────────────────────────────────
+//
+// The gates were set from the group run alone, and in this long-lived process, after the tiers before it, its rows read
+// 20 to 60% higher: their heap and compiled code, not the code the rows time (test/benchmark/lente-bench.mjs header). It
+// runs in a fresh process; its table goes to this output and its result comes back on one tagged line.
+const LENTE_BENCH = join(ROOT, 'test/benchmark/lente-bench.mjs');
+async function lenteTierOwnProcess() {
+  if (!existsSync(LENTE_BENCH)) return null;
+  const { spawnSync } = await import('node:child_process');
+  // The tag is spelled here, not imported: this process never loads the group's module, so a base tree whose group
+  // cannot load still reaches the verdict below as "skipped".
+  const LENTE_TIER_TAG = 'LENTE-TIER ';
+  const r = spawnSync(process.execPath, [LENTE_BENCH, '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 900_000, maxBuffer: 64 << 20 });
+  const lines = String(r.stdout ?? '').split('\n');
+  const tagged = lines.findLast((l) => l.startsWith(LENTE_TIER_TAG));
+  process.stdout.write(`${lines.filter((l) => !l.startsWith(LENTE_TIER_TAG)).join('\n')}\n`);
+  // A group that printed no result measured nothing: that is not a pass (the --check verdict below says so).
+  if (!tagged) return { t: { summary: [], skipped: `the Lente group printed no result (exit ${r.status ?? r.signal}${r.error ? `, ${r.error.message}` : ''})` }, over: [] };
+  let t;
+  try {
+    t = JSON.parse(tagged.slice(LENTE_TIER_TAG.length));
+  } catch (e) {
+    // A line cut short (the child killed at its deadline) measured nothing either.
+    return { t: { summary: [], skipped: `the Lente group's result did not parse: ${/** @type {Error} */ (e).message}` }, over: [] };
+  }
+  return { t, over: (t.summary ?? []).filter((/** @type {{ verdict: string }} */ x) => x.verdict === 'OVER').map((/** @type {{ dataset: string }} */ x) => x.dataset) };
+}
+
 // ── SPLIT TIER (Fluid: the structural split, through Fluido's plan) ──────────
 //
 // `structuralSplit` is the one preprocessor every surface calls, and Fluido's `planSlide` makes its
@@ -1045,6 +1073,93 @@ async function splitTier() {
     console.log(`${r.dataset.padEnd(30)}${String(r.slides).padStart(8)}${String(r.split).padStart(7)}${String(r.pages).padStart(7)}${r.ms.toFixed(2).padStart(11)}${r.p95.toFixed(2).padStart(9)}${(r.ms / r.pages).toFixed(3).padStart(9)}`);
   }
   return { summary };
+}
+
+// ── POSITIONAL TIER (a slide picked by its place in the deck, lib/core/positional-css.mjs; plan on #4461, S1) ──────
+//
+// The rewrite reads a deck's own CSS on the Segno tokenizer and the engine stamps each slide with the classes its place
+// earns. IT GATES ON WORK, like the split tier: `rules` (rules rewritten), `predicates` (distinct positions asked) and
+// `stamped` (slides that earned a class) are the same on every machine, so a moved one is a behavior change to re-bless
+// with the PR saying why. `ms` (median of 30) and `p95` are the cost record, reported, not gated. The gallery rows are
+// the price of the pass on a real deck: with no positional rule the pass never runs (bytes unchanged), and with one the
+// engine pays one scan of the style blocks and one class swap.
+async function positionalTier() {
+  const posPath = join(ROOT, 'lib/core/positional-css.mjs');
+  if (!existsSync(posPath)) {
+    console.log('\n=== POSITIONAL · not comparable (no lib/core/positional-css.mjs in this tree) ===');
+    return { summary: [], finish: () => {} };
+  }
+  const { rewritePositional } = await import(posPath);
+  const { createEngine } = requireHere('../../lib/engine/index.js');
+  const time = (fn, n = 30) => {
+    for (let i = 0; i < 5; i++) fn();
+    const ms = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = process.hrtime.bigint();
+      fn();
+      ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    }
+    ms.sort((a, b) => a - b);
+    return { ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] };
+  };
+  const summary = [];
+  // The worst case the spike measured: 57 KB of author CSS, 200 positional rules, on a deck of 200 slides.
+  const heavy = `${Array.from({ length: 200 }, (_, i) => `section:nth-of-type(${i % 3 ? '2n+1' : i + 1}) h1 .x${i} { color: red; padding: ${i}px }`).join('\n')}\n${'section .filler { margin: 0 }\n'.repeat(1500)}`;
+  const r = rewritePositional(heavy);
+  const rules = (heavy.match(/nth-of-type/g) || []).length - (r.css.match(/nth-of-type/g) || []).length;
+  summary.push({ dataset: 'positional · rewrite 57 KB, 200 rules', rules, predicates: r.predicates.length, stamped: 0, ...time(() => rewritePositional(heavy)) });
+  const engine = createEngine();
+  const gallery = readFileSync(join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8').replace(/\r\n?/g, '\n');
+  const withRule = gallery.replace(/\n---\n/, '\n---\n\n<style>\nsection:nth-of-type(3n+1) h2 { outline: 1px solid } section:last-child { outline: 0 }\n</style>\n\n');
+  // The two decks alternate, run for run, so neither row pays for the other's warm-up or garbage collection.
+  const decks = [['no rule', gallery], ['two rules', withRule]];
+  for (let i = 0; i < 3; i++) for (const [, md] of decks) engine.render(md, 'indaco');
+  const runs = decks.map(() => []);
+  for (let i = 0; i < 15; i++) {
+    decks.forEach(([, md], k) => {
+      const t0 = process.hrtime.bigint();
+      engine.render(md, 'indaco');
+      runs[k].push(Number(process.hrtime.bigint() - t0) / 1e6);
+    });
+  }
+  decks.forEach(([label, md], k) => {
+    const html = engine.render(md, 'indaco').html;
+    const stamped = (html.match(/<section\b[^>]*class="[^"]*lattice-pos-/g) || []).length;
+    const ms = runs[k].sort((a, b) => a - b);
+    summary.push({ dataset: `positional · gallery render, ${label}`, rules: label === 'no rule' ? 0 : 2, predicates: label === 'no rule' ? 0 : 2, stamped, ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] });
+  });
+  report(summary);
+  return { summary, finish: () => finishPositional(summary) };
+}
+
+/** The tier's table. */
+function report(summary) {
+  console.log('\n=== POSITIONAL · a slide picked by its place, carried as a class ===');
+  console.log(`${'dataset'.padEnd(40)}${'rules'.padStart(7)}${'preds'.padStart(7)}${'stamped'.padStart(9)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
+  for (const x of summary) console.log(`${x.dataset.padEnd(40)}${String(x.rules).padStart(7)}${String(x.predicates).padStart(7)}${String(x.stamped).padStart(9)}${x.ms.toFixed(2).padStart(11)}${x.p95.toFixed(2).padStart(9)}`);
+}
+
+/**
+ * The positional tier records and checks its own rows, after the main baseline is written, so the shared bless and
+ * check stay as they were. Gates on WORK, like the split tier: a moved rule, predicate or stamp count is a behavior
+ * change to re-bless with the PR saying why.
+ */
+function finishPositional(summary) {
+  if (!summary.length || !(wantBless || wantCheck)) return;
+  const base = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  if (wantBless) {
+    base.positionalDatasets = Object.fromEntries(summary.map((x) => [x.dataset, { rules: x.rules, predicates: x.predicates, stamped: x.stamped, ms: Math.round(x.ms * 100) / 100, p95: Math.round(x.p95 * 100) / 100 }]));
+    writeFileSync(BASELINE, `${JSON.stringify(base, null, 2)}\n`);
+    console.log(`Blessed ${summary.length} positional datasets.`);
+    return;
+  }
+  console.log('\n=== POSITIONAL CHECK \u00b7 rules, predicates and stamps vs committed baseline ===');
+  const have = base.positionalDatasets ?? {};
+  const moved = (x) => !have[x.dataset] || ['rules', 'predicates', 'stamped'].some((k) => have[x.dataset][k] !== x[k]);
+  for (const x of summary) console.log(`${x.dataset.padEnd(40)}  ${moved(x) ? 'MOVED or NEW (re-bless, and say why)' : 'ok'}`);
+  const missing = Object.keys(have).filter((name) => !summary.some((x) => x.dataset === name));
+  for (const name of missing) console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
+  if (summary.some(moved) || missing.length) process.exitCode = 1;
 }
 
 // ── THEME TIER (deriveTheme: the Foundry's theme maker and every derived palette) ──────
@@ -3692,6 +3807,8 @@ async function main() {
   const collage = await collageTier();
   // In-process (~3s), and blessed on its work counts: the structural split's cost record (Fluid).
   const split = await splitTier();
+  // In-process (~5s), and blessed on its work counts: the positional rewrite's HARD RULE #19 record.
+  const positionalT = await positionalTier();
   // In-process (~3s), REPORTED only: the code door's HTML reader on hostile slides (its gate is the unit test's work count).
   const slideFactsT = await slideFactsTier();
   // In-process (~15s), and blessed on its work counts: deriveTheme's HARD RULE #19 record.
@@ -3710,9 +3827,9 @@ async function main() {
   const cssCheck = await cssCheckTier();
   // Its own process (~5s), and blessed: the inline-code dispatcher's HARD RULE #19 record.
   const inline = await inlineSpanTier(inlineRuns);
-  // In-process (~20s), GATED on absolute budgets, not the baseline: Lente's keystroke through the deck's Doc
-  // (2026-12-11-lente-deck-state-machine.md §7). Loaded at run time, so a base tree without it skips the group.
-  const lente = await import('./lente-bench.mjs').then((m) => m.lenteTier().then((t) => ({ t, over: m.lenteOverBudget(t) })), () => null);
+  // Its own process (~60s), GATED on absolute budgets, not the baseline: Lente's keystroke through the deck's Doc
+  // (2026-12-11-lente-deck-state-machine.md §7). A base tree without it skips the group.
+  const lente = await lenteTierOwnProcess();
   const exp = wantExport ? await exportTier() : null;
   const sweep = wantSweep ? await sweepTier() : null;
   const callouts = wantCallouts ? await calloutsTier() : null;
@@ -3858,6 +3975,8 @@ async function main() {
     !wantCallouts && '--callouts (picture callouts placement, ~10 s)',
     !wantCamera && '--camera (slide camera, page sheet vs the slide\'s own, ~40 s)',
   ].filter(Boolean);
+  // The positional tier records or checks its own rows, after the shared baseline is written.
+  positionalT.finish();
   console.log('\nDone.' + (missing.length ? ` (pass ${missing.join(' and ')} to time them too.)` : ''));
 }
 

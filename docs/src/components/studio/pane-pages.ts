@@ -9,28 +9,22 @@
 // its alignment fallback and show the chunk alone, first pane only.
 //
 // The chunks are NOT cut here, on purpose. They feed write-back, and a chunk cut at the second
-// pane marker would write that cut into the author's source as a `---`. The map rides beside the
-// chunk list instead: `counts[i]` is how many rendered slides chunk i becomes, and a split chunk
-// is shown the way a structurally split slide already is — one PAGE at a time, the page that holds
-// the caret (single-slide-render.ts), with the ‹ › verbs stepping through it (StudioShell).
+// pane marker would write that cut into the author's source as a `---`. Nor are they counted here:
+// Lente counts (lib/core/lente-host.mjs `pageRuns`), and this module hands it the pane rule
+// (`paneRule`). A split chunk is shown the way a structurally split slide already is: one PAGE at a
+// time, the page that holds the caret (single-slide-render.ts), with the ‹ › verbs stepping through
+// it (StudioShell).
 //
-// The split rule is `lintCore.paneSplitLine`, the linter's reading of the SAME `arrangePanes`
-// call the engine makes (lib/core/pane-spec.js), so the map, `lint:deck` and the render cannot
-// disagree about where a slide ends. This module loads lazily (StudioShell and PresentOverlay
-// `import()` it), so its static import of the lint door stays off the Studio's startup path.
+// The split rule is `paneSplitLine` (lib/authoring/pane-split.mjs), the linter's reading of the SAME `arrangePanes`
+// call the engine makes (lib/core/pane-spec.js), so the map, `lint:deck` and the render cannot disagree about where a
+// slide ends. The lint core re-exports it; this module imports it directly, so a panes deck no longer loads the 256 KB
+// lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). This module loads
+// lazily (StudioShell and PresentOverlay `import()` it).
 
 import { caretProbe } from '@/lib/caret-probe';
-// Read synchronously: every loader of this module awaits loadAuthoring() first (StudioShell,
-// PresentOverlay, narration-projection's projectDeckScript).
-import { authoring } from '@/playground/authoring-door.js';
+import { paneSplitLine, paneStarts } from '../../../../lib/authoring/pane-split.mjs';
 import { parsePaneMarker } from '../../../../lib/core/meta-door.mjs';
 import { PANE_PROBE } from './pane-probe';
-
-type PaneCore = {
-	paneSplitLine: (slide: string, source: string) => number;
-	paneStarts: (slide: string) => number[];
-};
-const core = (): PaneCore => authoring().lintCore as unknown as PaneCore;
 
 
 /** The component a pane marker alone on its line names, or null. The marker is read by the one shared reader,
@@ -51,31 +45,18 @@ function markerComponent(line: string): string | null {
 export function paneSplitLineOf(chunk: string, deck: string): number {
 	const text = String(chunk ?? '');
 	if (!PANE_PROBE.test(text)) return -1; // the cheap reject every non-panes slide takes
-	// Outside the try: a caller whose loader skipped loadAuthoring() must throw, not read as "one page".
-	const lint = core();
 	try {
-		return lint.paneSplitLine(text, String(deck ?? ''));
+		return paneSplitLine(text, String(deck ?? ''));
 	} catch {
 		return -1; // an unreadable slide renders as whatever the engine makes of it; do not guess
 	}
 }
 
-/** How many rendered slides each chunk becomes (1, or 2 for a split panes slide), index-aligned
- *  with `slides`. */
-export function renderedPageCounts(slides: readonly string[], deck: string): number[] {
-	return slides.map((s) => (paneSplitLineOf(s, deck) >= 0 ? 2 : 1));
-}
-
-/** The map for a deck that carries pane markers, or `undefined` for every other deck — which
- *  then hands the preview nothing new and renders exactly as before.
- *
- *  A panes deck gets the map even when nothing in it splits (a 16:9 deck whose panes fit: all
- *  ones). The shared position guard (lib/diagnostics/slice-equivalence-core.mjs
- *  `positionIsTrustworthy`) refuses to hand a panes deck its page position without one, because
- *  it cannot tell by itself whether a slide splits; the map is the caller saying so. */
-export function paneSplitCounts(slides: readonly string[], deck: string): number[] | undefined {
-	if (!slides.some((s) => PANE_PROBE.test(s))) return undefined;
-	return renderedPageCounts(slides, deck);
+/** The pane rule as Lente's readers take it (`pageRuns`, `pages`, `pageOf` in lib/core/lente-host.mjs): how many
+ *  pieces a written slide's last part splits into on `deck` (2 for a split panes slide, else 1). `deck` is the whole
+ *  document the engine renders, front matter included, for its size. Lente counts; this only says where panes split. */
+export function paneRule(deck: string): (unitText: string) => number {
+	return (unitText) => (paneSplitLineOf(unitText, deck) >= 0 ? 2 : 1);
 }
 
 /**
@@ -98,7 +79,7 @@ export function panePageOfCaret(chunk: string, deck: string, caretText: string):
 	if (!raw) return undefined;
 	const lines = String(chunk).split('\n');
 	// Where the first pane starts: its marker, or its `###` on a slide with none.
-	const first = core().paneStarts(String(chunk))[0] ?? -1;
+	const first = paneStarts(String(chunk))[0] ?? -1;
 	const pages = new Set<number>();
 	lines.forEach((line, i) => {
 		if (first < 0 || i < first) return; // masthead: on every page

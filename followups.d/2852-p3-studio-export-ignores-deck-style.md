@@ -22,3 +22,10 @@ source: https://github.com/Laticent/lattice/pull/2852
        evidence  — the probe deck exported from the Studio and the CLI, a slide pixel from each.
        verify    — tier 1 maker-checker: author CSS reaches a rendered document, so HARD RULE #22 applies.
 ```
+
+## Owner's decision (2026-12-22)
+
+The Studio applies a deck's front-matter `style:` (through `sanitizeStyleText`, HARD RULE #22), as the CLI's exports
+do. It does not apply an HTML `<style>` tag written in a slide: decks style through the front matter, not inline
+`<style>`. Asked in Session B (https://claude.ai/code/session_01DPMMjGdCQNNCRm2FeBLE7W) while building the positional
+CSS fix (plan on #4461, which takes the front-matter half as its step S4).

@@ -14,32 +14,89 @@
 //   · a split PANES slide: the same map, and the caret's pane picks the page unless navigation
 //     asked for one (`pageIndex`);
 //   · a STRUCTURAL split (portrait/square): the caret line picks the page, or `pageIndex`.
+//
+// THE LEAD (engineering/decisions/2026-12-22-preview-from-hub.md). The shell takes each keystroke in a transition, so
+// its props trail the editor by a whole shell render (13 / 21 / 44 ms at 50 / 300 / 1,000 slides, the typing census).
+// The hub holds the new text at once. On the hub's frame lane this wrapper draws that text, but only when it is the
+// editor's newest emission (`lead()`, the text the shell is about to commit) and every input the render reads is one
+// the shell would hand it for that text: the same front matter, the same units and heading parts, the focus on the
+// shown slide, and no pane slides. Otherwise the preview waits for the commit, as before. A commit that pairs the shell
+// with the editor clears the lead; until then the lead's text stands, so a trailing commit never draws an older text.
 
 import * as React from 'react';
-import DeckPreview, { type DeckPreviewProps } from '@/components/DeckPreview';
+import DeckPreview, { type DeckPreviewProps, type PreviewLead } from '@/components/DeckPreview';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
+import { unitText } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
+import { frontMatterBlock } from '../../lib/front-matter';
+import { SLIDE_SEP } from './deck-ops';
+import { mayHavePaneSlides } from './pane-probe';
+import { hasDrawnFence } from './slide-thumb';
 
 type PaneMod = typeof import('./pane-pages');
 
-export type FocusedPreviewProps = Omit<DeckPreviewProps, 'slideIndex' | 'caretText' | 'pageIndex' | 'panePage' | 'runIsSlides' | 'onSplitPage'> & {
+export type FocusedPreviewProps = Omit<DeckPreviewProps, 'slideIndex' | 'caretText' | 'pageIndex' | 'panePage' | 'runIsSlides' | 'onSplitPage' | 'lead'> & {
 	hub: FocusHub;
 	index: DeckIndex;
 	/** The chunks on show (full-deck indices), and which of them the preview shows. */
 	viewChunks: readonly number[];
 	viewIndex: number;
-	/** The pane-split counts alone (heading sections excluded), and the module that reads them. */
-	panePaneCounts: readonly number[] | undefined;
+	/** The module that reads a split panes slide's caret page. The counts are `paneCounts`, Lente's pages per slide. */
 	paneMod: PaneMod | null;
 	/** The shown chunk's text. */
 	slideText: string;
+	/** The editor's newest text while the shell's commit of it is pending, else undefined. Passed only where the preview
+	 *  may draw the hub's text first (the full lens, no live session, no local components): see THE LEAD above. */
+	lead?: () => string | undefined;
+	/** The shell's text, its front matter, and the front matter the preview renders with (`previewFm`). */
+	source: string;
+	fm: string;
+	frontMatter: string;
 };
 
-export function FocusedPreview({ hub, index, viewChunks, viewIndex, panePaneCounts, paneMod, slideText, sample, ...rest }: FocusedPreviewProps) {
+export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, slideText, sample, lead, source, fm, frontMatter, ...rest }: FocusedPreviewProps) {
 	const chunk = viewChunks[viewIndex] ?? -1;
+	const ahead = React.useRef<PreviewLead>({ inputs: null }).current;
+	// The props this preview last COMMITTED, for the hub's frame lane to check the lead against.
+	const at = `${viewIndex}|${rest.slideCount}|${rest.paneCounts?.join(',') ?? ''}`;
+	const held = React.useRef({ source, fm, frontMatter, index, chunk, at, lead, panes: !!rest.paneCounts });
+	React.useLayoutEffect(() => {
+		held.current = { source, fm, frontMatter, index, chunk, at, lead, panes: !!rest.paneCounts };
+		// A commit paired with the editor (or a shell that stopped leading) wins over the lead's text. It may change no
+		// input the change trigger sees (a trailing commit already carried its shape), so it draws once here; when that
+		// is what the frame shows, the change trigger's check makes it free.
+		const next = lead?.();
+		if (ahead.inputs && (next === undefined || next === source)) {
+			ahead.inputs = null;
+			ahead.settle?.();
+		}
+	});
+	const leads = !!lead;
+	React.useEffect(() => {
+		if (!leads) return;
+		return hub.subscribe(
+			(f) => f.rev,
+			() => {
+				const o = hub.outline();
+				const p = held.current;
+				const f = hub.get();
+				const ix = p.index;
+				if (!o || o.source !== p.lead?.() || o.source === p.source || f.unitIndex !== p.chunk || o.units.length !== ix.units.length) return;
+				if (p.panes || o.units.some((u, i) => u.parts.length !== ix.units[i].parts.length) || mayHavePaneSlides(o.source) || frontMatterBlock(o.source) !== p.fm) return;
+				const slides = o.units.map((_, i) => unitText(o, i));
+				const text = p.frontMatter + slides.join(SLIDE_SEP);
+				ahead.inputs = { sample: text, slideMarkdown: p.frontMatter + slides[f.unitIndex], drawn: hasDrawnFence(text), at: p.at };
+				ahead.run?.();
+			},
+			{ edits: true },
+		);
+	}, [hub, leads, ahead]);
 	const sections = index.units[chunk]?.parts.length ?? 1;
-	const paneSplit = (panePaneCounts?.[viewIndex] ?? 1) > 1;
+	// A slide's panes split when it makes more pages than it has heading parts (Lente's `pageRuns`).
+	const counts = rest.paneCounts;
+	const panesSplitAt = (i: number) => (counts?.[i] ?? 1) > (index.units[viewChunks[i] ?? -1]?.parts.length ?? 1);
+	const paneSplit = panesSplitAt(viewIndex);
 	// Whether the caret line decides anything about the shown slide. Learned from the preview's own
 	// report (a structural split is known only once rendered at this size) or the pane map.
 	const [splits, setSplits] = React.useState(false);
@@ -58,7 +115,7 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, panePaneCoun
 		if (paneSplit && paneMod) panePage = paneMod.panePageOfCaret(slideText, sample, line);
 	}
 
-	const deckRuns = sections > 1 || !!panePaneCounts?.some((n) => n > 1);
+	const deckRuns = sections > 1 || !!counts?.some((_, i) => panesSplitAt(i));
 	const onSplitPage = React.useCallback<NonNullable<DeckPreviewProps['onSplitPage']>>(
 		(report) => {
 			const c = viewChunks[report.slide];
@@ -77,5 +134,5 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, panePaneCoun
 		[hub, index, viewChunks, deckRuns],
 	);
 
-	return <DeckPreview {...rest} sample={sample} slideIndex={viewIndex} caretText={line} panePage={panePage} pageIndex={pageIndex} runIsSlides={sections > 1} onSplitPage={onSplitPage} />;
+	return <DeckPreview {...rest} lead={ahead} sample={sample} slideIndex={viewIndex} caretText={line} panePage={panePage} pageIndex={pageIndex} runIsSlides={sections > 1} onSplitPage={onSplitPage} />;
 }

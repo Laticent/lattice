@@ -8,8 +8,7 @@
 import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { buildVocabSets } from '@/lib/editor-diagnostics.js';
 import { classEntries } from '../../../../../lib/core/class-entries.mjs';
-import { splitSlides as studioSplitSlides } from '../../../lib/deck-lint';
-import { stripFrontMatter } from '../../../lib/front-matter';
+import { writtenSlideSpans } from '../../../../../lib/core/lente-host.mjs';
 import { assessWith } from '../lint/assess-kernel.js';
 import type { Finding } from '../mastro';
 import { rankFindings } from './rank';
@@ -55,7 +54,7 @@ export function hasContent(src: string): boolean {
 	// read as two. Counting real slides and keeping `> 1` made a one-slide deck with front
 	// matter report NO CONTENT, and the Coach shows a placeholder instead of assessing a real
 	// deck (found by the independent checker). One classed slide is content.
-	return classEntries(s).some((e) => e.spot) && splitSlides(s).length > 0;
+	return classEntries(s).some((e) => e.spot) && writtenTexts(s).length > 0;
 }
 
 /** The real deck assessment: the engine scorecard + the union of lint + review
@@ -134,14 +133,13 @@ export type CoachCard = { title: string; body: string[]; jump?: number; needMinu
 
 const SEV_WEIGHT: Record<string, number> = { error: 3, warning: 2, suggestion: 1 };
 
-// A THIRD local `/^---$/m` splitter lived here, and it counted a slide list the renderer
-// does not have: `***`, `___`, `- - -`, `----`, `--- ` and an indented `---` are all slide
-// breaks to the engine and were invisible to it, while a setext underline was a break to it
-// and a heading to the engine. The Coach's per-finding "jump to slide N" therefore pointed
-// somewhere else on any deck written with one of those. It reads the Studio's own splitter
-// now — which reads `lib/core/slide-boundaries.mjs`, pinned against the real parser.
-function splitSlides(source: string): string[] {
-	return studioSplitSlides(stripFrontMatter(String(source ?? '')));
+// A THIRD local `/^---$/m` splitter lived here, and it counted a slide list the renderer does not have: `***`, `___`,
+// `- - -`, `----`, `--- ` and an indented `---` are all slide breaks to the engine and were invisible to it, while a
+// setext underline was a break to it and a heading to the engine, so the Coach's "jump to slide N" pointed somewhere
+// else. It reads Lente's written slides now (lib/core/lente-host.mjs `writtenSlideSpans`), the one cutter.
+function writtenTexts(source: string): string[] {
+	const s = String(source ?? '');
+	return writtenSlideSpans(s).map((r) => s.slice(r.start, r.to));
 }
 /** The pages the audience sees (Lente's `pages` view: heading splits in, hidden slides out), which pacing reads. */
 export function countSlides(source: string): number {
@@ -187,7 +185,7 @@ export async function pacing(source: string, minutes?: number): Promise<CoachCar
 }
 
 export async function structureCheck(source: string): Promise<CoachCard> {
-	const slides = splitSlides(source);
+	const slides = writtenTexts(source);
 	const first = slides[0] || '';
 	const last = slides[slides.length - 1] || '';
 	const hasOpen = setsClass(first, /^title\b/) || /^\s*#\s/.test(first.trim());

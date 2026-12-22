@@ -7,22 +7,21 @@
 // slide splice, and the line diff — all `fs`-free and dependency-free so it's
 // fully verifiable headless. The DOM cards + wiring live in drawing-board-chat.js.
 //
-// Slides are addressed 1-based among the REAL slides — front matter excluded —
-// so a `slide=N` here lines up with the preview's "Slide N", the finding's
-// `slide`, the Reveal jump, and the [slide N] prompt markers. Front matter
-// occupies the first two `---`-split chunks (the empty pre-fence text + the YAML
-// body); fmChunks() translates a human slide number to the raw chunk index the
-// splice machinery below works in, so that machinery stays untouched.
+// Slides are addressed 1-based among the WRITTEN slides, front matter excluded, as Lente cuts them
+// (lib/core/lente-host.mjs `writtenSlideSpans`, engineering/decisions/2026-12-21-lente-code-complete-plan.md, PR 3): the
+// list the rail, the lint and the coach count, so a `slide=N` here lines up with the preview's "Slide N", the finding's
+// `slide`, the jump and the [slide N] prompt markers. The splice below cuts nothing itself: it reads each slide's span.
 
-// The written slides, their front matter and their separator lines come from the kernel (spine slice 3): one
-// definition shared with the authoring cores (lib/authoring/slide-split.js), so this file keeps no copy of its own.
-import { chunkBoundaryLines, fmChunks, splitTopLevel } from '../../../../../lib/core/slide-boundaries.mjs';
+import { frontMatterBlockMatch } from '../../../../../lib/core/front-matter-block.mjs';
+import { writtenSlideSpans } from '../../../../../lib/core/lente-host.mjs';
+// The kernel's chunker still checks an edit BODY (is it one slide, or several?) and is re-exported for the chat's callers.
+import { splitTopLevel } from '../../../../../lib/core/slide-boundaries.mjs';
 
 export { splitTopLevel };
 
 // ── Slide boundaries ──────────────────────────────────────────────────────────
-// WHERE A SLIDE ENDS, asked of the module that knows — `lib/core/slide-boundaries.mjs`,
-// which reproduces the engine's own top-level `hr` set from source text.
+// WHERE A SLIDE ENDS, asked of Lente (`writtenSlideSpans`), whose adapter reads the engine's own top-level `hr` set
+// off the kernel's deck model (lib/core/slide-boundaries.mjs).
 //
 // This file used to carry its OWN copy of a `/^---$/m` splitter, on the stated grounds
 // that staying dependency-free kept it headless-verifiable. The copy recognized a slide
@@ -36,7 +35,7 @@ export { splitTopLevel };
 // The replacement overwrote the WHOLE deck — `# Slide Two` and its body gone, with the
 // chat's green "Applied" tick painted over it. Six separator forms reproduced that:
 // `--- `, `---\t`, `***`, `___`, `- - -`, `----` and a `---` indented one to three
-// spaces. The shared module is still pure and still headless-verifiable; it just is not
+// spaces. The shared reader is still pure and still headless-verifiable; it just is not
 // a second opinion about what a slide is.
 
 /**
@@ -73,19 +72,6 @@ export function fenceOpen(text) {
 // swallows the deck's next real `---` on reparse, trapping a later slide inside this
 // one's code block. Contract unchanged — refuse rather than corrupt (trio red team).)
 
-/**
- * Line indices that are TOP-LEVEL slide separators — the line-based analog the surgical
- * splice reads, and the same derivation `splitTopLevel` uses, so a line walk and a chunk
- * split can never disagree about where a boundary is.
- *
- * `lines` is the WHOLE document including front matter, because that is what the splice
- * works in. The scan runs on the body and its answers are shifted back by the number of
- * front-matter lines.
- */
-export function separatorLines(lines) {
-  return new Set(chunkBoundaryLines((Array.isArray(lines) ? lines : []).join('\n')));
-}
-
 // ── The prompt half ──────────────────────────────────────────────────────────
 
 // Show the deck with unambiguous [slide N] markers so the model can address a
@@ -93,11 +79,9 @@ export function separatorLines(lines) {
 // matter is dropped from the view — the model edits real slides, numbered from 1.
 // The markers are stripped from any edit body it sends back (see EDIT_PROTOCOL).
 export function numberSlides(source) {
-  const slides = splitTopLevel(source);
-  if (slides.length === 1 && !slides[0].trim()) return '';
-  const real = slides.slice(fmChunks(source));
-  if (!real.length) return '';
-  return real.map((s, i) => `[slide ${i + 1}]\n${s.trim()}`).join('\n\n---\n\n');
+  const real = slideTexts(source);
+  if (!real.length || real.every((s) => !s)) return '';
+  return real.map((s, i) => `[slide ${i + 1}]\n${s}`).join('\n\n---\n\n');
 }
 
 // The contract handed to the cloud model (rich tier only).
@@ -279,34 +263,44 @@ export function parseEdits(reply) {
 
 // ── The surgical splice ──────────────────────────────────────────────────────
 
-// Line ranges [startLine, endLine] for each slide's CONTENT (separators excluded),
-// so an edit touches only the target slide and leaves every other byte intact.
-function slideRanges(lines) {
-  const seps = separatorLines(lines);
-  const ranges = [];
-  let start = 0;
-  for (let i = 0; i < lines.length; i++) {
-    if (seps.has(i)) { ranges.push([start, i - 1]); start = i + 1; }
-  }
-  ranges.push([start, lines.length - 1]);
-  return ranges;
-}
-
-// How many real slides the deck has (front matter excluded; 1-based addressing
-// tops out here).
+// How many written slides the deck has (front matter excluded; 1-based addressing tops out here).
 export function slideCount(source) {
-  return Math.max(0, splitTopLevel(source).length - fmChunks(source));
+  return writtenSlideSpans(String(source || '')).length;
 }
 
-// Read one slide's content (trimmed) — the "before" side of a diff. `n` is the
-// human 1-based slide number; `+ fm` maps it to the raw chunk range.
+// Every written slide's text, trimmed, numbered from 1 by its index + 1: one cut, for a reader that wants them all.
+export function slideTexts(source) {
+  const text = String(source || '');
+  return writtenSlideSpans(text).map((r) => text.slice(r.start, r.to));
+}
+
+// Read one slide's content (trimmed), the "before" side of a diff. `n` is the human 1-based slide number.
 export function sliceSlide(source, n) {
-  const lines = String(source || '').split('\n');
-  const ranges = slideRanges(lines);
-  const raw = n + fmChunks(source);
-  if (n < 1 || raw > ranges.length) return '';
-  const [a, b] = ranges[raw - 1];
-  return lines.slice(a, b + 1).join('\n').trim();
+  const text = String(source || '');
+  const r = writtenSlideSpans(text)[n - 1];
+  return n >= 1 && r ? text.slice(r.start, r.to) : '';
+}
+
+// Swap one slide's trimmed text for `inner`: the blank lines around it, the separators and every other slide keep their
+// bytes. An EMPTY slide has no text to swap, so its blank chunk becomes the body cushioned by a blank line on each side.
+// A slide whose last line sits right on the next separator gets a blank line there too: under a paragraph, a `---` is
+// a setext underline, and the two slides would merge (the checker on #4448: `# A\n---\n# B`, replace 1).
+function spliceSlide(text, r, inner) {
+  if (r.start === r.to) return `${text.slice(0, r.from)}\n${inner}\n${r.end < text.length ? '\n' : ''}${text.slice(r.end)}`;
+  const tight = r.end < text.length && !/\n[ \t]*\r?\n/.test(text.slice(r.to, r.end));
+  return text.slice(0, r.start) + inner + (tight ? '\n' : '') + text.slice(r.to);
+}
+
+// Drop slide `i` and one bordering separator: the one after it, else the one before it. The first slide has none before
+// it, only the front matter's closing fence, which no span covers. Only the seam is tidied, blank LINES only, so a
+// code block elsewhere keeps its blank lines and a slide that opens with indented code keeps its indent (#4448).
+function dropSlide(text, spans, i) {
+  const r = spans[i];
+  const [a, b] = i + 1 < spans.length ? [r.from, spans[i + 1].from] : i > 0 ? [spans[i - 1].end, r.end] : [r.from, r.end];
+  const left = text.slice(0, a).replace(/(?:\r?\n[ \t]*)+$/, '');
+  const right = text.slice(b).replace(/^(?:[ \t]*\r?\n)+/, '');
+  const joined = left && right ? `${left}\n\n${right}` : left || right;
+  return /\n$/.test(joined) ? joined : `${joined}\n`;
 }
 
 // Apply one edit, preserving every untouched byte (separators, other slides, and the
@@ -335,16 +329,12 @@ export function applyEditChecked(source, edit) {
   // The guards that remain are about the EDIT's own content — an empty body, a multi-slide
   // body on a single-slide replace, an unclosed fence — which are properties of what the
   // model sent rather than of what a scanner could work out.
-  const fm = fmChunks(source);
-  const lines = String(source || '').split('\n');
-  const ranges = slideRanges(lines);
-  const count = ranges.length; // raw chunk count (front matter included)
-
-  const realCount = Math.max(0, count - fm); // how many REAL slides the deck has
+  const text = String(source || '');
+  const spans = writtenSlideSpans(text);
+  const count = spans.length;
 
   if (edit.action === 'replace') {
-    const n = edit.slide + fm; // human slide number → raw chunk index
-    if (edit.slide < 1 || n > count) return refuse(`Slide ${edit.slide} doesn't exist — the deck has ${realCount} slide${realCount === 1 ? '' : 's'}.`);
+    if (edit.slide < 1 || edit.slide > count) return refuse(`Slide ${edit.slide} doesn't exist — the deck has ${count} slide${count === 1 ? '' : 's'}.`);
     // A replace targets ONE slide; a body that would split slides (top-level `---` or an
     // unclosed fence) corrupts the deck, so refuse rather than corrupt (trio red team).
     // An empty body is not "replace with nothing" — it is a block whose payload went
@@ -353,17 +343,9 @@ export function applyEditChecked(source, edit) {
     if (!String(edit.body || '').trim()) return refuse(`The replacement for slide ${edit.slide} is empty — nothing was applied. Ask again if you meant to clear the slide.`);
     if (splitTopLevel(String(edit.body || '').trim()).length > 1) return refuse(`The replacement for slide ${edit.slide} contains a \`---\` separator, so it is more than one slide. A \`slide=\` block replaces exactly one.`);
     if (fenceOpen(String(edit.body || '').trim())) return refuse(`The replacement for slide ${edit.slide} has a code fence that never closes — it came through incomplete.`);
-    const [a, b] = ranges[n - 1];
-    const seg = lines.slice(a, b + 1);
-    // Keep the original leading/trailing blank lines; swap only the content.
-    let lead = 0;
-    while (lead < seg.length && seg[lead].trim() === '') lead++;
-    let trail = 0;
-    while (trail < seg.length - lead && seg[seg.length - 1 - trail].trim() === '') trail++;
-    const inner = edit.body.trim().split('\n');
-    const repl = [...Array(lead).fill(''), ...inner, ...Array(trail).fill('')];
-    lines.splice(a, b - a + 1, ...repl);
-    const next = lines.join('\n');
+    const next = spliceSlide(text, spans[edit.slide - 1], edit.body.trim());
+    // Still one slide for one slide, or refuse: a replace never merges or splits its neighbors.
+    if (writtenSlideSpans(next).length !== count) return refuse(`That rewrite of slide ${edit.slide} would merge it with a neighbor or split it, so it was not applied.`);
     // An edit that reproduces the slide byte-for-byte changed nothing. Saying "Applied"
     // over it is the same false claim as saying it over a refusal — the refine paths
     // already guard this (`refineSelection`'s `next === text`); the edit path didn't.
@@ -372,18 +354,11 @@ export function applyEditChecked(source, edit) {
   }
 
   if (edit.action === 'delete') {
-    const n = edit.slide + fm; // human slide number → raw chunk index
-    if (edit.slide < 1 || n > count) return refuse(`Slide ${edit.slide} doesn't exist — the deck has ${realCount} slide${realCount === 1 ? '' : 's'}.`);
-    // Drop the slide's lines AND one bordering separator so we don't leave `---\n---`.
-    const [a, b] = ranges[n - 1];
-    if (n < count) lines.splice(a, b - a + 2); // include the `---` that follows
-    // Take the LEADING separator only when the line before this slide is really a slide
-    // separator. On a deck whose last slide is also its FIRST, that line is the front
-    // matter's closing `---`, and eating it turned the YAML into body text and dropped the
-    // deck's theme — reported as "Applied" (red team). `n - 1 > fm` is the test.
-    else if (a > 0 && n - 1 > fm) lines.splice(a - 1, b - a + 2);
-    else lines.splice(a, b - a + 1);
-    return { source: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', ok: true, reason: null };
+    if (edit.slide < 1 || edit.slide > count) return refuse(`Slide ${edit.slide} doesn't exist — the deck has ${count} slide${count === 1 ? '' : 's'}.`);
+    // Drop the slide AND one bordering separator so we don't leave `---\n---`: the one after it, else the one before it.
+    // The first slide has no separator before it, only the front matter's closing fence, which no span covers: eating
+    // that fence turned the YAML into body text and dropped the deck's theme, reported as "Applied" (red team).
+    return { source: dropSlide(text, spans, edit.slide - 1), ok: true, reason: null };
   }
 
   if (edit.action === 'insert') {
@@ -400,12 +375,12 @@ export function applyEditChecked(source, edit) {
     if (fenceOpen(block)) return refuse('That new slide has a code fence that never closes — it came through incomplete.');
     const blocks = splitTopLevel(block).map((s) => s.trim()).filter(Boolean);
     if (!blocks.length) return refuse('That edit block is empty.');
-    const all = splitTopLevel(source);
-    // A blank deck splits to one EMPTY chunk. Kept, it became a phantom slide beside the
-    // insert ("# A\n\n---\n\n"), so the first slide written into a new deck brought an
-    // empty second one with it (checker, 2026-10-05-studio-chat-agent.md).
-    const chunks = all.slice(fm).map((s) => s.replace(/^\n+|\n+$/g, ''));
+    // A blank deck has no slides, or only empty ones. Kept, an empty one became a phantom slide beside the insert
+    // ("# A\n\n---\n\n"), so the first slide written into a new deck brought an empty second one with it (checker,
+    // 2026-10-05-studio-chat-agent.md).
+    const chunks = spans.map((r) => text.slice(r.from, r.end).replace(/^\n+|\n+$/g, ''));
     const real = chunks.every((s) => !s.trim()) ? [] : chunks;
+    const fm = frontMatterBlockMatch(text);
     // `after=end` is the sanctioned append. Any OTHER number past the deck's end is a
     // hallucinated slide reference, and silently clamping it to append put the slides
     // somewhere the author never asked for (red team).
@@ -413,7 +388,7 @@ export function applyEditChecked(source, edit) {
     const at = edit.slide === Number.MAX_SAFE_INTEGER ? real.length : Math.max(0, Math.min(real.length, edit.slide));
     real.splice(at, 0, ...blocks);
     const body = real.join('\n\n---\n\n');
-    const next = fm ? `---\n${(all[1] || '').replace(/^\n+|\n+$/g, '')}\n---\n\n${body}\n` : `${body}\n`;
+    const next = fm ? `---\n${fm[1].replace(/^\n+|\n+$/g, '')}\n---\n\n${body}\n` : `${body}\n`;
     return { source: next, ok: true, reason: null, inserted: blocks.length };
   }
 

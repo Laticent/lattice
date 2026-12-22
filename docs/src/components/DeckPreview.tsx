@@ -97,7 +97,8 @@ export type DeckPreviewProps = {
 	 *  arrow key, the ‹ › buttons). Wins over `caretText` while it is set. */
 	pageIndex?: number;
 	/** How many rendered slides each of the host's slides becomes, when a panes slide the engine
-	 *  SPLITS makes one become two (studio/pane-pages.ts `paneSplitCounts`). Index-aligned with
+	 *  SPLITS makes one become two, or a heading split several (Lente's `pageRuns`,
+	 *  lib/core/lente-host.mjs, with the pane rule from studio/pane-pages.ts). Index-aligned with
 	 *  the host's slides; omit it when every slide is one. The preview then narrows to the right
 	 *  section after a split, and shows a split slide one page at a time. */
 	paneCounts?: number[];
@@ -272,7 +273,18 @@ export type DeckPreviewProps = {
 	chromeless?: boolean;
 	/** The preview an author types into: its flowcharts redraw in a worker (single-slide-render `liveLayout`). */
 	liveLayout?: boolean;
+	/** A newer text than `sample` that the host already holds, drawn before its props catch up (FocusedPreview). */
+	lead?: PreviewLead;
 };
+
+/**
+ * THE LEAD: a text the host's hub holds before the host's props do (docs/src/components/studio/FocusedPreview.tsx;
+ * engineering/decisions/2026-12-22-preview-from-hub.md). The host sets `inputs` and calls `run`, and the next render
+ * draws them in place of `sample`, `slideMarkdown` and `drawn`. When the host clears it, `settle` draws the props unless
+ * the frame already shows them. `at` is the slide index, count and pane counts the
+ * text was checked against: a render whose props have another shape draws nothing until the host clears the lead.
+ */
+export type PreviewLead = { inputs: { sample: string; slideMarkdown: string; drawn: boolean; at: string } | null; run?: () => void; settle?: () => void };
 
 /**
  * THE PREVIEW TRACE: what the live preview's scheduler decided, one line per step, written only while a test has
@@ -331,6 +343,7 @@ export function DeckPreview({
 	specimen = false,
 	chromeless = false,
 	liveLayout = false,
+	lead,
 	...aria
 }: DeckPreviewProps) {
 	// Nacre loader = the SKELETON. It owns the screen for the whole load and yields ONLY
@@ -419,6 +432,8 @@ export function DeckPreview({
 	// a reload keeps.
 	const [reloadNeeded, setReloadNeeded] = React.useState(false);
 	const retriedRef = React.useRef(false);
+	// The inputs of the last render issued (`toDraw`), so a commit that only catches up with a lead render draws nothing.
+	const issuedKeyRef = React.useRef<unknown[] | null>(null);
 	// This page is the reload the card's Reload button asked for (`RELOADED_KEY`, kept in the tab's sessionStorage). Real
 	// Mobile Safari keeps a failed engine sub-file failed across that reload too, and across a tab the PAGE opens
 	// (`window.open`: on the iOS Simulator, iPad and iPhone, the opened tab failed without one sub-file request); a tab the
@@ -710,17 +725,31 @@ export function DeckPreview({
 	// an edit) — so we must also depend on the css. Deps compare strings by value,
 	// and `extraTheme.css` is a stable reference for a given theme, so identical
 	// content never thrashes; only a real css change re-renders.
+	// What a render would draw now. A lead text (`PreviewLead`) wins over these props, which trail it. Props of another
+	// shape trail it too, and pairing its text with their slide index would draw the wrong slide: `held`, draw nothing
+	// until the host clears the lead. `key` is every input, for the change trigger below to tell a commit that only
+	// caught up with what the frame already shows.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: as `render` below: extraTheme by (name, css); `splitCaret` and the caret through `caretRef`.
+	const toDraw = React.useCallback(() => {
+		const L = lead?.inputs;
+		const [src, md, dr] = L ? [L.sample, L.slideMarkdown, L.drawn] : [sample, slideMarkdown, drawn];
+		const key = [src, md, dr, paletteOverride, extraTheme?.name, extraTheme?.css, modeOverride, extraCss, slideIndex, slideCount, deckId, focused, caretRef.current, pageIndex, paneKey, panePage, webOriginsKey];
+		return { src, md, dr, key, held: !!L && L.at !== `${slideIndex}|${slideCount}|${paneKey}` };
+	}, [sample, slideIndex, slideCount, slideMarkdown, splitCaret, pageIndex, paneKey, panePage, deckId, webOriginsKey, focused, drawn, paletteOverride, extraTheme?.name, extraTheme?.css, modeOverride, extraCss, lead]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: extraTheme is read whole; its identity is captured by (name, css) — depending on the wrapper object would thrash. paneCounts is captured by `paneKey`, its value, for the same reason.
 	const render = React.useCallback(() => {
 		const host = stageRef.current;
 		if (liveLayout) previewTrace(`render host=${!!host} active=${activeRef.current} owed=${parkedOwedRef.current} sample=${sample.length}`);
 		if (!host || (!activeRef.current && !parkedOwedRef.current)) return;
+		const { src, md, dr, key, held } = toDraw();
+		if (held) return;
+		issuedKeyRef.current = key;
 		parkedOwedRef.current = false;
 		// The deck-context opts travel as one object, passed only when `slideIndex` is set, so an
 		// omitting host hands the renderer no opts at all — byte-identical to the pre-deck-context call.
-		const done = engineRef.current?.renderInto(host, sample, drawn, paletteOverride, extraTheme, modeOverride, extraCss, slideIndex === undefined ? (allowWeb?.length ? { webOrigins: allowWeb } : undefined) : { slideIndex, slideCount, slideMarkdown, deckId, focused, caretText: caretRef.current, pageIndex, ...(paneCounts ? { paneCounts, panePage } : {}), webOrigins: allowWeb });
+		const done = engineRef.current?.renderInto(host, src, dr, paletteOverride, extraTheme, modeOverride, extraCss, slideIndex === undefined ? (allowWeb?.length ? { webOrigins: allowWeb } : undefined) : { slideIndex, slideCount, slideMarkdown: md, deckId, focused, caretText: caretRef.current, pageIndex, ...(paneCounts ? { paneCounts, panePage } : {}), webOrigins: allowWeb });
 		issuedRef.current = slideIndex === undefined ? null : { slide: slideIndex, deck: deckId ?? '' };
-		issuedSourceRef.current = { sample, extraCss };
+		issuedSourceRef.current = { sample: src, extraCss };
 		// The skeleton hand-off (fade the loader + dismiss the SSG instant-shell) is NOT
 		// driven from here on "a render happened" — it's driven by the reveal-watcher effect
 		// when the live frame is actually made visible (== genuinely good). Keying it on the
@@ -732,7 +761,7 @@ export function DeckPreview({
 		return done;
 		// `splitCaret` is read through `caretRef`; it is listed so a caret move re-renders ONLY while
 		// the shown slide is split.
-	}, [sample, slideIndex, slideCount, slideMarkdown, splitCaret, pageIndex, paneKey, panePage, deckId, webOriginsKey, focused, drawn, paletteOverride, extraTheme?.name, extraTheme?.css, modeOverride, extraCss]);
+	}, [toDraw, sample, slideIndex, slideCount, slideMarkdown, splitCaret, pageIndex, paneKey, panePage, deckId, webOriginsKey, focused, drawn, paletteOverride, extraTheme?.name, extraTheme?.css, modeOverride, extraCss, lead]);
 
 	// Always hold the LATEST render closure in a ref, so the frame scheduler and the
 	// active rising-edge effect can reach the current render WITHOUT listing it as a
@@ -922,6 +951,8 @@ export function DeckPreview({
 				// stepping a run that is no longer on screen and the verbs never leave the slide.
 				setSplitPage(null);
 				if (issuedRef.current) onSplitPageRef.current?.({ ...issuedRef.current, canSplit: false, page: null });
+				// A render that failed must not hide the next render of the same inputs.
+				issuedKeyRef.current = null;
 			}
 			// An older render settling under a stall a NEWER render raised says nothing about the newer one, which is
 			// still unsettled: the card stays (the checker on #3617).
@@ -1017,6 +1048,18 @@ export function DeckPreview({
 	if (!schedulerRef.current) {
 		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
 	}
+	// Draw what is new, or say the frame already shows it (its paint re-arms the shell's saved slide).
+	const toDrawRef = React.useRef(toDraw);
+	toDrawRef.current = toDraw;
+	const settle = React.useCallback(() => {
+		const last = issuedKeyRef.current;
+		if (last && toDrawRef.current().key.every((v, i) => v === last[i])) firePaint();
+		else schedulerRef.current?.schedule();
+	}, [firePaint]);
+	// A lead text renders on the host's own frame (the hub's frame lane), not one frame later.
+	React.useEffect(() => {
+		if (lead) Object.assign(lead, { run: () => schedulerRef.current?.schedule(true), settle });
+	}, [lead, settle]);
 
 	// On every change the render closure's identity changes. The FIRST paint (and
 	// any static `coalesce=false` host) paints immediately; an interactive host
@@ -1049,7 +1092,11 @@ export function DeckPreview({
 			schedulerRef.current?.flush();
 			return;
 		}
-		schedulerRef.current?.schedule();
+		// A commit that only caught up with what a lead render already drew (FocusedPreview THE LEAD), or a trailing one
+		// that would draw the lead's text again: nothing new to draw. Its paint is the frame's (the shell's saved slide
+		// re-arms on it). Only this change trigger skips; every other trigger (Retry, images ready, a palette flip, the
+		// `active` edge) renders.
+		settle();
 	}, [render, coalesce]);
 
 	// Cancel a pending frame/timer AND dispose the renderer on unmount (mount-once).
@@ -1175,6 +1222,7 @@ export function DeckPreview({
 	// simply fail again; the point is to give the user agency instead of a dead blank box.
 	const retry = React.useCallback(() => {
 		retriedRef.current = true;
+		issuedKeyRef.current = null;
 		setFailed(false);
 		setFailedOverSlide(false);
 		setStalled(false);

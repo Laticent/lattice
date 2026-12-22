@@ -7,7 +7,7 @@
 //   Edge      a 1px inset ring of accent mixed into the ink, at 46%, plus a 1px catch-light on top
 //   Shadow    two soft layers of --bg-inverse, no hard drop
 //   Radius    full pill; the caption plate 1.1em, so one line reads as a pill and two as a soft slab
-//   Motion    enter 250ms, exit 200ms, cubic-bezier(.23,1,.32,1), opacity and scale only; the blur never animates
+//   Motion    enter 250ms, exit 200ms, --ease-out, opacity and scale only; the blur never animates
 //
 // Expert rules it follows (Emil Kowalski's skills, github.com/emilkowalski/skills, MIT): a floating toolbar is a
 // translucent layer with a catch-light edge, never glass stacked on glass (the inner groups go flat on the pill);
@@ -23,7 +23,7 @@
 // `[data-smoke="pill"]` / `[data-smoke="flat"]` on the dock's row and its two groups. On the Stage the same
 // material dresses `#latt-chrome .latt-rail` and the caption plate.
 
-const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const EASE = 'var(--ease-out)';
 
 /** The material's tokens, declared on every surface that wears it. */
 const TOKENS = `

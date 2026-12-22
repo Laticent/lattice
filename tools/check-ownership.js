@@ -61,17 +61,14 @@ const { discoverPackages, listFolderPackages } = require('../lib/packages/fs.js'
 
 // ── A WORKING TREE IS NOT A FROZEN TREE ───────────────────────────────────────
 //
-// Every gate below walks the repo while other processes are writing to it. The one
-// that provably does is `tools/check-lint-coverage.js`: it writes a real probe file
-// into every directory Biome checks and removes it within the same run, deliberately —
-// a probe outside the directory it is probing proves nothing about that directory's
-// coverage, and gitignoring the name would make Biome skip it and every directory then
-// read as silent. So during a `npm run build` there are transient `.js`/`.ts`/`.mjs`
-// files in `lib/`, `docs/src/` and `tools/`, and a walk that `readdirSync`s one and then
-// `statSync`s it can lose the race. Measured: a build running alongside `npm test` took
-// out seven arms of `check-ownership.test.js`, all of them arms that call `run()` (#2117).
+// Every gate below walks the repo while other processes are writing to it, and a walk that
+// `readdirSync`s a file and then `statSync`s it can lose the race. Measured: a build running
+// alongside `npm test` took out seven arms of `check-ownership.test.js`, all of them arms that
+// call `run()` (#2117). The writer then was `tools/check-lint-coverage.js`, whose probes now go
+// into a temp mirror and never touch the tree; the gallery builders below still write beside
+// the decks.
 //
-// These two are the tolerant primitives for that. They swallow ENOENT and NOTHING else,
+// These are the tolerant primitives for that. They swallow ENOENT and NOTHING else,
 // and only for a path the walk itself just listed: a file that EXISTS and cannot be read
 // still throws, so no gate loses a tooth. A file that vanished mid-walk was not part of
 // the tree the gate is describing.
@@ -100,25 +97,17 @@ function readdirOrNull(p) {
   }
 }
 
-// The probe files themselves, excluded from every listing this file walks. Skipping them
-// removes the race BY CONSTRUCTION for the one writer we know about, rather than leaving
-// thirteen read sites each hoping to lose it gracefully. The prefix is imported, not
-// retyped, so renaming it in the lint-coverage gate cannot silently reopen the hole.
-//
-// They are not hidden from anyone who needs to see them: a leaked probe still fails
-// `npm run lint` on its own `debugger;`, which is the self-announcing property
-// check-lint-coverage.js documents and relies on. This only stops a gate from describing
-// a file that is being deleted as it reads it.
-const { PROBE_PREFIX: LINT_PROBE_PREFIX } = require('./check-lint-coverage.js');
-// The same race has a second writer: the gallery builders render a dark-injected copy
+// Transient files, excluded from every listing this file walks, which removes the race BY
+// CONSTRUCTION rather than leaving each read site hoping to lose it gracefully. The gallery
+// builders render a dark-injected copy
 // beside each deck as `*.gallery.<theme>.tmp.md` (build-galleries.js,
 // build-bucket-galleries.js, build-showcase-galleries.js, and the dark sweep's
-// `*.darksweep.tmp.md`) and delete it when the render ends. The pre-commit `pdf-rebuild`
-// job runs those builders IN PARALLEL with `affected-tests`, so a walk here listed the
+// `*.darksweep.tmp.md`) and delete it when the render ends. A pre-commit job once ran those
+// builders IN PARALLEL with `affected-tests`, so a walk here listed the
 // file and then read it after it was gone (ENOENT in checkTypedGlyphs). Every such file
 // is gitignored and none is tracked, so nothing a gate should see ends `.tmp.md`.
 const TRANSIENT_RENDER_RE = /\.tmp\.md$/;
-const isTransientProbe = (name) => name.startsWith(LINT_PROBE_PREFIX) || TRANSIENT_RENDER_RE.test(name);
+const isTransientFile = (name) => TRANSIENT_RENDER_RE.test(name);
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { EXTRA_NAMES, EXTRA_GALLERIES } = require('./build-bucket-galleries');
@@ -1326,7 +1315,7 @@ function checkThemeRegistrationCallSites(
         return;
       }
       if (!THEME_REG_EXTS.has(path.extname(f)) || f.includes('.generated.')) return;
-      if (isTransientProbe(path.basename(f))) return;
+      if (isTransientFile(path.basename(f))) return;
       scanFile(relPosix(root, f), f);
     };
     walk(p);
@@ -1549,7 +1538,7 @@ function readCssSource(file) {
 function listCssFiles(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (isVendoredLibraryDir(dir, e)) continue; // a plugin's third-party copy is not our source
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listCssFiles(p, out);
     else if (e.name.endsWith('.css')) out.push(p);
@@ -4268,7 +4257,7 @@ const US_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'coverage', '.scra
 function listRepoTextFiles(dir = ROOT, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (isVendoredLibraryDir(dir, e)) continue; // a plugin's third-party copy is not our source
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     const p = path.join(dir, e.name);
     const rel = relPosix(ROOT, p);
     // The emulator writes an .html sibling beside every PDF it renders
@@ -4495,7 +4484,7 @@ function listEngineGlyphSurfaces() {
   const out = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+      if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
       const p = path.join(dir, e.name);
       if (e.isDirectory()) { walk(p); continue; }
       if (e.name.endsWith('.css') && !/(?:[.-]min|\.generated)\.[a-z]+$/.test(e.name)) out.push(p);
@@ -6645,7 +6634,7 @@ function listSourceFiles(dir, out = []) {
     // into the latter died on a `.d.ts` mid-write (#2117), which is not a defect in the tree
     // it is describing.
     if (e.name.startsWith('.')) continue;
-    if (isTransientProbe(e.name)) continue;
+    if (isTransientFile(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listSourceFiles(p, out);
     else if (/\.(?:js|ts|tsx|mjs|cjs)$/.test(e.name)) out.push(p);
@@ -6687,7 +6676,7 @@ const E2E_EXTS = /\.(?:[cm]?[jt]sx?)$/;
 function listE2EFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     if (e.name === 'node_modules') continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listE2EFiles(p, out);
@@ -7153,7 +7142,7 @@ function diagramTokenClosure() {
   const collect = (dir) => {
     if (!fs.existsSync(dir)) return;
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+      if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
       if (e.name === 'node_modules' || e.name === 'dist') continue;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) collect(p);
@@ -8062,7 +8051,7 @@ function listClassAttrFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (isVendoredLibraryDir(dir, e)) continue; // a plugin's third-party copy is not our source
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     if (e.name === 'node_modules' || e.name === 'dist' || e.name.startsWith('.')) continue; // hidden = cache/staging, never source
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listClassAttrFiles(p, out);
@@ -9624,7 +9613,7 @@ function referencesSnapshot(src) {
 function listSnapshotFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     if (e.name === 'node_modules' || e.name === 'dist' || e.name.startsWith('.')) continue; // hidden = cache/staging, never source
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listSnapshotFiles(p, out);
@@ -9861,10 +9850,14 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 //   clock-resume        `<page>.clock.resume()`. After it, a frame born later replays the resume plus every real millisecond
 //                       since, runs ahead of the main frame, and a later `clock.pauseAt()` throws "Cannot fast-forward to
 //                       the past" (#3250). Advance a paused clock with `clock.runFor(ms)` instead.
-//   tree-write          a test that writes, appends, makes a folder, copies, renames, links or deletes INSIDE the
-//                       repository's own `lib/` or `examples/` (`fs.writeFileSync(path.join(ROOT, 'lib', …))`). Many tests
-//                       walk those folders for every deck, so a file another test writes and deletes shows up in one walk's
-//                       listing and is gone when it is read (#3238). Write to a `mkdtemp` folder under `os.tmpdir()`. The
+//   tree-write          a test that writes, appends, makes a folder (`mkdtemp` included), copies, renames, links or deletes
+//                       INSIDE the repository (`fs.writeFileSync(path.join(ROOT, 'lib', …))`). Tests walk lib/, examples/,
+//                       docs/src, tools/ and the root, so a file another test writes and deletes shows up in one walk's
+//                       listing and is gone when it is read (#3238; the root `.scratch-filo-gate-*` folders, 2026-12-22).
+//                       Write to a `mkdtemp` folder under `os.tmpdir()`. lib/ and examples/ count from any base, a bare
+//                       cwd-relative literal included; elsewhere only a known base counts, so `rename(page, 'A', 'B')` is
+//                       not a path. `.scratch/` and `node_modules/` do not count: no test walks them. A bless write that
+//                       runs only behind its env flag carries `// flaky-ok:`. The
 //                       gate reads the destination argument (the second one for a copy, a rename or a link) and works out
 //                       where it lands from a known base: the repository root (`ROOT`, `REPO_ROOT`, `process.cwd()`) or the
 //                       file's own folder (`__dirname`, `import.meta.dirname`, `fileURLToPath(new URL('..', import.meta.url))`),
@@ -9914,7 +9907,7 @@ const FLAKY_TEST_FILE = (rel) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /
 const FLAKY_TEST_SKIP = /(?:^|\/)(?:node_modules|dist|fixtures?)\//;
 const FLAKY_OK = /\/\/\s*flaky-ok:\s*\S/;
 const SLEEP_HELPERS = new Set(['sleep', 'delay', 'wait', 'pause']);
-const FLAKY_TRIGGER = /\.\s*(?:skip|fixme|todo|only|fail)\s*\(|\b(?:skip|todo|only)['"]?\s*:|setTimeout|waitForTimeout|\b(?:sleep|delay|wait|pause)\(|Math\.random|performance\.now|Date\.now|hrtime|getEntries(?:ByType|ByName)?\s*\(|offset(?:Top|Left)|\.resume\s*\(|(?:write|append|copy)File|output(?:File|Json)|writeJson|\b(?:cpSync|cp|renameSync|rename|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|symlinkSync|symlink|createWriteStream)\s*\(|['"`]git\b/;
+const FLAKY_TRIGGER = /\.\s*(?:skip|fixme|todo|only|fail)\s*\(|\b(?:skip|todo|only)['"]?\s*:|setTimeout|waitForTimeout|\b(?:sleep|delay|wait|pause)\(|Math\.random|performance\.now|Date\.now|hrtime|getEntries(?:ByType|ByName)?\s*\(|offset(?:Top|Left)|\.resume\s*\(|(?:write|append|copy)File|output(?:File|Json)|writeJson|\b(?:mkdtempSync|mkdtemp|cpSync|cp|renameSync|rename|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|symlinkSync|symlink|createWriteStream)\s*\(|['"`]git\b/;
 
 /** The shape counts of one test file's source. `rel` decides whether `waitForTimeout` is this census's (outside docs/e2e). */
 function flakyTestHits(text, rel = 'test/x.test.js') {
@@ -10275,33 +10268,33 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     if (!e || depth > 8) return null;
     if (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e) || ts.isAsExpression?.(e)) return evalPath(e.expression, depth + 1);
     const lit = strText(e);
-    if (lit !== null) return { p: lit, partial: false };
+    if (lit !== null) return { p: lit, partial: false, based: false };
     if (ts.isIdentifier(e)) {
-      if (e.text === '__dirname' && !resolve(e)) return { p: here, partial: false };
+      if (e.text === '__dirname' && !resolve(e)) return { p: here, partial: false, based: true };
       const init = constInit(e);
       if (init) return evalPath(init, depth + 1);
-      return ROOT_NAMES.test(e.text) && !resolve(e) ? { p: '', partial: false } : null;
+      return ROOT_NAMES.test(e.text) && !resolve(e) ? { p: '', partial: false, based: true } : null;
     }
-    if (ts.isPropertyAccessExpression(e) && /^import\.meta\.dirname$/.test(e.getText(sf))) return { p: here, partial: false };
-    if (isCall(e, 'process', 'cwd')) return { p: '', partial: false };
+    if (ts.isPropertyAccessExpression(e) && /^import\.meta\.dirname$/.test(e.getText(sf))) return { p: here, partial: false, based: true };
+    if (isCall(e, 'process', 'cwd')) return { p: '', partial: false, based: true };
     if (ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'fileURLToPath') {
       const u = e.arguments[0];
-      if (u && /^import\.meta\.url$/.test(u.getText(sf))) return { p: path.posix.join(here, path.posix.basename(rel)), partial: false };
+      if (u && /^import\.meta\.url$/.test(u.getText(sf))) return { p: path.posix.join(here, path.posix.basename(rel)), partial: false, based: true };
       if (u && ts.isNewExpression(u) && u.arguments?.length === 2 && /^import\.meta\.url$/.test(u.arguments[1].getText(sf))) {
         const t = strText(u.arguments[0]);
-        return t === null ? null : { p: path.posix.join(here, t), partial: false };
+        return t === null ? null : { p: path.posix.join(here, t), partial: false, based: true };
       }
       return null;
     }
-    if (isCall(e, 'path', 'dirname')) { const b = evalPath(e.arguments[0], depth + 1); return b && !b.partial ? { p: path.posix.dirname(b.p), partial: false } : null; }
+    if (isCall(e, 'path', 'dirname')) { const b = evalPath(e.arguments[0], depth + 1); return b && !b.partial ? { p: path.posix.dirname(b.p), partial: false, based: b.based } : null; }
     const join = (base, parts) => {
       let p = base.p;
       for (const a of parts) {
         const t = strText(a) ?? (ts.isIdentifier(a) ? strText(constInit(a)) : null);
-        if (t === null) return { p, partial: true };
+        if (t === null) return { p, partial: true, based: base.based };
         p = p === '' ? t : `${p}/${t}`;
       }
-      return { p, partial: base.partial };
+      return { p, partial: base.partial, based: base.based };
     };
     if (isPathCall(e)) {
       const [b, ...rest] = e.arguments;
@@ -10312,25 +10305,32 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
       const base = evalPath(e.templateSpans[0].expression, depth + 1);
       if (!base || base.partial) return base;
       const tail = e.templateSpans[0].literal.text;
-      return { p: base.p + tail, partial: e.templateSpans.length > 1 };
+      return { p: base.p + tail, partial: e.templateSpans.length > 1, based: base.based };
     }
     if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       const base = evalPath(e.left, depth + 1);
       if (!base || base.partial) return base;
       const t = strText(e.right);
-      return t === null ? { p: base.p, partial: true } : { p: base.p + t, partial: false };
+      return t === null ? { p: base.p, partial: true, based: base.based } : { p: base.p + t, partial: false, based: base.based };
     }
     return null;
   };
   const TREE = /^(?:lib|examples)(?:\/|$)/;
-  // Whether a path expression lands in the repository's own lib/ or examples/. A partial path counts only when its known
-  // part already sits inside one of them (`path.join(ROOT, 'lib', name)`).
+  const SCRATCH = /^(?:\.scratch|node_modules)(?:\/|$)/;
+  // Whether a path expression lands inside the repository. lib/ and examples/ count from any base, a cwd-relative
+  // literal included; anywhere else counts only from a known base (the root, or this file's own folder), so a plain
+  // `rename(page, 'Launch plan', …)` is not a path. `.scratch/` (the repository's throwaway folder) and `node_modules/`
+  // (no test walks it) do not count.
+  // A partial path counts only when its known part already names a folder (`path.join(ROOT, 'lib', name)`,
+  // `path.join(ROOT, '.scratch-x-')`), not a bare `path.join(ROOT, name)`: a known part that normalizes to the root
+  // (`path.join(__dirname, '..', '..', name)` too) may land in .scratch/, so it is not counted.
   const intoTree = (e) => {
     const r = evalPath(e);
     if (!r) return false;
     const norm = path.posix.normalize(r.p.replace(/\/+$/, '') || '.');
-    if (norm.startsWith('..') || norm.startsWith('/')) return false;
-    return TREE.test(norm) && (!r.partial || norm.includes('/') || /^(?:lib|examples)$/.test(norm));
+    if (norm.startsWith('..') || norm.startsWith('/') || norm === '.' || SCRATCH.test(norm)) return false;
+    if (TREE.test(norm)) return !r.partial || norm.includes('/') || /^(?:lib|examples)$/.test(norm);
+    return r.based;
   };
   // `window.visualViewport.offsetTop`, directly or through a `const vv = window.visualViewport`, is the visual viewport's
   // own offset, not an element's.
@@ -10342,7 +10342,7 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     const init = ts.isIdentifier(x) ? constInit(x) : null;
     return !!init && isViewport(init);
   };
-  const WRITE_ARG0 = /^(?:writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|createWriteStream|outputFileSync|outputFile|outputJsonSync|outputJson|writeJsonSync|writeJson)$/;
+  const WRITE_ARG0 = /^(?:mkdtempSync|mkdtemp|writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|createWriteStream|outputFileSync|outputFile|outputJsonSync|outputJson|writeJsonSync|writeJson)$/;
   const WRITE_ARG1 = /^(?:copyFileSync|copyFile|cpSync|cp|renameSync|rename|symlinkSync|symlink)$/;
   each(sf, (n) => {
     if (inE2E && ts.isPropertyAccessExpression(n) && /^offset(?:Top|Left)$/.test(n.name.text) && !isViewport(n.expression)) add('offset-geometry', n);
@@ -11167,7 +11167,7 @@ const DOCS_CODE_EXT = /\.(?:astro|ts|tsx|js|mjs|cjs)$/;
 function listDocsCodeFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     // Skip generated/vendor trees AND `e2e/` (Playwright specs are test code, not compiled
     // into the shipped bundle) — invariant 1 guards the SITE BUILD, not tests.
     if (['node_modules', 'dist', 'e2e'].includes(e.name) || e.name.startsWith('.')) continue; // hidden = cache/staging, never source
@@ -12489,7 +12489,7 @@ const SANCTIONED_LEGACY_AUDIO = [];
 function collectAudioSourceFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     if (e.name === 'node_modules' || e.name === 'dist' || e.name.startsWith('.')) continue; // hidden = cache/staging, never source
     const p = path.join(dir, e.name);
     if (e.isDirectory()) collectAudioSourceFiles(p, out);
@@ -13052,7 +13052,7 @@ function checkCatInkFallback(errors, libDir = LIB_DIR) {
   const offenders = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+      if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
       const p = path.join(dir, e.name);
       if (e.isDirectory()) { walk(p); continue; }
       if (!/\.(css|js|mjs)$/.test(e.name)) continue;
@@ -13721,7 +13721,7 @@ function agentCallPins(src) {
 function listWorkflowFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listWorkflowFiles(p, out);
     else if (/\.(?:js|mjs|cjs)$/.test(e.name)) out.push(p);
@@ -13739,7 +13739,7 @@ function listWorkflowFiles(dir, out = []) {
 // missing pin.
 function listAgentFiles(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+    if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listAgentFiles(p, out);
     else if (e.name.endsWith('.md') && e.name !== 'README.md') out.push(p);
@@ -15013,7 +15013,7 @@ function fallbackHops(libDir = LIB_DIR) {
   const into = new Map();
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (isTransientProbe(e.name)) continue; // transient lint probe (see isTransientProbe)
+      if (isTransientFile(e.name)) continue; // transient render copy (see isTransientFile)
       if (isVendoredLibraryDir(dir, e)) continue; // a plugin's third-party copy is not our source
       const p = path.join(dir, e.name);
       if (e.isDirectory()) { walk(p); continue; }
@@ -16618,7 +16618,7 @@ function listFilesByExt(dir, exts, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (isVendoredLibraryDir(dir, e)) continue; // a plugin's third-party copy is not our source
     if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
-    if (isTransientProbe(e.name)) continue;
+    if (isTransientFile(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) listFilesByExt(p, exts, out);
     else if (exts.some((x) => e.name.endsWith(x))) out.push(p);
