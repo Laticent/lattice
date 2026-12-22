@@ -154,14 +154,15 @@
  * focus affordance (see `PanelSearch` in ui/panel.tsx). It is deliberately an
  * attribute, not a utility class — the opt-out has to live in the same
  * unlayered breath as the rule it opts out of. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='command-input'], [data-slot='input'], [data-slot='textarea']) {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='command-input'], [data-slot='input'], [data-slot='textarea'], [data-slot='sheet-content'], [data-slot='dialog-content']) {
 	/* The control layer's focus outline (lib/ui/controls.tokens.css), which the exported player's controls draw too. */
 	outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
 	outline-offset: var(--ctl-focus-offset);
 }
 /* The kit's Input and Textarea (ui/input.tsx, ui/textarea.tsx) opt out by their slots too: each draws its own focus ring
  * (the control layer's ring), and this outline drew a second one around it, the double ring the owner reported from a
- * phone on #4421. */
+ * phone on #4421. A drawer's and a dialog's box opt out as well: a script focuses the box on open, and the outline drew
+ * a frame around the whole surface (ui/tokens.css says the rest). */
 /* Every command-style search field (ui/command.tsx) opts out by its slot above; its wrapper paints the focus. That
  * rule is the kit's, in components/ui/tokens.css, so an app outside the site gets it too. */
 

@@ -378,9 +378,14 @@
  * `.lx-ui` and in base, so a component's own `outline-none` or ring still wins. On the site the unlayered page-wide
  * rule paints the same outline, so nothing there changes. */
 @layer base {
-	.lx-ui :where(button, [role='tab'], [tabindex]):focus-visible:not([data-focus-ring='container']) {
+	.lx-ui :where(button, [role='tab'], [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='sheet-content'], [data-slot='dialog-content']) {
 		outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
 		outline-offset: var(--ctl-focus-offset);
+	}
+	/* A drawer's or dialog's box takes focus from a script when it opens on a touch screen (ui/focus-return.ts), not from
+	 * a person moving to it: a ring around the whole surface says nothing, so neither this rule nor the browser draws one. */
+	:where([data-slot='sheet-content'], [data-slot='dialog-content']):focus {
+		outline: none;
 	}
 }
 

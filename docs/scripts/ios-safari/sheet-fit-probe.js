@@ -94,6 +94,8 @@ async function latticeSheetFitProbe(step) {
 	/** What every open shares: no field focused, the page held (pinned only where it scrolls), the backdrop covering. */
 	const openChecks = (scrim) => {
 		check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
+		const ring = getComputedStyle(document.activeElement);
+		check('no ring around the surface itself', ring.outlineStyle === 'none' || parseFloat(ring.outlineWidth) === 0, `outline ${ring.outlineStyle} ${ring.outlineWidth}`);
 		held('open');
 		check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
 		scrimCovers(scrim);

@@ -213,7 +213,7 @@ test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 // THE PAGE BEHIND HOLDS STILL, AND NOTHING RAISES THE KEYBOARD BUT A TAP (the owner's fourth iPhone check, 2026-12-21). On
 // an ordinary scrolling page (/proto/sheet-page/) iOS scrolled and shrank the document when a field in a reopened drawer or
 // dialog took focus, and the backdrop stopped short. The kit now pins the page while either is open on a touch screen and
-// opens without focusing a field (ui/keyboard-inset.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
+// opens without focusing a field (ui/touch-overlay.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
 // on a mouse both leave the page and Radix's focus alone, so these run in the touch project (`@webkit-phone`).
 test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () => {
 	const rowTop = (page: Page) => page.locator('[data-proof-row]').nth(20).evaluate((el) => el.getBoundingClientRect().top);
@@ -247,6 +247,22 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 			await expect(page.locator(`[data-proof=${which}]`)).toHaveCount(0);
 			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
 			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
+		});
+	}
+});
+
+// NO RING AROUND THE SURFACE. The box takes focus on open, and the site's outline drew a blue frame around the whole drawer
+// and dialog (seen in the iOS Simulator, 2026-12-22). A script's click opens it, so the browser counts the focus as
+// `:focus-visible`, the state that drew the frame; the test checks that state holds, or it would prove nothing.
+test.describe('a kit surface focused on open @webkit-phone', () => {
+	for (const which of ['sheet', 'dialog'] as const) {
+		test(`the ${which === 'sheet' ? 'drawer' : 'dialog'} draws no ring around itself`, async ({ page }) => {
+			await page.goto('/proto/sheet/');
+			const opener = page.locator(`[data-proof=${which === 'sheet' ? 'open-sheet' : 'open-dialog'}][data-ready]`);
+			await opener.evaluate((el) => (el as HTMLElement).click());
+			const surface = page.locator(`[data-proof=${which}]`);
+			await expect(surface).toBeFocused();
+			expect(await surface.evaluate((el) => ({ visible: el.matches(':focus-visible'), outline: getComputedStyle(el).outlineStyle }))).toEqual({ visible: true, outline: 'none' });
 		});
 	}
 });
