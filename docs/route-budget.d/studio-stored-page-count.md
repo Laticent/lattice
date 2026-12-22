@@ -1,10 +1,11 @@
-studio: +210
+studio: +646
 
-The deck switcher shows every deck as "N pages or more" from a page count stored beside its title in the list-title
-mirror, written when the open deck saves, kept when the vault hands a deck over at boot, and counted once for a deck
-saved before this. The store carries the count (`withPages`, `deckMetaFor`, `heardEntry`), and the save reads it from
-the hub's outline of the text it writes. Measured by `measure-route-base.sh` on main d14a10c and on this branch merged
-with it: studio eagerJsGz +210 B (studio-store +182, StudioIsland +28), 25 B under the ceiling; the fingerprint
-that makes the count exact (owner, event 91885979) is 26 of them, reusing the store's `fnv`. Given back first: the
-save reads the hub the shell already passes it, in place of a ref the shell fed every render (StudioIsland +104 to +28).
-Every other route +0.
+The Studio names every deck's exact page count, with no hedge (owner, 2026-12-22, events a4895bb3 and bad7dac7). The
+store keeps each count a render measured under its text's fingerprint (`deckPages`, `slideRendered`, `deckRendered`), ships
+the built-in decks' counts measured by the PDF render (builtin-pages.json), stores each deck's count with its list entry
+(`withPages`, `deckMetaFor`, `heardEntry`), and the shell reads one count for the chip, the switcher row and the status
+strip, recounting when a render measures a slide. Measured by `measure-route-base.sh` on main 56a3b1a and on this
+branch (0 commits behind main): studio eagerJsGz +646 B (studio-store +507, StudioIsland +227, page-runs -89). Given back
+first: the chip's two labels became one (page-runs -89), and the save reads the hub the shell already passes it. This
+lands about 410 B past the route's ceiling: those bytes come from the owner's +2 KB held by #4403 (told the command
+center); no ceiling is raised here. Every other route +0.
