@@ -2,7 +2,7 @@
 // half: a staged deck leaves the list but keeps its text until it is purged, Undo puts it back at its old place, and a
 // stage that outlives its tab is still listed for the next boot to finish.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearAllDecks, createDeck, loadDeckList, loadSource, purgeDeckDelete, restoreDeckDelete, saveSource, stageDeckDelete, stagedDeckDeletes } from './studio-store';
+import { clearAllDecks, createDeck, loadDeckList, loadSource, purgeDeckDelete, restoreDeckDelete, STAGED_DELETES_EVENT, saveSource, stageDeckDelete, stagedAt, stagedDeckDeletes } from './studio-store';
 
 afterEach(() => {
 	localStorage.clear();
@@ -80,5 +80,32 @@ describe('a staged deck delete', () => {
 	it('refuses a deck that is not on the list', () => {
 		expect(stageDeckDelete('no-such-deck')).toBe(false);
 		expect(stagedDeckDeletes()).toEqual([]);
+	});
+
+	it('a purge timer ends only the stage it was set for: restored from Deleted and deleted again, the deck waits its own window', () => {
+		vi.useFakeTimers({ now: 1_000_000 });
+		const d = createDeck('Twice');
+		saveSource(d.id, '# Twice\n\nbody');
+		stageDeckDelete(d.id);
+		const first = stagedAt(d.id);
+		restoreDeckDelete(d.id); // Restore in Deleted: the first timer is still set
+		vi.setSystemTime(1_001_000);
+		stageDeckDelete(d.id); // deleted again
+		const second = stagedAt(d.id);
+		expect(second).not.toBe(first);
+		expect(purgeDeckDelete(d.id, first), 'the first timer, firing late').toBe(false);
+		expect(loadSource(d.id)).toBe('# Twice\n\nbody');
+		expect(purgeDeckDelete(d.id, second)).toBe(true);
+	});
+
+	it('Delete everything tells an open Deleted list that the staged set changed', () => {
+		const d = createDeck('Listed');
+		stageDeckDelete(d.id);
+		let heard = 0;
+		const on = () => void heard++;
+		window.addEventListener(STAGED_DELETES_EVENT, on);
+		clearAllDecks();
+		window.removeEventListener(STAGED_DELETES_EVENT, on);
+		expect(heard).toBeGreaterThan(0);
 	});
 });
