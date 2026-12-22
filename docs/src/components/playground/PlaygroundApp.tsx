@@ -1965,7 +1965,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 * is a guess: on a phone, FIT can run late enough that two consecutive frames of the
 	 * PRE-scale layout look settled, the scroll goes to a stale offset, and the surface ends
 	 * up naming a slide with 0% of it on screen — measured, intermittently, at 390x844 on a
-	 * cross-component step. So after scrolling it checks whether the target slide is
+	 * cross-layout step. So after scrolling it checks whether the target slide is
 	 * actually visible and, if not, starts over. The bounded retry and the settle timeout
 	 * together mean a frame whose FIT never settles still lands somewhere honest rather than
 	 * silently on the first slide.
@@ -2193,7 +2193,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// (e2e/playground-tab-switch.spec.ts, "a warm-up that lands after the switch"). The switch waits for the
 			// warm-up and lands Explore itself (`setViewMode`).
 			if (viewRef.current === 'read' && !warm) freshRender();
-			// Prefetch the continuation so "Next component" never stalls.
+			// Prefetch the continuation so "Next layout" never stalls.
 			const next = adjacentLayout(walkOrder, name, 1);
 			if (next) void fetchPlan(next);
 			return true;
@@ -3435,7 +3435,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				baked={!walk && !!bakeCaption && !walkNotice}
 				onPrev={() => stepWalk(-1)}
 				onNext={() => stepWalk(1)}
-				nextLabel={walkNextComp ? `Next component: ${walkNextComp} →` : null}
+				nextLabel={walkNextComp ? `Next layout: ${walkNextComp} →` : null}
 				prevDisabled={!walk || (walk.index === 0 && !walkPrevComp)}
 				nextDisabled={!walk || (walkAtEnd && !walkNextComp)}
 				notice={walkNotice}

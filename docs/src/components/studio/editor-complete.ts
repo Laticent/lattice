@@ -411,7 +411,7 @@ export function makeStudioCompletion(
 	// saved finishes already carry it. Offered alongside the layout names.
 	const classFinishOptions: Completion[] = finishClasses.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
 	// Universal/base modifiers offered on any record class value or `class:` line — `dark`,
-	// `light`, and the rest of the cross-component vocabulary. Deduped + sorted so
+	// `light`, and the rest of the cross-layout vocabulary. Deduped + sorted so
 	// the menu is stable regardless of the source order.
 	const modifierOptions: Completion[] = [...new Set(opts.modifiers || [])].sort().map((m) => ({ label: m, type: 'keyword', detail: 'modifier' }));
 	// The `palette:` front-matter VALUE vocabulary — the palettes a deck can name.

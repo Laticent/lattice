@@ -39,7 +39,7 @@ export function WalkBar(props: {
 	baked?: boolean;
 	onPrev: () => void;
 	onNext: () => void;
-	/** Non-null replaces the plain "Next ›" (e.g. "Next component: kpi →"). */
+	/** Non-null replaces the plain "Next ›" (e.g. "Next layout: kpi →"). */
 	nextLabel: string | null;
 	prevDisabled: boolean;
 	nextDisabled: boolean;
