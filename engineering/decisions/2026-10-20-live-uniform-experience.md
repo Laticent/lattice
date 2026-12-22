@@ -58,7 +58,7 @@ A session holds at most four people (`tavola/session.ts:205`). Everything else l
 browser: the open panel (`activeAssistant`), the view (`view`, `editMode`), Present
 (`presentOpen`), the Coach card (`coachCard`), the Architect transcript, comments, checkpoints,
 the site palette (`palette`) and mode (`mode`), and the Library (`savedThemes`,
-`localComponents`, `savedFinishes`).
+`localLayouts`, `savedFinishes`).
 
 ## 3. Finding: two members can see different slides
 

@@ -912,6 +912,10 @@ in spine slice 3, and `pane-pages.ts` with `paneCounts` in spine slice 6 (§14).
 dropped. The issue measured a hidden sentence showing in the sent file and a `CONFIDENTIAL` `::after` mark disappearing
 from the PDF. No text or markup diff sees it; only computed style changes.
 
+**Update 2026-12-22 (the plan on #4461, S2):** the cut now rewrites a rule that picks a slide by its place to the
+places its slides take in the lens (engineering/decisions/2026-12-22-positional-css.md §3), so that case exports. The
+check below still runs on every export, for what the rewrite leaves as written.
+
 **Materializing does not fix it; materializing is its case.** A materialized deck drops earlier slides and renumbers.
 So the design fixes it in two places:
 

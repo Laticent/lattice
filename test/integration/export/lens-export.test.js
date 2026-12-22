@@ -62,25 +62,37 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.doesNotMatch(html, /lenses:|approved/);
   });
 
-  test('case 1: a sentence hidden by position would show in the sent file, so the export refuses', async () => {
-    // In the full deck nth-of-type(4) is "Revenue"; in the lens deck "Revenue" is the second slide and no slide is fourth.
+  test('case 1: a sentence hidden by position stays hidden in the lens, on the slide that now holds it', async () => {
+    // In the full deck nth-of-type(4) is "Revenue"; in the lens deck "Revenue" is the second slide. The cut rewrites the
+    // rule to the place the slide takes (lib/core/lente-cut.mjs), so the check compares all three and finds them alike.
     const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
+    const out = path.join(dir, 'deck.html');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 3 slide\(s\) compared/);
+    const html = fs.readFileSync(out, 'utf8');
+    const revenue = html.slice(html.lastIndexOf('<section', html.indexOf('>Revenue<')), html.indexOf('>Revenue<'));
+    assert.match(revenue, /\sclass="[^"]*\blattice-pos-n0p2\b/, 'its second slide carries the place its rule names');
+  });
+
+  test('case 2: a confidential mark drawn by position stays on its slide in the lens', async () => {
+    const { file, dir } = await deck('section:nth-of-type(4) h1::after { content: "CONFIDENTIAL - INTERNAL ONLY" }');
+    const out = path.join(dir, 'deck.pdf');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 3 slide\(s\) compared/);
+  });
+
+  test('a rule that picks a slide by its neighbor is left as written, so the lens still refuses', async () => {
+    // `section + section` is a shape the rewrite refuses (lib/core/positional-css.mjs): in the full deck the slide after
+    // the first is "Backstage", which the lens leaves out; in the lens it is "Revenue".
+    const { file, dir } = await deck('section:first-of-type + section p { display: none }');
     const out = path.join(dir, 'deck.html');
     const r = exportLens(file, out);
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /nothing exported, because 1 slide\(s\) look different/);
-    // #2053 measured the same sentence at 770×36 pixels in the sent file.
-    assert.match(r.stderr, /page 2: p: display: none → block, size: 0x0 → 770x36/);
+    assert.match(r.stderr, /page 2: p: display: block → none, size: 770x36 → 0x0/);
     assert.equal(fs.existsSync(out), false, 'no file is written');
-  });
-
-  test('case 2: a confidential mark drawn by position would disappear, so the export refuses', async () => {
-    // On an element inside the slide: the engine's own `section::after` outranks deck CSS, so a mark there never shows.
-    const { file, dir } = await deck('section:nth-of-type(4) h1::after { content: "CONFIDENTIAL - INTERNAL ONLY" }');
-    const out = path.join(dir, 'deck.pdf');
-    const r = exportLens(file, out);
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /page 2: h1: .*after: "CONFIDENTIAL - INTERNAL ONLY" → none/);
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
@@ -251,7 +263,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   });
 
   test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
-    const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
+    const { file, dir } = await deck('section:first-of-type + section p { display: none }');
     const out = path.join(dir, 'deck.html');
     // The CLI's own temp folder, so the check below sees only this run's scratch folder.
     const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));

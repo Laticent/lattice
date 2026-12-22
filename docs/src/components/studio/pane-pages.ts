@@ -15,15 +15,15 @@
 // time, the page that holds the caret (single-slide-render.ts), with the ‹ › verbs stepping through
 // it (StudioShell).
 //
-// The split rule is `paneSplitLine` (lib/authoring/pane-split.mjs), the linter's reading of the SAME `arrangePanes`
+// The split rule is `paneSplitLine` (lib/core/pane-split.mjs), the linter's reading of the SAME `arrangePanes`
 // call the engine makes (lib/core/pane-spec.js), so the map, `lint:deck` and the render cannot disagree about where a
 // slide ends. The lint core re-exports it; this module imports it directly, so a panes deck no longer loads the 256 KB
 // lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). This module loads
 // lazily (StudioShell and PresentOverlay `import()` it).
 
 import { caretProbe } from '@/lib/caret-probe';
-import { paneSplitLine, paneStarts } from '../../../../lib/authoring/pane-split.mjs';
 import { parsePaneMarker } from '../../../../lib/core/meta-door.mjs';
+import { paneSplitLine, paneStarts } from '../../../../lib/core/pane-split.mjs';
 import { PANE_PROBE } from './pane-probe';
 
 

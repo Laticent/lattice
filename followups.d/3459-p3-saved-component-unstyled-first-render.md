@@ -18,7 +18,7 @@ where     — `docs/src/components/studio/StudioShell.tsx`: saving a layout call
             (`usedLocalCss` → `previewExtraCss`). A deck set before the list lands renders without the CSS, then again
             with it.
 done when — after a save, a deck that uses the saved layout never paints without its CSS: the save puts the new
-            record in `localComponents` at once (it already has it in hand), and the IndexedDB list only confirms it.
+            record in `localLayouts` at once (it already has it in hand), and the IndexedDB list only confirms it.
 evidence  — a probe on main 84bb0806e (×10 at four workers): 9 runs read the outline `solid` on the first render, 1 read
             `""` and turned `solid` 565 ms later. Reaching it takes a whole deck set inside the save's refresh window.
 verify    — read the outline on the FIRST render after `saveProbes` with no poll, ×20 at four workers: 0 reads of `""`.

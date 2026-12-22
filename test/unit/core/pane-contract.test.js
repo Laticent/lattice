@@ -290,7 +290,7 @@ test('the Studio\'s lint runs the pane rules too: a vocab without pane data fall
   assert.deepEqual(rules(split, { ...studio, paneSpec: {}, paneBudget: {} }), ['pane-arrange']);
   assert.deepEqual(rules(crowded, { ...studio, paneSpec: {}, paneBudget: {} }), ['pane-overflow']);
   // …and the baked table is exactly what buildVocab derives from the manifests.
-  const baked = require('../../../lib/authoring/pane-lint.generated.js');
+  const baked = require('../../../lib/core/pane-lint.generated.js');
   const { paneSpec, paneBudget } = spec.paneVocab(MANIFESTS);
   assert.deepEqual(baked.budget, paneBudget);
   for (const m of MANIFESTS) assert.deepEqual(spec.specOf(baked.spec, m.name), spec.specOf(paneSpec, m.name), m.name);
