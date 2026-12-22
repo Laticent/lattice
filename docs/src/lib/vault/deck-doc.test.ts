@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, spliceTo, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -44,6 +44,81 @@ const clone = (doc: Y.Doc, clientID: number) => {
 	Y.applyUpdate(d, encodeDoc(doc));
 	return d;
 };
+
+/** The edits the line-by-line applyLineDiff made, one per changed line: [position, characters deleted, text inserted]. */
+function perLineEdits(from: string, to: string): [number, number, string][] {
+	const total = from.split('\n').length;
+	const edits: [number, number, string][] = [];
+	let pos = 0;
+	let src = 0;
+	for (const [op, line] of lineDiff(from, to)) {
+		if (op === '+') {
+			const text = src === total ? `\n${line}` : `${line}\n`;
+			edits.push([pos, 0, text]);
+			pos += text.length;
+			continue;
+		}
+		const last = src++ === total - 1;
+		if (op === '=') pos += line.length + (last ? 0 : 1);
+		else if (last && pos > 0) edits.push([--pos, line.length + 1, '']); // the '\n' before the last line goes with it
+		else edits.push([pos, line.length + (last ? 0 : 1), '']);
+	}
+	return edits;
+}
+
+/** The applyLineDiff the run-of-adds version replaced: the reference its bytes must match. */
+function applyLineDiffByLine(ytext: Y.Text, from: string, to: string) {
+	for (const [at, del, text] of perLineEdits(from, to)) {
+		if (del) ytext.delete(at, del);
+		if (text) ytext.insert(at, text);
+	}
+	spliceTo(ytext, to);
+}
+
+describe('a run of added lines goes in as one insert (2026-12-22)', () => {
+	/** Apply from → to both ways on twin docs (same client, same history) and compare the bytes each wrote. */
+	const both = (base: string, from: string, to: string) => {
+		const make = () => {
+			const d = deckDoc(41);
+			if (base) localSave(d, '', base);
+			if (from !== base) localSave(d, base, from);
+			return d;
+		};
+		const a = make();
+		const b = make();
+		const sv = Y.encodeStateVector(a);
+		a.transact(() => applyLineDiff(a.getText(DECK_TEXT), from, to));
+		b.transact(() => applyLineDiffByLine(b.getText(DECK_TEXT), from, to));
+		return { a, b, delta: [Y.encodeStateAsUpdate(a, sv), Y.encodeStateAsUpdate(b, sv)] };
+	};
+	it(`writes byte-identical first bases, so old and new devices still merge one genesis (seed ${SEED ^ 0x51})`, () => {
+		const r = rng(SEED ^ 0x51);
+		for (let k = 0; k < 60; k++) {
+			const text = (r() < 0.2 ? '\n' : '') + deckText(r, 1 + Math.floor(r() * 400)) + (r() < 0.5 ? '\n' : '') + (r() < 0.1 ? '\n\n' : '');
+			const { a, b } = both('', '', text);
+			expect(docText(a)).toBe(text);
+			expect(encodeDoc(a)).toEqual(encodeDoc(b));
+		}
+	});
+	it(`writes byte-identical updates for edits, pastes and deletes on a deck with history (seed ${SEED ^ 0x52})`, () => {
+		const r = rng(SEED ^ 0x52);
+		for (let k = 0; k < 200; k++) {
+			const base = deckText(r, 5 + Math.floor(r() * 60)) + (r() < 0.3 ? '\n' : '');
+			const from = mutate(r, base, Math.floor(r() * 4), 'F');
+			let to = mutate(r, from, 1 + Math.floor(r() * 8), 'T');
+			if (r() < 0.3) {
+				// A paste: a block of new lines in one place, the case the runs are for.
+				const L = to.split('\n');
+				L.splice(Math.floor(r() * (L.length + 1)), 0, ...deckText(r, 2 + Math.floor(r() * 30)).split('\n'));
+				to = L.join('\n');
+			}
+			const { a, b, delta } = both(base, from, to);
+			expect(docText(a)).toBe(to);
+			expect(delta[0]).toEqual(delta[1]);
+			expect(encodeDoc(a)).toEqual(encodeDoc(b));
+		}
+	});
+});
 
 describe('line diffs', () => {
 	it(`apply exactly, and stay minimal (seed ${SEED ^ 0x1})`, () => {

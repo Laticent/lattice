@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2230,
-      "complexOver15": 376,
+      "complexOver15": 375,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -731,7 +731,6 @@
     "docs/src/lib/trama/radial.ts::scorePlaced#0": 16,
     "docs/src/lib/trama/radial.ts::solveStar#0": 33,
     "docs/src/lib/vault/browser.ts::openBrowserVault#0": 27,
-    "docs/src/lib/vault/deck-doc.ts::applyLineDiff#0": 18,
     "docs/src/lib/vault/deck-doc.ts::lineDiff#0": 21,
     "docs/src/lib/vault/fake-drive.test-helper.ts::dispatch#0": 36,
     "docs/src/lib/vault/fake-drive.test-helper.ts::handler#0": 16,

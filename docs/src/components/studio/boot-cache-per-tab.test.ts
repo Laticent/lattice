@@ -6,11 +6,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
-import { UNSAVED_LS } from './deck-shelf-io';
+import { hydrate, UNSAVED_LS } from './deck-shelf-io';
 import { deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { BOOT_CACHE_MAX, BOOT_SRC_LS, decksReady, deckVaultSettled, loadSource, purgeDeckDelete, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals, stageDeckDelete, TAB_BOOT_SRC_SS, TAB_SLOT_EAGER_MAX } from './studio-store';
+import { BOOT_CACHE_MAX, BOOT_SRC_LS, decksReady, deckVaultSettled, loadDeckList, loadSource, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals, stageDeckDelete, TAB_BOOT_SRC_SS, TAB_SLOT_EAGER_MAX } from './studio-store';
 
 const mem = installMemoryStorage();
 const tab = installMemoryStorage('sessionStorage');
@@ -257,5 +257,34 @@ describe("each tab's own boot text", () => {
 		await decksReady();
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(edit);
+	});
+});
+
+// A deck delete with Undo (studio-store `stageDeckDelete`) takes the deck off the list at once and leaves its vault files
+// where they are until the Undo window ends. A read of the vault in that window (`hydrate`: a different deck that sync
+// brought, or a restore from the Deleted tab, which the shelf hears as sync) must not list the deck again: the delete the
+// person just made, or the Undo they just pressed, would come undone on its own (studio-deleted.spec.ts). Here, beside
+// the boot slots, because this file's setup already puts two decks in the vault.
+describe('a read of the vault during a staged delete', () => {
+	const listed = () => loadDeckList().map((d) => d.id);
+
+	it('leaves the staged deck off the list, its files still in the vault', async () => {
+		expect(stageDeckDelete('deck-b')).toBe(true);
+		await hydrate();
+		expect(listed()).not.toContain('deck-b');
+		expect(await text(deckPath('deck-b'))).toBe(deckB);
+	});
+
+	it('Undo after that read still puts the deck back, and a purge still deletes it', async () => {
+		stageDeckDelete('deck-b');
+		await hydrate();
+		expect(restoreDeckDelete('deck-b')).toBe(true);
+		expect(listed()).toContain('deck-b');
+		stageDeckDelete('deck-b');
+		await hydrate();
+		expect(purgeDeckDelete('deck-b')).toBe(true);
+		await deckVaultSettled();
+		await hydrate();
+		expect(listed()).not.toContain('deck-b');
 	});
 });
