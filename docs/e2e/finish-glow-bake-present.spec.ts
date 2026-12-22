@@ -154,6 +154,10 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
 		await startRecorder(page);
 		await openPresent(page);
+		// Slide 1 too: Present decodes its picture while its frame is still hidden, so the first slide shows the grain.
+		await expect(presentBaked(page)).toHaveCount(1, { timeout: 20_000 });
+		// The drawing ran in the bake's worker, off the page's main thread.
+		expect(page.workers().some((w) => w.url().endsWith('/lattice-glow-bake.js'))).toBe(true);
 		await walkAndCheck(page);
 	});
 

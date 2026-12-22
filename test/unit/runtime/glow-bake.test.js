@@ -193,6 +193,17 @@ function givePicture(ga, page, bd, glow = 'blob:g', edge = '') {
   return pic;
 }
 
+// Present's frame before it is revealed, with slide 1 (Nimbus) and its picture in the store.
+async function hiddenPresent() {
+  const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
+  const page = fakePage();
+  let shown = false;
+  page.win.frameElement = { checkVisibility: () => shown };
+  const bd = page.backdrop(NIMBUS);
+  givePicture(ga, page, bd, 'blob:n', 'blob:e');
+  return { ga, page, bd, reveal: () => { shown = true; } };
+}
+
 // One slide on screen, painted before its picture existed, with the picture now decoded: it holds its CSS glow.
 async function heldOnScreen() {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
@@ -348,6 +359,100 @@ test('glow-apply: a picture that lands after the slide\'s first frame waits unti
   assert.equal(bd.baked(), false, 'the audience has seen this slide: it keeps its glow');
 });
 
+test('glow-apply: a frame nobody can see paints for no one; its slide takes the picture once decoded', async () => {
+  const { ga, page, bd, reveal } = await hiddenPresent();
+  ga.applyReadyGlows(page.doc); // slide 1 met while the frame is hidden; its picture starts decoding
+  page.paint(); // frames run, but nobody sees them
+  await page.decodeAll();
+  assert.equal(bd.baked(), true, 'decoded while hidden, so slide 1 shows the grain from its first visible frame');
+  reveal();
+  const next = page.backdrop('"w 120 90 0 0 14 60"');
+  givePicture(ga, page, next, 'blob:l');
+  ga.applyReadyGlows(page.doc); // starts decoding; the frame is visible now
+  page.paint(); // the next slide is seen with the CSS glow
+  await page.decodeAll();
+  assert.equal(next.baked(), false, 'once the frame shows, a seen slide holds its glow');
+});
+
+test('bakeLayer: the worker\'s plain-data job draws the same bytes as the page would', async () => {
+  const W = 64, H = 36;
+  const spec = m.parseBakeSpec(NIMBUS);
+  for (const layer of ['glow', 'edge']) {
+    const viaJob = await m.bakeLayer({ specText: NIMBUS, layer, width: W, height: H, ink: [10, 20, 30], dither: 'grain' });
+    const opacityAt = layer === 'edge' ? m.edgeOpacity(spec, W, H) : m.glowOpacity(spec, W, H);
+    const direct = await m.bakeInkPng({ width: W, height: H, ink: [10, 20, 30], opacityAt, dither: 'grain' });
+    assert.deepEqual(Buffer.from(viaJob), Buffer.from(direct), layer);
+  }
+});
+
+test('bakeGlows: draws in the worker when one starts, and on the page when the worker fails', async () => {
+  for (const fails of [false, true]) {
+    const page = fakePage();
+    page.win.performance = { now: () => 0 };
+    const posted = [];
+    page.win.Worker = class {
+      constructor(src) { this.src = src; }
+      postMessage(msg) {
+        posted.push(msg.job.layer);
+        // A worker answers on its own turn: the real one draws with the same bakeLayer.
+        Promise.resolve().then(async () => {
+          if (fails) return this.onerror?.(new Error('refused'));
+          const png = await m.bakeLayer(msg.job);
+          this.onmessage({ data: { id: msg.id, png } });
+        });
+      }
+    };
+    page.backdrop(NIMBUS).onScreen = false;
+    await m.bakeGlows(page.doc, { longEdge: 24, tier: 'grain2', workerSrc: 'https://x/lattice-glow-bake.js' });
+    const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
+    assert.equal(ga.glowStore(page.win).pics.size, 1, fails ? 'drawn on the page after the worker failed' : 'drawn in the worker');
+    assert.deepEqual(posted.sort(), ['edge', 'glow'], 'both layers went to the worker first');
+  }
+});
+
+test('glowBakeAllowed: only a live, non-lite page on a screen under 2x with more than 2 GB of memory bakes', async () => {
+  const { glowBakeAllowed: ok } = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
+  assert.equal(ok({ live: '', dpr: 1.25 }), true);
+  assert.equal(ok({ live: '', dpr: 1, deviceMemory: 8 }), true);
+  assert.equal(ok({ live: null, dpr: 1 }), false, 'no live media: an export or a static page');
+  assert.equal(ok({ live: 'still', dpr: 1 }), false, 'a lite device');
+  assert.equal(ok({ live: '', dpr: 2 }), false, 'a sharp screen: phones, tablets, Retina');
+  assert.equal(ok({ live: '', dpr: 1, deviceMemory: 2 }), false, 'little memory');
+});
+
+test('glow-apply: a hidden page lets go of what it warmed when a page the audience sees runs a pass', async () => {
+  const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
+  const preview = fakePage();
+  const present = fakePage();
+  present.win.top = preview.win;
+  const shown = preview.backdrop(NIMBUS);
+  shown.onScreen = false;
+  const store = ga.glowStore(preview.win);
+  givePicture(ga, preview, shown, 'blob:nimbus', 'blob:nimbus-edge');
+  const other = Object.assign(new preview.win.Object(), { glow: 'blob:loom', edge: '' });
+  store.pics.set(`"w 120 90 0 0 14 60"|rgb(1, 2, 3)||1.8`, other); // another finish in the same colors: warmed ahead
+  ga.applyReadyGlows(preview.doc);
+  await preview.decodeAll();
+  assert.ok(preview.win.__latticeGlowLocal.decoded.has('blob:loom'), 'a visible page warms the other finish');
+  preview.win.frameElement = { checkVisibility: () => false }; // Present opens over the preview
+  present.backdrop(NIMBUS);
+  ga.applyReadyGlows(present.doc); // a pass on the page the audience sees
+  assert.deepEqual([...preview.win.__latticeGlowLocal.images.keys()].sort(), ['blob:nimbus', 'blob:nimbus-edge'], 'the hidden preview keeps only what its slide shows');
+});
+
+test('glow-apply: a page that becomes visible warms what it skipped while hidden', async () => {
+  const { ga, page, reveal } = await hiddenPresent();
+  const next = Object.assign(new page.win.Object(), { glow: 'blob:next', edge: '' });
+  ga.glowStore(page.win).pics.set(`"w 120 90 0 0 14 60"|rgb(1, 2, 3)||1.8`, next);
+  ga.applyReadyGlows(page.doc);
+  await page.decodeAll();
+  assert.equal(page.win.__latticeGlowLocal.images.has('blob:next'), false, 'hidden: nothing warmed ahead');
+  reveal();
+  page.paint();
+  await page.decodeAll();
+  assert.equal(page.win.__latticeGlowLocal.decoded.has('blob:next'), true, 'shown: the next slide\'s picture is warmed');
+});
+
 test('chooseGrain: fine grain unless the machine saves data, has 2 GB or less, or would take past the budget', () => {
   assert.equal(m.chooseGrain({}), 'grain');
   assert.equal(m.chooseGrain({ projectedMs: m.GRAIN_BUDGET_MS }), 'grain');
@@ -457,6 +562,7 @@ test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime U
   await lazy.bakeGlows(doc, { tier: 'grain' });
   assert.equal(calls.length, 1);
   assert.equal(calls[0][1].tier, 'grain');
+  assert.equal(calls[0][1].workerSrc, '', 'no runtime URL, so no worker: the bake draws on the page');
   let created = 0;
   const bare = { defaultView: {}, createElement: () => { created++; return {}; } };
   assert.equal(await lazy.bakeGlows(bare), undefined);

@@ -266,6 +266,29 @@ listening page (a gone page answers false or throws a dead object, and is droppe
 draw is kept once. Proof: the Studio e2e passes in Chromium, Firefox and WebKit, 18 of 18 at three repeats under CPU
 load, and fails in all three with the apply rule broken.
 
+**Owner check on the preview (2026-12-22): slide 1 of a Present kept the CSS glow; later slides and slide 1 on return
+showed the grain.** Present opens a fresh frame, which had not decoded the pictures yet when slide 1 was first drawn,
+and the rule counted slide 1 as seen at its first animation frame though Present keeps the frame hidden until the slide
+is ready. (7) A frame nobody can see now paints for no one: a slide counts as painted at the first animation frame in
+which its page is visible (the tab, and in a frame the frame element and its ancestors, laid out and not transparent).
+Slide 1 takes its picture during Present's hidden setup. Headless browsers decode fast enough that slide 1 was baked
+either way there; the rule is pinned by a unit test that fails without it. (8) The owner asked whether this is as fast as
+it can be: drawing a fine-grain picture took about 250 ms on the page's main thread, in idle-time bands that an older
+laptop can feel while typing. The bake now draws in a worker started from its own file (the on-demand loader passes its
+URL; `worker-src 'self'` allows it), from plain data (`bakeLayer`), and falls back to the page where no worker starts.
+The e2e checks that the worker ran, in Chromium, Firefox and WebKit.
+
+**Memory (owner question, 2026-12-22: "will this lead to memory issues on mobile or low-memory devices?").** Phones,
+tablets and every screen at 2x or sharper bake nothing, nor does the lite tier. The compressed pictures sit once in the
+shared store (about 0.4 MB a finish, capped at 24). What costs memory is the unpacked picture, about 8 MB at full HD,
+two for a finish with a vignette; a page unpacks each once for all its slides, plus up to six ahead. Worst case before:
+about 100 MB (a five-finish deck, the preview and Present both holding everything); typical: 16 to 32 MB. (9) A page
+nobody sees now warms nothing, and a page the audience sees tells the hidden ones to let go (a hidden frame runs no
+rendering, so nothing else would): the editor preview behind Present keeps only its own slide's picture, halving the
+worst case. A page that becomes visible runs one pass to warm what it skipped (Present's next slides). (10) A machine
+reporting 2 GB of memory or less keeps the CSS glow (`glowBakeAllowed`; Chromium reports it, Firefox and Safari do not,
+where the lite tier is the guard).
+
 ## 10. Next
 
 The owner checks the grain build in Present and Stage on the laptop. PR 2 decides exports separately: grain in a PDF or
