@@ -7,6 +7,9 @@ style: |
   section:nth-of-type(4) h2 {
     color: var(--accent);
   }
+  section:last-of-type h2 {
+    color: var(--pass);
+  }
 ---
 
 <!-- @meta{layout=title} -->
@@ -19,16 +22,10 @@ Your CSS can name the third slide, and every export agrees on which one it is.
 
 ---
 
-<style>
-section:last-of-type h2 {
-  color: var(--pass);
-}
-</style>
-
 ## Two rules in this deck pick a slide by where it sits
 
 - The front matter's `style:` marks the fourth slide as written
-- A `<style>` block on this slide marks the last slide
+- The same `style:` marks the last slide
 - The third slide is hidden, and it still counts
 - Each rule lands on its slide in HTML, PDF, PNG and PowerPoint
 

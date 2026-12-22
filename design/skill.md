@@ -261,7 +261,7 @@ Design record:
 
 ## Picking a slide by its place in your CSS (quick reference)
 
-A deck's own CSS (a `<style>` block or the front matter's `style:`) may pick a slide by where it sits:
+A deck's own CSS, written in the front matter's `style:` (not an HTML `<style>` tag in a slide), may pick a slide by where it sits:
 `section:nth-of-type(3)`, `section:first-child`, `section:last-of-type`, `section:not(:first-child)`,
 `section:nth-of-type(2n+1)`. Lattice counts the place in the deck **as you wrote it**: every slide counts,
 hidden ones too, and each page a heading split or a pane split makes counts as its own slide. The rule
