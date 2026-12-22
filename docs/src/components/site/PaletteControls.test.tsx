@@ -27,7 +27,7 @@ describe('PaletteControls island', () => {
 		render(<PaletteControls palettes={['indaco', 'cuoio']} />);
 		expect(modeButton()).toBeInTheDocument();
 		// shadcn/radix SelectTrigger exposes role="combobox" with the aria-label.
-		expect(screen.getByRole('combobox', { name: /theme/i })).toBeInTheDocument();
+		expect(screen.getByRole('combobox', { name: /palette/i })).toBeInTheDocument();
 	});
 
 	it('renders only the mode control when palettes is empty (Workbench case)', () => {
@@ -82,7 +82,7 @@ describe('PaletteControls island', () => {
 // ── The pre-paint contract (#1592) ────────────────────────────────────────────────────
 //
 // The header's two controls used to be the last things on the site that told the visitor
-// something they took back a second later: the theme select rendered EMPTY and filled in
+// something they took back a second later: the palette select rendered EMPTY and filled in
 // when the island hydrated, and the mode toggle rendered "System" at someone who had pinned
 // dark. Both answers are on <html> before paint (the seed in SiteHeader.astro); these pin
 // that the control READS them during its first render rather than waiting for its effect.
@@ -92,7 +92,7 @@ describe('PaletteControls reads the pre-paint seed', () => {
 		render(<PaletteControls palettes={['indaco', 'cuoio', 'burgundy']} />);
 		// The trigger's own text — radix would otherwise leave it empty until the closed
 		// content's fragment exists and SelectItemText portals the label in.
-		expect(screen.getByRole('combobox', { name: /theme/i })).toHaveTextContent('Burgundy');
+		expect(screen.getByRole('combobox', { name: /palette/i })).toHaveTextContent('Burgundy');
 	});
 
 	// A palette the build no longer ships names a theme whose CSS 404s. The trigger falls back
@@ -102,7 +102,7 @@ describe('PaletteControls reads the pre-paint seed', () => {
 	it('shows the placeholder rather than a palette this build does not ship', () => {
 		document.documentElement.setAttribute('data-palette', 'retired-thing');
 		render(<PaletteControls palettes={['indaco', 'cuoio']} />);
-		expect(screen.getByRole('combobox', { name: /theme/i })).toHaveTextContent('Theme');
+		expect(screen.getByRole('combobox', { name: /palette/i })).toHaveTextContent('Palette');
 	});
 
 	// The seed and storage always agree on a real page — the seed READ storage. Testing

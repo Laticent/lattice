@@ -146,7 +146,7 @@ describe('the toolbox', () => {
 
 	it('suggests near names for an unknown layout instead of inventing one', async () => {
 		const out = await toolbox().run('read_component', JSON.stringify({ name: 'cards' }));
-		expect(out).toContain('No component named "cards"');
+		expect(out).toContain('No layout named "cards"');
 		expect(out).toContain('cards-grid');
 	});
 

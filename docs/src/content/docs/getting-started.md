@@ -143,7 +143,7 @@ image sets, packages — is a recipe in [Using the command line](/guides/cli/).
   everyday and advanced tasks.
 - [Authoring decks](/guides/authoring/) — how slides, layouts and deck
   settings work, and the Markdown underneath.
-- [Palettes & palettes](/guides/themes/) — pick a palette, or author your
+- [Palettes](/guides/themes/) — pick a palette, or author your
   own.
 - [Layout reference](/layouts/) — every layout, each slot and
   modifier, browsable in any palette.

@@ -787,4 +787,4 @@ check.
 - [Deck settings](/guides/deck-settings/) — the front-matter keys, including
   `player:`, `read:`, `fluid:` and `present:`, which do the same job as the
   flags on this page.
-- [Palettes & palettes](/guides/themes/) — the palettes you can name with `-p`.
+- [Palettes](/guides/themes/) — the palettes you can name with `-p`.

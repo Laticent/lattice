@@ -23,7 +23,7 @@ users, Source view, the [command line](/guides/cli/) and agents.
 
 ```markdown
 ---
-palette: indaco       # palette (see Themes & palettes)
+palette: indaco       # palette (see Palettes)
 pagination: true
 header: "Quarterly Review"
 ---
@@ -512,7 +512,7 @@ chip, to bring it back. The command palette has both.
   accents, motion and voice for every slide at once.
 - [Status and labels](/guides/status/) — state marks like `[x]` and `[!]`,
   `{LABEL}` pills and status words: which one to reach for, and where each works.
-- [Palettes & palettes](/guides/themes/) — choose or author a palette.
+- [Palettes](/guides/themes/) — choose or author a palette.
 - [Layout reference](/layouts/) — every layout's
   authoring contract.
 - [Studio](/studio/) — author a full deck in the browser

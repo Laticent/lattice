@@ -427,7 +427,9 @@ Recorded verbatim on #4273 with their event ids.
   "backdrop" everywhere outside dated records, CSS comments included. Only comments change: every minified bundle
   (what an export embeds) is byte-identical, and the unminified `dist/lattice.css` that the Marp kit and the package
   ship differs in comments alone.
-- **Two Studio tour lines keep "component".** They have recorded voice clips; new clips need the paid speech service.
+- **The recorded tour and lesson lines keep the old words** ("component", "theme" for the colors, "preset"). Each
+  has a voice clip that must match its text, and new clips need the paid speech service; the lines are listed in
+  `followups.d/4403-p3-tour-voice-preset-word.md`.
 - **The four decisions are Purpose · Layout · Content · Theme.** In `lib/concepts`, the old component join folds into
   the Layout node, so no second "layout" id exists.
 - **Narrowed retired patterns.** `prose-theme` retires per/cross/multi/hand/derived-theme only, since "theme tokens" can

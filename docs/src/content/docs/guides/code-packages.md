@@ -345,5 +345,5 @@ asterisks, `General availability` without its link. To share the package, run
 
 - [Using the command line](/guides/cli/#approve-a-layout-that-runs-code):
   installing, approving and exporting packages.
-- [Palettes & palettes](/guides/themes/): the token names your CSS and your
+- [Palettes](/guides/themes/): the token names your CSS and your
   markup can use.
