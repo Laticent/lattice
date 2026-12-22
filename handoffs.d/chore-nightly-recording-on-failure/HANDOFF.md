@@ -11,7 +11,7 @@ tags:
   - line:ci-speed
 line: ci-speed
 state: working
-updated: 2026-12-22T00:08:32Z
+updated: 2026-12-22T00:12:01Z
 budget: 1 agent run (Opus checker)
 goal: "Nightly: no video, trace only on failure (owner's 15A), measured"
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Item 1 committed (8ac10a0): E2E_RECORD on|on-failure|off in docs/playwright.config.ts; nightly sets on-failure at workflow level; docs updated. Draft PR #4460 open. Paired CI runs dispatched 2026-12-22 00:05 UTC with the same spec list (every spec file of legs 1 and 6 of 12): before = run 50931531434 on main, after = run 50931543205 on probe/nightly-recording-planted (this branch + docs/e2e/zz-planted-recording.spec.ts, which lands in leg 6). One checker is reviewing plan + diff.
+Item 1 committed (8ac10a0): E2E_RECORD on|on-failure|off in docs/playwright.config.ts; nightly sets on-failure at workflow level; docs updated. Draft PR #4460 open. Paired CI runs dispatched 2026-12-22 00:05 UTC with the same spec list (every spec file of legs 1 and 6 of 12): before = run 50931531434 on main, after = run 50931543205 on probe/nightly-recording-planted (this branch + docs/e2e/zz-planted-recording.spec.ts, which lands in leg 6). Checker reviewed plan + diff; findings fixed in 1c72c45.
 
 ## Open questions
 None.
