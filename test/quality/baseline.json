@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.51,
-    "duplicateClones": 466,
+    "duplicatedPercent": 1.5,
+    "duplicateClones": 464,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -15,14 +15,14 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 956,
+    "complexityFunctionsAboveThreshold": 955,
     "worstFunctionComplexity": 185
   },
   "areas": {
     "cli": {
-      "clones": 15,
-      "duplicatedLines": 350,
-      "complexOver15": 25,
+      "clones": 14,
+      "duplicatedLines": 338,
+      "complexOver15": 24,
       "worstComplexity": 340,
       "cycles": 0,
       "hubModules": 1
@@ -109,7 +109,7 @@
     },
     "studio": {
       "clones": 108,
-      "duplicatedLines": 1963,
+      "duplicatedLines": 1958,
       "complexOver15": 207,
       "worstComplexity": 480,
       "cycles": 0,
@@ -117,15 +117,15 @@
     },
     "tests": {
       "clones": 2555,
-      "duplicatedLines": 45344,
+      "duplicatedLines": 45342,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 376,
-      "duplicatedLines": 7285,
+      "clones": 374,
+      "duplicatedLines": 7246,
       "complexOver15": 403,
       "worstComplexity": 105,
       "cycles": 0,
@@ -371,7 +371,7 @@
     "docs/src/components/studio/present/stage-window.js::buildStageDoc#0": 16,
     "docs/src/components/studio/present/stage-window.js::onMsg#0": 20,
     "docs/src/components/studio/PresentOverlay.tsx::onKey#0": 24,
-    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 225,
+    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 221,
     "docs/src/components/studio/PreviewFidelityOverlay.tsx::Overlay#0": 23,
     "docs/src/components/studio/PrintOptionsPanel.tsx::PrintOptionsPanel#0": 43,
     "docs/src/components/studio/ReadAloudOverlay.tsx::ReadAloudOverlay#0": 31,
@@ -525,7 +525,7 @@
     "docs/src/lib/device-tier.ts::apply#0": 26,
     "docs/src/lib/drive-auth/account-store.ts::parseAccount#0": 17,
     "docs/src/lib/drive-sync/drive-api.ts::req#0": 21,
-    "docs/src/lib/drive-sync/engine.ts::apply#0": 77,
+    "docs/src/lib/drive-sync/engine.ts::apply#0": 76,
     "docs/src/lib/drive-sync/engine.ts::compactOne#0": 15,
     "docs/src/lib/drive-sync/engine.ts::cycle#0": 30,
     "docs/src/lib/drive-sync/engine.ts::pull#0": 24,
@@ -854,7 +854,6 @@
     "lib/cli/complete.js::completeLayouts#0": 17,
     "lib/cli/complete.js::completePackages#0": 22,
     "lib/cli/complete.js::completeRender#0": 17,
-    "lib/cli/fit-grace.js::planWith#0": 15,
     "lib/cli/layouts.js::list#0": 15,
     "lib/cli/lint-deck.js::main#0": 83,
     "lib/cli/migrate-meta.mjs::main#0": 26,
