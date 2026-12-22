@@ -134,14 +134,90 @@ describe('a dialog on a touch screen', () => {
 			await touchWork();
 			expect(body.getPropertyValue('position')).toBe(''); // open, nothing typed into: the page is left alone
 			screen.getByLabelText('Note').focus();
-			// iOS can scroll the page to a focused field before the pin has loaded: it still pins where the page was on open.
-			Object.defineProperty(window, 'scrollY', { configurable: true, value: 750 });
-			await waitFor(() => expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']));
+			expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']);
 			expect(body.getPropertyValue('top')).toBe('-600px');
 			rerender(note(false));
 			expect(body.getPropertyValue('position')).toBe('');
 			expect(body.getPropertyValue('top')).toBe('');
 			expect(calls).toEqual([{ left: 0, top: 600, behavior: 'instant' }]);
+			unmount();
+		}));
+
+	it('pins where the page was on open when a field had focus before the pin loaded', () =>
+		withPointer(coarse, async () => {
+			window.scrollTo = (() => {}) as typeof window.scrollTo;
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+			const { unmount } = render(note(true));
+			screen.getByLabelText('Note').focus(); // before the hook's import has resolved
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 750 }); // iOS scrolled to it meanwhile
+			await waitFor(() => expect(document.body.style.getPropertyValue('top')).toBe('-600px'));
+			unmount();
+		}));
+
+	it('keeps the reader\'s place when a dialog takes over from another one that was typed in', () =>
+		withPointer(coarse, async () => {
+			let at = 600;
+			// As a browser reports it: a pinned page has no scroll.
+			Object.defineProperty(window, 'scrollY', { configurable: true, get: () => (document.body.style.position === 'fixed' ? 0 : at) });
+			window.scrollTo = ((to: { top: number }) => {
+				at = to.top;
+			}) as typeof window.scrollTo;
+			const two = (first: boolean, second: boolean) => (
+				<>
+					<Dialog open={first}>
+						<DialogContent>
+							<DialogTitle>First</DialogTitle>
+							<input aria-label="First field" />
+						</DialogContent>
+					</Dialog>
+					<Dialog open={second}>
+						<DialogContent>
+							<DialogTitle>Second</DialogTitle>
+							<input aria-label="Second field" />
+						</DialogContent>
+					</Dialog>
+				</>
+			);
+			const { rerender, unmount } = render(two(true, false));
+			await touchWork();
+			screen.getByLabelText('First field').focus();
+			expect(document.body.style.position).toBe('fixed');
+			rerender(two(true, true)); // the second opens while the first still has the page pinned
+			await touchWork();
+			rerender(two(false, true));
+			await waitFor(() => expect(document.body.style.position).toBe(''));
+			screen.getByLabelText('Second field').focus();
+			expect(document.body.style.top).toBe('-600px');
+			unmount();
+			expect(at).toBe(600);
+		}));
+
+	it('focuses a tapped text field without scrolling to it, and leaves a radio to the browser', () =>
+		withPointer(coarse, async () => {
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Export</DialogTitle>
+						<label htmlFor="name-field">Name</label>
+						<input id="name-field" />
+						<input type="radio" aria-label="PDF" />
+					</DialogContent>
+				</Dialog>
+			);
+			await touchWork();
+			const name = screen.getByLabelText('Name');
+			const radio = screen.getByLabelText('PDF');
+			const calls: string[] = [];
+			for (const el of [name, radio]) el.focus = (options) => void calls.push(`${el.id || 'radio'} ${options?.preventScroll}`);
+			const press = (el: Element) => {
+				for (const type of ['mousedown', 'click']) el.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+			};
+			press(radio);
+			expect(calls).toEqual([]);
+			press(name);
+			expect(calls).toEqual(['name-field true', 'name-field true']);
+			screen.getByText('Name').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+			expect(calls[2]).toBe('name-field true');
 			unmount();
 		}));
 

@@ -1,3 +1,5 @@
+import { isTextField } from '@/components/ui/focus-return';
+
 // The work behind ui/touch-overlay.ts's hooks, loaded only once a drawer or dialog opens: the site header mounts the kit
 // sheet on every docs page, and these bytes would otherwise load there for everyone.
 
@@ -108,18 +110,21 @@ function pinOnce(x: number, y: number): (() => void) | null {
 	};
 }
 
-const typing = () => document.activeElement?.matches('input,textarea,select,[contenteditable]') ?? false;
+const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
 
-/** Pins the page at `x`, `y`, the scroll position it had when the overlay opened, once a field has focus. Refcounted: a
- *  dialog opened over a drawer pins once, at the drawer's position. Returns the undo. */
+/** Pins the page once a text field has focus, where it is at that moment: iOS scrolls it only afterwards. A field that had
+ *  focus before this module loaded may have moved it already, so that one uses `x`, `y`, read as the overlay opened. They
+ *  are no use later: a dialog that opened while a drawer still had the page pinned read 0. Refcounted: a dialog opened over
+ *  a drawer pins once, at the drawer's position. Returns the undo. */
 function pinPage(x: number, y: number): () => void {
 	let held = false;
-	const onFocus = () => {
+	const pin = (left: number, top: number) => {
 		if (held || !typing()) return;
 		held = true;
-		if (!pinRefs++) unpinPage = pinOnce(x, y);
+		if (!pinRefs++) unpinPage = pinOnce(left, top);
 	};
-	onFocus();
+	const onFocus = () => pin(window.scrollX, window.scrollY);
+	pin(x, y);
 	document.addEventListener('focusin', onFocus);
 	return () => {
 		document.removeEventListener('focusin', onFocus);
@@ -132,7 +137,6 @@ function pinPage(x: number, y: number): () => void {
 	};
 }
 
-const TEXT_FIELD = 'input,textarea,[contenteditable]';
 
 /**
  * FOCUSES A TAPPED FIELD WITHOUT LETTING iOS SLIDE THE VIEW TO IT. With the keyboard's bar up, iOS centers every field that
@@ -144,19 +148,22 @@ const TEXT_FIELD = 'input,textarea,[contenteditable]';
  * focus of the same field, so ours has to come first (`mousedown`); with it down the last one wins (`click`). Neither
  * event is prevented, so the tap still puts the caret where the finger was.
  * `preventScroll` also stops the drawer's own scrolling to the field, so that is done here, now and when the keyboard has
- * changed the drawer's height.
+ * changed the drawer's height (not on a zoomed page, where the person chose what to look at). A tap on a field's label
+ * lands on the field too, at the `click`.
  */
+const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 function focusInPlace(): () => void {
 	if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return () => {};
 	const viewport = window.visualViewport;
 	const reveal = () => {
-		const field = document.activeElement;
-		if (field?.matches(TEXT_FIELD) && field.closest('[role="dialog"]')) field.scrollIntoView?.({ block: 'nearest' });
+		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) document.activeElement?.scrollIntoView?.({ block: 'nearest' });
 	};
 	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
 	const onPress = (e: MouseEvent) => {
-		const field = e.target instanceof Element ? e.target.closest<HTMLElement>(TEXT_FIELD) : null;
-		if (!field?.closest('[role="dialog"]')) return;
+		if (!(e.target instanceof Element)) return;
+		const label = e.type === 'click' ? e.target.closest('label') : null;
+		const field = label?.control ?? e.target.closest<HTMLElement>('input,textarea,[contenteditable]');
+		if (!field || !isTextField(field) || !inDialog(field)) return;
 		field.focus({ preventScroll: true });
 		later();
 	};

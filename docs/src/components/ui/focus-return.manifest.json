@@ -30,6 +30,7 @@
     "FOCUS_RETURN",
     "caretWithin",
     "focusLauncher",
+    "isTextField",
     "raisesTouchKeyboard",
     "resetLastInput",
     "returnFocus",

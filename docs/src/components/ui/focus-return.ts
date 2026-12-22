@@ -214,7 +214,8 @@ export function resetLastInput(): void {
   tappedAt = Number.NEGATIVE_INFINITY
 }
 
-function isTextField(el: HTMLElement): boolean {
+/** Whether typing goes into `el`: a tap on it raises a phone's keyboard. A radio, a checkbox or a swatch does not. */
+export function isTextField(el: HTMLElement): boolean {
   // The nearest `contenteditable` decides: a button in Compose's slide bar (`contenteditable=false`) inside the editor is
   // not text. (`isContentEditable` says the same in a browser; the walk also serves jsdom, which lacks it.)
   const host = el.closest("[contenteditable]")

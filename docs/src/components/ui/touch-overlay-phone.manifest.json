@@ -3,7 +3,9 @@
   "kind": "helper",
   "dependencies": {
     "npm": [],
-    "ui": []
+    "ui": [
+      "focus-return"
+    ]
   },
   "cssVars": [],
   "themeColors": [],
