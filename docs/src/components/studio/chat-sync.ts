@@ -13,7 +13,7 @@
 // (`CHAT_CHANNEL`), and this module listens on it.
 //
 // A COPY FROM DRIVE IS UNTRUSTED. Anyone with the Drive folder can write it. It is refused whole when it is past
-// `CHAT_SYNC_MAX_BYTES`, does not decode, or is not a chat (`chat-doc.ts` `chatDocOk`); the deck id comes from the
+// `CHAT_SYNC_MAX_BYTES`, does not decode, or is not a chat (`chat-merge.ts` `chatDocOk`); the deck id comes from the
 // checked path. A refused copy changes nothing here, and this device's own state goes up in its place.
 //
 // DELETES. A deck deleted here drops its chat (studio-store `deleteDeck`), so the next publish removes the vault file
@@ -24,6 +24,7 @@ import type { MergeHooks } from '@/lib/drive-sync/engine';
 import { CHAT_RE, chatPath } from '@/lib/drive-sync/scope';
 import { sha256 as sha } from '@/lib/vault/path';
 import type { VaultHandle } from '@/lib/vault/types';
+import { chatEngine } from './chat-store';
 
 /** A chat file past this is refused (a real chat of 4,000 sessions is about 450 KB; chat-threads-crdt.md §11.4). */
 export const CHAT_SYNC_MAX_BYTES = 16 * 1024 * 1024;
@@ -117,7 +118,7 @@ export function chatSyncHooks(vault: VaultHandle, store: ChatSyncStore): MergeHo
 
 /** The app's store: chat-engine.ts, with a deck's dropped chat revived only when the deck is in this browser's list. */
 export async function studioChatSyncStore(deckExists: (id: string) => boolean): Promise<ChatSyncStore> {
-	const e = await import('./chat-engine');
+	const e = await chatEngine();
 	return {
 		ids: () => e.syncedChatIds(),
 		state: (id) => e.syncedChatState(id),

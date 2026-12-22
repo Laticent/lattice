@@ -38,6 +38,7 @@ import * as YM from 'yjs';
 import type { MessageMap, Messages, Yjs } from './chat-doc';
 import * as chatDoc from './chat-doc';
 import { CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, type ChatStoreError, NOT_A_THREAD } from './chat-limits';
+import * as chatMerge from './chat-merge';
 import type { ChatMessage } from './studio-store';
 
 const DB_NAME = 'lattice-studio-chats-v2';
@@ -866,7 +867,7 @@ export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: 
 	if (backend === 'local') {
 		const loaded = decks.get(deckId);
 		const stored = loaded ? Ym.encodeStateAsUpdateV2(loaded.doc) : chatDoc.fromBase64(lsGet(CHAT_DOC_PREFIX + deckId) ?? '');
-		merged = chatDoc.mergeChatState(Ym, stored, remote);
+		merged = chatMerge.mergeChatState(Ym, stored, remote);
 		if (merged && !loaded) localStorage.setItem(CHAT_DOC_PREFIX + deckId, chatDoc.toBase64(merged)); // full: throws (tried again)
 	} else {
 		merged = await tx('readwrite', (store) => {
@@ -875,7 +876,7 @@ export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: 
 			get.onsuccess = () => {
 				const rec = get.result as Rec | undefined;
 				if (rec?.dropped && !opts.revive) return;
-				out = chatDoc.mergeChatState(Ym, rec?.v === 2 && rec.update && !rec.dropped ? rec.update : null, remote);
+				out = chatMerge.mergeChatState(Ym, rec?.v === 2 && rec.update && !rec.dropped ? rec.update : null, remote);
 				if (out) store.put({ deckId, v: 2, update: out, ...(rec?.v1 ? { v1: rec.v1 } : {}) });
 			};
 			return () => out;
@@ -889,7 +890,7 @@ export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: 
 		if (backend === 'local') lsPersist(deckId, d);
 	} else if (loading.has(deckId)) heard.set(deckId, [...(heard.get(deckId) ?? []), remote]);
 	broadcast({ deckId, update: remote });
-	return { state: merged, ahead: chatDoc.holdsMore(Ym, merged, remote) };
+	return { state: merged, ahead: chatMerge.holdsMore(Ym, merged, remote) };
 }
 
 /** Test seam: forget all module state. Not used by the app. */

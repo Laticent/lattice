@@ -3,13 +3,14 @@
  * Mergeable files (storage slice 8): each deck's chat, `.lattice/chats/<id>.yjs`, and the settings that roam,
  * `.lattice/settings.json`, carried between devices over the fake Drive. Devices are memory vaults with the real hooks
  * (`chat-sync.ts`, `settings-sync.ts`); the chat store is an in-memory one that merges with the app's own function
- * (`chat-doc.ts` `mergeChatState`). Waits are on the engines' `busy()` signal and a controlled clock, Yjs client ids and
+ * (`chat-merge.ts` `mergeChatState`). Waits are on the engines' `busy()` signal and a controlled clock, Yjs client ids and
  * message ids are seeded, and the property test prints its seeds (HARD RULE #32).
  */
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { applyDiff, chatDocOk, holdsMore, mergeChatState, messagesOf, viewOf, type Yjs } from '../../components/studio/chat-doc';
+import { applyDiff, messagesOf, viewOf, type Yjs } from '../../components/studio/chat-doc';
+import { chatDocOk, holdsMore, mergeChatState } from '../../components/studio/chat-merge';
 import { type ChatSyncStore, chatSyncHooks } from '../../components/studio/chat-sync';
 import { DeckVault } from '../../components/studio/deck-vault';
 import { mergeSettings, parseSettingsFile, ROAMING_SETTINGS, type SettingsIo, settingsBytes, settingsSyncHooks, stampSettings } from '../../components/studio/settings-sync';

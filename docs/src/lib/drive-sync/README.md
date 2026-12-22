@@ -148,7 +148,7 @@ Storage slice 8 (§6.1, §6.3, §10 row 8). A deck's chat and the settings that 
 stored chat to the vault: every stored chat on the first cycle, then only those some tab announced a change to on the
 chat channel. A copy from Drive merges into the stored chat in one IndexedDB transaction (`chat-engine.ts`
 `mergeSyncedChat`), so a save in another tab at the same moment loses nothing. It shows at once in this tab's open chat
-and in every other tab's. It is refused past 16 MB, when it does not decode, or when it is not a chat (`chat-doc.ts`
+and in every other tab's. It is refused past 16 MB, when it does not decode, or when it is not a chat (`chat-merge.ts`
 `chatDocOk`: every message a map with a known speaker and words). Removals hold across devices as they do across tabs:
 a deleted turn's id stays in the document. A deck deleted on one device drops its chat on every device that takes the
 tombstone (`MergeHooks.dropDeck`), and Drive's copy goes to the trash. A chat dropped here is revived from Drive only when
@@ -161,7 +161,7 @@ is stamped `max(now, newest stamp seen for that key + 1)`, so a change made afte
 whatever the clocks say. A reset to the default is stamped like any change. A default this browser never stored is not
 stamped, so a new device never overwrites another's choices with its defaults. The keys are sorted, so equal settings
 are equal bytes. An applied setting goes through `saveSettings`; the Studio's other open tabs hear it through the
-`storage` event (`StudioShell.tsx`).
+`storage` event (`studio-store.ts` `heardActive`).
 
 **Cost**, on the fake Drive (`engine.merge.test.ts`): nothing while no chat or setting changes, since an unchanged chat is
 never rewritten; one head read and one update (55 units) to send a changed chat or settings file; one revision list and

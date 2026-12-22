@@ -700,12 +700,15 @@ const deckOf = (raw: string | null) => {
 		return undefined;
 	}
 };
-/** The last-used key changed in another tab. It changes on every slide and caret move there, so only a change of DECK, off
+/** A key another tab changed. The last-used key changes on every slide and caret move there, so only a change of DECK, off
  *  this tab's deck, copies anything (a big deck's copy costs milliseconds). */
 function heardActive(e: { key: string | null; oldValue: string | null; newValue: string | null }): void {
 	const was = e.key === ACTIVE_LS ? deckOf(e.oldValue) : undefined;
 	// A clear (`key` null) ends the shared slot too.
 	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
+	// Settings another tab wrote (the tab that syncs applies the ones that roam from Drive): this tab's listeners hear them
+	// as their own, since the native event fires only in other tabs.
+	if (e.key === SETTINGS_LS) window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
 }
 if (typeof window !== 'undefined') {
 	window.addEventListener('storage', heardActive);

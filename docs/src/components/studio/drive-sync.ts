@@ -11,6 +11,7 @@ import { tokenContext } from '@/lib/drive-auth/client';
 import type { SyncEngine, SyncStatus } from '@/lib/drive-sync/engine';
 import { anyVisible, setLeader, wirePresence } from './drive-presence';
 import { SYNC_PHASE_KEY } from './storage-copy';
+import { loadDeckList } from './studio-store';
 
 export type StudioSync = SyncStatus & { leader: boolean };
 
@@ -130,7 +131,7 @@ function start(): Promise<void> {
 				});
 			}
 			if (!live()) return releaseNow();
-			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }, chatSync, settingsSync, { loadDeckList }] = await Promise.all([
+			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }, chatSync, settingsSync] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
 				import('./media-vault'),
@@ -138,7 +139,6 @@ function start(): Promise<void> {
 				import('./media-sync'),
 				import('./chat-sync'),
 				import('./settings-sync'),
-				import('./studio-store'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
 			if (!live() || engine) {

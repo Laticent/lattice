@@ -32,6 +32,7 @@
 import type { MergeHooks } from '@/lib/drive-sync/engine';
 import { SETTINGS_PATH } from '@/lib/drive-sync/scope';
 import type { VaultHandle } from '@/lib/vault/types';
+import { loadSettings, SETTINGS_LS, saveSettings } from './studio-store';
 
 /** The settings that roam (`StudioSettings` keys). */
 export const ROAMING_SETTINGS = ['validation', 'pageNumbers', 'headerFooter', 'language', 'readHintSeen', 'handleStyle', 'pdfPages', 'pdfWriter', 'overflowMarker', 'lensDefaults', 'intentSearch', 'imageModel', 'imageLook', 'calloutGrid'] as const;
@@ -207,7 +208,6 @@ export function settingsSyncHooks(vault: VaultHandle, io: SettingsIo): MergeHook
 
 /** The app's side: studio-store's settings, read and written as every other Studio control does. */
 export async function studioSettingsIo(): Promise<SettingsIo> {
-	const { loadSettings, saveSettings, SETTINGS_LS } = await import('./studio-store');
 	return {
 		current: () => loadSettings() as unknown as Record<string, unknown>,
 		stored() {
