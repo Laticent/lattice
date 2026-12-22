@@ -66,6 +66,10 @@ if (!UDID) throw new Error('run.mjs: SIM_UDID is required');
 fs.mkdirSync(OUT, { recursive: true });
 
 async function wd(method, url, body, { timeoutMs } = {}) {
+	// Let pending events in first. A `simctl` screenshot freezes this script for up to 30 s, safaridriver closes the idle
+	// connection meanwhile, and a request sent before Node has read that goes down the dead one: ECONNRESET, "fetch failed"
+	// (#4421, twice right after a screenshot). A local copy of it failed 5 of 10 times, and 0 of 25 with this line.
+	await new Promise(setImmediate);
 	const res = await fetch(`${WD}${url}`, {
 		method,
 		headers: { 'content-type': 'application/json' },
