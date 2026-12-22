@@ -118,7 +118,7 @@
     "tests": {
       "clones": 2555,
       "duplicatedLines": 45344,
-      "complexOver15": 83,
+      "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
@@ -581,7 +581,7 @@
     "docs/src/lib/lastra/read.ts::tiffOrientation#0": 16,
     "docs/src/lib/lente-write.mjs::withoutHideLines#0": 22,
     "docs/src/lib/lente/apply.ts::applyOps#0": 41,
-    "docs/src/lib/lente/apply.ts::planOps#0": 49,
+    "docs/src/lib/lente/apply.ts::planOps#0": 48,
     "docs/src/lib/lente/apply.ts::resolve#0": 20,
     "docs/src/lib/lente/doc.ts::advance#0": 17,
     "docs/src/lib/lente/doc.ts::assignIds#0": 17,
@@ -1400,7 +1400,6 @@
     "test/benchmark/engine-bench.mjs::checkInlineRows#0": 20,
     "test/benchmark/engine-bench.mjs::editTier#0": 18,
     "test/benchmark/engine-bench.mjs::main#0": 36,
-    "test/benchmark/lente-bench.mjs::lenteTier#0": 18,
     "test/conformance/office/office-conformance.js::checkOdp#0": 24,
     "test/helpers/chart-color.js::resolve#0": 19,
     "test/helpers/decks.js::chromeSpans#0": 16,

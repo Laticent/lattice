@@ -216,7 +216,15 @@ if (r.ok) { r.doc; r.change; r.receipts; }   // one receipt per op: applied, its
 else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GATED or INVALID; the text unchanged
 ```
 
-- **Seven ops**: `slide.replace`, `slide.insert`, `slide.delete`, `slide.move`, `slide.copy`, `slide.hide`, `slide.show`.
+- **Seven unit ops**: `slide.replace`, `slide.insert`, `slide.delete`, `slide.move`, `slide.copy`, `slide.hide`,
+  `slide.show`.
+- **Three section ops**: `section.move`, `section.copy`, `section.delete`, the same op on every unit of a group's run.
+  A section is named by its opener, `{ section: id }` (the lead units before the first opener have none). It lands
+  between sections, never inside one: `after: { section }` is after that section's last unit, `after: null` the first
+  section's place. A copy's receipt names the new opener in `made`; every section receipt counts its `units`.
+- **Two pane ops**: `pane.swap` swaps a unit's two panes; `pane.replace` writes pane `0` or `1` (`body` is the pane's
+  whole source). The writer does the text (`panes`, `swapPanes`, `replacePane`); the unit must hold exactly two panes
+  before and after, or the op is `INVALID`. A host with no pane hooks refuses them.
 - **Resolved once, against the base; atomic.** Every address names a unit of the text the caller read. One refused op
   refuses them all, and its receipt says why; the others name it in `blocked_by`.
 - **Exact or refused.** Out of range is `NOT_FOUND`; a no-op is `INVALID`; nothing is clamped or trimmed. A body must
@@ -227,7 +235,7 @@ else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GAT
 - **Anchors.** A host that keeps marks by position passes their units' ids as `anchors`; the result maps each to its
   id, or `null` when its unit was deleted, and each receipt counts the marks it moved or orphaned.
 - **The writer is the host's.** A `DocWriter` lays the units out again one primitive at a time and says how to hide a
-  unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand.
+  unit and, optionally, how to edit its panes. Pass it on the adapter, or per call (`writer`) when the host loads it on demand.
 - **Its own entry.** `applyOps` comes from `@laticent/lente/apply`, not the main entry, so a host that only types loads
   none of the planner. Both entries share one copy of the Doc's internals, so a Doc from `openDoc` is the one
   `applyOps` takes.

@@ -10,9 +10,10 @@
 
 import assert from 'node:assert/strict';
 import type { Applied, Op, Refusal } from '@laticent/lente';
+import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { openDeck } from '../../../lib/core/lente-host.mjs';
-import { applyDeck, slideHidden, withHidden } from './lente-write.mjs';
+import { applyDeck, paneCount, replacePane, slideHidden, swapPanes, withHidden } from './lente-write.mjs';
 
 // The spine's fixtures (§10), inline for the reason test/unit/core/lente-host.test.js gives.
 const F6 = '# Same\n\nBody.\n\n---\n\n# Same\n\nBody.\n\n---\n\n# Other\n';
@@ -223,5 +224,190 @@ describe('applyDeck: properties (spine §9, slice 5)', () => {
       assert.equal(res.receipts[0].blocked_by, 1);
       assert.equal(doc.text, text);
     }
+  });
+});
+
+// ── Section and pane ops (the state machine note §2.3) ─────────────────────────────────────────────────────────────
+
+const SECTIONS = '---\ntitle: Sections\n---\n\n# Lead\n\n---\n\n<!-- @meta{divider} -->\n\n# Part one\n\n---\n\n## One a\n\n---\n\n<!-- @meta{divider} -->\n\n# Part two\n\n---\n\n## Two a\n\n---\n\n## Two b\n';
+
+// A two-pane slide in each written form: markers with headings, the outline form (each `###` a pane), and a mixed one
+// whose second pane is `###`-started with an eyebrow pill above it.
+const MARKERS = '<!-- @meta{columns, class=ratio-60-40} -->\n\n`Q3 review`\n## Services outgrew licenses.\n\n<!-- @meta{pane=bar} -->\n### Revenue by line\n`$M, trailing four quarters`\n\n- Licenses `42`\n- Services `47`\n\n<!-- @meta{pane=list} -->\n### What changed\n\n- Services crossed licenses in March\n\n> The mix shift is structural.\n';
+const OUTLINE = '<!-- @meta{columns} -->\n\n## The migration halved support tickets.\n\n### Before\n- 1,240 tickets a month\n\n### After\n- 610 tickets a month\n';
+const PILLED = '<!-- @meta{columns} -->\n\n## Vendors\n\n<!-- @meta{pane=list} -->\n### Findings\n- one\n\n`Shortlist`\n### Cleared\n- two\n';
+const paneDeck = (slide: string) => `# Before\n\n---\n\n${slide}\n---\n\n# After\n`;
+
+describe('applyDeck: section ops on dividers', () => {
+  const doc = openDeck(SECTIONS);
+  const [lead, one, oneA, two, twoA, twoB] = ids(doc);
+  it('a divider opens a section; move puts its whole run after the lead slide, ids carried', () => {
+    const r = ok(applyDeck(doc, [{ kind: 'section.move', target: { section: two }, after: null }]));
+    assert.deepEqual(ids(r.doc), [lead, two, twoA, twoB, one, oneA]);
+    assert.deepEqual(texts(r.doc), ['# Lead', '<!-- @meta{divider} -->\n\n# Part two', '## Two a', '## Two b', '<!-- @meta{divider} -->\n\n# Part one', '## One a']);
+    assert.ok(r.doc.text.startsWith('---\ntitle: Sections\n---\n'));
+  });
+  it('copy and delete', () => {
+    const c = ok(applyDeck(doc, [{ kind: 'section.copy', target: { section: one } }]));
+    assert.deepEqual(texts(c.doc).slice(1, 5), ['<!-- @meta{divider} -->\n\n# Part one', '## One a', '<!-- @meta{divider} -->\n\n# Part one', '## One a']);
+    assert.equal(c.doc.groups.length, 4);
+    const x = ok(applyDeck(doc, [{ kind: 'section.delete', target: { section: two } }]));
+    assert.deepEqual(ids(x.doc), [lead, one, oneA]);
+  });
+  it('a slide that is not a divider names no section', () => {
+    assert.equal(code(applyDeck(doc, [{ kind: 'section.delete', target: { section: oneA } }])), 'INVALID');
+  });
+  it('a section op then its inverse gives the deck back, byte for byte', () => {
+    const r = ok(applyDeck(doc, [{ kind: 'section.move', target: { section: one }, after: { section: two } }]));
+    const z = ok(applyDeck(r.doc, [{ kind: 'section.move', target: { section: one }, after: null }]));
+    assert.equal(z.doc.text, doc.text);
+    const c = ok(applyDeck(doc, [{ kind: 'section.copy', target: { section: two } }]));
+    const made = c.receipts[0].made?.slide as string;
+    assert.equal(ok(applyDeck(c.doc, [{ kind: 'section.delete', target: { section: made } }])).doc.text, doc.text);
+  });
+});
+
+describe('applyDeck: pane ops, the engine\'s own pane split', () => {
+  it('swap moves each pane whole, marker, heading, pills and trailing insight with it, and leaves the title', () => {
+    const swapped = swapPanes(MARKERS);
+    assert.equal(swapped, '<!-- @meta{columns, class=ratio-60-40} -->\n\n`Q3 review`\n## Services outgrew licenses.\n\n<!-- @meta{pane=list} -->\n### What changed\n\n- Services crossed licenses in March\n\n> The mix shift is structural.\n\n<!-- @meta{pane=bar} -->\n### Revenue by line\n`$M, trailing four quarters`\n\n- Licenses `42`\n- Services `47`\n');
+    assert.equal(swapPanes(OUTLINE), '<!-- @meta{columns} -->\n\n## The migration halved support tickets.\n\n### After\n- 610 tickets a month\n\n### Before\n- 1,240 tickets a month\n');
+  });
+  it('refused: a pill-labeled `###` pane cannot go first, where its pill would read as the slide\'s subtitle', () => {
+    assert.equal(swapPanes(PILLED), null);
+    const doc = openDeck(paneDeck(PILLED));
+    assert.equal(code(applyDeck(doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }])), 'INVALID');
+    // The failing arm: with a marker over it, the pill is inside the pane and goes with it.
+    const marked = PILLED.replace('`Shortlist`\n### Cleared', '<!-- @meta{pane=list} -->\n`Shortlist`\n### Cleared');
+    assert.equal(swapPanes(marked), '<!-- @meta{columns} -->\n\n## Vendors\n\n<!-- @meta{pane=list} -->\n`Shortlist`\n### Cleared\n- two\n\n<!-- @meta{pane=list} -->\n### Findings\n- one\n');
+  });
+  it('swap is its own inverse in every form, byte for byte', () => {
+    for (const s of [MARKERS, OUTLINE]) assert.equal(swapPanes(swapPanes(s) as string), s);
+  });
+  it('through applyDeck: the slide keeps its id, its neighbors are untouched, and a second swap gives the deck back', () => {
+    for (const s of [MARKERS, OUTLINE]) {
+      const doc = openDeck(paneDeck(s));
+      const r = ok(applyDeck(doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }]));
+      assert.deepEqual(ids(r.doc), ids(doc));
+      assert.equal(r.doc.unitText(0), doc.unitText(0));
+      assert.equal(r.doc.unitText(2), doc.unitText(2));
+      assert.equal(ok(applyDeck(r.doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }])).doc.text, doc.text);
+    }
+  });
+  it('replace writes one pane and leaves the title and the other pane byte for byte', () => {
+    const doc = openDeck(paneDeck(MARKERS));
+    const r = ok(applyDeck(doc, [{ kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 0, body: '<!-- @meta{pane=list} -->\n### Revenue\n\n- Up\n' }]));
+    const t = r.doc.unitText(1);
+    assert.ok(t.includes('<!-- @meta{pane=list} -->\n### Revenue\n\n- Up\n\n<!-- @meta{pane=list} -->\n### What changed'));
+    assert.ok(t.trimStart().startsWith('<!-- @meta{columns, class=ratio-60-40} -->\n\n`Q3 review`\n## Services outgrew licenses.\n\n'));
+    assert.equal(paneCount(t), 2);
+  });
+  it('refused: a slide with no panes, a third pane, a body that adds a pane, starts none, or cuts a new slide', () => {
+    const plain = openDeck(F10);
+    assert.equal(code(applyDeck(plain, [{ kind: 'pane.swap', target: { slide: plain.units[0].id } }])), 'INVALID');
+    const three = openDeck(paneDeck('<!-- @meta{columns} -->\n\n## Three\n\n### A\n- a\n\n### B\n- b\n\n### C\n- c\n'));
+    assert.equal(paneCount(three.unitText(1)), 3);
+    assert.match(String(applyDeck(three, [{ kind: 'pane.swap', target: { slide: three.units[1].id } }]).ok ? '' : (applyDeck(three, [{ kind: 'pane.swap', target: { slide: three.units[1].id } }]) as Refusal).reason), /3 panes/);
+    const doc = openDeck(paneDeck(OUTLINE));
+    const u = doc.units[1].id;
+    const replace = (pane: number, body: string) => applyDeck(doc, [{ kind: 'pane.replace', target: { slide: u }, pane, body }]);
+    assert.equal(code(replace(1, '### After\n- 610\n\n### Later\n- 300\n')), 'INVALID');
+    assert.equal(code(replace(1, 'Just a line, no heading.\n')), 'INVALID');
+    assert.equal(code(replace(1, '### After\n- 610\n\n---\n\n# Smuggled\n')), 'INVALID');
+    assert.equal(code(replace(1, '   \n')), 'INVALID');
+    assert.equal(code(replace(1, '### After\n- 610 tickets a month\n')), 'INVALID'); // the pane as it already is
+    assert.equal(code(replace(2, '### X\n- x\n')), 'NOT_FOUND');
+  });
+  it('the failing arm: the bodies above that hold one pane land', () => {
+    const doc = openDeck(paneDeck(OUTLINE));
+    assert.equal(code(applyDeck(doc, [{ kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 1, body: '### After\n- 300 tickets a month\n' }])), undefined);
+  });
+  it('replace then replace with the old pane gives the deck back, byte for byte', () => {
+    const doc = openDeck(paneDeck(MARKERS));
+    const u = doc.units[1].id;
+    const old = '<!-- @meta{pane=list} -->\n### What changed\n\n- Services crossed licenses in March\n\n> The mix shift is structural.';
+    const r = ok(applyDeck(doc, [{ kind: 'pane.replace', target: { slide: u }, pane: 1, body: '<!-- @meta{pane=list} -->\n### New\n- n' }]));
+    assert.equal(ok(applyDeck(r.doc, [{ kind: 'pane.replace', target: { slide: u }, pane: 1, body: old }])).doc.text, doc.text);
+  });
+  it('replacePane refuses a body that would shift the other pane or the title', () => {
+    assert.equal(replacePane(OUTLINE, 0, 'A paragraph only.'), null);
+    assert.equal(replacePane(OUTLINE, 5, '### X'), null);
+  });
+});
+
+describe('applyDeck: pane edits the engine would read differently are refused (the checker, 2026-12-21)', () => {
+  it('a layout that keeps its own `###`s is one pane: a lone team-profile is no panes slide, and next to a list it swaps whole', () => {
+    const lone = '<!-- @meta{columns} -->\n\n## T\n\n<!-- @meta{pane=team-profile} -->\n### Alice\n- a\n\n### Bob\n- b\n';
+    assert.equal(paneCount(lone), 0);
+    const doc = openDeck(paneDeck(lone));
+    assert.equal(code(applyDeck(doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }])), 'INVALID');
+    const mixed = '<!-- @meta{columns} -->\n\n## T\n\n<!-- @meta{pane=list} -->\n### Findings\n- one\n\n<!-- @meta{pane=team-profile} -->\n### Alice\n- a\n\n### Bob\n- b\n';
+    assert.equal(paneCount(mixed), 2);
+    assert.equal(swapPanes(mixed), '<!-- @meta{columns} -->\n\n## T\n\n<!-- @meta{pane=team-profile} -->\n### Alice\n- a\n\n### Bob\n- b\n\n<!-- @meta{pane=list} -->\n### Findings\n- one\n');
+  });
+  it('the older `panes:` alias is never edited: only its second pane\'s insight is the slide\'s', () => {
+    const legacy = '<!-- panes: columns -->\n\n## Legacy\n\n<!-- pane: list -->\n- a\n\n<!-- pane: list -->\n- b\n\n> **Key insight:** slide wide.\n';
+    assert.equal(paneCount(legacy), 2);
+    assert.equal(swapPanes(legacy), null);
+    assert.equal(replacePane(legacy, 0, '<!-- pane: list -->\n- z'), null);
+    const doc = openDeck(paneDeck(legacy));
+    const r = applyDeck(doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }]);
+    assert.equal(code(r), 'INVALID');
+    assert.match((r as Refusal).reason, /cannot write that swap exactly/);
+  });
+  it('a CRLF deck keeps CRLF: the new pane takes the deck\'s line ending, whatever the body used', () => {
+    const crlf = '# Before\r\n\r\n---\r\n\r\n<!-- @meta{columns} -->\r\n\r\n## T\r\n\r\n### A\r\n- a\r\n\r\n### B\r\n- b\r\n\r\n---\r\n\r\n# After\r\n';
+    const doc = openDeck(crlf);
+    for (const body of ['### B2\n- c', '### B2\r\n- c\r\n']) {
+      const r = ok(applyDeck(doc, [{ kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 1, body }]));
+      assert.ok(r.doc.text.includes('### B2\r\n- c\r\n'), JSON.stringify(r.doc.text));
+      assert.equal(/[^\r]\n/.test(r.doc.text), false, 'no bare LF');
+    }
+  });
+  it('a body holding a `\\r` that ends no line is refused: the parser reads it as a break this writer does not see', () => {
+    const doc = openDeck(paneDeck(OUTLINE));
+    const r = applyDeck(doc, [{ kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 1, body: '### R2\n- c\r\r### Third\r- x' }]);
+    assert.equal(code(r), 'INVALID');
+    assert.equal(replacePane(OUTLINE, 1, '### R2\r- c'), null);
+    // The failing arm: the same body with real line breaks lands.
+    assert.notEqual(replacePane(OUTLINE, 1, '### R2\n- c'), null);
+  });
+  it('a CRLF slide that ends without a newline keeps no stray `\\r` at its end', () => {
+    const s = '<!-- @meta{columns} -->\r\n\r\n## T\r\n\r\n### A\r\n- a\r\n\r\n### B\r\n- b';
+    assert.equal(replacePane(s, 1, '### B2\n- c'), '<!-- @meta{columns} -->\r\n\r\n## T\r\n\r\n### A\r\n- a\r\n\r\n### B2\r\n- c');
+  });
+});
+
+describe('applyDeck: pane properties', () => {
+  const word = fc.stringMatching(/^[A-Za-z][a-z]{0,7}$/);
+  const lines = fc.array(word.map((w) => `- ${w}`), { minLength: 1, maxLength: 3 });
+  const pane = fc.record({ marker: fc.boolean(), head: word, body: lines, pill: fc.option(word, { nil: undefined }) });
+  const write = (p: { marker: boolean; head: string; body: string[]; pill?: string }, second: boolean) =>
+    [p.marker ? '<!-- @meta{pane=list} -->' : null, p.pill !== undefined && (p.marker || second) ? `\`${p.pill}\`` : null, `### ${p.head}`, ...p.body].filter((l) => l !== null).join('\n');
+  it('every generated two-pane slide: swap twice is the identity, and the swap moves each pane whole', () => {
+    fc.assert(
+      fc.property(word, pane, pane, (title, a, b) => {
+        const slide = `<!-- @meta{columns} -->\n\n## ${title}\n\n${write(a, false)}\n\n${write(b, true)}\n`;
+        fc.pre(paneCount(slide) === 2);
+        const s = swapPanes(slide);
+        // A `###`-started second pane with a pill cannot go first (the test above): refused, never written.
+        if (b.pill !== undefined && !b.marker) return s === null;
+        assert.notEqual(s, null, slide);
+        assert.equal(swapPanes(s as string), slide);
+        assert.equal(s, `<!-- @meta{columns} -->\n\n## ${title}\n\n${write(b, true)}\n\n${write(a, false)}\n`);
+        return true;
+      }),
+      { numRuns: 300 },
+    );
+  });
+  it('a refused pane changeset leaves the deck text as it was', () => {
+    fc.assert(
+      fc.property(word, (w) => {
+        const doc = openDeck(paneDeck(OUTLINE));
+        const text = doc.text;
+        const r = applyDeck(doc, [{ kind: 'pane.swap', target: { slide: doc.units[1].id } }, { kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 0, body: `${w} with no heading` }]);
+        return !r.ok && r.code === 'INVALID' && r.receipts[0].blocked_by === 1 && doc.text === text;
+      }),
+    );
   });
 });
