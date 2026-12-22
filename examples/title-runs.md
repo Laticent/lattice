@@ -35,7 +35,7 @@ sheet and the change card draw each title below with its marks.
 
 <!-- @meta{layout=content} -->
 
-## Set `--fs-title` once, in the palette.
+## Set `--fs-title` once, in the theme.
 
 - A code span keeps its marks: `--fs-title` reads as code in every list of titles.
 - Bold drops: a **heading** is already bold.

@@ -105,7 +105,7 @@ second look.
 |---|---|
 | Judging from the source, not the image | Render and open the image; the source cannot show a clip |
 | Checking light mode only | Render `--image-mode dark` too; dark mode fails in different places |
-| Shrinking type to make a slide fit | Split the slide or cut words; type size is the palette's job |
+| Shrinking type to make a slide fit | Split the slide or cut words; type size is the theme's job |
 | Looking at thumbnails | Open each image at full size |
 | Stopping at exit 0 | Read the render output; `OVERFLOW` exits 0 too |
 | Reviewing your own fix only | Look at the neighbors; a split moves the slides after it |
