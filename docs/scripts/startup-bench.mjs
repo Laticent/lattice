@@ -281,7 +281,7 @@ async function iteration(browser, arm, profileName, deckName) {
 		out.push({ ...base, visit: sw ? 'sw-cold' : 'cold', ...first });
 		if (CACHE !== 'cold' && first.outcome === 'ok') {
 			await waitQuiet(page, net);
-			if (SETTLE) await page.waitForTimeout(SETTLE);
+			await page.waitForTimeout(SETTLE); // 0 by default: returns at once
 			if (sw) await page.evaluate(() => Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 15_000))])).catch(() => {});
 			const again = await measureLoad(page, net, () => page.reload({ waitUntil: 'commit' }));
 			out.push({ ...base, visit: sw ? 'sw-reload' : 'reload', ...again });
