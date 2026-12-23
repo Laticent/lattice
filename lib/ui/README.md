@@ -44,7 +44,7 @@ Two checks, one for each way the two hosts can come apart.
      each step to its `--ctl-h*` / `--ctl-pad-x*` token.
    - `tailwind.css` imports the tokens and maps each owned palette key to its token, exactly, its
      spacing unit included.
-   - The table below lists every Radix data attribute and `--radix-*` property each `ui/` layout
+   - The table below lists every Radix data attribute and `--radix-*` property each `ui/` component
      keys on (next section).
 2. **The two renders must match** (`docs/e2e/control-parity.spec.ts`, `@smoke`, so it runs on
    every PR that touches `docs/`, `lib/` or `palettes/`: a Radix bump, a player change, a layer change). The spec exports `examples/player-controls.md` with this

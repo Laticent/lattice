@@ -15,7 +15,7 @@ why now   — the 🧪 flake desk's profile of `StudioShell.test.tsx:750` (#4185
             the whole shell, about 110-125 ms each in jsdom's dev build. Eleven deck-change resets also run in effects
             (comments, strip note, web scan, checkpoints, chat draft and more), which costs one more shell render per
             switch. Every StudioShell test pays for these renders, and so does a real user.
-how       — move the Coach's state and its effects into a layout under the shell, so a result re-renders only the
+how       — move the Coach's state and its effects into a component under the shell, so a result re-renders only the <!-- rename-vocabulary: keep (a React component) -->
             Coach. Separately, move the deck-change resets from effects into the switch paths (`loadDeck`, `newDeck`,
             delete, import).
 done when — a deck pick's shell render count (a `React.Profiler` around StudioShell, as #4189's test counts) stops

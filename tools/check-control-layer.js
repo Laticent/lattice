@@ -17,7 +17,7 @@
  *      owned value (shadow, ring width, opacity);
  *   4. the Studio's Tailwind bridge (docs/src/styles/tailwind.css): imports the tokens and maps each
  *      owned theme key to its token, with no literal of its own;
- *   5. lib/ui/README.md's table of the Radix attributes each ui/ layout keys on, kept exact;
+ *   5. lib/ui/README.md's table of the Radix attributes each ui/ component keys on, kept exact;
  *   6. the site's keyboard focus outline (docs/src/styles/native-widgets.css) reads the layer's tokens.
  * Contract: lib/ui/README.md.
  */
@@ -172,7 +172,7 @@ function tailwindProblems(css) {
 	return problems;
 }
 
-/** What a ui/ layout's classes select on: Radix data attributes and `--radix-*` properties. */
+/** What a ui/ component's classes select on: Radix data attributes and `--radix-*` properties. */
 const keyedAttrs = (source) => new Set(source.match(/data-\[[a-z-]+(?:=[a-z-]+)?\]|--radix-[a-z-]+/g) || []);
 
 /**

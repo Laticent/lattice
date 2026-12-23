@@ -388,7 +388,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	bind(true);
 	// A FRESH HANDLE ANNOUNCES ITSELF. A new controller always starts at fit, but the
 	// chrome it is about to drive may not: React state outlives the handle wherever
-	// the surface remounts without the layout unmounting — Present returns `null`
+	// the surface remounts without the component unmounting — Present returns `null`
 	// while closed, and the shell's holder is a callback ref that re-fires on a
 	// breakpoint flip or a rotation. Without this, reopening Present after a zoomed
 	// session showed a stale "246%" badge over a slide at fit, and clicking it did

@@ -84,7 +84,7 @@ Rows that open a further surface (Version history, Slide settings, Lenses,
 Library, Workspace settings, Feedback) close the drawer first
 (`onOpenChange(false)` then the action) to avoid overlay focus races. Palette
 switching is inline in the drawer's Look zone via `themeSelectGroups()` (data
-only — not the `ThemeMenuItems` layout, which emits Radix
+only — not the `ThemeMenuItems` component, which emits Radix <!-- rename-vocabulary: keep (a React component) -->
 `DropdownMenu` primitives that can't render inside a `Sheet`, a trap every
 prior round hit).
 

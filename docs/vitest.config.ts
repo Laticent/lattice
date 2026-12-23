@@ -85,7 +85,7 @@ export default defineConfig({
 		//   studio.fuzz         "never crashes…"         12.99s idle → 43.14s (3.3x)
 		//
 		// The first two are the pair #1328 filed. They are not racy and they are not
-		// slow — they are ~10 re-renders of a 5,000-line layout, which is what the
+		// slow — they are ~10 re-renders of a 5,000-line component, which is what the
 		// end-to-end save → list → select → delete loop they cover actually costs.
 		// (Checked, so nobody re-checks: `userEvent.setup({ delay: null })` saves
 		// nothing — 1.99s vs 1.78s — and a bare `render(<StudioShell/>)` is 90-205ms,

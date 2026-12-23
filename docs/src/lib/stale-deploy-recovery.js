@@ -53,7 +53,7 @@ export const FRESH_PARAM = '__fresh';
 
 /**
  * @param {Window} win
- * @param {{ island: string }} opts `island` is the layout name in the island's
+ * @param {{ island: string }} opts `island` is the component name in the island's
  *   `component-url` (e.g. `StudioIsland`), used to tell whether the app has mounted.
  */
 export function installStaleDeployRecovery(win, opts) {

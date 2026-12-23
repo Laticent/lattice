@@ -148,7 +148,7 @@ budget:
   **205ms** cold and **90ms** warm.
 
 What remains is the interactions: these tests drive an end-to-end save → list → select →
-delete loop through the real shell, which is ~10 re-renders of a 5,000-line layout. That
+delete loop through the real shell, which is ~10 re-renders of a 5,000-line component. That <!-- rename-vocabulary: keep (a React component) -->
 is what the test is for. There is no waste to remove without weakening the coverage.
 
 ## What a per-test timeout is actually for

@@ -1405,7 +1405,7 @@ The preview pane always reflects #3. The rest of the app respects
 ### UI component layer
 
 Headless component libraries (Bits UI / melt-ui for Svelte; Radix
-for React) or hand-rolled layouts. **No heavily-themed UI
+for React) or hand-rolled components. **No heavily-themed UI <!-- rename-vocabulary: keep (a React component) -->
 libraries** (Material, Chakra, etc.) — they bring their own palette
 system that fights the palette tokens.
 

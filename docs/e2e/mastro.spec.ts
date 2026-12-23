@@ -89,7 +89,7 @@ test.describe('Coach and Chat panels', () => {
 	// WHY THE DECK IS SWAPPED IN THE EDITOR rather than seeded into localStorage. Seeding costs
 	// a real settle signal: on a cold boot the "Add a slide or two" placeholder renders from the
 	// FIRST frame (`deckHasContent` starts false), so waiting for it proves only that the
-	// layout mounted, and the jsdom file falls back to a bounded 1200ms sleep. Starting from
+	// component mounted, and the jsdom file falls back to a bounded 1200ms sleep. Starting from // a React component; rename-vocabulary: keep
 	// the assessed built-in deck and typing the classes away turns the same placeholder into a
 	// TRANSITION — it can only appear once a completed round set `deckHasContent` false, and
 	// `setAssessing(false)` is published in the same React batch. So the wait below is a genuine

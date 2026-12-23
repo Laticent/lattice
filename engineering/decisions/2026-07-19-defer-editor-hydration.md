@@ -114,7 +114,7 @@ and it wants a real-device look to confirm the fallback never feels like a regre
 An independent checker traced every `editorRef.current` site, the imperative handle, the Suspense/split
 layout, and the test file. **Verdict: SOUND — no code-correctness defects.** Confirmed: all 13 `editorRef`
 uses are optional-chained and none fires from a mount effect (so the null gap during lazy-load is a safe
-no-op); the Editor is a controlled `value={source}` layout, so the late mount initializes from the
+no-op); the Editor is a controlled `value={source}` component, so the late mount initializes from the <!-- rename-vocabulary: keep (a React component) -->
 current source with nothing lost; the Suspense wraps only the Editor branch (siblings can't reset); the
 split sizes panes by container width (ResizeObserver on stable sections), not editor content, so no CLS on
 the fallback→editor swap; `React.lazy` caches the module, so markdown⟷compose toggling never re-suspends;
@@ -150,7 +150,7 @@ plus follow-ups for the already-merged slice 1.
   sites are optional-chained and none derefs on mount; the warm + lazy dedupe to one request. Two follow-ups:
   (a) slice-1's esbuild alias matches `highlight.js/…` **subpaths** by prefix, so a *future* subpath import
   would break `playground:build` — latent, wants a hardening comment/exact-match guard; (b) slice-2's
-  demo-typing race isn't 100% closed by the warm (importing the chunk ≠ mounting the layout).
+  demo-typing race isn't 100% closed by the warm (importing the chunk ≠ mounting the component). <!-- rename-vocabulary: keep (a React component) -->
 - **Munger inversion — the sharpest felt finding (fixed).** Because the SSG shell dismisses on the
   **preview's** first render, on cold load it could lift while the editor pane was still a bare "Loading…"
   box — revealing a **half-built app**. Also: the warm-on-mount reorders rather than eliminates the editor's

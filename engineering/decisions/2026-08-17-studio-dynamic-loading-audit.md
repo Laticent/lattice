@@ -310,7 +310,7 @@ it**, which is the attribution the nightly cannot give.
 | Simple: one island, no orchestration, no loading states | Everyone pays for every feature; the Present-only user funds ProseMirror |
 | Once loaded, everything is instant — no mid-session waits | A lazy boundary silently re-anchors when any eager module touches its deps (§4, §6) |
 | Fewer chunk-load failure surfaces on a stale deploy | Parse + hydrate cost recurs every launch, and the iOS discard loop makes launches frequent |
-| No async mount ordering between layouts sharing state | Cost grows with feature count and no gate can see it (§7) |
+| No async mount ordering between components sharing state | Cost grows with feature count and no gate can see it (§7) <!-- rename-vocabulary: keep (a React component) --> |
 
 **The alternative — split by interaction surface**
 
@@ -318,7 +318,7 @@ it**, which is the attribution the nightly cannot give.
 |---|---|
 | Cold *parse* drops toward what the first screen needs | Each boundary needs a loading state that doesn't feel broken |
 | A new feature is paid for by users who open it | The Editor split needed a skeleton, a warm effect, and still only *reordered* its parse |
-| Makes the eager path legible, so a budget becomes meaningful | Splitting layouts that share `StudioShell` state can introduce mount-order bugs |
+| Makes the eager path legible, so a budget becomes meaningful | Splitting components that share `StudioShell` state can introduce mount-order bugs <!-- rename-vocabulary: keep (a React component) --> |
 
 This is not a case where the current approach was wrong. It is a case where **the correct
 approach was applied to two modules in 2026-07 and never extended**, while nine more

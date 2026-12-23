@@ -183,7 +183,7 @@ card.move(nextAnchor);                          // re-anchor without a close/ope
 card.close();
 ```
 
-`@laticent/cenno/react` wraps the same calls in a hook and a layout, with React as an
+`@laticent/cenno/react` wraps the same calls in a hook and a component, with React as an <!-- rename-vocabulary: keep (a React component) -->
 optional peer.
 
 ### What it owns that the stack we use now does not

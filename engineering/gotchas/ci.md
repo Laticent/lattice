@@ -343,7 +343,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Getting a settle signal for free: start from the OTHER state and transition into it.** The
   jsdom file seeds the class-less deck into `localStorage` and then has no signal to wait on — the
   "Add a slide or two" placeholder renders from the first frame (`deckHasContent` starts false), so
-  waiting for it proves only that the layout mounted, and that file falls back to a bounded
+  waiting for it proves only that the component mounted, and that file falls back to a bounded <!-- rename-vocabulary: keep (a React component) -->
   1200 ms sleep. The e2e starts on the assessed built-in deck and types the `_class` directives
   away, which turns the same placeholder into a **transition** that can only appear after a
   completed round set `deckHasContent` false — and `setAssessing(false)` is published in the same

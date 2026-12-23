@@ -1,5 +1,5 @@
 // Test-only harness: mounts the REAL <LivePanel> with a fixture view model and records every action
-// the panel calls, so the Playwright spec drives the real layout (real shadcn menus, real Tailwind
+// the panel calls, so the Playwright spec drives the real component (real shadcn menus, real Tailwind
 // and palette tokens) with no session, no relay and no WebRTC. State is read and changed through
 // `window.__live`. Everything the spec asserts is production code; only the data is a fixture.
 import * as React from 'react';

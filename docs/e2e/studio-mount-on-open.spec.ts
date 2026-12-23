@@ -8,7 +8,7 @@ import { expect, gotoStudio, openAddSlide, test } from './studio-fixture';
 // slide, and together they cost ~70 ms of render before it
 // (engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 3). Each now mounts the
 // first time it opens (`useLatch`, lazy-panel.tsx). So the first open is now a MOUNT, not a state
-// flip on a mounted layout, and this spec drives exactly that open, on a cold load, once per
+// flip on a mounted component, and this spec drives exactly that open, on a cold load, once per // a React component; rename-vocabulary: keep
 // surface: it must slide in, take focus, and close again.
 //
 // Chromium at 390 px (`mobile`) and WebKit on the iPhone 15 Pro profile (`webkit-phone`). Both are

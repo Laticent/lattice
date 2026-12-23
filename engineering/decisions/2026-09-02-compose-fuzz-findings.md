@@ -130,7 +130,7 @@ follows its slide through a reorder, survives an insert above it, and folds
 exactly one of the two copies a duplicate makes.
 
 **Still open, deliberately:** switching to Markdown and back unfolds everything,
-because that unmounts the layout. Leaving Compose is a plausible place to lose
+because that unmounts the component. Leaving Compose is a plausible place to lose <!-- rename-vocabulary: keep (a React component) -->
 a view-only preference, and persisting it would need a store keyed outside the
 editor.
 

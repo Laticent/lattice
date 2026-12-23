@@ -10,7 +10,7 @@ summary: The chart detail reveal (hover/tap a mark → its detail card) was a ha
 The chart detail popover (the "details-on-demand" card a mark reveals on hover/tap)
 anchored under the chart's disc — calm, but far from where you're looking — and it was
 a hand-rolled div, not the design system's layout. Owner direction: **use the proper
-shadcn popup/tooltip layout (the richer one — Popover), and keep it in close proximity
+shadcn popup/tooltip component (the richer one — Popover), and keep it in close proximity <!-- rename-vocabulary: keep (a React component) -->
 to the pointer when revealed.**
 
 ## Decision

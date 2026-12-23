@@ -106,7 +106,7 @@ describe('useWalkthrough — the React lifecycle adapter', () => {
 	// see: every other case reaches `onStop`, which is what clears `active`. `run()` has two
 	// documented synchronous throws — the single-flight latch and an accent `resolveTheme`
 	// refuses — and on either one no handle is ever assigned, so nothing else can ever unlatch
-	// the hook. Before the fix this left `active: true` for the life of the layout, with
+	// the hook. Before the fix this left `active: true` for the life of the component, with
 	// `stop()` powerless to clear it, which in the shipped consumer means a "Watch the demo"
 	// button that is disabled forever.
 	it('unlatches when run() throws, and lets the throw reach the host', () => {

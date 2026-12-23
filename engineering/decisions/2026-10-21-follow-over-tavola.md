@@ -279,7 +279,7 @@ Built in #2830, one commit per slice. Where the build differs from the plan abov
 - **A small bus carries a screen's part, so nothing is plumbed through the Studio's props.** `live/follow-bus.ts`
   (always loaded) has `useViewKey(key, value)` to say where a screen is and `useAppliedKey(key, handler)` to be
   moved. The Live session decides *when* (one typing gate for the slide, the panel, the settings panel, the
-  section and Present); the screen decides *how*. A new thing to follow is one hook call in the layout that
+  section and Present); the screen decides *how*. A new thing to follow is one hook call in the component that <!-- rename-vocabulary: keep (a React component) -->
   owns it, plus a key in `follow-keys.ts`.
 - **The ring is on the row wrappers (`Field` in the Studio shell and `Row` in the Slide panel), not on four
   separate widgets.** `CatalogSelect`, `Toggle` and `TextRow` all sit inside one of those two, so one ring and

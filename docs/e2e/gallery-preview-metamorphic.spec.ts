@@ -586,7 +586,7 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 	});
 	test('MR-7 · crossing the phone breakpoint keeps the gallery and its documents', async ({ page }, testInfo) => {
 		// A rotated phone or an iPad in Split View crosses the breakpoint. The gallery's phone sheet
-		// and desktop dialog were two layouts, so the crossing unmounted one and every frame with
+		// and desktop dialog were two components, so the crossing unmounted one and every frame with // a React component; rename-vocabulary: keep
 		// it: 14 fresh documents on the next open (measured by the adversarial review). They are one
 		// persistent host now, re-dressed at the breakpoint.
 		test.skip(testInfo.project.name !== 'desktop', 'drives its own viewport sizes');

@@ -540,7 +540,7 @@ not introduce a second language (HARD RULES 3, 11, 15).
   it to the local faces too.
 - **Color:** the palette token bridge only (`var(--token)`), all 14 palettes ×
   light/dark; zero hex in chrome CSS.
-- **Primitives & icons:** the 16 shadcn `ui/` layouts + lucide only. No new
+- **Primitives & icons:** the 16 shadcn `ui/` components + lucide only. No new <!-- rename-vocabulary: keep (a React component) -->
   widget, no new icon set.
 - **Density:** marketing uses generous `clamp()` spacing; apps need a tighter
   tier. Introduce **app-density spacing tokens** (`--app-gap-*`) as the compact

@@ -16,7 +16,7 @@
 // `prefix` attribute, which this leaves alone.
 //
 // THE NEW UID hashes what Astro hashed minus the path: the island's own opening tag without its
-// uid (the hashed layout URL, the export, the serialized props, the hydration directive), plus
+// uid (the hashed component URL, the export, the serialized props, the hydration directive), plus
 // how many identical tags came before it on the page. Fixed length, so a page's size no longer
 // moves with the folder. Idempotent: the uid is removed before hashing, so a re-run writes the
 // same value.

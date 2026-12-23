@@ -2,7 +2,7 @@
 //
 // It answers "which part of the shell's hydration costs what" (followup 2868-p1, the React-hydration item in
 // engineering/decisions/2026-11-08-studio-phone-editor-after-pause.md §6). A CPU profile cannot: the time sits in React's
-// reconciler, not in any one layout. React DOM's PROFILING build stamps every fiber with the time its own render took
+// reconciler, not in any one component. React DOM's PROFILING build stamps every fiber with the time its own render took
 // (`selfBaseDuration`), so this script builds the site against it and reads the fibers back.
 //
 //   LATTICE_REACT_PROFILE=1 npm run build:e2e      # astro.config.mjs swaps react-dom/client for react-dom/profiling
@@ -12,13 +12,13 @@
 // How it reads the fibers: an init script installs a minimal `__REACT_DEVTOOLS_GLOBAL_HOOK__` before any page script runs.
 // React calls its `onCommitFiberRoot` after every commit; the hook walks the committed tree (not below a fiber whose child
 // pointer is unchanged: React skipped that subtree) and, for each fiber that did work in that commit (a mount, or a
-// layout with React's PerformedWork flag, or a host node whose props changed), adds
+// component with React's PerformedWork flag, or a host node whose props changed), adds
 // the fiber's `selfBaseDuration` to every named-component ancestor on its path. That gives an INCLUSIVE render cost per
 // subtree path ("StudioShell > PhoneDock > SlideStrip"). Commits are split at the first slide: the moment the preview frame
 // holds a `.lattice` document, the same signal startup-bench.mjs uses.
 //
 // What it measures, and what it does not:
-//   - The RENDER phase only (calling layouts, diffing, creating host nodes). The commit phase (DOM insertion, layout
+//   - The RENDER phase only (calling components, diffing, creating host nodes). The commit phase (DOM insertion, layout
 //     effects, useEffect bodies) is not per-fiber in React's profiler; the report prints main-thread busy time beside the
 //     render total so the gap is visible.
 //   - The profiling build is a little slower than production; compare subtrees with each other, not with Lighthouse ms.
@@ -65,7 +65,7 @@ function installHook(frameSel) {
 		if (typeof f.type === 'function' || (f.type && typeof f.type === 'object')) return (f.flags & PerformedWork) === PerformedWork;
 		return f.memoizedProps !== a.memoizedProps || f.memoizedState !== a.memoizedState;
 	};
-	// React 19.2's profiling build also writes every layout to Chrome's Performance panel ("Components" track) through
+	// React 19.2's profiling build also writes every component to Chrome's Performance panel ("Components" track) through
 	// console.timeStamp, and that logging cost about 290 ms of the passive-effect phase per load here, work a production
 	// build never does. React decides once, when its module loads, from whether console.timeStamp is a function; hiding it
 	// first turns the track off and leaves the fiber timings intact.
@@ -111,12 +111,12 @@ function installHook(frameSel) {
 						key = key ? `${key} > ${seg}` : seg;
 						bySub[key] = (bySub[key] || 0) + d;
 					}
-					if (!here.length) bySub['(no layout)'] = (bySub['(no layout)'] || 0) + d;
-					// SELF: the fiber's time goes to its nearest named layout only (host nodes count for the layout
-					// that renders them). BY NAME: the same, summed over every instance of that layout.
-					const own = key || '(no layout)';
+					if (!here.length) bySub['(no component)'] = (bySub['(no component)'] || 0) + d;
+					// SELF: the fiber's time goes to its nearest named component only (host nodes count for the component
+					// that renders them). BY NAME: the same, summed over every instance of that component.
+					const own = key || '(no component)';
 					selfSub[own] = (selfSub[own] || 0) + d;
-					const nm = here.length ? here[here.length - 1] : '(no layout)';
+					const nm = here.length ? here[here.length - 1] : '(no component)';
 					byName[nm] = (byName[nm] || 0) + d;
 				}
 				// A subtree React skipped keeps the previous commit's fiber objects, flags and all, so
@@ -173,7 +173,7 @@ const median = (xs) => {
 
 // The fiber timings cover React's render phase only. A CPU profile covers the rest: each sample is billed to the INNERMOST
 // React phase on its stack (render, commit, or passive effects; anything else is "outside React"), and inside a phase to
-// the first frame that is not React DOM's (the layout or effect doing the work). A function the bundler renamed on a
+// the first frame that is not React DOM's (the component or effect doing the work). A function the bundler renamed on a
 // collision (`commitRoot$1`) still matches.
 const PHASES = [
 	['effects', /^(flushPassiveEffects|flushPassiveEffectsImpl)(\$\d+)?$/],
@@ -291,7 +291,7 @@ async function run(browser) {
 		commitsAfterSlide: S.commits.length - before.length,
 		roots: S.roots,
 		renderers: profiled,
-		// Each commit before the slide: when, how long its render phase took, and its three costliest layouts (SELF).
+		// Each commit before the slide: when, how long its render phase took, and its three costliest components (SELF).
 		commits: before.map((c) => ({
 			t: Math.round(c.t),
 			root: c.root,
@@ -338,14 +338,14 @@ const summary = {
 	commitsBeforeSlideMedian: median(runs.map((r) => r.commitsBeforeSlide)),
 	subtrees: med,
 	self: medSelf,
-	byLayout: medName,
+	byComponent: medName,
 };
 if (process.env.JSON === '1') {
 	console.log(JSON.stringify({ ...summary, every: runs }));
 } else {
 	console.log(`${URL}  ${RUNS} runs  React ${summary.renderers.join(', ') || 'NOT PROFILED'}`);
 	console.log(`first slide ${summary.slideMedianMs} ms · main thread busy before it ${summary.busyAtSlideMedianMs} ms · React render phase before it ${summary.renderBeforeSlideMedianMs} ms in ${summary.commitsBeforeSlideMedian} commits (medians)`);
-	console.log('\nrender ms before the first slide, median. INCL = the subtree, SELF = the layout and the host nodes it renders:');
+	console.log('\nrender ms before the first slide, median. INCL = the subtree, SELF = the component and the host nodes it renders:');
 	console.log('ON SCREEN = at the slide, the subtree owns a host element a reader can see (run 1).');
 	console.log('   INCL     SELF  ON SCREEN  subtree');
 	// Print as a tree: children sorted by cost, pruned by depth and MIN_MS.
@@ -387,6 +387,6 @@ if (process.env.JSON === '1') {
 			for (const [k, v] of top((r) => r.cpu.drill, 15)) console.log(`${v.toFixed(1).padStart(9)}  ${k}`);
 		}
 	}
-	console.log('\nby layout, every instance summed (SELF ms, median), top 25:');
+	console.log('\nby component, every instance summed (SELF ms, median), top 25:');
 	for (const [k, v] of Object.entries(medName).sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`${v.toFixed(1).padStart(7)}  ${k}`);
 }

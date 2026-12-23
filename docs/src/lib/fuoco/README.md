@@ -46,7 +46,7 @@ outline.onPick((unitIndex, part) => hub.go('outline', { unitIndex, part }));
 hub.subscribe((f) => f.flat, (flat) => outline.highlight(flat), { lane: 'frame' });
 ```
 
-In React, a layout re-renders only when the value it selects changes:
+In React, a component re-renders only when the value it selects changes:
 
 ```tsx
 import { useFocus } from '@laticent/fuoco/react';

@@ -44,7 +44,7 @@ type WebkitElement = Element & { webkitRequestFullscreen?: () => void };
 /**
  * Can this browser put an element on the whole screen?
  *
- * SSR-safe (returns false with no `document`), so a layout may call it during
+ * SSR-safe (returns false with no `document`), so a component may call it during
  * render — but a React island must still settle it in an effect rather than in
  * initial state, or the server's `false` and the client's `true` disagree and
  * hydration warns.
@@ -211,7 +211,7 @@ export async function exitFullscreen(doc: Document | undefined = globalThis.docu
 /**
  * Subscribe to fullscreen changes; returns an unsubscribe. Fires immediately with
  * the current state so a caller never has to seed it separately (and so a
- * layout that mounts while already fullscreen is correct on its first paint).
+ * component that mounts while already fullscreen is correct on its first paint).
  *
  * Both event names are bound because WebKit dispatches the prefixed one on older
  * builds and the standard one on new; a browser that sends both simply calls back

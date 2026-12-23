@@ -71,7 +71,7 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
   `.dependency-cruiser.docs.cjs` for `docs/src` and `desktop/scripts`), and `hubModules` (modules that import more
   than 20 local modules). Generated code, vendored bundles, build output and fixtures are left out: their generator
-  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large layout
+  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large component <!-- rename-vocabulary: keep (a React component) -->
   scores high (`StudioShell` was 480 on 2026-12-13): the number says the layout does too much.
 - **Each complex function is held to its own score** (the owner's call, 2026-12-13). `complexFunctions` in the
   baseline lists every function at 15 or more as `file::name#n` with its score; n counts the functions of that name in

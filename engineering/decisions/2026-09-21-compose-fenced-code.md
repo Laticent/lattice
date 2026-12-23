@@ -204,7 +204,7 @@ The ask offers "inline or from a button on the slide toolbar" without choosing.
   reach.
 
 **Recommendation: B3**, because the second trigger is nearly free — one picker
-layout, mounted in two places, mirroring how `TableControls` is already both
+component, mounted in two places, mirroring how `TableControls` is already both <!-- rename-vocabulary: keep (a React component) -->
 a pill island and a set of in-table affordances. If that reads as complication,
 B2 alone is the honest minimum: the chip is the part that carries information.
 

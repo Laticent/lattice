@@ -582,7 +582,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1464](https://github.com/Laticent/lattice/issues/1464) | medium | website | [Bug] The search confidence meter is unreadable and needs a redesign |
 | [#1494](https://github.com/Laticent/lattice/issues/1494) | medium | website | studio(shell): move the shell CSS out of JS template literals — a backtick in a comment breaks the build 700 lines away |
 | [#1517](https://github.com/Laticent/lattice/issues/1517) | medium | website | [Bug] Closing the add-slide gallery leaves ~70 documents (~380MB) resident |
-| [#1534](https://github.com/Laticent/lattice/issues/1534) | medium | website | Spike: let the pre-paint skeletons wrap the real layouts instead of hand-mirroring them |
+| [#1534](https://github.com/Laticent/lattice/issues/1534) | medium | website | Spike: let the pre-paint skeletons wrap the real components instead of hand-mirroring them <!-- rename-vocabulary: keep (a React component) --> |
 | [#1569](https://github.com/Laticent/lattice/issues/1569) | medium | website | lint: flag a `---`-delimited YAML block below offset 0 — the stray front matter that costs a slide |
 | [#1570](https://github.com/Laticent/lattice/issues/1570) | medium | website | studio: `splitSlides` is blind to HEADING splits, so the caller's slide count disagrees with the engine's |
 | [#1634](https://github.com/Laticent/lattice/issues/1634) | medium | website | crash sentinel: onVisibility persists without a catchUpOnWipe guard |
