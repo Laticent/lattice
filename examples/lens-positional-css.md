@@ -11,7 +11,7 @@ style: |
     color: var(--pass);
   }
 lenses:
-  board: { label: For the board, base: all, approved: "sha256v2:57518fa125cabb4c53aa526dc484a339f659473adfccd67f257f6152f3911155" }
+  board: { label: For the board, base: all, approved: "sha256v2:311d9d1ece77525f484aeef9e730229d5dacf9b41604d2673c5d4ea9debe580d" }
 ---
 
 <!-- @meta{layout=title} -->
