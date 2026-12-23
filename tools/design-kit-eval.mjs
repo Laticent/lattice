@@ -73,6 +73,7 @@ export const ROUTES = [
   { slug: 'dashboard-shot', text: 'Here is a screenshot of our dashboard. Review it and fix what looks off.', expect: ['review-screen'], ok: ['design-taste', 'review-a11y', 'design-space', 'design-type', 'design-color'] },
   { slug: 'designer-notes', text: 'Our designer keeps rejecting my UI changes with the same comments. Write down what they want so I stop repeating the mistakes.', expect: ['review-learn-taste'], ok: ['design-taste'] },
   { slug: 'fluid-type', text: "Make our blog's font sizes scale smoothly between phone and desktop without media queries.", expect: ['web-type'], ok: ['design-type'] },
+  { slug: 'dialog-motion', text: 'Our settings dialog and menus feel sluggish when they open and close. Fix the animations.', expect: ['web-motion'], ok: ['review-jank', 'design-taste'] },
   { slug: 'modal-behind', text: 'Our modal shows up behind the sticky header. Fix the stacking.', expect: ['web-layout', 'design-space'], ok: ['review-jank'] },
   { slug: 'chart-colors', text: 'Pick six colors for the lines in a chart so that color-blind readers can tell them apart.', expect: ['design-color'], ok: ['design-tokens', 'review-a11y'] },
   { slug: 'empty-inbox', text: 'Write the empty-state message for our inbox screen.', expect: ['design-voice'], ok: ['design-taste'] },
