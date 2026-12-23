@@ -20,10 +20,11 @@ unblocks: none
 ---
 
 ## Where it stands
-S4 built and committed: 4fa885b (the feature), 7d63de4 (main merged, for #4488's budgets), 632aacb (the trio's
-findings: scopeAuthorCss, the memo, lens boot weight, load retries, Present's fence read, untrusted slices, Read ·
-Article containment, route bytes declared). Studio e2e green on desktop, gecko and webkit-tablet; regression e2e green;
-dark and light Studio PDFs rendered for sign-off. Next: push, PR body, checker grade, CI, card.
+S4 built and pushed through 27da5e1; d4fc410 clears CI's red checks (quality clone and hub: deckStyleCss moved to
+author-css.js; the CJS default-import rule in lens-places.ts) and closes the checker's fix review (`:root h2` scoping,
+the untrusted-deck preview limit documented and tested, the preview e2e back on WebKit tablet, the retry count).
+Dark and light renders are on the PR (comment 7982850467). Next: re-declare the studio budget from CI's number on the
+new head, re-run test:integration:pr on an idle machine, checker grade, card, "card ready" to the command center.
 
 ## Open questions
 None.
