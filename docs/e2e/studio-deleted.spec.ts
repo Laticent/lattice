@@ -49,7 +49,9 @@ async function untilNewDeckInVault(page: Page): Promise<void> {
 	try {
 		await expect.poll(() => newDeckInVault(page), { timeout: 30_000 }).toBe(true);
 	} catch (e) {
-		const held = await page
+		// Bounded: a page whose script is wedged would hold an evaluate until the test's limit, and leave no report.
+		const giveUp = new Promise<{ error: string }>((r) => setTimeout(() => r({ error: 'the page did not answer in 5 s' }), 5000));
+		const read = page
 			.evaluate(() => {
 				const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean }[];
 				const decks = idx.filter((x) => !x.builtin).map((x) => ({ ...x, localCopy: localStorage.getItem(`lattice-studio-src-${x.id}`) !== null }));
@@ -59,6 +61,7 @@ async function untilNewDeckInVault(page: Page): Promise<void> {
 				return { decks, keys };
 			})
 			.catch((err) => ({ error: String(err) }));
+		const held = await Promise.race([read, giveUp]);
 		const lines = consoleOf(page).filter((l) => /lattice|deck|vault|error|warn/i.test(l)).slice(-25);
 		await test.info().attach('stalled-move.json', { contentType: 'application/json', body: JSON.stringify({ ...held, console: lines }, null, 2) });
 		throw e;
