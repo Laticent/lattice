@@ -22,6 +22,52 @@ function newDeckInVault(page: Page): Promise<boolean> {
 	});
 }
 
+/** The last console lines of each page, kept from the start of every test: a stalled move (below) reports them. At
+ *  most 200 lines a page, each cut to 300 characters. */
+const consoles = new WeakMap<Page, string[]>();
+function consoleOf(page: Page): string[] {
+	let lines = consoles.get(page);
+	if (!lines) {
+		const into: string[] = [];
+		const keep = (line: string) => {
+			into.push(line.slice(0, 300));
+			if (into.length > 200) into.shift();
+		};
+		page.on('console', (m) => keep(`${m.type()} ${m.text()}`));
+		page.on('pageerror', (e) => keep(`pageerror ${String(e)}`));
+		consoles.set(page, into);
+		lines = into;
+	}
+	return lines;
+}
+
+/** Waits for a new deck's move into the vault. It still fails if the move stalls, but first it attaches what the page
+ *  held: the decks in its index (with whether a localStorage copy is left), the vault, move and direction keys, and its
+ *  last console lines. The move took 3 to 493 ms in 48 passing runs; it stalled in about 1 of 30 runs on webkit-phone
+ *  at 4 workers (CI), at the 60 s limit, so it left no trace. The 30 s wait leaves the test time to report. */
+async function untilNewDeckInVault(page: Page): Promise<void> {
+	try {
+		await expect.poll(() => newDeckInVault(page), { timeout: 30_000 }).toBe(true);
+	} catch (e) {
+		// Bounded: a page whose script is wedged would hold an evaluate until the test's limit, and leave no report.
+		const giveUp = new Promise<{ error: string }>((r) => setTimeout(() => r({ error: 'the page did not answer in 5 s' }), 5000));
+		const read = page
+			.evaluate(() => {
+				const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean }[];
+				const decks = idx.filter((x) => !x.builtin).map((x) => ({ ...x, localCopy: localStorage.getItem(`lattice-studio-src-${x.id}`) !== null }));
+				const keys = Object.keys(localStorage)
+					.filter((k) => /move|vault|direction|backup|unsaved/i.test(k))
+					.map((k) => `${k}=${(localStorage.getItem(k) ?? '').slice(0, 120)}`);
+				return { decks, keys };
+			})
+			.catch((err) => ({ error: String(err) }));
+		const held = await Promise.race([read, giveUp]);
+		const lines = consoleOf(page).filter((l) => /lattice|deck|vault|error|warn/i.test(l)).slice(-25);
+		await test.info().attach('stalled-move.json', { contentType: 'application/json', body: JSON.stringify({ ...held, console: lines }, null, 2) });
+		throw e;
+	}
+}
+
 /** The photo tests are the longest here: the Studio's boot, the Library's first open and a photo's add, on a phone's
  *  WebKit. On main they took 41 to 56 s of the default 60 s on webkit-phone at 4 workers (CI), and a runner 1.05 to
  *  1.64x slower timed one out at its last step (F4). Now each step has its own deadline, so a hang fails AT that step,
@@ -132,7 +178,7 @@ async function deleteAnotherVaultDeck(page: Page, title: string, line: string, {
 	await appendToEditor(page, `# ${title}\n\n- ${line}`);
 	await expect.poll(() => deckEditorText(page)).toContain(line);
 	// The deck is in the vault (the boot move takes every deck in, at an idle moment): only a vault deck has a Trash.
-	await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
+	await untilNewDeckInVault(page);
 	await deckSwitcher(page).click();
 	await expect(page.getByRole('menuitem').filter({ hasText: title }).first()).toBeVisible();
 	if (stopped) await stopClock(page);
@@ -143,6 +189,10 @@ async function deleteAnotherVaultDeck(page: Page, title: string, line: string, {
 	// The Undo window ends and the deck's files go to the vault's Trash.
 	await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => /^Decks\/.+\.md$/.test(x)).length), { timeout: 30_000 }).toBe(trashed + 1);
 }
+
+test.beforeEach(({ page }) => {
+	consoleOf(page);
+});
 
 test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	test('a deleted deck waits in Deleted, and Restore puts it back on the shelf with its text', async ({ page }) => {
