@@ -123,6 +123,19 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	expect(total).toBeGreaterThan(1);
 });
 
+test('the console\'s speaker notes take a text selection while nothing else behind Present does', async ({ page, context }) => {
+	const { dialog } = await openStage(page, context);
+	// The Studio root refuses selection while Present is open (#4352: an iPhone hold selected the caption behind it);
+	// the notes opt back in, since a presenter copies from them.
+	const label = dialog.getByText('Speaker notes', { exact: true });
+	await expect(label).toBeVisible();
+	const read = await label.evaluate((el) => {
+		const us = (n: Element) => getComputedStyle(n).webkitUserSelect || getComputedStyle(n).userSelect;
+		return { notes: el.nextElementSibling ? us(el.nextElementSibling) : null, root: us(el.closest('[data-studio-root]') as Element) };
+	});
+	expect(read).toEqual({ notes: 'text', root: 'none' });
+});
+
 test('EITHER surface drives the deck, and the other follows', async ({ page, context }) => {
 	// REVERSED from the first cut, which asserted the room could NOT drive and pressed
 	// seven keys on the Stage to prove it. That was the wrong invariant: the case it
