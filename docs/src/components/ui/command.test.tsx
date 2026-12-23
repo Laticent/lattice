@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Command, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from './command';
+import { Command, CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from './command';
 
 // A listbox may hold only options and groups. cmdk's own Separator forces role="separator" inside it,
 // which axe reports as a critical aria-required-children error on every palette (inbox round 1, ui-kit S3).
@@ -58,5 +58,22 @@ describe('CommandList', () => {
 		fireEvent.change(screen.getByPlaceholderText('Jump to'), { target: { value: 'dr' } });
 		await screen.findByText('Drafts');
 		expect(list.scrollTop).toBe(0);
+	});
+});
+
+// Rule 4 (engineering/motion.md): the palette is opened from the keyboard many times a day, so it appears and leaves at
+// once. Found zooming like any dialog by the ui-kit inbox motion test (2026-12-23).
+describe('CommandDialog', () => {
+	it('opens with no fade or zoom on its box or its overlay', () => {
+		const real = window.matchMedia;
+		window.matchMedia = ((q: string) => ({ matches: q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+		try {
+			render(<CommandDialog open title="Commands"><CommandInput placeholder="Search" /></CommandDialog>);
+		} finally {
+			window.matchMedia = real;
+		}
+		const anim = /animate-in|animate-out|zoom-in-95|fade-in-0/;
+		expect((document.querySelector('[data-slot="dialog-content"]') as HTMLElement).className).not.toMatch(anim);
+		expect((document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement).className).not.toMatch(anim);
 	});
 });

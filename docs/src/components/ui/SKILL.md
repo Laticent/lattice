@@ -172,6 +172,22 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Make a `CardTitle` a heading with `role="heading"` and `aria-level`.** That keeps its look; a
   nested `<h2>` takes your page's heading styles instead.
 
+## Move it
+
+- **The parts already move.** Each manifest's `motion` says how (dialogs fade and zoom, sheets slide,
+  menus grow from their trigger), all on the kit's motion tokens. Do not add your own animation classes to them.
+- **Your own motion uses the tokens.** `tokens.css` defines `--ease-out`, `--ease-in-out`, `--ease-drawer`
+  and the `--dur-*` times. A `transition-*` class that names no curve gets `--ease-out`; add `ease-in-out`
+  when something already on screen moves, such as a chevron turning. The design kit's `web-motion` skill
+  has the full rules.
+- **Press feedback is one class.** Add `lx-press` to a control pressed now and then (a Compose button, not
+  every list row): it shrinks to 0.97 while held and keeps its color fade.
+- **A palette appears at once.** `CommandDialog` does not fade or zoom. For your own surface opened from the
+  keyboard many times a day, pass `still` to `DialogContent`.
+- **Keep a closing view in the page until its exit ends.** `{open && <View />}` removes it at once, so
+  its exit never plays. The kit's parts handle this themselves; a view of your own stays mounted, marked as
+  leaving, until its `animationend` or `transitionend`.
+
 ## Keep the keyboard working
 
 Each manifest's `a11y.keyboard` lists the keys that component answers. In short:

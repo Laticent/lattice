@@ -109,7 +109,7 @@ function LooksToggle({ name, looksCount, matchCount, isOpen, onToggle }: { name:
 		>
 			<Layers className="size-3" />
 			{matchCount ? `${matchCount}✓` : looksCount}
-			<ChevronDown className={cn('size-3 transition-transform', isOpen && 'rotate-180')} />
+			<ChevronDown className={cn('size-3 transition-transform ease-in-out', isOpen && 'rotate-180')} />
 		</button>
 	);
 }

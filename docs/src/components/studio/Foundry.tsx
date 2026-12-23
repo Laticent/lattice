@@ -1027,7 +1027,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 					<input value={name} onChange={(e) => setName(e.target.value)} aria-label={tab === 'theme' ? 'Palette name' : 'Layout name'} placeholder={namePlaceholder} spellCheck={false} className={cn('min-w-0 flex-1 bg-transparent text-sm font-semibold text-[var(--text-heading)] outline-none placeholder:font-normal placeholder:text-muted-foreground', tab === 'layout' && 'font-mono text-[13px]')} />
 				</div>
 				<Tip label="Description — used in the export header / README"><button type="button" onClick={() => setDescOpen((v) => !v)} aria-expanded={descOpen} aria-label="Description" className={cn('inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-1 hover:text-foreground', desc.trim() ? 'text-[var(--accent)]' : 'text-muted-foreground')}>
-					<Text className="size-3.5" /><ChevronDown className={cn('size-3 transition-transform', descOpen && 'rotate-180')} />
+					<Text className="size-3.5" /><ChevronDown className={cn('size-3 transition-transform ease-in-out', descOpen && 'rotate-180')} />
 				</button></Tip>
 				{facultyToggle}
 				{previewTag}
@@ -1348,7 +1348,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 				{!isDesktop && (
 					<div className="shrink-0 border-b border-border bg-card">
 						<button type="button" onClick={() => setMetaOpen((v) => !v)} aria-expanded={metaOpen} className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-[color-mix(in_srgb,var(--accent)_5%,transparent)]">
-							<ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform', metaOpen && 'rotate-90')} />
+							<ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform ease-in-out', metaOpen && 'rotate-90')} />
 							<span className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Manifest</span>
 							<span className="truncate text-[11px] text-muted-foreground/70">{compMeta.bucket} · {compMeta.frame} · {(compMeta.tags || []).join(', ')}</span>
 						</button>
@@ -1537,7 +1537,7 @@ function TreeGroup({ name, count, collapsed, onToggle, children }: { name: strin
 	return (
 		<div className="mb-1">
 			<button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full items-center gap-2 rounded-md px-2 py-2 hover:bg-[color-mix(in_srgb,var(--accent)_7%,transparent)]">
-				<ChevronRight className={cn('size-3 text-muted-foreground transition-transform', !collapsed && 'rotate-90')} />
+				<ChevronRight className={cn('size-3 text-muted-foreground transition-transform ease-in-out', !collapsed && 'rotate-90')} />
 				<span className="flex-1 text-left font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{name}</span>
 				<span className="rounded-full bg-[color-mix(in_srgb,var(--text-heading)_8%,transparent)] px-1.5 py-px font-mono text-[10px] text-muted-foreground">{count}</span>
 			</button>

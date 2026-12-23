@@ -175,7 +175,7 @@ export function VoicePicker({
 					className="flex w-full items-center gap-2 bg-transparent px-3 py-2 text-left text-[13px] text-foreground disabled:opacity-50"
 				>
 					<span className="min-w-0 flex-1 truncate">{selected?.label ?? 'Choose a voice…'}</span>
-					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform ease-in-out', open && 'rotate-180')} />
 				</button>
 				{open && !disabled && (
 					<div className="border-t border-border p-2">
