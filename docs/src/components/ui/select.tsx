@@ -2,8 +2,7 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 import * as React from "react"
 
-import { keepClaimedFocus } from "@/components/ui/focus-return"
-import { TapAway, useOpenState } from "@/components/ui/tap-away"
+import { TapAway, useOpenState, withClaimedFocus } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
 function Select({
@@ -118,11 +117,8 @@ function SelectContent({
         )}
         position={position}
         align={align}
-        // The trigger gets focus back only if the person has not put it elsewhere (focus-return.ts `keepClaimedFocus`).
-        onCloseAutoFocus={(e) => {
-          onCloseAutoFocus?.(e)
-          keepClaimedFocus(e)
-        }}
+        // The trigger gets focus back only if the person has not put it elsewhere (tap-away.tsx `withClaimedFocus`).
+        onCloseAutoFocus={withClaimedFocus(onCloseAutoFocus)}
         {...props}
       >
         <SelectScrollUpButton />

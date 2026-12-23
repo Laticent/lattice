@@ -16,8 +16,6 @@ let viaKeyboard = false
 // The control the last tap landed on: the launcher of a sheet opened by a tap.
 let lastTapped: HTMLElement | null = null
 let tappedAt = Number.NEGATIVE_INFINITY
-// Where the last press landed, kept through keys: a click then a quick key is still that click (`focusClaimed`).
-let pressedAt: Node | null = null
 if (typeof document !== "undefined") {
   document.addEventListener("keydown", (e) => {
     if (e.isComposing) return
@@ -27,7 +25,6 @@ if (typeof document !== "undefined") {
   document.addEventListener("pointerdown", (e) => {
     viaKeyboard = false
     tappedAt = performance.now()
-    pressedAt = e.target instanceof Node ? e.target : null
     const t = e.target instanceof Element ? e.target.closest('button, a[href], [role="button"]') : null
     lastTapped = t instanceof HTMLElement ? t : null
   }, true)
@@ -143,32 +140,6 @@ export function returnFocus(el: HTMLElement, caret: Caret | null): void {
 }
 
 /**
- * Whether the PERSON put focus somewhere else since `box` (a closing popup) held it: focus is outside `box` and off the
- * page itself, and the last press landed outside `box`, on or inside what holds focus now (an editor line, a field).
- * Focus an item's own action moved (a menu item that opens a dialog) is not a claim: that hand-back is what the dialog
- * returns focus to when it closes, so it still runs (the deck menu's Deleted: focus back on the deck switcher).
- */
-export function focusClaimed(box: EventTarget | null): boolean {
-  const active = typeof document === "undefined" ? null : document.activeElement
-  if (!active || active === document.body || !pressedAt?.isConnected) return false
-  const inBox = (n: Node) => box instanceof Node && box.contains(n)
-  // Only what holds focus may contain the press: a press on a wide wrapper would "contain" any focus at all.
-  return !inBox(active) && !inBox(pressedAt) && active.contains(pressedAt)
-}
-
-/**
- * A popup's `onCloseAutoFocus`: focus goes back to the trigger only while nobody claimed it. Radix hands focus back when
- * the popup UNMOUNTS, after its exit animation. A click in that window (the editor, a field) already moved focus, and the
- * hand-back took it away again, so the next keys went to the trigger (undo-switch-race.spec.ts: Escape on the deck menu,
- * a click in the editor, then Z typed into the deck switcher). A close with focus still in the popup or on the page, or
- * moved by an item's own action, hands back as before (`focusClaimed`). Runs after the caller's own handler, and does
- * nothing once that prevented the default.
- */
-export function keepClaimedFocus(e: Event): void {
-  if (!e.defaultPrevented && focusClaimed(e.currentTarget)) e.preventDefault()
-}
-
-/**
  * Where a surface opened from `el` gives focus back when it closes: `el`, unless `el` is an item of a menu, which closes
  * as the surface opens and is gone by the time the surface closes. Then it is the menu's button, the one Radix names in
  * the menu's `aria-labelledby` (walked up through a submenu's own item). Without it, a surface that opened before the
@@ -192,7 +163,6 @@ export function resetLastInput(): void {
   viaKeyboard = false
   lastTapped = null
   tappedAt = Number.NEGATIVE_INFINITY
-  pressedAt = null
 }
 
 function isTextField(el: HTMLElement): boolean {

@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
+import { withClaimedFocus } from './tap-away';
 
 // The tap-away layer (tap-away.tsx): a modal list draws it while open, and a pointerdown on it
 // closes the list. WebKit delivers no event at all for a tap outside a modal Radix list (the
@@ -149,5 +150,82 @@ describe('TapAway', () => {
 		);
 		expect(screen.getByRole('menu')).toBeTruthy();
 		expect(layer()).toBeNull();
+	});
+});
+
+const el = (html: string) => {
+	const host = document.createElement('div');
+	host.innerHTML = html;
+	return host.firstElementChild as HTMLElement;
+};
+
+describe('withClaimedFocus', () => {
+	const setup = () => {
+		const box = el('<div><button>item</button></div>');
+		const field = el('<textarea></textarea>');
+		document.body.append(box, field);
+		return { box, item: box.querySelector('button') as HTMLButtonElement, field, done: () => { box.remove(); field.remove(); } };
+	};
+	/** The close event as Radix dispatches it: cancelable, on the popup, heard there (so `currentTarget` is the popup). */
+	const close = (box: HTMLElement, before?: (e: Event) => void) => {
+		const e = new Event('focusScope.autoFocusOnUnmount', { cancelable: true });
+		box.addEventListener(e.type, withClaimedFocus(before), { once: true });
+		box.dispatchEvent(e);
+		return e;
+	};
+	// A press on the page itself is never a claim: it resets what the last test pressed.
+	afterEach(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+	const press = (at: Element) => at.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+	it('keeps focus the person moved out of the closing popup (a click in the editor during the exit animation)', () => {
+		const { box, field, done } = setup();
+		press(field);
+		field.focus();
+		expect(close(box).defaultPrevented).toBe(true);
+		done();
+	});
+	it('hands back as before when focus is still in the popup (Escape, a chosen item) or on the page', () => {
+		const { box, item, done } = setup();
+		item.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		item.blur();
+		expect(document.activeElement).toBe(document.body);
+		expect(close(box).defaultPrevented).toBe(false);
+		done();
+	});
+	it('hands back when focus moved with no press outside: an item that opens a dialog (keyboard or a click on the item)', () => {
+		const { box, item, field, done } = setup();
+		field.focus(); // moved by code: no press at all
+		expect(close(box).defaultPrevented).toBe(false);
+		press(item); // the click on the item itself, inside the popup
+		field.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		done();
+	});
+	it('a press outside on something other than what holds focus is not a claim', () => {
+		const { box, field, done } = setup();
+		const other = el('<p>elsewhere</p>');
+		document.body.append(other);
+		press(other);
+		field.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		// A press on a wide wrapper around the field (the page's own layout) is no claim either.
+		const wrap = el('<div></div>');
+		document.body.append(wrap);
+		wrap.append(field);
+		press(wrap);
+		field.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		wrap.remove();
+		other.remove();
+		done();
+	});
+	it("leaves a caller's own choice alone", () => {
+		const { box, field, done } = setup();
+		press(field);
+		field.focus();
+		let seen = false;
+		const e = close(box, (ev) => { seen = true; ev.preventDefault(); });
+		expect(seen && e.defaultPrevented).toBe(true);
+		done();
 	});
 });

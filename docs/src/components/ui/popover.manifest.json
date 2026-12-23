@@ -47,7 +47,9 @@
       "radix-ui",
       "react"
     ],
-    "ui": []
+    "ui": [
+      "tap-away"
+    ]
   },
   "cssVars": [
     "--z-popup"

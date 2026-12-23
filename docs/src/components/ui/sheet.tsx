@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
-import { type Caret, caretWithin, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
+import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
@@ -345,8 +345,6 @@ function SheetContent({
           at?.stop() // every close ends the watch, whichever branch below runs
           returnTo.current = null
           caret.current = null
-          // A click elsewhere during the exit keeps its focus: Radix's own hand-back would take it to the trigger.
-          keepClaimedFocus(e)
           if (e.defaultPrevented || !el?.isConnected) return
           const active = document.activeElement
           const box = e.currentTarget

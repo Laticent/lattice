@@ -23,11 +23,16 @@
     {
       "name": "dropdown-menu",
       "when": "uses it"
+    },
+    {
+      "name": "popover",
+      "when": "uses withClaimedFocus"
     }
   ],
   "exports": [
     "TapAway",
-    "useOpenState"
+    "useOpenState",
+    "withClaimedFocus"
   ],
   "dependencies": {
     "npm": [
@@ -50,6 +55,11 @@
       "name": "useOpenState(open, defaultOpen, onOpenChange)",
       "type": "hook",
       "description": "Returns [open, setOpen] for a primitive that may be controlled or not."
+    },
+    {
+      "name": "withClaimedFocus(handler?)",
+      "type": "(handler?: (e: Event) => void) => (e: Event) => void",
+      "description": "A popup's onCloseAutoFocus: the caller's handler, then the trigger gets focus back only if the person did not click somewhere else while the popup faded out."
     }
   ],
   "a11y": {

@@ -57,8 +57,11 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		const sheet = page.getByRole('dialog');
 		await expect(sheet).toBeVisible();
 		// The sheet is open while the menu is still fading: it recorded where to return to before the item went.
-		await expect(page.locator('[data-slot="dropdown-menu-content"][data-state="closed"]')).toHaveCount(1);
-		await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 15_000 });
+		const menuNode = page.locator('[data-slot="dropdown-menu-content"]');
+		await expect(menuNode).toHaveAttribute('data-state', 'closed');
+		// Then the menu leaves the page. Read by its node, not its role: the open sheet hides the rest of the page from the
+		// accessibility tree, so `getByRole('menu')` reads 0 while the menu is still fading.
+		await expect(menuNode).toHaveCount(0, { timeout: 15_000 });
 		await page.keyboard.press('Escape');
 		await expect(sheet).toHaveCount(0);
 		await expect(deckSwitcher(page)).toBeFocused();
