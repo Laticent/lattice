@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   studio-smoke hit its 20-minute cap on a slow runner. 15 green runs and a local sweep show the tests are 73%
   of the job and one 4-core runner is saturated at 2 workers; a 2-way shard would bring a normal run to ~9.4 min
@@ -8,7 +8,7 @@ summary: >
 
 # studio-smoke under 14 minutes, cap held at 20 (2026-12-23)
 
-**Status:** plan, waiting on the owner's pick (CI job change, SECOND FILTER).
+**Status:** the owner picked two runners (2026-12-23, command center event 23a6b14c: "Split across two machines (Recommended)"); built in #4497.
 **Owner's call (2026-12-23, via command center):** "so we fix the issue": keep the 20-minute cap and make the job faster.
 
 ## Why

@@ -115,6 +115,10 @@ permissions:
 #   studio-smoke           89   342s   364s   829s    15m     1.1x  <-- thin (cap raised to 20m on 2026-10-22, see below)
 #   ci                     99     5s     7s    11s     5m    27.3x
 #
+#   studio-smoke (two legs since 2026-12-23, owner's call): 15 green one-leg runs on 2026-12-23 took a median 856 s
+#     (setup ~230 s, tests 623 s) and 18.0 min at worst; each leg now runs half the tests. Cap 20m is ~2x a leg's
+#     projected ~9.4 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
+#
 #   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
 #     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
 #     49558982853): setup ~30 s, root npm ci 86 s, docs npm ci 15 s, Chromium 4 s, WebKit 21 s, build 149 s, search
@@ -1306,7 +1310,18 @@ jobs:
     # (`Playwright does not support <browser> on ubuntu26.04-x64`; engineering/gotchas/ci.md). Unpin when the
     # Playwright pin supports the new image.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20 # raised from 15 on 2026-10-22 (PR #2822): a passing run took 14m56s (tests 12m17s) and two runs were cancelled at the old cap
+    timeout-minutes: 20 # raised from 15 on 2026-10-22 (PR #2822); held at 20 by the 2-leg split below (owner, 2026-12-23)
+    # TWO LEGS, the owner's call (2026-12-23, "Split across two machines"). One run on one runner took a median 14.3 min
+    # and up to 18 on a slow runner, and a slower one hit the 20-minute cap on #4494 with no test failed. The runner is
+    # CPU-bound at 2 workers (4 workers ran only 17% faster locally), so the split uses a second runner instead.
+    # Playwright's own `--shard` splits the @smoke list by count (110/109, about even in time); the nightly's
+    # E2E_SHARD weights come from the full suite and deal this subset 81/138. Measurements:
+    # engineering/decisions/2026-12-23-studio-smoke-time.md.
+    name: studio-smoke (${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -1371,7 +1386,7 @@ jobs:
       # this step (measured locally, 155 tests: 11.9 min recorded, 8.2 min not) and the job sat at its cap; a
       # failure still uploads its screenshot and error context below. The nightly suite still records.
       - name: Run Studio E2E @smoke subset
-        run: npm run test:e2e:smoke -- --retries=0
+        run: npm run test:e2e:smoke -- --retries=0 --shard=${{ matrix.shard }}/2
         working-directory: docs
         env:
           CI: 'true'
@@ -1381,7 +1396,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-smoke-${{ github.run_id }}
+          name: studio-smoke-${{ github.run_id }}-shard-${{ matrix.shard }}
           path: |
             docs/playwright-report/**
             docs/test-results/**
