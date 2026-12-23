@@ -2,10 +2,10 @@
 status: shipped
 summary: >
   Framing text (eyebrow, heading, subtitle) now FILLS the masthead band on every non-sovereign
-  component: the `.masthead-lede` grid track — which already reserves the right bay — is the only
+  layout: the `.masthead-lede` grid track — which already reserves the right bay — is the only
   constraint, and how the framing behaves is the deck's call through the `headline:` alignment
-  register. Four per-component `max-width` bakes are removed (chart-family's heading + subtitle,
-  `content`'s heading, `decision`'s heading), covering 17 components. A full audit measured all 70
+  register. Four per-layout `max-width` bakes are removed (chart-family's heading + subtitle,
+  `content`'s heading, `decision`'s heading), covering 17 layouts. A full audit measured all 70
   `max-width` declarations on text in the engine across 73 deck-shapes, which is what scoped the
   change: the sovereign bookends keep their caps (their framing IS the content), the 15 autosplit
   cover caps provably never bind, and the body-prose measures are a different concern. Also fixes a
@@ -18,20 +18,20 @@ summary: >
 ## The principle
 
 **On a sovereign bookend (`title` / `closing` / `divider`) the heading and subtitle ARE the
-slide's content.** Those components get to look different, and a composed measure is theirs to
+slide's content.** Those layouts get to look different, and a composed measure is theirs to
 make.
 
-**On every other component the framing text frames someone else's content.** It is chrome. It is
+**On every other layout the framing text frames someone else's content.** It is chrome. It is
 held to one boardroom standard, and its behavior is controlled by deck-wide and per-slide
 configuration — today that means the `headline:` register's `left` / `center` / `right`. A
-component has no business making a bespoke width decision there.
+layout has no business making a bespoke width decision there.
 
-That line is what this change enforces. It is not "no constraints anywhere": it is "a component
+That line is what this change enforces. It is not "no constraints anywhere": it is "a layout
 does not compose its own chrome."
 
 ## What was wrong
 
-Four declarations capped framing text on components whose framing is chrome:
+Four declarations capped framing text on layouts whose framing is chrome:
 
 | Rule | Value | Reached |
 |---|---|---|
@@ -40,7 +40,7 @@ Four declarations capped framing text on components whose framing is chrome:
 | `content.styles.css` `section.content h2` | `72cqi` | `content` |
 | `decision.styles.css` `section.decision h2` | `70.3125cqi` | `decision`, `compare-prose decision` |
 
-Measured across 73 deck-shapes (all 61 component galleries + the 87-slide baseline gallery + the
+Measured across 73 deck-shapes (all 61 layout galleries + the 87-slide baseline gallery + the
 bloom deck, landscape; plus a portrait+autosplit pass), these four held **42 framing boxes below
 their own band** and cost **30 of them an extra line**. Nothing documented them — the values
 appear in no `.docs.md`, no `base.docs.md`, and not in `engineering/typography.md`. An author could
@@ -67,7 +67,7 @@ note claimed. That draft said "no shipped deck sets `meta:`" — **false**, and 
 correction: it generalized "none of the 63 decks in the measured corpus" (61 galleries + the
 baseline gallery + the bloom deck) to the whole repo. Five shipped decks do set `meta:` —
 `examples/accent-finishes.md`, `examples/marp-export-fidelity.md`, `examples/claim.md`,
-`examples/form.md`, `design/forms.gallery.md` — and every one of them uses a component whose cap
+`examples/form.md`, `design/forms.gallery.md` — and every one of them uses a layout whose cap
 this change removes (`content` in all five; plus `matrix-grid`, `piechart`, `radar`). So the bay
 *was* present in shipped material, not absent.
 
@@ -157,7 +157,7 @@ path of this change, so fixed in place (HARD RULE #18).
   evidence, not assumption.
 - **Body-prose measures stay.** `content`'s stage prose, `imagery`'s `ch` caps, `quote`'s
   blockquote, `big-number`, `math.stats`. A reading measure on body copy is a different question
-  from a component composing its chrome.
+  from a layout composing its chrome.
 - **Two latent straddles, both inert on the masthead side**, left as-is: `section.video
   .video-aside` reaches the lede only on the `gallery` variant, where it does not bind.
 

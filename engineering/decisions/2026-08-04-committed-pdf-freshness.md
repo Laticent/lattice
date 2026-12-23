@@ -67,7 +67,7 @@ answers exactly this question — "does the committed PDF still match a fresh re
 for the gallery goldens. Its corpus walk was rooted at `lib/`. Widening it to the other
 185 artifacts adds no new tool, no new artifact class, and no new concept
 (HARD RULE #15). It is the same widening `#1279` itself performed when the walk moved
-from `lib/components` to `lib/`, one directory further out.
+from `lib/layouts` to `lib/`, one directory further out.
 
 ### The corpus is derived, never hand-listed
 
@@ -94,7 +94,7 @@ why re-rendering that file is wrong:
 with `[EMULATOR, md, dist/lattice.css, out, 'indaco']`. The producers for these decks —
 `build-staged-pdfs.js` (the hook) and `build-exemplar-pdfs.js` — render with
 `[EMULATOR, md, out]`, no CSS path and no palette, so the deck's own `theme:` front
-matter decides. Passing the gallery form would override the theme and false-fail every
+matter decides. Passing the gallery form would override the palette and false-fail every
 deck naming another one.
 
 **Mermaid is detected per deck, not per directory.** The gallery path widens its
@@ -237,7 +237,7 @@ budget rather than a PR's — but the case for blocking now has numbers instead 
 
     **Narrowed 2026-09-21 (#2253), not closed.** `build:showcase-galleries:check` now asks
     `tools/lib/render-inputs.js` whether a render input changed without the PDFs being
-    rebuilt, so it is no longer a pure existence check — the same question the component and
+    rebuilt, so it is no longer a pure existence check — the same question the layout and
     bucket gallery gates already asked. What is still open is the half this note names: the
     golden-diff deck scope still drops the pair, because the sibling-`.md` rule wants
     `data-viz-gallery.light.md`. Nothing yet opens those bytes.

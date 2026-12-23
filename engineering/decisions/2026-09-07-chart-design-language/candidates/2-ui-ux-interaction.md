@@ -24,7 +24,7 @@ The family does not read as one system today because each member decided indepen
 1. A chart where nobody authored a detail bullet is **completely inert** — `interactive()` in `docs/src/playground/chart-interact.js` returns `!!(chartEl && detailsEl)`, so hovering any mark does nothing at all. The same chart with one nested bullet somewhere becomes fully hoverable everywhere.
 2. An **animated** chart gets popover-only reveal — `liftAndTilt` bails on `isAnimaChart()` — so `motion: on` silently removes the dim and the lift.
 3. The 3D tilt fires on SVG sheets, is excluded for `gantt` **by name**, excluded for the `inline` state-chart variant, and never fires on HTML marks.
-4. Keyboard reveal is bound to number keys `1`–`9` only (`handleKey`), so `state-chart` (11 marks in the gallery) has marks no keyboard can reach, and there is **no `tabindex` anywhere in `lib/components/chart/` or in the reveal layer**.
+4. Keyboard reveal is bound to number keys `1`–`9` only (`handleKey`), so `state-chart` (11 marks in the gallery) has marks no keyboard can reach, and there is **no `tabindex` anywhere in `lib/layouts/chart/` or in the reveal layer**.
 
 A design language that fixes fill and says nothing about that has fixed the picture and left the product.
 
@@ -128,13 +128,13 @@ node tools/chart-mark-separation.js --theme a11y-achromatopsia
   quadrant   SWAMPED   nearest 0.030   self-range 0.278
 ```
 
-A single pie wedge's own shading covers **2.9× more perceptual ground than the gap to the next category**. That is not a taste finding: somewhere inside category A there is a color that matches category B. And it lands hardest on **onyx**, the one theme whose whole identity is that categories differ by value rather than hue — the counter-example `chart-family.style.md` cites to prove the recipe survives without chroma. The dome is the thing that destroys the channel onyx depends on.
+A single pie wedge's own shading covers **2.9× more perceptual ground than the gap to the next category**. That is not a taste finding: somewhere inside category A there is a color that matches category B. And it lands hardest on **onyx**, the one palette whose whole identity is that categories differ by value rather than hue — the counter-example `chart-family.style.md` cites to prove the recipe survives without chroma. The dome is the thing that destroys the channel onyx depends on.
 
 The stops make it concrete. The pie and the quadrant emit the **same** three stops — `42% → 58% → 82%` hue-mixed toward `--chart-cat-base` (`piechart.transform.js`, `quadrant.transform.js`). Radar's "dome" is not the same animal at all: `areaGradient()` in `radar.transform.js` emits `stop-opacity 0.10 → 0.14 → 0.20` on one hue, and its own comment records that the 12× rim-dense ramp *was already removed* and "compressed to a near-uniform low-alpha wash so the curves read flat, not bulging." **Radar is already flat in effect; it uses a `<radialGradient>` element only because an SVG `fill` cannot take a CSS gradient.** So the human's instinct — kill pie and quadrant, keep radar — is right, and the reason is not that radar is special: it is that radar already complies.
 
 **Three further arguments nobody has put, one per surface the language must hold on:**
 
-- **Print and a11y already flatten it.** `themes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y theme and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
+- **Print and a11y already flatten it.** `palettes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y palette and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
 - **The dome is a false area cue on the two members that encode area.** A pie encodes share as angle and reads as area; the dome darkens the rim, which is where a wedge is widest, so a wedge appears to weigh more than its angle. Adding a shading cue that co-varies with the perceived magnitude of the encoding channel is the one gradient you must never draw.
 - **The quadrant's dome is centered on the worst possible point.** Its `<radialGradient>` is `cx=splitX cy=splitY`, radius to the farthest corner, "so every region's outer corner reaches the rich end of the gradient." The corners are where the extreme performers sit — the whole reason to draw a 2×2. The backdrop is loudest exactly where the data matters most. This is the sharpest statement of the figure/ground inversion in the brief, and it is in the source.
 
@@ -154,7 +154,7 @@ The brief's warning is the operative line — *"any proposal that retires both i
 Two consequences, and HARD RULE #15 makes both mandatory rather than optional:
 
 - **Bullet is the reference implementation and changes nothing.** §2 classifies it as "quantity + reference band"; its bands are governed by this section and are already conforming. Read literally, an earlier "ghost floor" would have collapsed four measured zones into one — the exact direction bullet measured as failing.
-- **The token is a ladder, not a scalar.** `--chart-ref-strength` as one number cannot carry a per-canvas direction or a step count. It becomes `--chart-ref-ladder`: a comma-separated step list with a `light-dark()` pair, defaulting to bullet's measured values, so a theme re-tunes the whole family's reference regions in one place and bullet's own numbers are the default rather than a special case.
+- **The token is a ladder, not a scalar.** `--chart-ref-strength` as one number cannot carry a per-canvas direction or a step count. It becomes `--chart-ref-ladder`: a comma-separated step list with a `light-dark()` pair, defaulting to bullet's measured values, so a palette re-tunes the whole family's reference regions in one place and bullet's own numbers are the default rather than a special case.
 
 And the quadrant's flattened zones must be **re-checked against bullet's projector-distance floor** before "the crosshair and the labels do the separating" is asserted. That is the same claim bullet's first cut made and lost.
 
@@ -170,9 +170,9 @@ A mark out-ranks its backdrop when three things hold, and the language requires 
 
 ### 3.4 What flattening the pie costs — MEASURE IT, do not assume it
 
-An earlier draft asserted that flattening to "the existing 82% stop" is free because `test/unit/palette/chart-contrast.test.js` already scores that stop. That is half true and it hides the visual half. **82% is the DEEPEST stop**, reached today only at the rim; flattening every wedge to it makes the whole pie the heaviest ink it currently touches anywhere, on all 13 themes. That is a much larger change than "the palettes keep the value they were graded against" implies, and the number the whole section turns on — whether a flattened pie clears the **0.15 adjacent-slot floor** on onyx, where today's nearest separation is 0.097 — was never re-derived, though the equivalent number *was* derived for the quadrant.
+An earlier draft asserted that flattening to "the existing 82% stop" is free because `test/unit/palette/chart-contrast.test.js` already scores that stop. That is half true and it hides the visual half. **82% is the DEEPEST stop**, reached today only at the rim; flattening every wedge to it makes the whole pie the heaviest ink it currently touches anywhere, on all 13 palettes. That is a much larger change than "the palettes keep the value they were graded against" implies, and the number the whole section turns on — whether a flattened pie clears the **0.15 adjacent-slot floor** on onyx, where today's nearest separation is 0.097 — was never re-derived, though the equivalent number *was* derived for the quadrant.
 
-**So the recommendation is conditional and the measurement is named:** flatten to each candidate stop (**58%**, the mid stop, is the obvious alternative and the one that leaves the pie's overall weight closest to today's; 82% is the one already graded), and report separation + self-range per theme plus a rendered pie on cuoio, onyx and indaco, both canvases. If 82% fails the floor on onyx, the recommendation changes to 58% and the contrast test is re-blessed with the PR justifying it. The zone ladder is the one value that moves regardless, and it moves *down*, away from every contrast bar.
+**So the recommendation is conditional and the measurement is named:** flatten to each candidate stop (**58%**, the mid stop, is the obvious alternative and the one that leaves the pie's overall weight closest to today's; 82% is the one already graded), and report separation + self-range per palette plus a rendered pie on cuoio, onyx and indaco, both canvases. If 82% fails the floor on onyx, the recommendation changes to 58% and the contrast test is re-blessed with the PR justifying it. The zone ladder is the one value that moves regardless, and it moves *down*, away from every contrast bar.
 
 ---
 
@@ -407,7 +407,7 @@ The language's position is that **a mark is addressable wherever the deck is int
 
 ### 8.8 One roster to delete
 
-`CHART_SVG_SEL` in `chart-interact.js` is a hand-maintained string of 15 selectors, and `design/skills/chart-component.md` already lists it under "SILENT — no gate, no red test, just a capability your chart quietly lacks." Adding three members means editing it by hand and hoping. **Have the chart frame emit one attribute — `data-chart-root` — on every member's figure root, and bind on that.** One roster gone, one class of silent failure gone, HARD RULE #1 satisfied.
+`CHART_SVG_SEL` in `chart-interact.js` is a hand-maintained string of 15 selectors, and `design/skills/chart-kind.md` already lists it under "SILENT — no gate, no red test, just a capability your chart quietly lacks." Adding three members means editing it by hand and hoping. **Have the chart frame emit one attribute — `data-chart-root` — on every member's figure root, and bind on that.** One roster gone, one class of silent failure gone, HARD RULE #1 satisfied.
 
 ---
 
@@ -419,7 +419,7 @@ Texture is a channel for **areas**. A 6 px scatter dot cannot hold a hatch, and 
 
 | Condition | Channel | Mechanism (all exist) |
 |---|---|---|
-| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#latt-a11y-chart-tex-N)` in `themes/a11y-base.css` + `lib/base/base.print-textures.css` |
+| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#latt-a11y-chart-tex-N)` in `palettes/a11y-base.css` + `lib/base/base.print-textures.css` |
 | Stroked series mark | **dash pattern** | `data-series="N"` → `stroke-dasharray` in the same two files |
 | Semantic / status mark | **shape + word** | the `.chart-status::before` glyph set, plus the pill's own text label |
 | Filled mark **below** the texture floor | **direct label** | the mark names itself; §6 already requires this when a mark can hold text |
@@ -431,7 +431,7 @@ The fourth row is what keeps this proposal from inventing a token family. A mark
 
 **This is the brief's general rule and it was unanswered:** *"a redundant channel that is narrower than the channel it backs up is not redundancy — it is a silent merge… its width has to be declared against the categorical cycle's width and gated."*
 
-Measured: the categorical palette is **8 wide**; the a11y/print chart texture wiring is **6 wide** — `nth-of-type(6n+…)` at `themes/a11y-base.css:279–298` and `lib/base/base.print-textures.css:67–85`. So **categories 7 and 8 silently wear the textures of 1 and 2**, while `tex-7` and `tex-8` sit emitted and unused. The pie's documented ceiling is 11 slices; `matrix-grid.docs.md` confirms it colors up to eight rows. On the gallery's 3–5 categories none of this is visible, which is exactly why it was missed.
+Measured: the categorical palette is **8 wide**; the a11y/print chart texture wiring is **6 wide** — `nth-of-type(6n+…)` at `palettes/a11y-base.css:279–298` and `lib/base/base.print-textures.css:67–85`. So **categories 7 and 8 silently wear the textures of 1 and 2**, while `tex-7` and `tex-8` sit emitted and unused. The pie's documented ceiling is 11 slices; `matrix-grid.docs.md` confirms it colors up to eight rows. On the gallery's 3–5 categories none of this is visible, which is exactly why it was missed.
 
 > **The rule: the non-color channel's declared width equals the categorical cycle's width, and a gate compares them.** Widen the `Nn+` cycle in both texture files from 6 to 8, and add a test asserting the cycle length against the count of `--chart-cat-1..8` so the two cannot drift apart again.
 
@@ -447,7 +447,7 @@ node tools/chart-mark-separation.js --theme a11y-achromatopsia   # GALLERY sampl
   → line, slope, radar: "line-styled — separated by stroke dash pattern"
 ```
 
-- **quadrant** — SWAMPED, and it is a **fill-finish** defect, exactly as the tool's own docblock says: "no theme can separate categories that a mark's own shading paints over." §3 fixes it by making the zones one reference region instead of four categories. Flattening alone would not have: it would land at 0.030 separation, below the 0.15 floor.
+- **quadrant** — SWAMPED, and it is a **fill-finish** defect, exactly as the tool's own docblock says: "no palette can separate categories that a mark's own shading paints over." §3 fixes it by making the zones one reference region instead of four categories. Flattening alone would not have: it would land at 0.030 separation, below the 0.15 floor.
 - **kanban** and **matrix-grid** — COLLAPSED at 0.000 and 0.012. Both are HTML, where an SVG `<pattern>` `fill: url(#…)` cannot apply at all — so texture was never available to them. **Both already name their category in text beside the mark:** kanban paints the lane name in `<span class="kanban-lane">` with `--lane-color` from `--chart-cat-N-ink`, and matrix-grid's first body column *is* the category axis. **The language's rule: where a mark's category is named in text adjacent to the mark, the text is the non-color channel and the hue is redundant identity.** That is the accepted remedy for "color is not the only visual means," and it also explains why `bullet` is *deliberately* untextured — `base.print-textures.css` says so in the file: "its three layers are separated by VALUE… texturing the band would fight the measure bar."
 - **map** and **word-cloud** are **UNMEASURED, not cleared.** The tool's own header says map is skipped as a choropleth and that "word-cloud's categorical read, if it has one, is unmeasured here." An earlier draft converted both non-answers into passes. Word-cloud's encoding is type size, which survives grayscale — but that is an argument, not a measurement, and the two are labeled differently now. `map.transform.js` does have a categorical mode (`style = --region-hue:var(--chart-cat-${slot}-hue)`): **map regions get `data-cat`** and the two texture files gain one selector each. The choropleth variant instead takes §6's stepped scale key plus a printed value where the region can hold one.
 
@@ -469,11 +469,11 @@ Everything above is expressible in existing tokens except five things (HARD RULE
 
 | Token | What it governs | Why it must be a token |
 |---|---|---|
-| `--chart-mark-halo` | the candidate-state ring | must clear 3:1 against the canvas *and* against every categorical fill; onyx and an a11y theme need a value, not a hue. Defaults to a mix off `--text-heading`. |
+| `--chart-mark-halo` | the candidate-state ring | must clear 3:1 against the canvas *and* against every categorical fill; onyx and an a11y palette need a value, not a hue. Defaults to a mix off `--text-heading`. |
 | `--chart-mark-dim` | how far a muted sibling recedes | a `saturate()`+`brightness()` pair in a `light-dark()`, so it recedes correctly on both canvases and composes with the anima painter's inline opacity (§8.3). Today's hard-coded `0.45` informs the default; `opacity()` is rejected. |
 | `--chart-ref-ladder` | reference-region tint steps | a step list with a `light-dark()` pair, defaulting to bullet's measured 36/22/10/4 ÷ 40/26/13/5 (§3.3). A scalar cannot carry a per-canvas direction or a step count. |
 | `--chart-radius` | mark and surface corner radius | today's `2.25cqi` / `0.859375cqi` are hard-coded and unowned (§5.5); resolved from those values so nothing moves on adoption. |
-| `--chart-build-step` | per-mark stagger for the CSS build | ms; lets a theme or a deck calm the build on the five non-SVG members without touching the sheet. |
+| `--chart-build-step` | per-mark stagger for the CSS build | ms; lets a palette or a deck calm the build on the five non-SVG members without touching the sheet. |
 
 A sixth, `--chart-mark-edge`, is proposed **conditionally** in §5.5: it exists only if the bar/stacked-bar edge is unified, which §3.2's withdrawn-wash measurement decides.
 
@@ -498,7 +498,7 @@ Deliberately **not** proposed: a grid-weight token (grid strokes are viewBox use
 
 **Members that gain behavior without changing a painted pixel: seven.** line (unconditional hit band), kanban, matrix-grid, roadmap (marks + reveal + CSS build — the latter two conditional on §8.5's table grammar), progress and timeline-list (CSS build only), map (`data-cat`). `data-mark`, `data-label`, `data-value` and `data-anima-role` are invisible attributes; `<template class="chart-detail">` renders nothing.
 
-**Shared files touched:** `chart-family.css` (the five tokens, the four mark states, the reference-region ladder, radius), `_chart-family/svg-legend.js` (the key-row `<g>`, plus five members migrating onto it), `_chart-family/mark-detail.js` (unchanged API, new callers), `docs/src/playground/chart-interact.js` (gate, enter/exit focus model, filter-based dim, tilt removal, cross-light, `data-chart-root`), `docs/src/lib/chart-anima.ts` (the choreography map), `themes/a11y-base.css` + `lib/base/base.print-textures.css` (cycle 6→8, plus map), and a new build sheet in the shape of `lib/base/base.build.css`.
+**Shared files touched:** `chart-family.css` (the five tokens, the four mark states, the reference-region ladder, radius), `_chart-family/svg-legend.js` (the key-row `<g>`, plus five members migrating onto it), `_chart-family/mark-detail.js` (unchanged API, new callers), `docs/src/playground/chart-interact.js` (gate, enter/exit focus model, filter-based dim, tilt removal, cross-light, `data-chart-root`), `docs/src/lib/chart-anima.ts` (the choreography map), `palettes/a11y-base.css` + `lib/base/base.print-textures.css` (cycle 6→8, plus map), and a new build sheet in the shape of `lib/base/base.build.css`.
 
 **Gallery churn.** The changed members' `<name>.gallery.{light,dark}.pdf`, plus `chart.gallery.{light,dark}.pdf`, plus any `examples/*.pdf` carrying them. HARD RULE #8 keeps gallery graduation in a separate post-review commit. Exported SVG bytes change for every keyed chart even where the PDF pixels do not.
 

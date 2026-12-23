@@ -29,7 +29,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const TIMEOUT = 300000;
-const DECK = '---\ntheme: indaco\n---\n\n# Two plots\n\n---\n\n## The square\n\n```functionplot\n' +
+const DECK = '---\npalette: indaco\n---\n\n# Two plots\n\n---\n\n## The square\n\n```functionplot\n' +
   '{ "data": [{ "fn": "x^2" }], "xAxis": { "domain": [-3, 3] }, "yAxis": { "domain": [0, 9] } }\n```\n\n---\n\n' +
   '## The sine\n\n```functionplot\n{ "data": [{ "fn": "sin(x)" }], "xAxis": { "domain": [-6, 6] } }\n```\n';
 
@@ -93,7 +93,7 @@ describe('a moved --html / --fluid export still draws its plots', () => {
   }
 });
 
-const MATH_DECK = '---\ntheme: indaco\n---\n\n# Math\n\n---\n\n## Display math\n\n$$\n' +
+const MATH_DECK = '---\npalette: indaco\n---\n\n# Math\n\n---\n\n## Display math\n\n$$\n' +
   '\\int_0^1 \\frac{x^2}{\\sqrt{1+x^3}}\\,dx = \\frac{2}{3}\\left(\\sqrt{2}-1\\right)\n$$\n\n' +
   'Inline: $e^{i\\pi} + 1 = 0$ and $\\sum_{k=1}^{n} k$.\n';
 
@@ -156,7 +156,7 @@ describe('a moved --html / --fluid / --read export still sets its math in KaTeX'
   }
 
   test('a deck without math carries no KaTeX stylesheet at all', { timeout: TIMEOUT }, () => {
-    fs.writeFileSync(path.join(dir, 'plain.md'), '---\ntheme: indaco\n---\n\n# No math here\n');
+    fs.writeFileSync(path.join(dir, 'plain.md'), '---\npalette: indaco\n---\n\n# No math here\n');
     const out = path.join(dir, 'plain.html');
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'plain.md'), out, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
     assert.equal(r.status, 0, r.stderr);

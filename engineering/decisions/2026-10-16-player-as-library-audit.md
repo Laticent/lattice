@@ -55,7 +55,7 @@ on either side of it:
   `resolve-pace`, `sanitize-style-text` and `slide-frame`, plus two generated bundles (Anima,
   Guide). Dynamic imports include `present-transport`, `@laticent/ltt`, `resolve-bookends`,
   the collage and code-copy kernels, and `prose-projection`, which pulls in the generated
-  component catalog.
+  layout catalog.
 - **The CSS is Lattice's.** The chrome reads `--accent`, `--bg`, `--border` and the
   `--text-*` tokens.
 
@@ -330,11 +330,11 @@ Lattice's adapter does little more than rename. `section[data-lattice-slide]` be
 `section[data-frame]` and `aside.lattice-notes` becomes `aside[data-notes]`. Lattice's prose
 projection fills `article`. Guide, Anima, the collage lightbox and code copy plug in as
 extensions. The player's chrome gets its own small token set (`--player-accent`,
-`--player-bg`, …) that a producer maps to its theme, in place of reading Lattice's `--accent`
+`--player-bg`, …) that a producer maps to its palette, in place of reading Lattice's `--accent`
 directly.
 
 **What stays Lattice's.** Everything that *decides* what a frame looks like or says:
-components, themes, delivery styles, pace, motion registers, the prose projection, the Guide
+layouts, palettes, delivery styles, pace, motion registers, the prose projection, the Guide
 and the `lattice` envelope. The player decides only how a sequence of finished frames is
 shown, navigated, narrated and printed.
 
@@ -400,7 +400,7 @@ list of Lattice assumptions still left.
    The font merge did not fire on the gallery, and that is correct. Hub-spoke text uses weights
    560, 680, 720 and 760, and 560 falls inside Outfit's 500–600 run, where a merged face would
    render 560 rather than snapping to 600 as it does now. The first wiring read literal weights
-   from the *unpruned* deck sheet, which names every component's weights, so it blocked every
+   from the *unpruned* deck sheet, which names every layout's weights, so it blocked every
    merge in every deck. The guard now reads the CSS that ships. Two runs are byte-identical.
 
    **Proof the change does not show:**
@@ -622,7 +622,7 @@ data plus a few-line state driver, the contract is the shell player under anothe
 
 **The file.** A hand-written six-slide reveal.js 5.1.0 deck (seven slides counting one vertical
 stack, with fragments, a `data-background-color` slide, a quote, code and a table), with
-`reveal.css`, the white theme and `reveal.js` inlined: 168,207 bytes. It lives in the session's
+`reveal.css`, the white palette and `reveal.js` inlined: 168,207 bytes. It lives in the session's
 scratch, not the repo; reveal.js is not a dependency.
 
 **What the kernel needed first.** `prunePlayerHtml` hardcoded the Lattice player: the gate
@@ -745,7 +745,7 @@ any of them. The Studio has no way to declare origins yet, so this is CLI-only; 
 ### 11.5 Why Firefox takes half a minute to open the gallery player (P5)
 
 **The cause is the no-JS dark-mode switch.** The player ships a hidden checkbox (`#lp-nj-flip`)
-so a reader with scripting off (iOS Quick Look) can still flip the theme, and the dark block
+so a reader with scripting off (iOS Quick Look) can still flip the palette, and the dark block
 (`#lattice-dual-mode`) repeats every scheme rule under a root that tests it:
 `:root:not([data-lp-scheme=dark]):where(:not(.lp-js):has([id=lp-nj-flip]:checked)) …`. The
 gallery's dark block carries 326 such rules (695 `:has()` selectors). A `:has()` anchored on the
@@ -892,7 +892,7 @@ defects where they met:
   break, and only a directive that opens it counts. A `<!--` in the middle of prose is text, as it
   is to the engine (the checker's second pass caught the first cut hiding later slide breaks).
 - main seeded the lift from a front-matter `class:` line, including one that never closed. The
-  deck-class register (`lib/core/deck-class-register.js`) refuses a component name such as `image`
+  deck-class register (`lib/core/deck-class-register.js`) refuses a layout name such as `image`
   as a deck class, so the engine rendered those slides `content form` and the lift drew an empty
   panel. The seed is now `deckClassTokensFromFrontMatter` of a closed block, the tokens the engine
   itself admits.
@@ -990,7 +990,7 @@ the semantic one as the bar:
 | One `data:` encoder (`lib/core/data-uri.js`): SVG percent-encoded, the rest base64 | collage and avatars pictures |
 | A quote-aware `url()` reader for the runtime (`lib/core/css-url.js`) | the bake frame cut a percent-encoded SVG at its first `)` and lost the image slide's size bucket |
 | KaTeX made self-contained by one transform (`lib/export/katex-inline.js`) | the Studio's math players shipped no KaTeX faces at all |
-| The Studio renders the deck's declared theme, not its `-dark` twin | `data-theme` on every slide of a dark deck |
+| The Studio renders the deck's declared palette, not its `-dark` twin | `data-theme` on every slide of a dark deck |
 | The bake frame lays slides out at one to one | function-plot drew 6% small |
 | function-plot draws with a seeded `Math.random` | random clip ids, which also made two CLI runs differ |
 | The packer sorts every slide element's attributes | the order the CLI's string pass and the Studio's runtime wrote them |
@@ -998,7 +998,7 @@ the semantic one as the bar:
 | The bake drops the runtime's image-text bookkeeping mark | one attribute |
 
 **Byte-identical now, apart from the three exclusions:** html-player, marp-export-fidelity,
-chart-family-coverage, collage, build, studio-present, backdrop-register, math-bare-equation and
+chart-family-coverage, collage, build, studio-present, finish-register, math-bare-equation and
 avatars (9 of 12). Still open: Mermaid (a11y, carbone-curation: two pipelines, and the CLI
 envelope's baked "source"), `size: story` (adaptive-sizing), and the player's default mode when
 the deck sets no `color-mode:`.
@@ -1012,7 +1012,7 @@ CLI and 8 from the Studio.
 |---|---|
 | The Studio export runs `PG.splitForPreview` with `settle: false`, the CLI's own setting, on the render and on the strip-notes candidate | the page count |
 | The Studio's slide numbering keeps a number the split already wrote (`2.2`, page 2 of slide 2) | every split page's `data-lattice-slide` |
-| `roleOpenTag` (lib/core/split-envelope.js) drops `data-cards` / `data-cards-coda` when the swapped class names no card-row component | the cover inherited its source slide's stamp. The Studio's bake runs the runtime, which drops it; the CLI's export page runs no runtime and kept it. The attribute was visually inert on a `content` cover (nothing there reads `--cards-align`), so no PDF moves |
+| `roleOpenTag` (lib/core/split-envelope.js) drops `data-cards` / `data-cards-coda` when the swapped class names no card-row layout | the cover inherited its source slide's stamp. The Studio's bake runs the runtime, which drops it; the CLI's export page runs no runtime and kept it. The attribute was visually inert on a `content` cover (nothing there reads `--cards-align`), so no PDF moves |
 
 **Byte-identical now:** the nine above plus adaptive-sizing (10 of 12), and auto-split,
 cover-paginate and inventory-split-portrait on a second split corpus. Still open: Mermaid.

@@ -6,7 +6,7 @@
 // (followups.d/3457; Studio e2e nightly run 45159654897). Each is now bounded by `exportStep`, and logs its start and end
 // to `console.info`, which a trace keeps.
 //
-// Here the whole base sheet is never answered: `themes/` + PREPARED_THEME_FILE, the build-prepared copy of `lattice.css`
+// Here the whole base sheet is never answered: `palettes/` + PREPARED_THEME_FILE, the build-prepared copy of `lattice.css`
 // that theme-fetch.ts reads first. The Studio's own preview draws from the style loader's subset and never needs it;
 // the export asks for the whole sheet, so its "load the theme" step waits on a
 // request that never ends: no `deck-export` request and no capture document follow, the nightly trace's shape. It is a
@@ -21,13 +21,13 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // (every other spec logs them: e2e/notices.ts).
 test.use({ storageState: RENDER_NOTICES });
 
-const DECK = '---\ntheme: indaco\n---\n\n# Bounded\n\n---\n\n## Second slide\n\nA line of text.\n';
+const DECK = '---\npalette: indaco\n---\n\n# Bounded\n\n---\n\n## Second slide\n\nA line of text.\n';
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose theme never arrives stops with an error naming the step', async ({ page, context }) => {
 	const held: string[] = [];
 	// Never answered and never aborted: the request stays open, as a stalled fetch does.
 	await context.route(
-		(u) => u.pathname.endsWith(`/themes/${PREPARED_THEME_FILE}`),
+		(u) => u.pathname.endsWith(`/palettes/${PREPARED_THEME_FILE}`),
 		(route) => {
 			held.push(route.request().url());
 		},

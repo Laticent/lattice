@@ -34,8 +34,8 @@ prose happens to quote:
 …off a string inside inline code, on a slide that is `content`.
 
 **And the wrong class is not just a false positive.** The class selects the
-per-component slot rules — the card-shape checks, the bodyless-item rules, the
-variant vocabulary — so a slide read as the wrong component is checked against the
+per-layout slot rules — the card-shape checks, the bodyless-item rules, the
+variant vocabulary — so a slide read as the wrong layout is checked against the
 wrong contract in BOTH directions: spurious errors on shapes that are fine, and
 silence on shapes that are not.
 
@@ -43,13 +43,13 @@ silence on shapes that are not.
 
 | Module | Question | Fixed here |
 |---|---|---|
-| `lib/authoring/lint-core.js` | which component is this slide? | ✅ |
-| `docs/src/playground/slide-context.js` | which component is the cursor in? | ✅ |
-| `lib/authoring/review-core.js` | which component / bucket per slide? | ✅ |
-| `lib/authoring/scorecard.js` | which components does this deck use? | ✅ |
-| `lib/authoring/fact-check-core.js` | which component is this claim on? | ✅ |
+| `lib/authoring/lint-core.js` | which layout is this slide? | ✅ |
+| `docs/src/playground/slide-context.js` | which layout is the cursor in? | ✅ |
+| `lib/authoring/review-core.js` | which layout / bucket per slide? | ✅ |
+| `lib/authoring/scorecard.js` | which layouts does this deck use? | ✅ |
+| `lib/authoring/fact-check-core.js` | which layout is this claim on? | ✅ |
 | `lib/authoring/prose-budgets.js` | *(strip only — never asks WHICH)* | ✅ widened to both forms |
-| `docs/src/components/studio/present/rehearsal.js` | which component, for a timing weight? | **no — logged** |
+| `docs/src/components/studio/present/rehearsal.js` | which layout, for a timing weight? | **no — logged** |
 
 `rehearsal.js` is the one left. It chunks with its own `parseSlides`, which strips
 front matter and drops blank chunks, so its indices do not line up with
@@ -58,14 +58,14 @@ decides a rehearsal-time multiplier and nothing else, and no render path reads i
 Aligning its chunking is a change to that module, not to this reader.
 
 `lib/layout/bridge.js` already reads BOTH forms (`/<!--\s*_?class\s*:/g`) — it
-collects every referenced library component rather than resolving one per slide,
+collects every referenced library layout rather than resolving one per slide,
 so it asks a different question and keeps its own scan.
 
 **One straggler is in `lib/core`, not the docs site**, and saying otherwise would
 be the comfortable version. `lib/core/chart-narration.js:49` re-spells the
 spot-only pattern to pick a chart's narration phrase, so a run of chart slides
 declared once with a mid-deck global narrates as nothing where the spot form
-narrates fully — verified against `lib/components/chart/funnel/funnel.gallery.md`.
+narrates fully — verified against `lib/layouts/chart/funnel/funnel.gallery.md`.
 It is pre-existing and sits on the EXPORT narration path rather than on an
 authoring surface, which is why it is logged rather than swept here; it is not,
 however, in `docs/src`, and the residual list said it was.
@@ -235,7 +235,7 @@ modules that resolve *which class governs slide N* now share the scan. Several
 other regexes remain and ask different questions — `docs/…/studio/lint.ts` collects
 every class the deck mentions, `coach-core.ts` asks whether a deck contains a
 `decision` or `title` slide at all, `lib/layout/bridge.js` collects referenced
-library components. Those are presence and collection questions, not resolution,
+library layouts. Those are presence and collection questions, not resolution,
 and unifying them would be a different change with a different argument.
 
 Gaps found on the way and left alone deliberately:
@@ -256,7 +256,7 @@ Gaps found on the way and left alone deliberately:
   should eventually be the token stream after all.
 - The deck-wide front-matter `class:` is still not folded into a slide's linted
   token list, so a deck-wide modifier is neither validated nor available to the
-  per-component rules. (The tokens the register *refuses* are flagged — see
+  per-layout rules. (The tokens the register *refuses* are flagged — see
   `2026-08-05-deck-class-register-boundary.md` — but an unknown one is not.)
 - **`docs/…/studio/present/rehearsal.js` resolves a class per slide** — it is a
   resolver, so it belongs in the sweep — but its `chunks()` splits the source its

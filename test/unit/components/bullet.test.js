@@ -29,8 +29,8 @@ const {
   FS, ROW, GUT, BAND_FRACTIONS, PLAN_HEADROOM, MAGNITUDE_SPREAD,
 } = require('../../../lib/plugins/chart-family/kinds/bullet/bullet.transform');
 
-const COMPONENT_DIR = path.join(__dirname, '../../../lib/plugins/chart-family/kinds/bullet');
-const STYLES = fs.readFileSync(path.join(COMPONENT_DIR, 'bullet.styles.css'), 'utf8');
+const LAYOUT_DIR = path.join(__dirname, '../../../lib/plugins/chart-family/kinds/bullet');
+const STYLES = fs.readFileSync(path.join(LAYOUT_DIR, 'bullet.styles.css'), 'utf8');
 const FAMILY_STYLES = fs.readFileSync(
   path.join(__dirname, '../../../lib/plugins/chart-family/chart-family.styles.css'), 'utf8',
 );
@@ -194,7 +194,7 @@ describe('bullet kernel', () => {
     test('emits the figure class the manifest declares, carrying the row count', () => {
       const html = buildBullet(model, {});
       assert.match(html, /<div class="bullet-figure" style="--bullet-rows:2">/);
-      const manifest = JSON.parse(fs.readFileSync(path.join(COMPONENT_DIR, 'bullet.manifest.json'), 'utf8'));
+      const manifest = JSON.parse(fs.readFileSync(path.join(LAYOUT_DIR, 'bullet.manifest.json'), 'utf8'));
       assert.match(html, new RegExp(`class="${manifest.kernel.figureClass}"`),
         'checkChartKernels text-matches this pair — a runtime-assembled class fails');
     });
@@ -437,7 +437,7 @@ describe('bullet kernel', () => {
     });
 
     test('the manifest stress sample renders without throwing, at every orientation', () => {
-      const manifest = JSON.parse(fs.readFileSync(path.join(COMPONENT_DIR, 'bullet.manifest.json'), 'utf8'));
+      const manifest = JSON.parse(fs.readFileSync(path.join(LAYOUT_DIR, 'bullet.manifest.json'), 'utf8'));
       // Turn the sample's markdown list into the <li> HTML the dispatcher hands us.
       const lis = manifest.stressDoc.sample.split('\n')
         .filter((l) => /^\s*- /.test(l))
@@ -462,11 +462,11 @@ describe('bullet kernel', () => {
 
     test('the stress sample sits at the row ceiling the docs state', () => {
       // The ceiling is stated in `dataShapeGuidance`, not in a `capacity` block.
-      // `capacity.axis` is what ENROLLS a component in splitting (split-facts.js
+      // `capacity.axis` is what ENROLLS a layout in splitting (split-facts.js
       // splitFactsFor), and a chart is a `graphic`: it never paginates, it rings
       // the overflow warning. All twenty-one charts declare none, so the number
       // lives where an author reads it instead.
-      const manifest = JSON.parse(fs.readFileSync(path.join(COMPONENT_DIR, 'bullet.manifest.json'), 'utf8'));
+      const manifest = JSON.parse(fs.readFileSync(path.join(LAYOUT_DIR, 'bullet.manifest.json'), 'utf8'));
       assert.equal(manifest.capacity, undefined, 'a chart must not enroll in splitting');
       const rows = manifest.stressDoc.sample.split('\n').filter((l) => /^- /.test(l)).length;
       const guidance = (manifest.dataShapeGuidance || []).join(' ');
@@ -494,7 +494,7 @@ describe('bullet kernel', () => {
       assert.equal(FS.value, sizeOf(FAMILY_STYLES, 'chart-frame\\) \\.cart-value'));
     });
 
-    test('FS.target matches .bullet-plan in this component\'s own stylesheet', () => {
+    test('FS.target matches .bullet-plan in this layout\'s own stylesheet', () => {
       assert.equal(FS.target, sizeOf(STYLES, '\\.bullet-plan'));
     });
 
@@ -521,13 +521,13 @@ describe('bullet kernel', () => {
 
 // ── Defects the adversarial trio confirmed ─────────────────────────────────
 //
-// The suite that shipped with this component had a 32% mutation kill rate:
+// The suite that shipped with this layout had a 32% mutation kill rate:
 // four of its assertions passed for a reason other than the invariant they were
 // named for. These arms assert VALUES, on the emitted output.
 describe('bullet — defects the adversarial trio confirmed', () => {
   const cart = require('../../../lib/plugins/chart-family/shared/cartesian');
   const manifest = JSON.parse(
-    fs.readFileSync(path.join(COMPONENT_DIR, 'bullet.manifest.json'), 'utf8'));
+    fs.readFileSync(path.join(LAYOUT_DIR, 'bullet.manifest.json'), 'utf8'));
   const CTX = { classTokens: ['bullet'] };
   const section = (inner) => `<section class="bullet"><h2>H.</h2><ul>${inner}</ul></section>`;
   /** [label, measure, target, children?] rows, flat or with a nested sublist. */

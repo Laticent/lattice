@@ -28,7 +28,7 @@ const TIMEOUT = 300000;
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Admission
@@ -56,7 +56,7 @@ flowchart LR
 // decodes it (Marp renders the directive). The producer refuses them in the deck's source.
 const FORGED_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 footer: "<b class=\\"ff\\" data-lattice\\x2dsettle=\\"pending\\">f</b>"
 ---
 

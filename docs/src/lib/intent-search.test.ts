@@ -11,29 +11,29 @@ import { buildIntentIndex, confidenceFor, contentWords, scoreIntent } from './in
 // 61 near-neighbors against each other, and a toy catalog cannot show a
 // regression in that (every query would be unambiguous).
 const require = createRequire(import.meta.url);
-const manifest = require(join(process.cwd(), '..', 'dist/docs/components.json')) as {
-	components: {
+const manifest = require(join(process.cwd(), '..', 'dist/docs/layouts.json')) as {
+	layouts: {
 		name: string;
 		bucket: string;
-		function: string;
-		form: string;
-		substance: string;
+		purpose: string;
+		frame: string;
+		content: string;
 		description: string;
-		purpose?: string;
+		lead?: string;
 		tags?: string[];
 	}[];
 };
 
-const catalog: CatalogItem[] = manifest.components.map((c) => ({
+const catalog: CatalogItem[] = manifest.layouts.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function,
-	form: c.form,
-	substance: c.substance,
+	purpose: c.purpose,
+	frame: c.frame,
+	content: c.content,
 	family: '',
 	familyLabel: '',
 	description: c.description ?? '',
-	purpose: c.purpose ?? '',
+	lead: c.lead ?? '',
 	tags: c.tags ?? [],
 }));
 
@@ -42,9 +42,9 @@ const namesFor = (q: string, opts?: { intent?: boolean }) => rankedHitsFor(catal
 
 describe('intent search — the exact passes still win', () => {
 	// The guard that matters: adding a natural-language pass must not cost the
-	// precision of "I know the name". Every component name, typed in full, still
+	// precision of "I know the name". Every layout name, typed in full, still
 	// resolves to itself first.
-	it('every component name still ranks itself first', () => {
+	it('every layout name still ranks itself first', () => {
 		const wrong: string[] = [];
 		for (const c of catalog) {
 			const top = namesFor(c.name)[0];
@@ -62,11 +62,11 @@ describe('intent search — the exact passes still win', () => {
 
 	// The regression this suite MISSED. Adding the intent pass ahead of Fuse quietly took
 	// misspelled-name lookup from 96.0% to 82.1% top-1 across every single-character deletion
-	// of every component name — `tabel` returned `compare-code`. Nothing caught it because all
+	// of every layout name — `tabel` returned `compare-code`. Nothing caught it because all
 	// four bake-off corpora phrase their typos inside multi-word sentences, and this file
 	// tested exactly one typo, also multi-word. A lone token is a name lookup; it belongs to
 	// the fuzzy pass, and this asserts the whole surface of that, not one example.
-	it('a one-character typo in any component name still finds it', () => {
+	it('a one-character typo in any layout name still finds it', () => {
 		const missed: string[] = [];
 		for (const c of catalog) {
 			for (let i = 0; i < c.name.length; i++) {
@@ -136,7 +136,7 @@ describe('intent search — the exact passes still win', () => {
 		expect(namesFor('choropleth').slice(0, 3)).toContain('map');
 	});
 
-	it('every tag still finds a component carrying it', () => {
+	it('every tag still finds a layout carrying it', () => {
 		const tags = [...new Set(catalog.flatMap((c) => c.tags))];
 		expect(tags.length).toBeGreaterThan(20);
 		const orphaned = tags.filter((tag) => {
@@ -223,7 +223,7 @@ describe('intent search — the scoring primitives', () => {
 		expect(confidenceFor({ name: 'a', score: 3 }, 0)).toBe(0);
 	});
 
-	it('omits components that match nothing rather than padding the tail', () => {
+	it('omits layouts that match nothing rather than padding the tail', () => {
 		const idx = buildIntentIndex(catalog);
 		const hits = scoreIntent(idx, 'wifi password');
 		expect(hits.length).toBeGreaterThan(0);
@@ -251,6 +251,6 @@ describe('intent search — the scoring primitives', () => {
 		// and pinning one makes the test a hostage to re-tuning rather than a guard on
 		// behavior. (My first cut pinned `compare-table` (the name at the time) and failed: the real top five leads
 		// with policy-recommendation, then q-and-a, pricing, split-compare, compare-prose.)
-		expect(hits.slice(0, 5).map((h) => h.item.function)).toContain('comparison');
+		expect(hits.slice(0, 5).map((h) => h.item.purpose)).toContain('comparison');
 	});
 });

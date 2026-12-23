@@ -8,7 +8,7 @@ import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, tes
 const COMPOSE = 'Compose — rich editor';
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=big-number} -->', '', '`The whole idea`', '', '- 0', '  - boxes to drag: you write Markdown, the engine designs the slide.', '',
 	'---', '',
 	'<!-- @meta{layout=cards-grid, class=three} -->', '', '## Three ways in.', '', '- Write', '  - Plain Markdown in any editor.', '- Compose', '  - Point and click in the Studio.', '- Ask', '  - Describe the slide to the assistant.', '',

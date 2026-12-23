@@ -19,7 +19,7 @@ deferred: off-path — older than #3813, which swaps a stale Studio tab instead;
                    keeps the rejected promise), so Retry renders the same failure again. On the
                    Studio's deck preview a stale tab now swaps by itself, so this is left for a
                    current tab on a bad link, and for hosts that are not reload-safe (the theme
-                   editor, the component lab). Older than the stale-tab fix; read from the code.
+                   editor, the layout lab). Older than the stale-tab fix; read from the code.
        where     — DeckPreview.tsx, the `failed` card's button (`reloadNeeded && reloadSafe`), for a
                    render whose status has `chunkLoad: true`.
        done when — a chunk-load failure on a reload-safe host offers Reload, and on any other host

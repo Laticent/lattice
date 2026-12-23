@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/3805
 
 # A session's index came back fully staged with GIT_DIR unset
 
-On 2026-12-04 at about 15:22 UTC, 📜 Theme Tokens 1.0 (#3562) found its own 355 uncommitted files staged after a
+On 2026-12-04 at about 15:22 UTC, 📜 Palette Tokens 1.0 (#3562) found its own 355 uncommitted files staged after a
 per-directory `node --test` run, with `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` unset. #3805 closed the mechanism
 that produces exactly that symptom when the variables ARE inherited, but this occurrence had them unset. The 18 scratch-repo
 files one by one, 5 test directories, and greps of `tools/`, `.claude/hooks` and `lefthook.yml` found nothing that runs

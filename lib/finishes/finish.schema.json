@@ -11,7 +11,8 @@
     "name": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "The `finish:` register value. MUST equal the folder name and every file prefix (checkPackageIdentity)."
+      "not": { "enum": ["full", "clear", "open", "spot-tl", "spot-t", "spot-tr", "spot-l", "spot-c", "spot-r", "spot-bl", "spot-b", "spot-br", "clear-footer", "clear-hero", "layer", "layer-mask"] },
+      "description": "The `finish:` key's name word. MUST equal the folder name and every file prefix (checkPackageIdentity). Never a word of the key's strength or mask axis, nor the paint layer's class (lib/finishes/finish-axes.js `RESERVED_FINISH_AXIS_WORDS`, the ones the pattern admits; test/unit/core/finish-axes.test.js holds the two equal)."
     },
     "type": { "const": "finish" },
     "format": { "const": 1 },

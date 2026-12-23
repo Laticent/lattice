@@ -19,7 +19,7 @@ import { expect, gotoStudio, openSettings, setEditorContent, settingsSection, te
 test.setTimeout(180_000);
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # Probe

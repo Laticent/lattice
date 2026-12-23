@@ -15,7 +15,7 @@ describe('extractCriticalCss', () => {
 		expect(out).toContain('.title');
 		expect(out).toContain('h1');
 		expect(out).not.toContain('unused-xyz'); // class absent from the slide
-		expect(out).not.toContain('.kpi'); // a component the slide doesn't use
+		expect(out).not.toContain('.kpi'); // a layout the slide doesn't use
 	});
 
 	it('always keeps @font-face and @keyframes (position-independent)', () => {

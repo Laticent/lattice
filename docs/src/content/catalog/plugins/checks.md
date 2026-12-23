@@ -14,7 +14,7 @@ facts:
 reference:
   - label: The plugin's reference
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/checks/checks.docs.md
-    note: The six answers, the full form, and how components place a check in a pill, a row or a cell.
+    note: The six answers, the full form, and how layouts place a check in a pill, a row or a cell.
   - label: The conformance cases
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/checks/checks.fixtures.md
     note: Exactly what each spelling renders to.

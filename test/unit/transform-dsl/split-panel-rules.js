@@ -1,6 +1,6 @@
 // The default split-panel assembly (default / metric / steps variants — the
 // `else` branch of lib/core/split-panels.js applyPanel) expressed as DSL rules.
-// This is the §11 prototype's validation target: a real component's re-parenting
+// This is the §11 prototype's validation target: a real layout's re-parenting
 // transform written declaratively as `extract` + `wrap` + one `capability`,
 // proving the grammar + the capability bridge reproduce the hand-written
 // transformer's structure across both render paths.

@@ -17,7 +17,7 @@ const { renderHtml } = require('../../helpers/semantic-render');
 
 const STEPS = '1. One\n   - First step body.\n2. Two\n   - Second step body.\n3. Three\n   - Third step body.';
 const CASES = ['', 'card-tag-foot', 'card-tag-notch', 'card-tag-band', 'card-tag-inline', 'capsule', 'capsule card-tag-foot', 'no-step', 'no-step card-tag-foot'];
-const DECK = `---\nmarp: true\ntheme: indaco\n---\n\n${CASES.map((c) => `<!-- @meta{layout=list-steps${c ? `, class=${c}` : ''}} -->\n\n## Case ${c || 'native'}.\n\n${STEPS}`).join('\n\n---\n\n')}\n`;
+const DECK = `---\nmarp: true\npalette: indaco\n---\n\n${CASES.map((c) => `<!-- @meta{layout=list-steps${c ? `, class=${c}` : ''}} -->\n\n## Case ${c || 'native'}.\n\n${STEPS}`).join('\n\n---\n\n')}\n`;
 
 describe('list-steps: the native corner tag yields to every placement word', () => {
   const chrome = resolveChrome();

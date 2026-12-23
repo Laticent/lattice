@@ -658,7 +658,7 @@ test('a live document stamps its image sections for the wide guess; an export do
 });
 
 test('the wide guess is written against the section stamp, never the document root', () => {
-  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/layouts/imagery/image/image.styles.css'), 'utf8');
   assert.match(css, /section\.image\[data-img-live\]:not\(\[data-img-bucket\]\) \{/);
   assert.doesNotMatch(css, /^:root\[data-lattice-live-media\]/m, 'a :root rule is packed onto the slide and never matches');
 });

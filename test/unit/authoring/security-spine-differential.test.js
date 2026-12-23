@@ -28,7 +28,7 @@ const F = '```';
 // Every source construct the renderer blocks, one or more spellings each, and the near misses it does not.
 const SEEDED = `---
 marp: true
-theme: indaco
+palette: indaco
 plugins: [video]
 backgroundImage: url(https://fm-bg.example/a.png)
 color: url(https://fm-color.example/a.png)

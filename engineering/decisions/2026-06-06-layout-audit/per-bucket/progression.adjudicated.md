@@ -1,6 +1,6 @@
 # Progression bucket — adjudicated checker report
 
-All six component galleries (light + dark) independently rasterized and read.
+All six layout galleries (light + dark) independently rasterized and read.
 Source CSS and docs.md files verified against render.
 
 ---
@@ -14,13 +14,13 @@ Pages viewed: light p-01–p-11 all (+dark p-02 via journey.gallery.dark.pdf p-0
 - Readability: CONFIRM — mood legend swatch numbers ("1 2 3 4 5") are at `0.78125cqi` with `opacity:0.65` (journey.styles.css:179-181). At slide rendering size these are well below `--fs-meta` (11.25pt) and are barely legible even at full DPI. This double hit (sub-token size + opacity fade) is a confirmed readability violation, not just "borderline small."
 - Readability (section labels dark): CONFIRM — section bar contrast is a confirmed bug. CSS: `--journey-section-bg: color-mix(in oklab, var(--bg-alt) 70%, var(--bg-dark))` (both dark tokens in dark mode → very dark blue bar) against `--journey-section-fg: var(--on-accent)`. Measured visually: the "Evaluate", "Trial", "Activate" labels are barely distinguishable on the dark section bar. The maker's ~2.5:1 estimate is credible. journey.styles.css:55-56.
 - Doc-align: REVISE (partially right, wrong variant). The anatomy block shows `[Awar] → [Sign] → [Use ]` with `(satisfaction track)` below — this matches the DEFAULT (classic) variant (p-02), NOT the heatmap variant as the maker claims. The heatmap (p-03) has no satisfaction track / plumb lines; it uses mood-tinted chips. The anatomy is correct for the DEFAULT but incorrectly omits curve, swimlane, and weighted variants — that part of the maker's finding stands. The maker mis-identified which variant the anatomy represents.
-- DS: CONFIRM — no hex literals in component rules (the `#fff` fallback at journey.styles.css:129 is in the `--on-accent, #fff` pattern flagged system-wide as a consistent violation). `color-mix(in oklab, ...)` for mood ramp vs `srgb` for stroke contexts is an inconsistency, but the CSS comment at line 62-65 documents the Chromium 1194 bug justifying srgb — this is a DOCUMENTED exception, not a compliance bug.
+- DS: CONFIRM — no hex literals in layout rules (the `#fff` fallback at journey.styles.css:129 is in the `--on-accent, #fff` pattern flagged system-wide as a consistent violation). `color-mix(in oklab, ...)` for mood ramp vs `srgb` for stroke contexts is an inconsistency, but the CSS comment at line 62-65 documents the Chromium 1194 bug justifying srgb — this is a DOCUMENTED exception, not a compliance bug.
 - Consistency: CONFIRM — actor-chip legend row is unique in this bucket; noted correctly.
 - Redundancy: CONFIRM — KEEP. Three distinct actor/mood dimensions.
 - Grouping: CONFIRM — correct.
 - MISSED #1: `journey.styles.css:179` — `journey-mood-key-label` at `0.78125cqi` with `opacity:0.65` is a compounded token violation. The maker noted "9-10pt" for legend numbers but attributed it to a different mechanism. The actual cause is this sub-token CQI size multiplied by opacity fade — both should be fixed together (bump to `--fs-meta`, remove opacity fade or increase to ≥0.85).
 - MISSED #2: Weighted variant (p-06) canvas usage — the maker noted "oversized lower half" but the fix suggested (min-height on `.journey-board`) addresses only the default variant. The weighted variant's content is entirely in the chip row with no mood-face track below, so the empty space is structural — a separate fix is needed to anchor/fill the lower portion for weighted (e.g. a baseline rule or legend expansion).
-- MISSED #3: `variantDocs.vertical.label` in list-steps (cross-component note actually belongs to list-steps, logged there).
+- MISSED #3: `variantDocs.vertical.label` in list-steps (cross-layout note actually belongs to list-steps, logged there).
 
 Final top fixes:
 1. `journey.styles.css`: Fix `--journey-mood-key-label` size + opacity — replace `0.78125cqi` / `opacity:0.65` with `font-size: var(--fs-meta)` / no fade, so the mood legend numbers meet minimum legibility at desk distance.
@@ -59,7 +59,7 @@ Pages viewed: light p-01–p-15 all (+dark p-02, p-07 area from gallery p-07)
 - Readability: CONFIRM clean.
 - Doc-align: CONFIRM critical mismatch. The opening description in both `list-steps.docs.md` (line 3: "Vertical sequence of steps, each with full description body.") and `list-steps.manifest.json` (line 8: `"description": "Vertical sequence of steps, each with full description body."`) states vertical, while the CSS default (`display:flex; gap:var(--sp-xl)` with no `flex-direction: column`, list-steps.styles.css:9) and the gallery p-02 render a **horizontal** card row. The gallery title slide (p-01) also shows "Vertical sequence of steps" which is wrong for the default render.
 - MISSED by maker: `list-steps.manifest.json` (and docs.md) `variantDocs.vertical.label` = **"Vertical — strip flips column to row"** is factually backwards. The CSS comment (line 48) correctly states "vertical: stack steps as rows instead of columns" and the variant CSS sets `flex-direction: column` (lines 72-90). The label should read "strip flips row to column" or "horizontal row becomes vertical stack." The rendered gallery footer on p-03 shows this wrong label. This is a second doc error beyond the primary orientation mismatch.
-- DS: CONFIRM compliant. No hex literals (the `on-accent, var(--on-dark-primary, #fff)` fallback is a system-wide issue, not specific to this component — see roadmap.styles.css:78 and timeline.styles.css:34 for the same pattern).
+- DS: CONFIRM compliant. No hex literals (the `on-accent, var(--on-dark-primary, #fff)` fallback is a system-wide issue, not specific to this layout — see roadmap.styles.css:78 and timeline.styles.css:34 for the same pattern).
 - Consistency: CONFIRM — muted border connector is weaker than the timeline spectrum rail.
 - Redundancy: CONFIRM KEEP.
 - Grouping: CONFIRM.
@@ -105,12 +105,12 @@ Pages viewed: light p-1–p-7 all (+dark p-03 verified clean)
 - Aesthetics: CONFIRM — watermark number and numbered disc system is the strongest visual design in the bucket. Well-balanced across all 7 pages.
 - Readability: CONFIRM — step titles and bodies at `--fs-body` are clear at desk distance.
 - Doc-align: CONFIRM minor gap — watermark number (the large ghost number in the left panel, rendered as `--fs-hero` in `--border` color) is absent from the anatomy block in `split-steps.docs.md`. It is the most visually dominant element. CONFIRM.
-- REVISE on slot wording: The maker flagged "lead each with **Title.** then nested body" as possibly conflict with CARD_STYLE_LAYOUTS. I confirmed split-steps is NOT in the CARD_STYLE_LAYOUTS set (`lib/components/index.js`). The wording is ambiguous but not a DS violation. However, the gallery render uses NESTED list format (title bold on first line, body as plain text below) — the authoring sample in the docs does correctly use nested bullets, so the wording ambiguity is in the prose description only, not in the sample. Lower severity than the maker implies.
+- REVISE on slot wording: The maker flagged "lead each with **Title.** then nested body" as possibly conflict with CARD_STYLE_LAYOUTS. I confirmed split-steps is NOT in the CARD_STYLE_LAYOUTS set (`lib/layouts/index.js`). The wording is ambiguous but not a DS violation. However, the gallery render uses NESTED list format (title bold on first line, body as plain text below) — the authoring sample in the docs does correctly use nested bullets, so the wording ambiguity is in the prose description only, not in the sample. Lower severity than the maker implies.
 - DS: CONFIRM compliant. `3.125cqi` for disc diameter (layout geometry, not typography) — appropriate documented exception.
-- Consistency: CONFIRM — panel separator matches other split-form components.
+- Consistency: CONFIRM — panel separator matches other split-form layouts.
 - Redundancy: CONFIRM KEEP.
 - Grouping: CONFIRM.
-- MISSED: None significant. The component is genuinely clean.
+- MISSED: None significant. The layout is genuinely clean.
 
 Final top fixes:
 1. `split-steps.docs.md` §Anatomy: Add the watermark ghost number to the left-panel ASCII block — e.g., `│  ██   │` or `│  [01] │` notation to indicate it's the large display number in `--border` color.
@@ -125,7 +125,7 @@ Pages viewed: light p-1–p-7 all (+dark p-03, p-04 confirmed)
 - Styling: CONFIRM clean. Spectrum rail crisp at 3px. Numbered circles align correctly to rail. Content fits column widths. Dark mode (p-03, p-04) maintains contrast and readability.
 - Aesthetics: CONFIRM — spectrum rail is the visual standout; vertically centered composition reads as polished and restrained.
 - Readability: CONFIRM — `--fs-meta` body text at 11.25pt is at the floor; with 4 nodes and short descriptions (p-04) it reads at desk distance. With 6 nodes and multi-line descriptions (p-06 or p-07) it would be crowded. Acceptable but noted.
-- Doc-align: CONFIRM Mermaid block misplacement. Verified: `timeline.styles.css` total 113 lines; native layout CSS = lines 1-56 (46 lines plus blank lines), Mermaid band-cycle block = lines 58-113 (56 lines). This is confirmed ~56 lines of Mermaid-diagram-specific CSS living in the native layout file with no file-level comment warning. The only comment is at line 58 which explains the technical issue but does NOT explain why it lives here rather than in the diagram component or a shared integration file. A maintainer editing the native timeline layout rules will encounter this unexplained block. CONFIRM this is an organizational problem, not a rendering bug.
+- Doc-align: CONFIRM Mermaid block misplacement. Verified: `timeline.styles.css` total 113 lines; native layout CSS = lines 1-56 (46 lines plus blank lines), Mermaid band-cycle block = lines 58-113 (56 lines). This is confirmed ~56 lines of Mermaid-diagram-specific CSS living in the native layout file with no file-level comment warning. The only comment is at line 58 which explains the technical issue but does NOT explain why it lives here rather than in the diagram layout or a shared integration file. A maintainer editing the native timeline layout rules will encounter this unexplained block. CONFIRM this is an organizational problem, not a rendering bug.
 - DS: CONFIRM compliant. All `--fs-meta` for content; `14.0625cqi` for node width is layout geometry not type. `var(--spectrum)` for rail. No hex literals (on-accent fallback pattern is system-wide).
 - Consistency: CONFIRM — header/footer/eyebrow match siblings.
 - Redundancy: CONFIRM KEEP.
@@ -134,7 +134,7 @@ Pages viewed: light p-1–p-7 all (+dark p-03, p-04 confirmed)
 - MISSED: The `eventWrapper { filter: none !important; }` rule at line 113 is also in this file and is equally unexplained in file context. Same fix applies.
 
 Final top fixes:
-1. `timeline.styles.css`: Add a block-level comment at the TOP of the file (before line 1) stating: "Note: This file contains two independent CSS sections: (1) the native `section.timeline` layout rules (lines 1–56) and (2) Mermaid timeline band-cycle overrides for `section .timeline-node` (lines 58–113) that fix Mermaid's section indexing off-by-one. The Mermaid block lives here because the `timeline` component and Mermaid timeline diagrams share a name and are commonly used together." (Or move the Mermaid block to the diagram integration layer if that is architecturally cleaner.)
+1. `timeline.styles.css`: Add a block-level comment at the TOP of the file (before line 1) stating: "Note: This file contains two independent CSS sections: (1) the native `section.timeline` layout rules (lines 1–56) and (2) Mermaid timeline band-cycle overrides for `section .timeline-node` (lines 58–113) that fix Mermaid's section indexing off-by-one. The Mermaid block lives here because the `timeline` layout and Mermaid timeline diagrams share a name and are commonly used together." (Or move the Mermaid block to the diagram integration layer if that is architecturally cleaner.)
 2. `timeline.docs.md` / `timeline.manifest.json`: Explicitly document the `ol` = numbered circles / `ul` = plain dots behavior in the anatomy block. Currently it is in the manifest `purpose` field only; authors scanning the anatomy won't see it.
 
 ---
@@ -146,7 +146,7 @@ Final top fixes:
 1. **journey anatomy claim (REVISE)**: Maker said anatomy "matches the heatmap default" — it actually matches the DEFAULT (classic) variant. The anatomy is correct for the default but wrong in this characterization. The core finding (anatomy only covers one variant) stands.
 2. **roadmap score too generous (REVISE)**: Maker gave Overall 8/10. The dark-mode pill contrast is a WCAG AA failure (≤2:1 for small text that must convey meaning), not just an aesthetic nit. Downgraded to 7/10.
 3. **timeline score slightly high (REVISE)**: 9/10 → 8/10. The Mermaid block misplacement is more than a "doc gap" — it is ~56 lines of `!important`-heavy foreign CSS embedded without file-scope disclosure. DS compliance is genuinely lower.
-4. **list-steps variant label error (MISSED)**: Maker did not flag that `variantDocs.vertical.label = "Vertical — strip flips column to row"` is backwards — the modifier takes a horizontal row and makes a vertical column, not vice versa. This is a second doc error in the same component.
+4. **list-steps variant label error (MISSED)**: Maker did not flag that `variantDocs.vertical.label = "Vertical — strip flips column to row"` is backwards — the modifier takes a horizontal row and makes a vertical column, not vice versa. This is a second doc error in the same layout.
 
 ### Real issues ranked by severity
 
@@ -161,7 +161,7 @@ Final top fixes:
 9. **list-criteria 55cqh undocumented** (list-criteria.styles.css:25) — visual intent is correct but deviation from 12-token scale needs a named property + comment.
 
 ### Redundancy clusters
-All six components earn their place. The ordered-list family (list-steps, list-criteria, split-steps) and the time-axis family (timeline, roadmap, journey) each have distinct data shapes and authoring contracts. No MERGE/CUT recommended.
+All six layouts earn their place. The ordered-list family (list-steps, list-criteria, split-steps) and the time-axis family (timeline, roadmap, journey) each have distinct data shapes and authoring contracts. No MERGE/CUT recommended.
 
 ### Ranked worst → best (adjudicated)
 
@@ -170,4 +170,4 @@ All six components earn their place. The ordered-list family (list-steps, list-c
 3. **roadmap** 7/10 — POLISH (dark pill contrast is an AA failure; anatomy mismatch)
 4. **list-criteria** 8/10 — POLISH (off-scale font undocumented; compact variant undocumented)
 5. **timeline** 8/10 — KEEP (Mermaid block disorganization is real; layout itself is clean)
-6. **split-steps** 9/10 — KEEP (minor anatomy gap; cleanest component in the bucket)
+6. **split-steps** 9/10 — KEEP (minor anatomy gap; cleanest layout in the bucket)

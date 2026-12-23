@@ -84,7 +84,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fallback-asymmetry as the export, but visible on screen, before any export.
 - **Cause:** The preview renders each slide into an `srcdoc` iframe whose
   `<style>` is `frame-CSS + theme-CSS` concatenated. The engine's Google-Fonts
-  `@import` rides at the top of the theme CSS, but once it's concatenated
+  `@import` rides at the top of the palette CSS, but once it's concatenated
   **after** the frame rules it is no longer the first rule in the sheet — and
   **CSS silently ignores an `@import` that isn't first.** So the iframe
   registers *none* of its own webfonts; it renders only the faces the **parent
@@ -149,7 +149,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   deck: two layouts, at 197ms and 517ms, the worst text run moving 330.3px
   horizontally and 50.7px vertically.
 - **Mitigation:** Fixed for the FIRST reveal of a document in all three preview
-  builders, and the fix is a gate rather than a per-component workaround. (First
+  builders, and the fix is a gate rather than a per-layout workaround. (First
   reveal, not every render: a patch or restyle into an already-settled document that
   brings in a face it has not loaded can still swap — narrower by construction, since
   the slide is already on screen and the author is the one who changed it.)
@@ -172,7 +172,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   this reason; it was removed in #4138, when every print became a built PDF.
 - **Triggered by:** Any preview document whose layout depends on text metrics —
   which is most of them. `matrix-grid` was the loudest (#2095 pinned
-  `table-layout: fixed` at `wide` to mitigate it for that one component), not the
+  `table-layout: fixed` at `wide` to mitigate it for that one layout), not the
   only one.
 - **Removable when:** Never, while faces load asynchronously. `font-display: block`
   would trade the shift for invisible text, which is worse.
@@ -207,7 +207,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** The look hands the camera only the faces its slide draws (`buildFamilyFontCss`, PR #3240). The camera
   then removes a page `@font-face` rule only when the host repeats its exact key (`withoutDuplicateFaces`: family,
   weight, style, stretch, range), and it keeps every face of a family named anywhere in a font stack
-  (`familiesDrawnBy`). The capture frame declares each vendored face twice, once from the theme (`themes/fonts/`) and
+  (`familiesDrawnBy`). The capture frame declares each vendored face twice, once from the palette (`palettes/fonts/`) and
   once from the preview sheet (`/_astro/`). So every other weight of each drawn family stayed in the sheet, twice, and
   was fetched and base64'd for a picture that never draws it. An export hands over the whole block, which repeats
   every key, so it never met this.
@@ -217,7 +217,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   host does not carry (KaTeX, a family only a pseudo-element rule names), an author's own `@font-face` even under a
   vendored family's name, and, when the sheet has a `:first-line` or `:first-letter` rule, every face the by-key dedup
   keeps: the host's faces come from the slide's elements (pool-capture.ts › `facesOf`), and those two pseudo-elements
-  can set a weight no element shows. No engine, theme or KaTeX CSS has such a rule. Exports leave the option unset
+  can set a weight no element shows. No engine, palette or KaTeX CSS has such a rule. Exports leave the option unset
   (`pageFontSheet`). After the fix, the same title slide inlines 4 files (Caveat, which a pseudo-element rule names)
   and a 1.88 MB SVG.
 - **Triggered by:** Any caller that hands the camera a subset of the faces, not the whole block.

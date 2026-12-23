@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · closing index split"
 size: square
@@ -34,7 +34,7 @@ The board signs off on Friday.
 
 `Next steps`
 
-- `docs` — the component catalog
+- `docs` — the layout catalog
 - `gallery` — every layout, light and dark
 - `studio` — compose a deck in the browser
 

@@ -20,7 +20,7 @@ summary: One shared filmstrip preview controller for all four docs-site surfaces
 ## Problem
 
 The docs site has four surfaces that render a live, multi-slide "filmstrip"
-preview — the **Playground**, the **Drawing Board**, and the Workbench's **Theme
+preview — the **Playground**, the **Drawing Board**, and the Workbench's **Palette
 Studio** and **Layout Studio**. Each had independently re-implemented the same
 routine — render Markdown with the engine, write it into an `<iframe>` via
 `srcdoc`, then scale every fixed-`@size` `<section>` down to the container width
@@ -30,7 +30,7 @@ with a CSS transform and stack them — and then they **drifted**:
 |---|---|---|---|---|---|
 | Drawing Board | size-aware | 22 | ✅ | ❌ | ✅ + content-visibility + cursor sync |
 | Playground | size-aware | 16 | ❌ | ❌ | ❌ |
-| Theme Studio | **hardcoded HD** | 18 | ❌ | ❌ | ❌ |
+| Palette Studio | **hardcoded HD** | 18 | ❌ | ❌ | ❌ |
 | Layout Studio | **hardcoded HD** | 18 | ❌ | ❌ | ❌ |
 
 Only the Drawing Board had grown the two fixes that matter: a **visibility gate**
@@ -45,7 +45,7 @@ below the last slide (the last section keeps its full-height layout box — the
 transform only scales the paint). The studios weren't even size-aware, so a
 `size: 4K` specimen rendered 3× oversized.
 
-The user's question — *"why aren't they sharing the same preview component?"* —
+The user's question — *"why aren't they sharing the same preview layout?"* —
 was the right one. Only the slide-box sizing (`frame-css.js`) and the pure split
 kernel (`preview-virtual.js`) had ever been extracted, and even the kernel was
 re-inlined in the hosts.

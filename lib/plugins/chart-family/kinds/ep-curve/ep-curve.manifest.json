@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "ep-curve",
   "adapt": {
     "mode": "reflow",
@@ -8,9 +8,9 @@
       "curves"
     ]
   },
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "focusAxes": [
     "mark"
@@ -49,7 +49,6 @@
   ],
   "searchTerms": ["risk curve", "loss", "probability", "insurance", "exceedance"],
   "description": "An exceedance-probability curve: the loss to expect once every N years, with return periods across on a log scale and up to four curves (OEP and AEP, gross and net).",
-  "purpose": "Use when the question is how big a loss to plan for: a reinsurance program's 1-in-100 and 1-in-250 losses, a cat model's output, a capital model's tail. Each point is `{return period, loss}`; a curve is a name with its points nested under it.",
   "axisSet": {
     "members": [
       "x",
@@ -97,6 +96,9 @@
     "sample": "<!-- @meta{ep-curve} -->\n\n## Four curves, eight return periods.\n\n- Gross OEP\n  - `{2, $20M}`\n  - `{5, $55M}`\n  - `{10, $120M}`\n  - `{25, $190M}`\n  - `{50, $300M}`\n  - `{100, $410M}`\n  - `{250, $560M}`\n  - `{1000, $900M}`\n- Gross AEP\n  - `{2, $35M}`\n  - `{10, $150M}`\n  - `{100, $480M}`\n  - `{1000, $1.1B}`\n- Net OEP\n  - `{2, $20M}`\n  - `{10, $50M}`\n  - `{100, $90M}`\n  - `{1000, $400M}`\n- Net AEP\n  - `{2, $30M}`\n  - `{10, $70M}`\n  - `{100, $130M}`\n  - `{1000, $500M}`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the question is how big a loss to plan for: a reinsurance program's 1-in-100 and 1-in-250 losses, a cat model's output, a capital model's tail. Each point is `{return period, loss}`; a curve is a name with its points nested under it."
+    },
     {
       "title": "How big a loss to plan for",
       "body": "An EP curve earns its slide when the question is the size of a rare loss: the 1-in-100 a program must cover, how much a reinsurance tower takes off the gross curve. For how often each loss band happens, use `histogram`."

@@ -89,7 +89,7 @@ describe('the Marp `@size` stamp', () => {
     // The other half of the gate in tools/check-ownership.js, asserted here too so a
     // reintroduced table fails the fast suite and not only the build gate.
     const offenders = [];
-    const roots = [path.join(ROOT, 'themes'), path.join(ROOT, 'lib')];
+    const roots = [path.join(ROOT, 'palettes'), path.join(ROOT, 'lib')];
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, e.name);
@@ -107,7 +107,7 @@ describe('the Marp `@size` stamp', () => {
     // Marp is the one consumer that reads geometry from the stylesheet, and it only
     // ever sees dist/. A missing stamp is a silently wrong page size in every
     // exported deck, which no in-repo render would notice.
-    for (const rel of ['dist/lattice.css', 'dist/lattice-min.css', 'dist/themes/cuoio-min.css', 'dist/marp-kit/lattice-min.css']) {
+    for (const rel of ['dist/lattice.css', 'dist/lattice-min.css', 'dist/palettes-min/cuoio-min.css', 'dist/marp-kit/lattice-min.css']) {
       const file = path.join(ROOT, rel);
       if (!fs.existsSync(file)) continue; // marp-kit is built on demand
       const parsed = parseSizes(fs.readFileSync(file, 'utf8'));
@@ -156,14 +156,14 @@ describe('wider than 16:9 — the phone-landscape canvas', () => {
   });
 
   test('withSize sets the register, collapses a duplicate, and adds front matter when there is none', () => {
-    assert.equal(withSize('---\ntheme: indaco\nsize: hd\n---\n\n# A\n', 'mobile-landscape'), '---\ntheme: indaco\nsize: mobile-landscape\n---\n\n# A\n');
+    assert.equal(withSize('---\npalette: indaco\nsize: hd\n---\n\n# A\n', 'mobile-landscape'), '---\npalette: indaco\nsize: mobile-landscape\n---\n\n# A\n');
     assert.equal(withSize('---\nsize: hd\nsize: 4K\n---\n# A', 'story'), '---\nsize: story\n---\n# A');
-    assert.equal(withSize('---\ntheme: x\n---\n# A', 'story'), '---\ntheme: x\nsize: story\n---\n# A');
+    assert.equal(withSize('---\npalette: x\n---\n# A', 'story'), '---\npalette: x\nsize: story\n---\n# A');
     assert.equal(withSize('# A', 'story'), '---\nsize: story\n---\n\n# A');
     // An indented size: is not the register, and a `$&` in the front matter is not expanded.
     assert.equal(withSize('---\nfooter: "cost $& up"\nstyle: |\n  size: 3\n---\n# A', 'hd'), '---\nfooter: "cost $& up"\nstyle: |\n  size: 3\nsize: hd\n---\n# A');
     // A CRLF deck stays CRLF, and an empty block gets the key instead of a second block before it.
-    assert.equal(withSize('---\r\ntheme: x\r\n---\r\n# A', 'story'), '---\r\ntheme: x\r\nsize: story\r\n---\r\n# A');
+    assert.equal(withSize('---\r\npalette: x\r\n---\r\n# A', 'story'), '---\r\npalette: x\r\nsize: story\r\n---\r\n# A');
     assert.equal(withSize('---\n---\n# A', 'story'), '---\nsize: story\n---\n# A');
   });
 });

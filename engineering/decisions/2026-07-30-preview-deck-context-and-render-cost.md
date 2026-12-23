@@ -15,7 +15,7 @@ summary: >
   render() turned out not to be a pure function of its input (module-level chart <defs> counters, 24
   of 112 decks differing on a second render), fixed with a render-scoped kernel plus an anti-squat
   prefix for the hole determinism itself opened; the markdown-it parser is reused across renders,
-  keyed on the resolved theme geometry (17% of a one-slide render, nothing on a 117-slide one); and
+  keyed on the resolved palette geometry (17% of a one-slide render, nothing on a 117-slide one); and
   structural gating is shown viable against 902 slides in 109 decks, 96.5% byte-equal after a
   mechanical cascade with a 2-slide bail set. Memory: +1.8MB settled, parity everywhere else. Also
   records six claims of mine that the measurements refuted, and five off-path defects logged not
@@ -184,7 +184,7 @@ reading that one file.**
 **Wrong claim 3 — the parser memo as the fix.** `buildMd` rebuilds a markdown-it, geometry
 resolution, the slide pipeline, math, the Mermaid grammar and 15 plugins on *every* render. It is a
 roughly FIXED cost, so memoizing it matters in inverse proportion to deck size. Measured by forcing
-a miss without changing the render — alternate two theme names of identical geometry, so the key
+a miss without changing the render — alternate two palette names of identical geometry, so the key
 moves and nothing else does (`.scratch/memo-saving.mjs`, Node, 1× CPU, p50 of 80 renders):
 
 | deck | warm (hit) | forced miss | memo saves | share of render |
@@ -195,7 +195,7 @@ moves and nothing else does (`.scratch/memo-saving.mjs`, Node, 1× CPU, p50 of 8
 | 117 slides, gallery | 44.44ms | 43.47ms | — | within noise |
 
 An earlier version of this note put the one-slide win at "0.44 → 0.15ms, 2.9×" and the 40-slide one
-at "20.2 → 18.7ms". Neither is supported: the first came from a bare engine with no theme
+at "20.2 → 18.7ms". Neither is supported: the first came from a bare engine with no palette
 registered, and the second attached a Node-measured delta to a browser number it was never measured
 against. **The memo's value is unlocked *by* structural gating, not independent of it** — it is worth
 16.6% of a one-slide render and nothing on a whole-deck one, and structural gating is what makes the
@@ -315,7 +315,7 @@ one. It runs in CI instead of being a one-off reading.
 Node-side retention, separately measured: the parser memo holds **0.44MB** (one markdown-it + 15
 plugins); a deck memo entry is **48KB** at 40 slides and **285KB** at 117; a whole-deck render
 allocates ~0.55MB of transient garbage that GCs cleanly (0.83MB after 20 renders, i.e. noise). The
-memo's `css` field is the *same string instance* the theme store already memoizes, so it costs a
+memo's `css` field is the *same string instance* the palette store already memoizes, so it costs a
 pointer, not the ~563KB sheet.
 
 **Net: +1.8MB fixed, and parity everywhere else.** Roughly half the +1.8MB is attributable (the parser
@@ -422,7 +422,7 @@ and a red nightly is a defect to triage, not a background condition.
 ## 8. Off-path defects found, logged not fixed (HARD RULE #18)
 
 - **A bare `# h1` on a default `form` slide renders white-on-white.** `base.elements.css` sets
-  `color: var(--text-display)`; `themes/indaco.css` defines it as `#FFFFFF` for dark surfaces. A
+  `color: var(--text-display)`; `palettes/indaco.css` defines it as `#FFFFFF` for dark surfaces. A
   title slide silently loses its title. Confirmed independent of this work through the untouched
   export path.
 - **`docs/scripts/frame-bench.mjs` silently measures nothing** in the default posture — it focuses
@@ -431,7 +431,7 @@ and a red nightly is a defect to triage, not a background condition.
   the script itself still misleads.
 - **`docs/src/playground/preview-virtual.js` exports a dead `diffSections`** with no production
   consumer, and its header points at a controller that has since moved.
-- **`lib/components/chart/state-chart/state-chart.transform.js` mints `sc-node-fill-N` from a
+- **`lib/layouts/chart/state-chart/state-chart.transform.js` mints `sc-node-fill-N` from a
   counter scoped to the `applyToDom` CALL**, while its comment claims "unique per figure". Two
   `applyToDom` passes over one long-lived document can therefore both emit `sc-node-fill-1`. Not in
   the engine's HTML output and untouched by this work, so it was left alone rather than pulled into
@@ -1510,7 +1510,7 @@ rather than against its own reasoning. Of the **130** decks in `examples/` +
 expanders, where no index can identify a slide): **127 answered correctly, 1 fell back to the
 whole-deck route, 0 answered wrong.**
 
-An independent pass over a wider population — 144 decks including the component `.docs.md` files,
+An independent pass over a wider population — 144 decks including the layout `.docs.md` files,
 141 of them aligned — reached the same shape: **140 correct, 1 fell back, 0 wrong.** An earlier
 version of this paragraph reported "127 decks" as the *total*, which is the aligned subset of one
 population quoted as the size of another; both denominators are now stated with their scope.
@@ -1680,7 +1680,7 @@ fast path). Three reasons:
    new — `renderDeck` in `docs/src/playground/deck-preview.js` has cached per-section sanitized
    output keyed on the raw section string since #1298, locked by `deck-preview.sanitize-cache.test.ts`.
 2. **It covers hosts the cache entry cannot.** Both render caches are gated on a caller that
-   supplies a `slideIndex`; a landing island or a component specimen caches nothing at all.
+   supplies a `slideIndex`; a landing island or a layout specimen caches nothing at all.
 3. **The narrowing runs AFTER the cache read.** The "frame holds one slide" guard can rewrite
    `out.html` after a `sliceCache` hit, so a `safeHtml` stored beside the cached render is the
    sanitized form of a string that is not always the one written to the frame. Keying on the actual
@@ -1696,17 +1696,17 @@ stylesheet channel.
 
 ### The claim that was false: the engine's HTML is NOT theme-invariant
 
-The memo was written believing a palette flip would hit it — the render caches key on the theme
+The memo was written believing a palette flip would hit it — the render caches key on the palette
 (correctly, the CSS changes) while the HTML would be identical, so the restyle path would
 re-sanitize a string it already had. A corpus sweep "confirmed" it: 235 decks, byte-identical under
 `indaco`, `cuoio` and `onyx`, 0 differing.
 
-**The sweep had rendered with no theme registered.** The engine stamps `data-theme="<name>"` and
-`--theme:"<name>"` on every `<section>` only for a theme it actually knows, so with an empty theme
+**The sweep had rendered with no palette registered.** The engine stamps `data-theme="<name>"` and
+`--theme:"<name>"` on every `<section>` only for a palette it actually knows, so with an empty palette
 store both arms produce identical unstamped markup. With the real sheets registered every section
-differs, and dark mode differs too — it resolves to a DIFFERENT theme name (`palette + '-dark'`).
+differs, and dark mode differs too — it resolves to a DIFFERENT palette name (`palette + '-dark'`).
 The unit test that backed the claim was worse than the sweep: it drove a mocked `renderMarkdown`
-that discards the theme argument, so it asserted a property of the stand-in. That is the HARD RULE
+that discards the palette argument, so it asserted a property of the stand-in. That is the HARD RULE
 #23 shape in miniature — a green harness standing in for a surface it never exercised — and it was
 caught twice independently, by the checker and by writing an engine-level test with a control in it.
 
@@ -1715,7 +1715,7 @@ deck is re-rendered under the SAME palette and mode — rail navigation back to 
 overview grid re-opened or scrolled back, Present walking in reverse, two hosts showing one slide,
 and an edit to a slide you are not looking at (the shown slice's markdown is unchanged, so the
 render is cached but the sanitize was not). `test/unit/engine/theme-invariant-html.test.js` now pins
-the real property — a palette changes the theme's NAME in the markup and nothing else — so if
+the real property — a palette changes the palette's NAME in the markup and nothing else — so if
 palette-derived markup ever appears, that test fails and this paragraph gets re-read.
 
 ### The size of the memo: 24 was inherited, 128 is derived
@@ -1800,7 +1800,7 @@ Node's `import` resolves the ESM build, which is its own way to fool yourself).
   the red team's own "where I would look next".
   *Fixed 2026-10-25 (#1993): `patchSlideBody` now moves the holder's parsed nodes with
   `replaceChildren`, so the live frame holds the tree DOMPurify's output parsed to, parsed once.*
-- **`PG.addThemes` overwrites by name unconditionally**, so a Studio theme named after a built-in
+- **`PG.addThemes` overwrites by name unconditionally**, so a Studio palette named after a built-in
   palette replaces it permanently — while both render caches and the patch signature key on that
   name. Pre-existing; reasoned, not reproduced.
 

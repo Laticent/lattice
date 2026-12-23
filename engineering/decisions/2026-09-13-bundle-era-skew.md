@@ -2,7 +2,7 @@
 status: shipped
 summary: >-
   A bundled artifact must not freeze a file its runtime twin reads from disk.
-  `lib/components/index.js` read manifests off disk at run time but `require`d
+  `lib/layouts/index.js` read manifests off disk at run time but `require`d
   `manifest.schema.json`, which esbuild inlines — so `dist/lattice-emulator.js` checked the
   live tree against a schema from the day it was built, and rejected manifests the loose
   source accepted with an error naming a field the schema already had. The schema is read
@@ -24,11 +24,11 @@ builds-on: 2026-08-17-theme-css-is-a-preview-sink.md
 `dist/` looked stale at session start, `test/unit/components/code-line-width.test.js`
 failed in a fresh sandbox until a rebuild, and the SessionStart hook's ordering looked like
 a race: it appeared to build `lattice-emulator.js` 32 seconds before it wrote
-`lib/components/manifest.schema.json`.
+`lib/layouts/manifest.schema.json`.
 
 ## What the hook actually does
 
-Nothing in the build writes `lib/components/manifest.schema.json`. It is hand-authored and
+Nothing in the build writes `lib/layouts/manifest.schema.json`. It is hand-authored and
 committed; a full `npm run build` leaves its mtime untouched (measured: unchanged at
 `13:11:39` before and after a complete build). Its fresh mtime at session start came from
 `git checkout` — the
@@ -41,12 +41,12 @@ manifest the source accepts — reproduces exactly. The cause is not ordering.
 
 ## Root cause: two eras inside one module
 
-`lib/components/index.js` read its two inputs from different points in time.
+`lib/layouts/index.js` read its two inputs from different points in time.
 
 | Input | How it was loaded | When it was fixed |
 |---|---|---|
-| `lib/components/**/*.manifest.json` | `fs.readdirSync` / `fs.readFileSync` in `loadAll` | run time |
-| `lib/components/manifest.schema.json` | `require('./manifest.schema.json')` | **bundle time** — esbuild inlines a relative `require` |
+| `lib/layouts/**/*.manifest.json` | `fs.readdirSync` / `fs.readFileSync` in `loadAll` | run time |
+| `lib/layouts/manifest.schema.json` | `require('./manifest.schema.json')` | **bundle time** — esbuild inlines a relative `require` |
 
 So `dist/lattice-emulator.js` validated the live tree's manifests against whatever the
 schema said on the day the bundle was built. Any skew between `dist/` and the tree — the
@@ -60,7 +60,7 @@ without rebuilding:
 ```
 source  node lattice-emulator.js …       → exit 0
 bundle  node dist/lattice-emulator.js …  → Error: Invalid manifest:
-        lib/components/anchor/title/title.manifest.json: unknown manifest key 'probeKey'
+        lib/layouts/anchor/title/title.manifest.json: unknown manifest key 'probeKey'
         — not in manifest.schema.json (the schema is the source of truth; add the field there first)
 ```
 
@@ -82,8 +82,8 @@ consequence — a bundle going byte-stale on a dependency bump — and never gen
 
 The schema is read from `PKG_ROOT` at load time, falling back to the inlined `require`.
 One path serves both entry points: the package-root walk crosses no nested `package.json`,
-so from `lib/components/index.js` and from `dist/lattice-emulator.js` it lands on the same
-root, and `PKG_ROOT/lib/components` is the directory `lattice-emulator.js:2006` already
+so from `lib/layouts/index.js` and from `dist/lattice-emulator.js` it lands on the same
+root, and `PKG_ROOT/lib/layouts` is the directory `lattice-emulator.js:2006` already
 passes to `loadAll()`. Schema and manifests are one era by construction rather than by
 coincidence of build order.
 
@@ -117,7 +117,7 @@ The package-root walk is SHARED (`lib/core/pkg-root.js`). **Correction, 2026-09-
 first cut of this note, of `pkg-root.js`'s own docblock and of #2162 all said it "was two
 byte-identical walks". That was false and it described this change's own unshipped draft,
 not the repository. The walk existed ONCE, inline in `lattice-emulator.js` —
-`git log --all -S "dirname(dir)" -- lib/components/index.js` is empty, and
+`git log --all -S "dirname(dir)" -- lib/layouts/index.js` is empty, and
 `git grep "dirname(dir)" 9f9d0eb -- '*.js'` returns only `lattice-emulator.js`. The draft
 added a second inline copy here; a checker caught it and it was extracted before shipping.
 So this is a NEW shared helper that stops a second copy from existing, not a HARD RULE #15
@@ -125,7 +125,7 @@ de-duplication of one that did. The extraction is still the right call for the s
 the guarantee must not rest on two implementations agreeing — but the justification is
 forward-looking, not historical.
 
-Scope check — only `dist/lattice-emulator.js` inlines `lib/components/index.js`. No browser
+Scope check — only `dist/lattice-emulator.js` inlines `lib/layouts/index.js`. No browser
 bundle does (`layout-core.generated.js` inlines the schema JSON directly via
 `lib/layout/gate.js`, not this module), so the disk read adds no constraint the module did
 not already have: it required `node:fs` at the top before this change.

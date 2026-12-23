@@ -1,10 +1,10 @@
 // The three real corpora the search bake-off ranks over
 // (engineering/decisions/2026-12-12-search-library-bakeoff.md).
 //
-//   catalog — dist/docs/components.json, the Studio picker's catalog (run `npm run build` first);
+//   catalog — dist/docs/layouts.json, the Studio picker's catalog (run `npm run build` first);
 //   decks   — every committed deck a person might keep in the Studio vault: exemplars/ (realistic
 //             decks by sector), examples/ (feature demos) and the baseline gallery;
-//   docs    — the docs site's pages plus each component's reference page, what ⌘K searches.
+//   docs    — the docs site's pages plus each layout's reference page, what ⌘K searches.
 //
 // Every document has the same three text fields, so one field-weight setting serves every library:
 // `title` (weight 3), `headings` (2), `body` (1). The catalog keeps its own fields.
@@ -71,7 +71,7 @@ export function docsCorpus(root) {
 	const pages = walk(base, (f) => /\.mdx?$/.test(f) && f !== '404.md').map((f) =>
 		toDoc(relative(base, f).replace(/\.mdx?$/, ''), readFileSync(f, 'utf8'), ''),
 	);
-	const comps = walk(join(root, 'lib/components'), (f) => f.endsWith('.docs.md') && !f.startsWith('_')).map((f) => {
+	const comps = walk(join(root, 'lib/layouts'), (f) => f.endsWith('.docs.md') && !f.startsWith('_')).map((f) => {
 		const name = f.split('/').pop().replace('.docs.md', '');
 		return toDoc(`component/${name}`, readFileSync(f, 'utf8'), name);
 	});
@@ -79,15 +79,15 @@ export function docsCorpus(root) {
 }
 
 export function catalogCorpus(root) {
-	return JSON.parse(readFileSync(join(root, 'dist/docs/components.json'), 'utf8')).components.map((c) => ({
+	return JSON.parse(readFileSync(join(root, 'dist/docs/layouts.json'), 'utf8')).layouts.map((c) => ({
 		id: c.name,
 		name: c.name,
 		tags: (c.tags ?? []).join(' '),
 		searchTerms: (c.searchTerms ?? []).join(' '),
 		description: c.description ?? '',
-		purpose: c.purpose ?? '',
+		lead: c.lead ?? '',
 		bucket: c.bucket ?? '',
 	}));
 }
-export const CATALOG_FIELDS = ['name', 'tags', 'searchTerms', 'description', 'purpose', 'bucket'];
-export const CATALOG_WEIGHTS = { name: 4, tags: 2.2, searchTerms: 2.2, description: 1, purpose: 1, bucket: 0.5 };
+export const CATALOG_FIELDS = ['name', 'tags', 'searchTerms', 'description', 'lead', 'bucket'];
+export const CATALOG_WEIGHTS = { name: 4, tags: 2.2, searchTerms: 2.2, description: 1, lead: 1, bucket: 0.5 };

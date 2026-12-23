@@ -3,7 +3,7 @@
 // The arms below hold the three properties the construct exists for: a chart's
 // DERIVED set is the spine, an author's entries OVERRIDE it partially, and the
 // two authoring forms are the same data. Everything else about a legend (where
-// it sits, what the swatch paints) belongs to the component that owns the set.
+// it sits, what the swatch paints) belongs to the layout that owns the set.
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -209,9 +209,9 @@ describe('lifting the set out of a section', () => {
 describe('the declared catalog — one source for the render and the lint', () => {
   const { labelSetFor, derivedFrom } = require('../../../lib/core/label-set');
 
-  test('a component that declares no set answers null, never a guess', () => {
+  test('a layout that declares no set answers null, never a guess', () => {
     // The honest answer is what stops the lint inventing a vocabulary for a
-    // component that never had one.
+    // layout that never had one.
     assert.equal(labelSetFor('quote'), null);
     assert.equal(labelSetFor(''), null);
     assert.equal(labelSetFor(undefined), null);

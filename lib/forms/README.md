@@ -1,7 +1,7 @@
 # lib/forms — the Form composition catalog
 
 The Form model (**Form = Frame + Cell + Tile**) as a folder-per-noun
-catalog, mirroring how `lib/components` works. What a Form IS:
+catalog, mirroring how `lib/layouts` works. What a Form IS:
 `design/forms.md`.
 
 - `index.js` — manifest loader + validator (the engine-read source of truth).

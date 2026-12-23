@@ -1,9 +1,9 @@
 ---
 status: in-progress
 summary: >
-  Every component that shows a status paints it the way the chart family does: a status MARK is the deck's status
+  Every layout that shows a status paints it the way the chart family does: a status MARK is the deck's status
   solid with its drawn mark in the one ink (`--on-mark`), and at risk and blocked wear the signal ring; a status
-  LINE or TEXT is the slide ink (`--pass` … `--mute`); a status GROUND is the theme's `--pass-bg` / `--warn-bg` /
+  LINE or TEXT is the slide ink (`--pass` … `--mute`); a status GROUND is the palette's `--pass-bg` / `--warn-bg` /
   `--fail-bg`. The deck's intensity register (`chart-finish: … muted | vivid`) moves from the chart family to the
   base, so it sets every status fill on the slide. Owner's picks on #2887.
 ---
@@ -17,7 +17,7 @@ summary: >
 ## 1. The question
 
 The chart family paints a status as a deep flat fill, white text, a drawn mark and, on the two exceptions, a signal
-ring (`engineering/chart-styling.md` §3). Eight other components (kpi, checklist, verdict-grid, obligation-matrix,
+ring (`engineering/chart-styling.md` §3). Eight other layouts (kpi, checklist, verdict-grid, obligation-matrix,
 roadmap, policy-recommendation, regulatory-update, redline) and five base surfaces (`state-cells`, `.lat-state`,
 `heat`, `note-warn`, the `tone-*` and stamp variants) read only the slide inks and mix their own tints: 4%, 8%, 9%,
 12% and 14%, with the drawn mark knocked out to the slide (`--bg`). So a "blocked" pill on a chart and a "blocked"
@@ -26,7 +26,7 @@ disc in a checklist were colored by two different rules. The owner asked for one
 deuteranopia dark:
 
 - **Solids and marks** for every status mark, not the ink alone.
-- **Theme tokens** for every status ground, no local mixes.
+- **Palette tokens** for every status ground, no local mixes.
 - **One intensity per deck**: the vivid register sets the components' fills too.
 - **The ring on every exception**, at every size.
 
@@ -55,7 +55,7 @@ them is a status solid.
 
 - **The intensity pointer** `--state-pass-hue` … `--state-mute-hue` moves from `.chart-frame` to `:root` and every
   top-level `section` in the base (`section:not(section section)`, so an author's nested `<section>` inherits the
-  slide's intensity instead of resetting it), with the `chart-finish-vivid` remap. Every component on the slide inherits it. No new token: the pointer
+  slide's intensity instead of resetting it), with the `chart-finish-vivid` remap. Every layout on the slide inherits it. No new token: the pointer
   already existed, chart-family only.
 - **The disc recipe** is carried five times (checklist, verdict-grid, obligation-matrix, `state-cells`,
   `.lat-state`). Each class mapping now sets four ROLE colors on the leaf, in one line: `--state-color` (the fill),

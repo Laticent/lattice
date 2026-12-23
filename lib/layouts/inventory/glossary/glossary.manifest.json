@@ -1,0 +1,310 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "glossary",
+  "focusAxes": [
+    "row"
+  ],
+  "purpose": "inventory",
+  "frame": "ledger",
+  "content": "structure",
+  "stage": "flow",
+  "density": {
+    "axis": "item",
+    "soft": 16,
+    "hard": 24,
+    "note": "a term and a one-sentence definition",
+    "domSelector": "table tbody > tr"
+  },
+  "handles": [
+    {
+      "part": "tbody > tr",
+      "names": ":scope > td:first-child, :scope > th:first-child",
+      "note": "The projection reads a row as `<label>: <cell>; <cell>.`, which no single element on the slide holds — so the cue hid. The row's first cell is the label it opens with. Scoped with `:scope >` because a row holding a nested table would otherwise hand back the inner table's first cell, and the handle would be drawn around the whole nested table."
+    }
+  ],
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "row",
+    "perPage": 1,
+    "intro": "The terms, defined",
+    "note": "Overflowing glossary splits as an accent cover → its own native rows paginated (thead repeats; never flattened). No capacity contract: it authors as a list but renders as a table, so the row axis is not measurable at authoring time. lib/core/carousel.js cover-paginate."
+  },
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "entries"
+    ],
+    "keepTogether": [
+      "term+definition"
+    ]
+  },
+  "excludes": [
+    "claim-bleed"
+  ],
+  "tags": [
+    "definition",
+    "reference",
+    "onboarding"
+  ],
+  "searchTerms": ["definitions", "terms", "vocabulary", "jargon", "acronyms"],
+  "description": "Two-column term/definition table with auto-derived alphabetic range pill.",
+  "lists": "neutral",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading — typically 'Glossary'."
+    },
+    "entries": {
+      "selector": "ul > li",
+      "match": [{ "kind": "list", "depth": 1, "marker": "bullet" }, { "kind": "table" }],
+      "required": true,
+      "description": "Nested bullets: outer li is the term, inner li is its one-line definition. A runtime transform converts the list into a two-column table and derives the alphabetic range pill from the first and last terms, so terms should be authored in alphabetical order; without the Lattice runtime the raw nested list renders unstyled."
+    },
+    "definition": {
+      "selector": "ul > li > ul > li",
+      "match": {
+        "kind": "list",
+        "depth": 2,
+        "marker": "any"
+      },
+      "required": false,
+      "description": "The term's definition, nested under it. `-` or `1.` read the same here: the layout turns the pair into a table row."
+    }
+  },
+  "skeleton": "<!-- @meta{glossary} -->\n\n## Glossary\n\n- Adjacency\n  - The relationship between two slides that share an audience or context.\n- Anchor\n  - A title, divider, or closing slide that orients the audience.\n- Cadence\n  - The deck's pacing — how much new information per slide.\n",
+  "anatomyBlock": "glossary",
+  "sample": "<!-- @meta{glossary} -->\n\n## Glossary\n\n- Layout\n  - The per-slide pick, with a manifest, styles, and docs.\n- Variant\n  - A named modifier that changes one layout decision.\n- Modifier\n  - A universal class — dark, compact, accent — any layout accepts.\n- Stress test\n  - The slide that shows a layout's upper limit.\n",
+  "stressDoc": {
+    "summary": "Eight terms at the definition ceiling.",
+    "sample": "<!-- @meta{glossary} -->\n\n## Glossary, at capacity\n\n- Bucket\n  - One of thirteen functional families a layout lives in; the bucket gallery surveys its members.\n- Capacity\n  - How many elements a layout seats before it overflows — sweet, soft, and hard marks.\n- Caption channel\n  - The footer sentence that carries the lesson.\n- Density budget\n  - The soft and hard word counts a sample element may spend, enforced by the contract test.\n- Ledger\n  - The named debt list that tracks migration honestly.\n- Manifest\n  - The JSON file that owns a layout's samples, variants, budgets, and docs.\n- Specimen voice\n  - Gallery copy that teaches the layout by describing it.\n- Walk order\n  - The fixed slide sequence every gallery follows.\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use for jargon-heavy decks where the audience needs a reference page. The runtime auto-adds a range pill (e.g. 'A – G') to the heading."
+    },
+    {
+      "title": "Jargon-heavy decks",
+      "body": "When the audience needs a reference page they can flip back to. Acronyms, domain terms, internal names — anything the speaker won't define inline."
+    },
+    {
+      "title": "Five to eight entries per slide",
+      "body": "The ledger is sized for a short page. For longer glossaries, split alphabetically across multiple slides — the runtime stamps each with its range pill."
+    },
+    {
+      "title": "Short definitions",
+      "body": "Each definition is one sentence — a working gloss, not an essay. Long definitions belong on their own divider (light variant) slide where the term is the heading."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Multi-sentence definitions",
+      "body": "Each entry is one short line. If a definition needs context or examples, the term deserves its own slide — use a divider (light variant) with the term as the heading."
+    },
+    {
+      "title": "Mixed term lengths",
+      "body": "If some terms are single words and others are full phrases, the left column gets ragged. Trim long terms to their canonical short form."
+    },
+    {
+      "title": "Hand-written range pill",
+      "body": "The runtime derives the range pill (e.g. \"A – G\") from the entries. Authoring it into the heading double-stamps it."
+    }
+  ],
+  "related": [
+    {
+      "name": "list-tabular",
+      "when": "rows are key/value reference, not term/definition"
+    },
+    {
+      "name": "divider",
+      "when": "lighter mid-section orientation — the bright-canvas `light` variant"
+    },
+    {
+      "name": "actors",
+      "when": "the left column is a named person, not a term"
+    },
+    {
+      "name": "list",
+      "when": "declared statements — the `principles` variant"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Authoring terms out of alphabetical order.",
+      "fix": "The range pill is derived from the FIRST and LAST terms in the list, not computed by sorting — an out-of-order list produces a range pill that doesn't actually describe the terms it contains."
+    },
+    {
+      "mistake": "A term with no nested definition bullet beneath it, or a term with a SECOND nested definition bullet.",
+      "fix": "Every term needs EXACTLY one nested definition bullet directly beneath it. Zero bullets leaves that row's definition cell empty; a second bullet is silently DROPPED (only the first is captured), so the extra content just vanishes rather than erroring or appending."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 35,
+    "stack": 40,
+    "budget": {
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 4,
+        "hard": 5
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 3
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 8 words per element, half the slide density (side 50%: clips at 6; stack 50/50: clips at 4). Re-measured 2026-09-29, when definitions moved to the one reading size (--fs-body). sweet sits below it."
+    }
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 6,
+        "hall": 5
+      },
+      "8": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 6,
+        "hall": 5
+      },
+      "10": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 6,
+        "hall": 5
+      },
+      "12": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 6,
+        "hall": 3
+      },
+      "13": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 3,
+        "hall": 3
+      },
+      "14": {
+        "laptop": 9,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 3
+      },
+      "16": {
+        "laptop": 9,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 3
+      }
+    },
+    "eyebrow": {
+      "byWords": {
+        "6": {
+          "laptop": 8,
+          "huddle": 7,
+          "conference": 6,
+          "hall": 4
+        },
+        "8": {
+          "laptop": 8,
+          "huddle": 7,
+          "conference": 6,
+          "hall": 4
+        },
+        "10": {
+          "laptop": 8,
+          "huddle": 7,
+          "conference": 6,
+          "hall": 4
+        },
+        "12": {
+          "laptop": 8,
+          "huddle": 7,
+          "conference": 6,
+          "hall": 2
+        },
+        "13": {
+          "laptop": 8,
+          "huddle": 7,
+          "conference": 3,
+          "hall": 2
+        },
+        "14": {
+          "laptop": 8,
+          "huddle": 4,
+          "conference": 3,
+          "hall": 2
+        },
+        "16": {
+          "laptop": 8,
+          "huddle": 4,
+          "conference": 3,
+          "hall": 2
+        }
+      },
+      "strict": {
+        "byWords": {
+          "6": {
+            "laptop": 8,
+            "huddle": 7,
+            "conference": 5,
+            "hall": 4
+          },
+          "8": {
+            "laptop": 8,
+            "huddle": 7,
+            "conference": 5,
+            "hall": 4
+          },
+          "10": {
+            "laptop": 8,
+            "huddle": 7,
+            "conference": 5,
+            "hall": 4
+          },
+          "12": {
+            "laptop": 8,
+            "huddle": 7,
+            "conference": 5,
+            "hall": 2
+          },
+          "13": {
+            "laptop": 8,
+            "huddle": 7,
+            "conference": 3,
+            "hall": 2
+          },
+          "14": {
+            "laptop": 8,
+            "huddle": 3,
+            "conference": 3,
+            "hall": 2
+          },
+          "16": {
+            "laptop": 8,
+            "huddle": 3,
+            "conference": 3,
+            "hall": 2
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "table"
+  }
+}

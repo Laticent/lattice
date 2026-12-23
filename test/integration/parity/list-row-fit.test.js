@@ -2,7 +2,7 @@
  * Integration: a `list` row is sized from its content, on the real render.
  *
  * `list` lays its rows out as a one-column grid, each row `minmax(min-content, ceiling)`
- * (lib/components/inventory/list/list.styles.css § Spine). Every source-level test of that
+ * (lib/layouts/inventory/list/list.styles.css § Spine). Every source-level test of that
  * shape passed while two geometric defects shipped on the branch that built it, so this file
  * measures the rendered DOM instead:
  *
@@ -40,7 +40,7 @@ function resolveChrome() {
   return undefined;
 }
 
-const deck = (front, body) => `---\nmarp: true\ntheme: indaco\n${front}---\n\n${body.trim()}\n`;
+const deck = (front, body) => `---\nmarp: true\npalette: indaco\n${front}---\n\n${body.trim()}\n`;
 
 // Long enough to wrap at the one reading size (--fs-body, 2026-09-29); at the old 21pt
 // --fs-message rows a shorter line wrapped already.

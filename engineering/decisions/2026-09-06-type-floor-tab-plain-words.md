@@ -178,9 +178,9 @@ and the second one was contradicted by this change's own evidence.
 
   Zero by rect intersection *and* by `elementFromPoint` at the overlap centroid. The closest
   any mark came was **162px below** the tab's bottom edge. So the placement note's "no
-  component puts content in this corner" is now a number rather than an assertion, and the
+  layout puts content in this corner" is now a number rather than an assertion, and the
   `pointer-events` change costs nothing on the shipped catalog. What would change it is a
-  component that starts drawing interactive marks into the top chrome band.
+  layout that starts drawing interactive marks into the top chrome band.
 
   **(2026-09-08 — the tab is no longer in the corner.** It berths centered under the
   spectrum bar, which invalidates the measurement above rather than the conclusion. Re-run

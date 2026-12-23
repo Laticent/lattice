@@ -75,7 +75,7 @@ branches. Cloudflare's own git builds are turned off so the two don't double up.
 - **Fork PRs are skipped**, not failed: secrets are withheld from forks, so
   wrangler can't authenticate. Same-repo branches (the normal `claude/*`,
   `ci/*` flow) run.
-- **Trigger paths mirror `docs.yml`** (`docs/`, `dist/`, `themes/`, `lib/`) so an
+- **Trigger paths mirror `docs.yml`** (`docs/`, `dist/`, `palettes/`, `lib/`) so an
   engine/theme change that alters the playground still rebuilds the preview.
 
 **One nuance on canonical URLs.** This pipeline builds in GitHub Actions and

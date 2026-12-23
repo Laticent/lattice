@@ -26,7 +26,7 @@ const chrome = resolveChrome();
 
 const DECK = (finish) => `---
 marp: true
-theme: indaco
+palette: indaco
 chart-finish: ${finish}
 ---
 

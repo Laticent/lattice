@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "cycle — a closed loop of stages"
 ---

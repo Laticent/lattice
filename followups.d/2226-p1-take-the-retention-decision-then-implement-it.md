@@ -31,7 +31,7 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open. Also carries #2217 P1,
                    that straddles a deploy recovers or is proven bounded.
        evidence  — per-asset curl status across a simulated deploy, before and after,
                    the way #2226 did it. Costs already measured: one hash dir =
-                   12 MB / 437 files; themes/ = 1.6 MB / 51.
+                   12 MB / 437 files; palettes/ = 1.6 MB / 51.
        verify    — tier 1 checker: it changes what the deploy PUBLISHES and the failure
                    mode is invisible until a deploy has happened.
 ```

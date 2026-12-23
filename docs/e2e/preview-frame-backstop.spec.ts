@@ -12,12 +12,12 @@ for (const tag of ['', ' @webkit-tablet @gecko']) {
 	test(`an edit reaches the preview when the page stops handing out animation frames${tag}`, async ({ page }) => {
 		await gotoStudio(page);
 		const preview = livePreview(page);
-		await setEditorContent(page, '---\ntheme: indaco\n---\n\n## Before the stop\n');
+		await setEditorContent(page, '---\npalette: indaco\n---\n\n## Before the stop\n');
 		await expect(preview.locator('h2').first()).toHaveText('Before the stop');
 		await page.evaluate(() => {
 			window.requestAnimationFrame = () => 0;
 		});
-		await setEditorContent(page, '---\ntheme: indaco\n---\n\n## After the stop\n');
+		await setEditorContent(page, '---\npalette: indaco\n---\n\n## After the stop\n');
 		await expect(preview.locator('h2').first()).toHaveText('After the stop');
 	});
 }

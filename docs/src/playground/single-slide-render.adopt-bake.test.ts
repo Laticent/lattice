@@ -19,7 +19,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { PAGE_SCRIPT_NONCE } from './page-script-nonce.js';
 import { type BakedWrite, bakeSourceKey, clearDeckMemo, clearSliceCache, createSingleSlideRenderer, type NewcomerBake } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js', scaleImages: true, liveLayout: true };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js', scaleImages: true, liveLayout: true };
 const DECK = '# One\n\n---\n\n# Two';
 
 type Host = HTMLElement & { __latticeFrameSig?: string; __latticeRestyleSig?: string; __latticePendingLoad?: boolean; __latticeDocLoad?: Promise<void> };

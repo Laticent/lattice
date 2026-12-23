@@ -23,7 +23,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 
 type PollHost = HTMLElement & { __latticeRestyleSig?: string; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticePendingLoad?: boolean };
 

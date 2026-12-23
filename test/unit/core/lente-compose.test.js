@@ -38,7 +38,7 @@ const BODY = [
 ];
 const COMPOSE = (a = 'Q3 revenue › Revenue by line', b = 'Risks › Churn by cohort › Retention by month', at = 'end') =>
   `[{ title: "Where we landed", panes: [${JSON.stringify(a)}, ${JSON.stringify(b)}], at: ${at} }]`;
-const deck = (lens, body = BODY) => `---\ntheme: indaco\nlenses:\n  recap: { ${lens} }\n---\n\n${body.join('\n\n---\n\n')}\n`;
+const deck = (lens, body = BODY) => `---\npalette: indaco\nlenses:\n  recap: { ${lens} }\n---\n\n${body.join('\n\n---\n\n')}\n`;
 const LENS = (compose = COMPOSE(), extra = '') => `label: Recap, base: none${extra}, compose: ${compose}`;
 /** `recap` approved with v2 over `body`, as Approve writes it. */
 const approved = (lens = LENS(), body = BODY) => deck(`${lens}, approved: "${approvalHashV2(open(deck(lens, body)), 'recap')}"`, body);

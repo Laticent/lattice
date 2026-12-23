@@ -164,7 +164,7 @@ describe('DeckIndex — agrees with the derivations it replaces', () => {
 // ── Incremental updates equal a full build ──────────────────────────────────────
 
 const LINES = ['# Head', '## Sub', 'text line', '', '---', '***', '```', '~~~', '$$', '<div>', '</div>', 'Setext', '===', '- item', '> quote', '<!-- @meta{layout=kpi} -->', '`EYEBROW`', '| a | b |', '|---|---|', '    code', '- - -', '<!-- @meta{layout=divider} -->', '<!-- @meta{class=divider, carry} -->', '<!-- @meta{class=content, carry} -->', '<!-- @meta{layout=divider, variant=light} -->', '<!-- @meta{hide} -->'];
-const deckArb = fc.tuple(fc.boolean(), fc.boolean(), fc.array(fc.constantFrom(...LINES), { minLength: 0, maxLength: 40 })).map(([fm, rule, lines]) => `${fm ? `---\ntheme: indaco\n${rule ? 'split: rule\n' : ''}---\n\n` : ''}${lines.join('\n')}\n`);
+const deckArb = fc.tuple(fc.boolean(), fc.boolean(), fc.array(fc.constantFrom(...LINES), { minLength: 0, maxLength: 40 })).map(([fm, rule, lines]) => `${fm ? `---\npalette: indaco\n${rule ? 'split: rule\n' : ''}---\n\n` : ''}${lines.join('\n')}\n`);
 const editArb = fc.record({ at: fc.nat(), del: fc.nat({ max: 12 }), ins: fc.oneof(fc.constantFrom('\n---\n', '```\n', '# X\n', '\n', 'x', '\n\n', '=', '-', '<div>\n', '## Y\n', '<!-- @meta{class=divider, carry} -->\n', ', carry'), fc.string({ maxLength: 6 })) });
 type Edit = { at: number; del: number; ins: string };
 function apply(src: string, e: Edit): string {
@@ -475,7 +475,7 @@ describe('DeckIndex — forward-scanning plugin rules', () => {
 
 describe('a BOM-led deck: the outline splits as the engine does (3042-p3)', () => {
 	it('front matter under a BOM is settings, not a slide', () => {
-		const src = '\uFEFF---\ntheme: x\n---\n\n# A\n';
+		const src = '\uFEFF---\npalette: x\n---\n\n# A\n';
 		const index = buildDeckIndex(src);
 		expect(index.units.map((u) => src.slice(u.start, u.end).trim())).toEqual(['# A']);
 		expect(sectionSplit.splitSourceToSections(src).length).toBe(index.units.length);

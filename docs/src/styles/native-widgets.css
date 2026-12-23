@@ -92,7 +92,7 @@
  * local selection back, and `docs/e2e/editor-selection-parity.spec.ts` drives both
  * editors and asserts they paint the same band.
  *
- * WHY 18% AND NOT 22%. The wash is a backdrop, so what matters is the ink left on
+ * WHY 18% AND NOT 22%. The wash is a background, so what matters is the ink left on
  * top of it. Measured across all 18 palettes in both modes against the six inks the
  * editors paint (`--text-heading`, `--text-body`, `--text-muted` and the three
  * `--syntax-*-ink`), the 22% this replaces sat exactly on the line: primary text

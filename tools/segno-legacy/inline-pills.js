@@ -114,7 +114,7 @@ function isLabel(v) {
  * They render literal for now, and `lint:deck` points at the bare form. This is a
  * RESERVATION, not a refusal on principle: drawing a real state mark here is the right
  * answer and it needs universal `.state` CSS that does not exist yet (today it is
- * scoped to four components plus the `heat` modifier). Reserving the labels now means
+ * scoped to four layouts plus the `heat` modifier). Reserving the labels now means
  * that can land later without breaking a deck that had used `{x}` as a pill.
  */
 // Only the four markers that read as a CHECKBOX typed into braces. `[!]` and `[?]` are

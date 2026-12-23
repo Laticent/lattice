@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: "`compare-table` becomes `table` — a hard rename with no alias, matching every prior rename in this repo. The component stops owning table CSS: it declares the contract (capacity, density, focus axes, the portrait card reshape) and rides the universal base treatment, which is what makes `table-plain` / `table-fill` / `--table-zebra` / `--table-grow` / `--table-valign` work on it instead of being inert by construction. Default geometry flips from fill-and-top-align to hug-and-center. The first-column row-label bet base.elements.css refuses is auto-detected from the header cell, with an explicit `row-label` / `no-row-label` override so an author can always overrule it."
+summary: "`compare-table` becomes `table` — a hard rename with no alias, matching every prior rename in this repo. The layout stops owning table CSS: it declares the contract (capacity, density, focus axes, the portrait card reshape) and rides the universal base treatment, which is what makes `table-plain` / `table-fill` / `--table-zebra` / `--table-grow` / `--table-valign` work on it instead of being inert by construction. Default geometry flips from fill-and-top-align to hug-and-center. The first-column row-label bet base.elements.css refuses is auto-detected from the header cell, with an explicit `row-label` / `no-row-label` override so an author can always overrule it."
 ---
 
 # `compare-table` becomes `table` (2026-09-20)
@@ -8,23 +8,23 @@ summary: "`compare-table` becomes `table` — a hard rename with no alias, match
 ## The symptom
 
 An author who wants a table on a slide has no obvious way to find one. The
-component catalog offers `compare-table`, whose name says the table is for
+layout catalog offers `compare-table`, whose name says the table is for
 comparisons; the plain GFM table that any slide already renders has no name at
-all and **no row in `dist/docs/components.pick.md`**, the file an agent greps to
+all and **no row in `dist/docs/layouts.pick.md`**, the file an agent greps to
 choose a layout. So the discoverable thing is mis-named and the well-named thing
 is undiscoverable.
 
 Underneath that is a second problem. `compare-table` and the universal table
 treatment are two implementations of the same look, and the engine keeps them
 apart with a deny guard — `base.elements.css:261` and its five siblings exclude
-all seven table-owning components from the universal block. That exclusion is
+all seven table-owning layouts from the universal block. That exclusion is
 why `base.variants.css:519` has to say *"a `table-plain` on a `compare-table`
 slide is inert by construction."* Two of the three universal table switches do
-nothing on the component whose entire subject is a table.
+nothing on the layout whose entire subject is a table.
 
 ## The root cause
 
-The component owns CSS it has no reason to own.
+The layout owns CSS it has no reason to own.
 
 Seven of the thirteen declarations in `compare-table.styles.css` are
 byte-identical to the universal treatment (`border-collapse`, `table-layout`,
@@ -48,20 +48,20 @@ what a manifest is for.
 
 ## The decision
 
-**`table` is a contract-only component.** It declares what base cannot know and
+**`table` is a contract-only layout.** It declares what base cannot know and
 styles no `<table>` element at all.
 
 | Layer | Owns |
 |---|---|
 | `lib/base/base.elements.css` (universal treatment) | every table rule — width, padding, type, rails, hairlines, zebra, the three `--table-*` switches |
-| `lib/components/comparison/table/table.manifest.json` | capacity (`row`: 2/4/6/8), density, focus axes, `split.strategy: cover-cards`, `excludes` |
+| `lib/layouts/comparison/table/table.manifest.json` | capacity (`row`: 2/4/6/8), density, focus axes, `split.strategy: cover-cards`, `excludes` |
 | `table.styles.css` | the portrait card reshape only (`.ct-cards` / `.ct-card` — `div` subjects, not table subjects), plus section-subject custom-property defaults |
 
 This is not a way around `checkUniversalTableGuard`; it is the reason the gate
 stops mattering here. `universalTableClaims` (`tools/check-ownership.js:9363`)
 registers an ownership claim only for a rule whose **subject is a table element**
 and whose selector chains classes onto a `section`/`figure` compound naming a
-known component. A component that writes neither needs no deny entry, so
+known layout. A layout that writes neither needs no deny entry, so
 `table` is removed from the guard rather than renamed within it — and every
 universal switch reaches it for free.
 
@@ -75,10 +75,10 @@ table stretches, but each cell's text stays pinned to the top of its band, so a
 three-row table reads as a line, a gap, a line, a gap. `base.variants.css:513`
 already names this failure for the plain table (*"a stretched row with its text
 pinned to the top reads as a gap rather than as a band"*) and fixes it by
-pairing `--table-grow: 1` with `--table-valign: middle`. The component did the
+pairing `--table-grow: 1` with `--table-valign: middle`. The layout did the
 half that causes the defect and skipped the half that fixes it.
 
-Both behaviors stay reachable, because the component only sets the properties:
+Both behaviors stay reachable, because the layout only sets the properties:
 
 ```css
 section.table { --table-grow: 0; }              /* hug — the new default */
@@ -130,7 +130,7 @@ for when an alias IS owed is written in
 reaches the DOM, not persisted. `compare-table` fails all three.
 
 There is no component-name alias mechanism to reuse. `lib/tokens/crosswalk.js`
-does this for token names; there is no equivalent for component names, and the
+does this for token names; there is no equivalent for layout names, and the
 name is the key of four generated catalogs, the stem of a runtime-stamped DOM
 class (`split-cover-<layout>`, `lib/core/split-envelope.js:988`), and a literal
 in ~40 CSS selectors.
@@ -139,7 +139,7 @@ in ~40 CSS selectors.
 extension".
 
 **What an unmigrated deck does.** It degrades; it does not break.
-`lib/core/resolve-component.js:46-59` appends the default component, so
+`lib/core/resolve-component.js:46-59` appends the default layout, so
 `<!-- _class: compare-table -->` resolves to `class="compare-table content"`.
 Because the deny entry is *removed* rather than re-pointed, the table then falls
 into the universal treatment and renders as a correctly-styled plain table. What
@@ -153,7 +153,7 @@ Four of the asks that motivated this work are already true, and saying so is
 cheaper than building them again:
 
 - **Focus on rows and columns already works on every table**, plain or
-  component — `lib/transformers/focus.js:103-132` carries no component guard.
+  layout — `lib/transformers/focus.js:103-132` carries no layout guard.
   `row` / `col` / `cell`, five `_focusStyle` treatments, and `_build: rows|cols`.
 - **Spectrum already reaches the thead rail** through `--spectrum-structure`,
   switched by the `spectrum-trim:` register.
@@ -161,7 +161,7 @@ cheaper than building them again:
   table switch that was never denied.
 - **Speech already reads tables header-bound.** `speakTable`
   (`lib/transformers/prose-projection.mjs:855`) produces
-  `Plan A — Cost: $10; Risk: Low.` There is no per-component speech opt-in and
+  `Plan A — Cost: $10; Risk: Low.` There is no per-layout speech opt-in and
   a manifest `speech` field was evaluated and rejected in
   `2026-07-11-manifest-speech-contract.md`; reopening that is a separate call,
   not part of this work.
@@ -193,12 +193,12 @@ These are real and out of scope for this change; each gets its own issue.
    `checkUniversalTableGuard` fails the build if the docs table and the CSS
    disagree. The gate reads `base.elements.css` and the manifests; it never
    opens `base.docs.md`, so that table can rot silently.
-*(A fifth deferral — sketch's component-scoped table arms — did not survive
-contact. `checkUniversalTableGuard` failed the moment `table` became a component
+*(A fifth deferral — sketch's layout-scoped table arms — did not survive
+contact. `checkUniversalTableGuard` failed the moment `table` became a layout
 name, because `section.sketch.compare-table table` reads as an ownership claim
-once the class in it is a component. Adding a deny entry would have cut `table`
+once the class in it is a layout. Adding a deny entry would have cut `table`
 out of the universal treatment and undone the whole design, so the selectors
-were widened off component names instead — which is what the gate's own header
+were widened off layout names instead — which is what the gate's own header
 says cross-cutting decoration should look like. A plain markdown table under
 `mode: sketch` now gets the drawn frame and wavy rules, which it never did. The
 enrollment selector is duplicated between `base.sketch.css` and
@@ -231,7 +231,7 @@ baked into a committed PDF, and three more the gates could not see.
   a side-frame table in the rough.js painter — a new SVG overlay on a slide that
   never had one. And collapsing the pre-rename selectors into ONE guard added
   `glossary` to the interior wave rules it had always been excluded from, which
-  would have invented a row line on a component that draws none. Two guards now,
+  would have invented a row line on a layout that draws none. Two guards now,
   with child combinators.
 - **The migration line was false.** The changelog claimed `lint:deck` suggests
   the new name; it did not, and could not — the suggester scores edit distance.
@@ -246,7 +246,7 @@ checker's finding about the first one.
 The checker also reported the 224-table corpus count as unreproducible. It is
 not: it re-derives exactly under the four roots the corpus test walks
 (`examples/`, `exemplars/`, `test/integration/baseline-decks/`,
-`lib/components/`). The fair half of that finding was that the docblock said
+`lib/layouts/`). The fair half of that finding was that the docblock said
 "every deck in the repo" without naming them, so it now names them.
 
 ## The raw-HTML arm, added and removed
@@ -289,11 +289,11 @@ test/integration/export/marp-kit-render.test.js, which was not run for this clai
 (HARD RULE #23). What is measured is the regression below, on the PDF.
 
 **And it is a REGRESSION, not merely a gap — which the paragraph above missed.**
-`compare-table` styled `td:first-child` unconditionally in component CSS, so it
-caught a raw `<table>` for free. The renamed component stops owning table CSS and
+`compare-table` styled `td:first-child` unconditionally in layout CSS, so it
+caught a raw `<table>` for free. The renamed layout stops owning table CSS and
 drives the emphasis from a stamp instead, and the stamp never reaches raw HTML on
 the engine path. Measured on a two-slide probe (a markdown table and the same data
-as raw HTML, both on the component's slide), rendered through the real emulator on
+as raw HTML, both on the layout's slide), rendered through the real emulator on
 this branch and on `origin/main`: main bolds the raw table's first column, this
 branch does not. By HARD RULE #18 that is a window this change created.
 
@@ -315,9 +315,9 @@ commit message was wrong. It was a no-op with a test that could not fail.
 
 ## The raw-HTML regression, and the fix that needed no new machinery
 
-`compare-table` styled `td:first-child` unconditionally in component CSS, so it
+`compare-table` styled `td:first-child` unconditionally in layout CSS, so it
 emphasized the first column of a table written as raw `<table>` HTML for free.
-The renamed component stops owning table CSS and drives the emphasis from a stamp
+The renamed layout stops owning table CSS and drives the emphasis from a stamp
 the markdown-it walker applies — and markdown-it hands raw HTML through as an
 opaque `html_block`, so its rows never reach the kernel. Measured on a two-slide
 probe through the real emulator, computed `font-weight` read in Chromium:
@@ -326,10 +326,10 @@ created, so it was fixed rather than filed.
 
 ### Three routes were built and measured before the fourth was found
 
-**CSS keyed on the component — refused, and rightly.** A rule scoped
+**CSS keyed on the layout — refused, and rightly.** A rule scoped
 `section.table > table … td:first-child` makes `checkUniversalTableGuard`
 register an ownership claim, and its remedy is to add `:not(.table)` to every
-universal guard — which would cut the component back out of the treatment this
+universal guard — which would cut the layout back out of the treatment this
 change exists to give it.
 
 **The engine's HTML stage — breaks the browser bundle.** Wiring `withDom` from
@@ -375,10 +375,10 @@ work. Three small pieces:
 
 **Why the ownership gate stays quiet, stated because it looks like a loophole and
 is not.** `universalTableClaims` registers a claim for a table-subject rule only
-when the selector chains a class that IS a component name. `lat-raw-tables` is not
-a component, and the rule genuinely claims no component's table — it says "a table
+when the selector chains a class that IS a layout name. `lat-raw-tables` is not
+a layout, and the rule genuinely claims no layout's table — it says "a table
 nothing judged, on a slide that holds raw HTML". Chaining `.table` would trip the
-gate correctly. A unit test pins that the selector names no component, so the
+gate correctly. A unit test pins that the selector names no layout, so the
 distinction cannot erode into the loophole it resembles.
 
 ### What this buys, and what it costs
@@ -402,7 +402,7 @@ first column IS a label both paths agree at 600, and every pipe table agrees on
 both paths, so the split is confined to that one shape.
 
 Two things worth stating plainly about it. It is a regression against
-`compare-table` ON THE MARP PATH ONLY: the old component styled `td:first-child`
+`compare-table` ON THE MARP PATH ONLY: the old layout styled `td:first-child`
 in CSS, which applied wherever the stylesheet did, so that shape used to read 600
 there too. And the new Marp behavior is the more CORRECT of the two — a year
 column is not a set of labels — which makes the engine's blunt fallback the

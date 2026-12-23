@@ -35,7 +35,7 @@ import { rememberWaits } from './wait-capture';
 
 /** The `class` slice of the directive vocabulary: `unapprovedIn` asks one key (lib/core/comment-directive.mjs). */
 
-/** A code package the Studio knows: a saved component whose package carries a `transform.js`. */
+/** A code package the Studio knows: a saved layout whose package carries a `transform.js`. */
 // `facts`: the slide-facts version the package's manifest declares (lib/core/code-shape.mjs factsRefusal).
 export type StudioCodePackage = { name: string; code: string; sha256: string; bytes: number; facts?: unknown };
 /**
@@ -72,7 +72,7 @@ export type CodePackagesStatus = { unapproved: (StudioCodePackage | StudioPlugin
 const APPROVALS_KEY = CODE_APPROVALS_KEY;
 /**
  * A per-page secret in the stamp's comment (`codePackagesStamp`), so CSS from anywhere else on the page (a Library
- * component's, a saved finish's) cannot pass for the stamp and narrow what a render draws (`approvalsInStamp`, #3292).
+ * layout's, a saved finish's) cannot pass for the stamp and narrow what a render draws (`approvalsInStamp`, #3292).
  * Per page load: the render caches that key on the stamp live in memory only.
  */
 const STAMP_NONCE = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('');
@@ -115,7 +115,7 @@ export async function pluginDigests(code: string, fence: string, kinds: readonly
 	return Promise.all(versions.map((v) => pluginDigest(code, fence, kinds, returns, v)));
 }
 
-/** A plugin's approval is under `plugin/<name>`, so it shares no key with a component of the same name. */
+/** A plugin's approval is under `plugin/<name>`, so it shares no key with a layout of the same name. */
 const pluginKey = (name: string) => `plugin/${name}`;
 
 type Approvals = Record<string, { sha256: string; at: string }>;
@@ -175,7 +175,7 @@ export function revokeCodePackage(name: string): void {
 }
 
 /**
- * The code packages the Studio's renders may run: every saved component carrying a transform.
+ * The code packages the Studio's renders may run: every saved layout carrying a transform.
  * Replaces the whole set; a package whose code changed gets a fresh sandbox.
  */
 let setSeq = 0;
@@ -345,7 +345,7 @@ export function report(s: CodePackagesStatus) {
 export type Renderer = { render: (source: string, theme: string, opts?: Record<string, unknown>) => { html: string } };
 
 /**
- * The approvals a stamp (`codePackagesStamp`) records, as `name@digest16` for a component's package and
+ * The approvals a stamp (`codePackagesStamp`) records, as `name@digest16` for a layout's package and
  * `plugin/name@digest16` for a plugin; null when the CSS carries no stamp of THIS page (`STAMP_NONCE`). A render that is given the CSS it
  * will paint with (`codeApproval`) draws a package or plugin as approved only when this stamp AND the live
  * approvals say so, so its markup and its stylesheet describe the same moment. The stamp only narrows: code runs

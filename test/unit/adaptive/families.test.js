@@ -59,7 +59,7 @@ test('orientation → families derivation covers all four', () => {
   assert.deepStrictEqual(derived.slice().sort(), FAMILY_NAMES.slice().sort());
 });
 
-// ── Walk every stylesheet under lib/, not just components: the shared chart-frame
+// ── Walk every stylesheet under lib/, not just layouts: the shared chart-frame
 // rules live in `lib/plugins/chart-family/chart-family.styles.css` and base rules in `lib/base`, and
 // a violation in either would slip past a components-only walk exactly as one in
 // chart-family once did (gap caught in maker-checker review, 2026-06-19).
@@ -101,7 +101,7 @@ test('component family selectors name only canonical families', () => {
       );
     }
   }
-  assert.ok(checked > 0, 'expected at least one [data-family] reflow selector across the component CSS');
+  assert.ok(checked > 0, 'expected at least one [data-family] reflow selector across the layout CSS');
 });
 
 // ── The leading-prefix trap. `data-family` is stamped ON the section, and
@@ -136,7 +136,7 @@ function familyDocFiles() {
     'lib/adaptive/README.md',
     'lib/layout/ai.js',
     'lib/layout/gate.js',
-    'design/skills/component.md',
+    'design/skills/layout.md',
     'engineering/decisions/2026-07-27-family-stamp-replaces-container-queries.md',
   ].map((p) => path.join(ROOT, p)).filter((p) => fs.existsSync(p));
 }

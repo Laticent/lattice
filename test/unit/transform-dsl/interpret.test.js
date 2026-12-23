@@ -67,7 +67,7 @@ describe('transform-dsl — DOM interpreter', () => {
     assert.equal(section.querySelector('.panel-left'), null, 'pullquote left untouched by the default rule');
   });
 
-  test('section scoping — a rule never touches another component\'s sections', () => {
+  test('section scoping — a rule never touches another layout\'s sections', () => {
     // Scoping is the guard for a rule that does NOT name its section, so this test uses exactly that
     // rule: the fixture with `section` dropped from its match. The foreign section is the sample's own
     // shape under another class, so the rule would fire on it and only the scoping keeps it untouched.

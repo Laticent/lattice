@@ -36,7 +36,7 @@ carets). The rest are gaps the owner now wants closed.
 ## 2. What the code does today
 
 - **Deck truth already travels.** Every Deck and Slide inspector write lands in the deck text (`settingsWrite`,
-  58 calls; `mutateSlideFromPanel`), and Live syncs that text. A follower already sees a leader's theme or size
+  58 calls; `mutateSlideFromPanel`), and Live syncs that text. A follower already sees a leader's palette or size
   change. What does not travel is *where the leader is working*.
 - **Local only:** which inspector panel is open (`activeSettings`, never reported), its section tab and search
   box, the list or grouped view, a solo Present's position (only `presenting: true` travels), and the state of a
@@ -83,7 +83,7 @@ its path (HARD RULE #18) and slice 1 fixes them.
 | **Attention** | **Where** a person is and what row they are in. Shown to others; applied only while following. A value is always a place from a fixed list, never text a person typed. | Panel and section open, Present open and position, the row in focus |
 | **Private** | Never leaves the browser. | API keys, devices, unsent drafts and anything typed and not committed, standing instructions, Present's CC, Voice and Guide, any Setup value |
 
-Almost everything the owner listed is **Attention**. A theme dropdown or a size slider is Deck truth and arrives
+Almost everything the owner listed is **Attention**. A palette dropdown or a size slider is Deck truth and arrives
 as the deck changing. What a follower lacks is the *place*: which panel, which row.
 
 **Location, never value.** The first draft let a text key show "the leader's value". The Slide panel's note,
@@ -279,7 +279,7 @@ Built in #2830, one commit per slice. Where the build differs from the plan abov
 - **A small bus carries a screen's part, so nothing is plumbed through the Studio's props.** `live/follow-bus.ts`
   (always loaded) has `useViewKey(key, value)` to say where a screen is and `useAppliedKey(key, handler)` to be
   moved. The Live session decides *when* (one typing gate for the slide, the panel, the settings panel, the
-  section and Present); the screen decides *how*. A new thing to follow is one hook call in the component that
+  section and Present); the screen decides *how*. A new thing to follow is one hook call in the component that <!-- rename-vocabulary: keep (a React component) -->
   owns it, plus a key in `follow-keys.ts`.
 - **The ring is on the row wrappers (`Field` in the Studio shell and `Row` in the Slide panel), not on four
   separate widgets.** `CatalogSelect`, `Toggle` and `TextRow` all sit inside one of those two, so one ring and

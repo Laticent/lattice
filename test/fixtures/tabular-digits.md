@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: hd
 # No page number: the test lists every word with a digit in it.
 pagination: false

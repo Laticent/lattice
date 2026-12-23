@@ -28,7 +28,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-callout-routed-'));
 const FLAT = [255, 0, 255];
 const DECK = [
   '---',
-  'theme: indaco',
+  'palette: indaco',
   '---',
   '',
   '<!-- @meta{image, class=gallery} -->',

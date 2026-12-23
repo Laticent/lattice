@@ -1,6 +1,6 @@
 # lib/core — pure transform kernels
 
-Structural primitives any component can opt into, shared by all three
+Structural primitives any layout can opt into, shared by all three
 render paths. Everything here is pure string/data transforms — no `fs`, no
 DOM — so the browser bundles can pull any of it.
 
@@ -28,7 +28,7 @@ Grouped tour:
   surface.
 
 **The direction rule (enforced by the quality assessment's
-dependency-cruiser config):** components import core; core NEVER imports a
-component. If a component kernel has something generic, move it here.
+dependency-cruiser config):** layouts import core; core NEVER imports a
+layout. If a layout kernel has something generic, move it here.
 
 *(File lists here are a snapshot — `ls` is the truth if they ever disagree.)*

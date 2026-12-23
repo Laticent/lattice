@@ -15,16 +15,16 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll, familyModifiersFor, FAMILY_MODIFIER_TOKENS, OPT_IN_FAMILY_NAMES, SUPPORTED_AXES, validate } = require('../../../lib/components');
+const { loadAll, familyModifiersFor, FAMILY_MODIFIER_TOKENS, OPT_IN_FAMILY_NAMES, SUPPORTED_AXES, validate } = require('../../../lib/layouts');
 const { buildVocab } = require('../../../lib/authoring/lint');
 const { FOCUS_AXES } = require('../../../lib/authoring/lint-core');
 
 // A minimal valid manifest to probe field-level validation against.
 const baseManifest = {
 	name: 'probe',
-	function: 'statement',
-	form: 'canvas',
-	substance: 'prose',
+	purpose: 'statement',
+	frame: 'canvas',
+	content: 'prose',
 	description: 'A probe.',
 	skeleton: '<!-- _class: probe -->',
 	tags: ['pull-quote', 'pitch', 'board-deck'],
@@ -37,7 +37,7 @@ describe('autocomplete ⇄ engine parity', () => {
 	const manifests = loadAll();
 	const vocab = buildVocab();
 
-	// Every token the editor would OFFER as a modifier: a component's own
+	// Every token the editor would OFFER as a modifier: a layout's own
 	// `variants` + its scoped `familyModifiers` + the universal set — exactly the
 	// inputs to modifierOptions() in the editor.
 	const offered = new Set([...vocab.universalModifiers]);
@@ -51,11 +51,11 @@ describe('autocomplete ⇄ engine parity', () => {
 		assert.deepEqual(rejected, [], `completion offers tokens the linter would flag: ${rejected.join(', ')}`);
 	});
 
-	test('2. no orphan family tokens (every family token is offered on ≥1 component)', () => {
+	test('2. no orphan family tokens (every family token is offered on ≥1 layout)', () => {
 		const offeredFamily = new Set();
 		for (const m of manifests) for (const f of familyModifiersFor(m)) offeredFamily.add(f);
 		const orphans = FAMILY_MODIFIER_TOKENS.filter((t) => !offeredFamily.has(t)).sort();
-		assert.deepEqual(orphans, [], `family tokens accepted by lint but offered on no component: ${orphans.join(', ')}`);
+		assert.deepEqual(orphans, [], `family tokens accepted by lint but offered on no layout: ${orphans.join(', ')}`);
 	});
 
 	test('3. data-source parity: manifest dataCompletion flags == editor registry', async () => {
@@ -63,8 +63,8 @@ describe('autocomplete ⇄ engine parity', () => {
 			.filter((m) => m.dataCompletion === true)
 			.map((m) => m.name)
 			.sort();
-		const { DATA_SOURCE_COMPONENTS } = await import('../../../docs/src/playground/data-source-components.js');
-		assert.deepEqual(declared, [...DATA_SOURCE_COMPONENTS].sort(), 'manifests declaring dataCompletion must match the editor DATA_SOURCE_COMPONENTS registry');
+		const { DATA_SOURCE_LAYOUTS } = await import('../../../docs/src/playground/data-source-components.js');
+		assert.deepEqual(declared, [...DATA_SOURCE_LAYOUTS].sort(), 'manifests declaring dataCompletion must match the editor DATA_SOURCE_LAYOUTS registry');
 	});
 
 	test('4. focusAxes parity: the engine axis sets agree, and every declared axis is supported', () => {
@@ -72,7 +72,7 @@ describe('autocomplete ⇄ engine parity', () => {
 		// SUPPORTED_AXES, the linter's FOCUS_AXES, and (gated separately in
 		// slide-context.test.js) the completion vocab.
 		assert.deepEqual([...SUPPORTED_AXES].sort(), [...FOCUS_AXES].sort(),
-			'lib/components SUPPORTED_AXES must equal lib/authoring/lint-core FOCUS_AXES');
+			'lib/layouts SUPPORTED_AXES must equal lib/authoring/lint-core FOCUS_AXES');
 		// No manifest may advertise an axis the engine doesn't support.
 		const bad = [];
 		for (const m of manifests) {

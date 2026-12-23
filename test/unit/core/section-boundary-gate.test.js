@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { opensSection } from '../../../lib/core/section-boundary.mjs';
 
-const SECTION_COMPONENT = 'divider';
+const SECTION_LAYOUT = 'divider';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -34,7 +34,7 @@ describe('the lock: a `divider light` opens a section in every reader', () => {
 		slide('divider dark numbered', '# Two'),
 		'## Body three',
 	];
-	const src = `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	const src = `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 	const NAMES = ['One', 'A closer look', 'Two'];
 
 	it('the agenda fill lists all three dividers', () => {
@@ -66,7 +66,7 @@ describe('the lock: a `divider light` opens a section in every reader', () => {
 describe('the blindness: the rule reads what the slide is, never how it looks', () => {
 	const { modifiers, variants } = require('../../../lib/core/component-variants.generated.js');
 	const LOOKS = new Set([...modifiers, ...Object.values(variants).flat(), 'light', 'dark', 'color-light', 'color-dark']);
-	LOOKS.delete(SECTION_COMPONENT);
+	LOOKS.delete(SECTION_LAYOUT);
 
 	it('a divider opens a section whatever look word rides with it', () => {
 		for (const w of LOOKS) {
@@ -88,7 +88,7 @@ describe('the blindness: the rule reads what the slide is, never how it looks', 
 	});
 });
 
-// THE GATE. A boundary is decided by naming the component in code: `includes('divider')`, `classList.contains('divider')`,
+// THE GATE. A boundary is decided by naming the layout in code: `includes('divider')`, `classList.contains('divider')`,
 // `=== 'divider'`, `section.divider`, a `divider` regex. Each such line outside the rule is either listed here with why it
 // is not a section decision, or it fails. A new reader calls `opensSection` instead; it never needs a row here.
 const Q = `['"\`]`;
@@ -108,7 +108,7 @@ const NAMES_DIVIDER = new RegExp(
 const NOT_A_BOUNDARY = [
 	['docs/src/components/studio/present/rehearsal.js', "if (comp === 'divider') return 'section';", "a pacing ROLE for rehearsal coaching (a short hinge), not a section count"],
 	['docs/src/lib/calco/pptx.ts', "layout.look === 'divider'", 'the PowerPoint layout type (`secHead`) for a divider-looking layout; no section list'],
-	['docs/src/lib/lente/suggest.ts', "info.form === 'divider'", "a lens-membership heuristic: the Evidence lens drops anchor slides; it decides membership, not boundaries"],
+	['docs/src/lib/lente/suggest.ts', "info.frame === 'divider'", "a lens-membership heuristic: the Evidence lens drops anchor slides; it decides membership, not boundaries"],
 	['lib/authoring/review-core.js', "comp === 'divider' && tokens.includes('numbered')", "a heading-length check on the numbered divider's mark band, a layout concern"],
 	['lib/export/player-core.mjs', "{ cls: '.divider', unless: ':not(.light)' }", "the player's force-dark color selector: how a divider looks, not whether it opens a section"],
 	['lib/transformers/qr-general.js', 'section.divider.qr', 'the QR card selector for a divider that carries a code'],
@@ -163,7 +163,7 @@ describe('the gate: no section boundary is decided outside the rule', () => {
 // Lente outline on 2026-12-18, event 9c99e86f, "we want the sound solution").
 describe('a hidden divider opens no section, in Lente as in the engine', () => {
 	const slide = (meta, body) => `<!-- @meta{${meta}} -->\n\n${body}`;
-	const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 	it('the rule: a hidden divider opens none', () => {
 		assert.equal(opensSection('divider', { hidden: true }), false);

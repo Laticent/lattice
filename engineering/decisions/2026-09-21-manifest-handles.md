@@ -2,15 +2,15 @@
 status: shipped
 summary: >
   The Guide could not point at a part nothing declares. It searches one hardcoded element list
-  for all 71 components, so a transform that renders its parts as spans is invisible to it: a
+  for all 71 layouts, so a transform that renders its parts as spans is invisible to it: a
   `team-profile` roster resolved 46.8% of its cues and drew a box around a card that already had
   a border. Manifests now carry `handles` — the RENDERED part and the token that names it — and
   the Guide reads a generated catalog of them, the same arrangement `density.domSelector` already
   has with the Fix-Me overlay. Measured on one corpus, both runs back to back, 187 decks /
-  10,810 cues: 87.2% -> 89.6% resolved, 1,383 hidden cues -> 1,122, and no component loses a
+  10,810 cues: 87.2% -> 89.6% resolved, 1,383 hidden cues -> 1,122, and no layout loses a
   resolution. Two findings changed what got built. `slots` was refused again, this time for a
   second reason: it is an authoring contract. And the issue's own target — "12 of the 18
-  components at `body` 100%" — does not survive measurement, because ten of those eighteen are
+  layouts at `body` 100%" — does not survive measurement, because ten of those eighteen are
   at `body` CORRECTLY: their only cues are the slide heading, whose own words are the handle.
 companion:
   - ./2026-09-20-gesture-audit.md
@@ -24,12 +24,12 @@ companion:
 
 The ask was the maintainer's: *"my hope is the manifest serves as the spine that helps connect
 the svg to vetrina in a generic way."* The answer is yes, on one condition that took two
-measurements to pin down — the manifest has to declare what the component **renders**, not what
+measurements to pin down — the manifest has to declare what the layout **renders**, not what
 an author **writes**.
 
 ---
 
-## 1. The symptom, on one component
+## 1. The symptom, on one layout
 
 `team-profile` renders a roster. Each person is a photo and three spans:
 
@@ -46,7 +46,7 @@ Narration says *"Marcus Vale, Program Director: Runs the weekly cadence."* Two s
 went wrong, and conflating them is why the issue's acceptance criterion was wrong.
 
 **The cue could not be placed at all.** No element holds that sentence — the projection composed
-it across three spans — so the pointer hid. 47 of the 86 cues on the component's own gallery.
+it across three spans — so the pointer hid. 47 of the 86 cues on the layout's own gallery.
 
 **When a cue WAS placed, the ink went on the container.** `anchorFor`'s chain is phrase ->
 marker -> header -> body, and `headerRange` cuts at the first nested BLOCK. There is no block
@@ -57,14 +57,14 @@ stop, arriving through the one element shape its heuristic cannot see.
 
 ## 2. `slots` was refused twice, and the second reason is the one worth keeping
 
-The gesture audit measured the first: **55 of 220 slot x component pairs never match the rendered
-DOM**, concentrated on exactly the components that need this. `funnel.stages` says `ol > li` and
+The gesture audit measured the first: **55 of 220 slot x layout pairs never match the rendered
+DOM**, concentrated on exactly the layouts that need this. `funnel.stages` says `ol > li` and
 the transform emits `<polygon>`; `team-profile.role` says `ul > li > ul > li > code` and the
 transform emits `<span class="person-role">`.
 
 The second reason is simpler and does not depend on that number holding: **`slots` answers a
 different question.** It describes the Markdown an author writes, so it is a contract with the
-author. A handle is a contract with the **renderer**. Those drift apart the moment a component
+author. A handle is a contract with the **renderer**. Those drift apart the moment a layout
 grows a transform, which is precisely the population that needs a handle.
 
 `density.domSelector` fails the same way for a different reason, and this one was measured here
@@ -73,11 +73,11 @@ first step was to make the Guide consume the two declarations that already exist
 `.kanban-cards > .kanban-card` and `timeline-list`'s `.timeline-spine > .timeline-item`. **It
 moves nothing, and the reason is upstream of the Guide entirely**: `chart-narration.js` (§ its
 own header comment) gives `kanban`, `timeline-list`, `progress`, `gantt`, `roadmap`, `map`,
-`word-cloud` and `piechart` no narrator, so not one cue on those components ever names a card.
+`word-cloud` and `piechart` no narrator, so not one cue on those layouts ever names a card.
 Their cues are the slide's heading and eyebrow. A handle there could never fire.
 
 That is the whole distinction in one measurement: `density.domSelector` names **the collection a
-word budget counts**; `handles` names **the token that identifies a part**. The two components
+word budget counts**; `handles` names **the token that identifies a part**. The two layouts
 that declare the first need none of the second.
 
 ## 3. What shipped
@@ -93,9 +93,9 @@ rendered element and `names` is the token inside it that says what it is:
 
 **`tools/build-guide-handles.js`** projects every declaration into
 `docs/src/components/studio/guide-handles.generated.ts`, prefixing each `part` with
-`section.<component> ` so one component's anatomy can never answer for another's. The Guide reads
+`section.<layout> ` so one layout's anatomy can never answer for another's. The Guide reads
 a generated catalog rather than holding one — the objection round three raised was to Guide
-*learning* the component catalog by heart, and reading a generated projection is what
+*learning* the layout catalog by heart, and reading a generated projection is what
 `tools/build-axis-dom-catalog.js` already does for the Fix-Me overlay.
 
 **Two consumers, because the declaration answers two questions.**
@@ -131,9 +131,9 @@ touches nothing that renders, so "the same corpus" is by construction, not by cl
 | handle `body` | 4,767 | **4,579** |
 | handle `part` | — | **452** |
 | handle `marker` · `phrase` | 689 · 3,292 | **689 · 3,292** (unchanged) |
-| components that LOST a resolution | — | **none** |
+| layouts that LOST a resolution | — | **none** |
 
-| component | cues | before | after |
+| layout | cues | before | after |
 |---|---|---|---|
 | `table` | 325 | 60.9% | **97.8%** |
 | `team-profile` | 62 | 46.8% | **100%** |
@@ -170,7 +170,7 @@ sentences answered by a row's first cell, with no kernel change at all.
 
 ## 5. The acceptance criterion did not survive the measurement, and why that is the useful part
 
-#2251 asked for **12 of the 18 components at `body` 100%** to stop being there. They cannot,
+#2251 asked for **12 of the 18 layouts at `body` 100%** to stop being there. They cannot,
 and the reason is that "always resolves to `body`" conflates three situations:
 
 - **Ten of the eighteen are at `body` correctly, because their only cues are the slide heading.**
@@ -180,16 +180,16 @@ and the reason is that "always resolves to `body`" conflates three situations:
 - **`funnel` is at `body` on a `<polygon>`**, which carries no text: the mark IS the handle, and
   that was #2244's win, not a defect.
 - **Only the rest are a handle failure**, and there are far fewer than eighteen of them: across
-  all 71 components, **nine** render a part with a name inside it, and all nine now declare one.
+  all 71 layouts, **nine** render a part with a name inside it, and all nine now declare one.
 
-So the measure shipped here is the one the maintainer approved in place of it: **every component
+So the measure shipped here is the one the maintainer approved in place of it: **every layout
 that HAS a nameable part gets one (9 of 9, derived from the render, not from a list), the corpus
-resolve rate rises, and no component loses a resolution.** All three are a diff of two sweep
+resolve rate rises, and no layout loses a resolution.** All three are a diff of two sweep
 runs. The sweep now prints the `body`-only roster as a standing report with the reason most of it
 is correct, so the number stays visible without being mistaken for a backlog.
 
 The general lesson is the cheap one: **a roster counted by a mechanism is not a defect list until
-someone asks why each row is on it.** Eighteen components were reported as a defect; ten of them
+someone asks why each row is on it.** Eighteen layouts were reported as a defect; ten of them
 were working.
 
 ## 6. The gates, and what each one cannot see
@@ -203,7 +203,7 @@ Three arms, because one text matcher cannot answer all three questions.
   **Cannot see** whether the `part` ever contains the `names` element at render time — it is a
   text match over sources.
 - **`test/unit/components/guide-handles.test.js`, arm 1** — every declared row resolves against
-  real rendered DOM, on a surface the component OWNS (its `sample`, its `stressDoc.sample`, its
+  real rendered DOM, on a surface the layout OWNS (its `sample`, its `stressDoc.sample`, its
   gallery), **at both canvas orientations**. Owning the surface is the point: `list-tabular`
   declared a table row and renders a list — a corpus deck had simply put a markdown table on one
   of its slides — and the row was dropped. The orientation half was learned the same way:
@@ -212,7 +212,7 @@ Three arms, because one text matcher cannot answer all three questions.
 - **`test/unit/components/guide-handles.test.js`, arm 2** — the all-or-nothing half, #1945's
   lesson ("a half-enriched catalog is worse than either end state"). It DERIVES the set needing a
   declaration from the render — a part that is repeated, composite, and carries a name — rather
-  than pinning a hand-written list of 71 components, so a component added next year is measured
+  than pinning a hand-written list of 71 layouts, so a layout added next year is measured
   by the same rule. `SANCTIONED_NO_HANDLE` holds the two deliberate exemptions (`math`'s KaTeX
   internals, `wifi`'s never-cued credential rows) and the gate fails on a stale row. It found
   `statute-stack` while it was being written. **Cannot see** a part that appears only under a
@@ -220,9 +220,9 @@ Three arms, because one text matcher cannot answer all three questions.
   third arm.
 
 **`checkMarkIdentity`** closes the standing fragility the issue named separately. The mark tier
-#2244 shipped rests entirely on a convention: **twelve** component transforms emit `data-label` /
+#2244 shipped rests entirely on a convention: **twelve** layout transforms emit `data-label` /
 `data-value` (the issue said fourteen, from the same loose count that put five non-emitters in
-the first ledger), a handful of per-component tests assert them, and nothing cross-cutting checked
+the first ledger), a handful of per-layout tests assert them, and nothing cross-cutting checked
 that the set holds — so a refactor dropping the attribute would degrade every gesture on that
 chart with no test going red. It is a CENSUS rather than a rule, because whether a chart's marks
 can carry a label is a property of the chart, not something a gate can derive. It fails three
@@ -294,4 +294,4 @@ before a merge.
   out of it needs its own care. Its own card.
 - **`logo-wall` (`body` 100%)** renders its items as bare `<li>`s with no class, so there
   is no token to declare. The gate refuses a selector naming a class nothing writes, which is the
-  correct refusal: the component needs a classed name token first.
+  correct refusal: the layout needs a classed name token first.

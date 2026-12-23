@@ -70,7 +70,7 @@
  *     the box is right-anchored, the excess goes LEFT, off the page. Reproduced on a split
  *     `verdict-grid`: a 1019px pill in a 972px column with its first character off-page.
  *     `comparison` is the reachable case because it is the one relationship whose label has no
- *     length budget. The long-label fixture below is that shape, minus the component.
+ *     length budget. The long-label fixture below is that shape, minus the layout.
  *   · The separating hairline is gone. The signal is a margin marker at the page's bottom-right
  *     now, not a banded row, so it separates itself by position; a rule under it was drawing a
  *     box around nothing. base.modifiers.css carries the before/after measurements.
@@ -162,7 +162,7 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
     // The LONG-LABEL shape, on the plain envelope. `comparison` is the one relationship whose
     // label has no length budget — `relationship.js` joins every criterion badge with no
     // `LABEL_MAX` — so this is the string a split `verdict-grid` really produces, minus the
-    // component.
+    // layout.
     const long = `<section class="content form lat-split-native" data-split-role="cover" data-split-run="9"`
       + ` data-lattice-slide="99" style="width:960px;display:flex;flex-direction:column">`
       + `<div class="cell-stage" style="display:flex;flex-direction:column">`

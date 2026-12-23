@@ -1,0 +1,144 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "content",
+  "purpose": "statement",
+  "frame": "canvas",
+  "content": "prose",
+  "stage": "flow",
+  "adapt": {
+    "capacity": {
+      "axis": "item",
+      "wide": { "sweet": 5, "soft": 6, "hard": 7 },
+      "square": { "sweet": 4, "soft": 5, "hard": 7 },
+      "tall": { "sweet": 4, "soft": 5, "hard": 7 },
+      "strip": { "sweet": 3, "soft": 4, "hard": 6 }
+    },
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "heading",
+      "body"
+    ]
+  },
+  "tags": [
+    "walkthrough",
+    "overview",
+    "summary"
+  ],
+  "searchTerms": ["text", "paragraph", "notes", "general", "summary"],
+  "description": "Generic prose slide \u2014 heading plus paragraphs or a short list.",
+  "lists": "prose",
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading."
+    },
+    "body": {
+      "selector": "p, ul > li, ol > li",
+      "match": [{ "kind": "paragraph" }, { "kind": "list", "depth": 1, "marker": "any" }],
+      "required": false,
+      "description": "Paragraphs or a short bullet list under the heading. Keep under ~40 words \u2014 an editorial target for a slide you chose this layout for, not a limit the engine enforces; a slide that merely fell back to `content` is bound by the overflow oracle, not by this."
+    }
+  },
+  "skeleton": "<!-- @meta{content} -->\n\n## Slide heading.\n\nThe explanatory paragraph that develops the heading goes here. Keep the slide under forty words.\n\n- Optional supporting point one.\n- Optional supporting point two.\n",
+  "anatomyBlock": "content-canvas",
+  "sample": "<!-- @meta{content} -->\n\n`statement · content`\n\n## The content slide is the plainest tool in the box.\n\nA heading that makes one claim, then a paragraph or short list that delivers it. When no specialized layout fits, this is the honest default.\n",
+  "stressDoc": {
+    "summary": "Two paragraphs and a list \u2014 the ceiling.",
+    "sample": "<!-- @meta{content, class=venue-laptop} -->\n\n## This is as much text as one slide should ever carry.\n\nTwo paragraphs is the working limit, and this is what the limit looks like when a slide actually reaches it. The measure runs four full lines here — far enough to show that body prose keeps its rhythm, and far enough to show why a third paragraph belongs in a document instead.\n\nThe second paragraph stays shorter — because by now the audience is reading, not listening, and every line spends from the budget the list below it draws on.\n\n- One list is allowed after the prose\n- Five items is where it stops\n- Each item earns its line or loses it\n- A sixth would run past the footer\n- This fifth one is the last that fits\n"
+  },
+  "whenToUse": [
+    {
+      "body": "The catch-all for explanatory content that doesn't fit a more structured layout. Resist using it when a more specific layout (cards-grid, stats, compare-prose) would shape the content better. **`content` is also the DEFAULT**: a slide that names no layout at all resolves to it (#1292), so writing nothing and writing `@meta{content}` are the same thing. That is why its prose reads at the body tier rather than the slide-statement tier \u2014 it has to sit correctly beside a Key Insight, a below-note and a table, all of which are body-tier."
+    },
+    {
+      "title": "Explanatory prose that doesn't shape",
+      "body": "A paragraph that develops one idea. No comparisons to spell out, no inventory to grid, no metric to highlight \u2014 just prose with a heading. The catch-all when shape would be forced."
+    },
+    {
+      "title": "Under forty words",
+      "body": "Content slides earn their place when they're brief. Past 40 words the slide becomes a wall of text and the audience stops reading. Trim or split into two slides."
+    },
+    {
+      "title": "Optional short bullet list",
+      "body": "If the paragraph wants two or three loose qualifications, a bullet list below the prose is fine. For more than that, the content is really structured \u2014 move to a `list` or `cards-stack` slide."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Forced shape into prose",
+      "body": "If the content is a comparison, use compare-prose. If it's a list of options, use cards-grid. If it's a sequence, use list-steps. Reaching for content when shape exists wastes the slide."
+    },
+    {
+      "title": "Wall of text",
+      "body": "More than 40 words and the audience tunes out. The layout doesn't fight back \u2014 it'll happily render a 200-word paragraph that nobody reads. Split or trim."
+    },
+    {
+      "title": "Multiple headings",
+      "body": "Content carries one heading and one idea. Two h2s on one slide reads as two slides crammed together. Split into two content slides or use a structured layout."
+    }
+  ],
+  "related": [
+    {
+      "name": "quote",
+      "when": "the prose IS a quote \u2014 let the quotation chrome carry it"
+    },
+    {
+      "name": "big-number",
+      "when": "the prose IS a metric \u2014 let the number carry it"
+    },
+    {
+      "name": "cards-grid",
+      "when": "the prose IS a parallel list of items"
+    },
+    {
+      "name": "compare-prose",
+      "when": "the prose IS a two-way comparison"
+    },
+    {
+      "name": "list-steps",
+      "when": "the prose IS an ordered sequence"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Nesting a second level of bullets to add sub-points, expecting them to read with the same weight as the top level.",
+      "fix": "A nested list steps DOWN one type tier (top level is --fs-body, nested is --fs-body-compact) \u2014 nested items read as supporting asides, not equal peers. If the items should carry equal weight, keep them all at the top level."
+    },
+    {
+      "mistake": "Expecting a trailing paragraph to stay body copy after a list or a table.",
+      "fix": "It is promoted to a below-note \u2014 hairline rule, muted ink. A paragraph after a PARAGRAPH is never promoted, so ordinary prose is unaffected. When the trailing sentence really is the conclusion of the list rather than a footnote to it, add `no-note` to the slide's class (`@meta{content, class=no-note}`) and it stays body copy. A deck-wide `class: no-note` in front matter works too, and reaches every slide \u2014 including the ones that set their own class (on the Lattice engine; in a deck Marp renders, put it in the settings block)."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": 30,
+    "budget": {
+      "axis": "item",
+      "basis": "editorial",
+      "side": {
+        "sweet": 3,
+        "hard": 5
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 3
+      },
+      "note": "A lead paragraph plus bullets. Judgment: the calibration rig has no element builder for this layout."
+    }
+  },
+  "venueCapacity": {
+    "none": "The lead paragraph is the slide and the bullets are optional, so a bullet count measures the wrong thing."
+  },
+  "gesture": {
+    "archetype": "statement"
+  }
+}

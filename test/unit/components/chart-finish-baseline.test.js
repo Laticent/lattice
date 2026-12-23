@@ -16,8 +16,8 @@ const ROOT = path.join(__dirname, '../../..');
 const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/chart-finish-baseline.json'), 'utf8'));
 
 // The same list the tool sweeps with `--all-themes`.
-const themes = fs.readdirSync(path.join(ROOT, 'themes'))
-  .filter((d) => fs.existsSync(path.join(ROOT, 'themes', d, `${d}.css`)) && d !== 'a11y-base');
+const themes = fs.readdirSync(path.join(ROOT, 'palettes'))
+  .filter((d) => fs.existsSync(path.join(ROOT, 'palettes', d, `${d}.css`)) && d !== 'a11y-base');
 
 describe('chart-finish baseline (frozen unfinished heatmap contrast)', () => {
   test('says what it is and how to rewrite it', () => {

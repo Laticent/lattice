@@ -10,7 +10,7 @@
 // See engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md.
 //
 // The goldens are the committed gallery PDFs we already ship for human review
-// (lib/components/**/<name>.gallery.{light,dark}.pdf — 65 galleries × 2 moods).
+// (lib/layouts/**/<name>.gallery.{light,dark}.pdf — 65 galleries × 2 moods).
 // No new image tree. The gate renders each gallery FRESH through the emulator
 // (the same path build-galleries.js blesses with), rasterizes both the fresh
 // render and the committed golden to pixels, and diffs with a small AA
@@ -37,7 +37,7 @@
 //
 // TWO SCOPES (#1379). `galleries` is the light/dark pairs under lib/ described above.
 // `decks` is every OTHER committed PDF with a sibling deck — examples/, exemplars/,
-// design/, themes/, the CI baseline — 185 artifacts that had no watcher reading their
+// design/, palettes/, the CI baseline — 185 artifacts that had no watcher reading their
 // bytes at all. Default is BOTH, because a gate that silently covers a third of the
 // committed corpus is the defect this one exists to catch.
 //
@@ -45,7 +45,7 @@
 //   node tools/regression-gate.mjs                      # everything (~50 min, 4 cores, one worker per core)
 //   node tools/regression-gate.mjs --scope galleries    # the pre-#1379 run
 //   node tools/regression-gate.mjs --scope decks        # the newly-watched 185
-//   node tools/regression-gate.mjs --only kpi           # one gallery (component or bucket)
+//   node tools/regression-gate.mjs --only kpi           # one gallery (layout or bucket)
 //   node tools/regression-gate.mjs --only examples/pricing   # one deck golden
 //   node tools/regression-gate.mjs --bless              # GALLERIES only (see below)
 //   node tools/regression-gate.mjs --scope decks --bless [--only examples/x]
@@ -152,12 +152,12 @@ const OUT = join(ROOT, '.scratch', 'regression');
 const failFractionFor = failFractionForGallery;
 
 // ── Corpus ──────────────────────────────────────────────────────────────────
-// Every *.gallery.md under lib/ — per-component galleries, per-bucket survey
+// Every *.gallery.md under lib/ — per-layout galleries, per-bucket survey
 // galleries, and the hand-authored ones outside the components tree
 // (build-bucket-galleries.js EXTRA_GALLERIES). Each has a committed
 // <base>.gallery.{light,dark}.pdf golden pair.
 //
-// The walk rooted at `lib/components` until 2026-08-03, which is how
+// The walk rooted at `lib/layouts` until 2026-08-03, which is how
 // lib/base/_logo's two committed goldens went stale unnoticed: no builder made
 // them, no pixel gate watched them, and the overflow ratchet's corpus did not
 // reach them either — three blind spots on one path (#1279).
@@ -231,7 +231,7 @@ function renderFresh(galleryMd, theme) {
 //
 // The invocation MUST match the producers' exactly — `build-staged-pdfs.js` (the
 // pre-commit hook) and `build-exemplar-pdfs.js` both run `[EMULATOR, src, out]` with no
-// CSS path and no palette argument, so the deck's own `theme:` front matter decides.
+// CSS path and no palette argument, so the deck's own `palette:` front matter decides.
 // Passing `THEME_CSS`/`indaco` the way the gallery path does would override the deck's
 // theme and false-fail every deck that names another one.
 function renderFreshDeck(md) {
@@ -309,7 +309,7 @@ function runDeckGolden(md, opts = {}) {
 
 // ── Bless (delegate to the existing builders) ─────────────────────────────────
 // The bless primitive is build-galleries.js / build-bucket-galleries.js, which
-// overwrite the committed goldens in place. A name can be a component OR a bucket
+// overwrite the committed goldens in place. A name can be a layout OR a bucket
 // (or, with no --only, everything), so try both builders and treat "no such
 // target" (exit 2) as "not mine," failing only on a real render error (exit 1).
 function bless(only) {
@@ -324,14 +324,14 @@ function bless(only) {
       execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
       blessed = true;
     } catch (err) {
-      // Exit 2 == "no such target in this builder" (a component name handed to
+      // Exit 2 == "no such target in this builder" (a layout name handed to
       // the bucket builder, or vice-versa). Tolerate it; fail on a real render
       // error (exit 1) or anything else.
       if (err.status === 2) continue;
       throw err;
     }
   }
-  if (!blessed) throw new Error(`bless: "${only}" is not a known component or bucket gallery`);
+  if (!blessed) throw new Error(`bless: "${only}" is not a known layout or bucket gallery`);
   return blessed;
 }
 
@@ -754,7 +754,7 @@ async function main() {
     if (scopeIdx < 0 && !json) {
       process.stdout.write(
         'NOTE: --bless defaults to GALLERIES. The deck scope (examples/, exemplars/, design/, ' +
-          'themes/, the CI baseline) was NOT touched.\n' +
+          'palettes/, the CI baseline) was NOT touched.\n' +
           '      If your change moves them too: node tools/regression-gate.mjs --scope decks --bless\n',
       );
     }
@@ -766,7 +766,7 @@ async function main() {
   const host = unit ? null : hostInfo();
   if (host && !json) process.stdout.write(`${hostLine(host)}\n\n`);
 
-  // One unit per gallery NAME (a bucket and a component can share one: `code`, `math`, …, and
+  // One unit per gallery NAME (a bucket and a layout can share one: `code`, `math`, …, and
   // `--only` runs both) and one per deck golden. With --jobs above 1, each unit is a child
   // process of this script, so renders and pixel diffs run side by side; with 1, in this process.
   const units = [

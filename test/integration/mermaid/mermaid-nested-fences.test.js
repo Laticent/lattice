@@ -17,7 +17,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Quoted
@@ -66,7 +66,7 @@ test('a quoted, a list-nested and a plain Mermaid fence all draw, in order', { t
 test('a fence indented under a bullet draws inside its list item, and the list goes on', { timeout: 180000 }, () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nested-fences-'));
 	const md = path.join(dir, 'deck.md');
-	fs.writeFileSync(md, '---\ntheme: indaco\n---\n\n# Bullets\n\n- First point:\n\n  ```mermaid\n  flowchart LR\n    BulletA --> BulletB\n  ```\n\n- Second point.\n');
+	fs.writeFileSync(md, '---\npalette: indaco\n---\n\n# Bullets\n\n- First point:\n\n  ```mermaid\n  flowchart LR\n    BulletA --> BulletB\n  ```\n\n- Second point.\n');
 	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, path.join(dir, 'deck.pdf'), '--quiet', '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 170000 });
 	assert.equal(r.status, 0, `the CLI failed: ${r.stderr}`);
 	const html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
@@ -78,7 +78,7 @@ test('a fence indented under a bullet draws inside its list item, and the list g
 test('a caption line straight under a fence renders as markdown, flat, quoted and list-nested', { timeout: 180000 }, () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nested-fences-'));
 	const md = path.join(dir, 'deck.md');
-	fs.writeFileSync(md, '---\ntheme: indaco\n---\n\n# Flat\n\n```mermaid\nflowchart LR\n  A --> B\n```\nFlat **one**.\n\n---\n\n# Quoted\n\n> ```mermaid\n> flowchart LR\n>   C --> D\n> ```\n> Quoted **two**.\n\n---\n\n# Listed\n\n- Item:\n\n  ```mermaid\n  flowchart LR\n    E --> F\n  ```\n  Listed **three**.\n- Next item.\n');
+	fs.writeFileSync(md, '---\npalette: indaco\n---\n\n# Flat\n\n```mermaid\nflowchart LR\n  A --> B\n```\nFlat **one**.\n\n---\n\n# Quoted\n\n> ```mermaid\n> flowchart LR\n>   C --> D\n> ```\n> Quoted **two**.\n\n---\n\n# Listed\n\n- Item:\n\n  ```mermaid\n  flowchart LR\n    E --> F\n  ```\n  Listed **three**.\n- Next item.\n');
 	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, path.join(dir, 'deck.pdf'), '--quiet', '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 170000 });
 	assert.equal(r.status, 0, `the CLI failed: ${r.stderr}`);
 	const html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
@@ -95,7 +95,7 @@ test('a caption line straight under a fence renders as markdown, flat, quoted an
 test('a fence indented under a bullet on a diagram slide still fills the stage', { timeout: 180000 }, () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nested-fences-'));
 	const md = path.join(dir, 'deck.md');
-	fs.writeFileSync(md, '---\ntheme: indaco\n---\n\n<!-- @meta{layout=diagram} -->\n\n## Flow\n\n- The flow:\n\n  ```mermaid\n  flowchart LR\n    DiagA --> DiagB\n  ```\n');
+	fs.writeFileSync(md, '---\npalette: indaco\n---\n\n<!-- @meta{layout=diagram} -->\n\n## Flow\n\n- The flow:\n\n  ```mermaid\n  flowchart LR\n    DiagA --> DiagB\n  ```\n');
 	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, path.join(dir, 'deck.pdf'), '--quiet', '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 170000 });
 	assert.equal(r.status, 0, `the CLI failed: ${r.stderr}`);
 	const html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');

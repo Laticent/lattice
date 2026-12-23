@@ -5,7 +5,7 @@ import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test }
 
 // A THIRD-PARTY PLUGIN CANNOT READ THE AUTHOR'S OPENROUTER KEY.
 //
-// A code package (a component whose `transform.js` someone else wrote) runs in the Studio in a
+// A code package (a layout whose `transform.js` someone else wrote) runs in the Studio in a
 // worker inside `<iframe sandbox="allow-scripts">` with no `allow-same-origin` (runner.ts): an
 // opaque origin, so no storage of the Studio's, no `parent`, no DOM. What it returns is sanitized
 // by the door and again by the preview frame. `code-packages.spec.ts` proves it reaches no NETWORK;
@@ -98,7 +98,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 		await openLibrary(page);
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'keyprobe.zip', mimeType: 'application/zip', buffer: await keyprobeZip() });
-		await expectNotice(page, '1 component(s)');
+		await expectNotice(page, '1 layout(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, '<!-- @meta{class=keyprobe} -->\n\n## Probe\n');
 		const notice = page.locator('[data-slot="code-packages"]');

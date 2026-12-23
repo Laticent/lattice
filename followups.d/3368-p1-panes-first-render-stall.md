@@ -17,7 +17,7 @@ why now   — the iPad Studio suite's panes probe waited 150 s for the first ren
             see evidence). A person sees the loader spin for good. The Compose probe after the panes probe then inherited
             the wrong deck (fixed in #3368).
 where     — the gates between load and the first `iframe.live` (mapped 2026-11-21): the engine's ESM import
-            (docs/src/lib/load-engine.ts:79, no timeout), the page-lifetime shared theme fetch (docs/src/lib/theme-fetch.ts:70),
+            (docs/src/lib/load-engine.ts:79, no timeout), the page-lifetime shared palette fetch (docs/src/lib/theme-fetch.ts:70),
             and the lazy chunks in docs/src/playground/single-slide-render.ts:115-131 and docs/src/lib/render-engine.ts:165-171.
             Every one is a same-origin request through docs/public/sw.js `cacheFirst`, which has no timeout either. An inactive
             host (docs/src/components/DeckPreview.tsx:607) fits the state too, and is less likely at 1032 px.
@@ -36,7 +36,7 @@ update    — 2026-11-28 (🧪 fix session for #3588's reds). The fourth stall, 
             fetches of 12.6–18 s in its engine-retry trace, 1–3 s taps. It passed in 4 iPad runs since, the main control
             46085213157 and dispatch 46099447530 included. No product cause shown; no app change made for it.
             Now covered (#3615, claude/panes-probe-post-load-gates): the preview host carries `data-lattice-gate`, the
-            step the newest render waits on (theme, engine render, split, image chunks, frame load, sheet load, then done,
+            step the newest render waits on (palette, engine render, split, image chunks, frame load, sheet load, then done,
             stood down or failed; single-slide-render.ts `markGate`), and panes-probe.js `previewState` names it, with the
             post-load chunks' resource timing. Desktop WebKit with a held image-size-memo chunk, and with lattice.css held,
             FAILS naming "image chunks" and "theme". Not covered: the frame scheduler's own state (cut to keep the Studio's
@@ -57,7 +57,7 @@ update    — 2026-12-12 (🧪 fix session for the iOS notes). Two notes named t
             all on branches; the earlier engine-NOT-loaded shape 4 more (44880480869, 45514047286, 45944358843,
             46108750060). None
             ran after #3615, so no failure has named its gate yet. No iOS suite has run since 11-28 (the nightly is
-            paused), and main has changed since (#4009 moves the component catalog fetch after the first slide).
+            paused), and main has changed since (#4009 moves the layout catalog fetch after the first slide).
             Next: dispatch the iPad and iPhone Studio suites on main until one stalls with `data-lattice-gate` in its
             message, or 10 pass per device.
             A lead to test first, from a code read the same day (not yet shown on a run): with `active` false,
@@ -66,7 +66,7 @@ update    — 2026-12-12 (🧪 fix session for the iOS notes). Two notes named t
             on a phone it needs the preview pane, which boots from the pane remembered per deck
             (`readPhonePane`, `StudioShell.tsx:1481`); on the iPad, `split.collapsed !== 'b'`. An earlier probe in the
             same Safari session can leave either set. A failure that also prints those two stored values settles it.
-            If it is not that, a theme or sheet fetch that hangs is cached forever (`single-slide-render.ts:2171`,
+            If it is not that, a palette or sheet fetch that hangs is cached forever (`single-slide-render.ts:2171`,
             `preview-sheet.ts:32-44`, `theme-fetch.ts:69-91`); on current code #3617's card would then show.
 update    — 2026-12-12, later (same session). One cause that fits the iPhone stall is reproduced and fixed; whether a real run hit it is not shown. On Playwright WebKit at
             iPhone size, in run.mjs's page order, a probe page that inherits `{"pane":"edit"}` for its deck boots on the

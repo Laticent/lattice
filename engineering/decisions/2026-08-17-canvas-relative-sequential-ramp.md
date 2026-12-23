@@ -1,14 +1,14 @@
 ---
 status: shipped
-summary: The sequential ramp derived 600-900 toward BLACK on every canvas, so on a dark one --seq-700 walked toward the background — 1.66-3.19:1 word fills on eleven palettes, the 24 `word-cloud/seq-*` rows `composed-contrast` froze when it landed. The fix is a pole pair, `--seq-pole-low` / `--seq-pole-high`, defaulting to `light-dark(white,black)` / `light-dark(black,white)`: the ramp's MEANING stays fixed (a higher stop is the louder one) and its lightness follows the canvas. Poles alone are not enough, and neither is a light-dark() anchor — solve the arm against the STOP. Every palette's dark arm restated the near-white dark --accent, which has no headroom above it, so flipping the poles alone would have traded an illegible --seq-700 for one 1.08:1 from --seq-500. All thirteen dark arms are re-anchored at OKLab L 0.68 (14 palettes declare an anchor; carbone's is a single flat value, not a pair), hue and chroma untouched, the mid-range that maximizes the weaker perceptual step subject to every painted stop clearing 3:1; mustard's LIGHT arm moves too (0.544 -> 0.49), the one sub-3:1 stop on a light canvas, caused by a cream canvas and a pure-white pole. TWO THINGS THE RENDER CAUGHT THAT THE NUMBERS DID NOT. First, curated anchors are DEAD on the export path and stay that way: the bundle concatenates the base AFTER the theme, so base's `--seq-500: var(--accent)` beats every palette's anchor there, which is why concrete and onyx have carried hand-solved values no PDF has ever rendered. Moving the base default to `:where(:root)` looked like the fix, rendered correctly in the emulator, and is WRONG — Marpit's root-replacement fires only for a bare `:root`, so a `:where()`-wrapped block is scoped as a section inside a section and every token in it goes undefined on the engine path; base.tokens.css already documents that trap two hundred lines down, and `:root:root` fails the same way. So the poles ship in the base, which wins on BOTH paths, and the anchors ship in the palettes — live on the engine path now, live on the export path when #1527 flips, the same posture `--hljs-*` and `--cat-N-ink` already hold, with the export-path arm measured here rather than assumed. Second, `word-cloud spectrum` spliced `var(--accent)` — a brand hue of arbitrary lightness — onto the top of the ramp, so weight 4 out-shouted weight 5 on 11 of 38 palette-canvas combinations before this change and 20 after: a latent inversion this change tipped into failure, so HARD RULE #18 owns it. The top tier reads `--seq-900` now; tier 1 stays `--text-muted`, the off-ramp quiet floor. Result across all 38 palette-canvas combinations: on the engine path — and on the export path once #1527 lands — sub-3:1 tiers 13 -> 0, worst tier-vs-canvas 1.66 -> 3.17, tightest adjacent step 0.012 -> 0.096 OKLab, monotonic 7/38 -> 38/38. On the export path today the poles alone carry most of it: sub-3:1 tiers 13 -> 3 across 2 of 38 combinations, strict monotonicity 0/38 -> 25/38 (37/38 if ties count, and 12 combinations DO still tie — onyx and the five a11y palettes fall back to a pure black/white base anchor, so weights 5, 4 and 3 paint the same color), and NO palette's worst adjacent step gets worse anywhere in either order. Of the 2 remaining sub-3:1 combinations one is the carbone model artifact and the other is REAL: mustard's light canvas still paints its weight-2 word at 2.86:1 on the PDF path, because the arm that fixes it is a palette value. Both are #1527. One modeled row reads worse — carbone|light base-wins, 2.51 -> 1.13 — and it is an artifact of a combination no render produces, since carbone pins color-scheme:dark so the light arm never resolves; check-slide-contrast on the real carbone render reports 0 runs below AA.
+summary: The sequential ramp derived 600-900 toward BLACK on every canvas, so on a dark one --seq-700 walked toward the background — 1.66-3.19:1 word fills on eleven palettes, the 24 `word-cloud/seq-*` rows `composed-contrast` froze when it landed. The fix is a pole pair, `--seq-pole-low` / `--seq-pole-high`, defaulting to `light-dark(white,black)` / `light-dark(black,white)`: the ramp's MEANING stays fixed (a higher stop is the louder one) and its lightness follows the canvas. Poles alone are not enough, and neither is a light-dark() anchor — solve the arm against the STOP. Every palette's dark arm restated the near-white dark --accent, which has no headroom above it, so flipping the poles alone would have traded an illegible --seq-700 for one 1.08:1 from --seq-500. All thirteen dark arms are re-anchored at OKLab L 0.68 (14 palettes declare an anchor; carbone's is a single flat value, not a pair), hue and chroma untouched, the mid-range that maximizes the weaker perceptual step subject to every painted stop clearing 3:1; mustard's LIGHT arm moves too (0.544 -> 0.49), the one sub-3:1 stop on a light canvas, caused by a cream canvas and a pure-white pole. TWO THINGS THE RENDER CAUGHT THAT THE NUMBERS DID NOT. First, curated anchors are DEAD on the export path and stay that way: the bundle concatenates the base AFTER the palette, so base's `--seq-500: var(--accent)` beats every palette's anchor there, which is why concrete and onyx have carried hand-solved values no PDF has ever rendered. Moving the base default to `:where(:root)` looked like the fix, rendered correctly in the emulator, and is WRONG — Marpit's root-replacement fires only for a bare `:root`, so a `:where()`-wrapped block is scoped as a section inside a section and every token in it goes undefined on the engine path; base.tokens.css already documents that trap two hundred lines down, and `:root:root` fails the same way. So the poles ship in the base, which wins on BOTH paths, and the anchors ship in the palettes — live on the engine path now, live on the export path when #1527 flips, the same posture `--hljs-*` and `--cat-N-ink` already hold, with the export-path arm measured here rather than assumed. Second, `word-cloud spectrum` spliced `var(--accent)` — a brand hue of arbitrary lightness — onto the top of the ramp, so weight 4 out-shouted weight 5 on 11 of 38 palette-canvas combinations before this change and 20 after: a latent inversion this change tipped into failure, so HARD RULE #18 owns it. The top tier reads `--seq-900` now; tier 1 stays `--text-muted`, the off-ramp quiet floor. Result across all 38 palette-canvas combinations: on the engine path — and on the export path once #1527 lands — sub-3:1 tiers 13 -> 0, worst tier-vs-canvas 1.66 -> 3.17, tightest adjacent step 0.012 -> 0.096 OKLab, monotonic 7/38 -> 38/38. On the export path today the poles alone carry most of it: sub-3:1 tiers 13 -> 3 across 2 of 38 combinations, strict monotonicity 0/38 -> 25/38 (37/38 if ties count, and 12 combinations DO still tie — onyx and the five a11y palettes fall back to a pure black/white base anchor, so weights 5, 4 and 3 paint the same color), and NO palette's worst adjacent step gets worse anywhere in either order. Of the 2 remaining sub-3:1 combinations one is the carbone model artifact and the other is REAL: mustard's light canvas still paints its weight-2 word at 2.86:1 on the PDF path, because the arm that fixes it is a palette value. Both are #1527. One modeled row reads worse — carbone|light base-wins, 2.51 -> 1.13 — and it is an artifact of a combination no render produces, since carbone pins color-scheme:dark so the light arm never resolves; check-slide-contrast on the real carbone render reports 0 runs below AA.
 ---
 
 # The sequential ramp learns which canvas it is on
 
 **2026-08-17 · branch `claude/seq-ramp-canvas-aware-ei9n55` · #1697**
 
-**Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `themes/*.css`,
-`lib/components/chart/word-cloud/word-cloud.transform.js`, `tools/composed-contrast.js`
+**Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `palettes/*.css`,
+`lib/layouts/chart/word-cloud/word-cloud.transform.js`, `tools/composed-contrast.js`
 (and `engineering/gotchas/css.md`)
 
 ## The defect
@@ -118,12 +118,12 @@ stop far enough down the ramp to read as "least" cannot promise.
 
 ## The curated anchors do not reach the export path, and cannot yet
 
-The export bundle concatenates the base *after* the theme, so
+The export bundle concatenates the base *after* the palette, so
 `base.tokens.css`'s `:root{--seq-500: var(--accent)}` — documented in its own
 comment as a *fallback* — beats every palette's `:root` anchor on equal
 specificity and later source order. Concrete and onyx have shipped hand-solved
 anchors that no PDF has ever rendered. The engine path composes the other way (a
-theme `@import 'lattice'` first, so the base is inlined *above* the palette), and
+palette `@import 'lattice'` first, so the base is inlined *above* the palette), and
 there the palette wins; that asymmetry is #1527, and `--hljs-*` and `--cat-N-ink`
 sit in it too.
 
@@ -134,7 +134,7 @@ rendered the curated anchors for the first time. It is unusable. Marpit's
 root-replacement only fires for a **bare** `:root`; wrapped in `:where()` the
 block is scoped as `… > section :where(:where(section):not([root]))`, a section
 nested inside a section, which never exists — so on the **engine** path every
-token in that block goes undefined, and a Studio-generated theme (which declares
+token in that block goes undefined, and a Studio-generated palette (which declares
 no `--seq-500`) loses its ramp entirely. `base.tokens.css` documents exactly this
 trap 200 lines further down, where the `--on-dark-*` block was moved back out of
 `:where(:root)` for the same reason. `:root:root` in the palette fails
@@ -213,11 +213,11 @@ moves, and there are 0 cascade regressions.
 ## Logged, not fixed
 
 **The base's own default anchor still has the defect.** `--seq-500: var(--accent)`
-is the fallback for any palette that declares none — a Studio-generated theme, a
+is the fallback for any palette that declares none — a Studio-generated palette, a
 `tools/new-theme.js` scaffold before its anchor is curated, a consumer palette.
 That reproduces exactly the collapse this note argues against (contrast is fine,
 since the poles live in the base; separation is the 1.08–1.90:1 span above), and
-nothing gates it: `--seq-500` is not in `lib/theme/derive.js`'s `REQUIRED_TOKENS`
+nothing gates it: `--seq-500` is not in `lib/palette/derive.js`'s `REQUIRED_TOKENS`
 nor in the scorecard's 91-token contract.
 
 > **Resolved 2026-08-17.** Both halves of that last sentence are now false —

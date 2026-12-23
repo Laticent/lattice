@@ -30,7 +30,7 @@ const OUT = path.join(ROOT, '.scratch', 'marp-bundle-shell-grammar');
 const TIMEOUT = 300000;
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # Ship it

@@ -1,17 +1,17 @@
 ---
 title: "The Form model — Frame · Cell · Tile"
-description: "How a Lattice slide is composed: a Frame divides the slide into Cells, each Cell holds a Tile, and the author's Component fills the content Tile. Plus the render chain for a single title, and where orientation fits."
+description: "How a Lattice slide is composed: a Frame divides the slide into Cells, each Cell holds a Tile, and the author's Layout fills the content Tile. Plus the render chain for a single title, and where orientation fits."
 ---
 
 import FormDiagram from '../../../components/model/FormDiagram.astro';
 
 :::note[Canonical source]
-This page mirrors the in-repo design doc [`design/forms.md`](https://github.com/Laticent/lattice/blob/main/design/forms.md), which owns the model. The diagrams are drawn from the live manifests under [`lib/forms/`](https://github.com/Laticent/lattice/blob/main/lib/forms). Form is one of four axes — for the whole system see [the concept map](/model/concepts/).
+This page mirrors the in-repo design doc [`design/forms.md`](https://github.com/Laticent/lattice/blob/main/design/forms.md), which owns the model. The diagrams are drawn from the live manifests under [`lib/forms/`](https://github.com/Laticent/lattice/blob/main/lib/forms). The Frame, Cell and Tile model details the Layout decision, one of four — for the whole system see [the concept map](/model/concepts/).
 :::
 
 A Lattice slide is **composed**, not just styled. One sentence is the whole system:
 
-> **A Frame divides the slide into Cells; each Cell holds a Tile.** The author's Component fills the content Tile.
+> **A Frame divides the slide into Cells; each Cell holds a Tile.** The author's Layout fills the content Tile.
 
 There are only two kinds of object — **slicers** (Frames) that make boxes, and **fillers** (Tiles) that fill boxes — joined by a typed slot, the **Cell**.
 
@@ -20,7 +20,7 @@ There are only two kinds of object — **slicers** (Frames) that make boxes, and
 | **Frame** | a *slicer* — carves a box into sub-boxes | structure; the slide root *and* the fixed chrome-band sub-divisions |
 | **Cell** | a *typed slot* — an empty, sized, positioned box | the seam between a slicer and what fills it |
 | **Tile** | a *filler* — a leaf sized to fill one Cell | the terminal content (chrome, surfaces, or the author's content) |
-| **Component** | an authored layout (`kpi`, `comparison`, …) | what fills the **content** Tile; it owns its own internal layout |
+| **Layout** | an authored layout (`kpi`, `comparison`, …) | what fills the **content** Tile; it owns its own internal layout |
 
 ---
 
@@ -28,7 +28,7 @@ There are only two kinds of object — **slicers** (Frames) that make boxes, and
 
 A Frame is, concretely, a `cells: […]` list (plus an optional `suppresses: […]`). The root **`standard`** frame composes the full chrome — a masthead band, the stage, and a footer row. A sovereign frame like **`split-panel`** declares exactly one Cell — `cells: ["stage"]` — and no chrome Cells, so it reads as a completely different slide.
 
-**Form itself is not a setting.** Every slide composes as Form; there is no front-matter key, no per-slide token and no way to turn it off. What varies is which Frame a slide composes as, and its component decides that. A sovereign frame is not "Form off" — it is a Frame with one Cell instead of nine. The one axis that could ever vary is the rendering **medium**: `2d` (CSS) today, and a spatial renderer would be a second medium, chosen by the renderer and never by a deck.
+**Form itself is not a setting.** Every slide composes as Form; there is no front-matter key, no per-slide token and no way to turn it off. What varies is which Frame a slide composes as, and its layout decides that. A sovereign frame is not "Form off" — it is a Frame with one Cell instead of nine. The one axis that could ever vary is the rendering **medium**: `2d` (CSS) today, and a spatial renderer would be a second medium, chosen by the renderer and never by a deck.
 
 <FormDiagram fig="frame-cell" />
 
@@ -46,19 +46,19 @@ The author's **title** and **kicker** (eyebrow) lift into the `masthead-lede`; t
 
 ---
 
-## 3 · Tile → Component
+## 3 · Tile → Layout
 
-Almost every Tile is **engine-owned chrome** (title, meta, footer, progress, pagination, watermark…). The one exception is the **content** Tile (z2) — it hosts the author's **Component** (`kpi`, `comparison`, …). The Component owns its own internal layout inside that Tile.
+Almost every Tile is **engine-owned chrome** (title, meta, footer, progress, pagination, watermark…). The one exception is the **content** Tile (z2) — it hosts the author's **Layout** (`kpi`, `comparison`, …). The Layout owns its own internal layout inside that Tile.
 
 <FormDiagram fig="tile-component" />
 
-This is the seam that matters for responsiveness: **orientation/reflow is a Component concern today** (it lives in the component's CSS), which is exactly why "does this layout work in portrait?" is a per-component fact.
+This is the seam that matters for responsiveness: **orientation/reflow is a Layout concern today** (it lives in the layout's CSS), which is exactly why "does this layout work in portrait?" is a per-layout fact.
 
 ---
 
 ## 4 · Putting it together
 
-One Frame selects the Cells; each Tile paints into a Cell on its z-plane; the `content` Tile holds the Component. Stack the five planes bottom-to-top — `canvas`, `atmosphere`, `content`, `chrome`, `annotation` — and they composite into the slide.
+One Frame selects the Cells; each Tile paints into a Cell on its z-plane; the `content` Tile holds the Layout. Stack the five planes bottom-to-top — `canvas`, `atmosphere`, `content`, `chrome`, `annotation` — and they composite into the slide.
 
 <FormDiagram fig="together" />
 
@@ -70,11 +70,11 @@ The diagrams show the *model*. Here's what the engine actually does with a slide
 
 1. **Parse** (`lib/engine/slides.js`) — split on `---` into a `<section>`; `<!-- @meta{kpi} -->` → `class="kpi"`; `## …` → an `<h2>` **as a direct child** of the section; the list → `<ol>`, also a direct child. The DOM is *flat* — no cells yet.
 2. **Transform** (`lib/transformers/registry` → `applyAllToHtml`, then the Tile injectors) — this is where placement happens. The **masthead-lift** transform finds the first `<h2>` (+ eyebrow) and **moves it** into a `.cell-masthead` band (`.masthead-lede` + `.masthead-bay`). The `<ol>` body stays as direct section children (the stage). Tile injectors then add the chrome DOM (`meta`, `progress`, `watermark`).
-3. **CSS layout** — `section` is a flex column at the resolved `@size` box; the masthead/stage/footer Cell CSS positions the bands via the `--frame-*` coordinate tokens; the **Component CSS** (`section.kpi …`) lays out the body; `z` flattens to `z-index`.
+3. **CSS layout** — `section` is a flex column at the resolved `@size` box; the masthead/stage/footer Cell CSS positions the bands via the `--frame-*` coordinate tokens; the **Layout CSS** (`section.kpi …`) lays out the body; `z` flattens to `z-index`.
 4. **Paint** — the browser (or Puppeteer, for PDF) composites by z-plane → the slide.
 
 **The thing to internalise:** Cells and Tiles don't *place* anything at render time — **transforms + CSS do**, keyed on classes (`form`, `kpi`). The cell/tile **manifests are the contract** (validated by a build gate, surfaced in the catalog), not a layout engine that runs. That is the deliberate "light coupling" of the [Form manifest contract](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-form-manifest-medium-independent-contract.md).
 
 ## Where orientation fits
 
-Because placement is transforms + CSS, **orientation is too**. Today a portrait/mobile deck stamps `data-orientation` on the section and the engine scales type (`--canvas-scale`) and reflows the grid layouts via component CSS (see [social/mobile sizes](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-social-mobile-portrait-sizes.md)). The natural next rung — Cells carrying portrait/landscape geometry (the wireframe reshapes), and Tiles + Components *declaring* the orientations they support — is captured in the ADR [orientation in the Form model](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-orientation-in-the-form-model.md). The manifest can *declare* that a layout works in portrait; someone still writes the orientation-aware CSS/transform that makes it true.
+Because placement is transforms + CSS, **orientation is too**. Today a portrait/mobile deck stamps `data-orientation` on the section and the engine scales type (`--canvas-scale`) and reflows the grid layouts via layout CSS (see [social/mobile sizes](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-social-mobile-portrait-sizes.md)). The natural next rung — Cells carrying portrait/landscape geometry (the wireframe reshapes), and Tiles + Layouts *declaring* the orientations they support — is captured in the ADR [orientation in the Form model](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-orientation-in-the-form-model.md). The manifest can *declare* that a layout works in portrait; someone still writes the orientation-aware CSS/transform that makes it true.

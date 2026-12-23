@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/parse.js — theme CSS ⇄ a total, ordered, selector-aware
+ * Unit: lib/palette/parse.js — theme CSS ⇄ a total, ordered, selector-aware
  * declaration record.
  *
  * This is the acceptance test for the record shape
@@ -9,7 +9,7 @@
  *
  * THE POINT OF THE CORPUS SWEEP is that it fails on a naive implementation. A
  * flat token map keyed on `REQUIRED_TOKENS` deletes 48 distinct custom
- * properties across 19 of the 33 shipped themes, turns `themes/ardesia-dark/ardesia-dark.css`
+ * properties across 19 of the 33 shipped themes, turns `palettes/ardesia-dark/ardesia-dark.css`
  * from a dark theme into a light one (`color-scheme` is not a token), and loses
  * the `@import` that carries the entire content of 13 files. Each of those has
  * its own test below, so a regression names its defect instead of just moving a
@@ -26,7 +26,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -35,13 +35,13 @@ const csstree = require('css-tree');
 const {
   parseTheme, serializeThemeRecord, themeRecordView, tokenMapBySelector, isRootIsh,
   themeTokenMap, rootSpecificity, renameThemeDirective,
-} = require('../../../lib/theme/parse.js');
-const { auditBoth } = require('../../../lib/theme/contrast.js');
-const { deriveTheme, requiredTokenList } = require('../../../lib/theme/derive.js');
-const { serializeTheme, extraNames } = require('../../../lib/theme/serialize.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+} = require('../../../lib/palette/parse.js');
+const { auditBoth } = require('../../../lib/palette/contrast.js');
+const { deriveTheme, requiredTokenList } = require('../../../lib/palette/derive.js');
+const { serializeTheme, extraNames } = require('../../../lib/palette/serialize.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
-const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
+const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
 const THEME_FILES = themeEntries(THEMES_DIR).filter((f) => f.endsWith('.css')).sort();
 const readTheme = (f) => fs.readFileSync(themePath(THEMES_DIR, f), 'utf8');
 
@@ -259,7 +259,7 @@ describe('theme-parse — the generator half', () => {
     // The optional syntax roles derivation also solves (derive.js OPTIONAL_TOKENS) are outside the
     // required contract too, and written in the syntax block, ahead of the extras.
     // (Chart slots 9-12 and the two ramps joined the required contract with THEME 1.0's T7 amendment.)
-    const { OPTIONAL_TOKENS } = require('../../../lib/theme/derive.js');
+    const { OPTIONAL_TOKENS } = require('../../../lib/palette/derive.js');
     assert.deepEqual(view.tokens.filter((t) => !t.contract).map((t) => t.name), [...OPTIONAL_TOKENS.syntax, ...Object.keys(extras)]);
     assert.equal(view.tokens.length, Object.keys(map).length + Object.keys(extras).length);
   });
@@ -603,14 +603,14 @@ describe('theme-parse — hazards', () => {
 
     test('a composing theme flattens to what it DECLARES, not to what it renders', () => {
       // Stated so nobody reads a `missing` row off a wrapper as a defect: the record
-      // is one file. `themes/ardesia-dark/ardesia-dark.css` declares zero tokens and is correct.
+      // is one file. `palettes/ardesia-dark/ardesia-dark.css` declares zero tokens and is correct.
       assert.deepEqual(themeTokenMap(parseTheme(readTheme('ardesia-dark.css'))), {});
     });
   });
 });
 
 describe('token names are read as CSS reads them', () => {
-  const { themeTokenMap: map } = require('../../../lib/theme/parse.js');
+  const { themeTokenMap: map } = require('../../../lib/palette/parse.js');
   test('an escape decodes, an escaped colon stays in the name, and an escaped trailing space is kept', () => {
     assert.deepEqual(Object.keys(map(parseTheme(':root { --cat-\\31: #000; --a\\:b: red; --cat-\\31\\ : #111; }'))),
       ['cat-1', 'a:b', 'cat-1 ']);

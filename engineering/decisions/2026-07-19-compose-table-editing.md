@@ -24,7 +24,7 @@ tables. A slide whose prose contains a `|…|` row is detected, marked `locked`,
 dimmed, and stamped "◔ edit in Markdown" — you must flip to the plain-markdown
 CodeMirror mode to touch it. The user wants tables to be a first-class,
 editable thing in Compose, and — importantly — **Lattice tables**, not a generic
-grid: the tables carry state markers, component classes, and caption lines that a
+grid: the tables carry state markers, layout classes, and caption lines that a
 plain-GFM editor would flatten.
 
 Hand-editing markdown tables is genuinely one of the worst parts of the format
@@ -50,14 +50,14 @@ the render engine reads. Everything below serves that.
 ## What makes a Lattice table a Lattice table (the inventory we must preserve)
 
 From `spec/LFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js`
-(lines 634–1078), `lib/components/chart/roadmap/roadmap.transform.js`,
+(lines 634–1078), `lib/layouts/chart/roadmap/roadmap.transform.js`,
 `lib/core/below-note.js`, and the four table-component `.docs.md`/`.styles.css`:
 
 1. **The grid** is plain **GFM pipe tables** — cells, a header row, a `---`
    delimiter row, and GFM `:---:` column alignment. There is *no* Lattice-specific
    table parser; every Lattice behavior is a post-parse transform gated on the
    slide's `_class`.
-2. **`_class` binds the grid to a component** — `compare-table`,
+2. **`_class` binds the grid to a layout** — `compare-table`,
    `obligation-matrix`, `roadmap` (`<!-- _class: … -->` plus modifier tokens).
    Crucially, in Compose that directive **already lives on the slide node's
    `directives` attr** (`deckToDoc`), edited through the existing per-slide
@@ -144,7 +144,7 @@ work for free; no dedicated caption affordance.** A table caption is not a
 first-class construct in Lattice (nor in CommonMark/GFM, which have no caption
 syntax at all): authors reach for the **universal** concepts — a below-note (the
 trailing paragraph), a key-insight, an eyebrow — which already cover the "labeled
-line near the table" need across every component. Adding a table-only "caption"
+line near the table" need across every layout. Adding a table-only "caption"
 button would fork a bespoke idiom for something the universal vocabulary already
 handles, so we deliberately don't (decided 2026-07-19).
 
@@ -178,7 +178,7 @@ Add `prosemirror-tables`; extend `deckSchema` with its four nodes plus a cell
 `align` attr; build a tables-enabled Compose parser and a GFM table serializer,
 proven by a gallery-derived round-trip fixture suite; clamp the editor to
 rectangular + per-column-align tables (no merge, no resize); keep the table node
-`_class`-agnostic (component binding stays in the slide `directives` UI); carry
+`_class`-agnostic (layout binding stays in the slide `directives` UI); carry
 state markers as literal cell text with an optional view-only badge decoration;
 let the caption ride as the following paragraph; and remove only the pipe-row
 trigger from `LOSSY_CONSTRUCTS` so math/HTML/etc. in a cell still lock. glossary
@@ -343,6 +343,6 @@ is render-equivalent (matches how the engine itself parses).
 - Editor UI: `docs/src/components/studio/ComposeView.tsx`
 - LFM standard: `spec/LFM-1.0.md` §3.2 (state markers), §5.1 (non-GFM-clean), §6
 - Table transforms: `lib/integrations/markdown-it/plugins.js` (634–1078),
-  `lib/components/chart/roadmap/roadmap.transform.js`, `lib/core/below-note.js`
-- Table components: `compare-table`, `obligation-matrix`, `roadmap` `.docs.md` / `.styles.css`
+  `lib/layouts/chart/roadmap/roadmap.transform.js`, `lib/core/below-note.js`
+- Table layouts: `compare-table`, `obligation-matrix`, `roadmap` `.docs.md` / `.styles.css`
 - Module to adopt: `prosemirror-tables` (schema nodes, `tableEditing`, row/col commands)

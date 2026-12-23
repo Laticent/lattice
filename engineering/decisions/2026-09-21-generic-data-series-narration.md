@@ -1,17 +1,17 @@
 ---
 status: shipped
 summary: >
-  Recommendation 8 of the 2026-09-20 narration audit, built. Every component whose manifest
+  Recommendation 8 of the 2026-09-20 narration audit, built. Every layout whose manifest
   declares data plus an svg/spatial figure now reads its numbers aloud through one generic
   narrator, in three list shapes plus a markdown table — so the bar chart that said "Revenue ·
   FY26. Growth is concentrated in two regions." and stopped now names all four regions and all
-  four values. Mean coverage 0.674 to 0.839 across 71 components, 11 improved, none regressed,
+  four values. Mean coverage 0.674 to 0.839 across 71 layouts, 11 improved, none regressed,
   measured through the real CLI. It computes NOTHING: the floor reads what the author typed and
   a hand-written narrator stays the upgrade. The roster is derived from the projection catalog,
   not hand-listed. An independent checker pass blocked the first version and found five real
   defects — a red gate, a deleted eyebrow on a shipped deck, a deleted data row, a table
   narrating a value the chart never draws, and a class-token collision that fired the floor on
-  two components it does not model — plus ten surviving mutants, one of which was the whole
+  two layouts it does not model — plus ten surviving mutants, one of which was the whole
   feature being unwired. All fixed; the mutation table is in the PR.
 companion:
   - ./2026-09-20-narration-audit.md
@@ -24,11 +24,11 @@ companion:
 **The symptom, quoted from the audit it answers.** A bar chart narrated
 *"Revenue · FY26. Growth is concentrated in two regions."* and stopped. The four regions and
 their four values are in an `<svg>`, `SPEECH_SKIP_SELECTOR` skips the picture, and nothing
-replaced it. Nineteen components scored 0.09–0.28 of their source characters while
+replaced it. Nineteen layouts scored 0.09–0.28 of their source characters while
 HTML-substance ones reached 0.80–1.07.
 
 **What shipped.** `narrateDataSeries` in `lib/core/chart-narration.js`, LAST in `NARRATORS`,
-covering every component whose manifest declares `data: true` and a `figure` of `svg` or
+covering every layout whose manifest declares `data: true` and a `figure` of `svg` or
 `spatial` — 14 names, three of which already have a hand-written pilot that wins on order.
 
 | | before | after |
@@ -44,9 +44,9 @@ covering every component whose manifest declares `data: true` and a `figure` of 
 | bullet | 0.26 | 1.47 |
 | bar | 0.28 | 1.33 |
 | scatter | 0.35 | 1.83 |
-| **mean, 71 components** | **0.674** | **0.839** |
+| **mean, 71 layouts** | **0.674** | **0.839** |
 
-Re-derive with `node tools/measure-narration-coverage.mjs`. Eleven components moved, none
+Re-derive with `node tools/measure-narration-coverage.mjs`. Eleven layouts moved, none
 regressed.
 
 ## The argument for it is different from the pilots', and that is the point
@@ -54,7 +54,7 @@ regressed.
 `chart-narration.js`'s own policy said a narrator earns its place *"when the render computes a
 fact a listener needs and the raw text doesn't say"* — funnel's stage-over-stage conversion is
 the model. `2026-07-09-cadenza-narration-quality.md` §7 used that to refuse the rest: a
-component that TYPES its numbers (piechart's `46%`, word-cloud's rank) had nothing to add.
+layout that TYPES its numbers (piechart's `46%`, word-cloud's rank) had nothing to add.
 
 **That is true of insight and false of coverage.** A typed number nobody hears is not "already
 narrated". So §7's second half is retired in place, the file's opening docblock now states two
@@ -70,7 +70,7 @@ value to the axis its eyebrow legend names; a `bullet` row's two pills read in a
 because nothing in the Markdown says which is the measure. Inventing that from pill position is
 the defect class the audit is about.
 
-## The roster is derived, and the class gate reads the component
+## The roster is derived, and the class gate reads the layout
 
 The 14 names come from each manifest's own `projection` block via the generated catalog, so a
 new SVG chart is covered the day it declares itself. `2026-09-13-projected-rosters.md` records
@@ -78,10 +78,10 @@ what a hand-kept roster costs — four separate literals held the same twelve na
 went red when a chart was missing.
 
 The gate reads the **first** `_class:` token, not any token, and that is a fix rather than a
-style: three roster names are also modifiers of a different component. `list … bullet`,
+style: three roster names are also modifiers of a different layout. `list … bullet`,
 `journey heatmap` and `radar quadrant` all appear in shipped decks, and membership matching
 fired the floor on all three. The cost is a false negative on a deck that writes a modifier
-ahead of its component, which is the safe direction — a miss costs coverage, a false positive
+ahead of its layout, which is the safe direction — a miss costs coverage, a false positive
 costs a sentence that misstates the slide.
 
 ## The checker pass is the substance of this note
@@ -128,7 +128,7 @@ and the battery re-run: **17 of 19 mutations now fail at least one test.**
 
 Two survive and are recorded rather than papered over, because both are genuinely equivalent
 under the current design: relaxing `p.data === true` to `p.data !== undefined` changes nothing
-while all 14 svg/spatial components declare data (the test pins that premise instead), and
+while all 14 svg/spatial layouts declare data (the test pins that premise instead), and
 relaxing the eyebrow scanner's `[ \t]` back to `\s` changes nothing now that the loop tests one
 line at a time (the per-line iteration is the guarantee; a comment says not to collapse it
 back).

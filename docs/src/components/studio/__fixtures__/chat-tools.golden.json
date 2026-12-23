@@ -58,7 +58,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -76,7 +76,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -97,7 +97,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -116,7 +116,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -138,7 +138,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -156,7 +156,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -177,7 +177,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -196,7 +196,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -241,7 +241,7 @@
 					"properties": {
 						"key": {
 							"type": "string",
-							"description": "The key, e.g. finish, mode, theme, venue."
+							"description": "The key, e.g. finish, mode, palette, venue."
 						}
 					},
 					"required": [
@@ -254,7 +254,7 @@
 			"type": "function",
 			"function": {
 				"name": "read_guide",
-				"description": "Read a Lattice authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, fact-check, finish, fix-findings, lens, math, red-team-deck, restyle-deck, review-slides, speaker-notes, studio, theme, typography, design-color, design-space, design-taste, design-tokens, design-type, design-voice, review-a11y, review-break-it, review-jank, review-learn-taste, review-screen, editorial, principles, universals. Long guides return a section list; call again with `section`.",
+				"description": "Read a Lattice authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, fact-check, finish, fix-findings, lens, math, palette, red-team-deck, restyle-deck, review-slides, speaker-notes, studio, typography, design-color, design-space, design-taste, design-tokens, design-type, design-voice, review-a11y, review-break-it, review-jank, review-learn-taste, review-screen, editorial, principles, universals. Long guides return a section list; call again with `section`.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -271,12 +271,12 @@
 								"fix-findings",
 								"lens",
 								"math",
+								"palette",
 								"red-team-deck",
 								"restyle-deck",
 								"review-slides",
 								"speaker-notes",
 								"studio",
-								"theme",
 								"typography",
 								"design-color",
 								"design-space",
@@ -676,11 +676,11 @@
 				}
 			}
 		},
-		"set_theme": {
+		"set_palette": {
 			"type": "function",
 			"function": {
-				"name": "set_theme",
-				"description": "Change the deck's theme (its palette) on the draft. Same as setting the `theme:` front-matter key.",
+				"name": "set_palette",
+				"description": "Change the deck's palette (its colors) on the draft. Same as setting the `palette:` front-matter key.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -705,7 +705,7 @@
 			"type": "function",
 			"function": {
 				"name": "set_finish",
-				"description": "Change the deck's finish (the backdrop behind every slide) on the draft; \"none\" removes it. Same as setting `finish:`. read_guide finish first if unsure.",
+				"description": "Change the deck's finish (what paints behind every slide) on the draft; \"none\" removes it. Same as naming it on `finish:`; the strength and mask words on that line stay. read_guide finish first if unsure.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -885,7 +885,7 @@
 		"find_text": "read",
 		"replace_text": "draft",
 		"check_deck": "read",
-		"set_theme": "draft",
+		"set_palette": "draft",
 		"set_finish": "draft",
 		"chart_from_data": "draft",
 		"render_slide": "read",
@@ -901,8 +901,8 @@
 		"replace_text",
 		"set_finish",
 		"set_front_matter",
-		"set_terms",
-		"set_theme"
+		"set_palette",
+		"set_terms"
 	],
 	"activity": {
 		"read_component": "Reading a component…",
@@ -916,7 +916,7 @@
 		"find_text": "Searching the deck…",
 		"replace_text": "Replacing words…",
 		"check_deck": "Checking the deck…",
-		"set_theme": "Changing the theme…",
+		"set_palette": "Changing the palette…",
 		"set_finish": "Changing the finish…",
 		"chart_from_data": "Building a chart…",
 		"render_slide": "Looking at the slide…",

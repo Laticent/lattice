@@ -14,7 +14,7 @@ const puppeteer = require('puppeteer');
 const { renderHtml } = require('../../helpers/semantic-render');
 const deck = (words) => `---
 marp: true
-theme: indaco
+palette: indaco
 logo: sample:logo-acme-mark.svg${words ? ` ${words}` : ''}
 ---
 

@@ -87,11 +87,11 @@ describe('a token\'s per-kind number survives the push that grows the tape', () 
 });
 
 describe('the deck model', () => {
-	const src = '---\ntheme: x\n---\n# A\n<!-- @meta{class=lead} -->\n\n---\n\n```js\n---\n```\n\n***\n\n# C\n';
+	const src = '---\npalette: x\n---\n# A\n<!-- @meta{class=lead} -->\n\n---\n\n```js\n---\n```\n\n***\n\n# C\n';
 	const m = deckModel(src, { parser });
 
 	it('splits front matter as the engine does and numbers body lines from 0', () => {
-		expect(m.bodyStart).toBe('---\ntheme: x\n---\n'.length);
+		expect(m.bodyStart).toBe('---\npalette: x\n---\n'.length);
 		expect(m.body.startsWith('# A')).toBe(true);
 	});
 

@@ -11,7 +11,7 @@ is re-grounded on the thing that IS a statement about the mark — a **per-group
 track** (a bar's headroom, a funnel's intake, the denominator made visible),
 which `bullet`, `progress` and `quadrant` already draw and `ground` generalizes.
 
-**In code, none of that exists yet.** `grep -rn "chart-finish" lib/ themes/
+**In code, none of that exists yet.** `grep -rn "chart-finish" lib/ palettes/
 docs/src` returns **0** — no register selects a chart treatment, so every chart
 paints one style: whatever its own file says.
 

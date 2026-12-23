@@ -64,7 +64,7 @@ whole design:
 | Consumer | Wants | Artifact |
 |---|---|---|
 | **Recipient** ("just let me see/present it") | double-click, no install, looks perfect, presents | single self-contained **`.html`** player |
-| **Author** ("keep working on it later, maybe elsewhere") | a file that re-opens *into Lattice* with theme + assets + settings intact | **`.lattice`** project (zip) |
+| **Author** ("keep working on it later, maybe elsewhere") | a file that re-opens *into Lattice* with palette + assets + settings intact | **`.lattice`** project (zip) |
 | **Developer / CI** ("render it in my pipeline") | `npx … --config` reproducible render | the existing Marp bundle (now inside `.lattice`) |
 | **LLM / agent** ("read or write Lattice decks") | plain-text LFM + a self-describing grammar | the **source envelope** + `grammar.json` |
 
@@ -93,8 +93,8 @@ Most of the raw material is built; the gap is naming and assembling it:
   fallback. The player is *this, minus the rehearsal brain* — **extracted, never
   imported** (see §4).
 - **The theme/component bridge** (`exportMarkdown` → `embedThemeInMarkdown` +
-  `embedComponentsInMarkdown`) already inlines a custom Workbench theme + library
-  components into the source, so round-trip already survives bespoke themes.
+  `embedComponentsInMarkdown`) already inlines a custom Workbench palette + library
+  layouts into the source, so round-trip already survives bespoke palettes.
 - **The engine is publish-ready but unpublished** (`@laticent/lattice` 1.0.0,
   MIT, `bin`/`exports`/`main` wired) — "no npm package" is an unflipped switch.
 
@@ -133,7 +133,7 @@ The player is **not** the Lattice rendering engine — it's a purpose-built
 In priority order — every one is a thing that would otherwise phone home or break
 offline:
 
-1. **Fonts** — strip the theme CSS's Google-Fonts `@import`; replace with
+1. **Fonts** — strip the palette CSS's Google-Fonts `@import`; replace with
    `@font-face` data-URIs (`font-embed.js` already does face-subset). Glyph-
    subsetting is the big size win and a *new dependency* (open Q).
 2. **Images** → data-URIs (local *and* remote, fetched at export; optionally
@@ -220,7 +220,7 @@ project; both containers encode the same shape:
   "deck": "Q3 board review",
   "source": "<base64 LFM>", // the source of truth — verbatim, base64'd
   "theme":  { "name": "indaco", "palette": "indaco", "mode": "dark", "css": null },
-  "components": [ /* library components: {name, css} */ ],
+  "components": [ /* library layouts: {name, css} */ ],
   "assets":  { "img1": "data:image/…" },     // or file pointers in the zip
   "config":  { /* frontmatter / deck settings */ },
   "notes":   true
@@ -232,7 +232,7 @@ project; both containers encode the same shape:
   finds it by id, decodes, hydrates. Rendered slides + player are ignored on
   import.
 - **`.lattice` zip:** the manifest is **`manifest.json` at the root**; large
-  blobs (`assets/`, `themes/*.css`) may live as *files* the manifest points to,
+  blobs (`assets/`, `palettes/*.css`) may live as *files* the manifest points to,
   to keep the zip lean.
 
 Import collapses to **detect container → extract manifest → `hydrate()`** — one
@@ -324,7 +324,7 @@ stays in docs and calls the engine builder via `window.LatticePlayground`, as
 - Round-tripping a *foreign* deck (PDF/PPTX) losslessly — that stays the separate
   lossy AI-mapped door (`2026-06-14-presentation-import.md`).
 - Live interactivity inside an exported deck beyond presentation transport.
-- Making the stock marp-vscode preview reproduce structural components (inherited
+- Making the stock marp-vscode preview reproduce structural layouts (inherited
   from the Marp-bundle non-goals).
 
 ## Verification bar (when code lands)

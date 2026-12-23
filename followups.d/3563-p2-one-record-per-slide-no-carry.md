@@ -21,9 +21,9 @@ why now   — The owner's rulings of 2026-11-27, given in session_015KSkL6HUaJeo
                 with a fix that copies the fields onto each slide it reached, so a deck renders the same after the fix.
                 The Marp export sets Marp's global values and overrides them per slide (or writes header and footer
                 on each slide), so Marp renders what Lattice renders.
-            (3) A bare FIRST word that is a component name means `layout=`: `<!-- @meta{kpi, footer=Q3} -->`.
+            (3) A bare FIRST word that is a layout name means `layout=`: `<!-- @meta{kpi, footer=Q3} -->`.
                 Today it is `meta-unknown-key` and the slide gets the default layout. Autocomplete offers the
-                component list right after `@meta{`; every writer (migration, Compose, the AI prompts) writes the
+                layout list right after `@meta{`; every writer (migration, Compose, the AI prompts) writes the
                 short form; `layout=` keeps working.
 where     — lib/core/meta-door.mjs (`readRecord`: the bare first word; `carry`), lib/engine/slides.js
             (`lattice_meta_expand` and `lattice_directives`: last record wins, no carry), lib/authoring/lint-core.js

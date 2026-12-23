@@ -8,9 +8,9 @@
  *
  *   PHOTO      `asset:pic` resolves to the file's photo, and the PDF holds that JPEG's own bytes
  *   THEME      a theme carried in the file renders, and wins over an installed theme of the same name
- *   INSTALLED  a component the user installed still renders when the input is a `.lattice` (the file's own
+ *   INSTALLED  a layout the user installed still renders when the input is a `.lattice` (the file's own
  *              packages are searched first, the user's store after; nothing is linked)
- *   CODE       a code component carried in the file fails the render without consent, naming it, and renders
+ *   CODE       a code layout carried in the file fails the render without consent, naming it, and renders
  *              with `--trust`; nothing is written to the trust store or the package store
  *   PLUGINS    `lattice-plugins.json` is looked up from the `.lattice`'s own folder, not the private folder
  *   REFUSED    bytes that are not a deck or a zip are refused at once, never parsed as Markdown; a zip that is
@@ -50,13 +50,13 @@ const photoMedia = () => ({
   index: JSON.stringify([{ name: 'pic', kind: 'image', scope: 'library', mime: 'image/jpeg', bytes: PHOTO.length, width: 320, height: 200, sourceName: 'pic.jpg', original: true, addedAt: 0, file: 'pic.jpg' }]),
   files: { 'media/pic.jpg': new Uint8Array(PHOTO) },
 });
-const themeFiles = (name, accent) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'theme', format: 1, label: name }), [`${name}.css`]: `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: ${accent}; }\n` });
+const themeFiles = (name, accent) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'palette', format: 1, label: name }), [`${name}.css`]: `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: ${accent}; }\n` });
 const compFiles = (name, css) => ({
   [`${name}.manifest.json`]: JSON.stringify({ name, type: 'component', format: 1 }),
   [`${name}.styles.css`]: css,
   [`${name}.gallery.md`]: `<!-- @meta{class=${name}} -->\n\n## ${name}\n`,
 });
-/** A third-party code component: its transform marks the slide it draws, and nothing else. */
+/** A third-party code layout: its transform marks the slide it draws, and nothing else. */
 const codeFiles = {
   'ticker.manifest.json': JSON.stringify({ name: 'ticker', type: 'component', format: 1, facts: 1 }),
   'ticker.styles.css': 'section.ticker-drawn h2 { color: var(--accent); }\n',
@@ -83,7 +83,7 @@ for (const [label, bin] of CLIS) {
     test('a photo the deck names renders from the file, as its own bytes', { timeout: TIMEOUT }, async () => {
       const dir = tmp('photo');
       const home = tmp('home');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n', media: photoMedia() });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n', media: photoMedia() });
       const out = path.join(dir, 'deck.pdf');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
@@ -95,66 +95,66 @@ for (const [label, bin] of CLIS) {
     test('a theme the file carries renders, and wins over an installed one of the same name', { timeout: TIMEOUT }, async () => {
       const dir = tmp('theme');
       const home = tmp('home');
-      const installed = path.join(home, 'packages', 'theme', 'probe-brand');
+      const installed = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(installed, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(installed, f), b);
       const before = filesUnder(home);
-      const file = await writeLattice(dir, { source: '---\ntheme: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
+      const file = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'palette', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stderr, /the \.lattice carries the theme probe-brand, so its copy is used instead of the installed one/);
-      assert.match(r.stdout, /theme: probe-brand \(from the \.lattice\)/);
+      assert.match(r.stderr, /the \.lattice carries the palette probe-brand, so its copy is used instead of the installed one/);
+      assert.match(r.stdout, /palette: probe-brand \(from the \.lattice\)/);
       const html = fs.readFileSync(out, 'utf8');
       assert.match(html, /--accent:\s*#2d4ed8/i, "the file's theme is the one in the document");
       assert.doesNotMatch(html, /--accent:\s*#111111/i, 'the installed copy is not used');
       assert.deepEqual(filesUnder(home), before, 'the installed store is unchanged');
     });
 
-    test('a component the user installed still renders when the input is a .lattice', { timeout: TIMEOUT }, async () => {
+    test('a layout the user installed still renders when the input is a .lattice', { timeout: TIMEOUT }, async () => {
       const dir = tmp('installed');
       const home = tmp('home');
       const comp = path.join(home, 'packages', 'component', 'probe-box');
       fs.mkdirSync(comp, { recursive: true });
       for (const [f, b] of Object.entries(compFiles('probe-box', 'section.probe-box { outline: 7px solid var(--accent); }'))) fs.writeFileSync(path.join(comp, f), b);
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n' });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n' });
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /components: probe-box \(installed packages\)/);
-      assert.match(fs.readFileSync(out, 'utf8'), /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
+      assert.match(r.stdout, /layouts: probe-box \(installed packages\)/);
+      assert.match(fs.readFileSync(out, 'utf8'), /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed layout is embedded');
     });
 
     test("a .lattice's package that does not read is refused with its reason, and never falls back to an installed one", { timeout: TIMEOUT }, async () => {
       const dir = tmp('broken');
       const home = tmp('home');
-      // A working installed component and theme, under the names the file's broken copies take.
+      // A working installed layout and theme, under the names the file's broken copies take.
       const comp = path.join(home, 'packages', 'component', 'probe-box');
       fs.mkdirSync(comp, { recursive: true });
       for (const [f, b] of Object.entries(compFiles('probe-box', 'section.probe-box { outline: 7px solid #111111; }'))) fs.writeFileSync(path.join(comp, f), b);
-      const theme = path.join(home, 'packages', 'theme', 'probe-brand');
+      const theme = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(theme, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(theme, f), b);
       const newer = (files) => Object.fromEntries(Object.entries(files).map(([f, b]) => [f, f.endsWith('.manifest.json') ? JSON.stringify({ ...JSON.parse(b), format: 99 }) : b]));
-      const compFile = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n', packages: [{ type: 'component', name: 'probe-box', files: newer(compFiles('probe-box', 'section.probe-box { outline: 9px solid red; }')) }] });
+      const compFile = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n', packages: [{ type: 'component', name: 'probe-box', files: newer(compFiles('probe-box', 'section.probe-box { outline: 9px solid red; }')) }] });
       const out = path.join(dir, 'c.html');
       const r = cli([compFile, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stderr, /the \.lattice's component probe-box cannot be read and is not used: .*"format": 99/);
+      assert.match(r.stderr, /the \.lattice's layout probe-box cannot be read and is not used: .*"format": 99/);
       assert.doesNotMatch(r.stderr, /so its copy is used/, 'the note is only for a copy that is used');
       assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /7px solid #111111/, 'the installed copy is not drawn in its place');
       fs.rmSync(path.join(dir, 'deck.lattice'));
-      const themeFile = await writeLattice(dir, { source: '---\ntheme: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
+      const themeFile = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'palette', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
       const t = cli([themeFile, path.join(dir, 't.html')], home);
       assert.equal(t.status, 1);
-      assert.match(t.stderr, /the \.lattice's theme probe-brand cannot be read: .*"format": 99/);
+      assert.match(t.stderr, /the \.lattice's palette probe-brand cannot be read: .*"format": 99/);
       assert.doesNotMatch(t.stderr, /so its copy is used/);
     });
 
-    test('a code component in the file fails without consent and renders with --trust, writing nothing', { timeout: TIMEOUT }, async () => {
+    test('a code layout in the file fails without consent and renders with --trust, writing nothing', { timeout: TIMEOUT }, async () => {
       const dir = tmp('code');
       const home = tmp('home');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Stamped\n', packages: [{ type: 'component', name: 'ticker', files: codeFiles }] });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Stamped\n', packages: [{ type: 'component', name: 'ticker', files: codeFiles }] });
       const out = path.join(dir, 'deck.html');
       const refused = cli([file, out], home);
       assert.notEqual(refused.status, 0);
@@ -163,7 +163,7 @@ for (const [label, bin] of CLIS) {
       const trusted = cli([file, out, '--trust'], home);
       assert.equal(trusted.status, 0, trusted.stderr);
       assert.match(trusted.stdout, /--trust: the code in the component ticker runs for this render only/);
-      assert.match(trusted.stdout, /components: ticker \(from the \.lattice\)/);
+      assert.match(trusted.stdout, /layouts: ticker \(from the \.lattice\)/);
       assert.match(fs.readFileSync(out, 'utf8'), /<section[^>]*class="[^"]*\bticker-drawn\b/, 'the transform drew the slide');
       assert.deepEqual(filesUnder(home), [], 'no approval and no package is written to the user home');
     });
@@ -172,7 +172,7 @@ for (const [label, bin] of CLIS) {
       const dir = tmp('plugins');
       // A list the deck asks from, and broken: the CLI says so only if it FOUND the list.
       fs.writeFileSync(path.join(dir, 'lattice-plugins.json'), '{}');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\nplugins: probe-npm-plugin\n---\n\n# Plugins\n' });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\nplugins: probe-npm-plugin\n---\n\n# Plugins\n' });
       const r = cli([file, path.join(dir, 'deck.html')], tmp('home'));
       assert.match(r.stderr, new RegExp(`${path.join(dir, 'lattice-plugins.json').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} has no "plugins" list`));
     });

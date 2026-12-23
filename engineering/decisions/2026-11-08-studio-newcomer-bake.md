@@ -68,7 +68,7 @@ Medians of five phone-profile loads on `main`, in seconds from navigation:
 
 Everything the slide needs over the network has arrived by 3.4 s. The frame is written about 1.75 s after the host
 mounts and 1.6 s after the engine arrives. That time is main-thread work: evaluating the engine, registering the
-theme, rendering the deck, and the shell hydrating beside it on a 4x-slowed CPU. The last 1 s (frame written to
+palette, rendering the deck, and the shell hydrating beside it on a 4x-slowed CPU. The last 1 s (frame written to
 visible) is the runtime booting in the frame and the font gate. A bake removes neither of those.
 
 ## 4. The options
@@ -137,7 +137,7 @@ not have shared its parse with the Studio's other frames.
 ### What shipped
 
 - `docs/scripts/bake-studio-newcomer.mjs` runs the Studio's renderer (`createSingleSlideRenderer`, with the
-  editing preview's `scaleImages` and `liveLayout` flags) in jsdom against the staged engine and themes, with
+  editing preview's `scaleImages` and `liveLayout` flags) in jsdom against the staged engine and palettes, with
   StudioShell's arguments for the welcome deck. Its `captureWrite` option, set only here, hands over the write's
   parts. It writes `studio-newcomer/<mode>.json` beside the runtime. The harness it shares with
   `bake-newcomer-frame.mjs` is `docs/scripts/lib/bake-harness.mjs` (the Playground's bake is byte-identical
@@ -258,7 +258,7 @@ timer still does. The re-wait loop stays for a document that never paints.
 ### The light bake names its sheet instead of carrying it (2026-12-08)
 
 The light bake's `write.css` was byte for byte the build-composed preview sheet (`cuoio.preview-default.css`,
-`preview-sheet.ts`), materialized against the Studio's theme base. The renderer fetches that file for Cuoio light
+`preview-sheet.ts`), materialized against the Studio's palette base. The renderer fetches that file for Cuoio light
 anyway, so a light newcomer downloaded the same 1.4 MB sheet twice: 164 KB gzipped in the bake, 163 KB in the file.
 Now `bake-studio-newcomer.mjs` leaves `css` empty and writes `sheet: { themeBase }` when the two match, and FAILS
 THE BUILD when the light write's sheet is not that file (the renderer's prepared path would be off too). The head
@@ -291,12 +291,12 @@ patches in place, 0 px differ. Settled Studio screenshots at the same six views:
 A dark first visit still paid for its sheet twice. The dark bake carried it inline (166 KB gzipped), and the engine then
 downloaded `lattice.font-paths.css` and the palettes (162 KB) to compose the same sheet. The dark sheet is the light
 one plus one rule, `article.lattice > :where(section):not([\20 root]){color-scheme:dark}`, the packed form of
-`cuoio-dark`'s `:root { color-scheme: dark; }`; the html differs only in the theme name.
+`cuoio-dark`'s `:root { color-scheme: dark; }`; the html differs only in the palette name.
 
 So the engine now serves `cuoio-dark` from the prepared Cuoio sheet with that rule appended (`lib/engine/index.js`
 "THE DARK TWIN"); appended, it is still the last `color-scheme` rule, as in the composed sheet.
 `test/unit/engine/precomposed-preview.test.js` holds every baseline and example deck without panes to the same html, and
-to the same sheet once the mode rule is set aside, against an engine with the three themes registered. The renderer's
+to the same sheet once the mode rule is set aside, against an engine with the three palettes registered. The renderer's
 prepared path, its prefetch, `studio-boot.ts` and the head seed take dark too; the renderer keeps one prepared renderer
 per mode. The bake keeps what follows the sheet as `sheet.tail`, so the dark bake names the sheet as well, and the build
 fails if either mode's sheet is not that file.

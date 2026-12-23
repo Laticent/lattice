@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 venue: hall
 pagination: true
 header: "Lattice · venue chrome"

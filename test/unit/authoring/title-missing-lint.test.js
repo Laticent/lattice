@@ -170,7 +170,7 @@ test("a pane's ### is that pane's heading, never the slide's title", () => {
   assert.equal(lint(deck(`<!-- @meta{columns, lens=brief} -->\n\n## Tickets halved\n\n### Before\n\n- 1,240\n\n### After\n\n- 610`)).length, 0);
 });
 
-test('the last fill step names the component and the slide, so an offer always exists', () => {
+test('the last fill step names the layout and the slide, so an offer always exists', () => {
   const { titleFallback } = core;
   assert.equal(titleFallback('big-number', 7), 'Big number · slide 7');
   assert.equal(titleFallback('chart', 3, 1), 'Chart · slide 3, pane 2');

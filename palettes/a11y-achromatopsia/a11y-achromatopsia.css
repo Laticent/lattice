@@ -1,0 +1,244 @@
+/* @theme a11y-achromatopsia
+ *
+ * Lattice · Accessibility — Achromatopsia (total color-blindness)
+ * ────────────────────────────────────────────────────────────────────────
+ * A first-class palette, in both light and dark: pick `palette: a11y-achromatopsia` like
+ * any theme. Shared machinery (grayscale categorical ramp, texture wiring,
+ * status glyphs) lives in a11y-base.css.
+ *
+ * Under total color-blindness hue carries NO information, so every channel is
+ * luminance: the categorical ramp + textures (a11y-base) do all the categorical
+ * work, and the status trio is itself luminance-separated grays — fail darkest,
+ * warn lightest. Verified AA + distinct by luminance via tools/cvd-audit.js. */
+
+@import 'a11y-base';
+
+:root {
+  /* Status as luminance-separated grays — on the light arm, fail darkest.
+   *
+   * PAIRED, like every color here: the palette follows the viewer's scheme (since
+   * 2026-12-12), and two seams reach the dark arm even on a light deck:
+   * a per-slide `_class: dark`, which sets color-scheme on the SECTION (#1323),
+   * and the status-marker pseudo, which base.variants.css pins to
+   * `color-scheme: dark` on every title / closing / non-light divider — so the
+   * dark arm also paints the Confidential / WIP stamp on an otherwise LIGHT
+   * slide. Both seams were broken, with different numbers, so each is given its
+   * own: on redline's 12% band the flat light grays landed at pass/warn/fail
+   * 1.92 / 3.04 / 1.25:1; on the stamp, against the bookend's black, the
+   * Confidential marker (--fail) sat at 1.55:1 and WIP/Draft (--warn) at 4.12:1.
+   *
+   * The dark arm is each gray lifted until it clears AA on the surface it
+   * actually lands on: redline paints its ink on a 12% tint OF THE SAME TOKEN
+   * over --bg-alt, so the background moves with the value. Measured on that band:
+   * pass 6.87:1, warn 4.86:1, fail 9.53:1 — and 8.45:1 for the deepest stack the
+   * component ships, that band on a .stacked card's own 5% tint. (`del` also
+   * carried `opacity:.85` when these were chosen, which fades the band as well as
+   * the ink; #1640 removed it, so the ink is no longer composited back toward the
+   * band and the figures here are the plain ones.) Fail takes the loudest rung,
+   * as on the light arm.
+   * The pairwise separation an achromat reads meaning from is 1.49:1 (light arm
+   * 1.61:1, gate floor 1.25).
+   *
+   * #1698 lifted all three another dL +0.014-0.016, JOINTLY so the separation
+   * above is preserved. `kpi.attention` puts the warn pill on the HERO tile,
+   * whose fill is --accent-soft rather than --bg-alt — a surface the catalog did
+   * not model, where this palette's own gray scored 4.31:1 against base's 4.96:1.
+   * That is the one thing the regression arm has no exemption for: a curated
+   * value worse than the default it overrides. It is 4.60:1 now.
+   *
+   * NOT to be confused with the EXPORT path's problem, which is now HISTORY: the base
+   * used to win the cascade there, so a dark slide got base's own trio
+   * (#4ADE80/#F97316/#F87171 — 1.01:1 for an achromat, fully collapsed) and these arms
+   * were inert. #1527 flipped the order and they paint. Base's default is still that
+   * collapsed trio, and it still renders on an UN-THEMED deck; respacing it is its own
+   * slice (see 2026-08-24-palette-cascade-flip.md 5). */
+  /* RESPACED FOR THE MONOCHROMACY FLOOR. Under achromatopsia only lightness
+   * survives, so three signals need three distinct WEIGHTS against the canvas —
+   * and WCAG contrast is a function of the same luminance, which is why moving
+   * these apart moved most of this palette's composed readings UP. The trio is
+   * mutually >= 0.11 in OKLab under the condition now: 0.1180 light /
+   * 0.1207 dark, from 0.1180 / 0.1096. Hue is held; chroma yields
+   * only where the sRGB gamut clips. ANY ratio or dE quoted above this line was
+   * measured before that move and is kept as the reason a value was once chosen,
+   * not as a current reading — `npm run palette:bless` holds the live numbers.
+   * engineering/decisions/2026-08-24-status-trio-monochromacy-respacing.md */
+  --pass: light-dark(#4d4d4d, #bbbbbb);
+  --warn: light-dark(#6e6e6e, #959595);
+  --fail: light-dark(#2d2d2d, #e2e2e2);
+  /* The status FILLS (base.tokens.css § STATUS, IN TWO JOBS), one ink per slide like every chart fill: DEEP under
+   * white at 7:1 on the light face, and on the dark face BRIGHT under the near-black `--on-mark` at
+   * 7:1, as every a11y palette's chart fills are (engineering/chart-styling.md §3). Solved as a trio that clears this
+   * palette's own colorblind floor on both faces, one set for both intensities (the vivid aliases come from `a11y-base`). A status line or text
+   * paints the status ink above; the two exceptions also wear a SIGNAL ring, the status color at
+   * the opposite lightness to its fill. Solved by tools/curate-chart-solids.js. */
+  --pass-mark: light-dark(#5E553C, #B1A78C);
+  --warn-mark: light-dark(#463600, #DFC98E);
+  --fail-mark: light-dark(#221A03, #FFF1CC);
+  /* The risk matrix's critical band keeps this share of the fail fill on the dark face and steps the rest toward the
+   * slide. This palette's dark-face bands are bright, so the default 82% would land critical between low and medium;
+   * 60% makes it the darkest band, last in the order as on the light face and in print. */
+  --risk-critical-keep: 60%;
+  /* On the LIGHT face critical steps toward the black shade and keeps this share of the fail fill. Here a status reads
+   * by lightness alone, so the bands must darken in order, low < medium < high < critical: the trio above is solved in
+   * that order (pass lightest), and the default 82% left critical 1.09:1 under high. 40% puts it 1.20:1 under; the
+   * trio's own floor (0.11 OKLab apart, under white at 7:1) caps fail's lightness, so even black reaches only 1.22:1. */
+  --risk-critical-shade-keep: 40%;
+  --warn-signal: light-dark(#E3AB00, #8A6700);
+  --fail-signal: light-dark(#BD4101, #DE602F);
+  --info-mark: light-dark(#125E82, #68ADD4);
+  --mute-mark: light-dark(#544F54, #B5AEB5);
+  --on-mark: light-dark(#FFFFFF, #1A1A1A);
+  --on-cat: light-dark(#FFFFFF, #1A1A1A);
+  --cat-neutral: light-dark(#575757, #A5A5A5);
+
+  /* ── Syntax colors for the SLIDE's code panel (#1715) ─────────────────────
+   * Until now this palette declared NONE, so a11y-base's import of onyx handed
+   * it onyx's whole family: --syntax-string green at hue 144 deg beside
+   * --syntax-keyword red at 17 deg. That pair sits on the very red-green axis this
+   * palette exists to avoid. #1720 routed the Studio's EDITOR around it; a deck
+   * rendered on this palette still got the green strings.
+   *
+   * CONTRAST WAS NEVER THE PROBLEM. Every inherited value already cleared AA on
+   * this panel, which is why checkSyntaxContrast passed the whole time. SEPARATION
+   * UNDER THE CONDITION was: 22 of 66 role pairs were distinct to a
+   * normal-sighted reader and collapsed for the reader this palette is for, the
+   * worst at dE 0.0000 (built_in/type). Two colors can both clear contrast and still be the
+   * same color to the person reading them.
+   *
+   *
+   * THE CENSUS ABOVE COUNTS ALL TWELVE ROLES, and a first cut of it did not — it omitted
+   * --syntax-builtin and so quoted the SECOND-smallest pair over 55 pairs instead of the
+   * smallest over 66. That was the wrong direction to be wrong in: built_in is where the
+   * worst inherited collapse is under every condition, including an EXACT dE 0.0000 tie
+   * with --syntax-type under achromatopsia (#70C0B8 and #90B8D0 both simulate to #B2B2B2)
+   * — the single strongest piece of evidence for this change, left out of its own table.
+   * Caught by an independent checker recomputing it (HARD RULE #25).
+   *
+   * The "after" figure quoted here is the CROSS-GROUP worst. Over all 56 distinct pairs
+   * the worst is comment/punctuation (deuteranopia 0.0575, protanopia 0.0541, tritanopia
+   * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
+   *
+   * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
+   * resolves to --bg-inverse (#000000, inherited from onyx) in both schemes, so
+   * these are built from the DARK side of its curated status pair, whichever side
+   * the rest of the palette renders.
+   * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.
+   *
+   * SIX GROUPS, NOT TWELVE. A twelve-way color distinction does not survive a
+   * dichromacy and certainly not achromatopsia; inventing one is the defect, not
+   * the fix. Roles that cannot be told apart under this condition are made
+   * DELIBERATELY identical rather than accidentally so, and the six that remain
+   * are spaced on the axes that do survive: NO hue survives at all, so the ladder is pure lightness — which is exactly what this palette already does for --pass / --warn, plus lightness.
+   * comment and punctuation are both quiet but NOT equal — checkSyntaxContrast
+   * polices that pair by name, after an earlier change collapsed them into one
+   * gray in eight palettes.
+   *
+   * --code-text (#D9D9D9, the panel's UN-highlighted text) is a FIXED member of
+   * the separation set: a role that collides with it is as unreadable as two
+   * roles colliding, and an earlier cut of this ladder put the string row two hex
+   * digits off it.
+   *
+   *
+   * WHERE THESE ACTUALLY PAINT, measured on each path rather than assumed. It differs by
+   * path, and the difference is the whole caveat:
+   *
+   *   lattice.js (the PDF / HTML-player EXPORT) used to concatenate
+   *     `paletteCSS + layoutCSS`, so the base loaded AFTER the theme and
+   *     lib/base/base.tokens.css's own --syntax-* WON. Measured on a rendered PDF of this
+   *     palette at the time: the `function` keyword sampled #C792EA, the BASE's
+   *     --syntax-keyword, byte-exact. #1527 flipped it and this palette's own value paints.
+   *   lib/engine/css.js `composeCss` inlines the base at the theme's `@import 'lattice'`
+   *     position — base FIRST, theme last — so the theme wins. Verified by composing it:
+   *     --syntax-keyword resolves #c792ea → #E05060 → #E39B00, last wins.
+   *   The live slide preview (Studio + docs site) loads the theme last too, measured on
+   *     the real built Studio at #E39B00 here and #A7A7A7 on a11y-achromatopsia.
+   *
+   * So these families paint on every path now. They painted on the engine path and the
+   * live preview first and on the export only after #1527 — an asymmetry a first cut of
+   * this comment described as flatly "the export path", too broad in one direction after
+   * being too narrow in the other.
+   * Measured on THESE values, simulated: worst pair dE 0.0511
+   * (structure/string), against 0.0000 for what was inherited. Lowest contrast on
+   * the panel 4.69:1. Gated by checkSyntaxSeparation, which
+   * measures the SIMULATED values — no existing gate did. .hljs-comment,
+   * .hljs-built_in and .hljs-title also carry font-style:italic from
+   * highlight-js.css, a second channel that survives every condition. */
+  --syntax-comment:     #777777;   /* comment */
+  --syntax-keyword:     #A7A7A7;   /* structure */
+  --syntax-builtin:     #A7A7A7;   /* structure */
+  --syntax-number:      #C8C8C8;   /* numeric */
+  --syntax-constant:    #C8C8C8;   /* numeric */
+  --syntax-string:      #B7B7B7;   /* string */
+  --syntax-entity:      #A7A7A7;   /* structure */
+  --syntax-type:        #979797;   /* identifier */
+  --syntax-variable:    #979797;   /* identifier */
+  --syntax-parameter:   #979797;   /* identifier */
+  --syntax-markup:      #A7A7A7;   /* structure */
+  --syntax-punctuation: #878787;   /* punctuation */
+  /* The diff pair reuses two of this palette's groups (the numeric step against the structure step: lightness is the only axis), so a diff's added and removed
+   * lines stay apart under the condition (checkSyntaxSeparation's diff arm). */
+  --syntax-inserted:    #C8C8C8;
+  --syntax-deleted:     #A7A7A7;
+
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by
+   * lib/palette/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the
+   * neutral middle to both ends in lightness alone (no two hues to give); --div-N-mark: the diverging marks' ink. --seq-empty / --div-empty: each ramp's "no data" fill.
+   * --seq-text-N: the ramp hue as words on the page.
+   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */
+  --seq-1: light-dark(#CDCDCD, #212121);
+  --on-seq-1: light-dark(#000000, #FFFFFF);
+  --seq-2: light-dark(#BBBBBB, #333333);
+  --on-seq-2: light-dark(#000000, #FFFFFF);
+  --seq-3: light-dark(#AAAAAA, #474747);
+  --on-seq-3: light-dark(#000000, #FFFFFF);
+  --seq-4: light-dark(#989898, #5C5C5C);
+  --on-seq-4: light-dark(#000000, #FFFFFF);
+  --seq-5: light-dark(#878787, #727272);
+  --on-seq-5: light-dark(#000000, #FFFFFF);
+  --seq-6: light-dark(#777777, #898989);
+  --on-seq-6: light-dark(#000000, #000000);
+  --seq-7: light-dark(#676767, #A0A0A0);
+  --on-seq-7: light-dark(#FFFFFF, #000000);
+  --seq-8: light-dark(#575757, #B8B8B8);
+  --on-seq-8: light-dark(#FFFFFF, #000000);
+  --seq-9: light-dark(#484848, #D1D1D1);
+  --on-seq-9: light-dark(#FFFFFF, #000000);
+  --div-1: light-dark(#484848, #D1D1D1);
+  --on-div-1: light-dark(#FFFFFF, #000000);
+  --div-2: light-dark(#676767, #A4A4A4);
+  --on-div-2: light-dark(#FFFFFF, #000000);
+  --div-3: light-dark(#878787, #7A7A7A);
+  --on-div-3: light-dark(#000000, #000000);
+  --div-4: light-dark(#AAAAAA, #525252);
+  --on-div-4: light-dark(#000000, #FFFFFF);
+  --div-5: light-dark(#CDCDCD, #2E2E2E);
+  --on-div-5: light-dark(#000000, #FFFFFF);
+  --div-6: light-dark(#AAAAAA, #525252);
+  --on-div-6: light-dark(#000000, #FFFFFF);
+  --div-7: light-dark(#878787, #7A7A7A);
+  --on-div-7: light-dark(#000000, #000000);
+  --div-8: light-dark(#676767, #A4A4A4);
+  --on-div-8: light-dark(#FFFFFF, #000000);
+  --div-9: light-dark(#484848, #D1D1D1);
+  --on-div-9: light-dark(#FFFFFF, #000000);
+  --seq-empty: light-dark(#E6E6E6, #040404);
+  --div-empty: light-dark(#E6E6E6, #161616);
+  --div-1-mark: light-dark(#777777, #929292);
+  --div-2-mark: light-dark(#393939, #6E6E6E);
+  --div-3-mark: light-dark(#565656, #4B4B4B);
+  --div-4-mark: light-dark(#737373, #828282);
+  --div-6-mark: light-dark(#737373, #828282);
+  --div-7-mark: light-dark(#565656, #4B4B4B);
+  --div-8-mark: light-dark(#393939, #6E6E6E);
+  --div-9-mark: light-dark(#777777, #929292);
+  --seq-text-1: light-dark(#6F6F6F, #848484);
+  --seq-text-2: light-dark(#595959, #9C9C9C);
+  --seq-text-3: light-dark(#434343, #B5B5B5);
+  --seq-text-4: light-dark(#2E2E2E, #CECECE);
+  /* ── end ramps ── */
+}
+
+/* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip
+ * retired the `:root:root` duplicate that used to reach the CLI export.
+ * engineering/decisions/2026-08-24-status-trio-single-root.md */

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * composed-contrast — WCAG audit of the surfaces a COMPONENT composes, not the
+ * composed-contrast — WCAG audit of the surfaces a LAYOUT composes, not the
  * pairs a palette declares.
  *
  * Complements tools/contrast-audit.js rather than duplicating it (HARD RULE #15).
  * That tool scores each theme's own token matrix: an ink against `--bg` and
  * `--bg-alt`, the two opaque canvases a palette names. It structurally cannot see
- * the surface a component INVENTS by stacking paints — and this engine's status
+ * the surface a layout INVENTS by stacking paints — and this engine's status
  * ink is almost never on a bare canvas:
  *
  *   · `redline` paints `<ins>` / `<del>` on `--pass-bg` / `--fail-bg`, which is a
@@ -41,8 +41,8 @@
  * base. A group carries its own background paint (possibly translucent) and its
  * own `opacity`. CSS `opacity` renders the subtree to a buffer and composites the
  * whole buffer — background included — at that alpha, which is why an opacity a
- * component sets for de-emphasis pulls BOTH the ink and its band toward the
- * backdrop and is invisible to any tool that reads computed `color` alone
+ * layout sets for de-emphasis pulls BOTH the ink and its band toward the
+ * background and is invisible to any tool that reads computed `color` alone
  * (tools/check-slide-contrast.js cannot see it either — its number for a struck
  * `<del>` run is optimistic by design).
  *
@@ -51,7 +51,7 @@
  * different things:
  *
  *   1. REGRESSION (budget 0, no exemptions). A palette's own curated value must
- *      not be WORSE than the base default it overrides, on a surface a component
+ *      not be WORSE than the base default it overrides, on a surface a layout
  *      composes: base-wins clears the bar, palette-wins does not. This was the
  *      invariant #1527 needed — both #1640 findings are exactly this shape — and it
  *      outlived the flip as a palette-curation rule, since `base.tokens.css` is the
@@ -93,20 +93,20 @@
  */
 
 const fs   = require('fs');
-const { themeEntries } = require('../lib/theme/files.js');
+const { themeEntries } = require('../lib/palette/files.js');
 const path = require('path');
 const { resolveTokenExpr } = require('../lib/core/resolve-token-expr.js');
 const { contrastRatio, hexToRgb, rgbToHex } = require('../lib/core/color.js');
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT       = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 
 // ── Surface catalog ─────────────────────────────────────────────────────────
 //
-// Each entry describes what one component really paints, OUTERMOST group first:
+// Each entry describes what one layout really paints, OUTERMOST group first:
 //
 //   base    an opaque expression — the paint the outermost group sits on
 //   groups  nested element groups, outermost first. `bg` is that element's own
@@ -120,7 +120,7 @@ const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 //           real brand hues, and one of those re-tunes collapsed magnolia's
 //           warn^fail separation under tritanopia. A surface nobody renders does
 //           not get to move a palette. Re-check the claim before adding one —
-//           `grep` every *.md for the markup, and remember that a component can
+//           `grep` every *.md for the markup, and remember that a layout can
 //           set the state in CSS rather than markup (kpi paints its pass pill on
 //           every default tile, so kpi/hero-pass-pill is NOT proactive).
 //   src     the declaration site, and `requires` regexes that must still match it
@@ -131,18 +131,18 @@ const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 // surface bounds them all -- but it also means the depth alone no longer IDENTIFIES a
 // site, so the card pins below are anchored to their selectors. (Before the levelling
 // this note said 5% "bounds" the 4% variants; that argument retired with the 5%.)
-const REDLINE = 'lib/components/comparison/redline/redline.styles.css';
+const REDLINE = 'lib/layouts/comparison/redline/redline.styles.css';
 const WORDCLOUD = 'lib/plugins/chart-family/kinds/word-cloud/word-cloud.transform.js';
-const POLICY = 'lib/components/legal/policy-recommendation/policy-recommendation.styles.css';
-const OBLIGATION = 'lib/components/legal/obligation-matrix/obligation-matrix.styles.css';
-const KPI = 'lib/components/evidence/kpi/kpi.styles.css';
-const SPLITPANEL = 'lib/components/statement/split-panel/split-panel.styles.css';
-const SPLITCOMPARE = 'lib/components/comparison/split-compare/split-compare.styles.css';
-const CHECKLIST = 'lib/components/inventory/checklist/checklist.styles.css';
+const POLICY = 'lib/layouts/legal/policy-recommendation/policy-recommendation.styles.css';
+const OBLIGATION = 'lib/layouts/legal/obligation-matrix/obligation-matrix.styles.css';
+const KPI = 'lib/layouts/evidence/kpi/kpi.styles.css';
+const SPLITPANEL = 'lib/layouts/statement/split-panel/split-panel.styles.css';
+const SPLITCOMPARE = 'lib/layouts/comparison/split-compare/split-compare.styles.css';
+const CHECKLIST = 'lib/layouts/inventory/checklist/checklist.styles.css';
 const CHARTFAMILY = 'lib/plugins/chart-family/chart-family.styles.css';
 const BASETOKENS = 'lib/base/base.tokens.css';
 const ROADMAP = 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css';
-const REGUPDATE = 'lib/components/legal/regulatory-update/regulatory-update.styles.css';
+const REGUPDATE = 'lib/layouts/legal/regulatory-update/regulatory-update.styles.css';
 const KANBAN   = 'lib/plugins/chart-family/kinds/kanban/kanban.styles.css';
 const STATECHART = 'lib/plugins/chart-family/kinds/state-chart/state-chart.styles.css';
 const STATECHART_JS = 'lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js';
@@ -186,7 +186,7 @@ const REGRESSION_EPSILON = 0.01;
 
 /**
  * One `.chart-status` pill as a scored surface: the status's flat fill (the base's `--X-mark`) under that status's own
- * ink `--on-X-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the component CSS, so a retune of any of
+ * ink `--on-X-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the layout CSS, so a retune of any of
  * them reddens the gate instead of silently re-pointing what is measured. */
 const TRIO_STATES = ['pass', 'warn', 'fail'];
 /**
@@ -365,7 +365,7 @@ const SURFACES = [
   },
   // ── word-cloud gradient · the theme's text tiers as word fills ──
   // The four tiers the gradient paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 / >=1.5): `--seq-text-4` … `-1`, the
-  // ramp hue as words (lib/theme/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
+  // ramp hue as words (lib/palette/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
   // can set below the 18.66px large-text threshold (`sizeFromWeight` reaches 18.2px), so it owes the full AA bar.
   // test/unit/palette/ramps.test.js holds the rest (bg-alt, the top tier at 7:1, the order).
   ...['4', '3', '2', '1'].map((tier) => ({
@@ -549,7 +549,7 @@ const SURFACES = [
     requires: [new RegExp(`li:nth-child\\(${tier}\\)::before \\{ background:var\\(--state-${state}-hue\\); color:var\\(--state-${state}-on-ink\\);`)],
   })),
   // ── obligation-matrix .heat · body ink on the cell's status ground ───────
-  // NB the component maps the pass CELL to the fail ground and vice versa on purpose (a heat map reads "hot =
+  // NB the layout maps the pass CELL to the fail ground and vice versa on purpose (a heat map reads "hot =
   // attention"), so the ids below name the ground, not the state. The grounds are the theme's own --X-bg
   // (engineering/decisions/2026-10-24-status-is-one-system.md); the exempt row sits on --bg-alt. A `pills` cell
   // matches the same rule through its pill's check (2026-10-18-checks.md §17); its label sits on the pill's own fill.
@@ -718,7 +718,7 @@ const SURFACES = [
 // Ratios are floored to 2dp; DEGRADE_TOLERANCE absorbs the last digit.
 //
 // A NEW PALETTE WILL LAND HERE. `tools/new-theme.js` scaffolds from
-// `themes/indaco/indaco.css`, which carries two of these rows, so a fresh palette starts
+// `palettes/indaco/indaco.css`, which carries two of these rows, so a fresh palette starts
 // with two new keys and this gate goes red. That is the gate working: either
 // re-tune the two arms it names, or add the rows with the tracking issue in the
 // commit message. Do not delete the check.
@@ -772,7 +772,7 @@ function stripComments(css) { return css.replace(/\/\*[\s\S]*?\*\//g, ''); }
  *
  * Two traps, both hit while building this. A flat sweep of the bundle picks up the
  * `section.print` band's remaps (`--pass: var(--print-pass)`) and every
- * component-scoped recipe, and last-wins would then hand the audit the print
+ * layout-scoped recipe, and last-wins would then hand the audit the print
  * palette on every theme. And a pattern that merely CONTAINS `:root` matches a
  * DESCENDANT rule — `dist/lattice.css` ships `:root[data-lattice-view="fluid"] body
  * { … }`, whose custom properties are scoped to `body`, not to `:root`. So each
@@ -781,7 +781,7 @@ function stripComments(css) { return css.replace(/\/\*[\s\S]*?\*\//g, ''); }
  * qualifiers, with no combinator.
  *
  * At-rules are entered rather than skipped, so a `:root` inside `@media`/`@supports`
- * is still read; none exists in `themes/` today, and silently dropping one later
+ * is still read; none exists in `palettes/` today, and silently dropping one later
  * would be the "skipped pair reads as a pass" failure this gate exists to avoid.
  */
 const ROOT_COMPOUND = /^(?::root|:root:root|:where\(:root\))(?:\[[^\]]*\]|:(?!:)[a-z-]+(?:\([^()]*\))?)*$/i;
@@ -793,7 +793,7 @@ const ROOT_COMPOUND = /^(?::root|:root:root|:where\(:root\))(?:\[[^\]]*\]|:(?!:)
  * specificity the engine default wins on source order and the palette's value is
  * silently discarded in the rendered PDF (#1527). `:root:root` is (0,2,0) and beats
  * the bundle's (0,1,0) whatever the order — which is exactly why four palettes
- * already reach `--panel-edge-mark` that way (themes/ardesia/ardesia.css, atelier, concrete,
+ * already reach `--panel-edge-mark` that way (palettes/ardesia/ardesia.css, atelier, concrete,
  * onyx; 2026-08-18-split-frame-edge-ownership.md) and why the status trios reach
  * `--pass` / `--warn` / `--fail` that way as of #1698.
  *
@@ -821,7 +821,7 @@ function rootSpecificity(compound) {
   // `:where()` contributes ZERO — but only for what is INSIDE it. `:where(:root):root` is
   // (0,1,0), not 0, so the test is the whole compound rather than its prefix; the prefix
   // form scored that selector 0 and would have ranked a real override below a plain
-  // `:root`. Nothing in `themes/` writes it today; a scorer that is wrong only on the
+  // `:root`. Nothing in `palettes/` writes it today; a scorer that is wrong only on the
   // shapes nobody uses yet is a trap for whoever uses one first.
   // `:where()` contributes ZERO, so its contents come out before anything is counted.
   // That is one rule rather than two special cases, and it gets every shape right:
@@ -905,7 +905,7 @@ function parseRootVars(css, into = { vars: {}, spec: {} }) {
 /**
  * A palette's chain, PARENT FIRST — the order a child overrides in.
  *
- * Delegated to `lib/theme/chain.mjs` + the generated manifest edges, which is the
+ * Delegated to `lib/palette/chain.mjs` + the generated manifest edges, which is the
  * canonical theme graph (2026-08-16-manifest-is-the-theme-contract.md). That note
  * is explicit that no stylesheet is parsed to discover it, and it records exactly
  * the drift a fresh `@import` regex reproduces: a `\s+`-anchored pattern misses a
@@ -944,7 +944,7 @@ function bundleVars() {
  * canvas, not about a cascade anyone still ships.
  */
 /**
- * Component tokens `mergedVars` cannot see, seeded so a surface can NAME them.
+ * Layout tokens `mergedVars` cannot see, seeded so a surface can NAME them.
  *
  * `--state-{s}-hue` (and the kanban card's `--kb-{s}-tint`, seeded under the old `--state-{s}-fill` name) are declared on `section.chart-frame`
  * (lib/plugins/chart-family/chart-family.styles.css:394-416), not on `:root`, so the
@@ -1080,7 +1080,7 @@ function auditTheme(theme) {
 }
 
 /**
- * A component whose surfaces are modeled WITHOUT a group alpha must not declare
+ * A layout whose surfaces are modeled WITHOUT a group alpha must not declare
  * one anywhere, because a group alpha applies to whatever it wraps: putting it on
  * an ancestor, a sibling rule, or a decoy selector changes the composite just as a
  * `del { opacity }` would. A per-rule "this block contains no `opacity`" pattern
@@ -1118,7 +1118,7 @@ const NO_GROUP_ALPHA = [REDLINE];
  * in three different ways — one let `\s*` backtrack to zero width so the lookahead
  * inspected a space; one missed `background-color` / `background-image`, which are
  * the likeliest spellings of a real repaint and a live house idiom (29 uses under
- * lib/components/); and one fired on `li:nth-child(1) > strong`, a DESCENDANT of
+ * lib/layouts/); and one fired on `li:nth-child(1) > strong`, a DESCENDANT of
  * the tile rather than the tile. Matching a CSS rule is a parse, so it parses.
  *
  * Repainting the tile is not forbidden — model it (change the surface's `base`) and
@@ -1144,7 +1144,7 @@ function tileRepaints(css) {
 
 const NO_TILE_REPAINT = [
   KPI,
-  // An ancestor sheet reaches the tile exactly as the component's own rule would —
+  // An ancestor sheet reaches the tile exactly as the layout's own rule would —
   // the hole the sibling ANCESTOR_SHEETS check already exists to close.
   'lib/base/base.modifiers.css',
   'lib/base/base.elements.css',
@@ -1158,7 +1158,7 @@ const FRACTIONAL_OPACITY =
   /(^|[;{\s])opacity\s*:\s*(?!(?:1(?:\.0+)?|100%|inherit|initial|unset|revert)\s*(?:!important\s*)?[;}])[^;{}]+/i;
 // The sheets an ancestor wash could reach these surfaces through. A group alpha
 // on ANY of them composites redline's ink the same way its own rule would, and
-// scanning only the component's file cannot see it: base.modifiers.css already
+// scanning only the layout's file cannot see it: base.modifiers.css already
 // carries eleven fractional opacities of its own, none of them on this path.
 const ANCESTOR_SHEETS = [
   'lib/base/base.modifiers.css',
@@ -1224,7 +1224,7 @@ function checkSurfaceEvidence() {
     }
   }
   // An ancestor wash in a SHARED sheet reaches these surfaces just as the
-  // component's own rule would, and the per-file scan above cannot see it.
+  // layout's own rule would, and the per-file scan above cannot see it.
   for (const rel of ANCESTOR_SHEETS) {
     const file = path.join(ROOT, rel);
     if (!fs.existsSync(file)) continue;

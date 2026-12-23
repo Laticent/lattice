@@ -7,7 +7,7 @@ summary: >
   against the header and the meta line (and, on a divider, the header), and the chart's ticks against the page number,
   the footer and the source line. Sets nine rules any
   curated pairing, chrome voice or eyebrow style must keep. Three findings change the plan: ink alone cannot separate
-  the eyebrow from chrome (accent and muted sit under 0.1 apart in OKLab in 10 of 28 theme × mode pairs, so the face
+  the eyebrow from chrome (accent and muted sit under 0.1 apart in OKLab in 10 of 28 palette × mode pairs, so the face
   must differ, always); a "quiet" chrome voice in the body sans moves the collision onto chart labels and the quote
   attribution instead of removing it; and Playfair Display and Fraunces have no tabular figures, so they cannot set
   chart data labels. Mockups of ten type recipes, in light and dark on three decks, go to the owner for the pick.
@@ -24,7 +24,7 @@ Today's type has a sound ladder for content and no separation between content an
 header, the meta line, the footer, the page number and the eyebrow) share one face, one size and nearly one ink, and
 the chart's own small text joins them. The fix is not a better chrome font. It is a rule that **the chrome face is
 reserved**: no content role that sits near chrome may wear it, and the eyebrow always changes face, because ink alone
-fails in a third of our themes. Every pairing we ship must pass the nine rules in §4, and `tools/type-voice-audit.mjs`
+fails in a third of our palettes. Every pairing we ship must pass the nine rules in §4, and `tools/type-voice-audit.mjs`
 checks them on a fixed probe deck.
 
 ## 1 — Words
@@ -33,7 +33,7 @@ checks them on a fixed probe deck.
 - **Tension** is the contrast between two levels. A 64 px serif heading over a 21 px sans body pulls hard; two weights
   of one sans at one size barely pull at all.
 - **Isolation** is what lets one element stand alone: space around it, or a difference no neighbor shares.
-- A **role** is a job a run of text does, whatever component draws it: the eyebrow, the h2, a chart's tick label.
+- A **role** is a job a run of text does, whatever layout draws it: the eyebrow, the h2, a chart's tick label.
 - An **axis** is one way two roles can differ. The study counts five: **face** (family, or italic against roman),
   **size** (at least 1.2× apart), **weight** (at least 200 apart), **case** (capitals against as written) and **ink**
   (at least 1.5:1 apart in luminance, or at least 0.1 apart in OKLab so a change of hue counts).
@@ -42,7 +42,7 @@ checks them on a fixed probe deck.
 
 ## 2 — How it was measured
 
-`node tools/type-voice-audit.mjs [--theme t] [--mode light|dark] [--style recipe.css] [--json]` writes a fixed probe
+`node tools/type-voice-audit.mjs [--palette p] [--mode light|dark] [--style recipe.css] [--json]` writes a fixed probe
 deck (title; a content slide with `header:`, `meta:`, `footer:` and an eyebrow; divider; quote; big number; cards; bar;
 piechart; line chart with a source line), renders it with the real CLI to HTML, opens it in Playwright Chromium at
 1280 × 720 and reads the computed style of every visible text run. SVG text is scaled by its screen matrix, so a
@@ -121,9 +121,9 @@ one.**
 The first three are the owner's "content and chrome look alike", now measured. The tick rows are new: the chart's
 scale is drawn in the chrome face.
 
-**The set moves with the theme.** Cuoio dark gives the same six. Indaco light gives five (the divider pair clears).
+**The set moves with the palette.** Cuoio dark gives the same six. Indaco light gives five (the divider pair clears).
 Indaco dark gives three: there the accent eyebrow clears the header by ink (one axis), and the tick still collides with
-the footer, the page number and the source line. In the four theme × mode pairs measured this way (cuoio and indaco,
+the footer, the page number and the source line. In the four palette × mode pairs measured this way (cuoio and indaco,
 light and dark), the eyebrow and the chrome sit at most one axis apart.
 
 ### 3.3 Isolation by space
@@ -136,7 +136,7 @@ should scale with its heading", measured.
 ### 3.4 Ink cannot carry the eyebrow alone
 
 Principle 5 of the type-voices note lets the eyebrow differ from chrome "in face OR in ink". The audit measured the
-accent (a `sans accent` eyebrow) against the chrome's muted ink on all fourteen palette themes in both modes (the five a11y themes were not measured):
+accent (a `sans accent` eyebrow) against the chrome's muted ink on all fourteen palettes in both modes (the five a11y palettes were not measured):
 
 | | OKLab distance accent ↔ muted | Luminance ratio |
 |---|---|---|
@@ -144,8 +144,8 @@ accent (a `sans accent` eyebrow) against the chrome's muted ink on all fourteen 
 | 0.1–0.2 | brina D, burgundy L, carbone L, carta L/D, crepuscolo L, indaco D, laguna D, mustard D | 1.09–1.79 |
 | over 0.2 | ardesia L/D, atelier L/D, carbone D, concrete L/D, onyx L/D | 2.0–4.1 |
 
-**10 of 28 theme × mode pairs give an accent within 0.1 of the muted gray.** Themes tint their muted ink toward their
-own hue, so the accent and the gray are cousins. Ink is a second axis where a theme gives it, never the first.
+**10 of 28 palette × mode pairs give an accent within 0.1 of the muted gray.** Palettes tint their muted ink toward their
+own hue, so the accent and the gray are cousins. Ink is a second axis where a palette gives it, never the first.
 
 ### 3.5 Charts
 
@@ -263,7 +263,7 @@ What the renders say, which the numbers do not:
 ## 6 — What the study does not decide
 
 The owner's, with the mockups as evidence (`followups.d/3095-p1-type-voices.md`): the default pairing, chrome voice and
-eyebrow style; the chrome-voice key's name; which recipes ship and which preset carries which; whether `quiet` ships
+eyebrow style; the chrome-voice key's name; which recipes ship and which theme carries which; whether `quiet` ships
 with all-capital chrome or not at all. The study's rules hold whichever way those go, and the audit tool checks them.
 
 ## 7 — Evidence
@@ -278,7 +278,7 @@ checked (`2026-11-09-type-hierarchy-study/`):
 | `festival-title.jpg` · `festival-quote.jpg` | A festival deck (cuoio): the cover and a pull quote |
 | `chart-bar.jpg` · `chart-pie.jpg` | A chart-heavy deck (indaco): data labels, categories, the key and the source line |
 
-Re-run any number in this note with `node tools/type-voice-audit.mjs --theme <t> --mode <m> [--style <recipe.css>]`.
+Re-run any number in this note with `node tools/type-voice-audit.mjs --palette <p> --mode <m> [--style <recipe.css>]`.
 A recipe file is plain CSS: `@font-face` rules with absolute `file://` URLs, then the token and selector overrides the
 type-voices note lists under § What we tried.
 
@@ -324,7 +324,7 @@ Each option averaged over every combination it appears in:
 | D1 × D2, best pairs | AA 9.3 | AA 9.6 | AB 8.4 · AA 8.2 | **AA 9.1** · BB 8.9 · AB 8.9 |
 
 1. **Isolation decides; the other three barely move.** Hierarchy and tension are set mostly by the `--fs-*` ladder, and
-   contrast by the theme, so they spread by about one point across all 54. Isolation spreads by ten.
+   contrast by the palette, so they spread by about one point across all 54. Isolation spreads by ten.
 2. **The body-sans chrome voice (D1 C) scores 0 on isolation in every pairing**, which confirms §5.
 3. **The recommended default (`classic-AA`) moves today's 7.2 to 9.2** and ties the best pairings. The D1 A + D2 A pair
    is the best D1 × D2 pair on average over all six pairings (9.1).
@@ -336,9 +336,9 @@ Each option averaged over every combination it appears in:
    1.35, so `classic` loses tension that every Inter pairing keeps.
 6. **Two misses are the same in every combination** and are not choices: the pie key (19.9 px) sits within 10% of the
    body, and indaco's header and footer read 3.5:1 on its dark title and divider panels in both modes (every other
-   palette theme passes). Neither is scored as a difference between choices. The indaco defect is fixed in the same PR:
-   a theme may now name `--on-inverse-muted` for its chrome on the dark bookend panel, indaco names `#91A7C2`
-   (4.58:1), and `test/unit/palette/contrast.test.js` holds every theme's bookend chrome to AA in both modes. The
+   palette passes). Neither is scored as a difference between choices. The indaco defect is fixed in the same PR:
+   a palette may now name `--on-inverse-muted` for its chrome on the dark bookend panel, indaco names `#91A7C2`
+   (4.58:1), and `test/unit/palette/contrast.test.js` holds every palette's bookend chrome to AA in both modes. The
    scores above were measured before the fix, so each combination's contrast score would rise by the same amount.
 
 ### What the scores cannot see
@@ -349,13 +349,13 @@ Each option averaged over every combination it appears in:
   face ships no italic. The scores treat it as an italic.
 - **Taste.** Which look suits a board or a festival is the owner's call; the scores only say which choices keep the
   layers apart.
-- **One theme.** All 108 runs are on indaco; §3.4 shows the ink axis varies by theme, so a theme with a closer accent
+- **One palette.** All 108 runs are on indaco; §3.4 shows the ink axis varies by palette, so a palette with a closer accent
   can lower D2 B's isolation.
 
-## 9 — The themes, scored (owner request, 2026-11-09)
+## 9 — The palettes, scored (owner request, 2026-11-09)
 
-Themes set the inks, so they move hierarchy, tension, isolation and contrast as much as a type choice does. Each of the
-14 palette themes was measured with `tools/type-voice-audit.mjs` under the recommended look (`classic-AA`, §8), in
+Palettes set the inks, so they move hierarchy, tension, isolation and contrast as much as a type choice does. Each of the
+14 palettes was measured with `tools/type-voice-audit.mjs` under the recommended look (`classic-AA`, §8), in
 light and dark, and scored on four ink-based axes (0–10, the mean of both modes):
 
 | Axis | Score |
@@ -365,7 +365,7 @@ light and dark, and scored on four ink-based axes (0–10, the mean of both mode
 | **Isolation** | 70% the content-against-chrome collisions under the recommended look (§8's formula), 30% whether the accent stands apart from the muted gray (OKLab distance against 0.15, §3.4) |
 | **Contrast** | The share of roles meeting WCAG on their worst slide, minus 1 when any falls under 3:1 |
 
-| Rank | Theme | Hierarchy | Tension | Isolation | Contrast | Mean | Ink ladder, light (heading / body / secondary / muted, :1) | Ink ladder, dark |
+| Rank | Palette | Hierarchy | Tension | Isolation | Contrast | Mean | Ink ladder, light (heading / body / secondary / muted, :1) | Ink ladder, dark |
 |---|---|---|---|---|---|---|---|---|
 | 1 | onyx | 9.2 | 10.0 | 8.8 | 10.0 | **9.5** | 21.0 / 11.4 / 7.0 / 5.1 | 21.0 / 11.4 / 7.0 / 6.2 |
 | 2 | carta | 10.0 | 8.6 | 9.3 | 10.0 | **9.5** | 15.8 / 11.9 / 7.8 / 5.2 | 16.1 / 12.8 / 7.3 / 5.3 |
@@ -385,16 +385,16 @@ light and dark, and scored on four ink-based axes (0–10, the mean of both mode
 
 The ladder columns are contrast on the canvas, in the order heading / body / secondary / muted.
 
-- **Themes spread by 3.7 points on hierarchy and 1.3 overall.** Contrast is 10 everywhere (measured after §8's indaco
-  fix), so it no longer tells the themes apart; the ranking is hierarchy, tension and isolation.
-- **Two themes invert their dark ladder:** magnolia's muted ink (7.6:1) is brighter than its secondary (7.0:1), and
+- **Palettes spread by 3.7 points on hierarchy and 1.3 overall.** Contrast is 10 everywhere (measured after §8's indaco
+  fix), so it no longer tells the palettes apart; the ranking is hierarchy, tension and isolation.
+- **Two palettes invert their dark ladder:** magnolia's muted ink (7.6:1) is brighter than its secondary (7.0:1), and
   concrete's (7.0) matches it (6.9). Chrome then reads louder than the eyebrow it should sit under.
 - **Flat light ladders** cost cuoio, brina and laguna: body and secondary within 1.2× of each other or of muted.
   Concrete has the weakest headings (9.6:1), so the least tension.
 - **Cuoio is lifted in this PR.** Body and secondary moved in OKLCH lightness only, hue and chroma held: light body
   `#6B5D4F` → `#544639` (5.95 → 8.50:1), light secondary `#75685C` → `#64574C` (5.05 → 6.53:1), dark secondary
   `#AB9C85` → `#BCAC95` (7.0 → 8.47:1). Muted, the chrome's ink, did not move. Every new ink clears AA on `--bg-alt`
-  too (7.80, 6.00, 7.80). Hierarchy 6.7 → 10.0, mean 8.4 → 9.2; the shipped theme measures the same as the mockup.
+  too (7.80, 6.00, 7.80). Hierarchy 6.7 → 10.0, mean 8.4 → 9.2; the shipped palette measures the same as the mockup.
   Demo deck: `examples/cuoio-ink-ladder.md`.
 - **Limits.** One probe deck, the recommended look only; the scores measure ink, not hue, and say nothing about taste.
 

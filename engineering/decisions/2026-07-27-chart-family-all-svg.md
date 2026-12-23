@@ -8,9 +8,9 @@ summary: The last two HTML labels in the chart family moved into their viewBoxes
 **Date:** 2026-07-27
 **Status:** Adopted
 **Closes:** #1202
-**Touches:** `lib/components/chart/_chart-family/svg-legend.js`,
-`lib/components/chart/word-cloud/{word-cloud.transform.js, word-cloud.styles.css}`,
-`lib/components/chart/radar/{radar.transform.js, radar.styles.css}`,
+**Touches:** `lib/layouts/chart/_chart-family/svg-legend.js`,
+`lib/layouts/chart/word-cloud/{word-cloud.transform.js, word-cloud.styles.css}`,
+`lib/layouts/chart/radar/{radar.transform.js, radar.styles.css}`,
 the radar + word-cloud manifests, `test/unit/components/svg-label-css-mirror.test.js`,
 `engineering/decisions/2026-06-13-svg-native-legend.md` (correction)
 
@@ -19,7 +19,7 @@ the radar + word-cloud manifests, `test/unit/components/svg-label-css-mirror.tes
 ## 1. What this closes
 
 #1201 added `render` to the manifests and derived it from the real export. Two
-components came back `hybrid`, each on the strength of one small label:
+layouts came back `hybrid`, each on the strength of one small label:
 
 | | HTML side | chars |
 |---|---|---|
@@ -90,7 +90,7 @@ grid made even that unnecessary. The best mirror is no mirror.
 
 ## 3. The sizing trap, hit exactly where the last conversion said it would be
 
-`2026-06-13-svg-native-legend.md` §7 left a lesson: *"audit the component's
+`2026-06-13-svg-native-legend.md` §7 left a lesson: *"audit the layout's
 existing `aspect-ratio` / `max-height` first — the kernel is the easy part."*
 Both halves of this change hit it.
 
@@ -173,7 +173,7 @@ half has never been wrong, and the prose half has been wrong four times.
 ## 5.5 The piechart model — portrait key-below and container-fill
 
 Moving the labels inside the viewBox was the precondition for two behaviors the
-piechart has had since #598 and these two components did not.
+piechart has had since #598 and these two layouts did not.
 
 **Key below at portrait.** word-cloud's key now sits UNDER the cloud in a tall
 box, with the horizontal accent rule and a left→right A-ramp — the shape
@@ -241,7 +241,7 @@ fit both axes by construction. The same deck now clears the stage by 130px.
   every `<text>` in the section's first `<svg>`. It fades in with the words rather
   than being present from the first frame. Accepted: the key explains the words,
   so arriving with them reads better than preceding them.
-- Both components export whole. A standalone `.svg` of either now carries its own
+- Both layouts export whole. A standalone `.svg` of either now carries its own
   labels.
 - `--chart-spine` / `-w` / `-h` and `--wc-cloud-frac` are deleted. The cleanup
   §7 of the legend decision anticipated is done, by removal rather than
@@ -303,6 +303,6 @@ decoration.
 - **PPTX export** is not measured by the derivation (it reads the HTML sidecar).
   Both components' labels are inside the SVG now, which should only improve that
   path, but it was not checked.
-- **Dark mode and non-indaco themes** were not re-measured for the size parity
+- **Dark mode and non-indaco palettes** were not re-measured for the size parity
   numbers above; the sizes are unit constants and the paints are unchanged
   tokens, so no theme-specific difference is expected.

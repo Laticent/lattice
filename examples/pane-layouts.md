@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · pane layouts"
 footer: "Pane layouts — columns and rows"
@@ -127,4 +127,4 @@ Forty desks, two studios and a roof terrace.
 
 # Write the slide, then the panes.
 
-`_class: columns · _pane: component · ### title`
+`_class: columns · _pane: layout · ### title`

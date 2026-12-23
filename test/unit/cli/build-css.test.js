@@ -8,7 +8,7 @@
  *   3. bundle() includes lib/_theme.css contents (the Marp @theme block)
  *      before the @layer declaration — Marp's parser requires @theme
  *      not to be inside any layer
- *   4. bundle() picks up per-component styles.css from lib/components/<n>/
+ *   4. bundle() picks up per-layout styles.css from lib/layouts/<n>/
  *   5. bundle() silently skips missing source files (the migration ramp)
  *   6. bundle() reads only SOURCE files, never a generated dist/ artifact
  *   7. bundle() is deterministic — the pair that makes it authoritative (#1783)
@@ -119,8 +119,8 @@ describe('build-css', () => {
   // There is no second producer to reconcile: `main()` writes `bundle()` VERBATIM
   // to dist/lattice.css, in both a full build and `--only-uncommitted`, so those
   // two modes are byte-identical from the same sources. (It writes other things
-  // too — the min file, the emoji sheet, dist/fonts/, 32 dist/themes/*-min.css —
-  // and the loose phrasing matters, because dist/themes/ genuinely IS a two-pass
+  // too — the min file, the emoji sheet, dist/fonts/, 32 dist/palettes-min/*-min.css —
+  // and the loose phrasing matters, because dist/palettes-min/ genuinely IS a two-pass
   // fixpoint with derive-cat-ink. dist/lattice.css is not.) `bundle()` is
   // authoritative.
   //
@@ -137,8 +137,8 @@ describe('build-css', () => {
   // See engineering/gotchas.md.
   //
   // Rebuilding inside the test was the other candidate and is worse: `main()`
-  // does `rmSync(dist/themes)` before recreating it, and three other unit files
-  // read `dist/themes/`, so under `node --test`'s parallelism it would have
+  // does `rmSync(dist/palettes-min)` before recreating it, and three other unit files
+  // read `dist/palettes-min/`, so under `node --test`'s parallelism it would have
   // manufactured a fresh flake.
   //
   // What replaces it is the property that makes the disk comparison unnecessary

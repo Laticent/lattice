@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "risk-matrix",
   "adapt": {
     "mode": "reflow",
@@ -8,9 +8,9 @@
       "risks"
     ]
   },
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "focusAxes": [
     "mark"
@@ -61,7 +61,6 @@
   ],
   "searchTerms": ["risks", "risk", "threats", "likelihood", "impact"],
   "description": "A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbered marker and a key that lists them worst first.",
-  "purpose": "Use for a risk register a board or risk committee reviews: enterprise risk, a project's top risks, an underwriting portfolio's exposures. Each risk is placed by its likelihood and impact (1 to 5); the cell's shade is its band (low, medium, high, critical from likelihood × impact); an optional second position shows where mitigation should take it.",
   "lists": "neutral",
   "slots": {
     "title": {
@@ -91,6 +90,9 @@
     "sample": "<!-- @meta{risk-matrix} -->\n\n## Ten risks, three in the same cell.\n\n- Cyber outage `{4, 5}` `{2, 4}`\n- Ransomware `{4, 5}`\n- Cloud provider failure `{4, 5}`\n- Hurricane season `{3, 5}` `{3, 3}`\n- Reserve shortfall `{3, 4}`\n- Regulatory fine `{2, 4}`\n- FX swing `{4, 2}`\n- Key person loss `{2, 3}`\n- Pandemic `{1, 5}`\n- Office flood `{1, 2}`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for a risk register a board or risk committee reviews: enterprise risk, a project's top risks, an underwriting portfolio's exposures. Each risk is placed by its likelihood and impact (1 to 5); the cell's shade is its band (low, medium, high, critical from likelihood × impact); an optional second position shows where mitigation should take it."
+    },
     {
       "title": "A register the board reviews",
       "body": "A risk matrix earns its slide when the question is which risks are severe and whether they are moving. For a ranked list with owners and dates, use a `table`; for two arbitrary axes, use `quadrant`."

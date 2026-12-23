@@ -16,12 +16,12 @@ summary: >
   warmup PLATEAU, not leak. The one REAL, sustained growth is on THEME/PALETTE/MODE change: ~1.3MB/cyc,
   heap climbing to ~94MB over 40 cycles, with DOM nodes/frames/documents FLAT — the isolating clean test
   pins it precisely: the hero tab-flip ALONE (DeckPreview remount) is ZERO-growth (dispose() works), and
-  it is the PALETTE TOGGLE that drives it. Fingerprint = srcdoc-realm churn: a theme change rewrites every
+  it is the PALETTE TOGGLE that drives it. Fingerprint = srcdoc-realm churn: a palette change rewrites every
   live preview's srcdoc, keeping the same iframe element (frames flat) but replacing its document/realm,
   and the detached realms accumulate at the V8 level (the retainer walk bottoms out at browser
   NativeContext / Global handles, NOT an app Map/closure — so it is realm churn, not a fixable app-Map
-  leak). Fix A (merged) cut PEAK duplication but not this per-toggle churn; the mitigation is to swap theme
-  CSS in place instead of rewriting srcdoc per theme change (a render-pipeline change, not a one-line
+  leak). Fix A (merged) cut PEAK duplication but not this per-toggle churn; the mitigation is to swap palette
+  CSS in place instead of rewriting srcdoc per palette change (a render-pipeline change, not a one-line
   bound). Fix B (compose listener abort) targets a NON-leak — kept only as teardown hygiene, not a perf win.
 ---
 
@@ -93,8 +93,8 @@ return.
 | insert | ~32MB **+137**, "catastrophic" | **FLAT** | **+2.8/cyc** | +131KB/cyc | ARTIFACT |
 | pgvariant | +64 listeners | flat | **+1/cyc** | +295KB/cyc | listeners ARTIFACT |
 | decksettings | +4.3 listeners | +9/cyc | +3.5/cyc | +241KB/cyc | small; likely warmup |
-| palette | ~438KB | flat | flat | +437→**+346**KB/cyc | real-ish (theme re-register) |
-| fullwrite | ~439KB "dominant" | flat | flat | +459KB/cyc | real-ish (theme re-register) |
+| palette | ~438KB | flat | flat | +437→**+346**KB/cyc | real-ish (palette re-register) |
+| fullwrite | ~439KB "dominant" | flat | flat | +459KB/cyc | real-ish (palette re-register) |
 | **landing** | ~1.47MB | **flat** | **flat** | **+1.4→+2.1MB/cyc (grew)** | **REAL LEAK** |
 
 Two independent controls (idle, pgscroll) stay flat, so the instrument is still *sensitive* — the fix
@@ -110,10 +110,10 @@ removed the artifact, not the signal (nodes went flat on compose while retainedH
 2. **`typing` heap rise → PLATEAU.** It decays ~3× from k=10 to k=40 — lazy JIT / module / cache
    warmup that levels off, not an unbounded leak. (`typing` was already called a control; that it shows
    the *same* early heap rise as everything else is the tell that the rise is warmup, not per-action.)
-3. **`palette` / `fullwrite` heap rise → REAL (theme re-registration).** ~350–460KB/cyc, only modest
-   decay. This is the theme-CSS-string / registry retention that **Fix A (module-level shared theme
+3. **`palette` / `fullwrite` heap rise → REAL (palette re-registration).** ~350–460KB/cyc, only modest
+   decay. This is the theme-CSS-string / registry retention that **Fix A (module-level shared palette
    cache)** and **Fix #1 (ThemeStore.byName bounding)** target — so those two fixes address a *real*
-   leak, and their retainer walk (>200KB theme strings) can't be a handle artifact. Their headline
+   leak, and their retainer walk (>200KB palette strings) can't be a handle artifact. Their headline
    MAGNITUDES ("~70×", "catastrophic 32MB") came through the polluted instrument and should be treated
    as unproven pending a clean before/after; the *direction* (dedup one 560KB copy instead of N) is sound.
 4. **THEME/PALETTE/MODE change → the one clearly REAL, sustained growth (~1.3MB/cyc).** Isolated with a
@@ -125,11 +125,11 @@ removed the artifact, not the signal (nodes went flat on compose while retainedH
    scheduler → `renderInto` rewrites the iframe's `srcdoc`, keeping the same `<iframe>` element (frame
    count flat) but replacing its document + JS realm; the detached realms accumulate at the V8 level. The
    retainer walk on them bottoms out at browser `NativeContext` / `(Global handles)` — **not** an app
-   `Map`/closure — so this is realm churn, not a fixable app-Map delete. The big retained theme strings do
+   `Map`/closure — so this is realm churn, not a fixable app-Map delete. The big retained palette strings do
    trace to the engine `_cssCache` `Map`, but that cache is BOUNDED (`add()` clears it; `byName` is keyed
-   by theme name and overwrites), so it is not itself unbounded. **Fix A (merged) cut the PEAK duplication
+   by palette name and overwrites), so it is not itself unbounded. **Fix A (merged) cut the PEAK duplication
    (one shared 560KB copy instead of N) but did not stop the per-toggle realm churn.** Mitigation (not yet
-   built): on a theme/mode change, swap the theme `<style>` inside the existing srcdoc in place (postMessage
+   built): on a theme/mode change, swap the palette `<style>` inside the existing srcdoc in place (postMessage
    / direct DOM) instead of rewriting the whole srcdoc — avoids minting a new realm per toggle. This is the
    real "degrades the more it's used" mechanism (and, per the audit's iOS inversion, the peak-memory driver
    of tab discard); it is a render-pipeline change, **not yet fixed**.

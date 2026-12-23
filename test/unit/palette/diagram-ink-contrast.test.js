@@ -30,7 +30,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -38,7 +38,7 @@ const { MERMAID_VAR_MAP } = require('../../../lib/plugins/mermaid/shared/mermaid
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(REPO, 'themes');
+const THEMES_DIR = path.join(REPO, 'palettes');
 const AA = 4.5;
 
 /**
@@ -155,7 +155,7 @@ for (const k of ['titleColor', 'xAxisLabelColor', 'xAxisTitleColor', 'yAxisLabel
  *   gitBranchLabel0-7  on `git0-7` = `--cat-N-MARK`, 1.2-3.0:1 EVERYWHERE. The sanction
  *                      asked for "a third ink tier or move the chips to the pale band".
  *                      The third tier already existed — `--on-cat-edge`, with nothing
- *                      pointing at it. `themes/a11y-base/a11y-base.css` additionally pins that ink,
+ *                      pointing at it. `palettes/a11y-base/a11y-base.css` additionally pins that ink,
  *                      because the a11y family holds its categorical ramp mode-invariant
  *                      while inheriting a flipping `--on-cat-edge` from onyx.
  *

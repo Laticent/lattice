@@ -64,7 +64,7 @@ test -d "$(xcode-select -p)/Applications/Simulator.app" || { echo "no Simulator.
 
 if [ "$PROBE" = office ]; then
   # The one-slide editable .pptx files tools/office-quicklook.mjs cut, shown by QLProbe, a test app that hands each to
-  # Apple's Quick Look viewer (the component the Files app's Preview uses). Built here with swiftc for the simulator and
+  # Apple's Quick Look viewer (the layout the Files app's Preview uses). Built here with swiftc for the simulator and
   # signed ad hoc, as a simulator requires. A plain server answers run.sh's readiness check.
   page="$ROOT/platform-suite-artifacts/office-quicklook"
   test -f "$page/index.json" || { echo "no $page/index.json: run tools/office-quicklook.mjs first" >&2; exit 1; }

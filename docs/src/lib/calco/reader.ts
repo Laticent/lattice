@@ -457,7 +457,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	};
 	// The slide's decorative layer: absolutely placed children under the content that hold no text of their own.
 	let layers: Element[] | undefined;
-	const backdropLayers = (): Element[] => {
+	const decorativeLayers = (): Element[] => {
 		if (!layers) {
 			layers = (Array.from(section.children) as Element[]).filter((child) => {
 				const bcs = win.getComputedStyle(child);
@@ -1212,7 +1212,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			return v;
 		};
 		// Anything that changes how a subtree LOOKS beyond its boxes — a transform, a filter, a
-		// mask, a clip, a blend — keeps every box in it in the picture. A backdrop blur is not one: it
+		// mask, a clip, a blend — keeps every box in it in the picture. A `backdrop-filter` blur is not one: it
 		// changes what shows THROUGH a box, and the box keeps its translucent fill (an approximation, counted).
 		const fxCache = new Map<Element, boolean>();
 		const effected = (el: Element | null): boolean => {
@@ -2450,7 +2450,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			// The slide's decorative layer is the background: its own boxes and pseudo-elements are painted by the background
 			// capture and hidden from the foreground, so they hold no foreground ink. Counted as picture content they
 			// would span the slide and join every picture on it into one.
-			if (el !== section && el.parentElement === section && backdropLayers().includes(el)) return;
+			if (el !== section && el.parentElement === section && decorativeLayers().includes(el)) return;
 			const tag = String(el.localName).toLowerCase();
 			const shown = cs.visibility === 'visible' && opacityOf(el) > 0;
 			const rect = relRect(el.getBoundingClientRect());
@@ -3272,11 +3272,11 @@ export function splitSlide(section: HTMLElement, which: 'background' | 'foregrou
 		const content = win.getComputedStyle(section, pseudo).content;
 		return !['none', 'normal', '""', "''"].includes(content);
 	};
-	const backdrops = (Array.from(section.children) as HTMLElement[]).filter((el) => {
+	const decorative = (Array.from(section.children) as HTMLElement[]).filter((el) => {
 		const cs = win.getComputedStyle(el);
 		return (cs.position === 'absolute' || cs.position === 'fixed') && Number(cs.zIndex) < 0 && !(el.textContent || '').trim();
 	});
-	for (const el of backdrops) el.setAttribute('data-calco-backdrop', '');
+	for (const el of decorative) el.setAttribute('data-calco-decor', '');
 	const style = doc.createElement('style');
 	const sel = '[data-calco-split]';
 	const rules: string[] = [`${sel}, ${sel} *, ${sel}::before, ${sel}::after { transition: none !important; animation: none !important; }`];
@@ -3287,7 +3287,7 @@ export function splitSlide(section: HTMLElement, which: 'background' | 'foregrou
 		if (which === 'nologo') continue;
 		if (which === 'logo' || (which === 'background' ? text : !text)) rules.push(`${sel}${pseudo} { visibility: hidden !important; }`);
 	}
-	const layer = `${sel} [data-calco-backdrop], ${sel} [data-calco-backdrop] *`;
+	const layer = `${sel} [data-calco-decor], ${sel} [data-calco-decor] *`;
 	// The background hides every element INLINE. A stylesheet rule can be outranked by a deck's own `!important`
 	// (`visibility: visible !important` on a paragraph), and a paragraph that stays visible is baked into a
 	// background that other slides share. An inline `!important` is outranked only by another inline one, which
@@ -3300,7 +3300,7 @@ export function splitSlide(section: HTMLElement, which: 'background' | 'foregrou
 	const logos = (Array.from(section.children) as HTMLElement[]).filter((el) => el.localName === 'img' && el.classList.contains('deck-logo'));
 	if (which === 'background') {
 		for (const el of Array.from(section.querySelectorAll<HTMLElement>('*'))) {
-			if (!el.style || el.closest('[data-calco-backdrop]')) continue;
+			if (!el.style || el.closest('[data-calco-decor]')) continue;
 			hide(el);
 		}
 	} else if (which === 'logo') {
@@ -3322,7 +3322,7 @@ export function splitSlide(section: HTMLElement, which: 'background' | 'foregrou
 			if (saved === null) el.removeAttribute('style');
 			else el.setAttribute('style', saved);
 		}
-		for (const el of backdrops) el.removeAttribute('data-calco-backdrop');
+		for (const el of decorative) el.removeAttribute('data-calco-decor');
 		section.removeAttribute('data-calco-split');
 		delete host.__calcoSplit;
 	};

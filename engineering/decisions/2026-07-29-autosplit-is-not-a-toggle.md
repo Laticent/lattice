@@ -49,7 +49,7 @@ What *does* want splitting suppressed is instrumentation, and it wants it for a 
 that has nothing to do with authoring:
 
 - **`tools/check-family-tiers.js`'s sweep** measures the un-split terminal on purpose
-  — "what clips when nothing paginates" — and needs a 1:1 page↔component mapping.
+  — "what clips when nothing paginates" — and needs a 1:1 page↔layout mapping.
 - **`tools/lib/calibrate-core.js`'s graded deck** needs page N to equal step N, or
   every measured ceiling reads wrong.
 
@@ -140,10 +140,10 @@ its shape rather than by whether anyone added its NAME to a list:
 
 **What the first draft was reaching for is real, and it is not the splitter's job.** Four
 committed landscape decks clip (`examples/README.md`, `image-set-export.md`, `q-and-a.md`, and
-`overflow-fix-me.md`, a deliberate specimen), and **four** component galleries do — `roadmap`,
+`overflow-fix-me.md`, a deliberate specimen), and **four** layout galleries do — `roadmap`,
 `wifi`, `kpi`, `policy-recommendation`, eight pages between them (re-measured 2026-07-29 after
 the `inventory` fix below removed the fifth; `wifi`'s three are the same slide in three looks,
-which is a component defect, not an author writing too much). Splitting them would have hidden
+which is a layout defect, not an author writing too much). Splitting them would have hidden
 every one behind an automatic re-cut.
 
 **What the terminal at `wide` actually is — stated precisely, because an earlier draft of this
@@ -202,7 +202,7 @@ That is the engine second-guessing an author who stayed inside the geometry, and
 same instinct as a shrink primitive wearing different clothes: the content was legible and
 correct, and something decided it knew better. **`capacity` is an editorial budget**, not a
 fit predictor — measured against a synthetic probe deck nobody ships
-(`2026-07-28-capacity-basis.md`), too generous on 23 of 25 components, and blind to the
+(`2026-07-28-capacity-basis.md`), too generous on 23 of 25 layouts, and blind to the
 look modifier and to everything else on the slide. It has one consumer, `lint:deck`, and
 one job: telling an author "six entries is crowded here."
 
@@ -227,9 +227,9 @@ at all; `capacity-overflow` does, because nothing will be split there.
   `wide`. "Splitting is intrinsic" does not mean "nothing ever clips"; it means clipping
   stops being the *default answer, at a presentation size, for content that could have
   paginated*.
-- **The per-component enrollment gate stays** (§8 rule 3 of the split note: a rendered
+- **The per-layout enrollment gate stays** (§8 rule 3 of the split note: a rendered
   collection does not imply a seam). That gate is about whether a seam EXISTS, which is
-  a real property of the component. This note retires the DECK-level toggle, not that.
+  a real property of the layout. This note retires the DECK-level toggle, not that.
 - **Landscape LAYOUT is unchanged** — not just for content that fits. With the family gate the
   wide path never reaches the splitter, so every `hd`/`4K` export lays out exactly as it did
   before this branch. Verified two ways: the 12-item checklist above renders pixel-identical to
@@ -263,7 +263,7 @@ autosplit ("keys are unsafe under autosplit (section count shifts)"). That one i
 - **Committed artifacts move — measured, and the answer is small.** At
   portrait/square/story/mobile, the flip to intrinsic moved exactly one of thirteen
   example decks, and that one was shipping a clipped slide. Landscape moves nothing at
-  all under the family gate. (The first draft, without the gate, swept all 61 component
+  all under the family gate. (The first draft, without the gate, swept all 61 layout
   galleries: 5 carried a clipping slide at landscape, and cross-referenced against seam +
   specimen status exactly one — `inventory` — would have split. That sweep is what the
   landscape section above cites as evidence of real authoring defects; with the gate
@@ -283,7 +283,7 @@ autosplit ("keys are unsafe under autosplit (section count shifts)"). That one i
   go unnoticed. Four example decks and four galleries clip at landscape and will keep clipping.
   That much is the intended outcome. What is not acceptable is that no gate can see it:
   - `test/oracle/family-overflow.json` records `"hd": []` — the committed record asserts that
-    *nothing clips at landscape* — because it sweeps synthetic per-component skeletons, not the
+    *nothing clips at landscape* — because it sweeps synthetic per-layout skeletons, not the
     real galleries;
   - `lint:deck:all --strict` passes at 245 files while four decks clip, because they overflow
     by density and `capacity-overflow` counts members;
@@ -298,7 +298,7 @@ autosplit ("keys are unsafe under autosplit (section count shifts)"). That one i
   admission of that, not a discharge of it.
   Two individual notes worth carrying: a `checklist` past its budget at `hd` *scrolls* its
   collection, so the FIRST item goes missing as well as the last — worse than "clipped at the
-  bottom"; and `wifi`'s three clipped pages are one slide in three looks, i.e. a component
+  bottom"; and `wifi`'s three clipped pages are one slide in three looks, i.e. a layout
   defect rather than an author writing too much.
 - **`examples/data-viz-gallery.dark.pdf` is stale** (committed 15 pages, renders 16), since
   well before this branch. It has no same-named `.md`, so a sweep keyed on
@@ -318,7 +318,7 @@ that size. The trio found it.
 Neither terminal was acceptable, and chasing that is what produced the real diagnosis. **The
 variant was placing its sidebar in an implicit second grid ROW.** `grid-column` names a column,
 not a cell; auto-placement walks children in source order and never goes backwards. An author who
-writes the list first and the takeaway after — the natural order, and the order the component's
+writes the list first and the takeaway after — the natural order, and the order the layout's
 own gallery and skeleton use — gets the `<ul>` in row 1 column 2, and the blockquote then cannot
 be placed beside it, so it opens row 2. Measured on the shipped slide: items at 209–565px in
 column 2, blockquote BELOW them at 572–653px against a content cell ending at 616. The left
@@ -338,5 +338,5 @@ by the `lat-split-native` rule, which does reset `grid-column`. Unsplit — `mob
 deck short enough to fit — nothing reset it, and nothing ever had.
 
 That is the general lesson worth keeping: **`grid-template-columns` on the container does not
-collapse a grid whose children name their own columns.** Any component that reflows a
+collapse a grid whose children name their own columns.** Any layout that reflows a
 multi-column stage by rewriting the template alone has the same latent bug.

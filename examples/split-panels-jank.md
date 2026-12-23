@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carbone
+palette: carbone
 finish: strata
 pagination: true
 header: "Lattice · split panels · a header long enough to reach the seam"
@@ -31,7 +31,7 @@ Both put pixels on a slide. Only one keeps its taste when the content changes.
   - Consistency depends on whoever edited last
 - Lattice
   - You write the content; the engine composes the slide
-  - One theme restyles the whole deck, every slide at once
+  - One palette restyles the whole deck, every slide at once
   - The design system holds the line on every slide
 
 > Chrome ends at the rail; the finish runs across both sides.
@@ -102,9 +102,9 @@ Header budget, the finish on the panel, and the footer split-compare used to dro
 
 ---
 
-<!-- @meta{layout=split-panel, class=backdrop-clear} -->
+<!-- @meta{layout=split-panel, class=finish-clear} -->
 
-`backdrop: clear`
+`finish: strata clear`
 
 ## Clear works on both sides.
 

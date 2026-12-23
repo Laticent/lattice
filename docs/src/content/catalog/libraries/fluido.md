@@ -42,7 +42,7 @@ usual answers each give something up:
 ## The idea
 
 Fluido keeps two questions apart. **Where may the content break?** The content says so: every
-component declares its seam, such as between list items, table rows or panes. **Does it break
+layout declares its seam, such as between list items, table rows or panes. **Does it break
 here?** The box says so: a wide box never breaks, and the other shapes break on the seam, one
 element to a page, with a cover when the slide has a heading and a closing page when it has a note.
 
@@ -67,7 +67,7 @@ paginates('tall');  // true
 const move = planSlide({ enrolled: true }, () => ({ seam: 'item', members: 6 }));
 // { kind: 'paginate', seam: 'item', perPage: 1, envelope: true }  → 6 pages, plus a cover and a closing page if it has them
 
-// A component with its own recipe is asked first; if the recipe declines, ask again.
+// A layout with its own recipe is asked first; if the recipe declines, ask again.
 planSlide({ enrolled: true, recipe: { strategy: 'cover-rows', shapeReader: true } });
 // { kind: 'recipe', strategy: 'cover-rows' }
 

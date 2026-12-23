@@ -1,26 +1,26 @@
 ---
 status: in-progress
 summary: >
-  Each brand theme now curates its status colors. On the LIGHT face it curates a triplet per status: a deep fill, the
+  Each brand palette now curates its status colors. On the LIGHT face it curates a triplet per status: a deep fill, the
   slide's paper as the ink on it, and the fill as its own edge, each fill clearing 4.5:1 against every surface a status
   mark sits on, so it reads at the back of a lit hall (`npm run check:glance`). On the DARK face a status is a chart
-  solid like the categories beside it, solved the way lib/theme/chart-solids.js solves it, with the theme's own hues and
+  solid like the categories beside it, solved the way lib/palette/chart-solids.js solves it, with the palette's own hues and
   palette strength: the one ink, an edge in the status ink, and the established dark order. The owner picked that over
   back-row reach on dark so a status chart and a category chart read as one design language. The trio keeps at least
   half of its recorded colorblind separation; the a11y palettes keep their tokens. Amends 2026-10-24-status-is-one-system.md.
 ---
 
-# Status triplets: each theme curates its status colors (2026-11-16)
+# Status triplets: each palette curates its status colors (2026-11-16)
 
 ## 1. The question
 
-Every theme declared its own status fills, but they were near-identical: warn was `#854A00` in eight of the fourteen
-brand themes and fail `#9D0800` in five. On the light face the pairwise difference between themes was below what an
+Every palette declared its own status fills, but they were near-identical: warn was `#854A00` in eight of the fourteen
+brand palettes and fail `#9D0800` in five. On the light face the pairwise difference between palettes was below what an
 eye can see (warn: a median OKLab distance of 0.011). The cause was one rule, not neglect: every status solid carried
 ONE shared white ink at 7:1 (2026-10-24-status-is-one-system.md §2, chart-styling.md §3), which pins a fill's
 lightness, and the status meaning pins its hue. Nothing was left to curate.
 
-The owner asked for per-theme curation, AA throughout, and a border of its own: a fill, an ink and an edge per status.
+The owner asked for per-palette curation, AA throughout, and a border of its own: a fill, an ink and an edge per status.
 
 ## 2. What the owner picked, and why
 
@@ -31,7 +31,7 @@ Five prototype rounds on mustard, indaco and crepuscolo, each graded by an indep
   blur at the back of a hall.
 - **Option A: deep fills on the light face.** Every fill clears 4.5:1 against every surface it sits on.
 - **The colorblind trade (picked: "half").** The trio keeps at least half of its recorded separation, pair by pair,
-  under every simulated deficiency. Brand themes do not owe the colorblind floors; the a11y palettes do, and every
+  under every simulated deficiency. Brand palettes do not owe the colorblind floors; the a11y palettes do, and every
   status mark also draws its meaning (check, dash, cross).
 - **The dark face: one design language (picked: B, after option A shipped glowing dark fills).** Option A first made
   the dark fills glow too (lightness 0.67-0.83), so they cleared 4.5:1 off every surface. Set beside a category chart
@@ -43,20 +43,20 @@ The dark face did not need a new design. The system already had one, and the fir
 way: 2026-10-24-status-is-one-system.md §3 records that under the one ink a dark fill "tops out near 0.18 luminance"
 and cannot clear 3:1 against a tinted row, which is why a status mark wears a rim in its status ink; the token ledger
 (2026-10-24-chart-color-token-ledger.md §3) makes a category and a status one concept, the SOLID, with one bar; and
-lib/theme/chart-solids.js places each status at a fixed position across the dark band (`DARK_SPREAD`: at risk at the
+lib/palette/chart-solids.js places each status at a fixed position across the dark band (`DARK_SPREAD`: at risk at the
 white bar, done at the slide's limit, blocked between and the most saturated), an order the owner kept when the finish
 review asked (2026-10-28-finish-invariant.md §5, item 3). Holding dark fills to 4.5:1 off every surface threw all three
 away, and an URGENCY rule added for the glowing fills then fought the established order and squeezed the trio, which is
-what made "half" look unreachable on eight themes. With the established rules back, all fourteen keep half.
+what made "half" look unreachable on eight palettes. With the established rules back, all fourteen keep half.
 
 ## 3. The contract
 
-Per brand theme, per face, per `marks:` intensity, solved by `tools/curate-status-triplets.js`:
+Per brand palette, per face, per `marks:` intensity, solved by `tools/curate-status-triplets.js`:
 
 | Part | Light face | Dark face |
 |---|---|---|
 | Fill | >= 4.5:1 as painted against every surface a status mark sits on: `--bg`, `--bg-alt` (a kpi card), `--accent-soft` (a hero tile), its own row tint `--X-bg` over `--bg`, and a kanban card (keyline, or washed in the status's own fill, recomputed per candidate) | a chart solid: white (`--on-mark`) at 4.6:1 on it and 3:1 off the slide, at its `DARK_SPREAD` position; its edge stands it off a tinted row or a card |
-| Hue | the theme's nearest brand or chart color in the status band; blocked held to red (20-32 degrees, `FAIL_RED`) | the same anchor, held inside the chart solids' `HUE_BAND`, blocked to the same red; where the trio would keep less than half its colorblind separation, done turns toward blue-green and blocked toward crimson (never past 17 degrees), the least total turn that keeps it |
+| Hue | the palette's nearest brand or chart color in the status band; blocked held to red (20-32 degrees, `FAIL_RED`) | the same anchor, held inside the chart solids' `HUE_BAND`, blocked to the same red; where the trio would keep less than half its colorblind separation, done turns toward blue-green and blocked toward crimson (never past 17 degrees), the least total turn that keeps it |
 | Strength | the anchor's own chroma, except done, which takes the dark face's `STATUS_CHROMA` at the palette's strength (a deep sage, not a forest green) | `STATUS_CHROMA` scaled by the palette's strength (its categories' mean chroma), so a muted palette's status stays muted beside its categories; blocked capped at 0.20 (0.23 vivid) |
 | Ink on the fill (`--X-on-mark`) | the slide's paper, >= 4.5:1 | the one ink `--on-mark`, >= 4.6:1 |
 | Edge (`--X-edge-mark`) | the fill itself | the status ink `--X` (the rim of 2026-10-24 §3) |
@@ -70,8 +70,8 @@ Hue fallback: a slot with no brand or chart color in its band takes the band's c
 (`test/unit/tools/curate-status-triplets.test.js`): ardesia pass, warn and fail (a slate palette with no green, amber
 or red), atelier pass, brina warn, crepuscolo fail, laguna warn.
 
-On dark, at risk's anchors (69-97 degrees, amber to yellow) all sit outside the band (45-62), so every theme's dark at
-risk is the band's edge, as on `main`. Done keeps the theme's own hue (or, for ardesia and atelier, the band-center
+On dark, at risk's anchors (69-97 degrees, amber to yellow) all sit outside the band (45-62), so every palette's dark at
+risk is the band's edge, as on `main`. Done keeps the palette's own hue (or, for ardesia and atelier, the band-center
 fallback; magnolia's 168 degrees sits at the band's 165 edge) in nine themes: brina, carta, crepuscolo and
 indaco turn it 10 degrees toward blue-green and laguna 15, to keep half.
 
@@ -99,18 +99,18 @@ its mid-gray slide leaves no lighter fill that clears 4.5:1 against every surfac
 at risk at khaki (82-84 degrees, anchored on a gold accent) and their light trio at olive-black / khaki / oxblood. The
 owner set the bar: no worse than `main` (scored on the same rubric: light 6.5, dark 6), aiming for 9. So the light face now
 holds each status inside the chart solids' bands too (`LIGHT_BAND`): done 120-165, at risk 45-70 (a gold at most, not
-khaki), blocked 20-32, pilot 200-255 (out to a theme's own brand blue; pilot is not in the colorblind trio). The theme's
+khaki), blocked 20-32, pilot 200-255 (out to a palette's own brand blue; pilot is not in the colorblind trio). The palette's
 own hue is kept wherever it falls inside its band. At risk sits at about 70 degrees on most themes: amber has little
-room to differ between brands, and the per-theme character shows in done, blocked, pilot and each fill's depth instead.
+room to differ between brands, and the per-palette character shows in done, blocked, pilot and each fill's depth instead.
 
 **Done, deferred and dark blocked follow the brand, not one shared look.** A fourth scoring (light 7.5, dark 7) found
-the per-theme curation had converged instead of diverging, and named two places worse than `main`:
-- Light done took the anchor's chroma, floored at 0.10, so five themes shared one saturated forest green (mustard's was
+the per-palette curation had converged instead of diverging, and named two places worse than `main`:
+- Light done took the anchor's chroma, floored at 0.10, so five palettes shared one saturated forest green (mustard's was
   `#004701`, where `main` had an olive). Done now takes the status chroma the dark face uses (`STATUS_CHROMA` muted
-  done, 0.06, at the palette's strength): a deep sage in each theme's own green (mustard `#355133`).
-- Deferred borrowed pilot's hue on every theme, so warm themes got a cool slate. It now takes the hue of the theme's
+  done, 0.06, at the palette's strength): a deep sage in each palette's own green (mustard `#355133`).
+- Deferred borrowed pilot's hue on every palette, so warm palettes got a cool slate. It now takes the hue of the palette's
   own neutral gray (`--border`, else the slide, else the text): warm on cuoio, mustard and burgundy, rose on magnolia,
-  violet on crepuscolo, slate on the cool themes.
+  violet on crepuscolo, slate on the cool palettes.
 - Dark blocked on indaco and carbone, whose reds are crimsons at 0.6 and 2.5 degrees, clamped to the band's crimson
   edge, and at their palettes' strength read as neon raspberry (`#DB0038`, chroma 0.23). A blocked outside the band
   now lands mid-band (26 degrees), and blocked's chroma is capped at 0.20 (0.23 vivid): indaco's is `#D12C2F`.
@@ -119,23 +119,23 @@ A fifth scoring (light 8.5, dark 8, every named defect confirmed fixed) found tw
 - Blocked on indaco and carbone, held to the crimson edge (20 degrees), could only keep the colorblind half against done
   by going deep (L 0.39): it read wine, and the risk matrix's hot zone lost its heat. The light face now lands an
   out-of-band blocked mid-range too (`clampRed`, 26 degrees), where it holds at L 0.42 (indaco `#920010`) and 0.44
-  (carbone `#9C0012`). The other crimson-anchored themes move with it.
+  (carbone `#9C0012`). The other crimson-anchored palettes move with it.
 - Cuoio's deferred sat 0.050 (OKLab) from its olive done, against 0.091 on `main`, and the two bars read as one drab.
   Deferred is free of the trio's rules, so it now keeps 0.07 from done wherever the face allows (`MUTE_APART`, held by
-  the audit on light, where every theme reaches it; the dark face sits at 0.050-0.086, as on `main`). Cuoio's deferred
+  the audit on light, where every palette reaches it; the dark face sits at 0.050-0.086, as on `main`). Cuoio's deferred
   steps down to `#5A503F`; ardesia's and brina's move too.
   A rule that done may sit no lighter than at risk was tried and dropped: on cuoio the colorblind half then forces done
   to a near-black olive (L 0.34), the defect the third scoring named.
 
 A sixth scoring (light 8.5, dark 8) confirmed both, and found the same wine blocked on cuoio (L 0.38) and mustard
 (0.40), with cuoio's deferred, darkened by the step above, now crowding its at risk (0.066). The cause was at risk: both
-themes anchor it on their gold accent, so it could only clear the accent floor by sinking, and blocked sinks 0.06 under
+palettes anchor it on their gold accent, so it could only clear the accent floor by sinking, and blocked sinks 0.06 under
 it. The solver did offer at risk a step off the accent's hue, but it stepped the wrong way (past the band's top) and
 only when no trio existed at all. It now steps away from the accent inside the band, 5 degrees at a time, and keeps the
-step whose trio sits closest to the lightness targets, each degree costing 0.0033 (`SHIFT_COST`), so a theme keeps its
+step whose trio sits closest to the lightness targets, each degree costing 0.0033 (`SHIFT_COST`), so a palette keeps its
 own amber unless the step pays. Cuoio's at risk moves to an amber-orange at 54 degrees (`#905326`, L 0.50), which frees
 blocked to `#902921` (L 0.44) and deepens done to `#3D4D26` (L 0.40); mustard's to 60 degrees, with blocked at L 0.43.
-No other theme steps. Deferred now clears 0.07 from both done and at risk on every light face (the tightest, 0.072).
+No other palette steps. Deferred now clears 0.07 from both done and at risk on every light face (the tightest, 0.072).
 
 A seventh scoring (light 8.5, dark 8) confirmed both, and found the deferred fix had made a new defect: picked after
 the trio, deferred could only stay 0.07 from a mid-light done by going darker, so mustard's (`#44402E`, L 0.37) and
@@ -143,18 +143,18 @@ ardesia's became the heaviest pill on the slide, the lowest priority shouting lo
 trio: a trio counts only if a deferred exists that is no darker than done or blocked and clears 0.07 from done and at
 risk (the audit holds both). Mustard's deferred is back to a mid warm gray (`#615C49`, L 0.47), ardesia's to `#4F666E`.
 On dark, deferred sat a little closer to done than on `main` on cuoio, ardesia and burgundy (0.055-0.072); it now steps
-toward at risk's lighter spread position until it clears 0.075 (`DARK_MUTE_APART`). Every theme does except concrete,
+toward at risk's lighter spread position until it clears 0.075 (`DARK_MUTE_APART`). Every palette does except concrete,
 which reaches 0.066 (it was 0.050).
 
 An eighth scoring (light 8.5, dark 8.5) confirmed both and found deferred was never measured against pilot. On a
-cool-neutral theme deferred takes its neutral's blue, which is pilot's own hue: concrete's light deferred sat 0.039 from
+cool-neutral palette deferred takes its neutral's blue, which is pilot's own hue: concrete's light deferred sat 0.039 from
 its pilot (`main` 0.082), ardesia's 0.064 and brina's 0.059. And at risk and deferred sat near the 0.07 floor on cuoio,
 burgundy and mustard, against about 0.105 on `main`. So pilot is now picked before deferred, and deferred clears done
-0.07, at risk 0.09 and pilot 0.07 (`MUTE_APART`, all three held by the audit on light). Where the theme's tinted gray
+0.07, at risk 0.09 and pilot 0.07 (`MUTE_APART`, all three held by the audit on light). Where the palette's tinted gray
 cannot clear all three, deferred drops to a near-neutral gray (chroma 0.012). Concrete, whose mid-gray slide leaves no
 deferred that clears every floor, picks its pilot and deferred together, farthest apart. Both intensities paint deferred with one token, so the vivid pilot is re-picked to clear it.
 On dark, deferred may shed its tint (to 0.006, then a pure gray) and step either way along the spread; it then sits
-0.069-0.086 from done and pilot on every theme. Ardesia, concrete and onyx stay a little under `main` on the pilot pair
+0.069-0.086 from done and pilot on every palette. Ardesia, concrete and onyx stay a little under `main` on the pilot pair
 (0.070-0.073 against 0.081-0.085): a dark fill must take white ink at 4.6:1 and stand 3:1 off the slide, which leaves
 deferred little room, and a near-neutral gray beside a tinted pilot reads apart by chroma (the scorer saw no defect).
 
@@ -165,7 +165,7 @@ it may step up to 30 degrees bluer inside its band, so hue rather than depth set
 deep blue (`#003559`), at least 0.097 from every status (0.149 vivid); ardesia's muted pilot, which the trio had landed
 0.083 from, is re-picked to `#00697F` (0.092). The dark residual above is unchanged.
 
-A tenth scoring (light 8.5, dark 9) confirmed it and found blocked crowding the theme's first category, which a chart
+A tenth scoring (light 8.5, dark 9) confirmed it and found blocked crowding the palette's first category, which a chart
 also paints as "no status" (a gantt bar or milestone): onyx's blocked sat 0.048 from its crimson first category (`main`
 0.075) and burgundy's 0.035 from its wine (`main` 0.054), so a no-status bar read as blocked. Light blocked now clears
 `--chart-cat1` by 0.07 (`CAT1_APART`, held by the audit). Burgundy and magnolia, whose first categories are themselves
@@ -175,7 +175,7 @@ light blocked takes 34 degrees (`FAIL_HUE_EXEMPT`), a red-orange. Both exemption
 The author docs (`lib/base/base.registers.docs.md` § Intensity, `engineering/chart-styling.md` § Two intensities) still
 described the old light contract (white text, 7:1, an emerald done) and now describe this one.
 
-An eleventh scoring (light 8.5, dark 9) found no theme worse than `main` and named the half-point as one stale doc line
+An eleventh scoring (light 8.5, dark 9) found no palette worse than `main` and named the half-point as one stale doc line
 (`engineering/chart-styling.md`'s white-7:1 bullet, now scoped to category solids beside the triplet's 4.5:1 paper
 rule). Two residuals it called minor are kept, each tried and measured: onyx's light blocked sits at the 0.07 floor
 from its crimson first category (`main` 0.075), and reaching 0.075 sinks it to L 0.41; concrete's light deferred is a
@@ -195,7 +195,7 @@ fixed here:
   3.2:1 off a lighter fill is itself lighter.
 - **The a11y dark risk matrix.** Critical stepped toward `--status-shade-mark`, which is white on an a11y palette's
   bright dark face, so it landed 1.07:1 from high. On the dark face it now steps toward the slide (near black on a brand
-  theme, as before; dark on an a11y palette, as on `main`). The base's comment that an a11y palette "renders
+  palette, as before; dark on an a11y palette, as on `main`). The base's comment that an a11y palette "renders
   byte-identical" was false and now says what changed.
 The audit also checks that the light ink still equals the slide's paper, and its red-range message names burgundy's
 real bound.
@@ -206,7 +206,7 @@ text-free mark (a pie slice) takes its body level (30%, 40%). A status chart and
 
 The `a11y-*` palettes curate none of this. The base declares each triplet token's default as the one-ink pair (the ink
 `--on-mark`, an edge in the slide ink `--X`), and `a11y-base`, which extends onyx, declares that pair itself so it does
-not inherit onyx's triplet. Any theme the Studio derives keeps the pair too (follow-up below).
+not inherit onyx's triplet. Any palette the Studio derives keeps the pair too (follow-up below).
 
 **One row tint moved.** Concrete's light slide is mid-gray, and a 12% status tint darkens it further, so the deep light
 fills crowded toward black and kept only 40% of their colorblind separation. Concrete's light rows are now 10%, a level
@@ -229,11 +229,11 @@ carta, cuoio and indaco already use. (An earlier cut also moved carbone's dark r
   text ink with a percent, not a fallback chain: `--finish-status-k` / `-k-d` are 0% under pigment and tone (the
   status's own ink on a body that is the curated fill or near it) and 100% under etch (the heading ink on its pale
   wash).
-- **Components.** kpi pills, policy badges and regulatory-update tiers read `--state-X-on-ink`, and kpi's rim and
+- **Layouts.** kpi pills, policy badges and regulatory-update tiers read `--state-X-on-ink`, and kpi's rim and
   policy's badge edge read `--state-X-edge`. The risk matrix's key numbers wear their status's ink; its target ring and
-  path wear the status ink, which a brand theme curates as one ink across its statuses.
-- **No second adjustment on a curated fill (the owner's call, 2026-11-16).** A status solid wears the theme's fill as
-  the theme curated it; only a finish (etch, tone) changes its strength. The pigment finish used to take the risk
+  path wear the status ink, which a brand palette curates as one ink across its statuses.
+- **No second adjustment on a curated fill (the owner's call, 2026-11-16).** A status solid wears the palette's fill as
+  the palette curated it; only a finish (etch, tone) changes its strength. The pigment finish used to take the risk
   bands, the risk key and a slope chart's signal lines 28-42% toward the slide on the dark face, because the one shared
   set of vivid fills was "a fire-engine block" there. The bands, key and lines now wear `--state-X-hue` on both faces;
   critical keeps its one designed step (82% fail toward `--status-shade-mark`, as risk-matrix.styles.css has it).
@@ -308,7 +308,7 @@ carta, cuoio and indaco already use. (An earlier cut also moved carbone's dark r
 - **Tone's one status level** (`tools/build-marks-css.js` `TONE_STATUS`). Under tone a status kept its own hue at the
   text level, a 30% wash on light and 35% on dark, beside category shades that start at 92%: on light the status chart
   read faded next to its pie, and on dark it all but vanished. Tone now keeps a status at its curated solid on both faces,
-  under the status's own ink (the paper on a brand theme's light face, white on its dark one, near-black on an a11y
+  under the status's own ink (the paper on a brand palette's light face, white on its dark one, near-black on an a11y
   palette's bright dark face): 100% on light, since any mix toward the paper takes the paper ink under the fill's
   4.5:1, and 88% on dark, the least at which that ink keeps 5:1 on every palette, a11y included. Still one level per
   finish (#2908). Two earlier cuts are on record: a 40% light wash under the heading ink (the most that ink allowed)
@@ -336,11 +336,11 @@ carta, cuoio and indaco already use. (An earlier cut also moved carbone's dark r
   stops it.
 - `test/unit/tools/curate-status-triplets.test.js` breaks each dark rule on indaco (a glowing fill, a fill too deep for
   the slide, a night ink, an edge in the fill, a shade toward the ink) and requires the audit to report it.
-- `node tools/curate-status-triplets.js --check`: all 14 brand themes meet the contract, and the tool reproduces the
-  shipped theme values byte for byte (`--keep=0.5` against the pre-triplet record).
+- `node tools/curate-status-triplets.js --check`: all 14 brand palettes meet the contract, and the tool reproduces the
+  shipped palette values byte for byte (`--keep=0.5` against the pre-triplet record).
 - Colorblind separation: 0 brand pairs below half of the record on either face; 0 a11y pairs moved. Every status mark
   also draws its meaning, and the a11y palettes carry the floors.
-- `test/unit/palette/chart-solids.test.js` decides per face whether a theme curates the triplet (its edge is its fill):
+- `test/unit/palette/chart-solids.test.js` decides per face whether a palette curates the triplet (its edge is its fill):
   light status rows face the triplet bars, dark status rows the chart-solid bars every category faces.
 - `tools/composed-contrast.js`: 0 regressions over 4,686 pairs (the 10 frozen redline rows are unchanged).
 
@@ -360,7 +360,7 @@ mustard; URGENCY answered the first on the light face, and the dark face now fol
 
 ## 7. Follow-ups
 
-- The Studio's theme generator (`lib/theme/derive.js`) still derives the one-ink pair, so a generated theme keeps the
+- The Studio's palette generator (`lib/palette/derive.js`) still derives the one-ink pair, so a generated palette keeps the
   one ink on both faces: correct and readable, but not the light-face triplet. `followups.d/3232-p2-derive-status-triplets.md`.
 - Fixed 2026-11-21 (the owner's call, #3360 D2 A): carbone's first category was its electric green, so an unstatused
   mark read close to on-track (light 0.075, dark 0.053 OKLab from the on-track solid, `--pass-mark`, under

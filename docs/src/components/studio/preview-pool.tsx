@@ -49,9 +49,9 @@ import { hasDrawnFence } from './slide-thumb';
 // moves (resize, a filter changing the result set, a looks panel opening a row).
 //
 // ── WHY NOT ONE DOCUMENT FOR THE WHOLE GRID ─────────────────────────────────────────
-// Measured cheaper still (~60 MB for all 69 tiles) and rejected: a local component ships
+// Measured cheaper still (~60 MB for all 69 tiles) and rejected: a local layout ships
 // its own CSS (`extraCss`), and in one shared document that CSS applies to EVERY tile.
-// One saved component with a `.name` rule would restyle the gallery. Per-tile documents
+// One saved layout with a `.name` rule would restyle the gallery. Per-tile documents
 // keep that isolation, which is why the pool is frames rather than sections.
 
 export type PooledPreviewProps = {
@@ -62,7 +62,7 @@ export type PooledPreviewProps = {
 	/** DECK CONTEXT (see DeckPreview's `slideIndex`): `sample` is a whole deck and this 0-based
 	 *  slide is the one shown, so the thumbnail carries the page number the engine computes
 	 *  against the real deck instead of "1" on every tile. Omit for a standalone sample (the
-	 *  add-slide gallery's component skeletons), where 1-of-1 is the truth. */
+	 *  add-slide gallery's layout skeletons), where 1-of-1 is the truth. */
 	slideIndex?: number;
 	/** Required with `slideIndex` — see DeckPreview. The count the caller believes, and the shown
 	 *  slide alone, so a deck whose sections do not correspond 1:1 to its slides falls back to the
@@ -76,7 +76,7 @@ export type PooledPreviewProps = {
 	paletteOverride?: string;
 	extraTheme?: { name: string; css: string };
 	modeOverride?: 'light' | 'dark';
-	/** A local component's own CSS — the engine theme doesn't know a `.name` rule, so
+	/** A local layout's own CSS — the engine theme doesn't know a `.name` rule, so
 	 *  without this a local-component thumbnail paints unstyled. It is also part of a slot's
 	 *  shape key: one document's CSS must never reach another tile. */
 	extraCss?: string;
@@ -184,7 +184,7 @@ export const CAPTURE_SETTLE_MS = 400;
  * slide of the same shape for free. A tile whose shape differs forces a full srcdoc write, a
  * fresh realm, and on WebKit a permanent one — so slots are keyed by shape and a tile prefers a
  * slot that already matches. Within one gallery almost everything shares a key; the diagram
- * bucket (mermaid) and saved local components (their own CSS) are the two that do not.
+ * bucket (mermaid) and saved local layouts (their own CSS) are the two that do not.
  */
 function shapeKey(p: PooledPreviewProps): string {
 	const drawn = p.drawn ?? hasDrawnFence(p.sample);
@@ -195,7 +195,7 @@ function shapeKey(p: PooledPreviewProps): string {
  *  every tile off its old look at once, which is what makes a frame of that look stale (the slot pass). `deckCss`: the
  *  grid's author CSS when every tile carries the same (the overview, the map, Reshape and the layout menu pass one
  *  deck-wide sheet), so an edit to it is a look change too; a grid whose tiles carry their own (the Add slide gallery's
- *  local components) says so with `PreviewPool tileCss`, and there the CSS is a tile's kind. PURE. */
+ *  local layouts) says so with `PreviewPool tileCss`, and there the CSS is a tile's kind. PURE. */
 export function lookKey(p: PooledPreviewProps, deckCss: boolean): string {
 	return `${identityKey(p)}\u0000${p.paletteOverride || ''}|${p.modeOverride || ''}|${p.extraTheme?.name || ''}${deckCss ? `\u0000${p.extraCss || ''}` : ''}`;
 }
@@ -411,7 +411,7 @@ function parkedProps(p: PooledPreviewProps): PooledPreviewProps {
  * `onSettle` receives a `PoolReport`: the slide map (map-rail/MapRail.tsx) passes its `capacity` to
  * Veduta's `settle` as the live cap, so the core never asks this pool for more live tiles than it holds.
  */
-export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SLOTS, maxSlots: hostMax = HARD_MAX_SLOTS, tileCss = false, onSettle }: { children: React.ReactNode; className?: string; baseSlots?: number; maxSlots?: number; /** Each tile's `extraCss` is its own (a local component's sheet), not the deck's: it is then a tile's KIND, never part of the look, so a stale frame is never inferred from it. Only the Add slide gallery. */ tileCss?: boolean; onSettle?: (report: PoolReport) => void }) {
+export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SLOTS, maxSlots: hostMax = HARD_MAX_SLOTS, tileCss = false, onSettle }: { children: React.ReactNode; className?: string; baseSlots?: number; maxSlots?: number; /** Each tile's `extraCss` is its own (a local layout's sheet), not the deck's: it is then a tile's KIND, never part of the look, so a stale frame is never inferred from it. Only the Add slide gallery. */ tileCss?: boolean; onSettle?: (report: PoolReport) => void }) {
 	// Read at render. The tier can change once mid-session (decided after the first slide): the effect below re-renders the
 	// pool and runs a pass when it does, and the pass gives back the free frames above a lowered ceiling.
 	const [, setTierTick] = React.useState(0);
@@ -623,7 +623,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 			// tiles happen to be registered (and with none registered, from the last looks the grid had): a filter or a remounted panel unregisters the Mermaid tile for a while, and
 			// calling its frame stale then handed it to a plain tile, or trimmed it, on every round trip (checker 18).
 			// `deckCss` comes from the HOST, never from the tiles: inferring it ("every registered tile carries the same CSS") turned
-			// true when a filter hid the Add slide gallery's local component, which then made its frame stale and trimmed it on
+			// true when a filter hid the Add slide gallery's local layout, which then made its frame stale and trimmed it on
 			// every round trip, the Mermaid churn again through another shape (card grader, #3441).
 			const all = [...tiles.current.values()];
 			const deckCss = !tileCssRef.current;

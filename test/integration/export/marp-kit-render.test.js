@@ -498,7 +498,7 @@ for (const fixture of FIXTURES) {
 			// THE ANCHOR MOVED FROM THE SECTION TO THE STAGE, and the reason matters more
 			// than the value. This used to read `getComputedStyle(section).display === 'grid'`,
 			// because math drove its own section grid from a sovereign frame. Math is a Form
-			// component now: `stage.css` makes the section a flex column the moment it wraps
+			// layout now: `stage.css` makes the section a flex column the moment it wraps
 			// (`section.form:has(> .cell-stage)`), and math's two-column split moved one box
 			// further in, onto `.cell-stage`. So the section reads `flex` on every Form
 			// slide in the tree and says nothing about math.
@@ -514,7 +514,7 @@ for (const fixture of FIXTURES) {
 			// If the math layout is re-authored off this split, update this — but check
 			// the scoper first, and keep the anchor on a declaration only math writes.
 			assert.ok(math.hasStage, 'the Form frame materialized .cell-stage on the Marp render');
-			assert.equal(math.stageDisplay, 'grid', 'the math component rule reached the stage (Marpit scoped it)');
+			assert.equal(math.stageDisplay, 'grid', 'the math layout rule reached the stage (Marpit scoped it)');
 			// `parseFloat`, not `Number`: the computed value is `672px 448px`, and
 			// `Number('672px')` is NaN — which fails the `> 0` guard below while the
 			// ratio check passes, so the failure reads as a layout change rather than

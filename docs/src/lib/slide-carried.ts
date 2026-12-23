@@ -43,7 +43,7 @@ export function partPlacings(frontMatter: string, before: readonly string[], par
 
 /**
  * What the slide whose text starts at `offset` in `source` inherits, as the engine resolves it: its own `_class` (else the
- * carried `class:`) plus the deck's `class:` without its component names, and the carried background. Null when `offset`
+ * carried `class:`) plus the deck's `class:` without its layout names, and the carried background. Null when `offset`
  * is in no slide (the front matter).
  */
 export function slidePlacingAt(source: string, offset: number): SlidePlacing | null {

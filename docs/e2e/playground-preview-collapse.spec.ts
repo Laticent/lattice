@@ -14,7 +14,7 @@ const SLIDES = 14;
 const TAGS = '@crosswidth @gecko @webkit-tablet';
 
 const deck = (() => {
-	const out = ['---', 'theme: cuoio', '---', ''];
+	const out = ['---', 'palette: cuoio', '---', ''];
 	for (let i = 1; i <= SLIDES; i++) out.push(`# Slide ${i} title`, '', ...Array.from({ length: 6 }, (_, k) => `- point ${i}.${k}`), '', '---', '');
 	return out.join('\n');
 })();

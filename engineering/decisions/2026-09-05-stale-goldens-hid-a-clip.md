@@ -18,7 +18,7 @@ summary: >
   a CLI palette argument or an exported `LATTICE_PALETTE` outranks a deck's own `theme:` and
   nothing reports the substitution. Two things are recorded and not fixed:
   #2059's changelog claim that "the default already fits" is false for one deck in 289,
-  and `themes/palette-audit` page 2 now has its intro paragraph occluded by the note panel
+  and `palettes/palette-audit` page 2 now has its intro paragraph occluded by the note panel
   (that deck was already clipping on both sides of the refresh).
 ---
 
@@ -27,7 +27,7 @@ summary: >
 **2026-09-05 · branch `claude/stale-goldens-regressions-ikwu5c`**
 
 **Area:** the committed golden corpus, `examples/gallery-jargon.md`,
-`lib/components/inventory/list-tabular`
+`lib/layouts/inventory/list-tabular`
 
 ## 1. What was stale, and why
 
@@ -75,7 +75,7 @@ nobody ran it.
 
 A full 289-deck overflow sweep says `gallery-jargon` slide 15 is the **only** slide in
 the corpus that newly clips. One casualty in 289 does not make a default wrong, and this
-slide is precisely the shape the component's own modifiers document:
+slide is precisely the shape the layout's own modifiers document:
 
 > **`flex-meta`.** The trailing column carries a phrase rather than a stamp, and it
 > should absorb the leftover width.
@@ -92,7 +92,7 @@ the more robust of the two: it caps nothing but hands the slack to the column th
 it, where `fit-meta` leaves the body holding slack it does not use.
 
 **Changing `--lt-meta-max` was rejected for this branch.** It re-decides a number in a
-component that merged the day before, moves goldens across the corpus, and buys nothing
+layout that merged the day before, moves goldens across the corpus, and buys nothing
 measurable: 288 of 289 decks are fine with 26cqi.
 
 ## 4. What is recorded and NOT fixed
@@ -101,21 +101,21 @@ measurable: 288 of 289 decks are fine with 26cqi.
 ledgers need none of them — the default already fits."* It fits 288 of 289 decks. The
 one it does not fit is a hand-curated long-runner whose content did not change. Whether
 the 26cqi cap should widen — the name cap beside it is 34cqi — belongs to that
-component's owner, not to a golden refresh (HARD RULE #18, off-path).
+layout's owner, not to a golden refresh (HARD RULE #18, off-path).
 
-**`themes/palette-audit` page 2 occludes its intro paragraph.** The KEY INSIGHT panel
+**`palettes/palette-audit` page 2 occludes its intro paragraph.** The KEY INSIGHT panel
 now sits high enough to cover the paragraph above it; the paragraph's text is still in
 the PDF, under the panel. That deck carries a `Content clipped` stamp on pages 2 and 84
 in the OLD golden as well, so this is a pre-existing overflow in a hand-rolled audit
 artifact with its own `style:` block, not something the refresh introduced. It is also
 not in the overflow baseline, because it is not in that tool's corpus.
 
-## 4a. The second finding: a golden blessed with the wrong theme
+## 4a. The second finding: a golden blessed with the wrong palette
 
 `examples/accent-on-accent` was the corpus's largest pixel mover — 100% of the worst page,
 with a word-identical text layer, which is the signature of a page that repainted rather
 than reflowed. **The committed golden was rendered with the wrong palette.** The deck
-declares `theme: atelier-dark`; the golden was `indaco`, the engine default.
+declares `palette: atelier-dark`; the golden was `indaco`, the engine default.
 
 Measured, because "it looks like a different theme" is not a finding. Rendering the deck
 at three palettes and pixel-diffing each against the OLD golden:
@@ -123,7 +123,7 @@ at three palettes and pixel-diffing each against the OLD golden:
 | Rendered as | Worst-page delta vs the old golden |
 | --- | ---: |
 | `indaco` (the DEFAULT) | **10.1%** — the residue is four days of unrelated engine drift |
-| `atelier` (the declared theme's light parent) | 100% |
+| `atelier` (the declared palette's light parent) | 100% |
 | `cuoio` | 100% |
 
 **The engine is not at fault, and this is not a live bug.** Four checks:
@@ -139,8 +139,8 @@ at three palettes and pixel-diffing each against the OLD golden:
   is a description of what the `accent-on-accent` golden was.
 - The producer honors front matter: `tools/build-staged-pdfs.js:148` spawns
   `[EMULATOR, src, out]` with no palette argument.
-- Nothing was missing at bless time. `themes/atelier-dark.css`, its manifest edge in
-  `lib/theme/edges.generated.mjs`, the deck and the golden were all added in the SAME
+- Nothing was missing at bless time. `palettes/atelier-dark.css`, its manifest edge in
+  `lib/palette/edges.generated.mjs`, the deck and the golden were all added in the SAME
   commit (#1983), and the edge is present in that commit's tree.
 - The render is deterministic today: two fresh renders are byte-identical to each other
   AND to the blessed golden, and both honor `atelier-dark`.
@@ -152,8 +152,8 @@ silently re-themes every deck it renders, front matter and all.
 
 **That is the durable hole, and #2063 does not close it.** That change makes a MALFORMED
 palette value refuse; it leaves a WELL-FORMED one silently outranking the deck's own
-`theme:`. A deck's declared theme is the thing a golden is supposed to be evidence OF, and
-`LATTICE_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the theme its own front matter declares.
+`theme:`. A deck's declared palette is the thing a golden is supposed to be evidence OF, and
+`LATTICE_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the palette its own front matter declares.
 The regression gate catches it only downstream, as ordinary drift, four days late and
 buried in 110 other drifted decks — which is exactly how it surfaced. Whether the golden
 producers should ignore `LATTICE_PALETTE` is a change to producer behavior repo-wide and
@@ -170,16 +170,16 @@ grepped for the engine's own `Content clipped` tag. Nine clipped slides, five ar
 | `examples/overflow-fix-me` | 2, 3, 5 | DELIBERATE — the deck exists to demonstrate overflow |
 | `examples/marker-corner` | 3, 4 | DELIBERATE — *"this deck renders the collision"*, and documents the clip tab itself |
 | `premise.gallery` (light + dark) | 3 | DELIBERATE — footer reads *"Stress test — Eight rows — the categorical palette's ceiling"* |
-| `themes/palette-audit` | 2, 84 | **REAL, and fixed here** |
+| `palettes/palette-audit` | 2, 84 | **REAL, and fixed here** |
 
 **The one genuinely broken artifact is the one no fit gate watches.** `overflow:check` reported
-the corpus clean at 0 above a baseline of 7 — correctly, because `themes/palette-audit.md` is not
+the corpus clean at 0 above a baseline of 7 — correctly, because `palettes/palette-audit.md` is not
 in its corpus. Two instruments, and the artifact outside both of them is where the defect was.
 That is the #1279 lesson landing a third time: the set of committed artifacts drifting from the
 set any gate knows about IS the defect.
 
 Both broken slides were the same authoring error. `_class: title` carries an h1, an optional
-inline-code eyebrow and an optional subtitle — `lib/components/anchor/title/title.docs.md` lists
+inline-code eyebrow and an optional subtitle — `lib/layouts/anchor/title/title.docs.md` lists
 exactly three slots and none of them is a blockquote. Slide 1 handed it a six-line Key Insight,
 which the layout had nowhere to put, so the panel occluded the lede and auto-split cut what was
 left. The scoring slide handed the same layout three paragraphs, a six-item list and a trailing

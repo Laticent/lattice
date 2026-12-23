@@ -1,6 +1,6 @@
 /**
- * matrix-settings — what each deck setting can do to a component's GEOMETRY, as data, for the
- * component matrix (`tools/conformance-render.js --plan | --settings | --profiles`).
+ * matrix-settings — what each deck setting can do to a layout's GEOMETRY, as data, for the
+ * layout matrix (`tools/conformance-render.js --plan | --settings | --profiles`).
  *
  * Design: engineering/decisions/2026-11-29-check-the-seam.md §3 (the 20 axes), §5 (the matrix),
  * §6 C1, §7 (profiles: option A). This file is FENCED (tools/lib/fence.js): a session that edits a
@@ -9,23 +9,23 @@
  * EVERY CLASS IS A CLAIM, AND A CLAIM IS PROVED BY RENDERING. `--settings` renders every value of
  * every key here alone on the 340 reference cells and compares each cell's geometry with the
  * reference render (`GEOMETRY_PAGE`, `compareGeometry`). A value whose render contradicts its
- * class is a finding, never silently re-classed. The verdicts and the components each value
+ * class is a finding, never silently re-classed. The verdicts and the layouts each value
  * reaches are written to `test/conformance/matrix-reach.json`, which prunes the profiles.
  *
  * The classes:
- *   reference     the matrix's own axes: `theme` (indaco, plus a11y-base as the second reference
- *                 theme, §3 "Not moved") and `size` (the four size families).
+ *   reference     the matrix's own axes: `palette` (indaco, plus a11y-base as the second reference
+ *                 palette, §3 "Not moved") and `size` (the four size families).
  *   legibility    paint only. The render must leave every cell's geometry unchanged; contrast is
  *                 the palette sweep's and the seam gate's job.
  *   adds-room     each value only adds room (bigger type, a taller tag, an extra line). The render
  *                 may grow boxes but must move no slot. `worst` joins the max-room profile.
  *   slot-moving   the value moves a slot (alignment, a placement). Runs on BOTH the reference and
- *                 max-room profiles, pruned to the components it reaches.
+ *                 max-room profiles, pruned to the layouts it reaches.
  *   non-monotone  no single value is worst (widest type is not tallest type; a different face).
  *                 Runs on both profiles like a slot mover.
  *   deck-level    acts across slides (page count, an added slide): one-slide cells never exercise
  *                 it. The deck corpus keeps it (§6 C4, "invariants-only corpus").
- *   bundle        a named bundle of other keys (`preset`): covered by its parts.
+ *   bundle        a named bundle of other keys (`theme`): covered by its parts.
  *   needs-content does nothing without content the cells do not carry (a `logo:` path).
  *   non-visual    speech, motion or export only: the static render must not change at all.
  *
@@ -48,7 +48,7 @@ const SIZE_FAMILIES = Object.freeze({ wide: '16:9', square: 'square', tall: 'por
  * @type {Readonly<Record<string, {class: SettingClass, why: string, worst?: string, values?: Record<string, SettingClass>}>>}
  */
 const SETTINGS = Object.freeze({
-  theme: { class: 'reference', why: 'palette-blind layouts; indaco and a11y-base are the reference themes, the sweep scores all 33 for contrast' },
+  palette: { class: 'reference', why: 'palette-blind layouts; indaco and a11y-base are the reference themes, the sweep scores all 33 for contrast' },
   size: { class: 'reference', why: 'the size family is a matrix axis: one deck per profile × family' },
   venue: { class: 'adds-room', worst: 'hall', why: 'hall sets 1.5× type (labels about 1.95×); each venue only scales type up' },
   typography: { class: 'non-monotone', why: 'classic is widest, condensed tallest (recorded metrics): no one set is worst' },
@@ -77,13 +77,12 @@ const SETTINGS = Object.freeze({
   fit: { class: 'deck-level', why: 'what the engine may do across pages to fit (report, heal, trim, pack)' },
   split: { class: 'deck-level', why: 'how a deck divides into slides' },
   glossary: { class: 'deck-level', why: 'adds a glossary slide built from the whole deck' },
-  preset: { class: 'bundle', why: 'a bundle of other registers (brand, editorial …): covered by its parts' },
+  theme: { class: 'bundle', why: 'a bundle of other registers (brand, editorial …): covered by its parts' },
   logo: { class: 'needs-content', why: 'styles the `logo:` mark, which the cells do not carry' },
   'chart-finish': { class: 'legibility', why: 'how charts spend color; one known geometry leak (pigment kanban hairline)' },
   'color-intensity': { class: 'legibility', why: 'muted or vivid chart color' },
   'color-mode': { class: 'legibility', why: 'light and dark are legibility only (§3)' },
-  finish: { class: 'legibility', why: 'a finish paints an absolute .backdrop (§3)' },
-  backdrop: { class: 'legibility', why: 'restrains the finish\'s backdrop' },
+  finish: { class: 'legibility', why: 'a finish paints an absolute .finish-layer, its strength and mask restrain it (§3)' },
   spectrum: { class: 'legibility', why: 'a stripe on the slide edge' },
   'card-spectrum': { class: 'legibility', why: 'a stripe on each card' },
   'trim-spectrum': { class: 'legibility', why: 'an accent on the structure' },
@@ -122,7 +121,7 @@ const PLUGIN_WORST = Object.freeze({ avatar: 'framed', icon: 'framed', image: 'l
 function vocabulary() {
   const { DECK_SETTINGS, settingValues } = require('../../lib/core/deck-settings.js');
   const { buildVocab } = require('../../lib/authoring/lint.js');
-  const { loadAll } = require('../../lib/components');
+  const { loadAll } = require('../../lib/layouts');
   const { PLUGIN_REGISTERS } = require('../../lib/plugins/registers.generated.js');
   const vocab = buildVocab(loadAll());
   const axesOf = (key) => {
@@ -161,8 +160,8 @@ function classOf(entry, value) {
 /**
  * True when `value` is what the reference already renders: one of the words of the setting's
  * documented default (`ledger pages`, `hd`), or, for a plugin register, the first name of an axis
- * (the registry lists each axis's default first). A default written as prose ("each component
- * decides", "the component's own") names no value, so every value of that key runs.
+ * (the registry lists each axis's default first). A default written as prose ("each layout
+ * decides", "the layout's own") names no value, so every value of that key runs.
  */
 function isDefault(entry, value) {
   if (entry.plugin) return Object.values(entry.axes || {}).some((names) => names[0] === value);
@@ -210,7 +209,7 @@ function profiles() {
   const room = maxRoom();
   const out = [
     { id: 'reference', base: 'reference', fm: {}, mover: null },
-    { id: 'reference-a11y', base: 'reference', fm: { theme: 'a11y-base' }, mover: null },
+    { id: 'reference-a11y', base: 'reference', fm: { palette: 'a11y-base' }, mover: null },
     { id: 'max-room', base: 'max-room', fm: room, mover: null },
   ];
   const vocab = new Map(vocabulary().map((e) => [e.key, e]));

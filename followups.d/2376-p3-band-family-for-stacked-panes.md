@@ -18,7 +18,7 @@ today     — stacking itself works (`panes: stack A/B` draws the top/bottom div
             (`stack: false`) and asks 50% for a chart, so `stack 25/75` stats-over-list or
             `stack 30/70` line-over-list splits into two slides, and `lint:deck`
             (`pane-arrange`) says so. Measured 2026-09-27 (#2420).
-where     — lib/adaptive/families.js, the band-sensitive components (stats, kpi, charts).
+where     — lib/adaptive/families.js, the band-sensitive layouts (stats, kpi, charts).
 done when — a `band` family (or height-aware sizing) lets a 35% stacked pane hold a stat row
             and a chart fill its width.
 evidence  — decision note §6.5; examples/panes.pdf slide 6.

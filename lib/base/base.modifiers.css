@@ -690,12 +690,12 @@ section img.emoji {
  * `kaizen-craftsmanship` and `seven-steps-problem-to-code`.
  *
  * `--z-chrome`, not a hand-picked number. This shipped as a literal `3` — chosen to clear
- * base.finish.css's backdrop stack and stay below the diagnostic tabs at 50 — alongside a
+ * base.finish.css's finish layer stack and stay below the diagnostic tabs at 50 — alongside a
  * companion rule in base.finish.css that re-asserted it on `finish:` decks, where the
  * blanket `section.finish > *` rule would otherwise flatten chrome and content together.
  * Both the literal and the companion are gone: the slide's depth axis names this plane
  * (base.tokens.css § depth axis), the decorative planes are negative so there is no
- * backdrop stack to clear, and the blanket rule that needed compensating no longer exists.
+ * finish layer stack to clear, and the blanket rule that needed compensating no longer exists.
  * The tabs still win — `--z-alarm` is above `--z-chrome` by construction.
  * engineering/decisions/2026-08-12-slide-plane-model.md.
  *
@@ -828,7 +828,7 @@ section[data-theme$="-dark"]:where(:not(.color-system)) {
  * QUERY, which resolves per receiver exactly as `color-scheme: light dark` does, so the
  * mark simply follows the same signal the canvas already follows.
  *
- * Measured before this rule existed, on `theme: indaco-dark` + `color-mode: system`,
+ * Measured before this rule existed, on `palette: indaco-dark` + `color-mode: system`,
  * emulating both OS settings on the HTML export and the `--player` export:
  *
  *   os=light  bg rgb(255,255,255)  filter brightness(0.4)   correct
@@ -1114,7 +1114,7 @@ section.print {
    * THE STEP, where the ink is solved against that exact fill. Measured before the
    * print band had its own ramp: 47 of 95 heatmap pairs below AA in print, worst
    * 1.40:1 on `carbone`. So every step remaps WITH its ink, and the word cloud's
-   * text tiers with them: all built on the print page by lib/theme/ramps.js and
+   * text tiers with them: all built on the print page by lib/palette/ramps.js and
    * generated into base.tokens.css by tools/derive-chart-cat-ink.js, gated by its
    * `--check` and test/unit/palette/ramps.test.js. */
   --seq-1: var(--print-seq-1); --on-seq-1: var(--print-on-seq-1); --seq-2: var(--print-seq-2); --on-seq-2: var(--print-on-seq-2); --seq-3: var(--print-seq-3); --on-seq-3: var(--print-on-seq-3);
@@ -2252,7 +2252,7 @@ section.compare-prose.mirror > .cell-stage > :is(ul, ol) {
  * palettes is 7.17:1.
  *
  * AND THE CSS `opacity` IS GONE, not re-tuned. De-emphasis here is a role ink plus
- * size and weight; a wash composites ink and backdrop together and steps each down in
+ * size and weight; a wash composites ink and background together and steps each down in
  * proportion to the headroom it already had, which is how `agenda` ended up with its
  * BIGGEST, BOLDEST element as its least legible one. Same lesson, recorded in
  * `slide-contrast.test.js` § PREEXISTING_CONTRAST_BACKLOG.
@@ -2807,10 +2807,10 @@ section.illegible {
    position:absolute, so neither segment can perturb the
    height math the watcher itself is measuring — but that held for `.overflow-tab` alone
    until 2026-08-04, because it asserts `!important` and this rule does not. This one ties
-   `section.finish > *:not(.backdrop)` at (0,2,1) and LOST on source order (base.finish.css
+   `section.finish > *:not(.finish-layer)` at (0,2,1) and LOST on source order (base.finish.css
    is bundled after this file), so on a `finish:` deck it was dragged into flow and did
    perturb exactly the height math above. That blanket rule NO LONGER EXISTS — the plane
-   model deleted it along with its `:where()` exclusion list, because a sunk backdrop needs
+   model deleted it along with its `:where()` exclusion list, because a sunk finish layer needs
    nothing pushed off it. The invariant is gated by the plane arm of test/unit/cli/check-ownership.test.js, which
    asserts the RAIL declares `position: absolute !important` and that no segment declares
    `position` at all. (It is NOT gated by frame-chrome-out-of-flow.test.js — that suite's
@@ -2951,7 +2951,7 @@ section:not(.illegible) > .marker-rail > .illegible-tab { display: none; }
  * left the top-right was the stamp and the author's mark, and neither reaches here. */
 section.fit-marked > .fixme-tab {
   /* `!important` for the same reason the overflow tab asserts it:
-   * `base.finish.css` used to carry a blanket `section.finish > *:not(.backdrop)` setting
+   * `base.finish.css` used to carry a blanket `section.finish > *:not(.finish-layer)` setting
    * `position: relative` at the same (0,2,1) specificity from a later file, and an in-flow
    * "corner tag" is a full-width band that pushes content down — i.e. the marker consuming
    * the stage height it is reporting on. That rule is gone (the plane model deleted it);
@@ -3389,7 +3389,7 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
 
    THE OFF STATE IS 0.70, AND THE NUMBER IS A FLOOR MEASURED ACROSS EVERY PALETTE. The rail is
    a non-text graphical object that carries meaning, so WCAG 1.4.11 asks 3:1 of it against its
-   backdrop — the same bar the engine holds every other drawn mark to. 0.22 measured 1.4:1 and
+   background — the same bar the engine holds every other drawn mark to. 0.22 measured 1.4:1 and
    0.34 measured 1.92:1; both fail, and a reviewer reading a 390px feed raster still saw a broken
    dash at 0.34.
 
@@ -3402,11 +3402,11 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
    own source says so. A rail is not text, so a clean sweep says nothing about it.
 
    THE STATE IS CARRIED BY LENGTH, NOT BY ALPHA, and that is the correction an inversion pass
-   forced. Every revision above tuned ONE quantity — the off pill against its backdrop, i.e.
+   forced. Every revision above tuned ONE quantity — the off pill against its background, i.e.
    whether you can see the pills at all — and never measured the other one, which is the whole
    reason the rail exists: whether you can tell WHICH pill is current. Those two pull in opposite
    directions when both states are the same color at different alphas, because the total range
-   available is currentColor-against-backdrop and the alpha only slides you along it. Measured
+   available is currentColor-against-background and the alpha only slides you along it. Measured
    over all 33 variants on both surfaces:
 
      alpha   presence (body / cover)     state, on-vs-off (body / cover)
@@ -4229,7 +4229,7 @@ section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > .be
    `--text-secondary`, on the reasoning that this is "wayfinding beside content, not content".
    That reasoning was about hierarchy and the cost was legibility. Measured on the RENDERED
    pointer across all 33 shipped palette variants — one real export re-themed in place through
-   `tools/palette-sweep.js`'s own swap, not a parse of `themes/*.css` — `--text-secondary` on
+   `tools/palette-sweep.js`'s own swap, not a parse of `palettes/*.css` — `--text-secondary` on
    `--bg-alt` is WORSE than the `--text-muted`-on-`--bg` it replaced on 14 of the 33, and bottoms
    out at 4.63:1: under the 5.13:1 this whole redesign names as the problem, and on `cuoio`, the
    DEFAULT theme, it went 5.07 -> 4.64. A "read it small in a feed" change that dims the pointer
@@ -4467,7 +4467,7 @@ section.form.lat-split-cards.lat-split-cards > .lat-split-note > .below-note > p
    one property covers every placement with no per-edge repaint to keep in step.
 
    Everything else on the slide is already inside the clip for free: `section` is
-   `overflow: hidden`, so a full-bleed `image` backdrop, the finish `.backdrop`
+   `overflow: hidden`, so a full-bleed `image` background, the finish `.finish-layer`
    layer, and the divider's background rail are all clipped to the same shape
    without a rule of their own.
 

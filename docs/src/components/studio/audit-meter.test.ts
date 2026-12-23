@@ -96,7 +96,7 @@ describe('auditMeterRows', () => {
 	});
 	// ── The separation row kind ───────────────────────────────────────────────
 	//
-	// `lib/theme/contrast.js` now emits a second row kind whose `ratio` is ALWAYS
+	// `lib/palette/contrast.js` now emits a second row kind whose `ratio` is ALWAYS
 	// null and whose magnitude lives in `distance`. The cap-of-6 above is safe for a
 	// new PASSING row because failures sort first — but the worst-wins reduction was
 	// not: it compared `(r.ratio ?? 99)`, so both modes of a separation row scored 99,

@@ -50,7 +50,7 @@ describe('the bridge scans what the measured split mounts', () => {
 			version++;
 			return true;
 		});
-		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		const bridge = createEngineBridge('/palettes/', '/rt.js', undefined, []);
 		const out = await bridge.renderInto(document.createElement('iframe'), '---\nfit: pack\n---\n# A\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
 		expect(out.status).toBe('rendered');
 		expect(growBase.mock.calls.map((c) => c[0])).toEqual([SPLIT, MEASURED]);
@@ -70,7 +70,7 @@ describe('the bridge scans what the measured split mounts', () => {
 			version++;
 			return true;
 		});
-		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		const bridge = createEngineBridge('/palettes/', '/rt.js', undefined, []);
 		await bridge.renderInto(document.createElement('iframe'), '---\nfit: pack\n---\n# A\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
 		expect(render, 'a growth re-rendered the whole deck instead of recomposing the sheet').toHaveBeenCalledTimes(1);
 		expect(restyle).toHaveBeenCalledTimes(2);
@@ -80,7 +80,7 @@ describe('the bridge scans what the measured split mounts', () => {
 	it('renders once when the measured slides need nothing new', async () => {
 		const { renderDeck } = setup();
 		growBase.mockResolvedValue(false);
-		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		const bridge = createEngineBridge('/palettes/', '/rt.js', undefined, []);
 		await bridge.renderInto(document.createElement('iframe'), '---\nfit: pack\n---\n# A\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
 		expect(growBase).toHaveBeenCalledTimes(2);
 		expect(render).toHaveBeenCalledTimes(1);

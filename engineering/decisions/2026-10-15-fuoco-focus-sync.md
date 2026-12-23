@@ -239,7 +239,7 @@ which are the fragile half of today's preview-side mapping.
 
 `useFocus(selector)` wraps `useSyncExternalStore`. StudioShell stops holding
 `activeSlide`, `caretText`, `pageRequest`, `shownSplit` and their refs. The rail becomes
-its own component keyed by slide id, with `aria-current` toggled on two buttons instead of
+its own layout keyed by slide id, with `aria-current` toggled on two buttons instead of
 re-rendering all of them. Rail labels come from the index's memoized per-slide labels.
 
 ### 5.7 Where it lives
@@ -329,7 +329,7 @@ forward-scanning or not, so the next plugin cannot slip past it.
 **What moved onto the hub.** The markdown editor reports every caret move and the text with
 its own change span; it reveals a slide when any other pane navigates. The shell holds no
 slide state of its own: it reads the focused chunk, heading section and page run back from the
-hub with `useFocus`. The rail is its own component, one pill per rendered slide, keyed by
+hub with `useFocus`. The rail is its own layout, one pill per rendered slide, keyed by
 stable chunk id. The preview takes its slide and page from the hub through `FocusedPreview`.
 Slide operations, restores, AI edits, deck switches and lesson appends navigate with
 `go(…, { after })`, which waits for the hub to hold the new text; no `requestAnimationFrame`
@@ -373,8 +373,8 @@ target in section 7, and nearly flat; the remaining growth is two native string 
 the deck and shifting the chunk records after the edit.
 
 **What still costs.** Typing is still 60 ms because the shell keeps the deck text in React
-state and re-renders on every keystroke; the profile shows `unknownComponents` /
-`usedComponents` re-parsing the deck three times per key and the preview's own deck-context
+state and re-renders on every keystroke; the profile shows `unknownLayouts` /
+`usedLayouts` re-parsing the deck three times per key and the preview's own deck-context
 scan. Neither is sync, and both are recorded as follow-ups rather than widened into this change.
 
 **Verified on the real Studio** (production build, headless Chromium) at 1440, 820 and 390 px:

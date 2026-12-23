@@ -646,7 +646,7 @@ async function withinSession(browser, base, opts, scenario, cycleName) {
 		series.push(await sample(inst, 'baseline', undefined, extraProbes));
 		const snapBase = opts.snapshot ? await takeSnapshot(inst.cdp) : null;
 		// --listeners: the baseline listener snapshot is taken AFTER the FIRST measured cycle, not before
-		// the loop. That first cycle is the warm-up: a one-time lazy attach (a handler a component installs
+		// the loop. That first cycle is the warm-up: a one-time lazy attach (a handler a layout installs
 		// on its FIRST interaction, then leaves) lands during it and folds into the baseline, so only
 		// SUSTAINED growth over the remaining k−1 cycles survives — matching JSEventListeners. Doing it
 		// in-loop (vs an extra pre-loop cycle) means the heap/node baseline (`series[0]`) is UNPERTURBED,

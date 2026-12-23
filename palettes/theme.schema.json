@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lattice.style/schemas/theme.manifest.schema.json",
+  "title": "Lattice theme manifest",
+  "description": "A theme's manifest: what its CSS cannot say (spec/PALETTE-1.0.md §5). It carries no token names and no token values; those live in the CSS. The contract fields are name, role, extends, family, modes and cvd. The others are optional catalog and package fields, which a reader ignores.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "role",
+    "family",
+    "modes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional. A path to this schema, for editor completion."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The theme's name, equal to its file name without `.css`."
+    },
+    "type": {
+      "enum": [
+        "palette"
+      ],
+      "description": "Optional. A package writer's field naming the package kind. A reader ignores it."
+    },
+    "format": {
+      "enum": [
+        1
+      ],
+      "description": "Optional. A package writer's format number. A reader ignores it."
+    },
+    "role": {
+      "enum": [
+        "base",
+        "variant-dark",
+        "derived-variant"
+      ],
+      "description": "What kind of theme this is. `base`: a standalone theme that declares the full token set. `variant-dark`: imports a base theme and pins its dark face, declaring no tokens. `derived-variant`: imports another theme and overrides some of its tokens."
+    },
+    "extends": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The theme this one imports. Required unless the role is `base`."
+    },
+    "family": {
+      "enum": [
+        "brand",
+        "a11y"
+      ],
+      "description": "`brand`: a palette with a curated identity. `a11y`: a palette built for a color-vision deficiency."
+    },
+    "tier": {
+      "enum": [
+        "curated",
+        "more"
+      ],
+      "description": "Optional. A theme picker's group for this theme. A reader ignores it."
+    },
+    "modes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "description": "The faces this theme has a distinct look for: `light`, `dark` or both."
+    },
+    "darkCounterpart": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional. The `variant-dark` theme that pins this theme's dark face, or null. A reader ignores it."
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional. This theme's position in its picker group. A reader ignores it."
+    },
+    "swatch": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional. The color a theme picker shows beside this theme. A reader ignores it."
+    },
+    "cvd": {
+      "enum": [
+        "achromatopsia",
+        "deuteranopia",
+        "protanopia",
+        "tritanopia"
+      ],
+      "description": "The color-vision deficiency an `a11y` palette is built for."
+    },
+    "note": {
+      "type": "string",
+      "description": "Optional. One line on a deliberate oddity. A reader ignores it."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "base"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {},
+      "else": {
+        "required": [
+          "extends"
+        ]
+      }
+    }
+  ]
+}

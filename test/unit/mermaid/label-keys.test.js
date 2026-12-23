@@ -46,7 +46,7 @@ test('the failing arms: a rule on the tick text alone, or a relative size, is ca
 });
 
 const { engineInitConfig, LAPTOP_NODE_PX } = require('../../../lib/plugins/mermaid/shared/init-directive.js');
-const { textPx } = require('../../../lib/theme/voice.js');
+const { textPx } = require('../../../lib/palette/voice.js');
 const at = (px) => engineInitConfig({ fontSize: `${px}px`, fontFamily: 'Body' });
 
 test('the slide-unit reference is the 1280 slide\'s node label size, in both shared modules', () => {

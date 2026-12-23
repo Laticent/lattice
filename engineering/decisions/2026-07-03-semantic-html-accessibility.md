@@ -8,7 +8,7 @@ summary: Retag structural divs to native AA-sensible elements (change the tag, k
 **Date:** 2026-07-03
 **Status:** design proposal (design-before-code; no CSS/transform written yet)
 **Branch:** `claude/semantic-html-accessibility-qdht2a`
-**Scope:** the app (docs site: marketing, Studio, Playground, Components) **and**
+**Scope:** the app (docs site: marketing, Studio, Playground, Layouts) **and**
 the decks (live web preview + HTML export). **Out of scope:** the export-to-Marp
 bundle (`lib/core/marp-bundle.js` — the recipient's Marp owns that HTML shell).
 
@@ -75,7 +75,7 @@ Two concrete holes, found by reading the code (not guessing):
 
 The good news the recon turned up: **we are not starting from zero, and the fix is
 mostly cheap.** The slide is *already* a `<section>`; the deck already emits
-per-slide `<header>`/`<footer>`; 43 of 56 components already emit native markdown
+per-slide `<header>`/`<footer>`; 43 of 56 layouts already emit native markdown
 (`<h1>/<h2>/<p>/<ul>/<table>`); the home page is already a clean
 `<main>`/`<section>`/`<footer>` reference. And critically — **all *stylesheet*
 selection is keyed on classes, not element types** (zero bare `div` selectors, zero
@@ -115,7 +115,7 @@ set of genuinely-missing landmarks/attributes that no existing node can carry.**
 **One honest exception up front (found by the red team, §10-R4):** the export
 `<main>` *has* to be a wrapper, because the export shell throws the container away
 (§4). That single wrap is sanctioned and safe (`<main>` has no UA margin; the
-export's theme CSS is `section`-scoped, so a wrapper can't unstyle anything). It is
+export's palette CSS is `section`-scoped, so a wrapper can't unstyle anything). It is
 the *only* sanctioned wrap; everything else is a retag.
 
 ---
@@ -153,7 +153,7 @@ taste. A `<div>` earns promotion only when a native element carries its **role**
 > | **leave `<div>`** | a **presentational** box: a layout cell, a backdrop, a scrim, a positioning wrapper | none — correct as-is | — |
 
 The rubric's most important row is the last one. `.cell-stage` (the body cell),
-`.backdrop`, `.image-scrim`, `.lattice-bg`, the split-panel columns — these are
+`.finish-layer`, `.image-scrim`, `.lattice-bg`, the split-panel columns — these are
 **presentational** boxes. They stay `<div>` (the genuinely-decorative ones also get
 `aria-hidden` — but **never** a box that holds authored text; see §8-#4 and the
 `.image-text` trap, §10-I1). Promoting the presentational boxes would manufacture
@@ -185,11 +185,11 @@ with two different container realities** — so this is two edits, not one:
 (`lattice-emulator.js:1133`) extracts bare `<section>` spans and **discards the
 wrapper**; the shell injects those bare sections straight into `<body>`
 (`:1463`), and re-applies slide geometry with a bare `section[data-lattice-slide]{…
-!important}` rule (`:1457`). Its theme CSS is the raw, `section`-scoped
+!important}` rule (`:1457`). Its palette CSS is the raw, `section`-scoped
 `lattice.css` (`:391`), *not* the engine's packed `div.lattice > section`. So:
 - **Add a `<main id="deck" tabindex="-1">` wrapper around the injected slides**
   (`:1463`). This is the one **sanctioned wrap** (§2) — safe precisely because the
-  theme CSS is `section`-scoped (a wrapper can't unstyle it) and `<main>` has no UA
+  palette CSS is `section`-scoped (a wrapper can't unstyle it) and `<main>` has no UA
   margin (byte-neutral). Changing `slides.js:229` would do **nothing** here.
 - **Add `lang`** to `<html>` (`:1450`) — from the deck `lang` front-matter, else
   `en` (WCAG 3.1.1).
@@ -232,11 +232,11 @@ correct, leave it."** The structural model this table realizes is §4A.
 | masthead Cell `.cell-masthead` | `masthead.transform.js:191` | **→ `<header class="cell-masthead">`.** It *is* the slide's header (title + eyebrow). Generic (not a banner landmark) because nested in the slide `<section>`. Class-keyed CSS + no UA margin → byte-neutral. |
 | footer Cell `.cell-footer` | forms footer cell | **→ `<footer class="cell-footer">`.** The slide's footer (running text · progress rail · page number). Generic when nested; byte-neutral. |
 | running `header:`/`footer:` directive | `slides.js:210,216` | **Reconcile to one per slide.** Today emitted as a second section-level `<header>`/`<footer>`; fold into the masthead/footer Cell as a chrome Tile so a slide has **exactly one** `<header>` and one `<footer>` (§8-#8). |
-| headings from native components | (markdown) | **Keep authored levels.** Reality (§10-R1): mostly `<h2>`, one `<h1>` (`title`), a couple headingless (`quote`, `big-number`). Do **not** synthesize an `<h1>` per slide. |
+| headings from native layouts | (markdown) | **Keep authored levels.** Reality (§10-R1): mostly `<h2>`, one `<h1>` (`title`), a couple headingless (`quote`, `big-number`). Do **not** synthesize an `<h1>` per slide. |
 | chart figure wrappers `.funnel-figure`, `.quadrant-figure`, `.radar-figure`, `.state-chart-figure`, `.functionplot`, … | 13 `*.transform.js`, `plugins.js:969` | **→ `<figure>` + `<figcaption>`** — a chart is the textbook `<figure>`. Its own late commit (§7): UA-margin, a JS-selector hazard, and export-byte cost. |
-| liftable leaf cards (comparison / inventory cards that stand alone) | component transforms | **→ `<article>` — scoped.** A card that is independently meaningful is `article #2` (§4A). **Not** every `<li>`: over-articling floods the AT rotor exactly as over-sectioning does (restraint, §3). |
+| liftable leaf cards (comparison / inventory cards that stand alone) | layout transforms | **→ `<article>` — scoped.** A card that is independently meaningful is `article #2` (§4A). **Not** every `<li>`: over-articling floods the AT rotor exactly as over-sectioning does (restraint, §3). |
 | `.cell-stage` (body cell) | `masthead-lift.js:63` | **Leave `<div>`.** Presentational layout cell; the probe keys on its *class*. Promoting adds a nameless region. |
-| `.backdrop`, `.image-scrim`, `.lattice-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.backdrop` are already hidden today. |
+| `.finish-layer`, `.image-scrim`, `.lattice-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.finish-layer` are already hidden today. |
 | **`.image-text`** | `lib/core/bg-image.js:150` | **Leave `<div>`, and NEVER `aria-hidden`** — it holds the author's `<h2>`/`<p>` on every image slide (§10-I1, the caught regression). |
 | split-panel columns `.panel-left/.panel-right` | `split-panels.js` | **Leave `<div>`.** Two columns of one comparison aren't two landmarks; the *content* inside carries its own semantics. (Alternative named-regions considered and rejected, §10-R-Fork-C.) |
 | carousel card `.ct-card` | `carousel.js:329` | **Keep `<article>`.** Already correct — the first instance of `article #2`. |
@@ -252,7 +252,7 @@ named regions; §10-R1, Fork A).
 
 The deck's whole layout model is already a tree — a **Frame** carves the slide into
 **Cells** (masthead · stage · footer), each Cell holds **Tiles** (title, meta,
-logo, footer, pagination, the content component); the canonical model is
+logo, footer, pagination, the content layout); the canonical model is
 `design/forms.md`. Semantic HTML is *also* a nesting vocabulary. The mapping rule is
 one line:
 
@@ -278,7 +278,7 @@ boundaries, and false everywhere between them:
 — part of the narrative, not independently syndicated — so it stays `<section>`, on
 both semantic grounds (sections of an article) and mechanical grounds (measurement +
 CSS bind to `section`). `<article>`-ness attaches only where the sub-tree is truly
-liftable, which mirrors the Form model's own Composite recursion ("a component is
+liftable, which mirrors the Form model's own Composite recursion ("a layout is
 this grammar one level up," `forms.md:176`).
 
 ### The tree, current → target
@@ -293,7 +293,7 @@ DOCUMENT  (export shell, or the app host page)
 │       │   ├─ <header class="cell-masthead">   masthead Cell — title+eyebrow   (div → <header>)
 │       │   │      └─ .masthead-lede (h1/h2 + eyebrow) · .masthead-bay (meta/logo/status Tiles)
 │       │   ├─ <div class="cell-stage">         stage Cell — the body box       (stays <div>)
-│       │   │      └─ the CONTENT Tile = the author's component:
+│       │   │      └─ the CONTENT Tile = the author's layout:
 │       │   │            prose/list/table → native <h_/p/ul/table>   (already semantic)
 │       │   │            a chart          → <figure> + <figcaption>  (§7)
 │       │   │            a grid of liftable cards → each <article>   ◄ article #2 (scoped)
@@ -301,7 +301,7 @@ DOCUMENT  (export shell, or the app host page)
 │       │          └─ running footer · progress rail · <span class="lat-pagination">
 │       └─ <section data-lattice-slide> … next slide …
 │
-(z-plane surface Tiles — .backdrop / .image-scrim / .lattice-bg / atmosphere —
+(z-plane surface Tiles — .finish-layer / .image-scrim / .lattice-bg / atmosphere —
  sit behind content as <div aria-hidden="true">, out of the accessibility tree)
 ```
 
@@ -314,7 +314,7 @@ DOCUMENT  (export shell, or the app host page)
 | **Cell** — masthead | title band | **`<header class="cell-masthead">`** | the section's header (its heading area); generic when nested | div → header |
 | **Cell** — stage | body box | `<div class="cell-stage">` | presentational layout cell — no role; the Tile inside carries semantics | keep |
 | **Cell** — footer | bottom band | **`<footer class="cell-footer">`** | the section's footer; generic when nested | div → footer |
-| **Tile** — content | the component | native / **`<figure>`** / **`<article>`** | per component; a *liftable card* is **article #2** | per-component |
+| **Tile** — content | the layout | native / **`<figure>`** / **`<article>`** | per layout; a *liftable card* is **article #2** | per-layout |
 | **Tile** — chrome: title | the heading | `<h1>`/`<h2>` | it *is* a heading | keep |
 | **Tile** — chrome: pagination | page № | `<span class="lat-pagination">` | already content, not decoration | keep |
 | **Tile** — chrome: meta/logo/status | masthead bay | `<div>` (in the `<header>`) | grouping of small chrome; no landmark role of its own | keep |
@@ -434,7 +434,7 @@ sign-off exists for. Its four hazards, each a checklist item:
   a newly-`<figure>`'d node starts matching them, and `base.fluid-view.css:58`'s
   `> :not(:is(header, footer, figure, …))` owl rule flips the node's flex-grow
   behavior — a real layout leak, not cosmetic. Each conversion is verified against
-  the per-component gallery (light + dark page counts) + `pixel-check.js`.
+  the per-layout gallery (light + dark page counts) + `pixel-check.js`.
 - **Export bytes + SR verbosity.** Margin/layout deltas change PDF/PNG/PPTX rasters
   → **human sign-off on a rendered demo deck in both modes**. And a chart-heavy
   deck with ~13 figure types floods NVDA/JAWS/VoiceOver with "figure… figure end"
@@ -456,9 +456,9 @@ allowlist/ratchet machinery `tools/check-ownership.js` already has (§10-I6). Th
 first draft stated these as prose only; that was itself a #18 violation.
 
 1. **The slide wrapper stays `<section>`, always.** The overflow probe selects
-   `section[data-lattice-slide]`; every component CSS is rooted at `section.<name>`;
+   `section[data-lattice-slide]`; every layout CSS is rooted at `section.<name>`;
    the packer emits `<container>.lattice > section`. Retagging the slide silently
-   kills overflow detection and unstyles every component. **Gate:** a unit test on
+   kills overflow detection and unstyles every layout. **Gate:** a unit test on
    `render()` asserting the slide token is `section`.
 2. **The deck is one `<article>`; the `<main>` landmark is the shell's, and there is
    exactly one per document.** The container renders `<article class="lattice">`; the
@@ -476,11 +476,11 @@ first draft stated these as prose only; that was itself a #18 violation.
    the "promote only if named is gameable" gap (§10-I1-noise).
 4. **`aria-hidden` only decoration — never content.** **Gate:** a
    `checkAriaHiddenAllowlist` in `check-ownership.js` failing on any `aria-hidden`
-   class outside `SANCTIONED_ARIA_HIDDEN = {.backdrop, .image-scrim, .lattice-bg}`.
+   class outside `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim, .lattice-bg}`.
    `.image-text` (and any prose wrapper) is barred — this is the caught regression
    (§10-I1). Also: don't add redundant native roles (`role="main"` on `<main>`).
 5. **No nested bare `<section>` with a colliding class.** A raw `<section class="x">`
-   inside slide content matches `section.x` component rules. Promotions inside a
+   inside slide content matches `section.x` layout rules. Promotions inside a
    slide use non-colliding classes or non-`section` elements (`figure`/`article`).
 6. **Byte-neutrality is verified per surface, not assumed.** Phase-1 block-box
    retags are pixel-diffed against goldens **on the surfaces goldens cover (emulator
@@ -506,7 +506,7 @@ first draft stated these as prose only; that was itself a #18 violation.
 |---|---|---|
 | export shell `<main><article class="lattice">` wrap + `lang` + skip link (Path A) | every exported deck gets a skip target, a language, a named main, and a deck-as-article | ~a dozen lines in the emulator shell; a golden re-diff (block-box, should be zero-delta) |
 | deck container `div.lattice → <article>` (Path B) + masthead/footer Cell → `<header>`/`<footer>` | the full Form/Cell/Tile semantic map (§4A): deck=article, slide=section, header/footer cells | the container's shared-kernel `css.js` lockstep edit + pixel-diff + maker-checker; the Cell swaps are class-keyed + byte-neutral |
-| liftable leaf cards → `<article>` (scoped) | self-contained cards announce as articles | a per-component judgment (only genuinely-liftable cards); no `<li>` blanket |
+| liftable leaf cards → `<article>` (scoped) | self-contained cards announce as articles | a per-layout judgment (only genuinely-liftable cards); no `<li>` blanket |
 | Studio `<main>` (editor+preview scope) + region names, all 4 views | the flagship app surface becomes navigable; regions named | JSX tag swaps + `aria-labelledby` spans; a region-label audit; visually free |
 | Playground/pages skip links + region names | keyboard users bypass chrome; regions named | per-surface edits (skeleton isn't shared yet) |
 | chart `<div>` → `<figure>`/`<figcaption>` (**same combined change**) | charts + captions gain the figure/caption roles | UA-margin resets, JS-selector fix, CSS-leak audit, **export sign-off + real SR pass** |
@@ -601,7 +601,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   footer-cell emitter; reconcile the running `header:`/`footer:` directive
   (`slides.js:210,216`) so it folds into the Cell — **one `<header>`/`<footer>` per
   slide** (§8-#8).
-- Decorative `aria-hidden` (allowlisted only): `plugins.js` (`.backdrop`),
+- Decorative `aria-hidden` (allowlisted only): `plugins.js` (`.finish-layer`),
   `lib/core/bg-image.js` (`.lattice-bg` — **not** `.image-text`); `.image-scrim`
   already hidden. Add `checkAriaHiddenAllowlist` + `SANCTIONED_ARIA_HIDDEN` to
   `tools/check-ownership.js`.
@@ -629,7 +629,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   where a card is independently meaningful; carousel already done.
 
 **Commit 4 — `<figure>`/`<figcaption>` for charts:**
-- The ~13 `lib/components/**/*.transform.js` figure wrappers + `plugins.js:969`
+- The ~13 `lib/layouts/**/*.transform.js` figure wrappers + `plugins.js:969`
   (`.functionplot`); co-located `margin:0` resets; the `div.functionplot` JS
   selectors (`runtime/index.js:1309`, `lattice-emulator.js:1406`) changed to
   class-only first; CSS-leak audit against `:is(…figure…)` + `base.fluid-view.css:58`.
@@ -710,15 +710,15 @@ reveals (vestibular is the best-covered population); and the §8 gates are
 well-designed. **The semantic base is the right thing to build on.**
 
 **Credit where the CVD baseline is already strong (correction to an early
-overstatement).** Lattice ships **5 colorblind themes** (`a11y-base`,
+overstatement).** Lattice ships **5 colorblind palettes** (`a11y-base`,
 `-deuteranopia`, `-protanopia`, `-tritanopia`, `-achromatopsia`) AND
 `lib/core/accessibility-textures.js` — a shared `<defs>` of **12 distinct SVG
 `<pattern>` geometries** that texture **chart marks** (`chart-family.js:319`,
 `fill:url(#latt-a11y-tex-N)`) **and their legend swatches** (`svg-legend.js:218`).
 So categorical **chart series already carry a non-color channel *in the SVG***, and
 the legend maps by texture — genuine WCAG 1.4.1 redundant encoding reaching the
-charts, not just CSS. Two scoping facts: it is **opt-in via theme** (inert unless an
-`a11y-*` theme wires the fills — a *normal*-theme deck's chart fills are still
+charts, not just CSS. Two scoping facts: it is **opt-in via palette** (inert unless an
+`a11y-*` palette wires the fills — a *normal*-theme deck's chart fills are still
 color-only, and a viewer of a static export can't switch it on), and it covers chart
 **series** — **not** the tone rail (G4) and **not** blind-user *data* equivalence
 (G5, a different population). Bonus: the pattern **geometry survives forced-colors**
@@ -753,10 +753,10 @@ real gap, safe to sequence after the base lands).
 | **G4** | **Tone rail is color-only** (`box-shadow`, `base.variants.css:95`); **status is a CSS `::after`** (`status.css`) — both AT-invisible. *(Note: this is the NON-chart residue — chart series ARE textured, see the CVD-credit above; tone/status are not.)* | colorblind (sighted!) + SR | **1.4.1** (A), 1.3.1 | **[FOUNDATION]** | Status → real DOM text (already in §4A). Tone → a **VISIBLE** non-color cue (icon/label/shape) — mirror the existing `accessibility-textures` idea onto the rail, don't leave it hue-only; `sr-only` helps SR (1.3.1) but does **NOT** satisfy 1.4.1 for sighted colorblind users (checker A7 correction to Finding #2). |
 | **G5** | **SVG charts name the *type*, not the *data*** — `<desc>` is a conclusion, not equivalence | blind users on chart/diagram slides | **1.1.1** (A) | **[LATER]** | Emit a visually-hidden data table (quadrant: vendor×reach×depth) / ordered step list (diagram: nodes+edges) from the same structured source that draws the SVG (single source → can't drift). |
 | **G6** | **Fixed-px canvas can't reflow**; the fluid viewer is opt-in, HTML-only, and clips dense slides (`base.fluid-view.css`) | low-vision zoom/reflow (the largest population) | **1.4.10, 1.4.4, 1.4.12** (AA) | **[LATER — architectural]** | Finish the fluid viewer as the reflow answer (default-on narrow, pair with re-pagination so dense slides reflow not clip); the *shared* PDF/PPTX can't reflow → route reflow users to HTML and mark PDF/PPTX non-conformant for 1.4.10. |
-| **G7** | **Zero forced-colors handling** (grep: no `forced-colors`/`prefers-contrast` in `lib/**`); shadow/hue signals vanish in Windows HCM. *(Charts partly survive: the SVG texture geometry (§CVD-credit) stays distinct when hues are forced — but only under an `a11y-*` theme, and tone/status/scrim don't.)* | Windows High Contrast / photosensitivity | 1.4.1, 1.4.11 | **[LATER]** | A `@media (forced-colors: active)` pass: re-express shadow state as `outline`/`border` (kept in HCM), opaque backing behind `.image-text`, and — cheap win — make chart textures active in forced-colors regardless of theme. CVD-safe *palettes* don't cover this (though the texture engine partly does for charts). |
+| **G7** | **Zero forced-colors handling** (grep: no `forced-colors`/`prefers-contrast` in `lib/**`); shadow/hue signals vanish in Windows HCM. *(Charts partly survive: the SVG texture geometry (§CVD-credit) stays distinct when hues are forced — but only under an `a11y-*` palette, and tone/status/scrim don't.)* | Windows High Contrast / photosensitivity | 1.4.1, 1.4.11 | **[LATER]** | A `@media (forced-colors: active)` pass: re-express shadow state as `outline`/`border` (kept in HCM), opaque backing behind `.image-text`, and — cheap win — make chart textures active in forced-colors regardless of palette. CVD-safe *palettes* don't cover this (though the texture engine partly does for charts). |
 | **G8** | **Running head/foot repeated in the AT tree on every slide** | braille / swipe-nav verbosity | 1.3.1 (quality) | **[LATER]** | If it's print chrome (confidentiality notice), `aria-hidden` it (state it once at document level); else expose once, not per-slide. |
 | **G9** | **One skip link, no TOC/inter-slide nav** for a long deck; generic slide sections | keyboard/switch/SR navigation | 2.4.1 (quality), 2.4.6 | **[LATER]** | Emit a `<nav aria-label="Slides">` table of contents. Note the Fork-A tension (checker A8): naming every slide `<section>` for the rotor is the *right* call at deck-scale even though §3 warns against it at slide-scale — revisit the threshold. |
-| **G10** | **No automated a11y gate** (no axe/pa11y/jest-axe anywhere); §8 gates are structural-only | regression over time | governance | **[FOUNDATION]** | Add `axe-core` on rendered gallery HTML in CI (cheap; closes the "new component ships div-soup" hole) alongside the §8 structural gates. Later: a periodic tagged-PDF/PPTX-alt check. |
+| **G10** | **No automated a11y gate** (no axe/pa11y/jest-axe anywhere); §8 gates are structural-only | regression over time | governance | **[FOUNDATION]** | Add `axe-core` on rendered gallery HTML in CI (cheap; closes the "new layout ships div-soup" hole) alongside the §8 structural gates. Later: a periodic tagged-PDF/PPTX-alt check. |
 | **G11** | **Whole populations unaddressed:** video/audio has **no captions/transcript** requirement (`imagery/video/`); no cognitive/plain-language affordance | deaf/HoH; cognitive | 1.2.x | **[LATER]** | Name them in scope; require captions/transcripts the moment any audio ships (present narration, video, read-aloud); defer cognitive with a tracked owner. |
 
 ### Verification honesty (the round's #5 finding)
@@ -892,7 +892,7 @@ the asides as siblings) — only the citations refresh.
 |---|---|---|
 | **G1** (shipped-artifact accessibility) | **concrete vehicle** | The webpage **player** is the primary, self-contained, sanitized, `lang`+`title` HTML deliverable — the real answer to "route AT users to the HTML export." Still unfinished (its §15.1 debt), but no longer hypothetical. Reframe G1's HTML answer around the player + its AA/AXE docs. |
 | **G5** (chart data equivalence) | **partial, audio-only** | #862 narrates **computed context** (journey % share, radar/quadrant **axis scale**, state-chart start/end) so an eyes-free listener gets the scale — but via **Present-mode read-aloud**, sourced through `slideToSpeech`, **not** a DOM text alternative in the exported `<figure>`. G5 stays open for the **static-export screen-reader** path (still no data table); the narration is a substrate a future figure-description could reuse. |
-| **G6** (reflow) | **partially addressed — and lossy for visual decks** | Read·Article reflows **prose-bearing** slides (`#lp-article{max-width:740px}`). But it is **not** a full reflow answer: chart/media components with a single SVG are re-hosted and merely **shrink** (not reflow); pure CSS-layout components (gantt/kanban/roadmap, no single SVG) fall to a **placeholder** — *"best seen in the Present or Read·Slides view"* (`prose-projection.mjs:153`) — which **dead-ends the reflow user at the fixed-canvas views that fail 1.4.10.** So 1.4.10 is met for prose, **open for visual-dense decks.** Present/Read·Slides stay `transform:scale` (fail 1.4.10). |
+| **G6** (reflow) | **partially addressed — and lossy for visual decks** | Read·Article reflows **prose-bearing** slides (`#lp-article{max-width:740px}`). But it is **not** a full reflow answer: chart/media layouts with a single SVG are re-hosted and merely **shrink** (not reflow); pure CSS-layouts (gantt/kanban/roadmap, no single SVG) fall to a **placeholder** — *"best seen in the Present or Read·Slides view"* (`prose-projection.mjs:153`) — which **dead-ends the reflow user at the fixed-canvas views that fail 1.4.10.** So 1.4.10 is met for prose, **open for visual-dense decks.** Present/Read·Slides stay `transform:scale` (fail 1.4.10). |
 | **G9** (TOC / inter-slide nav) | **largely met in the player** | The player ships `<nav id="lp-toc">` with scroll-spy — but it is **nameless** (needs `aria-label="Slides"`) and **hidden below 820px** (mobile gap). |
 | **G11** (audio/video captions) | **read-aloud limb met** | Narrated audio ships with a synchronized word-highlight **and** a first-class Share-sheet `.vtt` export (#845) + `--captions` CLI (#844). The `.vtt` is a **byte-neutral sidecar** (no export-sign-off impact). Still **[LATER]**: captions on the real `imagery/video/` media element, and cognitive/plain-language. |
 | **(new) Player chrome debt** | **added — OURS, not delegated** | Not in the original register: player needs a `<main>` around `#lp-stage`, `aria-label` on `<nav id="lp-toc">` + the icon buttons, "Slide N of M" for `#lp-count`, and a `prefers-reduced-motion` guard. These are **NOT on the player's P4 checklist today** (which is scoped to Read·Article/Slides heading/TOC/reduced-motion) and an AXE run wouldn't catch the icon buttons (title = a name to AXE) or G3 — so they must be **added** to that checklist, and stay ours until they + an axe gate ship (§15.1). |
@@ -948,7 +948,7 @@ top of body).
 
 §4A/§7 decide *that* charts become `<figure>`; this section pins down *which nodes*,
 *what the caption is*, and *what is carved out* — the detail an implementer needs and
-the earlier drafts left in chat. **The per-component split below is verified against
+the earlier drafts left in chat. **The per-layout split below is verified against
 `main` on 2026-07-10; re-verify at build time (§15 citation banner).**
 
 ### The two rules
@@ -962,7 +962,7 @@ the earlier drafts left in chat. **The per-component split below is verified aga
 
 ### What gets `<figure>` (and what deliberately does NOT)
 
-| Component(s) | Emits today | Treatment |
+| Layout(s) | Emits today | Treatment |
 |---|---|---|
 | `funnel` · `map` · `piechart` · `quadrant` · `radar` · `roadmap` · `state-chart` | `<div class="*-figure">` + `<svg>` | **→ `<figure>`** (all 7 wrappers are `<div>` today). **`radar` caveat:** retag only the outer `.radar-figure`; radar *already* emits `<figure class="radar-mini">` + `<figcaption>` for its mini swatches (`radar.transform.js:617-619`) — leave those. |
 | `word-cloud` | single `<svg>` | **→ `<figure>`.** |
@@ -1022,7 +1022,7 @@ stays tracked).
 ## 17. Implementation baseline — measured against `main`, 2026-07-28
 
 §15 refreshed this note by reading code. **This section refreshed it by rendering
-the deck** — `lib/engine.render()` over the full component gallery (117 slides),
+the deck** — `lib/engine.render()` over the full layout gallery (117 slides),
 read as a DOM in jsdom. Where the two disagree, the render wins: it already caught
 one grep-derived claim of mine that was simply false (below, `map`). Everything in
 this section is a measurement against `origin/main` @ `70367ab`, reproducible by
@@ -1076,7 +1076,7 @@ landing the gates first.
 
 ### 17.4 Correction 1 — the `aria-hidden` allowlist (§8-#4) is unimplementable as written
 
-§8-#4 specified a gate keyed on `SANCTIONED_ARIA_HIDDEN = {.backdrop, .image-scrim,
+§8-#4 specified a gate keyed on `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim,
 .lattice-bg}`. **Reality: `aria-hidden` appears at 65 source sites and 160 rendered
 nodes**, and the overwhelming majority are *correct* — SVG grid groups, legend
 swatches, decorative dots and rails. A three-class allowlist would fail on ~157
@@ -1125,7 +1125,7 @@ Two further corrections this measurement forces:
 first settling the SVG naming story — un-hide `funnel`/`quadrant` with a real
 accessible name, name `wc-svg`, and move the bare `<title>`s to the id-referenced
 form. That is a *prerequisite*, not a follow-up: `<figure>` over an unnamed or
-hidden graphic is not a semantic win. **§16's per-component table is also stale** —
+hidden graphic is not a semantic win. **§16's per-layout table is also stale** —
 `matrix-grid-figure` and `scene-figure` are new wrappers it never listed, and the
 chart family went all-SVG on 2026-07-27 (`2026-07-27-chart-family-all-svg.md`).
 Re-derive it from a render before implementing.
@@ -1627,7 +1627,7 @@ double-clicking the exported `.html` saw a blank page. Verified in Chromium:
 only the `<main>` tags restored it.
 
 **§10-R4's safety argument was about the wrong thing.** It licensed this one wrap
-because "`<main>` has no UA margin; the theme CSS is `section`-scoped". Both true, and
+because "`<main>` has no UA margin; the palette CSS is `section`-scoped". Both true, and
 both irrelevant: the wrap adds no *box* and no *specificity*, but it adds a
 **containing block** — which is precisely what "never wrap" (§2, reason 1) protects.
 The rule was right and the exception's reasoning was incomplete.
@@ -1928,13 +1928,13 @@ proposition was "the data summary, then the author's so-what"; what it actually 
 
 | Gap | Move |
 |---|---|
-| **G10** (no automated a11y gate) | **UPDATE 2026-08-19 (`2026-08-19-website-accessibility-gate.md`): the OTHER environment is now gated too.** This row and the docblock it summarizes are about the two shipped DECK shells; the WEBSITE — `lattice.style`, the component reference, the Playground, the Studio — had no scan of any kind, and that is where a 1:1 invisible nav label was shipping. `docs/e2e/axe-site.spec.ts` covers 12 routes at three widths in both color modes, plus the site menu open, with WCAG 2.2 in the tag set and axe's `equalRatio` incomplete promoted to a failure (an exact 1:1 is filed as `incomplete`, so a violations-only scan reported that page clean). Eight defect classes fixed. What remains open on the site side is listed in that note's §7 — one palette, twelve routes, one transient surface, and focus criteria axe cannot see. Original text follows. **PARTIALLY closed** — axe over both shipped shells, per-PR, at zero, with a self-check AND the `incomplete` bucket enforced for `duplicate-id-aria`. The exclusion list in the test's docblock is the honest one and is longer than this row was: one deck, one viewport, the player's DEFAULT view only (never Read·Article/Read·Slides, where the projection clones live), the engine render, color-contrast, and the exported PDF's tag tree — which no gate here reads at all. "Closed" overstated it, and so did the first version of this row |
+| **G10** (no automated a11y gate) | **UPDATE 2026-08-19 (`2026-08-19-website-accessibility-gate.md`): the OTHER environment is now gated too.** This row and the docblock it summarizes are about the two shipped DECK shells; the WEBSITE — `lattice.style`, the layout reference, the Playground, the Studio — had no scan of any kind, and that is where a 1:1 invisible nav label was shipping. `docs/e2e/axe-site.spec.ts` covers 12 routes at three widths in both color modes, plus the site menu open, with WCAG 2.2 in the tag set and axe's `equalRatio` incomplete promoted to a failure (an exact 1:1 is filed as `incomplete`, so a violations-only scan reported that page clean). Eight defect classes fixed. What remains open on the site side is listed in that note's §7 — one palette, twelve routes, one transient surface, and focus criteria axe cannot see. Original text follows. **PARTIALLY closed** — axe over both shipped shells, per-PR, at zero, with a self-check AND the `incomplete` bucket enforced for `duplicate-id-aria`. The exclusion list in the test's docblock is the honest one and is longer than this row was: one deck, one viewport, the player's DEFAULT view only (never Read·Article/Read·Slides, where the projection clones live), the engine render, color-contrast, and the exported PDF's tag tree — which no gate here reads at all. "Closed" overstated it, and so did the first version of this row |
 | **(new) G18** | **21 duplicated `id`s survive in the player's cloned charts** — `chart-spine-N`, `pie-wedge-N`, `gantt-fill-*`, `q-tint-*`, `radar-area-*`, each referenced by `fill="url(#…)"`. `reidClone` re-ids only the ARIA-referenced ids this branch minted, so `duplicate-id-aria` correctly stays quiet and these are invisible to the gate. Pre-existing (same on `main`) and off-path, so logged rather than fixed — but a paint reference resolving to whichever copy came first is correct by luck |
 | **G5** (chart data equivalence) | **partially closed** — every chart's `<desc>` is now reliably referenced, and funnel carries its conversion rates. Still not a *navigable* table; a description is read, not explored |
 | **§16's `<figure>` spec** (not a gap number — an unshipped spec) | **still unshipped, now with evidence.** Built twice and withdrawn: a stage-level `<figure>` shadows the chart's own name in the tagged PDF and double-announces the caption in Chromium (§18.3). The follow-up should build one figure PER GRAPHIC with a stage-scoped `aria-describedby`, and its acceptance criterion is a screen-reader pass, not a structure-element count. *(This is NOT G11, which is video/audio captions for deaf/HoH users and remains **[LATER]**.)* |
 | **(new) G17** | **A deck with speaker notes exports an UNTAGGED PDF.** `embedNotesInPdf`'s pdf-lib round-trip drops `/StructTreeRoot` entirely, so every accessibility property of the export — `/Figure`, `/Alt`, `/Lang`, heading structure — is silently absent on any deck carrying notes (`examples/gallery-jargon.pdf`, rebuilt on this branch, has none). Pre-existing and off-path here, but it means the §14 G1 row's premise ("the PDF is untagged") is half-right for the wrong reason, and any future work measured on a notes-free deck generalizes wrongly |
 | **(new) G14** | **The Read·Article view drops the author's caption** and uses the slide HEADING as its `<figcaption>`, duplicating the `<h2>` above it. Found while checking whether `<figure>` was already in use — it is, on the reading surface, with the wrong content |
-| **(new) G13** | **CORRECTED 2026-08-25 (#1868): "on every shell" is withdrawn — the scope is the exported PLAYER's chrome.** The number below is sound and the row's argument survives; only its reach was wrong, and it was wrong because it predates #1715's `--text-muted` retune. Measured on the real export shell that day — `node lattice-emulator.js test/integration/baseline-decks/gallery.md .scratch/g.html` then `node tools/check-slide-contrast.js .scratch/g.html` — **1541 text runs, 5 below AA, and none of the five is the running header or footer** (two decorative split-panel watermark glyphs at 1.31:1, a pullquote glyph at 1.34:1, and two image-backdrop statements the tool marks unmeasurable). The token pair is gated now as well: `tools/contrast-audit.js` scores `--text-muted` on `--bg` and `--bg-alt` across all 32 themes (14 declare it; the rest resolve it through the @import chain) at the 4.5 floor, worst pair **4.65:1**. What stays open is the player composite — 4.20:1 / 4.07:1 against the player's own backdrop, as `2026-08-19-website-accessibility-gate.md:189` already scopes it, and §7 of that note tracks it. Corrected in place, not rewritten: the original reading follows so the record of what was believed survives. **NARROWED (2026-08-18, `2026-08-18-contrast-floor-deck-scale.md`).** The SIZE half of this row is settled, by declining to grade on size at all: the rendered prober no longer grants WCAG's 3:1 large-text allowance and scores every run at 4.5:1. This row was right that canvas-unit "large" is not large to a viewer, and right that encoding a fix needs a viewing size nobody can supply — that is precisely why normalization was built, measured and DELETED. `--fs-*` is authored in `cqi` and `lib/typography/scale.js` curates three scales against TWO reference widths, so any single normalizer inflates the orientations it was not curated for (a rendered `size: story` deck grades `--fs-body` as large text). Dropping the allowance is strictly conservative and needs no viewing size. **Still open, and untouched:** the ink itself is 4.20:1 / 4.07:1 against 4.5:1, which is a `--text-muted` palette question, theme-wide and off that change's path too. Original text follows. **Running header/footer muted ink is 4.20:1 (light) / 4.07:1 (dark) — below the 4.5:1 normal-text threshold, on every shell.** An earlier draft said it "passes AA as LARGE text at export scale"; that reassurance is a page-box artifact and is withdrawn. The slide canvas is nominally **3840 CSS px wide**, so the chrome's `43.4px` clears WCAG's 24px large-text line only in canvas units — as a fraction of the slide it is 1.13%, which is ~14px on a 1280px-wide presentation and smaller again in the player. Nothing about the way a human sees it is "large". A `--text-muted` change is theme-wide and off this branch's path — logged, not fixed (HARD RULE #18's off-path rule) |
+| **(new) G13** | **CORRECTED 2026-08-25 (#1868): "on every shell" is withdrawn — the scope is the exported PLAYER's chrome.** The number below is sound and the row's argument survives; only its reach was wrong, and it was wrong because it predates #1715's `--text-muted` retune. Measured on the real export shell that day — `node lattice-emulator.js test/integration/baseline-decks/gallery.md .scratch/g.html` then `node tools/check-slide-contrast.js .scratch/g.html` — **1541 text runs, 5 below AA, and none of the five is the running header or footer** (two decorative split-panel watermark glyphs at 1.31:1, a pullquote glyph at 1.34:1, and two image-backdrop statements the tool marks unmeasurable). The token pair is gated now as well: `tools/contrast-audit.js` scores `--text-muted` on `--bg` and `--bg-alt` across all 32 palettes (14 declare it; the rest resolve it through the @import chain) at the 4.5 floor, worst pair **4.65:1**. What stays open is the player composite — 4.20:1 / 4.07:1 against the player's own backdrop, as `2026-08-19-website-accessibility-gate.md:189` already scopes it, and §7 of that note tracks it. Corrected in place, not rewritten: the original reading follows so the record of what was believed survives. **NARROWED (2026-08-18, `2026-08-18-contrast-floor-deck-scale.md`).** The SIZE half of this row is settled, by declining to grade on size at all: the rendered prober no longer grants WCAG's 3:1 large-text allowance and scores every run at 4.5:1. This row was right that canvas-unit "large" is not large to a viewer, and right that encoding a fix needs a viewing size nobody can supply — that is precisely why normalization was built, measured and DELETED. `--fs-*` is authored in `cqi` and `lib/typography/scale.js` curates three scales against TWO reference widths, so any single normalizer inflates the orientations it was not curated for (a rendered `size: story` deck grades `--fs-body` as large text). Dropping the allowance is strictly conservative and needs no viewing size. **Still open, and untouched:** the ink itself is 4.20:1 / 4.07:1 against 4.5:1, which is a `--text-muted` palette question, theme-wide and off that change's path too. Original text follows. **Running header/footer muted ink is 4.20:1 (light) / 4.07:1 (dark) — below the 4.5:1 normal-text threshold, on every shell.** An earlier draft said it "passes AA as LARGE text at export scale"; that reassurance is a page-box artifact and is withdrawn. The slide canvas is nominally **3840 CSS px wide**, so the chrome's `43.4px` clears WCAG's 24px large-text line only in canvas units — as a fraction of the slide it is 1.13%, which is ~14px on a 1280px-wide presentation and smaller again in the player. Nothing about the way a human sees it is "large". A `--text-muted` change is theme-wide and off this branch's path — logged, not fixed (HARD RULE #18's off-path rule) |
 | **(new) G15** | **`tools/check-slide-contrast.js` silently skips every `color()`-valued run.** Its color parser is `/rgba?\(([^)]+)\)/`; Chrome serves some resolved tokens as `color(srgb r g b / a)`, which does not match, and an unparsed run is `continue`d rather than reported. So the tool's "N runs checked" undercounts and its green is partial. This is how a **1.11:1** header sat in the gallery unflagged (§18.1). One-line fix to the parser, plus a re-audit of whatever it then surfaces — a separate change, because the re-audit is the real work |
 | **(new) G16** | **CLOSED for the gated galleries (2026-08-17, `2026-08-17-journey-stage-ink-and-contrast-gate.md`).** Every reported run was adjudicated against the rendered pixel, which is what this row asked for. The outcome: 3 were a real defect (`journey` stage labels, #1702, fixed), 4 were a bug in the prober's paint-order approximation (fixed — the split-`*` running header is legible white-on-rail, and BOTH previously-written explanations of those rows were wrong), and 2 classes are genuinely unmeasurable (a 12%-alpha decorative watermark; text over a raster backdrop the tool cannot sample). The tool now runs per-PR in `test/integration/invariants/slide-contrast.test.js` with a two-entry structural allowlist that fails both ways. Still open beyond those three galleries: the player shell, other viewports, and the `--text-muted` chrome tier (G13). Original text follows. **The 27 sub-AA text runs the contrast tool DOES report on the export shell are unadjudicated.** Most are `li::before` step counters and `image statement` headings where the tool resolves the background by climbing ancestors' `background-color` — a climb that misses a panel or pseudo-element paint, so several are likely false positives (slide 18 is a confirmed one: the tool and my own probe both call it 1.11:1, and the render shows legible cream-on-brown). "Likely" is not "checked". Each needs a look at the rendered pixel before it is dismissed or fixed |
 

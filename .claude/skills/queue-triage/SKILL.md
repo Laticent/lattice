@@ -93,7 +93,7 @@ ordering argument, one line each:
 | **B** | security + privacy | Unbounded blast radius; an exported file cannot be recalled. |
 | **C** | silent wrong output | The artifact is wrong and nothing tells anyone — the only failure mode with no feedback loop. |
 | **D** | accessibility + contrast | A reader who cannot read the slide is a reader lost; several are measured sub-AA today. |
-| **E** | a named cross-cut (jank, …) | Whatever theme the owner asked about. See below. |
+| **E** | a named cross-cut (jank, …) | Whatever palette the owner asked about. See below. |
 | **F** | blind instruments | A gate that reports green without looking manufactures the confidence that lets A, C and D accumulate. |
 | **G** | verification debt (#23) | Claims honestly marked UNVERIFIED. Often clears in batches — 58 of the first pass's 91 needed one phone. |
 | **H** | flaky tests | Each one trains someone to re-run instead of read, which is the road to `--no-verify` (#14). |
@@ -113,12 +113,12 @@ that list.
 
 ## The cross-cutting view
 
-When the owner names a theme, give it its own section — and make it **a lens, not a
+When the owner names a palette, give it its own section — and make it **a lens, not a
 partition.** § 6 gives each card one class; a view has no reason to obey that, and
 forcing it to hides the cards that are two things at once. The first pass's jank view
 carried 17 primary cards plus one whose primary class was elsewhere, and said so.
 
-A theme earns its own view when its cards sit under several `area:` labels (so no board
+A palette earns its own view when its cards sit under several `area:` labels (so no board
 filter collects them) or when its **instrument is younger than its defects** — jank's
 tooling shipped in September 2026 and its oldest card was filed in June, so most of it
 was found by eye before there was a way to measure it.

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · chart values"
 footer: "A mistyped value is no value, never a different one"

@@ -1,23 +1,23 @@
 ---
 status: shipped
 summary: >
-  #1450 asked for a theme manifest so nothing about a palette is silently missing. Its
+  #1450 asked for a palette manifest so nothing about a palette is silently missing. Its
   stated premise was inverted — measured, a hand-authored palette is gated on 107
   tokens (95 in token-parity.test.js + 12 in checkCatInkDeclared) and the Studio's
-  generator on 83, and a generated theme FAILS the hand-theme contract on 27 tokens.
+  generator on 83, and a generated palette FAILS the hand-palette contract on 27 tokens.
   But the instinct was right and the earlier "kill it" answers were wrong: the repo was
-  already maintaining a per-theme manifest, smeared across TEN enumerations in two
+  already maintaining a per-palette manifest, smeared across TEN enumerations in two
   languages with no schema and no completeness gate, and they disagreed — `carta` is a
   shipped base palette that three suites had never tested and `new:theme carta` would
   have scaffolded over. The fix is a manifest that copies the RIGHT half of the
-  component-manifest pattern: component manifests declare what KIND of thing a
-  component is and gates prove it against the code; they do not enumerate its CSS
-  properties. So `themes/<name>.manifest.json` declares IDENTITY and ROLE — role,
+  component-manifest pattern: layout manifests declare what KIND of thing a
+  layout is and gates prove it against the code; they do not enumerate its CSS
+  properties. So `palettes/<name>.manifest.json` declares IDENTITY and ROLE — role,
   family, tier/order/swatch, modes, darkCounterpart, cvd — and carries NO token names
   and NO token values. The rule: THE MANIFEST OWNS SCOPE, THE CODE OWNS CONTRACT. Four
   gates prove every declaration against the CSS. Separately and still open: the
   generator's contract is short by ~27 tokens, three of those families have no safe
-  default, and a Studio-generated theme therefore paints SOLID BLACK Mermaid subgraph
+  default, and a Studio-generated palette therefore paints SOLID BLACK Mermaid subgraph
   boxes in the real exported artifact (#1457) — that is a generator fix, not a manifest
   one. (An earlier draft also claimed sub-AA label text; that reproduces for a HAND
   palette stripped of its inks, not for generator output, whose marks clear AA because
@@ -26,13 +26,13 @@ summary: >
   and the CSS is NOT generated. Manifest-as-input was re-opened and refused a SECOND
   time, on measurement rather than on prerequisites — `deriveTheme` fails an identity
   test on 13 of 14 shipped palettes, the accent hue alone drives 56 of its 83 tokens,
-  and the LLM-authoring case it rested on already ships in `lib/theme/ai.js` with no
+  and the LLM-authoring case it rested on already ships in `lib/palette/ai.js` with no
   manifest involved (§4 Q1).
 ---
 
-# The theme manifest — scope is declared, contract stays computed
+# The palette manifest — scope is declared, contract stays computed
 
-#1450 asked for a per-theme manifest. The idea had been raised and killed more than
+#1450 asked for a per-palette manifest. The idea had been raised and killed more than
 once, each time for a reason that sounded right and was never written down. This note
 records the reproduction, why the *stated* premise is inverted, why the earlier
 rejections were nonetheless wrong, and what shipped.
@@ -53,17 +53,17 @@ the loosest governs the human's — backwards from where mistakes actually come 
 | `CONTRACT` | `test/unit/palette/token-parity.test.js` | **95** |
 | `checkCatInkDeclared` | `tools/check-ownership.js` | **+12** |
 | `checkThemeTokenParity` | `tools/check-ownership.js` | 10 (a subset of the 95) |
-| **`REQUIRED_TOKENS`** | **`lib/theme/derive.js`** — *the generator* | **83** |
+| **`REQUIRED_TOKENS`** | **`lib/palette/derive.js`** — *the generator* | **83** |
 
 A hand-authored palette is held to **107** gated tokens; the generator to **83**.
 `REQUIRED_THEME_TOKENS` (10) is the smallest of several gates, not "the human
-contract". Serialize a theme through `deriveTheme` → `serializeTheme`, drop it in
-`themes/`, and it fails the repo's own hand-theme gates on **27 tokens**.
+contract". Serialize a palette through `deriveTheme` → `serializeTheme`, drop it in
+`palettes/`, and it fails the repo's own hand-palette gates on **27 tokens**.
 
 Two further corrections to the issue and to my own first pass, both caught by the
 fact-checker: the issue's "~232 tokens each" is wrong (real palettes declare
 **116–130**), and my census regex used `[a-z0-9-]`, which cannot match
-`--hljs-built_in` — so every per-theme count was low by one and that token looked
+`--hljs-built_in` — so every per-palette count was low by one and that token looked
 universally missing when it is universally declared. Exactly **2** required tokens are
 declared by no palette, and both have deliberate `:root` defaults at
 `lib/base/base.tokens.css:606-607`, documented as intentional inheritance.
@@ -80,15 +80,15 @@ hand-written lists of one contract and they had **already drifted, 95 vs 91**, o
 exactly the four containment-edge tokens.
 
 But that argument is about *inventory*, and it was applied to the whole idea. Look at
-what a **component** manifest — the pattern #1450 cites as its model — actually
+what a **layout** manifest — the pattern #1450 cites as its model — actually
 declares: `function`, `bucket`, `form`, `substance`, `render`, `stage`, `orientation`,
 `adapt.mode`, `capacity`, `density`. It does **not** enumerate the CSS properties the
-component sets. It declares *what kind of thing this is*, and gates cross-check the
+layout sets. It declares *what kind of thing this is*, and gates cross-check the
 declaration against the real code — `checkAdaptDeclarations` verifies `adapt.mode`
-against the component's own CSS.
+against the layout's own CSS.
 
 #1450 copied the wrong half of its own model. And the repo was already paying for the
-missing half: **which themes a rule applies to was worked out eight different ways.**
+missing half: **which palettes a rule applies to was worked out eight different ways.**
 
 | Where | What it said | How |
 |---|---|---|
@@ -110,7 +110,7 @@ not a token one.
 
 ## 3. What shipped
 
-**`themes/<name>.manifest.json`, one per theme file, under `themes/theme.schema.json`.**
+**`palettes/<name>.manifest.json`, one per palette file, under `palettes/theme.schema.json`.**
 It declares `role` · `extends` · `family` · `tier` · `order` · `modes` ·
 `darkCounterpart` · `swatch` · `cvd` · `note`. **No token names, no token values.**
 
@@ -128,7 +128,7 @@ Every field is either impossible to state in CSS (`family`, `tier`, `order`, `sw
 | Gate | Proves |
 |---|---|
 | `checkThemeManifestCoverage` | bijection: every CSS has a manifest, every manifest a CSS, names agree |
-| `checkThemeManifestShape` | the manifest matches `theme.schema.json` — read *from* the schema file, not a hand mirror. Since 2026-09-01 it delegates to the shared `tools/manifest-schemas.js` gate (ajv) rather than walking the schema itself, and `run()` reaches the theme family through `checkManifestSchemas`; this name stays as the family's single-directory entry point. See `2026-09-01-manifest-schema-gate.md` |
+| `checkThemeManifestShape` | the manifest matches `theme.schema.json` — read *from* the schema file, not a hand mirror. Since 2026-09-01 it delegates to the shared `tools/manifest-schemas.js` gate (ajv) rather than walking the schema itself, and `run()` reaches the palette family through `checkManifestSchemas`; this name stays as the family's single-directory entry point. See `2026-09-01-manifest-schema-gate.md` |
 | `checkThemeRoles` | `role`/`extends` against the file's imports (**all** of them) and token count; `swatch`/`order` present and unique per group |
 | `checkThemeModes` | `modes` against the palette's own `color-scheme` **specificity** and its `light-dark()` arms; `darkCounterpart` against disk |
 
@@ -147,14 +147,14 @@ last, and the only one still deciding by filename — the site chrome.
 `p.startsWith('a11y-')`. It could not simply read `family`, because its input is
 `palettes: string[]` and it never receives one. Rather than thread a prop through every
 caller, the generated catalog now emits a `THEME_FAMILY` map plus an `isA11yPalette`
-predicate, and the component consults that. The generated module moved from
+predicate, and the layout consults that. The generated module moved from
 `components/studio/` to `docs/src/lib/theme-catalog.generated.ts` in the same change,
 because site chrome importing from `components/studio/` is backwards.
 
 **The prefix test was not merely unchecked, it was wrong**, which is what the new
-`PaletteSelectItems.test.ts` pins: a user's own theme named `a11y-mine` was filed under
+`PaletteSelectItems.test.ts` pins: a user's own palette named `a11y-mine` was filed under
 the curated color-vision group and had its name shortened in the menu. Family is now a
-declared fact proved against the theme file by `checkThemeRoles`, and an unknown name
+declared fact proved against the palette file by `checkThemeRoles`, and an unknown name
 is `brand` — the group is the curated set, not everything named like it. The same test
 covers `a11y-base`, which is the family's shared machinery and correctly not offered as
 a pickable palette. `tools/build-theme-catalog.js` bakes the
@@ -162,13 +162,13 @@ Studio picker's groups and swatches into `docs/src/components/studio/palettes.ge
 (the docs bundle cannot `fs`-load 32 manifests), gated by `theme-catalog:check`.
 
 **What it fixed, concretely:** `carta` is now covered by all four palette suites and
-`new:theme` refuses it; a stray `.css` in `themes/` gets one accurate message
+`new:theme` refuses it; a stray `.css` in `palettes/` gets one accurate message
 ("no manifest") instead of being adopted as a gate subject and reported as a broken
-theme; `#1302`'s carbone question has a machine-readable, gated answer; and the picker's
+palette; `#1302`'s carbone question has a machine-readable, gated answer; and the picker's
 two hand-kept lists became one generated file.
 
 **Verified on the real surface** (HARD RULE #23): the built docs site driven in
-Chromium, the actual Studio theme picker opened the way a user opens it — 18 palettes,
+Chromium, the actual Studio palette picker opened the way a user opens it — 18 palettes,
 the deliberate indaco-first curated order preserved, every swatch matching its old
 hardcoded hex. The generated module is byte-identical to the hand-written one it
 replaced. No rendered output changes: the only `dist/lattice-emulator.js` delta is the
@@ -198,37 +198,37 @@ tree is clean.
 
 ## 4. The issue's three open questions
 
-**Q1 — manifest-as-input (CSS generated) or manifest-beside-CSS?** **Neither.** Themes
+**Q1 — manifest-as-input (CSS generated) or manifest-beside-CSS?** **Neither.** Palettes
 stay hand-written CSS. **The manifest is metadata; the CSS is the implementation and
 the source of truth for every token value.** That is the settled boundary.
 
 This answer was re-opened after the note first shipped — the argument being that drift
-should be concentrated in one place, and that LLM-authored themes need a validatable
+should be concentrated in one place, and that LLM-authored palettes need a validatable
 structured input. Both are reasonable and both were **refused on measurement**:
 
 - **`deriveTheme` cannot reproduce a shipped palette, and regenerating one moves it
-  further than a *different* palette already is.** Feeding each theme its own ten
-  essentials back through the generator and comparing in OKLab: **13 of 14 themes fail
+  further than a *different* palette already is.** Feeding each palette its own ten
+  essentials back through the generator and comparing in OKLab: **13 of 14 palettes fail
   an identity test** (`derived(X)` is closer to some *other* shipped palette than to
   `X`), and for six of them the nearest shipped palette to `derived(X)` is not `X`.
   Palettes collapse into each other — `magnolia`~`burgundy` goes ΔE 11.8 → **0.6**,
   `cuoio`~`mustard` 10.3 → **0.8**. A sensitivity sweep says why: the accent hue alone
-  drives **56 of 83** derived tokens, and two themes sharing an accent hue but differing
+  drives **56 of 83** derived tokens, and two palettes sharing an accent hue but differing
   in every other essential emit **18 tokens byte-identical**. "Ten essentials plus a
   ramp name" is, for the categorical cycle, the chart spectrum, the hljs set and the
   whole dark canvas, "one hue plus a ramp name."
 - **So the `overrides` tier is not a junk drawer to police — it is the design.** An
-  independent measurement puts it at **109–127 entries per theme**. That is
+  independent measurement puts it at **109–127 entries per palette**. That is
   `indaco.css` transcribed into JSON, minus the comments, plus a build step.
-- **`serializeTheme` structurally cannot emit 18 of the 32 theme files** — it hardcodes
+- **`serializeTheme` structurally cannot emit 18 of the 32 palette files** — it hardcodes
   `:where(:root) { color-scheme: light; }`, so no `-dark` wrapper (which needs a `:root`
   *pin*) and no `a11y-*` file (which needs `:root:root`) is expressible.
-- **The prose is 61% of the artifact.** `themes/*.css` is 5,050 lines, 3,069 of them
+- **The prose is 61% of the artifact.** `palettes/*.css` is 5,050 lines, 3,069 of them
   comments — measured contrast ratios, third-party attribution, why a hex is that hex,
   the specificity warning in `a11y-base.css` that exists because the bug already
   happened. JSON has nowhere to put that.
 - **The LLM argument does not need a manifest, because it already ships.**
-  `lib/theme/ai.js` already takes structured JSON from a model (ten essentials + a
+  `lib/palette/ai.js` already takes structured JSON from a model (ten essentials + a
   ramp-strategy enum), validates and repairs it deterministically, derives the full
   contract with AA repair, and serializes droppable CSS. Routing that through a
   committed manifest adds a second artifact to keep in sync, not a capability.
@@ -242,7 +242,7 @@ structured input. Both are reasonable and both were **refused on measurement**:
 contained because *"`deriveTheme`'s normalization is the only thing containing that."*
 That is wrong in the unsafe direction. Two channels bypass `deriveTheme` entirely: the
 `description`/`label` strings interpolated raw into the CSS comment header (and
-populated from model output at `Fabricate.tsx:331`), and — worse — theme CSS taken
+populated from model output at `Fabricate.tsx:331`), and — worse — palette CSS taken
 **verbatim** from an imported asset bundle (`asset-bundle.ts` `unpackBundle` →
 `saveStudioTheme` → `extraTheme` → the preview's un-sanitized `<style>`). So escaping
 `serializeTheme` is **not** a prerequisite for a future direction; the sink is
@@ -252,10 +252,10 @@ attacker-controlled channel is the zip import rather than the serializer. Re-sco
 
 **Q2 — require all 83, or declare which are deliberately inherited?** **Neither, as
 posed.** "Deliberately inherited" is not a per-token global fact: obligation is per
-token *per theme role* — `--accent` is authored for `onyx` and inherited for
+token *per palette role* — `--accent` is authored for `onyx` and inherited for
 `onyx-dark`. That is why the manifest declares **role** and lets the token contract
 stay computed. The falsifiable question is *does this token have a safe default?*,
-which is a property of the engine, not of a theme.
+which is a property of the engine, not of a palette.
 
 **Q3 — does this subsume the deferred categorical seed derivation?** **No — separate,
 and neither blocks the other.** That item changes how the 12 slots are *computed*; this
@@ -264,13 +264,13 @@ changes who *declares* what. Nothing couples them.
 ## 5. Still open — and it is the part with the shipping bug
 
 **The manifest does not fix #1411, and #1411 is a class.** The generator omits engine
-tokens that have **no safe default**, and no gate can see it because a Studio theme
-never lands in `themes/`. Three instances ship today: the 12 `--cat-N-ink`, the 6
+tokens that have **no safe default**, and no gate can see it because a Studio palette
+never lands in `palettes/`. Three instances ship today: the 12 `--cat-N-ink`, the 6
 `--c-*` containment tokens, and `--spectrum`.
 
 Measured on the real render CLI to PNG bytes:
 
-- A Studio-shaped theme paints Mermaid subgraph boxes **solid black on 5 of 8 slides**
+- A Studio-shaped palette paints Mermaid subgraph boxes **solid black on 5 of 8 slides**
   of `examples/containment-tier.md` (up to 23.9% of a slide) via the PDF path's
   documented black sentinel. indaco on the same slides: 0 black pixels.
 - Stripping only indaco's 12 curated inks moves label text from **4.65:1 to 4.16:1**
@@ -286,7 +286,7 @@ Measured on the real render CLI to PNG bytes:
   `deriveTheme` output is different: it repairs its own marks (25 AA-threshold
   `ensureContrast` calls), and across all four shipped starters — 12 slots x 2 modes x
   2 surfaces — the worst measured ratio is **5.86:1**, with zero sub-AA slots. So the
-  ink gap is a real contract gap for generated themes, but it is **not** a shipping
+  ink gap is a real contract gap for generated palettes, but it is **not** a shipping
   contrast defect for them. The black Mermaid box is.
 
 That is **#1457**, and it is a generator fix: widen `REQUIRED_TOKENS` and port
@@ -299,7 +299,7 @@ browser-facing throw driven by a user's ramp choice.
 > **CLOSED (2026-08-10) — `2026-08-10-no-safe-default-token-contract.md`.** Three
 > corrections that record leaves behind. (1) The solve was **extracted, not ported**:
 > a second copy of a 150-line OKLCH search is what HARD RULE #1 exists to stop, so it
-> lives in `lib/theme/cat-ink.js` and both generators import it. (2) The throw risk is
+> lives in `lib/palette/cat-ink.js` and both generators import it. (2) The throw risk is
 > settled by making the failure policy the **caller's parameter** — the committed
 > generator still throws, the browser one degrades and reports. (3) §5's ink-arm
 > correction above is itself too generous to the generator: sweeping the four starters
@@ -318,11 +318,11 @@ half of that pair, not the token-list half.
 ## 6. Not verified
 
 - **The palette picker at tablet (~820px). UNVERIFIED, and not for want of trying.**
-  1440px (Build → Inspector → Theme) and 390px (Settings → Deck → Theme) both carry
+  1440px (Build → Inspector → Palette) and 390px (Settings → Deck → Palette) both carry
   artifacts and both list the 18 palettes in the declared order with the right swatches.
   At 820px the control is **not reachable at all** in the built Studio: the Inspector
   that holds it is not rendered, and neither `Settings`, `Slide settings`, `Menu` nor
-  `Build` surfaces a theme control. That is pre-existing layout behavior — this change
+  `Build` surfaces a palette control. That is pre-existing layout behavior — this change
   swaps where the picker reads its data, not what renders or at which breakpoint — but
   it means the QUALITY BAR's three-width evidence cannot be completed for this surface
   until the tablet gap is understood. Worth a look on its own.

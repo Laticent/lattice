@@ -58,7 +58,7 @@ prototypes but kept coupling export to preview internals.
 
 **Export gets its own render surface.** It no longer touches the live preview.
 The render controller exposes `window.__dbExportRender()`, which reuses the
-engine exactly as the live render does (component bridge + theme resolution) and
+engine exactly as the live render does (layout bridge + palette resolution) and
 returns `{ html, css, mode, geom, runtimeUrl, fontCss }`. `createCaptureFrame`
 mounts that into a throwaway iframe that is **fully laid out and ungated**:
 `buildSrcdoc({ …, contentVisibility:false, cursor:false, sync:false,

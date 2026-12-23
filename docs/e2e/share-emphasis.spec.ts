@@ -15,7 +15,7 @@ test.setTimeout(300000); // two full engine exports per test, each rendering the
 
 const DECK = (claim: string) => `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe
@@ -122,7 +122,7 @@ test('the Webpage (.html) player bakes the emphasis hold into its gaps', async (
 // twice, differing only by whether the closing quote is present.
 const CODA_DECK = (coda: string) => `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe

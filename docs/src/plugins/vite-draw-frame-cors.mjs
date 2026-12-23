@@ -24,7 +24,7 @@
  *    `configureServer`, it runs after Astro's. `astro preview` has no such guard.
  */
 
-export const FRAME_ASSETS = /^\/playground\/v\/[^/]+\/(?:frames\/|themes\/fonts\/|katex\/fonts\/)/;
+export const FRAME_ASSETS = /^\/playground\/v\/[^/]+\/(?:frames\/|palettes\/fonts\/|katex\/fonts\/)/;
 
 /** @param {{ url?: string }} req */
 const isFrameAsset = (req) => FRAME_ASSETS.test((req.url || '').split('?')[0]);

@@ -286,7 +286,7 @@ type PillShape = { width: number; floor: number; needs: number; spill: number; t
  *   `needs`  the width the pill's non-shrinking content genuinely occupies (paddings +
  *            gaps + every `shrink-0` child), derived LIVE from the rendered box — so it
  *            re-derives itself when the padding, the gap, or the child set changes;
- *   `floor`  the `min-width` the component declares. Asserting `floor >= needs` is what
+ *   `floor`  the `min-width` the layout declares. Asserting `floor >= needs` is what
  *            stops that declared number from rotting the moment someone re-tunes the
  *            padding — the alternative is a magic constant nothing checks;
  *   `spill`  how far the outermost child reaches past the pill's PADDING box. The padding

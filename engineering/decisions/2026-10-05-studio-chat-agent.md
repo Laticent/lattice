@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The Studio chat was a one-shot prompt, not an agent. Every turn it sends a ~25K-token dump of every layout plus the whole deck, it has no tools, it cannot read the docs that teach front matter, finishes, themes or deck budgets, and it cannot check its own edits. The cloud tier is now a tool-using agent loop - a ~6.7K-token always-on core (down from ~26.5K), the canonical docs fetched on demand, and the Coach's own linter run over every staged edit before the author sees it. On-device keeps the one-shot path.
+summary: The Studio chat was a one-shot prompt, not an agent. Every turn it sends a ~25K-token dump of every layout plus the whole deck, it has no tools, it cannot read the docs that teach front matter, finishes, palettes or deck budgets, and it cannot check its own edits. The cloud tier is now a tool-using agent loop - a ~6.7K-token always-on core (down from ~26.5K), the canonical docs fetched on demand, and the Coach's own linter run over every staged edit before the author sees it. On-device keeps the one-shot path.
 companion:
   - ./2026-08-04-chat-edit-protocol.md
 ---
@@ -37,7 +37,7 @@ Four consequences follow from that shape.
 
 1. **It cannot know most of Lattice.** The primer covers layouts only. Nothing in the
    prompt mentions front-matter registers (`lib/base/base.registers.docs.md`, 90 KB:
-   `finish:`, `mode:`, `preset:`, `venue:`, `split:` …), themes, finishes, lenses, speaker
+   `finish:`, `mode:`, `preset:`, `venue:`, `split:` …), palettes, finishes, lenses, speaker
    notes, or the deck-level skills in `design/skills/`. Grep the prompt builders for
    `finish:` or `front matter` and nothing comes back. Ask it to "give this a paper
    finish" and it has to guess.
@@ -81,7 +81,7 @@ Target: under ~8K tokens, against ~27K today, with the static half cached.
 
 | Tool | What it does | Backed by |
 |---|---|---|
-| `read_component(name)` | The full authoring doc, skeleton, variants and budget for one layout | the agent-kit component pages (`dist/agent-kit/components/*.md`, generated from `lib/components/**/*.docs.md`) |
+| `read_component(name)` | The full authoring doc, skeleton, variants and budget for one layout | the agent-kit layout pages (`dist/agent-kit/components/*.md`, generated from `lib/layouts/**/*.docs.md`) |
 | `read_guide(topic)` | A skill or register doc: `deck`, `finish`, `theme`, `lens`, `speaker-notes`, or one front-matter register | `design/skills/*.md`, one section of `base.registers.docs.md` |
 | `read_slides(range)` | The exact source of the slides it needs | the live deck |
 | `edit_slides(edits[])` | Replace / insert / delete slides | the existing `applyEditChecked` — structured JSON, no fence parsing |
@@ -167,7 +167,7 @@ Choices worth knowing before changing any of it:
 
 **Prompt size**, same 74-component catalog: the old static prefix was 95,278 characters
 (~26.5K tokens); the agent's is 24,201 (~6.7K tokens), and it reaches strictly more — every
-component doc, the deck/finish/theme/lens/speaker-notes skills, the editorial and design
+layout doc, the deck/finish/theme/lens/speaker-notes skills, the editorial and design
 principles, and all ~70 front-matter keys with their register docs.
 
 **Four real turns** against `~anthropic/claude-sonnet-latest` (resolved to Sonnet 5.5) on a
@@ -251,7 +251,7 @@ reading the layout's contract before writing it. What changed:
   of the always-on prompt.
 
 **The real Studio**, built and driven in headless Chromium at 1440 / 820 / 390: one turn
-asking for the `savile` finish plus a KPI slide streamed a live "Reading a component…" line,
+asking for the `savile` finish plus a KPI slide streamed a live "Reading a layout…" line,
 ended with the trail "Read the finish key · Read kpi · Set finish · Edited slides · Checked
 the deck" and one review card of two edits; Apply took the deck from 7 to 8 slides with the
 KPI slide at 2 and `finish: savile` in its front matter.
@@ -366,7 +366,7 @@ item). It reproduced four defects in the new code, all fixed and pinned in
 
 Also fixed: the readout priced a deck past the inline limit by its whole text, though the turn
 carries an outline; and a stream error now releases the response body. Left as they are: fit
-is measured in the live deck's theme and mode, not one the agent just set on the draft; and a
+is measured in the live deck's palette and mode, not one the agent just set on the draft; and a
 slide rewritten to match another original slide's text counts as untouched. Both are rare and
 named here so nobody mistakes them for coverage.
 
@@ -389,7 +389,7 @@ until the agent module lands, then re-prices). Merged into `main`: −15 B, noth
   `.clip-marked`, `.illegible`. A slide the turn wrote that overflows or cuts text counts as an
   error and holds the turn open; the same on an untouched slide is reported, not charged. The check that rides an edit renders only the slides the turn changed (the rest are emptied before the frame lays them out, `measureDeckFit`'s `scope`; `check_deck`, a front-matter change, and a changed or removed slide holding a bare `class:`/`header:`/`footer:` directive measure all, because that directive carries forward to later slides; since 2026-10-20 `header:` and `footer:` no longer carry, audit §11r, and the check over-triggers on them), because laying out a whole deck cost the page ~2 s on 40 slides at 4x CPU (`2026-10-19-studio-main-thread-jank.md`). It
   does not judge how a slide looks, and the prompt says so. The render uses the live deck's
-  palette and mode, not a theme the agent just set — fit barely depends on them. Proven on the
+  palette and mode, not a palette the agent just set — fit barely depends on them. Proven on the
   real Studio with a mocked model (`docs/e2e/chat-agent-fit.spec.ts`): a 28-item slide comes
   back "slide 2 overflows its frame, has text cut off", and the turn takes a second round. And
   with a live model on the real Studio (Sonnet 5.5, a real key, `.scratch/` only): asked to put
@@ -421,7 +421,7 @@ verdict").
 The worry was arithmetic. `createCaptureFrame` bounds its waits at 10 s (load), 8 s (fonts),
 0.5 s (paint) and 4 s (diagrams), which can add up past 15 s, so the first edit of a session
 might get "fit not measured". In practice, the first check is fast. The live preview has
-already fetched the files the fit check needs (`lattice-runtime.js`, the theme fonts, and
+already fetched the files the fit check needs (`lattice-runtime.js`, the palette fonts, and
 Mermaid when the deck has a diagram). The fit check's own new download is one 350-byte chunk
 (`draft-fit`), and none of its waits gets near its limit.
 

@@ -166,7 +166,7 @@ distinguishes them, so every difference reads as an accident.
 The voice chosen is **13px semibold sentence case**, and it is the StudioDrawer's,
 because the drawer already wrote down why (its rule 4): *"No mono, no uppercase,
 nothing under 11.5px. That eyebrow voice belongs to the ARTIFACT — it earns its
-formality on a projected slide."* The drawer's own Themes door was the only subhead in
+formality on a projected slide."* The drawer's own Palettes door was the only subhead in
 the app obeying that. The rule was right; it just stopped at the drawer's edge, and the
 shared primitive contradicted it.
 
@@ -183,7 +183,7 @@ wraps.
 What is NOT unified, deliberately: **doors** (the overflow drawer's push navigation is
 a menu, not a sectioned panel) and **cmdk group headings** (list group labels, not
 navigation). And micro-labels that are not subheads — status badges (`Deck-wide`,
-`Empty`, `ready`), counts (`0 total`, `7 slides`) and identifiers (component names,
+`Empty`, `ready`), counts (`0 total`, `7 slides`) and identifiers (layout names,
 lint finding codes like `no-ask`) keep mono, because mono is meaningful for an
 identifier and a badge is a different thing from a section head.
 

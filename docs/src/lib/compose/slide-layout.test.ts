@@ -9,13 +9,13 @@ import { EditorState } from 'prosemirror-state';
 import { describe, expect, it } from 'vitest';
 import { deckToDoc, emitDeck, initBaseline } from './deck-doc';
 import { paneNeedsFrom } from './pane-needs';
-import { applySlideLayout, keptModifiers, layoutBlocker, restoreSlide, slideBodyRange, slideComponent, slideFit, slideStarter } from './slide-layout';
+import { applySlideLayout, keptModifiers, layoutBlocker, restoreSlide, slideBodyRange, slideFit, slideLayout, slideStarter } from './slide-layout';
 
 const DIST = join(__dirname, '../../../../dist/docs');
 const grammar = JSON.parse(readFileSync(join(DIST, 'grammar.json'), 'utf8'));
-const catalog = JSON.parse(readFileSync(join(DIST, 'components.json'), 'utf8'));
-const NEEDS = paneNeedsFrom(grammar.components, Object.fromEntries(catalog.components.map((c: { name: string; substance?: string }) => [c.name, c.substance || ''])));
-const SKELETON: Record<string, string> = Object.fromEntries(grammar.components.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
+const catalog = JSON.parse(readFileSync(join(DIST, 'layouts.json'), 'utf8'));
+const NEEDS = paneNeedsFrom(grammar.layouts, Object.fromEntries(catalog.layouts.map((c: { name: string; content?: string }) => [c.name, c.content || ''])));
+const SKELETON: Record<string, string> = Object.fromEntries(grammar.layouts.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
 
 const STATS = ['<!-- @meta{layout=stats} -->', '', '`Pilot results`', '', '## By the numbers.', '', '1. 80', '   - components', '2. 12', '   - themes', '', '> Small set, wide reach.', ''].join('\n');
 const PLAIN = ['<!-- @meta{layout=content} -->', '', '## Why now.', '', '- Costs fell', '- Demand rose', ''].join('\n');
@@ -30,11 +30,11 @@ describe('a slide body is what its layout draws: the heading block and the coda 
 		const body = [];
 		for (let k = from; k < to; k++) body.push(slide.child(k).type.name);
 		expect(body).toEqual(['ordered_list']);
-		expect(slideComponent(slide)).toBe('stats');
+		expect(slideLayout(slide)).toBe('stats');
 	});
 
 	it('reads a slide with no class as `content`', () => {
-		expect(slideComponent(stateOf('## Hello\n\n- one\n').doc.child(0))).toBe('content');
+		expect(slideLayout(stateOf('## Hello\n\n- one\n').doc.child(0))).toBe('content');
 	});
 });
 
@@ -77,7 +77,7 @@ describe('applySlideLayout writes one class line and nothing else, unless it is 
 		const locked = stateOf('<!-- @meta{layout=stats} -->\n\n## Gone\n\n~~struck~~\n');
 		expect(locked.doc.child(0).attrs.locked).toBe(true);
 		expect(applySlideLayout(locked, 0, { tokens: ['big-number'], starter: null })).toBeNull();
-		const src = '<!-- _class: stats\n_paginate: false -->\n\n## By the numbers.\n\n1. 80\n   - components\n';
+		const src = '<!-- _class: stats\n_paginate: false -->\n\n## By the numbers.\n\n1. 80\n   - layouts\n';
 		const compound = stateOf(src);
 		// An old compound comment sets nothing since the cut (record note §15, slice E), so it blocks nothing either: the
 		// button writes the slide's record, and the dead comment is left for the linter to name.

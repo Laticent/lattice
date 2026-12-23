@@ -10,7 +10,7 @@
  * the three cannot disagree. Record: engineering/decisions/2026-10-15-conformance-harness.md §9
  * phase 1.
  *
- * Two keys stay open on purpose. `theme:` and `finish:` also accept a theme or finish the author
+ * Two keys stay open on purpose. `palette:` and `finish:` also accept a palette or finish the author
  * installed or saved, which no build-time list can know, so their known values are `examples`, not
  * an `enum`. An unknown KEY is refused (`additionalProperties: false`): that is the point of the
  * file, and lint:deck reports the same thing as a warning (`unknown-key`).
@@ -32,7 +32,7 @@ const { SIZES } = require('../lib/core/sizes');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'schemas', 'front-matter.schema.json');
-const OPEN_VALUES = new Set(['theme', 'finish']);
+const OPEN_VALUES = new Set(['palette', 'finish']);
 const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp']);
 
 /**
@@ -70,6 +70,8 @@ function propertyFor(row, lists) {
       return { ...base, enum: row.key === 'size' ? [...names] : [...new Set(names.map((n) => String(n).toLowerCase()))] };
     case 'axis': {
       if (!names?.length) throw new Error(`${row.key}: an axis register with no words`);
+      // `finish:` names a finish the author may have saved, then its strength and mask: up to three open words.
+      if (OPEN_VALUES.has(row.key)) return { ...base, type: ['string', 'number'], pattern: '^\\s*(?:[A-Za-z0-9_%-]+(?:[\\s,]+|$)){1,3}$', examples: [...names] };
       const word = names.map((n) => String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
       return { ...base, type: ['string', 'number'], pattern: `^\\s*(?:(?:${word})(?:[\\s,]+|$))+$`, examples: [...names] };
     }
@@ -100,15 +102,15 @@ const REGISTRY_VERSION = '1.0';
  * (`focus-steps`, `background-image`).
  */
 const RECORD_ONLY_FIELDS = Object.freeze({
-  layout: 'The component the slide uses (LFM §4.1).',
-  class: 'The modifier tokens after the component.',
-  variant: 'A component variant, written as a class word.',
+  layout: 'The layout the slide uses (LFM §4.1).',
+  class: 'The modifier tokens after the layout.',
+  variant: 'A layout variant, written as a class word.',
   universal: 'A base modifier, written as a class word.',
   modifiers: 'Modifier tokens, written as class words.',
   carry: 'The record runs on to every later slide, as a front-matter key would from that slide on.',
   hide: 'The slide is left out of the rendered deck.',
   lens: 'The reader lenses the slide is in or out of (LFM §6.1).',
-  pane: 'The component a pane of a `columns` or `rows` slide uses.',
+  pane: 'The layout a pane of a `columns` or `rows` slide uses.',
   panes: 'The ratio of a `columns` or `rows` slide\'s panes.',
   'focus-steps': 'The focus walk the slide steps through.',
 });

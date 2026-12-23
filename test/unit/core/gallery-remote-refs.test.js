@@ -1,5 +1,5 @@
 /**
- * A component package's sample slide may not fetch from the network (HARD RULE #22;
+ * A layout package's sample slide may not fetch from the network (HARD RULE #22;
  * followups.d/2336-p3-packages-trio-followups.md item 2). `lib/cli/gallery-gate.js`
  * renders the gallery through the engine and reads the result with `lib/core/remote-ref.js`
  * `remoteRefsInHtml` (Segno R4; the parse5 reader it replaced is held to it by
@@ -7,7 +7,7 @@
  *
  * The FETCHES rows include every spelling the adversarial pass on this change found a
  * source-regex scan missing — each is a place where a regex disagreed with markdown-it, the
- * HTML5 parser or a component transform — so the rendered check has to hold on all of them.
+ * HTML5 parser or a layout transform — so the rendered check has to hold on all of them.
  * The BENIGN rows are what a shipped gallery or an honest author uses. The last test runs the
  * gate over every shipped gallery: they must all still import.
  */
@@ -15,7 +15,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const { galleryRemoteRefs, galleryFindings } = require('../../../lib/cli/gallery-gate.js');
 const { isRemoteUrl, attrIsRemote, remoteCssRefs, remoteRefsInElements, VENDORED_SCRIPTS } = require('../../../lib/core/remote-ref.js');
 
@@ -143,7 +143,7 @@ const BENIGN = {
   'the vendored runtime from dist/': '<script src="../dist/lattice-runtime.js"></script>',
   'the vendored dagre build beside the deck': '<script src="lattice-dagre-min.js"></script>',
   'a gallery written against the pre-rename name (.min.js, before 2026-09-29)': '<script src="../mermaid-v11.min.js"></script>',
-  'shipped-style front matter': '---\nmarp: true\ntheme: indaco\npagination: true\nheader: "Lattice · closing"\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# Hi\n',
+  'shipped-style front matter': '---\nmarp: true\npalette: indaco\npagination: true\nheader: "Lattice · closing"\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# Hi\n',
   'a plain mermaid diagram': '```mermaid\nflowchart LR\nA-->B\n```\n',
   'the video component with a video URL alone': '<!-- @meta{layout=video} -->\n\n## V\n\n`@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ"}`\n',
 };
@@ -180,8 +180,8 @@ describe('galleryRemoteRefs (the rendered check)', () => {
         else if (e.name.endsWith('.gallery.md')) galleries.push(p);
       }
     };
-    // Every component root, the plugins' kinds (the chart kinds) included.
-    for (const root of componentCorpusRoots(path.join(ROOT, 'lib/components'))) walk(root);
+    // Every layout root, the plugins' kinds (the chart kinds) included.
+    for (const root of layoutCorpusRoots(path.join(ROOT, 'lib/layouts'))) walk(root);
     assert.ok(galleries.length > 50, `found ${galleries.length} galleries`);
     assert.ok(galleries.some((g) => g.endsWith(path.join('kinds', 'gantt', 'gantt.gallery.md'))), 'the gallery walk misses the plugin kinds (gantt)');
     for (const g of galleries) assert.deepEqual(galleryRemoteRefs(fs.readFileSync(g, 'utf8')), [], path.relative(ROOT, g));

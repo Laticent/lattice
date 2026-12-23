@@ -332,7 +332,7 @@ section.word-cloud,
 
   /* THE TEXT-SAFE INK for the categorical cycle: a category's hue as TEXT on the slide, AA on --bg and --bg-alt.
    * A palette that curates a chart cycle commits `--chart-catN-ink` (tools/derive-chart-cat-ink.js, the shared solver
-   * in lib/theme/cat-ink.js: the seed's hue and chroma held, lightness moved until it clears both surfaces). One that
+   * in lib/palette/cat-ink.js: the seed's hue and chroma held, lightness moved until it clears both surfaces). One that
    * does not lands on `--cat-N-text`, the same job by the same solver, and since token system T4 the same hue; that
    * one's mandated fallback is the mark (checkCatInkFallback). The family used to mix its own fallback toward the
    * heading ink (#1536 records why that sheared the hue); T5 (#3562) reads the theme's instead, and the ledger in
@@ -406,7 +406,7 @@ section.word-cloud,
  * NOT YET SHIPPED: `--mark-retreat`, how far a finish may pull a body back.
  * An earlier revision of this comment described it as set "per mark class
  * further down by the generated block" — there is no such block and no such
- * declaration anywhere in lib/ or themes/. It is designed, not built. Read this
+ * declaration anywhere in lib/ or palettes/. It is designed, not built. Read this
  * as a plan, not a contract to code against.
  *
  * What HAS shipped is the input it was waiting on. The two reasons a body is
@@ -2406,7 +2406,7 @@ section.timeline-list:where([data-family="tall"], [data-family="square"], [data-
   content: ' · ';
 }
 
-/* ── THE DIVERGING MARKS (spec/THEME-1.0.md §4.1) ────────────────────────────
+/* ── THE DIVERGING MARKS (spec/PALETTE-1.0.md §4.1) ────────────────────────────
  * A minus on a shape below zero, a plus above it, drawn whole by the kernel (lib/plugins/chart-family/shared/diverging-marks.js) where nothing
  * else says the sign: a heatmap cell with no number, a map region. The ink is the theme's `--div-N-mark`, transparent
  * unless the theme names one: a theme with two hues draws nothing, a gray one (a11y-achromatopsia, the print band)

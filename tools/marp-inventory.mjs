@@ -123,7 +123,7 @@ const OVERRIDES = {
   ],
   'lib/integrations/markdown-it/markdown-it.docs.md': [
     'interop',
-    'Audited 2026-08-02, PINNED 2026-08-03. Opened "Marp is the framework Lattice is built on … Marp is the foundation. Every component, every render path, every slide assumes Marp", described the deleted marp.config.js as live config, and claimed an @layer scaffold.css does not have (HARD RULE #26). Rewritten. It was left unpinned and fell into `export` ("KEEP — the product surface") on a `recipient` match — the same defect in a friendlier bucket. Pinned so that cannot recur.',
+    'Audited 2026-08-02, PINNED 2026-08-03. Opened "Marp is the framework Lattice is built on … Marp is the foundation. Every layout, every render path, every slide assumes Marp", described the deleted marp.config.js as live config, and claimed an @layer scaffold.css does not have (HARD RULE #26). Rewritten. It was left unpinned and fell into `export` ("KEEP — the product surface") on a `recipient` match — the same defect in a friendlier bucket. Pinned so that cannot recur.',
   ],
   'lib/base/base.tokens.css': [
     'interop',

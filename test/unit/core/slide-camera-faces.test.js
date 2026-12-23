@@ -77,7 +77,7 @@ test('withoutHostFamilies leaves the camera no page face to fetch for a family t
   const { withoutHostFamilies, withoutDuplicateFaces, cssUrlSpans } = await import('../../../lib/core/slide-camera.mjs');
   const pageFace = (dir, family, weight, style = 'normal') => `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};src:url(https://x.test/${dir}/${family.replace(/ /g, '-')}-${weight}-${style}.woff2) format('woff2')}`;
   const page = [];
-  for (const dir of ['themes/fonts', '_astro']) {
+  for (const dir of ['palettes/fonts', '_astro']) {
     for (const w of [300, 400, 500, 600, 700]) page.push(pageFace(dir, 'Outfit', w));
     page.push(pageFace(dir, 'Playfair Display', 400), pageFace(dir, 'Playfair Display', 400, 'italic'), pageFace(dir, 'Playfair Display', 700, 'italic'));
   }
@@ -87,7 +87,7 @@ test('withoutHostFamilies leaves the camera no page face to fetch for a family t
   const host = ["@font-face{font-family:'Outfit';font-style:normal;font-weight:300;src:url(data:font/woff2;base64,AAAA)}", "@font-face{font-family:'Playfair Display';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,BBBB)}"].join('');
   const fetched = (css) => cssUrlSpans(css).filter((sp) => sp.value.startsWith('https:')).map((sp) => sp.value);
   // Vendored: the theme's copies and the bundled files (font-embed.js `isVendoredFontUrl`). KaTeX's file is not ours.
-  const vendored = (u) => /\/(themes\/fonts|_astro)\//.test(u);
+  const vendored = (u) => /\/(palettes\/fonts|_astro)\//.test(u);
   assert.equal(fetched(pageText).length, 17);
   assert.equal(fetched(withoutDuplicateFaces(pageText, host)).length, 13, 'by key, only the two drawn faces leave, from each copy');
   assert.deepEqual(fetched(withoutHostFamilies(pageText, host, vendored)), ['https://x.test/katex/KaTeX_Main-400-normal.woff2'], 'by family, every vendored weight of a carried family leaves; KaTeX, which the host does not carry, stays');
@@ -99,13 +99,13 @@ test('withoutHostFamilies leaves the camera no page face to fetch for a family t
 // face only an author file or a `::first-line` draws is not in it.
 test('withoutHostFamilies keeps an author\'s own file under a vendored family name, and backs off on :first-line', async () => {
   const { withoutHostFamilies, withoutDuplicateFaces, cssUrlSpans } = await import('../../../lib/core/slide-camera.mjs');
-  const vendored = (u) => u.includes('/themes/fonts/');
+  const vendored = (u) => u.includes('/palettes/fonts/');
   const host = "@font-face{font-family:'Outfit';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,AAAA)}";
-  const ours = "@font-face{font-family:'Outfit';font-style:normal;font-weight:700;src:url(https://x.test/themes/fonts/outfit-700.woff2) format('woff2')}";
+  const ours = "@font-face{font-family:'Outfit';font-style:normal;font-weight:700;src:url(https://x.test/palettes/fonts/outfit-700.woff2) format('woff2')}";
   const author = "@font-face{font-family:'Outfit';font-style:normal;font-weight:800;src:url(https://author.test/outfit-black.woff2) format('woff2')}";
   const fetched = (css) => cssUrlSpans(css).filter((sp) => sp.value.startsWith('https:')).map((sp) => sp.value);
   assert.deepEqual(fetched(withoutHostFamilies(`${ours}\n${author}`, host, vendored)), ['https://author.test/outfit-black.woff2'], 'the vendored 700 leaves, the author\'s 800 stays');
-  const mixed = "@font-face{font-family:'Outfit';font-weight:600;src:url(https://x.test/themes/fonts/outfit-600.woff2),url(https://author.test/o.woff2)}";
+  const mixed = "@font-face{font-family:'Outfit';font-weight:600;src:url(https://x.test/palettes/fonts/outfit-600.woff2),url(https://author.test/o.woff2)}";
   assert.equal(fetched(withoutHostFamilies(mixed, host, vendored)).length, 2, 'a rule with any address of the author\'s stays whole');
   for (const rule of ['p::first-line{font-weight:700}', 'h1:first-letter{font-style:italic}']) {
     const page = `${ours}\n${author}\n${rule}`;
@@ -117,7 +117,7 @@ test('withoutHostFamilies keeps an author\'s own file under a vendored family na
 // only the chat's look passes the option (export bytes compared main against this branch: PDF, picture and editable PPTX).
 test('pageFontSheet is withoutDuplicateFaces when hostFamilies is unset, and only the look passes the option', async () => {
   const { pageFontSheet, withoutDuplicateFaces } = await import('../../../lib/core/slide-camera.mjs');
-  const page = ["@font-face{font-family:'Outfit';font-weight:400;src:url(https://x.test/themes/fonts/outfit-400.woff2)}", "@font-face{font-family:'Outfit';font-weight:700;src:url(https://x.test/themes/fonts/outfit-700.woff2)}", 'section{color:red}'].join('\n');
+  const page = ["@font-face{font-family:'Outfit';font-weight:400;src:url(https://x.test/palettes/fonts/outfit-400.woff2)}", "@font-face{font-family:'Outfit';font-weight:700;src:url(https://x.test/palettes/fonts/outfit-700.woff2)}", 'section{color:red}'].join('\n');
   const host = "@font-face{font-family:'Outfit';font-weight:400;src:url(data:font/woff2;base64,AAAA)}";
   for (const off of [undefined, null, false]) assert.equal(pageFontSheet(page, host, off), withoutDuplicateFaces(page, host));
   assert.notEqual(pageFontSheet(page, host, () => true), withoutDuplicateFaces(page, host), 'the predicate turns it on');

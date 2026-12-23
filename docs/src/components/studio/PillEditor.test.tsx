@@ -34,7 +34,7 @@ describe('PillPanel — the controls come from the engine', () => {
 	it('offers every color slot the engine has, plus the theme default, and every size', () => {
 		setup();
 		expect(screen.getAllByRole('radio', { name: /^Color \d+$/ })).toHaveLength(kernels.pill.COLORS.length);
-		expect(screen.getByRole('radio', { name: 'Color: theme default' })).toBeTruthy();
+		expect(screen.getByRole('radio', { name: 'Color: palette default' })).toBeTruthy();
 		expect(screen.getAllByRole('radio', { name: /^Size:/ })).toHaveLength(kernels.pill.SIZES.length);
 	});
 
@@ -44,7 +44,7 @@ describe('PillPanel — the controls come from the engine', () => {
 		expect(screen.getByRole('radio', { name: 'Color 4' }).getAttribute('aria-checked')).toBe('true');
 		expect(screen.getByRole('radio', { name: 'Size: Large' }).getAttribute('aria-checked')).toBe('true');
 		setup('{BETA}');
-		expect(screen.getAllByRole('radio', { name: 'Color: theme default' }).at(-1)?.getAttribute('aria-checked')).toBe('true');
+		expect(screen.getAllByRole('radio', { name: 'Color: palette default' }).at(-1)?.getAttribute('aria-checked')).toBe('true');
 	});
 
 	it('gives no color a name or a meaning: a slot is a place in the theme', () => {
@@ -65,7 +65,7 @@ describe('PillPanel — one edit per change', () => {
 
 	it('the default color and the standard size mean "remove the word"', async () => {
 		const { user, onEdit } = setup('{SHIPPED, c2, lg}');
-		await user.click(screen.getByRole('radio', { name: 'Color: theme default' }));
+		await user.click(screen.getByRole('radio', { name: 'Color: palette default' }));
 		await user.click(screen.getByRole('radio', { name: 'Size: Standard' }));
 		expect(onEdit.mock.calls.map((c) => c[0])).toEqual([{ color: null }, { size: null }]);
 	});

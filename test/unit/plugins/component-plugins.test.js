@@ -1,9 +1,9 @@
 /**
- * Components depend on plugins; plugins never name components
+ * Layouts depend on plugins; plugins never name layouts
  * (engineering/decisions/2026-09-27-plugin-system.md §4.1). A plugin is a capability that works on
- * any slide — `$$…$$` typesets on a plain content slide — and a component such as the `math`
+ * any slide — `$$…$$` typesets on a plain content slide — and a layout such as the `math`
  * slide class is a layout designed around one, so IT declares the dependency. This pins the
- * three things that declaration buys: the capability works without the component, the
+ * three things that declaration buys: the capability works without the layout, the
  * declaration is in the registry the engine reads, and a slide whose required plugin is switched
  * off still renders but is never silent about it.
  */
@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { charReads } = require('../../helpers/work-count');
 
 const { createEngine } = require('../../../lib/engine');
-const { COMPONENT_PLUGINS, componentPluginDiagnostics } = require('../../../lib/plugins/host');
+const { LAYOUT_PLUGINS, layoutPluginDiagnostics } = require('../../../lib/plugins/host');
 
 const MATH_SLIDE = '<!-- @meta{layout=math} -->\n\n## Energy\n\n$$\nE = mc^2\n$$\n';
 const CONTENT_SLIDE = '## Why the curve bends\n\n$$\n\\sigma(x) = \\frac{1}{1 + e^{-x}}\n$$\n';
@@ -25,7 +25,7 @@ describe('components depend on plugins', () => {
   });
 
   test('the math slide class declares the math plugin, and the registry carries it', () => {
-    assert.deepEqual(COMPONENT_PLUGINS.math, ['math']);
+    assert.deepEqual(LAYOUT_PLUGINS.math, ['math']);
   });
 
   test('no plugin names a component', () => {
@@ -65,15 +65,15 @@ describe('components depend on plugins', () => {
     ]) {
       // Work, not milliseconds (HARD RULE #32): about 4 reads per character today (charCodeAt, copies and searches).
       // A scan that looks for each opener's `>` from that opener reads hundreds of thousands per character here.
-      const { reads, scanned } = charReads(() => componentPluginDiagnostics(html, ['math']));
+      const { reads, scanned } = charReads(() => layoutPluginDiagnostics(html, ['math']));
       assert.ok(reads + scanned <= 16 * html.length, `read ${reads + scanned} characters for ${html.length}`);
     }
   });
 
-  test('one diagnostic per component and plugin, however many slides use it', () => {
+  test('one diagnostic per layout and plugin, however many slides use it', () => {
     const html = '<section data-form="2d" class="math feature"></section><section data-form="2d" id="x" class="math"></section>';
-    assert.equal(componentPluginDiagnostics(html, ['math']).length, 1);
-    assert.deepEqual(componentPluginDiagnostics(html, []), []);
+    assert.equal(layoutPluginDiagnostics(html, ['math']).length, 1);
+    assert.deepEqual(layoutPluginDiagnostics(html, []), []);
   });
 
   test('the chart family switched off: every chart slide shows its list, marked, and says why (phase F)', () => {

@@ -147,7 +147,7 @@ What the heading axis did find: 14 of 21 vacuous (the ink never moves), and the
 exception because its height comes from the lane count). **One real defect:
 `journey` crowds 11.6px into the bottom padding at a two-line heading and 34px
 at three** — logged rather than fixed, because the fix is a layout change to a
-shipped component and owes its own demo deck.
+shipped layout and owes its own demo deck.
 
 **So this priority's "done when" is not reachable until the `BUILDERS` roster
 carries the chart family.** That is the next step, and it is 21 authoring shapes
@@ -164,8 +164,8 @@ can reach.
 
 Four, and each one made a claim look better than it was:
 
-1. **The coherence harness read one theme under four names.** It set
-   `stage.dataset.theme`; the prototype switches theme by injecting a stylesheet
+1. **The coherence harness read one palette under four names.** It set
+   `stage.dataset.theme`; the prototype switches palette by injecting a stylesheet
    and re-rendering. Fixed — it now drives the real controls and reads the
    control vocabulary off the page.
 2. **`<pattern>` a11y textures were counted as gradient bodies** — five false

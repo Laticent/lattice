@@ -17,7 +17,7 @@ vi.mock('./lint/lint-client.js', () => ({
 
 const { composeLintPass, lintCounts, loadLintCore, studioVocabSets } = await import('./deck-lint');
 
-const DECK = '---\ntheme: indaco\n---\n\n<!-- @meta{class=titel} -->\n\n# One\n\n---\n\n## Two\n\nA claim.';
+const DECK = '---\npalette: indaco\n---\n\n<!-- @meta{class=titel} -->\n\n# One\n\n---\n\n## Two\n\nA claim.';
 const core = await loadLintCore();
 // A two-name vocabulary: `titel` is unknown, so the deck has a finding to count.
 const lintVocab = { names: ['title', 'statement'] } as unknown as Parameters<typeof studioVocabSets>[0];

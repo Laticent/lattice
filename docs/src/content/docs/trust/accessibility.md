@@ -30,7 +30,7 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 
 ## Text contrast on exported slides is watched
 
-Text in the exported HTML player is checked for contrast: nightly for the component galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
+Text in the exported HTML player is checked for contrast: nightly for the layout galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
 
 - **ID:** [NFR-A11Y-003](/reference/requirements/#nfr-a11y-003)
 - **Value:** 66 known misses recorded

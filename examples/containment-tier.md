@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · containment tier"
 ---
@@ -9,9 +9,9 @@ header: "Lattice · containment tier"
 
 `Feature demo · containment tier`
 
-# A group box you can actually see, in every theme.
+# A group box you can actually see, in every palette.
 
-A subgraph is drawn from three per-theme tokens now — fill, edge and ink. Before, the fill borrowed the deck's card color, the ink borrowed the categorical tier's, and the edge was a stroke that never flipped with the color scheme.
+A subgraph is drawn from three per-palette tokens now — fill, edge and ink. Before, the fill borrowed the deck's card color, the ink borrowed the categorical tier's, and the edge was a stroke that never flipped with the color scheme.
 
 ---
 
@@ -19,9 +19,9 @@ A subgraph is drawn from three per-theme tokens now — fill, edge and ink. Befo
 
 `The three rungs`
 
-## Fill, edge, ink — each curated per theme.
+## Fill, edge, ink — each curated per palette.
 
-`Each one a per-theme token, not a borrowed neighbor`
+`Each one a per-palette token, not a borrowed neighbor`
 
 ```mermaid
 flowchart LR
@@ -114,7 +114,7 @@ kanban
 
 ## An init directive keeps the palette.
 
-`curve: linear applied; every color it did not name stays the theme's`
+`curve: linear applied; every color it did not name stays the palette's`
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'linear'}}}%%
@@ -133,4 +133,4 @@ flowchart LR
 
 ## Legibility is asserted, not assumed.
 
-Every theme, both schemes: ink clears 4.5:1 on the rung it sits on, and the edge clears 3:1 on the fill it outlines. Fifty-seven assertions, and a mutation check proves they fail when a value drifts — pale ink, an edge equal to its fill, or a ladder that steps backward each turn the suite red.
+Every palette, both schemes: ink clears 4.5:1 on the rung it sits on, and the edge clears 3:1 on the fill it outlines. Fifty-seven assertions, and a mutation check proves they fail when a value drifts — pale ink, an edge equal to its fill, or a ladder that steps backward each turn the suite red.

@@ -58,7 +58,7 @@ function bigPhoto(file, [r, g, b], seed) {
 }
 
 function deckOf(dir, names) {
-  const md = `---\ntheme: cuoio\ncolor-mode: light\n---\n\n${names.map((n, i) => `## Photo ${i + 1}\n\n![Photo ${i + 1}](${n})`).join('\n\n---\n\n')}\n`;
+  const md = `---\npalette: cuoio\ncolor-mode: light\n---\n\n${names.map((n, i) => `## Photo ${i + 1}\n\n![Photo ${i + 1}](${n})`).join('\n\n---\n\n')}\n`;
   const file = path.join(dir, 'deck.md');
   fs.writeFileSync(file, md);
   return file;

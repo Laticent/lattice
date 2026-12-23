@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: onyx-dark
+palette: onyx-dark
 pagination: true
 header: "Lattice · topic shelf floor"
 ---

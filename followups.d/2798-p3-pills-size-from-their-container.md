@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/2798
                    container. The heatmap's SVG callout markers now size from
                    their cell, but an HTML pill (lib/plugins/pills/pills.styles.css)
                    sizes only from its text: `min(0.85em, --lat-pill-base)`, or a
-                   component's `--lat-pill-size`
+                   layout's `--lat-pill-size`
        where     — pills.styles.css font-size rule; a container-query unit
                    (cqi) term behind the existing `--lat-pill-size` hook
        done when — a pill in a narrow container (a tile, a card) shrinks

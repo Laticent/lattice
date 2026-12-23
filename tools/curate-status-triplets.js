@@ -19,7 +19,7 @@
  *   Inside those limits it picks the lightness closest to a designed target (`TARGET`, L 0.44-0.52).
  *
  * THE DARK FACE is a chart solid like the categories beside it (the owner's call: one design language over back-row
- * reach), solved the way lib/theme/chart-solids.js `solveStatusSet` solves it: the one ink `--on-mark` at 4.6:1 on
+ * reach), solved the way lib/palette/chart-solids.js `solveStatusSet` solves it: the one ink `--on-mark` at 4.6:1 on
  * the fill, 3:1 off the slide, each status at its `DARK_SPREAD` position (at risk lightest, done deepest, blocked
  * between and the most saturated), `STATUS_CHROMA` scaled by the palette's strength, the theme's hues held inside
  * `HUE_BAND`, a bright ring 2:1 off the fill and 3.2:1 off every dark surface, and an edge in the status ink `--X`.
@@ -28,7 +28,7 @@
  *
  * BOTH FACES:
  *   CVD    the pass / warn / fail fills keep at least `--keep` of their recorded colorblind separation, pair by pair,
- *          under every simulated deficiency (test/fixtures/status-fill-cvd-baseline.json; lib/theme/cvd.js). The default,
+ *          under every simulated deficiency (test/fixtures/status-fill-cvd-baseline.json; lib/palette/cvd.js). The default,
  *          1, is the ratchet test/unit/palette/cvd-trio-floor.test.js holds, so a rerun can never erode it. The
  *          2026-11-16 retune ran at `--keep=0.5` against the pre-triplet record, the owner's pick.
  *   ACCENT every status fill sits at least 0.08 (OKLab) from the theme's accent, so an at-risk pill cannot read as
@@ -48,9 +48,9 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const { mergedVars, listAllThemes } = require('./composed-contrast.js');
 const { resolveTokenExpr } = require('../lib/core/resolve-token-expr.js');
-const { simulate } = require('../lib/theme/cvd.js');
+const { simulate } = require('../lib/palette/cvd.js');
 const { oklabDistance, contrastRatio: cr, hexToOklch, oklchToHex } = require('../lib/core/color.js');
-const { SIGNAL, toneUnderWhite, brightFill, DARK_SPREAD, STATUS_CHROMA, HUE_BAND, SIGNAL_BAND, SIGNAL_DARK_FILL, CAT_DARK } = require('../lib/theme/chart-solids.js');
+const { SIGNAL, toneUnderWhite, brightFill, DARK_SPREAD, STATUS_CHROMA, HUE_BAND, SIGNAL_BAND, SIGNAL_DARK_FILL, CAT_DARK } = require('../lib/palette/chart-solids.js');
 
 const TYPES = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'];
 const TRIO = ['pass', 'warn', 'fail'];
@@ -95,7 +95,7 @@ const ACCENT_EXEMPT = Object.fromEntries(['burgundy', 'cuoio', 'mustard'].map((t
     + 'half its colorblind separation lets both exceptions read as themselves; 0.04 is the reachable floor. The drawn mark '
     + 'and the pill still set a status apart from a decorative accent.' }]));
 const accentFloor = (theme, face) => ACCENT_EXEMPT[`${theme}:${face}`]?.floor ?? ACCENT_MIN;
-/** A dark-face status fill off its slide: the chart solid's floor (lib/theme/chart-solids.js `darkTone`). */
+/** A dark-face status fill off its slide: the chart solid's floor (lib/palette/chart-solids.js `darkTone`). */
 const DARK_OFF_SLIDE = 3.05;
 const VIVID_BOOST = 1.35;
 /** The recorded table carries four decimals; at the ratchet (`--keep=1`) this absorbs that rounding and nothing more,
@@ -248,7 +248,7 @@ const offAccent = (fills, accent, floor = ACCENT_MIN) => !accent || Object.value
 /**
  * THE DARK FACE IS A CHART SOLID (the owner's call, 2026-11-16): a status fill sits in the band the category fills sit
  * in, under the one ink, so a status chart and a category chart read as one design language. It is solved the way
- * lib/theme/chart-solids.js `solveStatusSet` solves it (white at 4.6:1, 3:1 off the slide, each status at its
+ * lib/palette/chart-solids.js `solveStatusSet` solves it (white at 4.6:1, 3:1 off the slide, each status at its
  * `DARK_SPREAD` position: done deepest, at risk lightest, blocked between and the most saturated), with the theme's own
  * status hues and its palette's strength. A mark keeps an edge in its status ink, which stands it off a tinted row or a
  * card (2026-10-24-status-is-one-system.md §3), so the fill is held to the slide alone.
@@ -472,7 +472,7 @@ function solve(theme, facts, baseline, keep) {
 
 /** The two signal rings per face, at the opposite lightness to both intensities' fill. */
 function rings(sol, facts) {
-  // The ring as lib/theme/chart-solids.js draws it: the classic signal hue (SIGNAL_BAND), saturated, at the LEAST
+  // The ring as lib/palette/chart-solids.js draws it: the classic signal hue (SIGNAL_BAND), saturated, at the LEAST
   // lightness that clears SIGNAL off the fill, here off both intensities' fills. An earlier cut aimed near L 0.84 in
   // the fill's own hue, which came out pastel (indaco's blocked ring #FFB5AD, 1.68:1 off the slide against main's 2.63)
   // and all but vanished under etch and tone, whose bodies are not the pigment fill it was measured against.
@@ -619,7 +619,7 @@ function audit(theme, facts, baseline, keep) {
 }
 
 function patch(theme, values) {
-  const p = path.join(ROOT, 'themes', theme, `${theme}.css`);
+  const p = path.join(ROOT, 'palettes', theme, `${theme}.css`);
   let css = fs.readFileSync(p, 'utf8');
   for (const [k, [a, b]] of Object.entries(values)) {
     const re = new RegExp(`(\\n\\s*--${k}:\\s*)[^;]+;`);

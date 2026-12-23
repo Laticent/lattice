@@ -25,7 +25,7 @@ judgment on the last mile, not a guarantee of the ceiling.
 
 **Two of the creation skills can't finish from the file alone**, and say so: `lens.md`'s
 normal path runs through the Studio Lenses panel (the content hash is stamped by a
-human pressing Approve, not authored by hand), and `chart-component.md` defers the
+human pressing Approve, not authored by hand), and `chart-kind.md` defers the
 color method to the `dataviz`
 skill. The others are authorable end-to-end from the file.
 
@@ -37,14 +37,14 @@ skill. The others are authorable end-to-end from the file.
 
 | Skill | Use when… | ≈ tokens |
 |---|---|---|
-| [`chart-component`](./chart-component.md) | Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract. | 6.2k |
-| [`component-showcase`](./component-showcase.md) | Use when writing the gallery slides that teach one component: word budgets per slide form, sized before you render. | 2.1k |
-| [`component`](./component.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
+| [`chart-kind`](./chart-kind.md) | Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract. | 6.2k |
 | [`deck`](./deck.md) | Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist. | 3.4k |
-| [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
+| [`finish`](./finish.md) | Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
+| [`layout-showcase`](./layout-showcase.md) | Use when writing the gallery slides that teach one layout: word budgets per slide form, sized before you render. | 2.1k |
+| [`layout`](./layout.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
 | [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 6.0k |
+| [`palette`](./palette.md) | Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 | [`speaker-notes`](./speaker-notes.md) | Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric. | 4.8k |
-| [`theme`](./theme.md) | Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 
 ### Work on a deck you already have
 
@@ -61,10 +61,10 @@ skill. The others are authorable end-to-end from the file.
 | [`import`](./import.md) | Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape. | 3.7k |
 | [`math`](./math.md) | Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation. | 2.8k |
 | [`red-team-deck`](./red-team-deck.md) | Use when a deck is about to meet its audience: attack its argument as the toughest person in the room would, then invert it (how does this deck fail?), and strengthen the slides that do not hold. | 1.5k |
-| [`restyle-deck`](./restyle-deck.md) | Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout. | 3.3k |
+| [`restyle-deck`](./restyle-deck.md) | Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout. | 3.3k |
 | [`review-slides`](./review-slides.md) | Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again. | 1.4k |
 | [`studio`](./studio.md) | Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do. | 5.7k |
-| [`typography`](./typography.md) | Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers. | 1.8k |
+| [`typography`](./typography.md) | Use when choosing or checking type on a deck or a layout: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers. | 1.8k |
 
 <!-- skill-index:end -->
 
@@ -89,7 +89,7 @@ all of them:
 
 1. **The 10/10 bar** — the quality rubric for *this* artifact.
 2. **Mental model** — the minimum concept you need (where it sits in
-   Function · Form · Substance · Finish, or in the reader/authoring pipeline).
+   Purpose · Layout · Content · Theme, or in the reader/authoring pipeline).
 3. **Where it lives** — the exact files, directories, and npm scripts.
 4. **Recipe** — numbered, end-to-end, blank file → shipped.
 5. **The contract / skeleton** — a copy-paste starting point.
@@ -101,11 +101,11 @@ all of them:
 ## Non-negotiables that cut across all eight
 
 - **Palette-blind.** Layout and finish CSS never hardcodes a color — every color
-  is `var(--token)` or `color-mix()` of one. Only `themes/*.css` and
+  is `var(--token)` or `color-mix()` of one. Only `palettes/*.css` and
   `*.tokens.css` hold hex. (HARD RULE #3.)
 - **Never hand-edit generated files.** `dist/**`, every `<name>.docs.md`, every
   `<name>.gallery.md`, and the snippets are generated. Edit the source (the
-  manifest, the theme, the CSS) and run `npm run build`. (HARD RULE #2.)
+  manifest, the palette, the CSS) and run `npm run build`. (HARD RULE #2.)
 - **US English** everywhere a human reads words, including hyphenated identifiers
   (`gray`, `catalog`, `-ize`, `-or`). (HARD RULE #21.)
 - **Space with `padding` / `gap`, never `margin`** in engine layout CSS — margin

@@ -14,7 +14,7 @@ pt in print, a fraction of the frame on a slide): see the adapter.
 ## The rules
 
 - **Size by role, never by hand.** Every run of text takes one of twelve roles. A hand-set size in a
-  component is a defect.
+  layout is a defect.
 - **One reading size.** Body is the floor for prose. Below it is code, a label, navigation or
   decoration, never something a person must read as text. Never set reading text below 12px on a
   screen or 9pt in print.

@@ -390,7 +390,7 @@ unminified; the first slice measures what it costs gzipped in the Studio's route
 
 ## 8. The file host's safety
 
-- **Confinement:** `realpath` and per-component `O_NOFOLLOW` (`openat2` with `RESOLVE_BENEATH` where
+- **Confinement:** `realpath` and per-layout `O_NOFOLLOW` (`openat2` with `RESOLVE_BENEATH` where
   the platform has it). A `.lattice` that is a symlink is refused; it is created with mode `0700`.
   Windows drive, UNC and `\\?\` paths, alternate streams and device names are refused.
 - **The walk** skips `.lattice/`, follows no symlinks, and is capped by count and depth.
@@ -451,7 +451,7 @@ Step 1 shipped as planned, with these differences, each found while building it:
   sit alone in `chat-tool-tiers.generated.ts`; the schemas stay in the lazily loaded
   `chat-tools.generated.ts`.
 - **Placeholders do `enumFrom`'s job**, and more: `{{NAME}}`, `{{NAME|join}}`, `{{=NAME}}` and
-  `{{...NAME}}` name runtime values (themes, finishes, guide topics, chart kinds, two length caps and three per-turn limits)
+  `{{...NAME}}` name runtime values (palettes, finishes, guide topics, chart kinds, two length caps and three per-turn limits)
   instead of copying them. `{{list}}` without `|join`, a carriage return, and a chat tool that needs a
   capability the chat lacks all fail the build.
 - **A `chat` block per manifest** (`position`, `activity`, `drafting`) holds the chat's presentation, so
@@ -465,7 +465,7 @@ Step 1 shipped as planned, with these differences, each found while building it:
   `checkUseCaseManifests` in `tools/check-ownership.js`.
 
 - **The adversarial trio** (red team, inversion, checker) confirmed no model-visible or behavior change:
-  all 12 combinations matched `main` on the real themes and finishes, and 222 differential calls through
+  all 12 combinations matched `main` on the real palettes and finishes, and 222 differential calls through
   the old and new toolbox matched. It changed the gates:
   - **A new use case ships a kernel.** Legacy now means "handler in `createToolbox`", and a tool leaves
     the list only with a kernel and a compliant schema, so the list cannot reach zero while the
@@ -489,7 +489,7 @@ trusts what reaches it. Where a schema was wrong about what a tool should accept
 - **One standalone validator per use case,** `lib/use-cases/<id>/<id>.validate.mjs`, and an index,
   `validators.generated.mjs`, both written by `tools/build-use-cases.js`. All 19 import nothing. Each file also
   exports the schema it checks.
-- **A keyword whose value the Studio computes at runtime is left out.** Five manifests name one: the theme,
+- **A keyword whose value the Studio computes at runtime is left out.** Five manifests name one: the palette,
   finish, chart-kind and guide `enum`s, and `view_asset`'s `maxItems`. A build-time validator cannot know
   them, so they stay the handler's check. Each file's header names what it left out. Descriptions are left
   out too: they are text for the model, not rules.

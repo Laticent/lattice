@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · checkbox semantics"
 footer: "Six answers, one meaning each"

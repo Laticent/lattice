@@ -274,7 +274,7 @@ export function cssStringValue(css: string, from: number, to: number): { value: 
  * Each `@import` of a sheet, with the token after it. An `@import` inside a string or a comment is not one; the
  * at-keyword's name is decoded and matched case-insensitively (`@IMPORT`, `@imp\6frt `), as CSS reads it. What a caller
  * accepts as a theme name stays with the caller: the engine's ThemeStore and the `--css` flattener resolve into
- * different domains and read different widths (lib/theme/chain.mjs says why they are not unified).
+ * different domains and read different widths (lib/palette/chain.mjs says why they are not unified).
  *
  *   target   the first token after the whitespace and comments: `{ type, value, closed }`. `value` is a string's
  *            decoded value (`closed` false for a bad string), an ident's decoded name, or the raw text of any other

@@ -326,7 +326,7 @@ async function measure(page, slack, vbSlack) {
         // `examples/state-chart-branching.md`: four reports, every offender a
         // `visibility: hidden` `LI`, with no visible mark outside the stage on any
         // of them. A gate that cannot tell that from a real clip cannot be trusted
-        // on the one component whose SVG is `overflow: visible` — the case only
+        // on the one layout whose SVG is `overflow: visible` — the case only
         // this arm can see.
         const marks = [...stage.querySelectorAll('svg, .chart-body > *, [data-mark]')]
           .filter((el) => el.getClientRects().length > 0)

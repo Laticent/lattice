@@ -16,8 +16,8 @@ summary: >
 
 Compose now names each slide's layout on its bar and changes it from there.
 
-- **The button.** The slide's component by name with a chevron (`cards-grid ▾`): the pattern a word processor puts first in its toolbar ("Normal text ▾"). It is the pill's first control on the active slide. Every other slide shows the same button, quietly, on its line, in the space the hidden pill already reserves. You learn one control once, and the column of slides reads as a list of layouts.
-- **The menu.** A box under the button off the phone; the Studio's standard sheet on the phone. Both stay mounted after the first open and are only hidden on close (`PersistentSurface`), so the preview frames survive between opens (§4). It leads with a live preview of the author's own slide, then the component's **looks** (its variants), then **"Same text, new layout"** (the manifest's `related` list, each with its "use when" line and a thumbnail of the slide in that layout), then **"Starts from an example"** (related layouts that cannot read the slide's text).
+- **The button.** The slide's layout by name with a chevron (`cards-grid ▾`): the pattern a word processor puts first in its toolbar ("Normal text ▾"). It is the pill's first control on the active slide. Every other slide shows the same button, quietly, on its line, in the space the hidden pill already reserves. You learn one control once, and the column of slides reads as a list of layouts.
+- **The menu.** A box under the button off the phone; the Studio's standard sheet on the phone. Both stay mounted after the first open and are only hidden on close (`PersistentSurface`), so the preview frames survive between opens (§4). It leads with a live preview of the author's own slide, then the layout's **looks** (its variants), then **"Same text, new layout"** (the manifest's `related` list, each with its "use when" line and a thumbnail of the slide in that layout), then **"Starts from an example"** (related layouts that cannot read the slide's text).
 - **Picks apply live and the menu stays open.** Closing it, any way at all (Done, Escape, a tap outside), keeps what was chosen, and the notice offers one Undo for the whole visit. Nothing reverts on its own.
 - **A layout that would replace the text asks first**, in place: "Replace text" or "Keep my text".
 - **Disabled, never absent,** on a slide Compose cannot rewrite: a slide it cannot round-trip ("edited in Source") and a class that shares its comment with other settings. The title says which.
@@ -26,7 +26,7 @@ Code: `ComposeView.tsx` (`SlideView.layoutButton`, `syncLayout`, the handle's `l
 
 ## 2. How it was chosen
 
-The owner asked for a way to see which component a slide uses and to reshape it or switch its variant, "tasteful and polished", keeping the pill's simplicity while adding "quick scanning and action". Five designs were built as live mockups and the owner asked for an independent UI/UX review. The reviewer chose its own rubric: Scan 20%, Act 20%, Calm (nothing moves) 20%, Choose (the menu explains the options) 15%, Touch and accessibility 15%, Learn 10%.
+The owner asked for a way to see which layout a slide uses and to reshape it or switch its variant, "tasteful and polished", keeping the pill's simplicity while adding "quick scanning and action". Five designs were built as live mockups and the owner asked for an independent UI/UX review. The reviewer chose its own rubric: Scan 20%, Act 20%, Calm (nothing moves) 20%, Choose (the menu explains the options) 15%, Touch and accessibility 15%, Learn 10%.
 
 | Design | Idea | Review |
 |---|---|---|
@@ -43,7 +43,7 @@ The owner found Design 2's caption unfamiliar: a word on a hairline reads as a d
 Each change is a place the real Studio answered differently from the mockup.
 
 - **No per-layout drawing on the button.** The mockup drew a schematic of each of three layouts. The catalog has 80, and no drawing exists for them. The review had already found the 20×13 drawing marginal ("Scan holds at 9 only because the name is always shown"), so the button shows the name alone. The menu shows **real previews** instead: the author's own slide rendered by the engine in each layout (`PooledThumbFace`, the same pool Reshape uses). That also answers the review's remaining Choose finding, that a look like `three` → `four` changes nothing in Compose's text: the preview shows it.
-- **The class name, not a friendly name.** The Studio names a component by its class everywhere else (the gallery tiles, the pane bar, the strip), so the button reads `cards-grid`, not "Cards grid", and `text` for `content` as the pane bar does. (Changed 2026-11-17: `content` everywhere, as Source and the docs name it; `2026-11-17-compose-empty-deck.md` §5.)
+- **The class name, not a friendly name.** The Studio names a layout by its class everywhere else (the gallery tiles, the pane bar, the strip), so the button reads `cards-grid`, not "Cards grid", and `text` for `content` as the pane bar does. (Changed 2026-11-17: `content` everywhere, as Source and the docs name it; `2026-11-17-compose-empty-deck.md` §5.)
 - **The phone gets the Studio's standard full-height sheet, not a half-height one.** Every phone panel shares one height on purpose (`components/ui/panel.tsx`, `MOBILE_HEIGHT`, and the history in its comment). The preview at the top of the sheet is what "you see the change" rests on now.
 - **Undo and Redo left the pill; the pill became two groups.** On a phone the layout name, Undo, Redo, Add, Insert and Settings did not fit one row with 25px clear of each end cap: the name had room for about five characters (measured at a 342px pane). A first fix moved the layout button to the pill's second row; the owner found that astonishing and set the model (2026-11-15): Undo and Redo act on the whole deck, so they belong with the deck's editor controls (the edit bar, beside Compose / Source, Reshape and Fix all; the phone's header), not on each slide. The pill holds two groups: a **static** one (the layout, Add, Insert, Settings) and a **dynamic** one (the block's styles, or the table / code island), with a divider between them. They share one row when the editor pane is 520px or wider; below that the dynamic group takes row two. Measured at a phone's pane: 28–55px clear of the caps, and only names past about ten characters end in an ellipsis (the full name is in the button's title and accessible name). The touch-tablet header's Undo / Redo pair went with it, since the edit bar now carries them there too, and the pre-paint skeleton matches.
 - **"All layouts…" is not in the menu.** The slide gallery has no mode that changes the current slide's layout (its pane mode changes one pane). The menu lists the manifest's alternatives. A route to the whole catalog is a follow-up, not a link to a gallery that would add a slide.
@@ -83,7 +83,7 @@ Screenshots at 1440px, 820px and 390px, light and dark, were looked at: at 820px
 
 ## 6. References
 
-- The mockups and the review rounds: the "Compose Component Pill" artifact of the 2026-11-15 session.
+- The mockups and the review rounds: the "Compose Layout Pill" artifact of the 2026-11-15 session.
 - `engineering/decisions/2026-10-21-compose-point-and-click.md` §5, the Insert menu, whose island and focus lessons this follows.
 - `engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md` §7.2, the pane gallery's "keeps your text", which the slide-level fit shares (`bodyFit`).
 - `engineering/decisions/2026-07-18-slide-variants-in-gallery.md`, variants as looks.

@@ -1,18 +1,18 @@
-# Lattice Layout Audit — all 58 components (maker · checker)
+# Lattice Layout Audit — all 58 layouts (maker · checker)
 
 **Date:** 2026-06-06 · **Branch:** `claude/layout-audit-maker-checker-h4Do9`
 **Goal:** find every reason each layout is *not yet a 10/10 boardroom-ready
-component*, and say concretely how to fix it.
+layout*, and say concretely how to fix it.
 
 ## How this was done
 
-Every one of the 58 components was audited twice, against the rendered
+Every one of the 58 layouts was audited twice, against the rendered
 committed gallery PDFs (light **and** dark), the manifest, the docs.md, and
-the component CSS:
+the layout CSS:
 
 1. **Maker pass** — 11 agents (one per bucket, the two largest split) rendered
    each `*.gallery.{light,dark}.pdf` to PNG with `tools/rasterize-for-review.sh`,
-   viewed every page, read the source, and scored each component on six axes.
+   viewed every page, read the source, and scored each layout on six axes.
 2. **Checker pass** — 11 independent agents re-rendered the same galleries and
    **adversarially verified** every maker claim (CONFIRM / REFUTE / REVISE),
    caught missed issues, and re-scored. The checkers overturned several maker
@@ -39,17 +39,17 @@ clean-checkout mtime artifact, not real drift.
 ## Executive summary
 
 **The catalog is well-composed but uniformly under-finished.** The
-Function·Form·Substance taxonomy holds, every component earns its place
+Purpose·Frame·Content taxonomy holds, every layout earns its place
 (**zero cuts, zero merges** recommended — see Redundancy), and the visual
-language is genuinely strong. But **no component scored 10/10, only four
+language is genuinely strong. But **no layout scored 10/10, only four
 scored 9, and the median is 7.** The gap to "boardroom 10/10" is almost
 entirely **execution and documentation quality**, concentrated in a small
-number of *systemic* defects that recur across many components — so the
+number of *systemic* defects that recur across many layouts — so the
 leverage is high.
 
 ### Score distribution (checker-adjudicated, /10)
 
-| Score | Count | Components |
+| Score | Count | Layouts |
 |---|---|---|
 | **9** | 4 | cards-stack · checklist · verdict-grid · split-steps |
 | **8** | 20 | divider · subtopic · big-number · agenda · cards-grid · cards-side · compare-prose · matrix-2x2 · split-compare · list-criteria · timeline · kanban · progress · radar · timeline-list · authority-chain · regulatory-update · featured · code · compare-code |
@@ -58,13 +58,13 @@ leverage is high.
 | **5** | 5 | content · list-tabular · piechart · citation-card · diagram |
 | **4** | 1 | closing |
 
-**8 components are REWORK / ship-blocking** (closing, content, list-tabular,
+**8 layouts are REWORK / ship-blocking** (closing, content, list-tabular,
 tldr, piechart, state-chart, citation-card, diagram) plus kpi (P0 collision,
-scored 6 only because the rest of the component is excellent).
+scored 6 only because the rest of the layout is excellent).
 
-### The 10 systemic themes (fix these first — each lifts many components)
+### The 10 systemic palettes (fix these first — each lifts many layouts)
 
-| # | Theme | Components affected | Why it matters |
+| # | Palette | Layouts affected | Why it matters |
 |---|---|---|---|
 | **T1** | **Dead vertical canvas / no balance strategy** | ~25 | The single most pervasive aesthetic flaw. Sparse content leaves 35–60% of the slide empty (top-aligned *or* symmetric). Reads as "unfinished." |
 | **T2** | **`justify-content:center` overflow clip** | actors (ships broken), checklist (latent) | A correctness bug: center-justified lists clip content off the slide bottom past a row threshold. |
@@ -75,7 +75,7 @@ scored 6 only because the rest of the component is excellent).
 | **T7** | **Glyph / connector inconsistency** | before-after `→` vs compare-prose `❯`; split-compare `✦` vs verdict-grid `✧`; featured/kpi ✦ sparkle; list-steps faint arrows | No iconography contract — same semantic role, different glyph/weight/colour. |
 | **T8** | **Off-token spacing/size literals** | split-compare `12px` · quote `border-radius` · list-criteria `55cqh` · timeline 56-line Mermaid block · various undocumented cqi | Token discipline gaps + undocumented "sanctioned exceptions." |
 | **T9** | **Manifest/slot contract bugs (mislead authors & agents)** | principles · kpi · stats · split-list · authority-chain · image · math · list-tabular | The machine catalog agents read is wrong (wrong selectors, skeletons that generate broken slides, false `related` text). |
-| **T10** | **Hidden cross-component CSS coupling** | before-after.css hosts decision+compare-prose · obligation-matrix variants live in base.modifiers.css · kanban/timeline Mermaid blocks | Maintainability landmine; caused two maker fixes to target the wrong file. |
+| **T10** | **Hidden cross-layout CSS coupling** | before-after.css hosts decision+compare-prose · obligation-matrix variants live in base.modifiers.css · kanban/timeline Mermaid blocks | Maintainability landmine; caused two maker fixes to target the wrong file. |
 
 ---
 
@@ -87,7 +87,7 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 **Con**=consistency · **Red**=redundancy (✓ = earns its place).
 **V** = verdict: K=keep(≥9) · P=polish(7–8) · R=rework(≤6).
 
-| Component | Bucket | F/Form/Subst | Sty | Aes | Rea | Doc | DS | Con | Red | **/10** | V | Headline issue → top fix |
+| Layout | Bucket | F/Form/Subst | Sty | Aes | Rea | Doc | DS | Con | Red | **/10** | V | Headline issue → top fix |
 |---|---|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | **closing** | anchor | anchor/bookend/prose | ✗ | ✗ | ⚠ | ✗ | ⚠ | ✗ | ✓ | **4** | R | Dead CSS selector: styles `h2`, content is `h1` → heading left-aligned, uncapped. Fix `h2`→`h1` + add eyebrow `order:-1` (match title). |
 | title | anchor | anchor/bookend/prose | ⚠ | ✓ | ✓ | ⚠ | ✓ | ⚠ | ✓ | **7** | P | Dark-theme spectrum bar bleeds on ALL anchor slides incl `silent`; dead `── accent ──` in anatomy. |
@@ -111,7 +111,7 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 | principles | inventory | inventory/stack/structure | ⚠ | ✓ | ✓ | ✗ | ⚠ | ✓ | ✓ | **7** | P | Skeleton uses `- **bold**` contradicting its slot contract; description promises a "justification" slot that doesn't exist. |
 | **tldr** | inventory | inventory/stack/structure | ✗ | ✓ | ✓ | ⚠ | ✓ | ✓ | ✓ | **6** | R | `numbered`+inline-code breaks grid (period dangles); same broken sample shipped in docs. Fix `code{display:inline}`. |
 | before-after | comparison | comparison/split/structure | ⚠ | ⚠ | ✓ | ✓ | ✗ | ⚠ | ✓ | **7** | P | Dead lower ~50%; `→` accent glyph clashes with compare-prose `❯`; `#fff` (×4, shared file). |
-| compare-prose | comparison | comparison/split/structure | ⚠ | ✓ | ✓ | ✗ | ✓ | ⚠ | ✓ | **8** | P | Anatomy uses `→` + "Before/After" labels (wrong glyph + echoes a different component). **`mirror` is NOT a DS violation** (maker error). |
+| compare-prose | comparison | comparison/split/structure | ⚠ | ✓ | ✓ | ✗ | ✓ | ⚠ | ✓ | **8** | P | Anatomy uses `→` + "Before/After" labels (wrong glyph + echoes a different layout). **`mirror` is NOT a DS violation** (maker error). |
 | compare-table | comparison | comparison/ledger/prose | ✗ | ⚠ | ⚠ | ✓ | ✓ | ✗ | ✓ | **6** | P | Sparse rows balloon to ~⅓-slide each; floating text with no card container (unlike all siblings). |
 | decision | comparison | comparison/canvas/structure | ✓ | ✓ | ✓ | ✗ | ✓ | ⚠ | ✓ | **7** | P | Anatomy shows one verdict box; render is a multi-card categorical strip. |
 | matrix-2x2 | comparison | comparison/matrix/structure | ⚠ | ⚠ | ✓ | ⚠ | ✓ | ✓ | ✓ | **8** | K | Sparse quadrant cards leave dead lower half; focal-ring (last child) convention undocumented. |
@@ -126,7 +126,7 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 | timeline | progression | progression/timeline/structure | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ✓ | ✓ | **8** | K | 56 lines of `!important` Mermaid override CSS in the layout file with no disclosure. |
 | **kpi** | evidence | evidence/ledger/structure | ✗ | ✓ | ⚠ | ✗ | ⚠ | ✓ | ✓ | **6** | P | **P0:** running header overprints the h3 eyebrow on 11/13 slides ("LATTEFINANCPAL"). ops/compliance colours are position-locked not content-driven. |
 | split-metric | evidence | evidence/split/structure | ⚠ | ⚠ | ⚠ | ✗ | ✓ | ✓ | ✓ | **7** | P | Anatomy is a legacy sketch (not the 44/56 split); metric sits optically low; context line 11.25pt. |
-| stats | evidence | evidence/stack/structure | ✓ | ⚠ | ⚠ | ⚠ | ⚠ | ⚠ | ✓ | **7** | P | `.stat-num` uses `--font-body` (sans) not the display serif every other number component uses; bare canvas. |
+| stats | evidence | evidence/stack/structure | ✓ | ⚠ | ⚠ | ⚠ | ⚠ | ⚠ | ✓ | **7** | P | `.stat-num` uses `--font-body` (sans) not the display serif every other number layout uses; bare canvas. |
 | gantt | chart | progression/timeline/series | ⚠ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ✓ | **7** | P | Unstatused bars inherit info-blue (look like pilot/decision); top-heavy at 3 lanes; no quarter hairlines. |
 | kanban | chart | progression/timeline/series | ⚠ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ✓ | **8** | P | Wrapping titles break intra-column rhythm; `form:timeline` contradicts own docs ("a snapshot, not a timeline"). |
 | **piechart** | chart | evidence/canvas/series | ✗ | ✗ | ⚠ | ✗ | ✓ | ✗ | ✓ | **5** | R | Disc locked at `25cqi` in ALL variants (cover does NOT rescue it — maker error); `variantDocs` claim is false. |
@@ -139,7 +139,7 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 | authority-chain | legal | progression/timeline/structure | ⚠ | ⚠ | ✓ | ⚠ | ✓ | ✓ | ✓ | **8** | P | `links` slot name implies hyperlinks; branching/trail leave dead lower half; anatomy is a flat sketch vs 2-col grid. |
 | **citation-card** | legal | evidence/canvas/prose | ✗ | ⚠ | ✓ | ✗ | ✓ | ⚠ | ✓ | **5** | R | KEY-INSIGHT chrome contaminates the blockquote on 4/5 variants (light+dark); triptych renders 2 panels not 3; pull-quote `"` glyph invisible. |
 | obligation-matrix | legal | comparison/matrix/structure | ⚠ | ⚠ | ✓ | ✗ | ⚠ | ✓ | ✓ | **7** | P | `pills` variant is a phantom (CSS targets `code`/`strong`, markers are `.state` spans); `asymmetric` hides column headers; variant CSS lives in base.modifiers.css. |
-| regulatory-update | legal | progression/ledger/structure | ⚠ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ✓ | **8** | P | Strongest legal component. Timeline effective-date pill renders as a full-width CTA button; anatomy understates the 5-col grid. |
+| regulatory-update | legal | progression/ledger/structure | ⚠ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ✓ | **8** | P | Strongest legal layout. Timeline effective-date pill renders as a full-width CTA button; anatomy understates the 5-col grid. |
 | statute-stack | legal | inventory/ledger/structure | ✗ | ⚠ | ⚠ | ⚠ | ✓ | ✓ | ✓ | **7** | P | `preemption` variant's last card overflows into the footer; lane table mixes `--fs-body`/`--fs-meta`; hierarchy hard-coded to 3 tiers. |
 | featured | imagery | imagery/panel/mixed | ✓ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ⚠ | **8** | P | Anatomy shows 2 support cards, canonical is 3; ✧ sparkle reads informal; "imagery" bucket has no image (discovery friction). |
 | image | imagery | imagery/canvas/prose | ✗ | ✓ | ✓ | ✗ | ⚠ | ✓ | ✓ | **7** | P | `image full`/`contain` caption clipped at `max-height:4.6875cqi` (2-line captions truncated); anatomy shows wrong default orientation; `.left` alias undocumented. |
@@ -152,8 +152,8 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 
 ## Grouping & structure analysis
 
-The audit set out to ask, per component, *"is it in the right group?"* The
-**Function·Form·Substance·bucket model is sound and almost every component is
+The audit set out to ask, per layout, *"is it in the right group?"* The
+**Purpose·Frame·Content·bucket model is sound and almost every layout is
 correctly classified.** The exceptions and recommendations:
 
 ### Misclassifications / regroup recommendations
@@ -187,7 +187,7 @@ All verified **distinct** by the checkers, but they confuse authors at
 selection time and need explicit `related`/`antiPatterns` cross-links:
 
 - `timeline` (progression) vs `timeline-list` (chart) — naming is almost
-  backwards (the simpler component has the longer name).
+  backwards (the simpler layout has the longer name).
 - `quadrant` (chart, continuous scatter) vs `matrix-2x2` (comparison,
   categorical cells) — both "two-by-two."
 - `gantt`/`piechart` (chart) vs Mermaid `gantt`/`pie` (diagram) — two of each.
@@ -195,10 +195,10 @@ selection time and need explicit `related`/`antiPatterns` cross-links:
 
 ### The `split-*` family is the biggest selection space
 
-Nine components use `form:split` across six buckets (before-after,
+Nine layouts use `form:split` across six buckets (before-after,
 compare-prose, split-compare, compare-code, split-metric, cards-side,
 split-brief, split-statement, split-steps). Each is data-shape-distinct (so
-the §13 guardrail says keep them as components, not variants — confirmed), but
+the §13 guardrail says keep them as layouts, not variants — confirmed), but
 the shared `split-` naming + shared form makes "which split do I want?" hard.
 **Recommendation:** a short "split family" decision guide in the docs portal,
 and tighter `whenToUse` lines. Likewise the **two-card comparison cluster**
@@ -209,12 +209,12 @@ deliberation order.
 
 Every bucket's checker independently upheld **KEEP** for all members. The
 closest-overlap clusters — cards-* (grid/side/stack), the split-* family, the
-two-card comparisons, the number components (big-number/stats/split-metric/kpi),
+two-card comparisons, the number layouts (big-number/stats/split-metric/kpi),
 the ordered-list family (list-steps/list-criteria/split-steps), the time-axis
 family (timeline/roadmap/journey), and the legal re-skins (authority-chain≈
 timeline, regulatory-update≈timeline, statute-stack.lane≈list-tabular) — are
 all distinguished by **data shape**, which is exactly the design system's own
-test (§13) for "separate component vs variant." **The risk everywhere is author
+test (§13) for "separate layout vs variant." **The risk everywhere is author
 selection confusion, addressed by cross-linking, not by deletion.** This is a
 strong validation of the catalog's composition: the problem is finish and
 discovery, not bloat.
@@ -244,7 +244,7 @@ display numerals, the chart-frame header chrome. The breaks in that consistency:
 
 - **Palette-blindness:** broadly good. The only systematic violation is the
   `var(--…, #fff)` hex floor (T6) — minor (the token is always set in shipped
-  themes) but real and inconsistent. No raw hex *colours* in rules elsewhere.
+  palettes) but real and inconsistent. No raw hex *colours* in rules elsewhere.
 - **Typography tokens:** the 12-token scale is respected for prose/cards.
   Violations are (a) SVG chart labels hardcoded in px below the scale (T4),
   and (b) a handful of undocumented cqi/cqh "exceptions" (list-criteria 55cqh,
@@ -255,10 +255,10 @@ display numerals, the chart-frame header chrome. The breaks in that consistency:
   `principles` *skeleton* generating `- **bold**` (T9) — would trip the
   validator if authored as shown.
 - **Universal-variant tiers:** one violation — `list-tabular` re-lists
-  `compact` (a semi-universal) in its component `variants`. (The maker's
+  `compact` (a semi-universal) in its layout `variants`. (The maker's
   `compare-prose` "mirror" violation was **refuted** — mirror is a sanctioned
   Tier-3 layout-specific variant.)
-- **Function/Form/Substance correctness:** one genuine mismatch — `state-chart`
+- **Purpose/Frame/Content correctness:** one genuine mismatch — `state-chart`
   (see Grouping); one naming stretch — `kanban` form:timeline.
 
 ---
@@ -269,7 +269,7 @@ display numerals, the chart-frame header chrome. The breaks in that consistency:
 
 1. **kpi header/eyebrow collision** — `kpi.styles.css`: add `section.kpi h3 {
    margin-top: calc(var(--fs-meta) + var(--sp-xs)) }` (or raise `padding-top`
-   above the absolute-header band). Affects 11/13 slides, both themes.
+   above the absolute-header band). Affects 11/13 slides, both palettes.
 2. **diagram dark-mode** — `lib/integrations/mermaid/` dark themeVariables: set
    `edgeLabelBackground`, `signalColor`, `messageFontColor`,
    `activationBorderColor`, and `fillType0..7` to dark-palette values. Re-verify
@@ -292,17 +292,17 @@ display numerals, the chart-frame header chrome. The breaks in that consistency:
 9. **tldr numbered inline-code break** — `tldr.styles.css`: `code{display:inline}`
    in the numbered grid; fix the broken sample shipped in docs.
 
-### P1 — systemic (each fix lifts many components)
+### P1 — systemic (each fix lifts many layouts)
 
 - **T3 Anatomy drift:** regenerate/correct the `## Anatomy` blocks for the ~22
-  drifted components (priority: split-statement, split-brief, decision,
+  drifted layouts (priority: split-statement, split-brief, decision,
   timeline-list, list-steps, kpi, split-metric, math, image, featured,
   glossary, roadmap, progress, statute-stack, regulatory-update,
   authority-chain; add one to state-chart). Consider an automated
   anatomy-vs-render check.
 - **T1 Vertical balance:** adopt a shared convention — `align-content:start` on
   card inner-lists (kills the two-card/quadrant dead-half) and a centre-or-fill
-  rule for sparse canvas/ledger components (content, glossary, list-tabular,
+  rule for sparse canvas/ledger layouts (content, glossary, list-tabular,
   stats, agenda, quadrant, word-cloud, etc.).
 - **T5 Dark-mode contrast:** fix roadmap pills, journey section-bars + legend,
   agenda past-rows, word-cloud palette, code/compare-code labels, anchor
@@ -338,8 +338,8 @@ display numerals, the chart-frame header chrome. The breaks in that consistency:
 
 1. Clear the **9 P0 ship-blockers** (above) — turns the five 5s, the 4, and the
    worst 6s into 7–8s.
-2. Resolve the **T1 + T3 + T5 systemic themes** — these alone move most of the
-   22 sevens to nines, because for many components the *only* remaining issue is
+2. Resolve the **T1 + T3 + T5 systemic palettes** — these alone move most of the
+   22 sevens to nines, because for many layouts the *only* remaining issue is
    a dead lower half, a wrong anatomy block, or a dark-mode contrast miss.
 3. Apply the **T6–T10 consistency/contract pass** — removes the last
    "a VP of Design would raise this" nits that separate a 9 from a 10.

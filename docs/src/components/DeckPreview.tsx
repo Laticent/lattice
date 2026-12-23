@@ -238,7 +238,7 @@ export type DeckPreviewProps = {
 	/**
 	 * A reload keeps everything this host shows: the Studio's deck preview, whose source the Studio writes on `pagehide`
 	 * (studio-filo-persist.ts). Only then does an engine that failed again after Retry offer a Reload button. Every other
-	 * host (the theme editor, the component lab) can hold unsaved work in React state alone, so there the card keeps
+	 * host (the theme editor, the layout lab) can hold unsaved work in React state alone, so there the card keeps
 	 * Retry and says to save first (the checker on PR #3385).
 	 */
 	reloadSafe?: boolean;

@@ -65,7 +65,7 @@ describe('readRecord: one record comment body', () => {
   });
 
   test('deck-only keys, unknown keys and non-scalar values are dropped and reported', () => {
-    const r = door.readRecord(' @meta{theme=dark, lang=fr, nope=1, footer=[a, b], footer=ok} ');
+    const r = door.readRecord(' @meta{palette=dark, lang=fr, nope=1, footer=[a, b], footer=ok} ');
     assert.equal(r.ok, true);
     assert.deepEqual(r.d, { footer: 'ok' });
     assert.deepEqual(r.diagnostics.map((d) => d.code).sort(), ['meta-deck-only', 'meta-deck-only', 'meta-field-type', 'meta-unknown-key']);
@@ -385,7 +385,7 @@ describe('the first adversarial pass on step 2 (inversion, 2026-11-10)', () => {
   });
 
   test('a record the engine does not apply is reported at render time, by its source line', () => {
-    const r = engine.render('---\ntheme: indaco\n---\n\n# A\n\n- item\n  <!-- @meta{layout=cards} -->\n');
+    const r = engine.render('---\npalette: indaco\n---\n\n# A\n\n- item\n  <!-- @meta{layout=cards} -->\n');
     assert.ok(r.diagnostics.some((d) => d.id === 'meta/record' && /^line 8: /.test(d.message)), JSON.stringify(r.diagnostics));
   });
 
@@ -653,7 +653,7 @@ test('two layout setters in one record are `meta-layout-twice`, and the last one
 
 test('the short form renders byte for byte what the long form renders', () => {
   const engine = createEngine();
-  const deck = (rec) => `---\ntheme: indaco\n---\n\n${rec}\n\n# Q3 review\n\nSubtitle\n\n---\n\n<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=quote} -->\n\n> b\n`;
+  const deck = (rec) => `---\npalette: indaco\n---\n\n${rec}\n\n# Q3 review\n\nSubtitle\n\n---\n\n<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=quote} -->\n\n> b\n`;
   for (const [long, short] of [['layout=title', 'title'], ['layout=title, class=silent, footer=Q3', 'title, class=silent, footer=Q3'], ['footer=Q3, layout=title, headline-align=left', 'footer=Q3, title, headline-align=left']]) {
     const a = engine.render(deck(`<!-- @meta{${long}} -->`).replace('@meta{columns}', '@meta{layout=columns}'));
     const b = engine.render(deck(`<!-- @meta{${short}} -->`));

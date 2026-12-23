@@ -1,6 +1,6 @@
-// The Studio's component catalog payload — ONE builder, two consumers.
+// The Studio's layout catalog payload — ONE builder, two consumers.
 //
-// Built at BUILD TIME from the committed machine manifest (`dist/docs/components.json`)
+// Built at BUILD TIME from the committed machine manifest (`dist/docs/layouts.json`)
 // and trimmed to what the Studio actually needs: the insert palette, the Lattice primer,
 // the reader-lens suggester, and the per-slide drawer's validity data.
 //
@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { pickGrammarVariants } from './mastro-knowledge.js';
 
 /**
- * The trimmed component catalog, or [] when the manifest cannot be read.
+ * The trimmed layout catalog, or [] when the manifest cannot be read.
  *
  * `root` is the REPO root. It defaults to the docs-site case (cwd is `docs/`
  * under `astro build`), which is why the default walks one level up. It is a
@@ -31,9 +31,9 @@ import { pickGrammarVariants } from './mastro-knowledge.js';
  */
 export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 	try {
-		const catalog = JSON.parse(readFileSync(join(root, 'dist/docs/components.json'), 'utf8'));
+		const catalog = JSON.parse(readFileSync(join(root, 'dist/docs/layouts.json'), 'utf8'));
 		// Variants whose AUTHORING GRAMMAR differs from the base skeleton (e.g.
-		// `list-tabular metric` → ``1. Name `value```) are not in components.json — they are
+		// `list-tabular metric` → ``1. Name `value```) are not in layouts.json — they are
 		// derived from the live manifest by `pickGrammarVariants`. The primer's authoring rules
 		// TELL the model to match a variant's own skeleton when one is shown, so shipping the
 		// primer without these instructs it to look for content that is never there.
@@ -47,7 +47,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 		let variantRequiresByName = {};
 		try {
 			const req = createRequire(import.meta.url);
-			const { loadAll } = req(join(root, 'lib/components', 'index.js'));
+			const { loadAll } = req(join(root, 'lib/layouts', 'index.js'));
 			for (const m of loadAll()) {
 				const picked = pickGrammarVariants(m);
 				if (picked?.length) variantSkeletonsByName[m.name] = picked;
@@ -61,22 +61,22 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 			variantSamplesByName = {};
 			variantRequiresByName = {};
 		}
-		return (catalog.components || [])
+		return (catalog.layouts || [])
 			.map((c) => ({
 				name: c.name,
 				bucket: c.bucket,
-				// The semantic role axes the reader-lens suggester keys off (function/form).
-				function: c.function || '',
-				form: c.form || '',
-				// The add-slide gallery (SlidePicker) filters on these + shows `purpose` in its
+				// The semantic role axes the reader-lens suggester keys off (purpose/frame).
+				purpose: c.purpose || '',
+				frame: c.frame || '',
+				// The add-slide gallery (SlidePicker) filters on these + shows `lead` in its
 				// detail rail; without them the shared search core throws on undefined `tags`.
-				substance: c.substance || '',
+				content: c.content || '',
 				tags: Array.isArray(c.tags) ? c.tags : [],
 				searchTerms: Array.isArray(c.searchTerms) ? c.searchTerms : [],
-				purpose: c.purpose || '',
+				lead: c.lead || '',
 				description: c.description || '',
 				// The add-slide gallery's tile name, where the class reads worse ("Two columns"), and a
-				// host's `hosts` (its body is two panes), as components.json carries them.
+				// host's `hosts` (its body is two panes), as layouts.json carries them.
 				...(c.label ? { label: c.label } : {}),
 				...(c.hosts ? { hosts: c.hosts } : {}),
 				// The layouts the manifest names as near alternatives, each with its "use when" line: Compose's
@@ -86,7 +86,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 					: {}),
 				// The Lattice primer (mastro-knowledge.js `layoutBlock`) reads `summary`,
 				// `slots`, `capacity` and `variantSkeletons`. `slots` needs reshaping:
-				// components.json keys it by slot name, the primer walks an array.
+				// layouts.json keys it by slot name, the primer walks an array.
 				summary: c.description || '',
 				...(c.capacity ? { capacity: c.capacity } : {}),
 				slots: Object.entries(c.slots || {}).map(([slotName, v]) => ({
@@ -102,7 +102,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 				// off it via `densityOf`; without it those findings vanish from the assessment.
 				...(c.density ? { density: c.density } : {}),
 				skeleton: String(c.skeleton || ''),
-				// Per-component validity data for the per-slide drawer: which variants / family
+				// Per-layout validity data for the per-slide drawer: which variants / family
 				// modifiers / axes this layout accepts, so the drawer only offers controls that
 				// resolve at render time (never a disabled graveyard).
 				variants: Array.isArray(c.variants) ? c.variants : [],

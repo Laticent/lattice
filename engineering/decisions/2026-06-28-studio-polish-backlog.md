@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Durable tracker for the 29 polish + feature items a live mobile/landscape review of the Studio surfaced, grouped into workstreams G1–G8. All eight are closed. The last three key-gated items (theme AI, component AI, cloud voice) were verified on a live OpenRouter key on 2026-11-06 (#610); browser speechSynthesis was answered by the earlier read-aloud decision rather than built. One engine follow-up (G5 chart hues) remains, off-path.
+summary: Durable tracker for the 29 polish + feature items a live mobile/landscape review of the Studio surfaced, grouped into workstreams G1–G8. All eight are closed. The last three key-gated items (palette AI, layout AI, cloud voice) were verified on a live OpenRouter key on 2026-11-06 (#610); browser speechSynthesis was answered by the earlier read-aloud decision rather than built. One engine follow-up (G5 chart hues) remains, off-path.
 ---
 
 # Studio polish backlog (mobile review, 2026-06-28)
@@ -37,28 +37,28 @@ thing). A group may split into two PRs if a sub-item balloons.
   Canonical size→dims: `docs/src/playground/deck-sizes.js` `SIZE_OPTIONS` +
   `lib/_theme.css` `@size` table.
 
-## G2 · Theme selection & light/dark  *(no key)*
-- All themes incl. the **AA / CVD colorblind-safe** palettes in the picker (today a
+## G2 · Palette selection & light/dark  *(no key)*
+- All palettes incl. the **AA / CVD colorblind-safe** palettes in the picker (today a
   curated 8 only).
 - A **light/dark mode toggle** (engine already honors `<html data-mode>`; the
   footer shows the mode but there's no control).
-- The theme control becomes a **grouped dropdown**: Curated / Fabricated (saved) /
+- The palette control becomes a **grouped dropdown**: Curated / Fabricated (saved) /
   AA / the rest — everywhere (topbar menu + Inspector Look).
-- **Theme naming** mirrors component creation — an explicit name field, no magic.
+- **Palette naming** mirrors layout creation — an explicit name field, no magic.
 
-## G3 · Theme Studio depth  *(AI part needs key)*
+## G3 · Palette Studio depth  *(AI part needs key)*
 - ✅ **Editable + labeled** engine-derived contract — a labeled role table (Background,
   Surface, Border, ink trio, Accent + wash, signals), each with a Light AND Dark well;
   a click pins a per-side override on top of the derivation, the WCAG audit re-checks it
   live, and a reset restores the engine value. *(#48 — shipped)*
 - ✅ **Light vs dark curation** made explicit by the same two-column contract table — you
   pick light, the engine derives an AA-safe dark, override either side. *(#49 — shipped)*
-- ✅ **AI "describe a look"** → generate a theme, AA-compliant via
+- ✅ **AI "describe a look"** → generate a palette, AA-compliant via
   `deriveTheme`/`auditBoth`. *(#47 — shipped; verified on a live key 2026-11-06, Haiku and
   Sonnet: `2026-11-06-studio-byok-key-lifecycle.md` §6)*
-- ✅ Theme **naming consistent with Component** — no magic default; you name it, Save is
+- ✅ Palette **naming consistent with Layout** — no magic default; you name it, Save is
   disabled until you do. *(#57 — shipped)*
-- ✅ Save/Export as **icon buttons on the Studio header row** (theme tab). *(#58 — shipped;
+- ✅ Save/Export as **icon buttons on the Studio header row** (palette tab). *(#58 — shipped;
   the Component-tab header equivalent rides with G4.)*
 - ✅ **Editable data-viz band on a live canvas** (G3b — emerged from review: "what about the
   cat/band colours charts + Mermaid use?"). The 8 chart series + 12 categorical fill/mark
@@ -69,11 +69,11 @@ thing). A group may split into two PRs if a sub-item balloons.
   presenter use the committed `mermaid-v11.min.js` (Export bundle), no jsdelivr CDN. Principle:
   the Studio uses local engine assets, not third-party CDNs.
 
-## G4 · Component Studio depth  *(AI part needs key)*
+## G4 · Layout Studio depth  *(AI part needs key)*
 - ✅ Rename **"Layout" → "Component"** everywhere user-facing (tab, headers, launcher,
   command palette). *(#50 — shipped)*
 - ✅ **CodeMirror** w/ syntax highlighting for the CSS + skeleton fields — a shared
-  `CodeField` (css + markdown) reusing the deck editor's theme (`editor-theme`), with a
+  `CodeField` (css + markdown) reusing the deck editor's palette (`editor-theme`), with a
   palette-cohesive `HighlightStyle` (light + dark) and a `<textarea>` fallback for jsdom.
   *(#51 — shipped)*
 - ✅ **AI "describe a component"** → generate scoped, palette-blind CSS + skeleton,
@@ -81,16 +81,16 @@ thing). A group may split into two PRs if a sub-item balloons.
   gate-clean on Haiku and Sonnet: `2026-11-06-studio-byok-key-lifecycle.md` §6)*
 
 ## G5 · Asset library & sharing  *(no key)*
-- ✅ **Unify** the save/share model across themes + components — one Library with a
+- ✅ **Unify** the save/share model across palettes + layouts — one Library with a
   consistent apply/insert · share · delete flow. *(#54 — shipped)*
 - ✅ **Zip-share contract** — the `lattice-asset/1` envelope (manifest + css +
-  theme `showcase.pdf` + README; bundle = `themes/`/`components/`), reconciled with
+  palette `showcase.pdf` + README; bundle = `palettes/`/`components/`), reconciled with
   the `.lattice` deck format. `engineering/decisions/2026-06-29-lattice-asset-share.md`.
   *(#55 — shipped)*
 - ✅ A **unified Library** drawer to browse/search/filter/apply/insert/share/delete
-  all saved themes + components, with zip import/export. *(#56 — shipped)*
+  all saved palettes + layouts, with zip import/export. *(#56 — shipped)*
 - ⏭️ Follow-up (engine, off-path): `serializeTheme` should emit `--chart-cat-N-hue`
-  so a derived theme renders piechart/quadrant/progress coloured standalone (the
+  so a derived palette renders piechart/quadrant/progress coloured standalone (the
   showcase uses `journey` to sidestep it for now).
 
 ## G6 · AI models & spend  *(verify w/ live key)*  ✅ shipped — #610
@@ -120,7 +120,7 @@ thing). A group may split into two PRs if a sub-item balloons.
 - ✅ **Profiled first; the premise didn't hold.** The "3-second hang" was largely a
   Vite **dev-server** artifact (`jsxDEV` + unbundled modules, ~50× inflated); in
   production per-keystroke blocking was ~53 ms. The two paths slated for **web
-  workers** — theme derivation (0.5 ms) and lint (0.006 ms) — are sub-millisecond,
+  workers** — palette derivation (0.5 ms) and lint (0.006 ms) — are sub-millisecond,
   so **no worker pays**; the engine preview render's heavy slice is DOM-bound and
   can't leave the main thread.
 - ✅ **Typing → preview** no longer re-renders the engine every keystroke: an opt-in
@@ -131,7 +131,7 @@ thing). A group may split into two PRs if a sub-item balloons.
   stays responsive — bytes unchanged. `2026-06-29-studio-render-debounce.md`.
 
 ## Deferred · Security decision (no build yet)
-- **Transformer-JS authoring** in the Component Studio is a real RCE/XSS surface
+- **Transformer-JS authoring** in the Layout Studio is a real RCE/XSS surface
   (reads storage, can exfiltrate the OpenRouter key, embeds in shared decks). Only
   with a real sandbox — a locked-down Worker (no DOM/network/storage) or a curated
   allowlisted DSL — and never auto-running a transformer from an imported deck.

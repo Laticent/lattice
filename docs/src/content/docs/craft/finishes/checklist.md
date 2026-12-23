@@ -12,7 +12,7 @@ list.
 ```text
 lib/finishes/quarry/quarry.manifest.json   ← name, label, blurb, order, swatch
 lib/finishes/quarry/quarry.recipe.json     ← the look, for "Start from preset"
-lib/base/base.finish.css                   ← the preset block
+lib/base/base.finish.css                   ← the finish block
 design/skills/finish.md                    ← the count of shipped finishes
 examples/quarry.md + quarry.pdf            ← the demo deck
 ```
@@ -23,7 +23,7 @@ from it. The CSS block is the real work.
 
 ## The checklist
 
-**The preset**
+**The finish block**
 
 - [ ] Package folder added (`lib/finishes/quarry/`: manifest + recipe), and
       `node tools/build-packages-index.js` run.
@@ -74,19 +74,19 @@ Nothing on screen predicts it.
 
 1. **A fade ending on `transparent` in the opaque face.** A gray cloud in
    every PDF.
-2. **Accent alpha too high across the full page.** The backdrop competes
+2. **Accent alpha too high across the full page.** The finish layer competes
    with the words.
 3. **`--fin-frame: none`.** Invalid inside a shadow list, so the declaration
    dies and takes the tone rail with it. Use `0 0 transparent`.
-4. **`url()`, `mask-image`, a hex, or a `margin`** anywhere in the preset.
+4. **`url()`, `mask-image`, a hex, or a `margin`** anywhere in the finish.
 5. **A monogram baked into a deck-wide finish.**
 6. **Mismatched layer counts** between the two faces, which quietly
    corrupts the shared size and position lists.
 
 ## Where to go next
 
-- Pick the colors it will wear: [Theme anatomy](/craft/themes/anatomy/).
+- Pick the colors it will wear: [Palette anatomy](/craft/themes/anatomy/).
 - Arrange what sits on top of it:
-  [Component anatomy](/craft/components/anatomy/).
+  [Layout anatomy](/craft/components/anatomy/).
 - Build one from dropdowns and sliders instead: the [Studio](/studio/) has
   a finish workbench that writes this CSS for you.

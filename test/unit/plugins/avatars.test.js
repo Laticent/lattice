@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { provideData, markDataFailed } = require('../../../lib/core/plugin-data.js');
 const { avatars: k } = require('./host-built.js');
-const tp = require('../../../lib/components/inventory/team-profile/team-profile.transform.js');
+const tp = require('../../../lib/layouts/inventory/team-profile/team-profile.transform.js');
 
 const loadData = () => provideData('avatars', () => require('../../../lib/plugins/avatars/avatars.data.generated.js'));
 const roster = (items) => `<section class="team-profile"><div class="cell-stage"><ul><li>Ada Okafor<ul>${items}</ul></li></ul></div></section>`;

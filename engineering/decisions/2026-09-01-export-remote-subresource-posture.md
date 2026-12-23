@@ -251,7 +251,7 @@ That is the policy behaving as designed rather than a defect, but a reader weigh
 should not have to derive the other two from the directive list.
 
 No deck this repo ships is in any of those positions: zero of `examples/**`, `exemplars/**`, the
-baseline decks and the component galleries reference a remote image, media file or font.
+baseline decks and the layout galleries reference a remote image, media file or font.
 
 ## Where the policy is injected, and why that IS the decision
 

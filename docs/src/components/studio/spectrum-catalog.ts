@@ -1,7 +1,7 @@
 // The Studio spectrum catalog — DISPLAY metadata for the `spectrum:` STYLE axis (the deck's
 // accent gradient: the section-edge bar AND every accent that reads the shared --spectrum
 // token — table rails, timeline spines, code strips). Sibling of drawing-catalog.ts (the
-// rendering mode) and finish-catalog.ts (the backdrop). The engine's single source of truth
+// rendering mode) and finish-catalog.ts (the finish layer). The engine's single source of truth
 // for the value set is the style axis of SPECTRUM_AXES (lib/core/resolve-spectrum.js). THIS file adds only the
 // human layer the picker needs (label, blurb, swatch) and MUST stay in step with
 // the style axis — the catalog↔register rot-guard is spectrum-catalog.test.ts, mirroring
@@ -26,17 +26,17 @@ export type SpectrumEntry = {
 export const SPECTRA: SpectrumEntry[] = [
 	{
 		name: 'rainbow', label: 'Rainbow',
-		blurb: 'The Lattice spectrum — the default 3-stop theme ribbon. Omitting the key renders it.',
+		blurb: 'The Lattice spectrum — the default 3-stop palette ribbon. Omitting the key renders it.',
 		swatch: { background: 'var(--spectrum, linear-gradient(90deg,#0C141C,#3D6A82,#C0D2DC))' },
 	},
 	{
 		name: 'solid', label: 'Solid accent',
-		blurb: "One accent — white-label: set the theme's accent to a client's brand color.",
+		blurb: "One accent — white-label: set the palette's accent to a client's brand color.",
 		swatch: { background: 'var(--accent)' },
 	},
 	{
 		name: 'duo', label: 'Duo',
-		blurb: "A two-tone gradient — the theme's accent into its own spectrum endpoint. Quieter than the rainbow.",
+		blurb: "A two-tone gradient — the palette's accent into its own spectrum endpoint. Quieter than the rainbow.",
 		swatch: { background: 'linear-gradient(90deg, var(--accent), var(--spectrum-end, var(--accent)))' },
 	},
 	{

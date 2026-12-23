@@ -46,7 +46,7 @@ describe('description alignment (front-matter phantom regression)', () => {
   test('a front-matter deck maps each @alt to its own rendered slide (no phantom shift)', () => {
     const src = [
       '---',
-      'theme: indaco',
+      'palette: indaco',
       'pagination: true',
       '---',
       '',

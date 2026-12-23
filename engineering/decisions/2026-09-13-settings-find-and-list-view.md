@@ -191,7 +191,7 @@ probe is recorded here instead, re-runnable from these two commands.
 
 ## 7. One pre-existing failure found, not touched
 
-`e2e/split.spec.ts:206` ("a component pick auto-expands a collapsed preview and really
+`e2e/split.spec.ts:206` ("a layout pick auto-expands a collapsed preview and really
 renders") is **red on `main`**, not from this change. Verified by stashing the whole diff and
 re-running it on the clean tree at `fa181c9`: identical failure, `#pg-split` keeps
 `data-split-collapsed="b"` after the pick, so the preview never un-collapses and the
@@ -375,12 +375,12 @@ paragraph credited the field's own placeholder, which disappears at the first ke
 ## 10. Round two — recall, without importing a ranker
 
 `settingsMatch` was a boolean substring test: every whitespace term had to appear literally.
-The component picker next door has a genuinely good search kernel we were not using
+The layout picker next door has a genuinely good search kernel we were not using
 (`lib/component-search.ts` + `lib/intent-search.ts`, imported by four surfaces already), and
 HARD RULE #15 says reuse rather than reinvent.
 
 **The fork, and it matters: we took the recall and refused the ranking.** The picker RANKS —
-it answers "which of 69 components did you mean" with an ordered list, and a wrong guess
+it answers "which of 69 layouts did you mean" with an ordered list, and a wrong guess
 costs a scroll. A settings filter has no order to be wrong about: a row is drawn or it is
 not, so a ranker's tail is not a worse answer further down, it is six unrelated rows sitting
 beside the right one with nothing saying which is which. Precision-first is CORRECT here, and
@@ -448,7 +448,7 @@ corpus's own words plus the synonym keys.
 - **`americanize` on BOTH sides of the stemmer.** Its rules are anchored to the end of the
   word, so `colour` folds and `colours` does not — the `s` is in the way. Stemming first and
   folding after lands the plural on the same stem as the singular. Before that, "colours"
-  only reached the Theme row through the typo repair, one deletion from "colors", which is a
+  only reached the Palette row through the typo repair, one deletion from "colors", which is a
   rescue that evaporates the moment the row's wording moves. Folding BEFORE the stemmer still
   earns its place: `organisation` has to become `organization` before Porter2 sees it.
 
@@ -806,7 +806,7 @@ form of that sentence was false — §15.
 
 | Claimed | Actually |
 |---|---|
-| "restores the ring" (§13, the component comment, the card) | In Chromium. WebKit has no `overflow-clip-margin`, so the ring stayed sheared on Safari and iOS |
+| "restores the ring" (§13, the layout comment, the card) | In Chromium. WebKit has no `overflow-clip-margin`, so the ring stayed sheared on Safari and iOS |
 | The gotcha's advice to prove wheel delivery "by scrolling the axis that IS supposed to move" | It does not work at the viewport and section the spec runs (deck / Look / 1440x900, range 0), which is why the shipped arm uses a `wheel` listener. The claim as written — "0 at every width and scope" — is false: slide / Notes gives 180px at the same viewport (§15) |
 | "this suite keeps no pixel baseline for the Studio" | It keeps three (`visual.spec.ts-snapshots/studio-{desktop,tablet,mobile}-linux.png`). None opens the Inspector, so the substance holds; the sentence did not |
 | Two `**Fixed:**` changelog bullets, for the sideways scroll and the sheared ring | Neither ever shipped — both were created inside this PR. Removed: HARD RULE #10 records user-visible changes, and a release note claiming to fix a bug no release had is noise |
@@ -855,7 +855,7 @@ that because the trigger's own `min-width` computes to `auto`. (Neither figure i
 byte-identical to `main`.
 
 **Left as #2203, not fixed here**, and the boundary is HARD RULE #18's on-path test.
-This change neither caused it nor worsened it; the cause is a different component; and the
+This change neither caused it nor worsened it; the cause is a different layout; and the
 one-line fix that clears it — `max-w-full` on `SETTING_CONTROL_COL`, measured to take the
 trigger 260 → 231 and the overflow to 0 — lands on a constant every settings row in both
 panels renders through. That is a change about the row system, not about the section strip,
@@ -927,7 +927,7 @@ which four would mislead someone acting on them.
 §14 reported `main`'s row as `flex flex-wrap gap-1.5` from `pill-tabs.tsx`, with no
 `className` from the call site. **All three parts were wrong** — `main`'s strip row is
 `cn('flex flex-wrap items-center gap-1.5', className)` in `settings-view.tsx:337`,
-`pill-tabs.tsx` is a different component the strip does not render, and the slide call site
+`pill-tabs.tsx` is a different layout the strip does not render, and the slide call site
 passes `className="py-3"`. The original text had been right; a check told me otherwise and I
 rewrote it without opening the file. **That is the same defect as all the others, one level
 up: a claim accepted because it arrived with authority rather than because it was
@@ -942,7 +942,7 @@ qualifier). The code has been independently re-derived twice with nothing found.
 
 The durable fix is not a seventh round. It is the rule this note has now earned the right to
 state plainly: **a measurement taken in one browser, one section, one scope or one viewport
-is not a fact about the component — it is a fact about that configuration, and the sentence
+is not a fact about the layout — it is a fact about that configuration, and the sentence
 has to say so.** Every one of the twenty-plus false claims in this change was a true
 measurement wearing a wider sentence than it had earned.
 

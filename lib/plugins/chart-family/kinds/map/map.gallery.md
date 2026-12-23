@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · map"
 ---
@@ -215,7 +215,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — the regions are really a ranking — labeled bars compare magnitudes faster than shades
 - `stats` — a few headline figures with no geography to place them on

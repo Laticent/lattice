@@ -12,7 +12,7 @@ async function load() {
 }
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- _class: title -->

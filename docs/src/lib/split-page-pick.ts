@@ -5,7 +5,7 @@
  * closing (lib/engine/structural-split.js). The Studio preview frame holds ONE page (#1551), so it
  * shows the page holding the line being edited (the owner's pick, "follow the caret").
  *
- * The rule reads TEXT, not structure, so it needs no per-component or per-editor knowledge:
+ * The rule reads TEXT, not structure, so it needs no per-layout or per-editor knowledge:
  *   · a caret line whose text is on EVERY page is masthead material (the heading, the eyebrow),
  *     and that belongs to the COVER;
  *   · otherwise the body page that OWNS it: a page where a block starts with that text beats a

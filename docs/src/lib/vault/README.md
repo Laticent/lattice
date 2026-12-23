@@ -115,7 +115,7 @@ that is not on the shelf comes back to the whole Library. Delete now purges a ph
 the Trash names it (the same picture saved twice shares one file), and refuses when nothing was left to purge. A photo's delete writes its record first
 when none is live (`components/studio/media-trash.ts`), so the Trash can name it without Drive sync. Not in the vault,
 so not in the Trash: a deck still in its localStorage key (before the boot move takes it in), a deck's saved versions
-and chat, and themes and components (their delete has only its Undo). A purge sends no change, so the tab re-reads
+and chat, and palettes and layouts (their delete has only its Undo). A purge sends no change, so the tab re-reads
 each time it is shown.
 
 **Undo.** The Trash changes no schema: `purgeAt` is one more field on a tombstone, and the database stays at version 1.

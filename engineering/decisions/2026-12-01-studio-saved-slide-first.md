@@ -53,7 +53,7 @@ what July protected: one picture at a time, and only in the box the live slide w
 - **Stale copy.** When the Studio knows the deck, a copy whose fingerprint (the deck text and the site's light or dark
   mode) differs fades back to the placeholder (`dropStaleSavedSlide`): the deck was edited in another tab or on another
   device, or the mode changed. The palette is not in the fingerprint, because a saved palette resolves only after the
-  themes load and would drop every good copy on the first render.
+  palettes load and would drop every good copy on the first render.
 - **What is never saved.** A slide that shows a Library photo (a `blob:` URL that lives one session), a copy over
   300,000 characters, and anything after Delete Everything. The details a copy is saved under are the ones of the paint
   it copies, and are checked again just before the write, so a slide change, a deck switch or an edit during the wait
@@ -88,7 +88,7 @@ slide get no copy and start as before.
 - **A fixed overlay above the app**, removed when the live slide shows. It needed its own lifecycle (a frame loop, a
   blanket rule hiding every Nacre, a 10 s timer). It cost the editor about 0.2 s, and it duplicated guards the
   shell already has. The copy inside the shell needs none of that.
-- **Trimming at build time.** The preview sheet is per theme, but the rules a slide uses depend on the slide.
+- **Trimming at build time.** The preview sheet is per palette, but the rules a slide uses depend on the slide.
 - **Trimming on `pagehide`.** It took 80-100 ms of main-thread work at the moment the page is leaving, and an iOS tab
   discard skips it.
 

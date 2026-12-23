@@ -26,7 +26,7 @@ const require = createRequire(import.meta.url);
 const RUNS = 5;
 
 const SHEETS = {
-  small: 'themes/indaco/indaco.css',
+  small: 'palettes/indaco/indaco.css',
   '1.2 MB': 'dist/lattice-min.css',
   '3 MB': 'dist/lattice.css',
 };

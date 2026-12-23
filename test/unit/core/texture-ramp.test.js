@@ -23,7 +23,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -35,7 +35,7 @@ const {
 } = require('../../../lib/core/texture-ramp.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES = path.join(ROOT, 'themes');
+const THEMES = path.join(ROOT, 'palettes');
 
 // The ramps the four shipped sets bake (lib/core/accessibility-textures.js).
 const SHIPPED = {

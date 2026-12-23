@@ -3,7 +3,7 @@
 Checker: CHECKER agent
 Date: 2026-06-06
 Maker report: `.scratch/audit/maker/legal.md`
-Pages viewed (light + dark independently rasterized for each component)
+Pages viewed (light + dark independently rasterized for each layout)
 
 ---
 
@@ -52,9 +52,9 @@ Pages viewed: light p1–p11 (all); dark p2–p6 (all independently rasterized)
 - CSS confirmed: `section.citation-card.triptych > blockquote { grid-column:1; grid-row:3 }` and `> :is(ul,ol) { grid-column:2 / span 2; grid-row:3; display:grid; grid-template-columns:1fr 1fr }`. The blockquote takes col 1, and the list becomes a 2-column sub-grid spanning cols 2–3. Total: 2 visible content panels. The CSS comment header says "the blockquote becomes col 1, the first non-do li becomes col 2, the do li becomes col 3" — this is the intent, but the CSS puts ALL list items in a sub-grid (cols 2–3), not each li in its own grid column. The intent and implementation diverge.
 
 **CARD_STYLE contract: CONFIRM compliance**
-- citation-card is in CARD_STYLE_LAYOUTS (`lib/components/index.js:297`). Gallery samples use nested list format (`- Title\n  - body`), not inline `**Title.** body`. No violation.
+- citation-card is in CARD_STYLE_LAYOUTS (`lib/layouts/index.js:297`). Gallery samples use nested list format (`- Title\n  - body`), not inline `**Title.** body`. No violation.
 
-- Styling: REVISE — maker scored 6, checker agrees but for corrected reasons. The KEY INSIGHT bug affects default, split, margin, AND triptych (not just default as maker implies). The pull-quote is clean from that bug but has its own problems (dead lower half, no opening quotation mark rendered). Pull-quote CSS defines `::before { content:'\201C' }` (an opening curly quote) at `font-size:var(--fs-hero)` — this IS in the CSS. Visual inspection of light p3 and dark p3 shows no visible large quotation mark. The glyph is positioned `top:-0.78cqi left:0` with `z-index:-1`, placing it behind the blockquote background — the bg-alt fill completely obscures it. For pull-quote, the component sets `background:none` on the blockquote, so the `::before` should be visible — but it is not. Likely clipped or positioned outside the visible card area. This is an additional rendering bug not called out by the maker.
+- Styling: REVISE — maker scored 6, checker agrees but for corrected reasons. The KEY INSIGHT bug affects default, split, margin, AND triptych (not just default as maker implies). The pull-quote is clean from that bug but has its own problems (dead lower half, no opening quotation mark rendered). Pull-quote CSS defines `::before { content:'\201C' }` (an opening curly quote) at `font-size:var(--fs-hero)` — this IS in the CSS. Visual inspection of light p3 and dark p3 shows no visible large quotation mark. The glyph is positioned `top:-0.78cqi left:0` with `z-index:-1`, placing it behind the blockquote background — the bg-alt fill completely obscures it. For pull-quote, the layout sets `background:none` on the blockquote, so the `::before` should be visible — but it is not. Likely clipped or positioned outside the visible card area. This is an additional rendering bug not called out by the maker.
 - Aesthetics: CONFIRM dead lower half on pull-quote (p3, ~60% empty canvas below the quote box).
 - Readability: CONFIRM no type token violations.
 - Doc-align: CONFIRM triptych docs say "three panels" but render shows two. Anatomy block too abstract. MISSED: the CSS comment at lines 167–170 describes the intended three-column split ("blockquote becomes col 1, first non-do li becomes col 2, do li becomes col 3") but this does not match the actual CSS implementation — a doc/code inconsistency inside the source file itself.
@@ -90,14 +90,14 @@ Pages viewed: light p1–p11 (all); dark p7 (spot-check)
 - Aesthetics: CONFIRM heat and default are the strongest boardroom variants. Asymmetric (p4) wastes ~50% of slide canvas below the 3-row grid.
 - Readability: CONFIRM `--fs-body-compact` throughout; clean.
 - Doc-align: CONFIRM pills docs say "neutral chip" but renders identically to default. MISSED by maker: the asymmetric variant's docs say "promotes each regulation to its own card with the obligations rendered as inline state pills" — but p4 shows plain discs on a flat grid background, not card-promoted rows with pill chrome. The `asymmetric` CSS at `base.modifiers.css:746–763` promotes rows to cards (`border-radius`, `border`, background) and hides the thead (`thead { display:none }`). The rendering correctly promotes rows to cards but the header hide is what creates the missing-labels problem.
-- DS: CONFIRM palette-blind. MISSED: the pills/lanes/asymmetric CSS living in `lib/base/base.modifiers.css` rather than in the component's own `obligation-matrix.styles.css` is an architecture note — the component's CSS comment header (`lines 14–17`) lists `.pills`, `.lanes`, `.asymmetric` as variants but they have no rules in the component file. This split is opaque to a component maintainer and should be documented.
+- DS: CONFIRM palette-blind. MISSED: the pills/lanes/asymmetric CSS living in `lib/base/base.modifiers.css` rather than in the layout's own `obligation-matrix.styles.css` is an architecture note — the layout's CSS comment header (`lines 14–17`) lists `.pills`, `.lanes`, `.asymmetric` as variants but they have no rules in the layout file. This split is opaque to a layout maintainer and should be documented.
 - Consistency: CONFIRM state-disc system shared with checklist/verdict-grid.
 - Redundancy: CONFIRM genuine distinction from compare-table/verdict-grid. KEEP.
 - Grouping: Correct.
 
 MISSED:
 1. Asymmetric variant hides the thead entirely (`thead { display:none }`), so column labels are irrecoverably gone at render time. Fix requires showing column headers above each asymmetric row card — currently not possible without either keeping thead visible (requires CSS positioning) or duplicating header content in each `<tr>` via data attributes.
-2. The pills/lanes/asymmetric CSS lives in `lib/base/base.modifiers.css`, not the component file. This is not documented in `obligation-matrix.styles.css` — a future developer editing only the component file would not know these rules exist and may add conflicting or duplicate rules.
+2. The pills/lanes/asymmetric CSS lives in `lib/base/base.modifiers.css`, not the layout file. This is not documented in `obligation-matrix.styles.css` — a future developer editing only the layout file would not know these rules exist and may add conflicting or duplicate rules.
 
 Final top fixes:
 1. `lib/base/base.modifiers.css` pills CSS (lines 711–724): Change `code, strong` selector to also target `.state` spans: `td:not(:first-child) .state { ... }` wrapping in a pill shell (background: color-mix(...), border-radius: var(--pill-radius), padding: ...). This would make pills actually differentiate from default.
@@ -117,12 +117,12 @@ Pages viewed: light p1–p11 (all); dark p2, p3 (default + timeline spot-check)
 - Anatomy claim: CONFIRM — anatomy block shows a two-column changelog style (`2024-Q1 Added clause 4.2 — gloss`) that does not match the actual 5-column horizontal grid. The anatomy underdescribes the layout.
 - REVISE timeline-pill-as-CTA: maker says "pill grows to a large rounded rect, which is a different pill chrome than the default inline pill." This is correct visually, but the root cause is that the timeline variant renders the pill in a card-bottom `align-self:flex-end` flex position, which inherits `width:100%` from the flex container. The fix (maker's suggestion of `align-self:flex-start; width:auto`) is correct.
 - DS: CONFIRM doubled-class specificity hack (`section.regulatory-update.regulatory-update`) is documented in the CSS header as a transitional measure to beat the `.timeline` source-order win. No palette violations.
-- Consistency: CONFIRM shares effective-date pill chrome with statute-stack, counter decimal-leading-zero with authority-chain. Strong cross-component vocabulary.
+- Consistency: CONFIRM shares effective-date pill chrome with statute-stack, counter decimal-leading-zero with authority-chain. Strong cross-layout vocabulary.
 - Redundancy: CONFIRM genuine distinction from `timeline` (no citation chip, no effective-date pill) and `list-steps` (no citation chip or date pill). KEEP.
 - Grouping: Correct in legal/progression/ledger.
 
 MISSED:
-1. Timeline variant (p3): "Colorado AI Act" title text wraps as "Colorado AI / Act" — maker noted this as "authoring content issue, not a layout bug." However, the column width at 4 equal cards × `--fs-body` bold title is insufficient for a 3-word title without wrap. The component CSS for `.timeline` should probably set `hyphens:auto` or `overflow-wrap:break-word` on the title to control wrap points, or the gallery sample should demonstrate this is unavoidable so authors know to write short titles.
+1. Timeline variant (p3): "Colorado AI Act" title text wraps as "Colorado AI / Act" — maker noted this as "authoring content issue, not a layout bug." However, the column width at 4 equal cards × `--fs-body` bold title is insufficient for a 3-word title without wrap. The layout CSS for `.timeline` should probably set `hyphens:auto` or `overflow-wrap:break-word` on the title to control wrap points, or the gallery sample should demonstrate this is unavoidable so authors know to write short titles.
 2. Priority variant (p4): clean, but not spotchecked by maker in detail — confirmed clean by checker. Three-item TIER 1/2/3 example with correctly colored pills.
 3. Cards variant (p5): clean 2×2 grid — orphan word-wrap noted by maker is confirmed visible but is a content issue.
 
@@ -180,7 +180,7 @@ Final top fixes:
 
 ### Ranked real issues (worst first)
 
-1. **citation-card KEY INSIGHT cascade bug** — affects default, split, margin, triptych variants in BOTH light and dark; the component's primary gallery demo (p2) shows wrong chrome on every page. Priority fix.
+1. **citation-card KEY INSIGHT cascade bug** — affects default, split, margin, triptych variants in BOTH light and dark; the layout's primary gallery demo (p2) shows wrong chrome on every page. Priority fix.
 2. **citation-card triptych structural mismatch** — 2 panels not 3 as documented; CSS comment and docs.md both claim 3.
 3. **statute-stack preemption overflow** — last card clips into footer at standard 3-jurisdiction sample; visible rendering defect.
 4. **obligation-matrix pills phantom** — CSS exists but targets wrong element type; variant produces zero differentiation.
@@ -191,27 +191,27 @@ Final top fixes:
 
 ### Architecture note (MISSED by maker, entire bucket)
 
-The obligation-matrix variant CSS (`.pills`, `.lanes`, `.asymmetric`) lives in `lib/base/base.modifiers.css` rather than in `obligation-matrix.styles.css`. The component file's CSS header lists these as variants but has no rules for them. This split is undocumented and is a maintainability risk — a developer editing only the component file would not find or update the variant rules.
+The obligation-matrix variant CSS (`.pills`, `.lanes`, `.asymmetric`) lives in `lib/base/base.modifiers.css` rather than in `obligation-matrix.styles.css`. The layout file's CSS header lists these as variants but has no rules for them. This split is undocumented and is a maintainability risk — a developer editing only the layout file would not find or update the variant rules.
 
 ### Redundancy / bucket justification (checker's independent verdict)
 
 The maker's "all 5 KEEP" verdict is **UPHELD but with qualifications**.
 
-The bucket earns its place. Each component encodes legal-specific vocabulary that general-purpose components cannot replicate without heavy modifier stacking:
+The bucket earns its place. Each layout encodes legal-specific vocabulary that general-purpose layouts cannot replicate without heavy modifier stacking:
 
 - **authority-chain** overlaps with `timeline` (static-findings.md flags them sharing `progression·timeline·structure`) but the two-column tier-label|citation-gloss card is genuinely distinct from a chronological axis. KEEP. The overlap is manageable with clear `whenToUse` disambiguation.
 - **obligation-matrix** overlaps with `verdict-grid` (comparison·matrix·structure) and `compare-table`. The state-marker grammar ([x]/[-]/[ ]/[/]) is genuinely different from prose cells or per-card scoring. KEEP.
-- **statute-stack** most closely resembles `list-tabular` (inventory·ledger·structure) — both are ledger tables. The jurisdiction hue-rotation + citation-chip + obligation-prose + status-pill quadruple is specific enough to justify a separate component. However, the `lane` variant IS essentially list-tabular with jurisdiction colouring — it should be noted as "use instead of list-tabular when rows are jurisdictions."
+- **statute-stack** most closely resembles `list-tabular` (inventory·ledger·structure) — both are ledger tables. The jurisdiction hue-rotation + citation-chip + obligation-prose + status-pill quadruple is specific enough to justify a separate layout. However, the `lane` variant IS essentially list-tabular with jurisdiction colouring — it should be noted as "use instead of list-tabular when rows are jurisdictions."
 - **regulatory-update** overlaps with `timeline` as flagged in static-findings.md (same triple `progression·timeline·structure`). The ledger/grid form (not a time axis) and the citation-chip + effective-date grammar distinguish it. KEEP.
 - **citation-card** overlaps loosely with `quote` (speaker attribution) and `split-statement` (quote + implications). The verbatim-statute + plain-English gloss + obligation action triple is legal-specific. KEEP.
 
-**The real risk is not redundancy between legal components but between legal components and general-purpose siblings** — specifically authority-chain≈timeline and regulatory-update≈timeline (same F/F/S triple) and statute-stack.lane≈list-tabular. These need sharper disambiguation in `whenToUse` and `related` fields, not MERGE/CUT.
+**The real risk is not redundancy between legal layouts but between legal layouts and general-purpose siblings** — specifically authority-chain≈timeline and regulatory-update≈timeline (same F/F/S triple) and statute-stack.lane≈list-tabular. These need sharper disambiguation in `whenToUse` and `related` fields, not MERGE/CUT.
 
 **The execution problem is citation-card**: it has 3 distinct rendering bugs (KEY INSIGHT contamination, broken triptych, invisible pull-quote quotation mark) that make it unacceptable for client decks in its current state. Score is 5/10 REWORK, not 6/10 as the maker assessed.
 
 ### Summary scores
 
-| Component          | Maker | Checker | Change | Verdict |
+| Layout          | Maker | Checker | Change | Verdict |
 |--------------------|-------|---------|--------|---------|
 | authority-chain    | 8     | 8       | =      | POLISH  |
 | citation-card      | 6     | 5       | -1     | REWORK  |

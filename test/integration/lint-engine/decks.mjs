@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
-export const MATH_DECK = '---\ntheme: indaco\nsplit: headings\n---\n\n# A\n\n$$\nx\n\n# not a heading?\n\n---\n\ny\n$$\n\n# B\n\nbody\n';
+export const MATH_DECK = '---\npalette: indaco\nsplit: headings\n---\n\n# A\n\n$$\nx\n\n# not a heading?\n\n---\n\ny\n$$\n\n# B\n\nbody\n';
 
 /** [name, source] for every deck, the synthetic one first. */
 export function decks() {

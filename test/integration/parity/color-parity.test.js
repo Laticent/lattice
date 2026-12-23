@@ -25,7 +25,7 @@
  */
 
 const { test, describe, before, after } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -63,13 +63,13 @@ function rawRootVars(css) {
   return vars;
 }
 
-// One engine with every palette registered (lattice base + all themes/), so a
-// `theme:` directive resolves to real token values — the same emitter the
+// One engine with every palette registered (lattice base + all palettes/), so a
+// `palette:` directive resolves to real token values — the same emitter the
 // emulator ships.
 const engine = (() => {
   const eng = latticeEngine.createEngine();
   eng.addThemes([LATTICE_CSS_FILE,
-    ...themeEntries(path.join(ROOT, 'themes')).filter((f) => f.endsWith('.css')).map((f) => themePath(path.join(ROOT, 'themes'), f)),
+    ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => themePath(path.join(ROOT, 'palettes'), f)),
   ].map((f) => fs.readFileSync(f, 'utf8')));
   return eng;
 })();
@@ -80,7 +80,7 @@ const engine = (() => {
  *  negatives on alias-to-alias custom properties). */
 function renderProbeHtml(theme) {
   const out = path.join(os.tmpdir(), `cp-${theme}-${process.pid}.html`);
-  const { html, css } = engine.render(`---\ntheme: ${theme}\n---\n\n# probe\n\ntext\n`, theme);
+  const { html, css } = engine.render(`---\npalette: ${theme}\n---\n\n# probe\n\ntext\n`, theme);
   fs.writeFileSync(out, `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${html}</body></html>`);
   return out;
 }
@@ -108,7 +108,7 @@ describe('color-parity (offline resolver ↔ real engine-rendered DOM getCompute
   before(async () => {
     for (const theme of THEMES) {
       html[theme] = renderProbeHtml(theme);
-      raw[theme] = rawRootVars(`${fs.readFileSync(LATTICE_CSS_FILE, 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8')}`);
+      raw[theme] = rawRootVars(`${fs.readFileSync(LATTICE_CSS_FILE, 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')}`);
     }
     browser = await puppeteer.launch({
       executablePath: resolveChrome(),

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · chart axis grammar"
 terms:
@@ -13,7 +13,7 @@ terms:
 
 `Chart axes · matrix-grid · scatter · quadrant · gantt`
 
-Four components named their axes four different ways — by counting code spans,
+Four layouts named their axes four different ways — by counting code spans,
 by an arrow glyph, by a keyword prefix. They now share one bracketed list, and
 where you put it is what tells the engine whether it names the axes or renames
 the key.

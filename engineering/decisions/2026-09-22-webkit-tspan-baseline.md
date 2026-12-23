@@ -107,7 +107,7 @@ property; neither inherits into a tspan's `auto`.
 
 ## 4. Blast radius, on a real export
 
-`lib/components/chart/chart.gallery.md` rendered to `.html` through the real CLI, then measured
+`lib/layouts/chart/chart.gallery.md` rendered to `.html` through the real CLI, then measured
 element for element in both engines — 256 `<text>` nodes, drift in px on a 1280x720 slide,
 negative = WebKit paints it higher. The worst rows before the fix:
 
@@ -185,7 +185,7 @@ level down too. `test/unit/components/svg-tspan-baseline.test.js`, three arms:
 
 - **behavioral** — `wrapSvgLabel` really does emit the value on both nodes, for each baseline
   value, and still emits nothing when no baseline is declared;
-- **a census of tspan builders** in `lib/components/chart`, each listed with what it owes. It
+- **a census of tspan builders** in `lib/layouts/chart`, each listed with what it owes. It
   fails on a builder that is not listed AND on a stale entry, so a fourth cannot appear quietly.
   The kernel is listed as covered-behaviorally rather than text-matched, because it interpolates
   the attribute and no text matcher can read that;
@@ -213,12 +213,12 @@ an inference, not a measurement.
 ## 7. What this does not fix
 
 **Mermaid's own labels have the same defect.** Running the same probe over
-`lib/components/diagram/diagram.gallery.md` found 17 of 91 labels over 3px. That was out of
+`lib/layouts/diagram/diagram.gallery.md` found 17 of 91 labels over 3px. That was out of
 this change's scope (HARD RULES #8, #17, #18) and was fixed separately, in #2306 — §8.
 
 **A note on the chart gallery, because §4's audit renders that very file.** While this work was
 in flight, `bucket-galleries > chart: source .md matches manifests` was red on `main` — a
-quadrant caption in `lib/components/chart/chart.gallery.md` had drifted from its manifest, and
+quadrant caption in `lib/layouts/chart/chart.gallery.md` had drifted from its manifest, and
 the committed `chart.gallery.light.pdf` was stale the same way (page 11, matrix-grid, missing
 the label-set legend row the current transform emits). Both came in with the label-set rollout
 (#2263, #2272), neither was caused or worsened here, and both were logged rather than swept in.
@@ -228,7 +228,7 @@ the label-set legend row the current transform emits). Both came in with the lab
 IDENTICALLY against a fresh render carrying this change (100dpi, per-page pixel compare). That
 second number is the stronger statement of §4's Chromium result — not "the drift is 0 in
 Chromium" from the audit's own probe, but the committed artifact and a fresh render agreeing
-page for page, on the one deck that exercises every chart component.
+page for page, on the one deck that exercises every chart layout.
 
 ## 8. Mermaid's labels (#2306)
 
@@ -262,7 +262,7 @@ states what the cascade resolves anyway. Mermaid's own `<style>` rules are scope
 wins. `:not([dominant-baseline])` leaves alone any node that states its own baseline as an
 attribute, which author CSS would otherwise override.
 
-**Measured**, `node tools/audit-svg-baselines.mjs --deck lib/components/diagram/diagram.gallery.md`
+**Measured**, `node tools/audit-svg-baselines.mjs --deck lib/layouts/diagram/diagram.gallery.md`
 (WebKit minus Chromium, px on a 1280x720 slide):
 
 | | over 3px | `actor` | `noteText` | architecture | `ishikawa-label` |

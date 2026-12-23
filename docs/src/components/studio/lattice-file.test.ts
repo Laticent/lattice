@@ -7,7 +7,7 @@ const COMMENTS: SlideComment[] = [
 	{ id: 'b', slide: 2, author: 'Ben', body: 'Fixed', createdAt: 2000, resolved: true },
 ];
 
-const SRC = '---\ntheme: indaco\n---\n\n# Slide one\n\n<!-- @alt{title} -->\n\n---\n\n# Slide two\n';
+const SRC = '---\npalette: indaco\n---\n\n# Slide one\n\n<!-- @alt{title} -->\n\n---\n\n# Slide two\n';
 
 describe('lattice-file', () => {
 	it('builds a well-formed manifest', () => {
@@ -19,11 +19,11 @@ describe('lattice-file', () => {
 	// portable-packages §4: the saved assets a deck uses ride along as package folders, and
 	// come back out through the same reader as a Library zip.
 	it('carries package folders and reads them back as a parsed bundle', async () => {
-		const theme = { type: 'theme' as const, name: 'probe-brand', files: { 'probe-brand.manifest.json': JSON.stringify({ name: 'probe-brand', type: 'theme', format: 1, label: 'Probe' }), 'probe-brand.css': "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n" } };
+		const theme = { type: 'palette' as const, name: 'probe-brand', files: { 'probe-brand.manifest.json': JSON.stringify({ name: 'probe-brand', type: 'palette', format: 1, label: 'Probe' }), 'probe-brand.css': "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n" } };
 		const blob = await exportLatticeBlob(SRC, 'My deck', COMMENTS, 99, [theme]);
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(blob);
-		expect(Object.keys(zip.files).filter((f) => !zip.files[f].dir)).toEqual(expect.arrayContaining(['packages/theme/probe-brand/probe-brand.css', 'packages/theme/probe-brand/probe-brand.manifest.json']));
+		expect(Object.keys(zip.files).filter((f) => !zip.files[f].dir)).toEqual(expect.arrayContaining(['packages/palette/probe-brand/probe-brand.css', 'packages/palette/probe-brand/probe-brand.manifest.json']));
 		const back = await readLatticeFile(blob);
 		expect(back.source).toBe(SRC);
 		expect(back.packages.themes.map((t) => t.name)).toEqual(['probe-brand']);

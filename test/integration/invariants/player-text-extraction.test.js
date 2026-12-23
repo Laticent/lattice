@@ -49,7 +49,7 @@ const { ROOT } = require('../../helpers/render');
 // sentences because the projection skips empty slides, and a deck of bare headings would
 // let a broken projection pass by producing nothing to compare.
 const DECK_SOURCE = `---
-theme: indaco
+palette: indaco
 ---
 
 # The invisible half

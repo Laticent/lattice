@@ -18,7 +18,7 @@
  * keeps its own size. The difference is taken over parsed top-level nodes, as a multiset, so a rule that legitimately appears
  * twice is kept twice.
  *
- * PALETTES. The preview packs the deck's own `theme:`, and one linked file has to serve whichever palette a deck names, so every
+ * PALETTES. The preview packs the deck's own `palette:`, and one linked file has to serve whichever palette a deck names, so every
  * palette is packed the same way (its rules over the engine's) and each of its rules is limited to slides that name it:
  * `section:where([data-theme="cuoio"])`. Marp writes `data-theme` on every slide. `:where()` adds no specificity, so the cascade
  * between the engine and the palette is the one the registered theme had.
@@ -374,7 +374,7 @@ function build({ prepare = (css) => css, label = 'dist/lattice-vscode-min.css' }
   // the same difference, without re-processing the 1.1 MB engine once per palette. EVERY palette is registered in each pack,
   // because a palette may extend another (`cuoio-dark` imports `cuoio`, the a11y palettes chain through `a11y-base` to
   // `onyx`): a deck naming the child gets the parent's rules too, so they belong to the child's slides here as well.
-  const themesDir = path.join(DIST, 'themes');
+  const themesDir = path.join(DIST, 'palettes-min');
   const palettes = fs.readdirSync(themesDir).filter((f) => f.endsWith('-min.css')).sort()
     .map((f) => prepare(fs.readFileSync(path.join(themesDir, f), 'utf8')));
   const stubOnly = pack([stub], 'lattice');

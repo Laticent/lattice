@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 form: off
 class: no-form
 ---

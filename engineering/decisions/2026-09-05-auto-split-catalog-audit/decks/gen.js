@@ -6,7 +6,7 @@ const fs=require('fs');
 const A=require('./corpus-a.js'), B=require('./corpus-b.js'), C=require('./corpus-c.js');
 const CORPUS={...A,...B,...C};
 const oracle=require(path.join(ROOT,'test/oracle/split-oracle.json')).components;
-const cat=require(path.join(ROOT,'dist/docs/components.json')).components;
+const cat=require(path.join(ROOT,'dist/docs/layouts.json')).components;
 const byName=Object.fromEntries(cat.map(c=>[c.name,c]));
 
 const OUT=path.join(WORK,'decks');
@@ -26,7 +26,7 @@ function deckFor(name, size){
     const body=e.variantBodies?.[v]||e.body;
     slides.push(`<!-- _class: ${name} ${v} -->\n<!-- _footer: "${name} · ${v}" -->\n\n${body}`);
   }
-  return `---\nsize: ${size}\ntheme: indaco\npaginate: true\nfooter: "${name}"\n---\n\n`+slides.join('\n\n---\n\n')+'\n';
+  return `---\nsize: ${size}\npalette: indaco\npaginate: true\nfooter: "${name}"\n---\n\n`+slides.join('\n\n---\n\n')+'\n';
 }
 
 let n=0;

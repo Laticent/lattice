@@ -10,7 +10,7 @@ studio: false
 > Render the deck before and after the change, find the pages whose pixels differ,
 > and look at those pages stacked old above new. Everything else is proven unchanged.
 
-**Read this when** you edited a deck, a theme or a shared file and need to say what
+**Read this when** you edited a deck, a palette or a shared file and need to say what
 moved, or when someone asks "did this change anything else?". **You'll produce** a
 count ("23 pages, 2 changed") and one old-above-new image per changed page, each with a
 one-line verdict.

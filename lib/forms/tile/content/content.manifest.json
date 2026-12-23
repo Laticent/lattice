@@ -4,7 +4,7 @@
   "kind": "content",
   "fits": ["stage", "pane"],
   "z": 2,
-  "population": "the component DOM (a component selects a Frame and binds Substance)",
+  "population": "the layout DOM (a layout selects a Frame and binds Substance)",
   "hideToken": null,
   "status": "shipped"
 }

@@ -18,7 +18,7 @@ const { spawnSync } = require('node:child_process');
 const { ROOT } = require('../../helpers/render');
 
 // Slide 2 overflows on purpose, so it is the page whose number the phantom would shift.
-const DECK = '---\ntheme: indaco\n---\n\n# How the export scaffold looks\n\n' +
+const DECK = '---\npalette: indaco\n---\n\n# How the export scaffold looks\n\n' +
   '<main id="deck"><section data-lattice-slide="1"><p>SCAFFOLDPROBE.</p></section></main>\n\n---\n\n' +
   '## Far too much for one slide\n\n' +
   Array.from({ length: 40 }, (_, i) => `- Line ${i + 1} of a list that is much too long for one slide`).join('\n') + '\n';

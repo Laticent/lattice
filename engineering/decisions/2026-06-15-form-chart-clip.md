@@ -67,7 +67,7 @@ the chart-body container — the `flex:1` figure can't mediate height in print. 
 figure carries no decoration of its own, so removing its box is safe; chart-body
 re-centres via its existing `justify-content/align-items:center`.) Identical
 mechanism for radar/map/cohort-quadrant in
-`lib/components/chart/_chart-family/chart-family.css`.
+`lib/layouts/chart/_chart-family/chart-family.css`.
 
 ## Verified
 

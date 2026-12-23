@@ -10,7 +10,7 @@ const { buildVocab } = require('../../../lib/authoring/lint');
 const { compositionFromClass } = require('../../../lib/core/image-aspect.js');
 
 const vocab = buildVocab();
-const deck = (cls) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=image, class=${cls}} -->\n\n![A harbor at dawn](harbor.jpg)\n\n## The harbor opens at six.\n`;
+const deck = (cls) => `---\npalette: indaco\n---\n\n<!-- @meta{layout=image, class=${cls}} -->\n\n![A harbor at dawn](harbor.jpg)\n\n## The harbor opens at six.\n`;
 
 test('each old mode is an error whose fix writes its composition', () => {
   for (const [old, to] of [['full', 'full-bleed'], ['contain', 'gallery'], ['museum', 'gallery']]) {

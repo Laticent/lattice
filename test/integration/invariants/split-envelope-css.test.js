@@ -5,7 +5,7 @@
  * shape (right classes, right nesting); this proves that shape actually CASCADES
  * to the intended computed style in real Chromium — the gap a second maker-
  * checker pass found unguarded (a specificity loss shipped invisibly: the
- * insight page's blockquote rendered at --fs-body on 13/15 components, and an
+ * insight page's blockquote rendered at --fs-body on 13/15 layouts, and an
  * ANNOTATION-eligible note's em-only case silently lost its own sizing).
  * HARD RULE #23: CI-green / a unit test on generated HTML strings is not
  * verification of a real cascade outcome — only a real render is.
@@ -98,7 +98,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
    * keeps that a decision rather than a drift: re-add a bump and this fails.
    */
   test('closing page: the key insight keeps its panel and is NOT bumped to --fs-emphasis', async () => {
-    for (const slide of [1, 2]) { // checklist, stats — two distinct components
+    for (const slide of [1, 2]) { // checklist, stats — two distinct layouts
       const got = await page.evaluate((slide) => {
         // The beat lives in the frame's coda cell (lib/core/coda.js), not as a direct child of
         // the stage — the point of that change being that the panel stops depending on an exact
@@ -127,7 +127,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     }
   });
 
-  test('stats raw note: compact size AND the component-owned centering survive markNote', async () => {
+  test('stats raw note: compact size AND the layout-owned centering survive markNote', async () => {
     const got = await page.evaluate(() => {
       // stats takes the paragraph beat since 2026-11-20, so the raw note rides in the coda's
       // own `.below-note` (2026-11-20-coda-and-marp-parity.md); size and centering must survive the move.
@@ -144,7 +144,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     assert.equal(got.fontSize, got.compact,
       `stats note computed ${got.fontSize}, expected --fs-body-compact (${got.compact})`);
     assert.equal(got.textAlign, 'center',
-      'stats note lost its component-owned centering (section.stats > .cell-coda > .below-note) — a regression markNote must not cause by wrapping the note in a fresh div');
+      'stats note lost its layout-owned centering (section.stats > .cell-coda > .below-note) — a regression markNote must not cause by wrapping the note in a fresh div');
   });
 
   /**
@@ -226,17 +226,17 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
 
   // ── the LONE-MEMBER FILL (base.modifiers.css § lone-member) ────────────────────────────
   // A member alone on its split page claims the stage. Height was already covered; WIDTH was
-  // not, on the stated reasoning that "a tiling component already answers it" — true of
-  // cards-grid and of nothing else. A component that computes its track width arithmetically
+  // not, on the stated reasoning that "a tiling layout already answers it" — true of
+  // cards-grid and of nothing else. A layout that computes its track width arithmetically
   // (pricing: `width: calc(100% / 3 - 2 * var(--sp-md) / 3)`) kept a third of the measure with
   // one member on the page and sheared its own copy.
   //
   // Pinned HERE rather than as a unit assertion on the CSS text, because the claim is about a
-  // CASCADE outcome — whether the base rule actually beats the component's own width — and only
+  // CASCADE outcome — whether the base rule actually beats the layout's own width — and only
   // a real render answers that (HARD RULE #23). Slide 8 is the lone member; slide 9 is the same
-  // component un-split, which is what makes the assertion mean something: without it the test
-  // passes for any reason that makes every tier full-width, including a broken component.
-  test('a lone member fills the measure; the same component un-split keeps its N-up tracks', async () => {
+  // layout un-split, which is what makes the assertion mean something: without it the test
+  // passes for any reason that makes every tier full-width, including a broken layout.
+  test('a lone member fills the measure; the same layout un-split keeps its N-up tracks', async () => {
     const got = await page.evaluate(() => {
       const widthsOn = (slide) => {
         const ul = document.querySelector(`section[data-lattice-slide="${slide}"] .cell-stage ul`);
@@ -253,7 +253,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     assert.ok(Math.abs(got.lone.items[0] - got.lone.inner) <= 1.5,
       `a lone tier must fill the measure: got ${got.lone.items[0]}px in a ${got.lone.inner}px box`);
     // …and the control: three tiers still tile at about a third each, so the fill is scoped to
-    // the only-child case and has not flattened the component's own grid.
+    // the only-child case and has not flattened the layout's own grid.
     assert.equal(got.packed.items.length, 3, 'slide 9 must hold three tiers');
     for (const w of got.packed.items) {
       assert.ok(w < got.packed.inner * 0.5,

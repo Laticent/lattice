@@ -15,7 +15,7 @@ why now   — With the Playground's virtual filmstrip (#2456) a diagram renders 
             58-slide Jargon gallery at 4x CPU is ~1.2s, most of it `read` in the runtime (914ms
             self time over the scroll). Each diagram group reads 166 tokens, each one setting a
             probe's `color` and reading it back.
-where     — the voice reader in `lib/theme/voice-reader.js` (was `openSectionReader` in `lib/runtime/index.js`). Shared with the Studio and the export
+where     — the voice reader in `lib/palette/voice-reader.js` (was `openSectionReader` in `lib/runtime/index.js`). Shared with the Studio and the export
             parity gate (`test/unit/core/diagram-theme-parity.test.js`), so maker-checker at least.
 done when — one style recalculation per diagram group: set every probe, then read them all.
 evidence  — a CPU profile of the reading-speed scroll, same method as the note

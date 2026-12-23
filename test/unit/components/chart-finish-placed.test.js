@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { build, PLACED, PLACED_RAMP, PLACED_TEXT } = require('../../../tools/build-chart-finish-css');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const ROOT = path.join(__dirname, '../../..');
 const MEMBER = {

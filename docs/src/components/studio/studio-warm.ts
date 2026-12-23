@@ -155,7 +155,7 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 		const [{ createThemeFetcher }, { currentPaletteMode }] = await Promise.all([import('@/lib/theme-fetch'), import('@/playground/single-slide-render')]);
 		const { palette, mode } = currentPaletteMode();
 		const themes = createThemeFetcher(themeBase);
-		// The site's palette, and Cuoio: a deck's own `theme: cuoio` previews from the precomposed sheet too, whatever
+		// The site's palette, and Cuoio: a deck's own `palette: cuoio` previews from the precomposed sheet too, whatever
 		// the site palette is, so it is the one palette the preview never fetches. Any other deck palette is fetched
 		// online by the preview itself. Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
 		const names = [...new Set(['lattice', palette, 'cuoio'])];
@@ -197,7 +197,7 @@ export type WarmUpInputs = {
 	diagramRuntimeUrl: string | null;
 	/** Whether Foundry has been opened in this browser (`FOUNDRY_USED_KEY`). */
 	foundryUsed: boolean;
-	/** The page's `…/playground/v/<hash>/themes/` URL, under which the frame loads `fonts/<file>.woff2`; null skips the fonts. */
+	/** The page's `…/playground/v/<hash>/palettes/` URL, under which the frame loads `fonts/<file>.woff2`; null skips the fonts. */
 	themeBase?: string | null;
 	/** Resolves once the first slide is on screen (`first-slide.ts` › firstSlideShown). Passed in, not imported: a
 	 *  static import of a startup module would split it into a chunk of its own (see the header). */

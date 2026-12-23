@@ -1,7 +1,7 @@
 /**
  * THE SCENE BINDING GATE — every sentence a chart narrator binds names a part that is really drawn.
  *
- * The narrator binds each sentence to an act and a unit (`narrateChartScript`), and the component's
+ * The narrator binds each sentence to an act and a unit (`narrateChartScript`), and the layout's
  * manifest says how that unit is found in its render (`scene.units`). Before this, the Guide found
  * the part by matching the sentence's words against the slide, and a matcher that found the wrong
  * part (a chart's hidden screen-reader table instead of its line) shipped silently. Here every
@@ -23,7 +23,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
 const { narrateChartScript } = require('../../../lib/core/chart-narration.js');
-const { componentDir, loadAll } = require('../../../lib/components');
+const { layoutDir, loadAll } = require('../../../lib/layouts');
 const { ARCHETYPES, gestureOf } = require('../../../lib/core/gesture.js');
 const { execSync } = require('node:child_process');
 const { ownClassOf } = require('../../helpers/slide-class.js');
@@ -52,13 +52,13 @@ async function eachWithParser(groups, fn) {
 const loose = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
- * Every narrated slide in every tracked deck: the galleries and component docs, `examples/`, and the
+ * Every narrated slide in every tracked deck: the galleries and layout docs, `examples/`, and the
  * baseline decks. The first version read only the galleries, and a checker then found 27 bindings
  * that resolved to nothing on example decks (a slope row with a status pill, a portrait journey, an
  * unmarked roadmap bet), each of which would have left its slide dark.
  */
 function corpusDecks() {
-	const files = execSync("git ls-files 'lib/components/**/*.md' 'lib/plugins/*/kinds/**/*.md' 'examples/*.md' 'test/integration/baseline-decks/*.md'", { cwd: ROOT }).toString().trim().split('\n');
+	const files = execSync("git ls-files 'lib/layouts/**/*.md' 'lib/plugins/*/kinds/**/*.md' 'examples/*.md' 'test/integration/baseline-decks/*.md'", { cwd: ROOT }).toString().trim().split('\n');
 	return files.map((file) => {
 		const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
 		const head = src.match(/^---\n[\s\S]*?\n---\n/);
@@ -76,8 +76,8 @@ test.before(async () => {
 const manifests = Object.fromEntries(loadAll().map((m) => [m.name, m]));
 const SCENES = Object.fromEntries(loadAll().map((m) => [m.name, gestureOf(m)]));
 
-test('every component declares a gesture, and the chart components name their own units', () => {
-	// A component with no gesture has nothing a binding can name; a chart whose narrator binds and
+test('every layout declares a gesture, and the chart layouts name their own units', () => {
+	// A layout with no gesture has nothing a binding can name; a chart whose narrator binds and
 	// whose manifest names no units of its own would bind sentences only the generic ones can find.
 	const missing = Object.entries(SCENES).filter(([, g]) => !g).map(([n]) => n);
 	assert.deepEqual(missing, [], 'these manifests declare no gesture (or an unknown archetype)');
@@ -104,10 +104,10 @@ test('every bound sentence in every deck names a drawn part, and leaves its peer
 			const name = root && [...root.classList].find((c) => SCENES[c]);
 			if (!name) continue; // no gesture: the Guide reads this slide's words, as before binding
 			const units = SCENES[name].units;
-			// A binding written for another component is not this slide's: a chart narrator that reads a
+			// A binding written for another layout is not this slide's: a chart narrator that reads a
 			// prose slide as a board (kanban's docs, rendered as `content`) names units the slide's
-			// component does not have, and the Guide reads its words instead (`scene()`, the same rule).
-			// Only for a component that names no units of its own: a chart whose manifest does, and whose
+			// layout does not have, and the Guide reads its words instead (`scene()`, the same rule).
+			// Only for a layout that names no units of its own: a chart whose manifest does, and whose
 			// narrator's units have all drifted from it, is reported below rather than skipped.
 			if (!manifests[name]?.gesture?.units && !script.refs.some((r) => r.unit && Object.hasOwn(units, r.unit))) continue;
 			for (const ref of script.refs) {
@@ -181,18 +181,18 @@ test('a card named with snake_case code narrates with its underscores and binds 
 
 /**
  * THE STRUCTURE GATE (engineering/decisions/2026-09-27-guide-storyboards.md §5, §7). Archetypes are
- * assigned from what a component RENDERS, so the assignment is checked against the render: on
- * every slide of every component's own gallery, some unit of its gesture finds a drawn part; and
+ * assigned from what a layout RENDERS, so the assignment is checked against the render: on
+ * every slide of every layout's own gallery, some unit of its gesture finds a drawn part; and
  * every unit a manifest declares for itself finds one on at least one of its gallery slides, so an
- * override cannot name a class that was renamed. The Guide can address every component, and no
+ * override cannot name a class that was renamed. The Guide can address every layout, and no
  * manifest carries a selector that points at nothing.
  */
-test('every component\'s gesture finds its structure on every gallery slide', async () => {
+test('every layout\'s gesture finds its structure on every gallery slide', async () => {
 	const problems = [];
 	await eachWithParser(loadAll(), (m, dom) => {
 		const g = SCENES[m.name];
 		if (!g) return; // the declaration test above reports it
-		const dir = componentDir(m);
+		const dir = layoutDir(m);
 		const file = dir && path.join(dir, `${m.name}.gallery.md`);
 		if (!file || !fs.existsSync(file)) {
 			problems.push(`${m.name}: no gallery to check its structure against`);
@@ -204,9 +204,9 @@ test('every component\'s gesture finds its structure on every gallery slide', as
 		const found = new Set();
 		slides.forEach((md, i) => {
 			const root = dom(engine.render(fm + md, 'indaco', { preview: true }).html).querySelector('section');
-			// Each slide draws its archetype's PRIMARY unit (its first) or one of the component's own
+			// Each slide draws its archetype's PRIMARY unit (its first) or one of the layout's own
 			// units (a variant may draw only its own: roadmap's horizons, statute-stack lane's rows).
-			// "Any unit" was too weak: every slide has a heading, so every component passed as a
+			// "Any unit" was too weak: every slide has a heading, so every layout passed as a
 			// statement (checker, 2026-09-28). `statement` still asks only for a heading, since that
 			// is all a statement is; it is the one archetype this cannot tell apart.
 			const primary = Object.keys(ARCHETYPES[g.archetype].units)[0];
@@ -226,7 +226,7 @@ test('every component\'s gesture finds its structure on every gallery slide', as
 });
 
 test('the manifest schema names exactly the archetypes the defaults define', () => {
-	const schema = require('../../../lib/components/manifest.schema.json');
+	const schema = require('../../../lib/layouts/manifest.schema.json');
 	const { ARCHETYPE_NAMES } = require('../../../lib/core/gesture.js');
 	assert.deepEqual([...schema.properties.gesture.properties.archetype.enum].sort(), [...ARCHETYPE_NAMES].sort());
 });

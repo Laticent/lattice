@@ -15,7 +15,7 @@ const { pathToFileURL } = require('node:url');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 
 const load = () => import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'tools', 'agent-pack-eval.mjs')).href);
-const DECK = ['---', 'theme: indaco', '---', '', '<!-- _class: code -->', '', '## Run it.', '', '```ts', 'run();', '```', '', '---', '', '<!-- _class: closing silent -->', '', '## Done.'].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '<!-- _class: code -->', '', '## Run it.', '', '```ts', 'run();', '```', '', '---', '', '<!-- _class: closing silent -->', '', '## Done.'].join('\n');
 
 test('deckFrom keeps a deck whole when it holds its own code fence', async () => {
   const { deckFrom } = await load();
@@ -25,7 +25,7 @@ test('deckFrom keeps a deck whole when it holds its own code fence', async () =>
 test('deckFrom reads a four-backtick wrapper, skips an earlier non-deck fence, and takes a bare reply as is', async () => {
   const { deckFrom } = await load();
   assert.equal(deckFrom(`\`\`\`\`md\n${DECK}\n\`\`\`\``), `${DECK}\n`);
-  assert.equal(deckFrom(`\`\`\`yaml\ntheme: indaco\n\`\`\`\n\n\`\`\`markdown\n${DECK}\n\`\`\``), `${DECK}\n`);
+  assert.equal(deckFrom(`\`\`\`yaml\npalette: indaco\n\`\`\`\n\n\`\`\`markdown\n${DECK}\n\`\`\``), `${DECK}\n`);
   assert.equal(deckFrom(DECK), `${DECK}\n`);
 });
 
@@ -68,7 +68,7 @@ test(
   (t) => {
     const dir = tmpDir(t);
     const deck = path.join(dir, 'deck.md');
-    fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n<!-- _class: title -->\n\n# Judged\n');
+    fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n<!-- _class: title -->\n\n# Judged\n');
     const out = path.join(dir, 'out');
     const run = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'agent-pack-eval.mjs'), '--judge', deck, '--out', out], {
       encoding: 'utf8',
@@ -103,7 +103,7 @@ const kitDir = (t) => {
   fs.writeFileSync(path.join(dir, 'secret.txt'), 'x');
   return dir;
 };
-const deckReply = '---\ntheme: indaco\n---\n\n<!-- _class: title -->\n\n# A deck\n';
+const deckReply = '---\npalette: indaco\n---\n\n<!-- _class: title -->\n\n# A deck\n';
 /** A stub `complete`: records each call, answers from `script(call)`, reports `cost` USD. */
 const stubComplete = (calls, { cost = 0.001, reported = true, script = () => deckReply } = {}) =>
   async (req) => {

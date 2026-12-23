@@ -1,5 +1,5 @@
 const test = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '../../..');
 
 function engine() {
   const e = createEngine();
-  const dir = path.join(ROOT, 'themes');
+  const dir = path.join(ROOT, 'palettes');
   e.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') },
     ...themeEntries(dir).filter((f) => f.endsWith('.css'))
@@ -48,7 +48,7 @@ test('the trailing Key Insight and below-note belong to the slide, not to pane 2
   assert.doesNotMatch(html.slice(html.indexOf('<lat-pane'), html.lastIndexOf('</lat-pane>')), /key insight|below-note/);
 });
 
-test('the host never gains `content` or keeps a component class, and keeps its own classes', () => {
+test('the host never gains `content` or keeps a layout class, and keeps its own classes', () => {
   assert.equal(hostClass(render(DECK)), 'lat-pane-host chart-finish-pigment color-intensity-muted form'); // the HOST carries the finish; a pane cell below never does
   // A spot directive placed AFTER the panes still applies to the slide.
   const late = hostClass(render(`## T\n\n${PANES}\n\n<!-- @meta{class=invert} -->\n`));
@@ -111,7 +111,7 @@ test('author HTML shaped like a placeholder is never filled', () => {
   assert.equal(count(html, /<lat-pane /g), 2);
 });
 
-test('a chart pane is built by its kernel and keeps its component classes', () => {
+test('a chart pane is built by its kernel and keeps its layout classes', () => {
   const html = render('## T\n\n<!-- @meta{pane=bar} -->\n\n- A `4`\n- B `6`\n\n<!-- @meta{pane=list} -->\n\n- x\n');
   assert.equal(cells(html)[0][0], 'bar form chart-frame');
   assert.match(html, /<svg class="cart-svg bar-svg"/);
@@ -170,7 +170,7 @@ test('widenForPanes twins each arm that reaches a pane, and nothing else', () =>
     '/* c */ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul{ a: b }\n'
     // A leading `:is()` is split only to find its arms: the authored selector stays as written.
     + ':is(section.bar, figure.chart-frame) .x, section lat-pane.bar .x{ c: d }\n'
-    // Slide-level, and a class inside `:not()` is an exclusion, not a component.
+    // Slide-level, and a class inside `:not()` is an exclusion, not a layout.
     + 'section.dark { e: f }\n'
     + 'section:where(:not(.glossary)) > table, section:where(:not(.glossary)) > :where(.cell-stage) > table td, section lat-pane:where(:not(.glossary)) > :where(.cell-stage) > table td{ g: h }\n'
     + '@media print { section.table > .cell-stage > table, section lat-pane.table > .cell-stage > table{ i: j } }\n'
@@ -205,8 +205,8 @@ test('a `;` in a quoted value, a bad string and an unquoted url() leave the rule
   assert.equal(widenForPanes('@import "a;b"; section.list > p { a: b }'), '@import "a;b"; section.list > p, section lat-pane.list > p{ a: b }');
 });
 
-test('a component class written on a panes slide does not run that component on the slide', () => {
-  // The component body rules (glossary tables, checklist states, badges …) key on the slide's
+test('a layout class written on a panes slide does not run that layout on the slide', () => {
+  // The layout body rules (glossary tables, checklist states, badges …) key on the slide's
   // class. Run before the carve, `_class: glossary` put a letter-range pill on the TITLE and
   // turned a list pane into a glossary table.
   const html = render('<!-- @meta{layout=glossary} -->\n\n## Terms\n\n<!-- @meta{pane=list} -->\n\n- Alpha\n  - one\n- Beta\n  - two\n\n<!-- @meta{pane=content} -->\n\nx\n');
@@ -247,7 +247,7 @@ test('widening a deck\'s sheet never changes what a NORMAL slide matches (every 
     });
     return out;
   };
-  const sheets = ['dist/lattice.css', ...themeEntries(path.join(ROOT, 'themes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'themes'), f)))];
+  const sheets = ['dist/lattice.css', ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'palettes'), f)))];
   for (const f of sheets) {
     const raw = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.deepEqual(rules(widenForPanes(raw), true), rules(raw, false), f);
@@ -272,10 +272,10 @@ test('a deck WITHOUT panes composes the plain sheet; a deck with panes gets the 
   assert.equal(e.render('## T\n\n- a\n').css, plain);
 });
 
-test('the pane twins are scoped to the components the deck puts in a pane', () => {
+test('the pane twins are scoped to the layouts the deck puts in a pane', () => {
   const css = engine().render(DECK).css;
   assert.match(css, /section lat-pane\.list\b/);
-  // A component no pane of this deck holds gets no twin at all.
+  // A layout no pane of this deck holds gets no twin at all.
   assert.doesNotMatch(css, /section lat-pane\.kpi\b/);
   assert.doesNotMatch(css, /section lat-pane\.piechart\b/);
 });
@@ -300,8 +300,8 @@ test('an engine keeps a bounded number of pane-scoped sheets', () => {
   assert.ok(paneSheets.length <= 8, `${paneSheets.length} pane sheets cached`);
 });
 
-test('theme rules keyed to a component reach a pane (the a11y texture channel)', () => {
-  const css = engine().render(`---\ntheme: a11y-deuteranopia\n---\n\n## T\n\n<!-- @meta{pane=piechart} -->\n\n- A \`60%\`\n- B \`40%\`\n\n<!-- @meta{pane=list} -->\n\n- x\n`).css;
+test('theme rules keyed to a layout reach a pane (the a11y texture channel)', () => {
+  const css = engine().render(`---\npalette: a11y-deuteranopia\n---\n\n## T\n\n<!-- @meta{pane=piechart} -->\n\n- A \`60%\`\n- B \`40%\`\n\n<!-- @meta{pane=list} -->\n\n- x\n`).css;
   assert.match(css, /lat-pane\.piechart[^{]*wedge/);
 });
 
@@ -421,7 +421,7 @@ test('`cards:` reaches a pane — deck-wide and per slide — as it reaches a sl
     const spot = e.render(`## T\n\n<!-- @meta{class=align-${v}} -->\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).html;
     assert.match(paneOf(spot), new RegExp(`data-align="${v}"`), `@meta{class=align-${v}}`);
   }
-  // Nothing set: the pane takes the component's own default, the value a slide of it gets.
+  // Nothing set: the pane takes the layout's own default, the value a slide of it gets.
   const slide = e.render(`<!-- @meta{class=cards-grid} -->\n\n## T\n\n${cards}\n`).html;
   const pane = e.render(`## T\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).html;
   assert.equal(paneOf(pane).match(/data-align="(\w+)"/)[1], slideOf(slide).match(/data-align="(\w+)"/)[1]);
@@ -480,7 +480,7 @@ test('on a square, portrait, story or mobile deck a panes slide splits into one 
     assert.equal((html.match(/speaker note/g) || []).length, 1);
     assert.doesNotMatch(html, /pane: bar|panes: 40\/60/);
   }
-  // A spot `_class` the author wrote rides on every page, beside the pane's component.
+  // A spot `_class` the author wrote rides on every page, beside the pane's layout.
   const s = sections(e.render(deck('portrait', '<!-- @meta{class=align-top} -->\n\n')).html);
   assert.ok(s.every((c) => c.includes('align-top')) && s[0].includes('bar') && s[1].includes('list'), JSON.stringify(s));
   // A 16:9 deck (and 4:3 and 4K, all `wide`) keeps the panes.
@@ -530,9 +530,9 @@ test('a split page carries the whole slide\'s spot directives, wherever they wer
   const pair = '<!-- @meta{pane=bar} -->\n\n- A `4`\n- B `7`\n\n<!-- @meta{pane=list} -->\n\n- One\n- Two\n';
   const cases = {
     // A spot `_class` and `_footer` under the LAST pane belong to the slide: both pages take them,
-    // and neither replaces a page's component.
+    // and neither replaces a page's layout.
     'spot after the markers': [`## T\n\n${pair}\n<!-- @meta{class=dark} -->\n<!-- @meta{footer=FOOTX} -->\n`, [['bar', 'dark'], ['list', 'dark']]],
-    // A component class written on the slide never runs on a page: each page is its pane's.
+    // A layout class written on the slide never runs on a page: each page is its pane's.
     'component in the spot class': [`<!-- @meta{layout=glossary, class=dark} -->\n\n## T\n\n${pair}`, [['bar', 'dark'], ['list', 'dark']]],
     // A third marker folds into the second page, as the carve folds it into the second pane.
     'three markers': [`## T\n\n${pair}\n<!-- @meta{pane=table} -->\n\n- Three\n`, [['bar'], ['list']]],
@@ -554,26 +554,26 @@ test('a split page carries the whole slide\'s spot directives, wherever they wer
 });
 
 // ── Author and package CSS reach a pane (the pane-follow-ups PR) ─────────────────────────────
-// A component this repo does not ship — an installed package, a Studio saved component — is a
-// component when a pane IS one. Without it, `section.<pkg> li` styled a <pkg> slide and silently
+// A layout this repo does not ship — an installed package, a Studio saved layout — is a
+// layout when a pane IS one. Without it, `section.<pkg> li` styled a <pkg> slide and silently
 // skipped a <pkg> pane.
 const paneCss = require('../../../lib/core/pane-css.js');
 const { scanWork } = require('../../helpers/work-count');
 
-test('paneComponents reads each real pane\'s component (its first class), not a quoted one', () => {
+test('paneLayouts reads each real pane\'s layout (its first class), not a quoted one', () => {
   const html = '<lat-pane class="my-card form"></lat-pane><lat-pane class="list form"></lat-pane><!-- <lat-pane class="ghost form"> -->';
-  assert.deepEqual(paneCss.paneComponents(html), ['list', 'my-card']);
-  assert.deepEqual(paneCss.paneComponents('<section>no panes</section>'), []);
+  assert.deepEqual(paneCss.paneLayouts(html), ['list', 'my-card']);
+  assert.deepEqual(paneCss.paneLayouts('<section>no panes</section>'), []);
 });
 
-test('a package component\'s rule is twinned for its pane; a modifier every pane carries is not', () => {
+test('a package layout\'s rule is twinned for its pane; a modifier every pane carries is not', () => {
   const classes = ['form', 'my-card'];
   const css = 'section.my-card li { color: red } section.form { padding: 0 } section.other li { a: b }';
   const wide = widenForPanes(css, classes, ['my-card']);
   assert.match(wide, /section\.my-card li, section lat-pane\.my-card li\{/);
-  assert.match(wide, /section\.form \{ padding: 0 \}/); // never twinned: `form` is no pane's component
+  assert.match(wide, /section\.form \{ padding: 0 \}/); // never twinned: `form` is no pane's layout
   assert.doesNotMatch(wide, /lat-pane\.other/);
-  // Without the pane's component the package rule is left alone — the bug this closes.
+  // Without the pane's layout the package rule is left alone — the bug this closes.
   assert.equal(widenForPanes('section.my-card li { a: b }', classes), 'section.my-card li { a: b }');
 });
 
@@ -587,10 +587,10 @@ test('widenStyleBlocks widens a document\'s <style> blocks and re-sanitizes what
   assert.equal(paneCss.widenStyleBlocks(plain, ['my-card'], ['my-card']), plain);
 });
 
-test('an installed package component\'s CSS, embedded in the deck, reaches a pane of it', () => {
-  const { embedComponentsInMarkdown } = require('../../../lib/layout/bridge.js');
-  const deck = embedComponentsInMarkdown(
-    '---\ntheme: indaco\n---\n\n## T\n\n<!-- @meta{pane=my-card} -->\n\n- one\n- two\n\n<!-- @meta{pane=list} -->\n\n- x\n',
+test('an installed package layout\'s CSS, embedded in the deck, reaches a pane of it', () => {
+  const { embedLayoutsInMarkdown } = require('../../../lib/layout/bridge.js');
+  const deck = embedLayoutsInMarkdown(
+    '---\npalette: indaco\n---\n\n## T\n\n<!-- @meta{pane=my-card} -->\n\n- one\n- two\n\n<!-- @meta{pane=list} -->\n\n- x\n',
     [{ name: 'my-card', css: 'section.my-card li { letter-spacing: 1px; }' }],
   );
   const html = render(deck);
@@ -619,8 +619,8 @@ test('widenStyleBlocks is linear: 20k unclosed <style openers do not rescan the 
   assert.ok(scanned <= 4 * doc.length, `${scanned} characters searched on ${doc.length}`);
 });
 
-test('a modifier written as a pane\'s component is not a component (its slide rules stay off the pane)', () => {
-  assert.deepEqual(paneCss.paneComponents('<lat-pane class="print form"></lat-pane><lat-pane class="finish-halo form"></lat-pane><lat-pane class="my-card form"></lat-pane>'), ['my-card']);
+test('a modifier written as a pane\'s layout is not a layout (its slide rules stay off the pane)', () => {
+  assert.deepEqual(paneCss.paneLayouts('<lat-pane class="print form"></lat-pane><lat-pane class="finish-halo form"></lat-pane><lat-pane class="my-card form"></lat-pane>'), ['my-card']);
 });
 
 test('widenStyleBlocks slices the document it scans: a length-changing lower-case before a <style> costs nothing', () => {
@@ -695,7 +695,7 @@ const REF_HREF = 'https://example.com/doc';
 // count reads the address and the words, whatever attributes follow.
 const refLinks = (html, text) => (html.match(new RegExp(`<a href="${REF_HREF.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>${text}</a>`, 'g')) || []).length;
 const rawRefs = (html) => (html.match(/\[[^\]<]*\]\[x\]/g) || []).length;
-const refDeck = (body, front = '') => `---\ntheme: indaco\n${front}---\n\n${body}\n`;
+const refDeck = (body, front = '') => `---\npalette: indaco\n${front}---\n\n${body}\n`;
 const REF_PANES = (left) => `<!-- @meta{columns} -->\n\n# Panes\n\n### Left\n\n${left}\n\n### Right\n\nPlain text.`;
 
 test('a reference link renders its href outside a pane and inside one, from a definition anywhere in the deck', () => {

@@ -47,7 +47,7 @@ This scoping pass adds three findings from `lib/engine/css.js`:
 
 1. **The engine scaffold and the bundle compose into ONE stylesheet.** *(⚠ Path 1
    only — the emulator/runtime do NOT share `composeCss`; corrected by Stage 1.5.)*
-   `composeCss()` emits `scaffold(geometry)` + `resolvedTheme` (theme with
+   `composeCss()` emits `scaffold(geometry)` + `resolvedTheme` (palette with
    `@import 'lattice'` inlined) + `orientationCss`, in that order. So scaffold
    and bundle share one cascade context — a coordinated layering **can** wrap the
    engine scaffold too (it is not a separate `<style>` we'd be powerless over).
@@ -150,7 +150,7 @@ assembly of all three paths and corrected this doc's framing:
   `runtime:1074`); (4) the emulator `@page`/`body`/sizing literals
   (`lattice-emulator.js:1268-1271`); (5) `marpSystemCss` `:1043-1057` (note its
   `aside.lattice-notes{display:none !important}` — another `!important` outside
-  base.variants); (6) palette `themes/*.css` (injected raw); (7) author
+  base.variants); (6) palette `palettes/*.css` (injected raw); (7) author
   `style:` `globalStyle` (`:1274`, unlayered by nature).
 
 **Stage 2 — coordinated full layering. ⛔ BLOCKED by R-PATH (see risk register).**
@@ -166,7 +166,7 @@ honest end of the line: Stage 1 banked the practical win; Stage 2 is vetoed.*
 
 **Stage 3 — make it load-bearing + document.** Flip `build-css.js` to emit the
 layer wrappers, delete the "broad activation is blocked" comments scattered
-through the component files, rewrite `cascade.md` to describe the *active*
+through the layout files, rewrite `cascade.md` to describe the *active*
 cascade, and add a lint/test guard that fails if a source file is unlayered.
 
 ## Verification protocol (every stage)

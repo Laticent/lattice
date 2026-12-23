@@ -52,8 +52,8 @@ open question), so the flake desk kept this rollout to test code and asked for e
 whole-Studio files to wait for its container first.
 
 - #3857 (P1): `studio.controls` (86 waits) and `StudioShell` (55).
-- #3862 (P2): the other six whole-Studio files (35 waits). Files that render one component, not the Studio, keep
-  their page-wide waits: their page is that component.
+- #3862 (P2): the other six whole-Studio files (35 waits). Files that render one layout, not the Studio, keep
+  their page-wide waits: their page is that layout.
 
 Measured, paired runs (the old and the scoped file side by side, idle and at 4 workers beside 4 CPU burners):
 
@@ -63,8 +63,8 @@ Measured, paired runs (the old and the scoped file side by side, idle and at 4 w
 | `studio.coach-card` | the Coach card's "The ask", mid-render | 72 → 17 ms | 206 → 132 ms |
 | `studio.refine` | the editor's stub button (cold editor) | 94 → 61 ms | 307 → 200 ms |
 | `studio.local-components` | the preview's New slide door | 96 → 50 ms | (file did not run, below) |
-| `studio.controls` (#3857) | a Theme menu item, menu already open | 44 → 54 ms | 116 → 152 ms |
-| `studio.theme-depth` | the settings theme combobox, settled | 15 → 34 ms | 77 → 76 ms |
+| `studio.controls` (#3857) | a Palette menu item, menu already open | 44 → 54 ms | 116 → 152 ms |
+| `studio.theme-depth` | the settings palette combobox, settled | 15 → 34 ms | 77 → 76 ms |
 | `studio.coach-card-race` | the Coach card's Structure, settled | 169 → 196 ms | 364 → 350 ms |
 | `studio.fuzz` | the deck menu's items, menu open | 14 → 18 ms | 39 → 44 ms |
 
@@ -74,7 +74,7 @@ No file's wall time moved beyond run-to-run noise, idle or loaded. Two tests sit
 - `studio.local-components`: its `beforeAll` (the panel preload) passed vitest's 10 s hook budget in all 8 loaded runs,
   4 old and 4 new, so the file skipped. This is the hook-budget shape already seen in `studio.coach-profile` and
   `studio.editor-hold`.
-- `studio.theme-depth`, "refuses to save one theme onto ANOTHER saved theme's name": 18.2–19.4 s under load on the old
+- `studio.theme-depth`, "refuses to save one palette onto ANOTHER saved palette's name": 18.2–19.4 s under load on the old
   file (0 of 4 failed) and 18.2–20.3 s on the new one (3 of 4 passed 20 s), against a 20 s limit; about 6 s idle.
   Neither the test nor its helpers have a converted wait, so both arms run the same code there. With 4 samples a side
   the gap read as noise at the limit, but it was observed, so it was rerun: 10 paired loaded runs per arm on the same

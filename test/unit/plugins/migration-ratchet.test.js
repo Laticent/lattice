@@ -124,9 +124,9 @@ describe('checkPluginMigration', () => {
     }
   });
 
-  test('a drawn plugin\'s own figure class used as a selector counts, in code, CSS and a component manifest; a property read, a comment and a test do not', () => {
+  test('a drawn plugin\'s own figure class used as a selector counts, in code, CSS and a layout manifest; a property read, a comment and a test do not', () => {
     assert.equal(pluginMigrationCounts(tmp).drawnFigureClasses, 0);
-    const dir = path.join(tmp, 'lib/components/planted');
+    const dir = path.join(tmp, 'lib/layouts/planted');
     fs.mkdirSync(dir, { recursive: true });
     const js = path.join(tmp, 'lib/core/planted.js');
     const css = path.join(dir, 'planted.styles.css');
@@ -139,7 +139,7 @@ describe('checkPluginMigration', () => {
     try {
       const { drawnFigureClasses, figureHits } = pluginMigrationCounts(tmp);
       assert.equal(drawnFigureClasses, 5, figureHits.join('\n'));
-      assert.deepEqual(figureHits.map((h) => h.split(':')[0]).sort(), ['lib/components/planted/planted.manifest.json', 'lib/components/planted/planted.styles.css', 'lib/core/planted.js', 'lib/core/planted.js', 'lib/core/planted.js']);
+      assert.deepEqual(figureHits.map((h) => h.split(':')[0]).sort(), ['lib/core/planted.js', 'lib/core/planted.js', 'lib/core/planted.js', 'lib/layouts/planted/planted.manifest.json', 'lib/layouts/planted/planted.styles.css']);
       const errors = [];
       checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
       assert.ok(errors.some((e) => /drawnFigureClasses is 5, over its budget of 0 — /.test(e)), errors.join('\n'));

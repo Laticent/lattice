@@ -130,7 +130,7 @@ describe('golden-set — classifying a CHANGED pdf for the review surface', () =
     const { classifyChangedPdf } = await import(MODULE);
     // `no` proves the gallery arm short-circuits: if it consulted the sibling it would
     // return null here, and the light/dark pair would vanish from the review surface.
-    assert.equal(classifyChangedPdf('lib/components/inventory/checklist/checklist.gallery.dark.pdf', no), 'gallery');
+    assert.equal(classifyChangedPdf('lib/layouts/inventory/checklist/checklist.gallery.dark.pdf', no), 'gallery');
     assert.equal(classifyChangedPdf('lib/base/_logo/logo.gallery.light.pdf', no), 'gallery');
   });
 
@@ -161,7 +161,7 @@ describe('golden-set — classifying a CHANGED pdf for the review surface', () =
   test('a pdf with no sibling markdown, and a non-pdf, classify as nothing', async () => {
     const { classifyChangedPdf } = await import(MODULE);
     assert.equal(classifyChangedPdf('some/orphan.pdf', no), null);
-    assert.equal(classifyChangedPdf('lib/components/inventory/checklist/checklist.styles.css', yes), null);
+    assert.equal(classifyChangedPdf('lib/layouts/inventory/checklist/checklist.styles.css', yes), null);
     assert.equal(classifyChangedPdf('README.md', yes), null);
   });
 });

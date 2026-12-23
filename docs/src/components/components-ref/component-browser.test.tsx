@@ -9,9 +9,9 @@ import { ComponentNavIsland } from './ComponentNavIsland';
 const lenses = buildLenses() as unknown as Lens[];
 
 const catalog: CatalogItem[] = [
-	{ name: 'verdict-grid', bucket: 'comparison', function: 'comparison', form: 'matrix', substance: 'structure', family: 'compare', familyLabel: 'Compare', description: 'Score options against criteria.', tags: ['scorecard', 'ranking'] },
-	{ name: 'timeline-list', bucket: 'progression', function: 'progression', form: 'ledger', substance: 'series', family: 'timelines', familyLabel: 'Timelines & roadmaps', description: 'A chronological list of milestones.', tags: ['roadmap'] },
-	{ name: 'big-number', bucket: 'statement', function: 'statement', form: 'hero', substance: 'prose', family: 'statements', familyLabel: 'Statements', description: 'One headline metric.', tags: ['kpi'] },
+	{ name: 'verdict-grid', bucket: 'comparison', purpose: 'comparison', frame: 'matrix', content: 'structure', family: 'compare', familyLabel: 'Compare', description: 'Score options against criteria.', tags: ['scorecard', 'ranking'] },
+	{ name: 'timeline-list', bucket: 'progression', purpose: 'progression', frame: 'ledger', content: 'series', family: 'timelines', familyLabel: 'Timelines & roadmaps', description: 'A chronological list of milestones.', tags: ['roadmap'] },
+	{ name: 'big-number', bucket: 'statement', purpose: 'statement', frame: 'hero', content: 'prose', family: 'statements', familyLabel: 'Statements', description: 'One headline metric.', tags: ['kpi'] },
 ];
 
 beforeEach(() => {
@@ -60,7 +60,7 @@ describe('ComponentIndexIsland', () => {
 		expect(screen.getByRole('heading', { name: 'verdict-grid' })).toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: 'timeline-list' })).toBeInTheDocument();
 
-		const search = screen.getAllByLabelText(/search components/i)[0];
+		const search = screen.getAllByLabelText(/search layouts/i)[0];
 		fireEvent.change(search, { target: { value: 'verdict' } });
 
 		expect(screen.getByRole('heading', { name: 'verdict-grid' })).toBeInTheDocument();
@@ -70,14 +70,14 @@ describe('ComponentIndexIsland', () => {
 
 	it('shows the empty state when nothing matches', () => {
 		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />);
-		fireEvent.change(screen.getAllByLabelText(/search components/i)[0], { target: { value: 'zzzznope' } });
-		expect(screen.getByText(/no components match/i)).toBeInTheDocument();
+		fireEvent.change(screen.getAllByLabelText(/search layouts/i)[0], { target: { value: 'zzzznope' } });
+		expect(screen.getByText(/no layouts match/i)).toBeInTheDocument();
 	});
 
 	it('hrefs go through the base path', () => {
 		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />);
 		const link = screen.getByRole('heading', { name: 'verdict-grid' }).closest('a');
-		expect(link).toHaveAttribute('href', '/lattice/components/comparison/verdict-grid/');
+		expect(link).toHaveAttribute('href', '/lattice/layouts/comparison/verdict-grid/');
 	});
 });
 
@@ -89,11 +89,11 @@ describe('ComponentNavIsland', () => {
 				<ComponentNavIsland catalog={catalog} lenses={lenses} base="/lattice/" current="verdict-grid" />
 			</>,
 		);
-		const nav = screen.getByRole('navigation', { name: /components/i });
+		const nav = screen.getByRole('navigation', { name: /layouts/i });
 		// Before search: all names appear in the nav.
 		expect(within(nav).getByRole('link', { name: 'timeline-list' })).toBeInTheDocument();
 
-		fireEvent.change(screen.getAllByLabelText(/search components/i)[0], { target: { value: 'verdict' } });
+		fireEvent.change(screen.getAllByLabelText(/search layouts/i)[0], { target: { value: 'verdict' } });
 		expect(within(nav).getByRole('link', { name: 'verdict-grid' })).toBeInTheDocument();
 		expect(within(nav).queryByRole('link', { name: 'timeline-list' })).not.toBeInTheDocument();
 	});
@@ -102,6 +102,6 @@ describe('ComponentNavIsland', () => {
 		render(<ComponentNavIsland catalog={catalog} lenses={lenses} base="/lattice/" current="verdict-grid" />);
 		const current = screen.getByRole('link', { name: 'verdict-grid' });
 		expect(current).toHaveAttribute('aria-current', 'page');
-		expect(screen.getByRole('link', { name: 'All components' })).not.toHaveAttribute('aria-current', 'page');
+		expect(screen.getByRole('link', { name: 'All layouts' })).not.toHaveAttribute('aria-current', 'page');
 	});
 });

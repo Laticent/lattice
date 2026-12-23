@@ -195,8 +195,8 @@ for (const backing of BACKINGS) {
 
 		it('normalizes text at the boundary and stores other bytes as given', async () => {
 			const v = await open();
-			await v.write('a.md', '﻿---\r\ntheme: cuoio\r\n---\r# x\r\n');
-			expect(await text(await v.read('a.md'))).toBe('---\ntheme: cuoio\n---\n# x\n');
+			await v.write('a.md', '﻿---\r\npalette: cuoio\r\n---\r# x\r\n');
+			expect(await text(await v.read('a.md'))).toBe('---\npalette: cuoio\n---\n# x\n');
 			const bomCrlf = new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a, 0x62]);
 			await v.write('b.md', bomCrlf);
 			expect([...new Uint8Array(await (await v.read('b.md')).arrayBuffer())]).toEqual([0x61, 0x0a, 0x62]);

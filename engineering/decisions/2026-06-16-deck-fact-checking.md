@@ -221,7 +221,7 @@ Layered, so the headless core is shared and the UI is the first *surface*:
    conservatively, like `review-core`: a line is a candidate only if it carries a
    checkable signal (a statistic, a date/year, a ranking/superlative, or an
    attribution), plus every blockquote (a quotation is inherently checkable).
-   Each claim carries `{ slide, line, component, kind, signals }` — the same
+   Each claim carries `{ slide, line, layout, kind, signals }` — the same
    `{ slide, line, … }` shape the Architect already renders. Locating a claim
    needs **no model**. *(Known floor limitation: a KPI display fragment like
    `73%` is extracted without its nested label — stitching nested number+label

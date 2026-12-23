@@ -1,6 +1,6 @@
 # Every combination, scored
 
-Generated from `tools/type-voice-audit.mjs --theme indaco --json` in light and dark, scored by the formulas in
+Generated from `tools/type-voice-audit.mjs --palette indaco --json` in light and dark, scored by the formulas in
 `2026-11-09-type-hierarchy-study.md` §8. A combination is `<pairing>-<D1><D2>`: D1 is the chrome voice (A mono, B serif italic,
 C body sans), D2 the eyebrow (A heading serif italic, B sans capitals with a bar, C mono). Every combination carries the
 chart voice (ticks, key and categories in the body face, aligned digits) and D4 A. `today` is the shipped look, with

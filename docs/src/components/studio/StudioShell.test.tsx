@@ -465,7 +465,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// about what the COMMAND does, not which transport carried it, so they wait for the
 		// field and then target the command itself wherever it rendered.
 		await screen.findByPlaceholderText(/Search or run a command/i);
-		await user.click(screen.getByText(/Library — saved themes/));
+		await user.click(screen.getByText(/Library — saved palettes/));
 		// Craft is revealed (launcher present) and the Library slot is open (its launcher lit).
 		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true');
 		// …with the saved posture still Write (revealing Craft never persists it).
@@ -703,17 +703,17 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	// The deck panel's Basic tier, in three tests, one claim each: each opens the panel once, so none of them
 	// pays for the others' clicks (under 4-way CPU load the one combined test ran 13 s of a 20 s budget).
-	it('the deck panel opens on Basic: six essentials, and a preset grid that picks', async () => {
+	it('the deck panel opens on Basic: six essentials, and a theme grid that picks', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// The six Basic rows, and nothing from a section they do not name.
-		// The preset is a grid of four live previews — a real radiogroup — and tapping one picks it.
-		const presets = await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
-		expect(within(presets).getAllByRole('radio')).toHaveLength(4);
-		expect(within(presets).getByRole('radio', { name: 'Classic' })).toBeChecked();
-		await user.click(within(presets).getByRole('radio', { name: 'Editorial' }));
-		await waitFor(() => expect(within(presets).getByRole('radio', { name: 'Editorial' })).toBeChecked());
-		expect(screen.getByRole('combobox', { name: 'Choose deck theme' })).toBeInTheDocument();
+		// The theme is a grid of four live previews — a real radiogroup — and tapping one picks it.
+		const themes = await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose theme' });
+		expect(within(themes).getAllByRole('radio')).toHaveLength(4);
+		expect(within(themes).getByRole('radio', { name: 'Classic' })).toBeChecked();
+		await user.click(within(themes).getByRole('radio', { name: 'Editorial' }));
+		await waitFor(() => expect(within(themes).getByRole('radio', { name: 'Editorial' })).toBeChecked());
+		expect(screen.getByRole('combobox', { name: 'Choose deck palette' })).toBeInTheDocument();
 		expect(screen.getByRole('combobox', { name: 'Choose deck color mode' })).toBeInTheDocument();
 		expect(screen.getByRole('switch', { name: 'Pagination' })).toBeInTheDocument();
 		expect(screen.getByLabelText('Logo')).toBeInTheDocument();
@@ -724,7 +724,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('a deck-settings search ignores the tier: an Advanced-only row is found from Basic', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
+		await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose theme' });
 		expect(screen.queryByRole('combobox', { name: 'Choose eyebrow' })).not.toBeInTheDocument();
 		await user.click(screen.getByLabelText('Search deck settings'));
 		await user.type(screen.getByLabelText('Search deck settings'), 'eyebrow');
@@ -877,12 +877,12 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	// The Q3 deck's components, classified so the (no-AI) suggester can propose a Bottom-line set.
 	const q3Catalog = [
-		{ name: 'title', bucket: 'anchor', description: '', skeleton: '', function: 'anchor', form: 'bookend' },
-		{ name: 'agenda', bucket: 'progression', description: '', skeleton: '', function: 'progression', form: 'list' },
-		{ name: 'kpi', bucket: 'evidence', description: '', skeleton: '', function: 'evidence', form: 'metric' },
-		{ name: 'quote', bucket: 'connect', description: '', skeleton: '', function: 'statement', form: 'pull' },
-		{ name: 'stats', bucket: 'evidence', description: '', skeleton: '', function: 'evidence', form: 'metric' },
-		{ name: 'closing', bucket: 'anchor', description: '', skeleton: '', function: 'anchor', form: 'bookend' },
+		{ name: 'title', bucket: 'anchor', description: '', skeleton: '', purpose: 'anchor', frame: 'bookend' },
+		{ name: 'agenda', bucket: 'progression', description: '', skeleton: '', purpose: 'progression', frame: 'list' },
+		{ name: 'kpi', bucket: 'evidence', description: '', skeleton: '', purpose: 'evidence', frame: 'metric' },
+		{ name: 'quote', bucket: 'connect', description: '', skeleton: '', purpose: 'statement', frame: 'pull' },
+		{ name: 'stats', bucket: 'evidence', description: '', skeleton: '', purpose: 'evidence', frame: 'metric' },
+		{ name: 'closing', bucket: 'anchor', description: '', skeleton: '', purpose: 'anchor', frame: 'bookend' },
 	];
 
 	it('previewing a reader view reshapes the Compose preview, and clears back to full', async () => {
@@ -1169,7 +1169,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// jsdom defaults to the desktop tier. Theme, light/dark, tours and feedback moved into the ☰ menu
 		// (2026-12-12-studio-settings-ia.md §4); the Craft rail keeps Library and Settings one tap away.
 		setup();
-		expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Palette' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Switch to (dark|light) mode/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
@@ -1203,7 +1203,7 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(screen.queryByRole('button', { name: 'Toggle Coach' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Toggle Chat' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Slide & deck' })).not.toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Palette' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
 	});
@@ -1218,7 +1218,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// The "Search / commands" row is gone: the pill is the launcher at every width now.
 		expect(menu.queryByRole('menuitem', { name: /Search \/ commands/ })).not.toBeInTheDocument();
 		// The theme is chosen in Settings › Appearance, its one home (owner, 2026-12-13).
-		expect(menu.queryByRole('menuitem', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(menu.queryByRole('menuitem', { name: 'Palette' })).not.toBeInTheDocument();
 		// Show me DRILLS IN: the tours replace the rows, with Back on top, as the phone drawer's doors do.
 		await user.click(menu.getByRole('menuitem', { name: 'Show me' }));
 		expect(await screen.findByRole('menuitem', { name: 'Back' })).toBeInTheDocument();
@@ -1621,7 +1621,7 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 		seedPosture(posture);
 		setViewport(bp);
 		const user = setup();
-		for (const name of ['Send feedback', 'Show me — guided tours', 'Theme', 'Switch to dark mode', 'Switch to light mode']) {
+		for (const name of ['Send feedback', 'Show me — guided tours', 'Palette', 'Switch to dark mode', 'Switch to light mode']) {
 			expect(screen.queryByRole('button', { name }), `${name} must not be a header button`).toBeNull();
 		}
 		// The logo stays a dropdown at every width and stop (owner, 2026-08-18).

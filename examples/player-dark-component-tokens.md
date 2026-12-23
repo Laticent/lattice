@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: dark
 pagination: true
 header: "Lattice · dark player tokens"
@@ -77,5 +77,5 @@ Three of the nine paths route to a team that no longer owns the service.
 
 ## What changed.
 
-- The player's dark mode now switches tokens a component declares on its own selector.
+- The player's dark mode now switches tokens a layout declares on its own selector.
 - Topic track labels take the heading ink on a dark shelf: 6.5:1 on indaco-dark, up from 4.55.

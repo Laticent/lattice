@@ -3,7 +3,7 @@
  * measured, then painted once, packed. It is never painted as the unpacked grid and then re-laid out.
  *
  * The live stamp (lib/transformers/logo-marks.js, on lib/core/measure-kit.js) marks the list
- * `measuring` and the component's CSS hides it until the marks' shapes are known. The marks are held
+ * `measuring` and the layout's CSS hides it until the marks' shapes are known. The marks are held
  * back here until the wall has been painted as `measuring`, as on a phone over a preview deploy, so the
  * measuring state is a state the test SAW rather than one a 300 ms delay hoped to produce. The recorder
  * samples the wall's state and its computed visibility from the top page on every animation frame,

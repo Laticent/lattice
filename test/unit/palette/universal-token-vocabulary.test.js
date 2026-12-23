@@ -34,13 +34,13 @@ const VOCAB = {
   ],
   // The `--scheme-dark-*` inputs left with THEME 1.0: a theme writes its dark values inside light-dark().
   'phase 4 · surfaces / scheme': ['bg-inverse'],
-  // THEME 1.0's ramps replaced the base's ten derived stops (spec/THEME-1.0.md §4.1).
+  // THEME 1.0's ramps replaced the base's ten derived stops (spec/PALETTE-1.0.md §4.1).
   'phase 5 · sequential': [
     ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`]).flat(),
     'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   ],
   // Phase 6 (chart categorical, --chart-cat-*) is intentionally NOT here: it is
-  // scoped to `section.chart-frame` (Tier-3 component scope), not :root, so the
+  // scoped to `section.chart-frame` (Tier-3 layout scope), not :root, so the
   // :root parser can't see it — that scoping is the system working as designed.
   // Its resolution + AA is gated by test/unit/palette/chart-contrast.test.js.
 };
@@ -52,7 +52,7 @@ describe('universal token vocabulary', () => {
       test(`${theme}: ${phase} — every name is defined and resolves`, () => {
         const missing = names.filter((n) => !vars[n] || String(vars[n]).trim() === '');
         assert.deepEqual(missing, [],
-          `themes/${theme}/${theme}.css + dist/lattice.css do not resolve: ${missing.join(', ')}\n` +
+          `palettes/${theme}/${theme}.css + dist/lattice.css do not resolve: ${missing.join(', ')}\n` +
           `A universal-token alias was dropped or a flip left a name undefined.`);
       });
     }

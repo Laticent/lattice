@@ -59,7 +59,7 @@ offered first; pasting is there for the bring-your-own-key author.
 
 | Selection | Used by | Needs |
 |---|---|---|
-| **Chat model** | Chat, Refine, Theme, Finish, Drawing, Component (generate and refine), Coach fixes, chat compaction | Chat edits need tool use (an on-device model answers one-shot, without edits); a photo in the chat needs a model that reads images |
+| **Chat model** | Chat, Refine, Palette, Finish, Drawing, Layout (generate and refine), Coach fixes, chat compaction | Chat edits need tool use (an on-device model answers one-shot, without edits); a photo in the chat needs a model that reads images |
 | **Image reader** | Library photo descriptions | A model that reads images |
 | **Voice model** | Present, Read aloud, Narrated export | A model that speaks; the export bakes in exactly this voice |
 

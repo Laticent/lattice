@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-10-21
 area: engine
 severity: medium
-swimlane: lib/components/imagery/image/image.docs.md
+swimlane: lib/layouts/imagery/image/image.docs.md
 source: https://github.com/Laticent/lattice/pull/2824
 ---
 

@@ -69,7 +69,7 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
   // `empty-section` (two dividers in a row) became a warning on 2026-11-08
   // (engineering/decisions/2026-11-08-anchor-chrome.md). These decks stack dividers on purpose:
   {
-    file: 'lib/components/anchor/divider/divider.gallery.md',
+    file: 'lib/layouts/anchor/divider/divider.gallery.md',
     rule: 'empty-section',
     why: 'the divider\'s own specimen gallery: it shows each variant back to back, so consecutive dividers are the point',
   },
@@ -89,9 +89,9 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
     why: 'a long-running baseline gallery (HARD RULE #8): its divider specimens sit together and its PDF page count is a baseline, so restructuring it is a separate graduation commit, not this rule\'s',
   },
   {
-    file: 'lib/components/legal/legal.gallery.md',
+    file: 'lib/layouts/legal/legal.gallery.md',
     rule: 'empty-section',
-    why: 'a component specimen gallery: its `divider light` is the gallery\'s lede, not a section, and the gallery has no section rail to mislead',
+    why: 'a layout specimen gallery: its `divider light` is the gallery\'s lede, not a section, and the gallery has no section rail to mislead',
   },
 ]);
 

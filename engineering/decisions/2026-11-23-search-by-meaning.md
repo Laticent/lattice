@@ -1,7 +1,7 @@
 ---
 status: in-progress
 summary: >
-  The Studio's slide gallery finds components by spelling, not by meaning: "grade" ranks compare-code first and
+  The Studio's slide gallery finds layouts by spelling, not by meaning: "grade" ranks compare-code first and
   "science" ranks scene, because a confident spelling match returns before the meaning pass runs, and because no
   manifest carries everyday words like data, grades, science or movie. Measured on the shipped ranker: the meaning
   pass returns nothing at all for 7 of 20 everyday one-word queries, and mining 444 real decks gives a signal too
@@ -12,7 +12,7 @@ summary: >
 # Search the slide gallery by meaning (2026-11-23)
 
 The owner, 2026-11-23, after testing #3484 on an iPhone: "one area of polish in a separate area is our ability to
-search semantically based on exemplar personas. search can't be dumb and maybe this is a gap in our component
+search semantically based on exemplar personas. search can't be dumb and maybe this is a gap in our layout
 manifest? this requires systems thinking. we need to support stemming, survive spelling errors."
 
 Their four screenshots: "grade" puts compare-code first, "movie" puts line, "science" puts scene, "data" puts
@@ -22,11 +22,11 @@ policy-recommendation. #3484's "Best match" label is what makes each of those vi
 
 `searchHits` in `docs/src/lib/component-search.ts` runs passes in order and returns the first that finds anything:
 
-1. **Short name** — a component name one letter short of the query.
+1. **Short name** — a layout name one letter short of the query.
 2. **Substring** — the query inside the name, tags, looks, category or description. No stemming: "grades" and
    "pictures" find nothing here.
 3. **Confident fuzzy** — a Fuse score at or under 0.5 returns at once. On short words this is a spelling neighbor
-   somewhere in a component's fields: "science" matches the name "scene", and "grade" lands on compare-code by
+   somewhere in a layout's fields: "science" matches the name "scene", and "grade" lands on compare-code by
    way of a field that merely spells close to it.
 4. **Intent** (`intent-search.ts`) — stems the query and scores it against each manifest's purpose, whenToUse and
    tags. It is good when it runs on words the manifests use: "quarterly revenue" → line, "testimonial" → quote,
@@ -34,7 +34,7 @@ policy-recommendation. #3484's "Best match" label is what makes each of those vi
 
 ## What was measured
 
-Twenty everyday one-word queries, against the shipped catalog (80 components), comparing the current ranking with
+Twenty everyday one-word queries, against the shipped catalog (80 layouts), comparing the current ranking with
 the intent pass alone:
 
 | Query | Today, first | Intent pass alone |
@@ -72,9 +72,9 @@ Two findings follow:
 | | Move | Buys | Costs |
 |---|---|---|---|
 | A | **Stemming in the substring pass** + a **confidence floor on fuzzy** (a spelling match wins outright only when no meaning match exists, or when it is a near-exact name) | "grades", "pictures", "quotes" find their stems; spelling neighbors stop beating meaning | Small; no new data |
-| B | **`searchTerms` in each manifest**: the everyday words an author would type for that component (grades/marks/scores on the scoring layouts; video/movie/clip on video; data/numbers/statistics on the chart family) | Fixes the vocabulary gap at the source; the component's owner keeps it current; the docs and lint can show it | 80 manifests to fill once; a lint rule keeps new components from shipping without terms |
+| B | **`searchTerms` in each manifest**: the everyday words an author would type for that layout (grades/marks/scores on the scoring layouts; video/movie/clip on video; data/numbers/statistics on the chart family) | Fixes the vocabulary gap at the source; the layout's owner keeps it current; the docs and lint can show it | 80 manifests to fill once; a lint rule keeps new layouts from shipping without terms |
 | C | **A shared thesaurus** of general English (photo = picture = image; grade = score = rating; film = movie = video) applied before matching | Covers words no manifest should repeat; one file | Small; must stay generic, or it duplicates B |
-| D | **Persona phrases from the exemplars**: each sector's decks (academic, corporate, government, nonprofit, team) contribute their domain words (hypothesis, cohort, grant) to the components they use, weighted against each component's base rate | Sector words ("experiment", "students") reach the right layouts; ties search to the personas the owner named | Measured noisy as raw counts; needs the weighting and a hand-checked cut-off |
+| D | **Persona phrases from the exemplars**: each sector's decks (academic, corporate, government, nonprofit, team) contribute their domain words (hypothesis, cohort, grant) to the layouts they use, weighted against each layout's base rate | Sector words ("experiment", "students") reach the right layouts; ties search to the personas the owner named | Measured noisy as raw counts; needs the weighting and a hand-checked cut-off |
 | E | **On-device sentence embeddings**: embed each manifest's purpose at build time, embed the query in the browser | Generalizes to words nobody listed | A model download (tens of MB), warm-up latency, a route-budget raise, and results no test can explain |
 
 ## Recommendation
@@ -83,7 +83,7 @@ Two findings follow:
 
 - A, B and C are deterministic, run in the same synchronous pass, and add no download.
 - B puts the vocabulary where the catalog's truth already lives: manifests generate the docs, lint and search.
-  It answers the owner's "maybe this is a gap in our component manifest?" directly: yes, it is.
+  It answers the owner's "maybe this is a gap in our layout manifest?" directly: yes, it is.
 - D adds the personas' words without hand-writing them, but only as a tie-breaker until its weighting is shown to help.
 - E is the strongest generalizer and the most expensive. Hold it until A–D are measured against a benchmark.
 
@@ -102,11 +102,11 @@ The owner picked **A + B + C** with a **committed benchmark**. Built on branch `
 
 - **Benchmark first.** `tools/intent-bakeoff/queries-everyday.json` (75 queries, the tuning set) and
   `queries-everyday-heldout.json` (32 different words, never tuned on), wired into `npm run intent:bakeoff`.
-- **B — `searchTerms`** on all 80 manifests, defined in `lib/components/manifest.schema.json` (optional there, so the Studio's make-a-component gate does not
-  reject an author's component; a unit test requires them on every in-tree manifest), emitted into
-  `components.json`, and indexed by the meaning pass at tag weight (2.2, set before measuring, not tuned).
+- **B — `searchTerms`** on all 80 manifests, defined in `lib/layouts/manifest.schema.json` (optional there, so the Studio's make-a-component gate does not
+  reject an author's layout; a unit test requires them on every in-tree manifest), emitted into
+  `layouts.json`, and indexed by the meaning pass at tag weight (2.2, set before measuring, not tuned).
 - **A — the pass order.** Three changes in `component-search.ts`, each measured on its own:
-  - A confident spelling match wins outright only when it is a misspelled component **name**. That means
+  - A confident spelling match wins outright only when it is a misspelled layout **name**. That means
     within one slip for a short query and two for a longer one, a swapped pair counts as one slip, and the
     length differs by at most one letter.
   - Exact text found only outside a name ranks after meaning.
@@ -138,8 +138,8 @@ lost its top-1 spot, and its top-3 still holds it.
 **What the independent checker found, and what changed.** One checker reviewed the diff and found four defects, all
 fixed in this PR:
 
-- Meaning-first took first place from the one component that owns a tag or look: `at-top` put `image` third, `lanes`
-  put `obligation-matrix` behind `statute-stack`. Of the 171 tags and looks that one component owns, 140 found it first
+- Meaning-first took first place from the one layout that owns a tag or look: `at-top` put `image` third, `lanes`
+  put `obligation-matrix` behind `statute-stack`. Of the 171 tags and looks that one layout owns, 140 found it first
   on `main` and 127 did after the reorder. Now such a token keeps the substring pass, and a whole tag or look outranks
   one that only contains the query (`share` is `stacked-bar`'s tag; a tag merely containing "share" no longer wins the
   tie). Result: 158 of 171, and none that found its owner on `main` lost it.

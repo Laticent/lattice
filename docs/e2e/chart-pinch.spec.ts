@@ -17,7 +17,7 @@ import type { Locator, Page } from '@playwright/test';
 import { enterPresent, expect, gotoStudio, railButtons, test, typeDeck } from './studio-fixture';
 
 const DECK = `---
-theme: lattice
+palette: lattice
 ---
 
 # Opening

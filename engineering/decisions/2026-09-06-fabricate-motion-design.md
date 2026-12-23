@@ -64,7 +64,7 @@ Nine words the user actually holds: **parts** and **beats**. Not timeline, not w
 
 ```
 ┌ 50px header ─────────────────────────────────────────────────────────────────────┐
-│ [x] ● motion-<name>▏ [Desc▾]  [Theme|Component|Finish|MOTION]      [Export][Save] │
+│ [x] ● motion-<name>▏ [Desc▾]  [Theme|Layout|Finish|MOTION]      [Export][Save] │
 ├──────────────────┬────────────────────────────────────┬──────────────────────────┤
 │ PARTS      300px │ STAGE                        fluid │ INSPECTOR          330px │
 │ (scrolls)        │ (scrolls)                          │ (scrolls)                │
@@ -108,14 +108,14 @@ Header contents, left to right, matching `FinishStudio`'s 50px bar exactly: clos
 │  ▸ Frame         │                                                     │
 │  ▾ Rule      ◀   │                                                     │
 │   ┌ inspector ─┐ │                                                     │
-│   │ Arrives by │ │   ← the SAME inspector component, rendered INSIDE    │
+│   │ Arrives by │ │   ← the SAME inspector layout, rendered INSIDE    │
 │   │ From  ← →  │ │     the selected row instead of in an aside          │
 │   │ Emphasize  │ │                                                     │
 │   └────────────┘ │                                                     │
 └──────────────────┴─────────────────────────────────────────────────────┘
 ```
 
-The inspector is **one component placed by breakpoint** — the pattern `Fabricate.tsx` already uses for `compManifestPanel` ("One element, placed by breakpoint"). At `lg` it renders into the aside; below `lg` it renders inside the selected row as a `Collapsible`. Stacking the three panes vertically (FinishStudio's answer) is wrong here: a choreography tool where you cannot see the parts list and the stage at once is a different, worse tool, and 820px has room for both.
+The inspector is **one layout placed by breakpoint** — the pattern `Fabricate.tsx` already uses for `compManifestPanel` ("One element, placed by breakpoint"). At `lg` it renders into the aside; below `lg` it renders inside the selected row as a `Collapsible`. Stacking the three panes vertically (FinishStudio's answer) is wrong here: a choreography tool where you cannot see the parts list and the stage at once is a different, worse tool, and 820px has room for both.
 
 ### Mobile ~390 — one column, stage pinned
 
@@ -166,7 +166,7 @@ The Parts pane is replaced by one full-height intake card. It is a real `<textar
 
 Drop is accepted on the whole panel (a `dragover`/`drop` handler with a dashed accent ring), matching the Library's "one gesture for every kind" precedent.
 
-**Where Describe (v2) goes, and why it costs no rewrite.** Describe produces *an SVG string*. That is exactly what `intake(raw)` already takes. So v2 adds one row above the textarea — the same `Sparkles` command bar the Theme and Finish tabs ship, with the same `useArchitectStatus()` / `Connect` degrade — and its success path calls `intake(out.svg)`. Nothing else moves. **v1 ships no dead control**: no disabled prompt, no "coming soon" chip. A control that does not move something is not in this tab.
+**Where Describe (v2) goes, and why it costs no rewrite.** Describe produces *an SVG string*. That is exactly what `intake(raw)` already takes. So v2 adds one row above the textarea — the same `Sparkles` command bar the Palette and Finish tabs ship, with the same `useArchitectStatus()` / `Connect` degrade — and its success path calls `intake(out.svg)`. Nothing else moves. **v1 ships no dead control**: no disabled prompt, no "coming soon" chip. A control that does not move something is not in this tab.
 
 ### 3.1 Pasting
 
@@ -274,7 +274,7 @@ The hint document is the same primitive `svg-paint.ts` already uses (`new DOMPar
 
 ### 4.2b Expand `<use>` before the sanitizer deletes it
 
-The accepted ADR (`2026-09-06-fabricate-motion-craft.md` §8.1) asks for this by name: "`<use>` … is a reference to a node already in the document, so inlining it before sanitizing is a lossless rewrite the faculty can do on the user's behalf." An earlier draft of this design declined it and sent every sprite export — Figma component instances, icon sprites, both default export shapes — to the `nothing survived` dead end. That was the wrong call and it is reversed here.
+The accepted ADR (`2026-09-06-fabricate-motion-craft.md` §8.1) asks for this by name: "`<use>` … is a reference to a node already in the document, so inlining it before sanitizing is a lossless rewrite the faculty can do on the user's behalf." An earlier draft of this design declined it and sent every sprite export — Figma layout instances, icon sprites, both default export shapes — to the `nothing survived` dead end. That was the wrong call and it is reversed here.
 
 On the hint document, for each `<use>`:
 
@@ -441,9 +441,9 @@ Five controls. Every one maps to a verb that is **painted today**, verified in `
 
 The ADR (§4.1, fact 4) asks for a token picker: "Each part carries its own `color` as a `var(--token)`. So the faculty needs a token picker, never a color picker." v1 declines it, and the argument is short enough to make in full rather than leave as receipt text.
 
-`svg-paint.ts` sets **only** `stroke` from `el.color` (`if (el.color) node.setAttribute('stroke', …)`). It never touches `fill`. So the token channel can theme a stroked line drawing and can do **nothing at all** for the commonest real export — a fill-only Illustrator SVG whose `<style>` the sanitizer deleted. A picker that silently works on some parts and not others is exactly the "control that does not move something" this tab bans.
+`svg-paint.ts` sets **only** `stroke` from `el.color` (`if (el.color) node.setAttribute('stroke', …)`). It never touches `fill`. So the token channel can palette a stroked line drawing and can do **nothing at all** for the commonest real export — a fill-only Illustrator SVG whose `<style>` the sanitizer deleted. A picker that silently works on some parts and not others is exactly the "control that does not move something" this tab bans.
 
-What v1 does instead: it **preserves the author's paint** and reports the consequence as information, not refusal — *"6 fixed colors — this drawing will not recolor with the deck's theme."* The plan sets no `SvgElement.color`, so the drawing is palette-frozen and portable-as-drawn.
+What v1 does instead: it **preserves the author's paint** and reports the consequence as information, not refusal — *"6 fixed colors — this drawing will not recolor with the deck's palette."* The plan sets no `SvgElement.color`, so the drawing is palette-frozen and portable-as-drawn.
 
 **This is a real cost and it is the second-biggest hole in the design** (§12.1 is the first, and they are the same root cause). The honest v2 is a `fill` channel in the painter plus a token `Select` over `--cat-N-mark` / `--text-*`, landed together — not a stroke-only picker shipped early because the ADR named one.
 
@@ -504,7 +504,7 @@ A scrubber that drives the *live* stage is still not designed: `hydrateScene` re
 
 ### 6.3 The second view — `On a slide`
 
-A tab beside `Live`, rendering a `DeckPreview` of the *actual slide markdown Insert would write*. This is the proof that the asset lands: same heading, same poster, same fence, in the deck's own theme. It renders lazily and only when selected. `DeckPreview` routes through `single-slide-render.ts`, already a sanctioned #22 builder that owns both channels.
+A tab beside `Live`, rendering a `DeckPreview` of the *actual slide markdown Insert would write*. This is the proof that the asset lands: same heading, same poster, same fence, in the deck's own palette. It renders lazily and only when selected. `DeckPreview` routes through `single-slide-render.ts`, already a sanctioned #22 builder that owns both channels.
 
 ### 6.4 The poster
 
@@ -530,7 +530,7 @@ The faculty therefore reads the preference itself and passes **`reducedMotion: t
 
 `deleteStudioScene` has **zero callers today** (verified: the only occurrence in `docs/` is its own definition). This closes that.
 
-A new `Motions` pill joins `PillTabs`' list (`all · theme · component · finish · motion · refdoc`), and a scene section joins the card grid, in the same shape as the other three:
+A new `Motions` pill joins `PillTabs`' list (`all · palette · layout · finish · motion · refdoc`), and a scene section joins the card grid, in the same shape as the other three:
 
 ```
 ┌───────────────────────────┐
@@ -585,7 +585,7 @@ The poster must be emitted on **one line with no blank line inside it** — mark
 | `docs/src/components/studio/motion/reconcile.ts` | **pure**: match new parts to an existing plan (Replace + reopen), §4.7b |
 | `docs/src/components/studio/motion/plan.ts` | **pure**: `planToScene`, `sceneToPlan` (the invertible mapping), `slideSkeleton` |
 | `docs/src/components/studio/motion/MotionParts.tsx` | the running-order list, band expansion, inline rename |
-| `docs/src/components/studio/motion/MotionInspector.tsx` | one component, placed by breakpoint |
+| `docs/src/components/studio/motion/MotionInspector.tsx` | one layout, placed by breakpoint |
 | `docs/src/components/studio/motion/MotionFrames.tsx` | the frame strip |
 | `docs/src/components/studio/motion/svg-intake.test.ts` | the 3 / 25 / 400 / 0 cases, `<use>` expansion incl. depth cap and cycle, id namespacing + reference rewrite, viewBox normalization, each sanitizer-damage class, id stability across two runs |
 | `docs/src/components/studio/motion/reconcile.test.ts` | matched / new / gone across an edited drawing |
@@ -607,7 +607,7 @@ The poster must be emitted on **one line with no blank line inside it** — mark
 
 **Primitives reused (HARD RULE #15):** `Button`, `Collapsible`/`CollapsibleTrigger`/`CollapsibleContent`, `Select`, `Slider`, `Switch`, `Tip` (tooltip), `PillTabs`, `PanelEmpty`, `ScrollArea`, `Separator`, `DropdownMenu`, `CodeField` (the read-only fence, with the Copy button `FinishStudio` gives its generated CSS), `DeckPreview`. Plus the Studio's own `notify`, `findNameClash` (`docs/src/components/studio/library/save-guard.ts` — note `.ts`, while `asset-store.js` beside it really is `.js`), `REFUSAL_PREFIX`, `slugify` and `saveStudioScene` (`scene-library.ts`), `downloadText`, `shareAsset`.
 
-**Icons (HARD RULE #29 — no typed shape glyphs anywhere):** lucide `Film`, `Clipboard`, `Upload`, `MoveRight`, `Eye`, `Highlighter`, `Plus`, `Check`, `Loader2`, `Trash2`, `Pencil`. The stage's playback control is the engine's own, already drawn from `--shape-triangle-right` / `--shape-pause` / `--shape-refresh` masks in `lib/components/imagery/scene/scene.styles.css`. The deleted file's inline `<style>` typed its glyphs; nothing here does.
+**Icons (HARD RULE #29 — no typed shape glyphs anywhere):** lucide `Film`, `Clipboard`, `Upload`, `MoveRight`, `Eye`, `Highlighter`, `Plus`, `Check`, `Loader2`, `Trash2`, `Pencil`. The stage's playback control is the engine's own, already drawn from `--shape-triangle-right` / `--shape-pause` / `--shape-refresh` masks in `lib/layouts/imagery/scene/scene.styles.css`. The deleted file's inline `<style>` typed its glyphs; nothing here does.
 
 ---
 
@@ -766,7 +766,7 @@ style, `fill` and `stroke` alike) onto a `var(--token)` from the categorical ram
 a presentation attribute. That reaches fill and stroke, it lands in the poster, so it survives into the
 PDF and the exported player, and it satisfies HARD RULE #3 on the shipped artifact rather than only in
 the live stage. It is offered, never forced: the receipt already reports "N fixed colors — this drawing
-will not recolor with the deck's theme", and Match the theme is the fix that line names.
+will not recolor with the deck's theme", and Match the palette is the fix that line names.
 
 `SvgElement.color` stays unset. A painted `fill` channel in the engine plus a spec-level picker is a
 coherent v2; it is not this change.

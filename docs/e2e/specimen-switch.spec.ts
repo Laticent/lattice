@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test';
 // animation) is still hidden at that moment, and this fails.
 
 test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switches between slide and source instantly, with nothing on the stage animating', async ({ page }) => {
-	await page.goto('/components/statement/big-number/', { waitUntil: 'load' });
+	await page.goto('/layouts/statement/big-number/', { waitUntil: 'load' });
 	const root = page.locator('.specimen').first();
 	await expect(root.locator('.specimen-face.preview')).toBeVisible();
 	// THE PREVIEW'S OWN REVEAL IS NOT THE SWITCH. When the slide first paints, single-slide-render fades the frame's

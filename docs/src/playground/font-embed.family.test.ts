@@ -136,12 +136,12 @@ describe('isVendoredFontUrl', () => {
 		expect(m.isVendoredFontUrl(m.FACES[0].url, base)).toBe(true);
 		expect(m.isVendoredFontUrl(new URL(m.FACES[4].url, base).href, base)).toBe(true);
 		if (m.ICON_FACES[0]) expect(m.isVendoredFontUrl(m.ICON_FACES[0].url, base)).toBe(true);
-		expect(m.isVendoredFontUrl('https://lattice.test/playground/v/abc123/themes/fonts/outfit-700.woff2', base)).toBe(true);
+		expect(m.isVendoredFontUrl('https://lattice.test/playground/v/abc123/palettes/fonts/outfit-700.woff2', base)).toBe(true);
 	});
 	it('says no to an author file, a theme path on another origin, and an unreadable address', async () => {
 		const m = await import('./font-embed.js');
 		expect(m.isVendoredFontUrl('https://lattice.test/decks/my-outfit-black.woff2', base)).toBe(false);
-		expect(m.isVendoredFontUrl('https://fonts.example/themes/fonts/outfit-700.woff2', base)).toBe(false);
+		expect(m.isVendoredFontUrl('https://fonts.example/palettes/fonts/outfit-700.woff2', base)).toBe(false);
 		expect(m.isVendoredFontUrl('http://[bad', base)).toBe(false);
 	});
 });

@@ -16,7 +16,7 @@ where     — The CLI's PDF output (`node dist/lattice.js deck.md out.pdf`). At 
             cell is a 5-pixel anti-aliased band (225/189/152/165/202), and under a tinted cell a crisp 3-pixel
             line (141). obligation-matrix's zebra (`tbody tr:nth-child(odd) td:not(:first-child)`) tints every cell
             but the first, so one rule mixes the two.
-evidence  — main's committed `lib/components/legal/legal.gallery.light.pdf` slide 18 shows the same step under its
+evidence  — main's committed `lib/layouts/legal/legal.gallery.light.pdf` slide 18 shows the same step under its
             HIPAA row, so it predates #2972. The screen render is continuous (Chromium, 3× DPR). Chromium's own
             `page.pdf()` of the same exported HTML prints every segment as the same crisp 141 line, with or
             without `background-clip: padding-box` on the tint. So the CLI pipeline is the variable, not the CSS.

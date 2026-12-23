@@ -154,7 +154,7 @@ describe('the document-assembler arm — the one the runtime-<script> marker mis
   // the same `<style>` shape, has NO runtime-<script> marker, and its output is DOWNLOADED
   // and SHARED — and, before it is downloaded, mounted in a same-origin un-sandboxed frame
   // inside the docs site (player-prune-browser.ts). A red-team pass drove a `</style>` in
-  // component CSS through it to a live cross-origin stylesheet fetch from the docs origin,
+  // layout CSS through it to a live cross-origin stylesheet fetch from the docs origin,
   // baked into the shipped file. Keying the stylesheet channel on document assembly rather
   // than on the preview idiom is what closes that.
   // These strings ARE probe source text: the `${…}` is what the gate must see interpolated

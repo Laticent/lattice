@@ -37,11 +37,11 @@ drivers, one underlying model:
   growing scene; each step applies a *delta* (reveal / move / transform). This is the
   deep difference from a slide *transition* (which is A→B replacement): a build is
   Σ(steps 0..N). The static slide is the final accumulation.
-- **Steppable units are DERIVED from structure, not hand-authored.** Components
+- **Steppable units are DERIVED from structure, not hand-authored.** Layouts
   already emit structured DOM (a list → `.card`s, a chart → series, a diagram →
   nodes, a table → rows). The step engine treats those as revealable units, so
   progressive disclosure is a *generated behavior over the existing model*, not a
-  per-element animation chore. This is the dividend of the component + Cell/Tile
+  per-element animation chore. This is the dividend of the layout + Cell/Tile
   structure already in place.
 - **Document order IS the default step order.** The author wrote the narrative in
   order in markdown; it reveals in that order. Lattice-native, "declare intent not
@@ -139,7 +139,7 @@ overlays** and **scrollytelling** (typeset, structured, print-faithful), NOT
 PowerPoint animations.
 
 **The rule.** Motion is allowed only when it is **(1) derived from structure**
-(document order + component shape, not hand-placed per element), **(2) drawn from a
+(document order + layout shape, not hand-placed per element), **(2) drawn from a
 small typed vocabulary** (`build`/`morph`/`hold` — no arbitrary keyframes/easing),
 **(3) meaning-bearing** (pacing / sequence / a real transformation — not ornament),
 and **(4) losslessly degradable** to the canonical static deck. Anything outside that
@@ -210,8 +210,8 @@ These are forbidden by construction; if any appears, the feature has failed:
 
 ## 12. Open questions (for the impl ADR)
 
-- Per-component default step granularity (does a 6-cell card grid reveal as 6 steps,
-  3, or 1? sensible per-component defaults).
+- Per-layout default step granularity (does a 6-cell card grid reveal as 6 steps,
+  3, or 1? sensible per-layout defaults).
 - How holds compose with auto-advance / timed presromptal modes.
 - The export flag/directive name and how it interacts with the existing pipeline.
 - Speaker-notes / step-synced presenter view (a natural adjacency to Present mode).

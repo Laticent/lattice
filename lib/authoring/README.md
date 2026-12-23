@@ -16,7 +16,7 @@ board-ready the deck is (scorecard), and the note/non-note boundary.
 **Gotcha:** these are bundled to the browser by
 `tools/build-authoring-core.js` — keep them free of `fs` and Node-only
 dependencies. The vocabulary is *injected* (Node builds it from manifests;
-the browser passes a precomputed one) — never `require` the component
+the browser passes a precomputed one) — never `require` the layout
 catalog from `lint-core`.
 
 **A new rule ID needs a row in `rules.md`.** The rules belong to the linter, not

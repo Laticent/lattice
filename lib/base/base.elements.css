@@ -76,7 +76,7 @@ section {
    * existed. Right answer, invalid reasoning — replaced rather than trusted. Do not delete
    * this rule on the theory that the container covers it.
    *
-   * The wider consequence is that `section.finish > .backdrop` can now simply be
+   * The wider consequence is that `section.finish > .finish-layer` can now simply be
    * `z-index: var(--z-canvas)` while content and chrome take their own planes.
    * 2026-08-04-finish-stacking-displaces-frame-chrome.md rejected exactly that
    * shape — "the escape only holds inside a stacking context, and a Lattice

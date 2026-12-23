@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · one reading size per venue"
 ---
@@ -94,7 +94,7 @@ header: "Lattice · one reading size per venue"
 - Venue
   - The room a deck is shown in, which sets one multiplier for all type.
 - Exception
-  - A component that keeps its own size, named in the decision note.
+  - A layout that keeps its own size, named in the decision note.
 
 ---
 

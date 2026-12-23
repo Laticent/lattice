@@ -226,13 +226,13 @@ describe('deckChromeFrom finds the deck\'s own chrome, in front matter only', ()
   });
 
   test('a plain comment directive is its slide\'s chrome, not the deck\'s', () => {
-    const md = `${fm('theme: indaco')}\n\n<!-- header: "Slide H" -->\n<!-- footer: "Slide F" -->\n\n# x`;
+    const md = `${fm('palette: indaco')}\n\n<!-- header: "Slide H" -->\n<!-- footer: "Slide F" -->\n\n# x`;
     assert.deepEqual(deckChromeFrom(md), { header: null, footer: null },
       'a slide-only comment was taken as the deck band; the strip would delete that slide\'s own text');
   });
 
   test('a per-slide `_footer:` override is NOT the deck\'s chrome', () => {
-    const md = `${fm('theme: indaco')}\n\n<!-- _footer: "Slide caption" -->\n\n# x`;
+    const md = `${fm('palette: indaco')}\n\n<!-- _footer: "Slide caption" -->\n\n# x`;
     assert.equal(deckChromeFrom(md).footer, null,
       'a spot directive was taken as the deck band — the strip would delete the slide\'s caption');
   });
@@ -243,11 +243,11 @@ describe('deckChromeFrom finds the deck\'s own chrome, in front matter only', ()
   });
 
   test('a prose comment mentioning a directive word is not a directive', () => {
-    const md = `${fm('theme: indaco')}\n\n<!-- just a note about the header -->\n\n# x`;
+    const md = `${fm('palette: indaco')}\n\n<!-- just a note about the header -->\n\n# x`;
     assert.equal(deckChromeFrom(md).header, null);
   });
 
   test('a deck declaring neither has no chrome to strip', () => {
-    assert.deepEqual(deckChromeFrom(fm('theme: indaco')), { header: null, footer: null });
+    assert.deepEqual(deckChromeFrom(fm('palette: indaco')), { header: null, footer: null });
   });
 });

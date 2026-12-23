@@ -40,7 +40,7 @@ one by writing a label in braces inside **single-backtick** inline code:
 The settlement engine is `{STABLE, c2}` as of this week.
 ```
 
-This is the **universal** pill. It works on every slide, in every component,
+This is the **universal** pill. It works on every slide, in every layout,
 anywhere inline code can go: a heading, a sentence, a table cell, a footer. You
 choose everything about it. If you learn only one pill, learn this one.
 
@@ -107,21 +107,21 @@ fix suggests `tag` or `chip`. The warning never stops a deck from rendering.
 ## Color — `c1` … `c12`
 
 The twelve color slots are **numbered, not named**. `c1` is a light blue in
-the `indaco` theme and a khaki in `burgundy`, so a slot picks a *distinct*
+the `indaco` palette and a khaki in `burgundy`, so a slot picks a *distinct*
 color, never a *meaning*.
 
-> Never write `c2` because "green means good." It is not green in every theme.
+> Never write `c2` because "green means good." It is not green in every palette.
 
 Use slots to tell categories apart: team A, team B, team C. You never do
-contrast math. Each slot takes the theme's fill and edge for that category, plus
+contrast math. Each slot takes the palette's fill and edge for that category, plus
 a text color Lattice has already checked against the fill.
 
 **A pill cannot say "failing."** The pass, warn and fail colors are not among
 the twelve slots, on purpose. To say *good*, *careful* or *bad*, use a
 [state mark](/guides/status/answers/) or a
 [status word](/guides/status/component-pills/#status-words--the-word-is-the-color)
-instead. Picking whichever slot happens to look red in your theme breaks the
-moment someone switches themes.
+instead. Picking whichever slot happens to look red in your palette breaks the
+moment someone switches palettes.
 
 ## Size — automatic, then `sm` and `lg`
 
@@ -198,8 +198,8 @@ Brackets draw a state mark: [The six answers](/guides/status/answers/).
 
 ## Next
 
-Some components place a pill for you, from a word you write in the right slot:
-[Pills a component places](/guides/status/component-pills/).
+Some layouts place a pill for you, from a word you write in the right slot:
+[Pills a layout places](/guides/status/component-pills/).
 
 The same inline-code grammar draws word-sized charts too: `` `~{12 14 17}` `` is a
 [spark](/guides/inline/sparks/).

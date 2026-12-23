@@ -47,7 +47,7 @@ describe('RuntimeWarm.astro', () => {
 });
 
 // Surfaces that live-render a preview ON LOAD — the app pages (studio/playground)
-// and every component page (its specimen renders eagerly). Each warms the runtime so
+// and every layout page (its specimen renders eagerly). Each warms the runtime so
 // the first render doesn't cold-fetch it. The home hero is the measured exception below. The three
 // pages that build their OWN runtimeUrl also carry the shared-cache invariant; the
 // component LAYOUT delegates the URL to Specimen.astro (asserted separately below).

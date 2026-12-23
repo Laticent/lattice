@@ -19,7 +19,7 @@ import { PACE_NAMES } from '../lib/resolve-pace';
 
 const require = createRequire(import.meta.url);
 const repoRoot = join(process.cwd(), '..');
-const { loadAll } = require(join(repoRoot, 'lib/components', 'index.js'));
+const { loadAll } = require(join(repoRoot, 'lib/layouts', 'index.js'));
 const { buildVocab } = require(join(repoRoot, 'lib/authoring', 'lint.js'));
 const values = registerValueLists(buildVocab(loadAll()));
 values.pace = [...PACE_NAMES];

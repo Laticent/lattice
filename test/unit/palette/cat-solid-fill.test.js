@@ -138,7 +138,7 @@ test('the failing arm: a band filled from the bare mark is caught, a border in i
 });
 
 // The scan above sees a fill only where it is WRITTEN from the mark. `decision` and `roadmap` fill
-// through a component token (`--decision-accent-deep`, `--phase-fill`), so the owner's own slide
+// through a layout token (`--decision-accent-deep`, `--phase-fill`), so the owner's own slide
 // passed it on main. These read the cycle that feeds each fill.
 
 /** Each slot's value for a token across nth-child cycle rules: {N: 'var(--cat-N…)'}. */
@@ -156,7 +156,7 @@ function cycleValues(css, token) {
 const CHART_SOLIDS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, `var(--cat-${n})`]));
 
 test('decision tags fill from the chart solid through their cycle (the owner\'s slide)', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/comparison/decision/decision.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/comparison/decision/decision.styles.css'), 'utf8');
   assert.deepEqual(cycleValues(css, '--decision-accent-deep'), CHART_SOLIDS);
   assert.match(css, /--card-tag-fill:\s*var\(--decision-accent-deep/, 'the tag fills from the cycle');
   assert.match(css, /--card-tag-ink:\s*var\(--on-cat\)/, 'with the chart ink');

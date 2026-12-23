@@ -33,7 +33,7 @@ This ADR makes the model real in code, at the altitude the canonical doc locked 
 the time: **B-now (Cell-as-berth overlay) → A-later (section-as-grid)**. *(Live fact
 as of 2026-06-16: A-later / section-as-grid is **RETIRED** — rejected on merit
 because a fixed-track grid fights the content-height masthead and costs
-responsiveness/feasibility; **B is the canonical end state**, component bodies stay
+responsiveness/feasibility; **B is the canonical end state**, layout bodies stay
 direct children of `section` permanently, and there is no `.cell-stage` wrapper. The
 "→ A-later" arc below is historical record only.)*
 
@@ -85,7 +85,7 @@ Mapped onto the existing three-band structure (the root chrome Frame):
 | **Masthead Cell** | `.cell-masthead` — an **in-flow, content-height band** (the hairline sits directly under the title — no dead space; the band grows for a two-line title), an internal sub-Frame splitting into `.masthead-lede` (kicker + title Tiles) and `.masthead-bay` (meta · logo · status Tiles). |
 | **Stage Cell** | the section's **deterministic content region** below the in-flow masthead and above the absolute footer band. *Not a wrapper element — and permanently so (section-as-grid is RETIRED; see §4).* Its box is the fixed-size slide minus the masthead band and the reserved footer. (The masthead is in-flow rather than a fixed-height absolute reserve because charts size against their own `.chart-body`, not the section's cqh, so the band no longer needs to shrink the section's cqh — which is what previously forced a fixed-height reserved band and left dead space under short titles.) |
 | **Footer Cell** | a three-zone coordinate contract (`footer-left` · `progress-centre` · `pagination-right`) with reserved, non-overlapping horizontal budgets. Pagination is a `::after` pseudo-element, so the footer Cell is a **token contract**, not a DOM grid. |
-| **Tiles** | `.tile-meta`, `.tile-progress`, `.tile-watermark`, plus the chrome `<footer>`/`::after`/`<header>` and the component DOM (the content Tile). |
+| **Tiles** | `.tile-meta`, `.tile-progress`, `.tile-watermark`, plus the chrome `<footer>`/`::after`/`<header>` and the layout DOM (the content Tile). |
 | **z-planes** | `isolation` / `z-index` stacking contexts (already in use). **Distinct from CSS `@layer`** (inert; blocked by the `!important` competition — `engineering/cascade.md`, issues #283/#284). The Form does **not** touch `@layer`. |
 
 ## 4. The pivotal constraint — 242 child selectors → B-now, not A-now
@@ -99,13 +99,13 @@ Mapped onto the existing three-band structure (the root chrome Frame):
 > reasoned at the time. See `2026-06-16-retire-section-as-grid.md`.
 
 The principled end-state (`design/forms.md` §10 "A — section-as-grid") makes the
-stage Cell a real element. We **cannot** do that now: component CSS contains
+stage Cell a real element. We **cannot** do that now: layout CSS contains
 **242 `section.X > …` direct-child selectors** (e.g. `section.decision > ul >
 li`). Wrapping the body in a `.cell-stage` element — or any grid that needs a
 stage wrapper for multi-child bodies — breaks every one of them. `display:
 contents` does not help: selectors match the DOM tree, not the box tree.
 
-That migration (rewriting 242 selectors + every component's flex assumption) is
+That migration (rewriting 242 selectors + every layout's flex assumption) is
 exactly the "A-later" the canonical doc defers. So this ADR implements **B-now
 faithfully**: the stage Cell is the section's already-deterministic content
 region (fixed slide − the in-flow masthead − the reserved footer), the
@@ -122,7 +122,7 @@ deliberately changed from a fixed-height box to an in-flow content-height band (
 §3) exactly to kill the dead-space-under-short-titles / can't-grow-for-two-lines
 failure, and a grid row would reintroduce it — and it costs responsiveness
 (desktop/tablet/mobile) and feasibility (~373 `section.X > …` selectors) for a
-marginal payoff. **B is the canonical end state, not a stepping stone:** component
+marginal payoff. **B is the canonical end state, not a stepping stone:** layout
 bodies stay direct children of `section` permanently, there is no `.cell-stage`
 wrapper to build, the 242/373-selector migration will NOT happen, and the section's
 `overflow:hidden` hard clip is the accepted final behavior. (`@layer` activation is
@@ -141,7 +141,7 @@ ADR is the historical record of the original plan; the live fact is B-only.
 ## 6. First-class Form — the `lib/forms/` manifest
 
 The model becomes a **single source of truth the engine reads**, generated
-beside `dist/docs/components.json` (reusing the component manifest
+beside `dist/docs/layouts.json` (reusing the layout manifest
 infrastructure — HARD RULE 15):
 
 ```
@@ -179,8 +179,8 @@ The honest gap above ("the Tile injectors are hand-coded") had a second cost
 beyond not-yet-manifest-driven: each Tile's logic was **hand-copied across the
 render paths** — the HTML-string injector in `lib/integrations/markdown-it/plugins.js`
 AND a DOM mirror in `lib/runtime/form-dom.js` — and its CSS lived far away in
-`base.variants.css`. That is exactly the duplication our **components** don't
-have: a component owns its CSS + kernel + manifest + gallery in one folder, and
+`base.variants.css`. That is exactly the duplication our **layouts** don't
+have: a layout owns its CSS + kernel + manifest + gallery in one folder, and
 the kernel exposes both adapters (`applyToHtml`/`applyToDom`) so the three paths
 share ONE implementation.
 
@@ -260,10 +260,10 @@ That kernel re-parents the eyebrow + title into `.cell-masthead`; it already
 shipped and ran (it does NOT wrap the body, so it is **not** blocked by the §4
 section-as-grid gate — that gate is about a stage wrapper element this transform
 never creates). Co-locating it is a pure relocation, mirroring the established
-**component** pattern exactly:
+**layout** pattern exactly:
 
-- A **component** keeps its kernel co-located —
-  `lib/components/<bucket>/<name>/<name>.transform.js` (exports
+- A **layout** keeps its kernel co-located —
+  `lib/layouts/<bucket>/<name>/<name>.transform.js` (exports
   `applyToRenderedHtml`) — and a thin registry adapter `lib/transformers/<name>.js`
   adds the DOM mirror + the `{name, selector, applyToHtml, applyToDom}` shape
   (see `featured.js`, `compare-code.js`). The masthead Cell was the one registry
@@ -272,7 +272,7 @@ never creates). Co-locating it is a pure relocation, mirroring the established
   `lib/transformers/masthead-lift.js` (DOM mirror + registry shape) stays put and
   now requires the co-located kernel. So the masthead Cell owns **everything** —
   `masthead.cell.json` + `masthead.css` + `masthead.transform.js` — the way a
-  component owns its three files. The only code dependency was the one adapter
+  layout owns its three files. The only code dependency was the one adapter
   `require` (+ the unit test's kernel `require`); every other mention was a comment.
 
 Behaviour-preserving: `examples/form.md` rasterizes to **0 changed pixels** against
@@ -284,10 +284,10 @@ and manifest-driven geometry. (Section-as-grid is **not** remaining work — it 
 RETIRED; B is canonical.)
 
 **Honest about what this is — and isn't.** This mirrors the **file shape** of the
-component kernel+adapter pattern (logic + both adapters in one folder), and that
+layout kernel+adapter pattern (logic + both adapters in one folder), and that
 half is real: each Tile's logic is now ONE shared implementation, not three
 hand-copies, so HARD RULE 1 holds by construction. It does **not** yet mirror the
-component *dispatch* half — components self-register into
+layout *dispatch* half — layouts self-register into
 `lib/transformers/registry.js` and the renderers iterate it, whereas these Tiles
 are still wired by three direct `require` + call sites (`lib/engine/index.js`,
 `marp.config.js`, `lib/runtime/index.js`), because — like the progress rail — they
@@ -333,12 +333,12 @@ revised deliberately later):
   followed (§6.2 — `stage` · `masthead` · `masthead-lede` · `masthead-bay` ·
   `footer` sheets under `lib/forms/cell/<id>`), and the masthead Cell's
   **transform** is now co-located too (§6.3 — `masthead.transform.js` beside its
-  manifest + CSS, mirroring the component kernel→adapter pattern). The masthead and
+  manifest + CSS, mirroring the layout kernel→adapter pattern). The masthead and
   footer Cells are thus fully self-contained. What remains is the **Frame chrome**.
   (The pure-CSS `status` Tile paints via a `.masthead-bay::after`, keyed off the
   masthead-bay Cell that now owns that layout.)
 - **Form-Tile dispatch list** (§6.1): collapse the three hand-wired call sites per
-  Tile into a single list the three render paths iterate — the component
+  Tile into a single list the three render paths iterate — the layout
   *self-registration* half the current kernels don't yet mirror.
 - **Manifest-driven geometry + Tile injectors** (§6): make the `--frame-*` grid,
   the `fill-*` set, and the meta/progress/watermark injectors read from
@@ -357,7 +357,7 @@ revised deliberately later):
 
 ## 9. Gates
 
-Three-renderer parity; per-component galleries (light + dark page-counts);
+Three-renderer parity; per-layout galleries (light + dark page-counts);
 `tools/pixel-check.js` before/after on the baseline deck; **non-`form` decks
 byte-identical** — the Form *behaviour* is `section.form`-scoped; the
 `--isl-*`→`--frame-*` token rename does touch shared chrome rules

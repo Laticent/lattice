@@ -5,14 +5,14 @@ summary: >
   authoring skills (design/skills/*.md) FEED the product AI generator ("Fabricate"), or
   stay a separate channel? Investigating against source reframed the question. There are
   not two channels but SEVERAL independent renderings of one body of design canon: the
-  shipped themes (themes/*.css), the skills (design/skills/), and — the ones nobody was
-  watching — the product AI's OWN prompts (THEME_CANON in lib/theme/ai.js, COMPONENT_CANON
+  shipped palettes (palettes/*.css), the skills (design/skills/), and — the ones nobody was
+  watching — the product AI's OWN prompts (THEME_CANON in lib/palette/ai.js, COMPONENT_CANON
   in lib/layout/ai.js, FINISH_SYSTEM in architect.ts) plus the deriveTheme derivation
-  (lib/theme/derive.js). The recert work (#1032, #1084) fixed the skills + themes/*.css to
+  (lib/palette/derive.js). The recert work (#1032, #1084) fixed the skills + palettes/*.css to
   the #1022 three-layer categorical contract, but the PRODUCT path never migrated, and it
   has drifted in TWO confirmed places: (1) deriveTheme + THEME_CANON still encode the
   retired two-tier, non-flipping, fixed-ink model — measured, every categorical mark on a
-  Fabricate theme sits ~2.0-2.9:1 against the dark canvas (below the 3:1 WCAG graphical
+  Fabricate palette sits ~2.0-2.9:1 against the dark canvas (below the 3:1 WCAG graphical
   floor), and the derive unit test + the live Studio "WCAG report" both bless it GREEN
   because their predicate (auditBoth) only checks text pairs, never the edge floor; (2)
   FINISH_SYSTEM teaches a NARROWER finish vocabulary than the shipped closed set (missing
@@ -57,15 +57,15 @@ reframed the question. This doc leads with what the code shows, then the model.
 
 ## The reframe — one canon, several renderings, and the product's drifted worst (silently)
 
-The premise was "two sources of truth: the skill and Fabricate's theme knowledge (generated from
-`lib/theme`)." That is not what the code shows. Fabricate does **not** read the skills (verified:
+The premise was "two sources of truth: the skill and Fabricate's palette knowledge (generated from
+`lib/palette`)." That is not what the code shows. Fabricate does **not** read the skills (verified:
 no runtime path reads `design/skills/`; only the freshness gate and the npm `files` allowlist
 touch them). It grounds on its OWN hand-written prompts:
 
-- **`THEME_CANON` + `ASK_SYSTEM`** — `lib/theme/ai.js:41-76`, bundled into `theme-core.generated.js`,
+- **`THEME_CANON` + `ASK_SYSTEM`** — `lib/palette/ai.js:41-76`, bundled into `theme-core.generated.js`,
   fed as `generateTheme`'s system turn (~630-token turn; `THEME_CANON` ≈ 205 of them).
 - **`COMPONENT_CANON` + 5 worked examples** — `lib/layout/ai.js:42-430`, ~7,900-token turn to
-  `generateComponent`.
+  `generateLayout`.
 - **`FINISH_SYSTEM`** — hand-inlined in `architect.ts:429-440`.
 - The **deck** path (`runArchitect`/`chatComplete`) uses a tiny ~350-char `SYSTEM`
   (`architect.ts:37-42`) that hand-inlines HARD RULE #5 — the same card rule the skills teach —
@@ -73,22 +73,22 @@ touch them). It grounds on its OWN hand-written prompts:
 
 So one body of canon (the categorical contract, the finish vocabulary, the `function.form` matrix,
 the margin rule, HARD RULE #5, the token names/counts) is rendered several times, independently
-maintained: `themes/*.css`, `design/skills/*.md`, and the product prompts + `derive.js`. The only
+maintained: `palettes/*.css`, `design/skills/*.md`, and the product prompts + `derive.js`. The only
 machine link is `checkSkillFreshness` pinning the *skills'* counts to source — nothing cross-checks
 the **product prompts** against source. And two of them have drifted.
 
-### Drift #1 — the theme categorical contract (measured, systematic)
+### Drift #1 — the palette categorical contract (measured, systematic)
 
-#1022 + the recert work (#1032, #1084) moved `themes/*.css` and the skills to the **three-layer
+#1022 + the recert work (#1032, #1084) moved `palettes/*.css` and the skills to the **three-layer
 flipping** contract (mark-vs-bg ≥ 3:1, ink-vs-fill ≥ 4.5:1, fill ≠ mark; `cat-on-fill` flips with
-the scheme). **The product theme path never got the memo:**
+the scheme). **The product palette path never got the memo:**
 
-- `THEME_CANON` (`lib/theme/ai.js:46-48`) still tells the model categoricals are "12 PALE fills
+- `THEME_CANON` (`lib/palette/ai.js:46-48`) still tells the model categoricals are "12 PALE fills
   (L≈0.9) and 12 DEEP marks (L≈0.45)" — the retired two-tier heuristic.
-- `deriveTheme` (`lib/theme/derive.js:41-42, 262-276`) emits **non-flipping single-value**
+- `deriveTheme` (`lib/palette/derive.js:41-42, 262-276`) emits **non-flipping single-value**
   `cat-N-fill`/`cat-N-mark` (no `light-dark()` wrapper) and a **fixed dark** `cat-on-fill`, citing
   a `theming.md` passage #1032 has since rewritten to the opposite contract. `git log` confirms
-  `lib/theme` was untouched in the #1022 window.
+  `lib/palette` was untouched in the #1022 window.
 
 Measured — `deriveTheme` on the indaco worked-example essentials, and swept:
 
@@ -106,10 +106,10 @@ starters, **all 12 marks fall in the ~2.0-2.9:1 band** on the dark canvas (worst
 NOT unguarded — it is guarded **against the retired contract**. `test/unit/palette/theme-derive.test.js`
 audits `deriveTheme` output in both modes via `auditBoth` and passes **green**; the live Studio
 Fabricate UI calls `auditBoth(…, {level:'full'})` and paints a **green "WCAG report"** — while
-shipping 2.69 marks. The reason: `auditBoth`/`contractPairs` (`lib/theme/contrast.js`) only checks
+shipping 2.69 marks. The reason: `auditBoth`/`contractPairs` (`lib/palette/contrast.js`) only checks
 **text pairs** (`cat-N-fill`↔`cat-on-fill`, `cat-N-mark`↔`cat-on-mark`); there is **no `mark`↔`bg`
 graphical pair anywhere in the derive path**. The 3:1 edge floor exists only in `checkCatContrast`,
-which scans `themes/*.css` and never calls `deriveTheme`. So the blind spot is a *predicate* gap,
+which scans `palettes/*.css` and never calls `deriveTheme`. So the blind spot is a *predicate* gap,
 and it is blessed green today by both the unit test and the shipped UI — a sharper problem than
 "nothing catches it."
 
@@ -123,19 +123,19 @@ edge adds **`frame`** — the premium layers from the Finish redesign (the same 
 `nimbus/loom/savile/gallery` to the register, which `finish.md` teaches correctly). So the AI
 finish generator **cannot propose the premium layers**: a silent capability regression, and — the
 telling part — `finish-generate.ts` already **exports the enums** that `FINISH_SYSTEM` re-inlines
-as a stale prose string. Same failure mode as the theme case, second surface.
+as a stale prose string. Same failure mode as the palette case, second surface.
 
 ### The counter-example that shows the fix already works
 
-The **component** path did NOT drift the same way, and shows the pattern that holds:
+The **layout** path did NOT drift the same way, and shows the pattern that holds:
 
 - `COMPONENT_CANON` inlines its enums (`FUNCTIONS`/`FORMS`/`BUCKETS`) **programmatically from
   `gate.js`** (`lib/layout/ai.js:413-416`) — they cannot drift from source.
-- The model **proposes**; `gateComponent` + `findCssExfil` **dispose** (reject hex, non-reset
+- The model **proposes**; `gateLayout` + `findCssExfil` **dispose** (reject hex, non-reset
   margin, unscoped selectors, oversized CSS). It never tells the model to use `@layer`, so the
   footgun #1084 fixed in the skill cannot occur in generated output.
 
-The theme + finish prompts lack this: their contract-bearing facts are hand-typed prose, not
+The palette + finish prompts lack this: their contract-bearing facts are hand-typed prose, not
 enum-from-source, and nothing disposes a sub-floor mark or a missing layer. **propose → gate →
 enums-from-source** is the pattern that held; the theme/finish prompts just never adopted it.
 
@@ -146,11 +146,11 @@ enums-from-source** is the pattern that held; the theme/finish prompts just neve
    several times, hand-synced, and only the *skills'* copy is gated.
 2. **Register / audience.** The skills are verbose (~13 KB each): skeletons, good/bad, npm
    workflow, "render and look." The product prompts are terse, token-budgeted, machine-validated
-   (component canon already ~7.9 K tokens, billed per call). Genuinely different artifacts — not
+   (layout canon already ~7.9 K tokens, billed per call). Genuinely different artifacts — not
    one document at two lengths. The shared **falsifiable** facts are a few hundred tokens; the
    rest of each artifact is audience-specific pedagogy.
-3. **Delivery.** Inlined (skills), retrieved (deck path — but today only for component dedup, not
-   canon), bundled-from-source (the cores), derived (manifests → `components.json`, already
+3. **Delivery.** Inlined (skills), retrieved (deck path — but today only for layout dedup, not
+   canon), bundled-from-source (the cores), derived (manifests → `layouts.json`, already
    single-sourced).
 
 ## Candidate models
@@ -185,7 +185,7 @@ at a fraction of the cost/coupling of a generated kernel. So:
   - (a) Migrate `deriveTheme` + `THEME_CANON` to the three-layer flipping model, AND — the cheap,
     high-leverage locus — add a **`mark`↔`bg` ≥ 3.0 pair to `auditBoth`/`contractPairs`**. That one
     edit closes the derive unit test, the live Studio WCAG report, and (with a small hook) the file
-    gate's blind spot at once. Ship with a demo: generate a theme, render a mermaid deck dark,
+    gate's blind spot at once. Ship with a demo: generate a palette, render a mermaid deck dark,
     confirm ≥ 3:1.
   - (b) Migrate `FINISH_SYSTEM` to the full vocabulary — ideally **derive the enum lists from
     `finish-generate.ts`'s exported `as const` arrays** rather than re-inlining prose.

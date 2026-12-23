@@ -57,7 +57,7 @@ test('a name the folder holds resolves to its file URL', () => {
 });
 
 test('assetRefs reads references outside fences and numbers their slides', () => {
-  const md = '---\ntheme: x\n---\n![](asset:a)\n\n---\n```\n![](asset:in-fence)\n```\n![](asset:B)\n';
+  const md = '---\npalette: x\n---\n![](asset:a)\n\n---\n```\n![](asset:in-fence)\n```\n![](asset:B)\n';
   assert.deepEqual(assetRefs(md), [{ name: 'a', slide: 1 }, { name: 'b', slide: 2 }]);
 });
 

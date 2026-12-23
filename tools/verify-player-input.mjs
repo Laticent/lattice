@@ -37,7 +37,7 @@ import { chromium } from '../docs/node_modules/@playwright/test/index.mjs'; // t
 // every slide at 3× and spilled its frame, which made the sign-off images useless. That is
 // fixed (#1577) — the canvas is threaded from the host now — and the check stays, because it
 // is the thing that would notice a regression without anyone having to look.
-const DECK = process.env.DECK || 'examples/finish-backdrops.md';
+const DECK = process.env.DECK || 'examples/finish-showcase.md';
 const out = path.resolve('.scratch/out/player-input');
 mkdirSync('.scratch/out', { recursive: true });
 console.log(`exporting ${DECK} through the CLI player path…`);

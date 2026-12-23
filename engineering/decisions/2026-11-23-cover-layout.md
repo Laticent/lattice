@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Only the rename ships. `cover:` becomes `cover-layout:` with the same words and the same look (2026-11-27). The design below, where covers and dividers follow the color mode, was built, compared against main in renders, and withdrawn by the owner the same day because the anchors lost their signal and their theme identity. §8 records the cut, the measurements and what the redesign must keep.
+summary: Only the rename ships. `cover:` becomes `cover-layout:` with the same words and the same look (2026-11-27). The design below, where covers and dividers follow the color mode, was built, compared against main in renders, and withdrawn by the owner the same day because the anchors lost their signal and their palette identity. §8 records the cut, the measurements and what the redesign must keep.
 ---
 
 # `cover:` becomes `cover-layout:`; the follow-the-mode design is withdrawn (2026-11-23, cut 2026-11-27)
@@ -34,7 +34,7 @@ of defining slide color mode is very bad."
 | # | Decided | Not chosen |
 |---|---|---|
 | D4a | **Covers obey the deck's `color-mode:` and the slide's `light` / `dark`, like every slide.** The surface axis (`light`, `inverse`) is removed from the key | Keep both mechanisms; add a `canvas` surface word for presets only |
-| D4b | **A dark cover paints the theme's brand panel (`--surface-inverse`)**, so `<!-- _class: title dark -->` in a light deck gives today's navy cover, and a dark deck's covers stay as they are | A dark cover is the plain dark canvas; keep the panel as Classic's default |
+| D4b | **A dark cover paints the palette's brand panel (`--surface-inverse`)**, so `<!-- _class: title dark -->` in a light deck gives today's navy cover, and a dark deck's covers stay as they are | A dark cover is the plain dark canvas; keep the panel as Classic's default |
 | D10 | **The key becomes `cover-layout:`** (plain-English rule 1, the thing then the attribute: `2026-11-21-plain-english-key-renames.md`). Its Studio label is `cover-layout` (rule 2) | Keep `cover:` and rename later |
 
 ## 3. The model
@@ -45,7 +45,7 @@ of defining slide color mode is very bad."
   `closing`, and value words wait for the later sweep (renames Q8).
 - **Color comes only from `color-mode:` and the slide's `light` / `dark`.** A light deck has light
   covers; one dark cover in it is `<!-- _class: title dark -->`; a dark deck has dark covers.
-- **A dark cover paints `--surface-inverse`**, not `--bg`. On most themes the two are both near-black;
+- **A dark cover paints `--surface-inverse`**, not `--bg`. On most palettes the two are both near-black;
   on indaco the panel is brand navy (#003D66), which keeps the house cover reachable.
 - **A preset sets only the composition.** Its cover then follows whatever mode the author picks.
 
@@ -83,14 +83,14 @@ rendered on indaco, cuoio and onyx in both modes:
   already gated by `tools/contrast-audit.js` (`on-accent on accent`). Measured on all 33 themes:
   ink 5.5 to 21:1, the jump from the content background 5.2 to 21:1.
 - **Dark mode: a dimmed accent with white ink.** `--accent` as-is is bright in dark mode (luminance
-  0.38 to 1.0; onyx and the a11y themes go pure white), which is a flash in a dimmed room. The
-  theme's `--on-accent` cannot ride a dimmed background (dark mode pairs a bright accent with dark
-  ink: 2.0 to 3.5:1 on every theme when dimmed). So the engine derives one token, the accent mixed
+  0.38 to 1.0; onyx and the a11y palettes go pure white), which is a flash in a dimmed room. The
+  palette's `--on-accent` cannot ride a dimmed background (dark mode pairs a bright accent with dark
+  ink: 2.0 to 3.5:1 on every palette when dimmed). So the engine derives one token, the accent mixed
   toward `--bg` (45% in the prototype), inked white. No per-theme work. The mix is tuned so white
-  clears AA on every theme (concrete is the tightest).
+  clears AA on every palette (concrete is the tightest).
 - **Number and rail:** the `numbered` variant and `progress-rail:` already ship; D recombines them.
 - **Two new contrast-audit rows:** white on the dimmed divider background (AA, both themes' dark
-  values), and the divider background against the content background (a minimum jump per theme).
+  values), and the divider background against the content background (a minimum jump per palette).
 
 Not chosen: **D-plain** (the bright dark-mode flash); **A** (follows the mode with no accent
 background: the weakest chapter cue, a light divider is nearly the content slide); **B**, today's
@@ -101,7 +101,7 @@ Prototype renders: the presets-desk session, 2026-11-23.
 
 Covers and dividers look dark today only because they FORCE `color-scheme: dark`
 (`base.modifiers.css` `section:is(.title, .closing):not(.print, .cover-light), section.divider:not(.light)`);
-the theme tokens are already `light-dark()` pairs (39 in `base.tokens.css`, 122 in indaco). So the change is
+the palette tokens are already `light-dark()` pairs (39 in `base.tokens.css`, 122 in indaco). So the change is
 narrow, not a rewrite of every cover rule:
 
 1. **Drop the force.** The slide's own scheme (deck `color-mode:`, slide `light` / `dark`, the player's
@@ -122,15 +122,15 @@ narrow, not a rewrite of every cover rule:
 **The owner's bar for D-dim (2026-11-23): validate it everywhere, settle for nothing.** "We curate and hold
 ourselves to the highest standard": no jank, no tech debt, no broken windows. Before the PR is review-ready:
 
-- **Every theme**, including the print theme(s) and every `a11y-*` palette, in light and dark, and the
-  `--print` band. A theme where the dimmed accent reads as plain gray (onyx, the a11y palettes, concrete)
+- **Every palette**, including the print palette(s) and every `a11y-*` palette, in light and dark, and the
+  `--print` band. A palette where the dimmed accent reads as plain gray (onyx, the a11y palettes, concrete)
   is judged on its own terms, not waved through.
-- **Contrast, measured, on every theme and mode:** white on the dimmed divider (AA), the light-mode
+- **Contrast, measured, on every palette and mode:** white on the dimmed divider (AA), the light-mode
   `--on-accent` on `--accent` (already gated), and the divider's jump from the content background (a
   floor). Both land as `tools/contrast-audit.js` rows, so the gate holds them after merge.
 - **Every finish** layered on a divider and a cover, light and dark: the backdrop must not break the field,
   the ink or the jump.
-- **Artistic review, looked at, not only measured:** each theme's divider and covers beside its content
+- **Artistic review, looked at, not only measured:** each palette's divider and covers beside its content
   slides, judged for whether the break reads as a chapter and the field looks curated, not just compliant.
   A visual fan-out per the Quality Bar if the sweep is large.
 - **Jank:** `check:jank` on the divider and both covers as the heading grows; the section number and the
@@ -159,7 +159,7 @@ Each was fixed in this change, because each broke a surface that worked before i
 - **The logo on a divider.** The divider's field is a dark ground in both modes (the light accent
   carries a light `--on-accent` on all 19 base themes), but in light mode the mark took the
   light-canvas treatment and all but vanished on indaco's accent. A divider now takes the inverse mark
-  in both modes, and the player's system-mode reset leaves it alone. A theme with a pale accent and a
+  in both modes, and the player's system-mode reset leaves it alone. A palette with a pale accent and a
   dark `--on-accent` would want the light mark there; none ships.
 - **The Studio's section rail.** `isSectionBoundary` (`docs/src/components/studio/present-sections.ts`)
   read `divider light` as a within-section waypoint. `light` is the color mode now, so a light-mode
@@ -198,7 +198,7 @@ content slide's background (1.0 is no difference):
 
 The built design took the covers' signal away in light decks. A preview of the next idea (brand panel
 for covers in light mode, the divider's dimmed accent for every anchor in dark mode) fixed the numbers
-but failed by eye: the dimmed-accent mixes turned each theme's deep brand panel into muddy mid-tones
+but failed by eye: the dimmed-accent mixes turned each palette's deep brand panel into muddy mid-tones
 ("we have made things more sterile"), the full-accent light divider read garish on carbone, and
 carbone's light-mode cover lost its heading (its `--text-display` resolves per scheme, so a light-mode
 slide on a dark panel picked the dark ink). Renders: the comparison sheet and per-theme PDFs were sent
@@ -209,8 +209,8 @@ to the owner in session `session_015KSkL75gwJQLV9nzsYbFfx`.
 1. **A deck has one color mode, and a slide may override it.** Nothing forces a mode. `main` breaks
    this today: a bookend forces dark, so `title light` does nothing. That bug stays until the redesign.
 2. **Each anchor has its own look for each mode, and stands out from content in that mode.**
-3. **The theme's brand panel is the anchors' identity.** `main`'s deep panel per theme is what reads
+3. **The palette's brand panel is the anchors' identity.** `main`'s deep panel per palette is what reads
    as "great"; a mix that washes it out is a regression even when it measures well.
 
 The freeze locks names, not colors, so the redesign can land after 1.0. It starts with renders of real
-decks on every theme in both modes, put to the owner before any code.
+decks on every palette in both modes, put to the owner before any code.

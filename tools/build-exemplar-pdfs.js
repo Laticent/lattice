@@ -6,7 +6,7 @@
  * The 45 exemplars ship a committed PDF each, and since goldens rollout
  * step 3 the nightly bless bot (tools/golden-bless.mjs) is the one writer
  * of those PDFs: pull requests do not commit PDFs. This script is a
- * LOCAL bulk render, to look at many decks after a component / shared-CSS
+ * LOCAL bulk render, to look at many decks after a layout / shared-CSS
  * / engine change. Do not commit what it writes; the bless commits it.
  *
  * On-demand, like `npm run bless` — NOT part of `npm run build` /

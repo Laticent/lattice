@@ -2,13 +2,13 @@ const path=require('path');
 function repoRoot(d){ while(!require('fs').existsSync(path.join(d,'package.json'))) d=path.dirname(d); return d; }
 const ROOT=repoRoot(__dirname);
 const WORK=process.env.ASAUDIT_WORK || path.join(ROOT,'.scratch','asaudit');
-// How many DISTINCT looks does a component's variant set produce — before the
+// How many DISTINCT looks does a layout's variant set produce — before the
 // split (hd, one page per authored slide) and after it (portrait, the first body
 // page of each run)? All-pairs pixel comparison, clustered at 0.30% of pixels.
 const fs=require('fs');
 const { renderPage, diffPct }=require('./measure.js');
 const oracle=require(path.join(ROOT,'test/oracle/split-oracle.json')).components;
-const cat=require(path.join(ROOT,'dist/docs/components.json')).components;
+const cat=require(path.join(ROOT,'dist/docs/layouts.json')).components;
 const byName=Object.fromEntries(cat.map(c=>[c.name,c]));
 const PDF=path.join(WORK,'pdf'), TMP=path.join(WORK,'vtmp');
 fs.mkdirSync(TMP,{recursive:true});

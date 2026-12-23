@@ -15,7 +15,7 @@
     errors. edgeLabelBackground not themed for dark.
   - p5 sequence: message/signal text along lifelines is **near-invisible**
     (dark-on-dark); a yellow note box ("decision logged on close") clips a lifeline.
-  - Irony: both slides' KEY INSIGHT panel literally says "Full theme support —
+  - Irony: both slides' KEY INSIGHT panel literally says "Full palette support —
     edge labels / signal colors all controllable via themeVariables" while the
     render disproves it in dark mode. The dark themeVariables injection omits
     edgeLabelBackground / signalColor / messageText / noteBkg.

@@ -16,7 +16,7 @@ not move apart. An audit (§1) found both complaints partly true.
 
 ## 1. What was there
 
-Read from real exports of `card-tags`, `accent-finishes`, `finish-backdrops`, `chart-finish`
+Read from real exports of `card-tags`, `accent-finishes`, `finish-showcase`, `chart-finish`
 and `cards-stats-actors-kpi`:
 
 - **No shared background.** Each slide was one full-slide screenshot with its text hidden. That
@@ -49,8 +49,8 @@ and `cards-stats-actors-kpi`:
   `splitKey(section)` keys the computed style that produces the background (the slide, its
   pseudo-elements, its decorative layer and **every descendant of that layer**), so slides that
   draw the same thing are photographed once. The first version left out the layer's
-  descendants. The independent check found it on `examples/backdrop-register.md`, where the
-  mask inside `.backdrop` changes with the slide's classes: slide 3 got slide 2's background and
+  descendants. The independent check found it on `examples/finish-register.md`, where the
+  mask inside `.finish-layer` changes with the slide's classes: slide 3 got slide 2's background and
   lost its grid and glow (20.6% of pixels wrong). With descendants in the key, that deck gets 9
   backgrounds and slide 3 matches Chrome. The shortcut gave byte-identical output on the five
   decks measured, which was not enough to prove it, so it is tested against a descendant-only
@@ -73,7 +73,7 @@ and `cards-stats-actors-kpi`:
 - **Bounded page memory**: the page remembers at most 32 decoded image backgrounds; past that, a new background stands alone.
 
 **Eyebrow and subtitle are named text boxes, not placeholders.** Their position differs for
-almost every component, so placeholders would need a layout for each. **The running header is a
+almost every layout, so placeholders would need a layout for each. **The running header is a
 text object on the layout, not a placeholder**, because PowerPoint has no slide header
 placeholder (only notes and handouts have one).
 
@@ -96,20 +96,20 @@ Mean absolute difference per pixel against the Chrome PDF at 1280×720, lower is
 | Deck | Slides | Old | New | Shared backgrounds |
 |---|---:|---:|---:|---:|
 | accent-finishes | 12 | 1.79 | 1.79 | 4 |
-| finish-backdrops | 15 | 2.95 | 2.94 | 12 |
+| finish-showcase | 15 | 2.95 | 2.94 | 12 |
 | chart-finish | 9 | 1.42 | 1.42 | 2 |
 | cards-stats-actors-kpi | 10 | 1.59 | 1.52 | 2 |
 | card-tags `.pptx` | 10 | 5.38 | 5.41 | 3 |
 
-No slide fell back on any of them. On `finish-backdrops` slide 3, the share of non-transparent
+No slide fell back on any of them. On `finish-showcase` slide 3, the share of non-transparent
 foreground pixels went from 96% to 1.2% once the backdrop counted as background.
 
 **Time** (`accent-finishes`, 12 slides, editable `.odp`, same machine): 6.2 s before; 17.4 s with
 a full ground-truth check on every slide; **8.1 s** with the check limited to slides that read
 their backdrop and with matching backgrounds photographed once (+0.16 s per slide).
-`finish-backdrops`, where every slide draws a different finish, saves nothing from sharing.
+`finish-showcase`, where every slide draws a different finish, saves nothing from sharing.
 
-**Size** of the `.odp`: accent-finishes 471→495 KB, finish-backdrops 5500→5245 KB, chart-finish
+**Size** of the `.odp`: accent-finishes 471→495 KB, finish-showcase 5500→5245 KB, chart-finish
 670→755 KB, cards-stats-actors-kpi 394→347 KB. Fonts dominate, so sharing does not shrink a
 file much.
 

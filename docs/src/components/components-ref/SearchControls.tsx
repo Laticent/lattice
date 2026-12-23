@@ -23,7 +23,7 @@ export function SearchControls({
 	lenses,
 	count,
 	size = 'lg',
-	searchPlaceholder = 'Search components — name, tag, or description…',
+	searchPlaceholder = 'Search layouts — name, tag, or description…',
 }: {
 	query: string;
 	lens: string;
@@ -42,7 +42,7 @@ export function SearchControls({
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={searchPlaceholder}
-					aria-label="Search components by name, tag, or description"
+					aria-label="Search layouts by name, tag, or description"
 					autoComplete="off"
 					className={lg ? 'h-11 pl-9 text-[15px]' : 'h-9 pl-8 text-[13px]'}
 				/>
@@ -50,7 +50,7 @@ export function SearchControls({
 			<div className={lg ? 'flex items-center gap-2' : 'flex items-center gap-2'}>
 				<span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Group by</span>
 				<Select value={lens} onValueChange={setLens}>
-					<SelectTrigger size="sm" aria-label="Group components by" className={lg ? 'w-[8rem]' : 'flex-1'}>
+					<SelectTrigger size="sm" aria-label="Group layouts by" className={lg ? 'w-[8rem]' : 'flex-1'}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

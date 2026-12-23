@@ -7,8 +7,8 @@
  * Each arm is pinned on a fixture that FAILS it, next to the look-alike it must let through,
  * because the gate is only as good as the line it draws between them:
  *   · arm A — a role token redeclared outside a tokens file or a venue / scale rung;
- *   · arm B — a cross-component modifier setting a size, against a spacing calc that merely
- *     READS a role, a pseudo-element (chrome), a class inside `:not()`, and the component's
+ *   · arm B — a cross-layout modifier setting a size, against a spacing calc that merely
+ *     READS a role, a pseudo-element (chrome), a class inside `:not()`, and the layout's
  *     own variant of the same name.
  * And the real tree passes with its sanctions exactly consumed.
  */
@@ -19,9 +19,9 @@ const own = require('../../../tools/check-ownership.js');
 const ctx = {
   components: new Set(['cards-stack', 'divider']),
   ownVariants: new Map([['cards-stack', new Set(['horizontal'])], ['divider', new Set(['light'])]]),
-  crossComponent: new Set(['compact', 'claim-hero', 'light', 'confidential']),
+  crossLayout: new Set(['compact', 'claim-hero', 'light', 'confidential']),
 };
-const offenses = (css, rel = 'lib/components/x/x.styles.css') => own.typeSizeOffensesIn(css, rel, ctx);
+const offenses = (css, rel = 'lib/layouts/x/x.styles.css') => own.typeSizeOffensesIn(css, rel, ctx);
 
 test('arm A: a role token belongs to the tokens files and the venue / scale rungs', () => {
   assert.equal(offenses('section.compact { --fs-body: 1.4cqi; }').length, 1);
@@ -36,7 +36,7 @@ test('arm A: a role token belongs to the tokens files and the venue / scale rung
   assert.equal(offenses('section:where([data-family="square"]):not(.venue-laptop, .venue-hall, .chart-frame) { --fs-scale: 1.5; }').length, 0);
   assert.equal(offenses('section:where([data-family="square"]):not(.venue-laptop, .venue-hall, .cards-stack) { --fs-scale: 1.5; }').length, 1);
   assert.equal(offenses('section:where([data-family="square"]):not(.chart-frame, .venue-hall) { --fs-scale: 1.5; }').length, 1);
-  // ...and nothing may ride along: a component, a modifier, or a family default with no venue exclusion.
+  // ...and nothing may ride along: a layout, a modifier, or a family default with no venue exclusion.
   assert.equal(offenses('section.venue-hall:where([data-family="tall"]).compact { --fs-scale: 1.22; }').length, 1);
   assert.equal(offenses('section.cards-stack:where([data-family="tall"]) { --fs-scale: 1.22; }').length, 1);
   assert.equal(offenses('section:where([data-family="square"]) { --fs-scale: 1.5; }').length, 1);
@@ -45,7 +45,7 @@ test('arm A: a role token belongs to the tokens files and the venue / scale rung
     'a tokens file is exempt only for its class-free root rules');
 });
 
-test('arm B: a cross-component modifier sets no type size on content', () => {
+test('arm B: a cross-layout modifier sets no type size on content', () => {
   const hit = offenses('section.cards-stack.compact .card { font-size: var(--fs-body-compact); }');
   assert.equal(hit.length, 1);
   assert.equal(hit[0].modifier, 'compact');
@@ -63,7 +63,7 @@ test('arm B lets through what is not a per-slide size change', () => {
   assert.equal(offenses('section.cards-stack:not(.compact) li { font-size: var(--fs-body); }').length, 0,
     'a class inside :not() excludes rather than applies');
   assert.equal(offenses('section.divider.light h1 { font-size: var(--fs-h2); }').length, 0,
-    "the component's own variant is a layout, not a modifier");
+    "the layout's own variant is a layout, not a modifier");
   assert.equal(offenses('section.compact { --sp-md: 1cqi; padding: 2px; }').length, 0, 'spacing is allowed');
 });
 

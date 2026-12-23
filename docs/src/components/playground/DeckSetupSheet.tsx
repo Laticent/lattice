@@ -29,7 +29,7 @@ const loadPanel = () => void PANEL.load();
  * reasoning that "the top-bar palette picker owns theme on this surface" — true only while
  * that picker is on screen, and `PaletteControls` hides it below `lg` (its `compact`
  * prop), so on a phone the surface had no theme control anywhere. The row writes the
- * deck's own `theme:`, the authoritative axis (`@/lib/deck-theme`), and its Auto head
+ * deck's own `palette:`, the authoritative axis (`@/lib/deck-theme`), and its Auto head
  * clears the key and hands the deck back to the site palette.
  *
  * The trigger icon tints when the deck carries non-theme managed front matter

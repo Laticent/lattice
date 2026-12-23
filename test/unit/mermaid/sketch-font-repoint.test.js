@@ -61,7 +61,7 @@ describe('sketch font re-point — the CSS rule and the export reader agree', ()
     // different token fails here instead of quietly losing the sketch voice.
     // Since #3666 S5 the map takes the design voice's body face, which the voice reads from `--font-body`.
     assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { face: 'body' });
-    assert.equal(require('../../../lib/theme/voice.js').VOICE_FACE.body, 'font-body');
+    assert.equal(require('../../../lib/palette/voice.js').VOICE_FACE.body, 'font-body');
     assert.equal(repointTable()['font-body'], 'sketch-font-body');
   });
 

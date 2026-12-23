@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: a11y-achromatopsia
+palette: a11y-achromatopsia
 pagination: true
 header: "Lattice · diverging marks"
 terms:

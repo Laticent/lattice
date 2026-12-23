@@ -84,7 +84,7 @@ Keep v1 / the rail only if a 4th/5th intent is foreseen.
 | File | Shows |
 |---|---|
 | `compose` | Architect aside · editor + live preview · Deck Inspector (Look / Read / **Lenses**) |
-| `fabricate` | **Workbench / Theme Studio** — pick 4 core colours → engine-derived 18-token contract → live WCAG audit → live specimen + auto dark *(v2 only)* |
+| `fabricate` | **Workbench / Palette Studio** — pick 4 core colours → engine-derived 18-token contract → live WCAG audit → live specimen + auto dark *(v2 only)* |
 | `present` | the reader — **read-aloud with synchronized highlight**, reader-facing **lens switch**, play/scrub dock (dark) |
 | `share` | the Share sheet — hand off the **deck** vs hand off the **source** (both print targets) |
 | `settings` | **Workspace Settings** (“your setup”) — tier · OpenRouter · spend/budget — distinct from the deck Inspector (“this deck”) |

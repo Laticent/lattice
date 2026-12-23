@@ -136,7 +136,7 @@ function messageNode(text, doc) {
  * @property {string[]} [finishNames] — the builder forwards EVERY `*Names` register list
  *   (`fitNames`, `alignNames`, …); only the ones a caller reads by name are declared
  * @property {string[]} [drawingNames]
- * @property {string[]} [themeNames]
+ * @property {string[]} [paletteNames]
  * @property {string[]} [splitNames]
  * @property {Record<string, { axis: string; hard: number }>} [capacity]
  */

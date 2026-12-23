@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 finish: atrium
 pagination: true
 header: "Finish canvas — the light half"

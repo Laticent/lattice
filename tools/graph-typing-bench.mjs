@@ -39,7 +39,7 @@ const { chromium } = createRequire(path.join(ROOT, 'docs', 'package.json'))('pla
 const BASE = process.env.BASE || 'http://localhost:4321';
 const RUNS = Number(process.argv[3] || 3);
 const LABEL = process.argv[2] || 'run';
-const HEAD = '---\ntheme: indaco\n---\n\n<!-- @meta{class=title} -->\n\n# Before\n\n---\n\n';
+const HEAD = '---\npalette: indaco\n---\n\n<!-- @meta{class=title} -->\n\n# Before\n\n---\n\n';
 const CHARTS = {
   'chain11': `<!-- @meta{class=state-chart} -->\n\n## Eleven states.\n\n- Draft \`start\`\n  - -submit-> Submitted\n- Submitted\n  - -withdraw-> Draft\n  - -triage-> Triaged\n- Triaged\n  - -assign-> Assigned\n- Assigned\n  - -start-> In Progress\n- In Progress\n  - -block-> Blocked\n  - -finish-> Review\n- Blocked \`at-risk\`\n  - -unblock-> In Progress\n- Review\n  - -approve-> Approved\n  - -reject-> In Progress\n- Approved \`done\`\n  - -merge-> Merged\n- Merged\n  - -deploy-> Deployed\n- Deployed \`live\`\n  - -verify-> Closed\n- Closed \`end\`\n`,
   'incident': `<!-- @meta{class=state-chart} -->\n\n## Incident response.\n\n- Detected \`start\`\n  - -triage-> Triaged\n- Triaged \`on-track\`\n  - -assign-> Investigating\n  - -false alarm-> Resolved\n- Investigating\n  - -mitigate-> Mitigated\n  - -escalate-> Escalated\n  - -need more info-> Triaged\n- Mitigated\n  - -verify-> Monitoring\n- Escalated \`at-risk\`\n  - -hand off-> Mitigated\n  - -re-page-> Escalated\n- Monitoring \`live\`\n  - -resolve-> Resolved\n  - -regression-> Investigating\n- Resolved \`done\`\n  - -postmortem-> Closed\n- Closed \`end\`\n`,

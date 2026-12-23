@@ -42,7 +42,7 @@ describe('chart-finish: the vocabulary', () => {
     assert.equal(chartFinishClass('ETCH'), 'chart-finish-etch');
   });
 
-  test('every token carries the chart-finish- prefix, so none collides with the backdrop `finish-*`', () => {
+  test('every token carries the chart-finish- prefix, so none collides with the finish layer `finish-*`', () => {
     assert.deepEqual([...CHART_FINISH_TOKENS], ['chart-finish-pigment', 'chart-finish-etch', 'chart-finish-tone']);
     for (const t of CHART_FINISH_TOKENS) assert.ok(isChartFinishToken(t));
     assert.ok(!isChartFinishToken('finish-atrium'));
@@ -52,9 +52,9 @@ describe('chart-finish: the vocabulary', () => {
   test('the front-matter read strips a trailing comment and quotes', () => {
     assert.equal(readFrontMatterChartFinish('---\nchart-finish: tone  # restrained\n---\n'), 'tone');
     assert.equal(readFrontMatterChartFinish('---\nchart-finish: "etch"\n---\n'), 'etch');
-    assert.equal(readFrontMatterChartFinish('---\ntheme: indaco\n---\n'), null);
+    assert.equal(readFrontMatterChartFinish('---\npalette: indaco\n---\n'), null);
     assert.equal(chartFinishClassFromSource('---\nchart-finish: etch\n---\n'), 'chart-finish-etch');
-    assert.equal(chartFinishClassFromSource('---\ntheme: indaco\n---\n'), 'chart-finish-pigment');
+    assert.equal(chartFinishClassFromSource('---\npalette: indaco\n---\n'), 'chart-finish-pigment');
     assert.equal(chartFinishClassFromSource('no front matter at all'), 'chart-finish-pigment');
     assert.ok(isKnownChartFinish('TONE') && !isKnownChartFinish('off') && !isKnownChartFinish('matte'));
   });
@@ -155,7 +155,7 @@ describe('chart-finish: both render paths', () => {
   });
 
   test('a deck that names none wears the default on every slide, front matter or not', () => {
-    for (const fm of ['', 'theme: indaco\n']) {
+    for (const fm of ['', 'palette: indaco\n']) {
       for (const s of classesOf(deck(fm))) assert.ok(finishesOn(s).length === 1, `${JSON.stringify(fm)}: ${s.join(' ')}`);
       assert.deepEqual(finishesOn(classesOf(deck(fm))[0]), ['chart-finish-pigment']);
     }
@@ -258,7 +258,7 @@ describe('chart-finish: the retired `marks:` key', () => {
   });
 
   test('a `marks:` block list has no fix, so the fix never orphans its items', () => {
-    const md = '---\ntheme: indaco\nmarks:\n  - etch\n  - vivid\n---\n\n# A\n';
+    const md = '---\npalette: indaco\nmarks:\n  - etch\n  - vivid\n---\n\n# A\n';
     const f = lint(md).findings.find((x) => x.rule === 'marks-split');
     assert.ok(f && f.severity === 'error' && !f.autofixable, JSON.stringify(f));
     assert.equal(fixAll(md), md);

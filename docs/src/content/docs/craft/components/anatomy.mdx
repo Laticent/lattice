@@ -1,12 +1,12 @@
 ---
-title: Component anatomy
-description: What a Lattice component is, the three nouns it is built from, and the one place its CSS attaches.
+title: Layout anatomy
+description: What a Lattice layout is, the three nouns it is built from, and the one place its CSS attaches.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
-A component is **a named arrangement you put on one slide**. You write
+A layout is **a named arrangement you put on one slide**. You write
 `<!-- @meta{kpi} -->` at the top of a slide, and from then on the engine
 knows that this slide's heading, its numbered list and its labels are a
 KPI board — not a bulleted list that happens to have numbers in it.
@@ -14,17 +14,17 @@ KPI board — not a bulleted list that happens to have numbers in it.
 Sixty-one of them ship. Writing your own means answering three questions
 and then writing about twenty lines of CSS.
 
-## A component that does not exist yet
+## A layout that does not exist yet
 
-Below is a component that does not ship — `takeaway`, a recommendation
+Below is a layout that does not ship — `takeaway`, a recommendation
 with its reasons. Everything that makes it look like anything is in the
 CSS box.
 
 <CraftLab
-	label="A component you could write today"
+	label="A layout you could write today"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Change the padding, the background, the border. Then switch to the Slide tab and add a fourth reason — the layout absorbs it, because you described a shape, not a picture."
@@ -44,11 +44,11 @@ holds nothing yet.
 **A Tile fills a Cell.** Your words are the Tile — the heading, the list,
 the quote.
 
-Every component picks a Frame, and puts one Tile in each Cell the Frame
+Every layout picks a Frame, and puts one Tile in each Cell the Frame
 produced. `cards-grid` picks the grid Frame and makes each list item a
 Tile. `list-tabular` picks the ledger Frame and makes each row a Tile.
 
-Frames do not nest inside Cells. A component's internal arrangement is
+Frames do not nest inside Cells. A layout's internal arrangement is
 plain CSS inside its own box — which keeps the model shallow enough to
 hold in your head.
 
@@ -92,15 +92,15 @@ Not `section.takeaway` directly. Style the section and you are reaching the
 whole page, including the header, footer and page number the deck puts on
 every slide; style the stage and you are styling the area your content
 occupies. Two thirds of the shipped catalog does the latter, and every
-component that is not sovereign should.
+layout that is not sovereign should.
 
 **The `content` class is the engine's doing.** A slide whose class names no
-component it knows falls back to `content`, the catch-all layout, which is
+layout it knows falls back to `content`, the catch-all layout, which is
 why the lab's slide had a properly set heading before you had written a
-single rule. Once `takeaway` is a real registered component, the fallback
+single rule. Once `takeaway` is a real registered layout, the fallback
 stops applying.
 
-**Not every component gets this shape.** Ten layouts compose as a *sovereign
+**Not every layout gets this shape.** Ten layouts compose as a *sovereign
 Frame* — a Frame that declares one Cell (`stage`) instead of nine — so its stage
 *is* the section box and there is no `.cell-stage` wrapper element to target.
 `title`, `closing`, `divider`, `image`, `scene`, `premise`, `compare-code`,
@@ -120,7 +120,7 @@ select and what the engine expects your markdown to look like.
 
 | Question | The axis | Example answers |
 |---|---|---|
-| What does the audience leave knowing? | **Function** | anchor · statement · inventory · comparison · progression · evidence · imagery (and `layout`, for a host whose panes do the work) |
+| What does the audience leave knowing? | **Function** | anchor · statement · inventory · comparison · progression · evidence · imagery (and `arrangement`, for a host whose panes do the work) |
 | How is it laid out? | **Form** | grid · split · panel · ledger · matrix · timeline · canvas |
 | What does the author write? | **Substance** | prose · structure · series · graph |
 
@@ -128,7 +128,7 @@ select and what the engine expects your markdown to look like.
 **structure** (a heading and a list). That is the whole design decision.
 
 A canvas Frame is one undivided block — no columns, no grid. It is
-unrelated to the light and dark *canvases* in the themes track; the word
+unrelated to the light and dark *canvases* in the palettes track; the word
 does two jobs in this system.
 
 Substance decides how much work you are in for:
@@ -139,18 +139,18 @@ Substance decides how much work you are in for:
 - **series** or **graph** — numbers or relationships that have to become an
   SVG. This needs a transform, which is a real program.
 
-Most new components are prose or structure and never leave CSS. You need a
+Most new layouts are prose or structure and never leave CSS. You need a
 transform only when the markdown has to be *rebuilt* into different
 elements before the CSS can lay it out — which is most charts, and a handful
 of others that assemble something the author did not write, like the QR code
 on a contact slide.
 
-## What a real component ships as
+## What a real layout ships as
 
-A component that ships in the catalog is a folder:
+A layout that ships in the catalog is a folder:
 
 ```text
-lib/components/statement/takeaway/
+lib/layouts/statement/takeaway/
   takeaway.manifest.json   ← the contract: axes, slots, budgets, prose
   takeaway.styles.css      ← the CSS you wrote above
   takeaway.docs.md         ← generated from the manifest
@@ -164,8 +164,8 @@ the manifest and the CSS; the build writes the rest.
 Scaffold the pair with one command:
 
 ```bash
-npm run new:component -- takeaway --bucket statement \
-  --function statement --form canvas --substance structure
+npm run new:layout -- takeaway --bucket statement \
+  --purpose statement --frame canvas --content structure
 ```
 
 ## Next

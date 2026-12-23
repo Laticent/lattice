@@ -68,8 +68,8 @@ Measured on the same box, per test:
 
 | test | idle | 4-way contention | factor |
 |---|---:|---:|---:|
-| `studio.theme-depth` › removes a saved theme… | 1.98s | **6.09s** | 3.1x |
-| `studio.theme-depth` › saves a named theme… | 1.78s | **4.94s** | 2.8x |
+| `studio.theme-depth` › removes a saved palette… | 1.98s | **6.09s** | 3.1x |
+| `studio.theme-depth` › saves a named palette… | 1.78s | **4.94s** | 2.8x |
 | `studio.fuzz` › never crashes… | 12.99s | **43.14s** | 3.3x |
 
 The two #1328 filed straddle 5s exactly: comfortable idle, over the line under load. That
@@ -109,9 +109,9 @@ $ npx vitest run src/lib/vetrina/deictic.test.ts --testTimeout=50
 
 | test | file | contended |
 |---|---|---:|
-| removes a saved theme… | `studio.theme-depth.test.tsx` | 6.09s |
+| removes a saved palette… | `studio.theme-depth.test.tsx` | 6.09s |
 | the human-in-the-loop gate: Present offers a reader view… | `StudioShell.test.tsx` | 5.09s |
-| *(saves a named theme… — just under, at 4.94s)* | `studio.theme-depth.test.tsx` | 4.94s |
+| *(saves a named palette… — just under, at 4.94s)* | `studio.theme-depth.test.tsx` | 4.94s |
 
 **So a directory-scoped carve-out WOULD have covered the whole observed flake pool.** The
 empirical argument for a suite-wide default does not exist; it was an artifact of a regex
@@ -148,7 +148,7 @@ budget:
   **205ms** cold and **90ms** warm.
 
 What remains is the interactions: these tests drive an end-to-end save → list → select →
-delete loop through the real shell, which is ~10 re-renders of a 5,000-line component. That
+delete loop through the real shell, which is ~10 re-renders of a 5,000-line component. That <!-- rename-vocabulary: keep (a React component) -->
 is what the test is for. There is no waste to remove without weakening the coverage.
 
 ## What a per-test timeout is actually for

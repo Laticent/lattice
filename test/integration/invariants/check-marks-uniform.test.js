@@ -46,7 +46,7 @@ function deck() {
       const bare = ANSWERS.map(([id, word]) => `${word} \`@check{${id}, ${size}}\``).join(' ');
       slides.push(`<!-- @meta{class=content ${style}} -->\n\n## ${style || 'default'} ${size}\n\nPills ${pills} \`{Icon, icon=database, ${size}}\`\n\nBare ${bare} end`);
     }
-    // The containers a component composes: verdict-grid's pills, pricing's rows, obligation-matrix's cells and pills.
+    // The containers a layout composes: verdict-grid's pills, pricing's rows, obligation-matrix's cells and pills.
     const items = ANSWERS.map(([, word], i) => `  - [${'x-!? /'[i]}] ${word}`).join('\n');
     const cells = ANSWERS.map((_, i) => `[${'x-!? /'[i]}]`).join(' | ');
     slides.push(`<!-- @meta{class=verdict-grid ${style}} -->\n\n## ${style || 'default'} grid\n\n- One\n${items}\n  - Body.\n- Two\n  - [x] Pass\n  - Body.`);
@@ -58,7 +58,7 @@ function deck() {
       slides.push(`<!-- @meta{class=obligation-matrix${v} ${style}} -->\n\n## ${style || 'default'} matrix${v}\n\n| R | A | B | C | D | E | F |\n| --- | :-: | :-: | :-: | :-: | :-: | :-: |\n| X | ${cells} |`);
     }
   }
-  return `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+  return `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 
 /** Runs in the page: one row per drawn check (and per icon pill), with its geometry. */

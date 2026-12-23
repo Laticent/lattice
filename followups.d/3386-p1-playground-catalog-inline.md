@@ -8,7 +8,7 @@ swimlane: docs/route-budget.history.md
 deferred: large — moving the catalog out of the page changes how the playground island boots, which is a perf change owing bench evidence (HARD RULE #19), not a budget-file PR
 ---
 
-# The playground page inlines its whole component catalog into its HTML
+# The playground page inlines its whole layout catalog into its HTML
 
 ```text
   P1 · [no ticket] fetch the playground catalog instead of inlining it

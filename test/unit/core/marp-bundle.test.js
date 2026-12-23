@@ -15,12 +15,12 @@ const path = require('node:path');
 
 /**
  * Evaluate the generated config the way a recipient's marp-cli does — from a
- * real bundle-shaped directory, since the config readdir's `themes/` at load.
+ * real bundle-shaped directory, since the config readdir's `palettes/` at load.
  */
 function requireGeneratedConfig(src) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marp-bundle-test-'));
-  fs.mkdirSync(path.join(dir, 'themes'));
-  fs.writeFileSync(path.join(dir, 'themes', 'indaco.css'), '/* */');
+  fs.mkdirSync(path.join(dir, 'palettes'));
+  fs.writeFileSync(path.join(dir, 'palettes', 'indaco.css'), '/* */');
   fs.writeFileSync(path.join(dir, 'lattice.css'), '/* */');
   const file = path.join(dir, 'marp.config.cjs');
   fs.writeFileSync(file, src);
@@ -168,7 +168,7 @@ describe('marp-bundle spec', () => {
     );
   });
 
-  test('marp.config.cjs builds a themeSet from root lattice.css + themes/', () => {
+  test('marp.config.cjs builds a themeSet from root lattice.css + palettes/', () => {
     assert.match(MARP_CONFIG_CJS, /themeSet/);
     assert.match(MARP_CONFIG_CJS, /allowLocalFiles/);
     // lattice.css is registered from the bundle ROOT (not dist/), since the
@@ -195,9 +195,9 @@ describe('marp-bundle spec', () => {
   });
 
   test('vscodeSettings registers the bundled themes for Marp VS Code', () => {
-    const s = vscodeSettings(['lattice.css', 'themes/indaco.css', 'themes/indaco-dark.css']);
+    const s = vscodeSettings(['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     const parsed = JSON.parse(s);
-    assert.deepEqual(parsed['markdown.marp.themes'], ['lattice.css', 'themes/indaco.css', 'themes/indaco-dark.css']);
+    assert.deepEqual(parsed['markdown.marp.themes'], ['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     // Mirrors marp.config.cjs's html:true — the extension also escapes raw HTML
     // by default, which printed the runtime <script> tags across the preview.
     assert.equal(parsed['markdown.marp.html'], 'all');
@@ -241,7 +241,7 @@ describe('marp-bundle spec', () => {
   // fresh marp-cli install (the comment on `readme`). These pin the steps and the facts a
   // newcomer depends on, in the words VS Code itself shows.
   test('readme walks VS Code step by step, in the order that works', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css', 'themes/indaco.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css', 'palettes/indaco.css'] });
     const steps = ['**Open this folder.**', '**Trust the folder.**', '**Install Marp for VS Code.**', '**Open the deck.**', '**Open the preview.**', "**Turn on the deck's scripts (required).**", '**Export.**'];
     let at = -1;
     for (const step of steps) {
@@ -426,9 +426,9 @@ describe('marp-bundle spec', () => {
   });
 
   describe('agent kit', () => {
-    test('AGENT_ASSETS carries the component catalog into agent/', () => {
+    test('AGENT_ASSETS carries the layout catalog into agent/', () => {
       const byTo = Object.fromEntries(AGENT_ASSETS.map((a) => [a.to, a.from]));
-      assert.equal(byTo['agent/components.json'], 'dist/docs/components.json');
+      assert.equal(byTo['agent/layouts.json'], 'dist/docs/layouts.json');
       // The kit is catalog data only — no engine, no heavy runtime.
       assert.ok(!AGENT_ASSETS.some((a) => /emulator|runtime|\.js$/.test(a.from)));
     });
@@ -437,13 +437,13 @@ describe('marp-bundle spec', () => {
       const a = agentsMd({ name: 'q3-review', version: '1.2.3' });
       assert.match(a, /AGENTS\.md/);
       assert.match(a, /q3-review\.md/);            // points at THIS bundle's deck
-      assert.match(a, /agent\/components\.json/);   // and its own catalog path
+      assert.match(a, /agent\/layouts\.json/);   // and its own catalog path
       assert.match(a, /capacity/i);                 // teaches pick-by-capacity
       assert.match(a, /count first/i);
       assert.match(a, /frozen snapshot/i);
       assert.match(a, /Lattice 1\.2\.3/);           // provenance stamp
       // Bundle-tailored, NOT the repo's AGENTS.md: no repo-only tooling paths.
-      assert.doesNotMatch(a, /npm run lint:deck|dist\/docs\/components\.json/);
+      assert.doesNotMatch(a, /npm run lint:deck|dist\/docs\/layouts\.json/);
     });
 
     test('agentsMd omits the version stamp gracefully when unknown', () => {
@@ -667,7 +667,7 @@ describe('marp bundle — the overflow-marker export setting', () => {
 
 describe('marp-bundle — asset references (mapImageRefs, withSampleAssets)', () => {
   const { mapImageRefs, mapFrontMatterLogo, sampleAssetNames, withSampleAssets } = require('../../../lib/export/marp-bundle');
-  const DECK = '---\ntheme: indaco\nlogo: "sample:logo-acme-mark.svg"\n---\n\n'
+  const DECK = '---\npalette: indaco\nlogo: "sample:logo-acme-mark.svg"\n---\n\n'
     + '![bg right](sample:photo-wide.svg)\n![Ada](sample:portrait-ada.svg "Ada")\n'
     + '![x](https://x.test/a.png)\n![y](sample:../etc/passwd)\n![z](sample:photo-wide.svg)\n';
 

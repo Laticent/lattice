@@ -250,8 +250,8 @@ export async function buildFamilyFontCss(faces, text = '') {
 	return (await Promise.all([...textRules, ...symbols, ...iconRules, ...emoji])).join('');
 }
 
-/** A theme's own copy of a vendored face: `…/themes/fonts/<file>.woff2` (theme-fetch.ts points the sheet's `url(fonts/…)` there). */
-const THEME_FONT_PATH = /\/themes\/fonts\/[\w.-]+\.woff2$/i;
+/** A theme's own copy of a vendored face: `…/palettes/fonts/<file>.woff2` (theme-fetch.ts points the sheet's `url(fonts/…)` there). */
+const THEME_FONT_PATH = /\/palettes\/fonts\/[\w.-]+\.woff2$/i;
 let vendoredUrls = null;
 
 /**

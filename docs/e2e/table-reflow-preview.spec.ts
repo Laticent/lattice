@@ -28,7 +28,7 @@ const slide = (n: number) => [
 	'- The pane on the left is too narrow for three columns.',
 	'',
 ];
-const deck = (n: number) => ['---', 'theme: indaco', '---', '', ...slide(n)].join('\n');
+const deck = (n: number) => ['---', 'palette: indaco', '---', '', ...slide(n)].join('\n');
 
 /** The pane's table once the runtime has judged it, and how its first body row lays out. */
 async function paneTable(page: Page, n: number): Promise<Locator> {

@@ -31,7 +31,7 @@ test('the engine honors a deck-wide class: no-period, and one slide\'s with-peri
   // Before 2026-11-04 the period rules ran BEFORE the deck class reached the slide, so the deck-wide
   // spelling the docs teach stripped nothing.
   const html = createEngine().render([
-    '---', 'theme: indaco', 'class: no-period', '---', '',
+    '---', 'palette: indaco', 'class: no-period', '---', '',
     '<!-- @meta{layout=content} -->', '', '## Stripped.', '', '### Sub *head.*', '',
     '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added',
   ].join('\n')).html;

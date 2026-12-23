@@ -11,9 +11,9 @@ and is byte for byte what KaTeX gives in Node (`test/unit/plugins/katex-wall.tes
 
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`). It contributes the
 `$` syntax to every slide — `$$…$$` on a plain content slide typesets exactly as it does on a
-`math` slide. The `math` slide class (`lib/components/math/math/math.docs.md`) is a layout built
+`math` slide. The `math` slide class (`lib/layouts/math/math/math.docs.md`) is a layout built
 around it, whose variants arrange an equation with its legend, its derivation, a theorem card or a
-figure; that component declares `"plugins": { "requires": ["math"] }`, not the other way round.
+figure; that layout declares `"plugins": { "requires": ["math"] }`, not the other way round.
 
 ## Authoring
 
@@ -59,7 +59,7 @@ reads the MathML annotation to label a split page's pointer, so `html` degrades 
 ## Failure behavior
 
 A malformed formula never aborts a deck. KaTeX runs with `throwOnError: false`, so a parse error
-renders KaTeX's own error markup — the source in `var(--warn)`, the theme's error ink, rather
+renders KaTeX's own error markup — the source in `var(--warn)`, the palette's error ink, rather
 than KaTeX's built-in `#cc0000`, set in mono on a tinted surface wherever it appears, including
 the player's Read · Article and the Studio's Read pane, which show slide content outside a slide —
 and a missing KaTeX module, a thrown error or a non-string
@@ -99,7 +99,7 @@ come from it. `package.json` pins the exact version and `node_modules` is only t
 the math gallery, commit.
 
 KaTeX ships its own ~720-selector layout sheet. `tools/build-css.js` copies the plugin's
-`vendor/katex/katex.min.css` into `dist/lattice.css`, before the components, so
+`vendor/katex/katex.min.css` into `dist/lattice.css`, before the layouts, so
 Lattice's rules win on source order. The CLI's export page carries the sheet INLINE when the deck
 renders math — its rules in `#lattice-katex` and its 20 faces as woff2 `data:` URIs in the page's
 font block (`katexInlineSheet`, `lib/export/cli-deck-sheet.js`) — so an `--html`, `--fluid`, `--read`
@@ -113,6 +113,6 @@ slide: `section.math` sets `var(--text-heading)`, and outside math slides
 
 ## See also
 
-- `lib/components/math/math/math.docs.md` — the `math` slide class and its variants.
+- `lib/layouts/math/math/math.docs.md` — the `math` slide class and its variants.
 - `engineering/decisions/2026-07-10-landing-perf-katex-defer.md` — why the browser loads KaTeX
   only when `detect` finds math.

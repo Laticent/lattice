@@ -619,7 +619,7 @@ def demo_blocks() -> dict[str, str]:
     # the section's other topics with the current one lit. Borrowing the divider's
     # block showed a slide with no track at all, two screens under a description
     # whose whole subject is the track.
-    # LEFT-anchored, because the component is: `section.topic` sets
+    # LEFT-anchored, because the layout is: `section.topic` sets
     # `align-items: flex-start` and pins the eyebrow at `left: var(--_gutter)`.
     # Measured in Chromium, the `h2` sits at x=128 against a section left of 8.
     # A centered diagram was added to fix the borrowed `divider-bookend`
