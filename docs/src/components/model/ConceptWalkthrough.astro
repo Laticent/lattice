@@ -177,6 +177,17 @@
   .cw-hint { font: 600 10px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); opacity: .8; }
   @media (max-width: 520px) { .cw-hint { display: none; } }
 
+  /* A short screen (a phone held sideways) cannot pin the stage plus its caption and controls below the site
+     chrome: the graph spilled over the caption. There the hero flows in place, as under reduced motion; the
+     graph shows, and the Explode slider still brings in the slide. */
+  @media (max-height: 520px) {
+    .cw { height: auto; }
+    .cw-sticky { position: static; height: auto; }
+    /* and the stage shrinks to fit the height left under the chrome (100px for its spread below the slide) */
+    .cw-stage { --cw-w: min(460px, 74vw, calc((100svh - var(--cw-chrome) - 100px) * 1.6));
+      width: var(--cw-w); height: calc(var(--cw-w) * 0.5625 + 90px); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .cw { height: auto; }
     .cw-sticky { position: static; height: auto; padding: 2rem 0; }
@@ -248,7 +259,9 @@
     function scrollS() {
       const r = root!.getBoundingClientRect();
       const track = r.height - stickyH;
-      return clamp(track > 0 ? (pin - r.top) / track : 0);
+      // No pinned run to scroll through (a short screen lets the hero flow, see the CSS): stay on Act 1, or a
+      // sub-pixel track would read any scroll as the end and show the slide.
+      return clamp(track > 1 ? (pin - r.top) / track : 0);
     }
 
     let phase = -1;

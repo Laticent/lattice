@@ -8,6 +8,7 @@ import { expect, type Page, test } from '@playwright/test';
 //      never came back: scrolling up did nothing.
 //   3. Both stages set touch-action: none, so a finger on either one could not scroll the page. With pan-y, the
 //      moves sent before the browser takes the scroll (pointercancel) must not tilt the graph either.
+//   (and sideways, on a short screen, the pinned stage spilled the graph over its own caption)
 //   4. The graphs' auto-orbit turned the node cards past 90 degrees, and a reader saw their backs, mirrored. The
 //      cards now turn to face the reader, about their graph point, so they stay on their edges' ends.
 
@@ -121,6 +122,41 @@ test.describe('on a touch screen', () => {
 			await expect.poll(() => page.evaluate(() => scrollY), { message: `${stage}: the page scrolled` }).toBeGreaterThan(y + 100);
 			await expect.poll(() => tilt(graph), { message: `${stage}: the graph kept its tilt` }).toBe(level);
 		}
+	});
+});
+
+test.describe('on a phone held sideways', () => {
+	test.use({ viewport: { width: 844, height: 390 } });
+
+	test('@crosswidth the walkthrough graph stays clear of the site chrome and its own caption', async ({ page }) => {
+		await page.goto('/model/concepts/');
+		await expect(page.locator('[data-cw] .cw-gnode')).toHaveCount(8);
+		await page.locator('[data-cw] [data-stage]').evaluate((el) => el.scrollIntoView({ block: 'end' }));
+		const clash = () =>
+			page.evaluate(() => {
+				const bars = [...document.querySelectorAll('header.header, mobile-starlight-toc nav')];
+				if (!bars.length) throw new Error('no site chrome found: the selectors drifted');
+				const chrome = Math.max(...bars.map((el) => el.getBoundingClientRect().bottom));
+				const caption = document.querySelector('[data-cw] .cw-controls')!.getBoundingClientRect().top;
+				const stage = document.querySelector('[data-cw] [data-stage]')!.getBoundingClientRect();
+				// The stage itself must fit between the chrome and the caption; a node card must sit above the caption.
+				const out = stage.top < chrome ? [`stage top ${Math.round(stage.top)} under chrome ${Math.round(chrome)}`] : [];
+				for (const n of document.querySelectorAll<HTMLElement>('[data-cw] .cw-gnode')) {
+					if (Number(getComputedStyle(n).opacity) < 0.5) continue;
+					if (n.getBoundingClientRect().bottom > caption) out.push(`${n.querySelector('b')!.textContent} over the caption`);
+				}
+				return out;
+			});
+		await expect.poll(clash).toEqual([]);
+		// With no pinned run to scroll through, the hero stays on the graph (Act 1); the slider still shows the slide.
+		const graphOpacity = () => page.locator('[data-cw] [data-gscene]').evaluate((el) => Number(getComputedStyle(el).opacity));
+		await expect.poll(graphOpacity).toBe(1);
+		// A reader scrolls down to the slider first (any scroll hands control back to the page), then moves it.
+		const slider = page.locator('[data-cw] [data-slider]');
+		await slider.scrollIntoViewIfNeeded();
+		await expect.poll(graphOpacity).toBe(1);
+		await slider.fill('40');
+		await expect.poll(graphOpacity).toBe(0);
 	});
 });
 
