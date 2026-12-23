@@ -2,7 +2,7 @@
 origin: 4083
 priority: P2
 recorded: 2026-12-12
-area: theming
+area: theme
 severity: medium
 deferred: off-path — the a11y palettes got a dark side in the player, PDF and per-slide dark (PR 4083); the docs site and the Studio preview each have their own dark-mode wiring, and moving them is a visible change on two surfaces that needs the owner's say
 swimlane: engineering/decisions/2026-12-12-a11y-dark-side.md

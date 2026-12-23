@@ -296,8 +296,9 @@ engine payload ceiling once merged with `main`. (11) Only the first-paint pass s
 decoded in the page, and starts decoding one drawn but not decoded, showing it when ready if nothing has painted the
 slide. Holding a visible slide, warming, pruning, the pages telling each other and the drawing load on demand with the
 bake, and the loader reuses the runtime's own script URL. The docs preview runtime is 1.1 KB gzipped smaller than before
-(gzip -9); against `main`, the Studio's engine load grows 1.3 KB (CI: 695.3 to 696.6 KB, ceiling 697.3 KB), which is
-most of the headroom raised for #4352. Three cuts in between cost slide 1 of Present its grain in WebKit under CPU load,
+(gzip -9); against `main`, the Studio's engine load grows 1.3 KB (CI: 695.3 to 696.6 KB). The owner approved a 1 KB
+ceiling raise for it, then reset every size budget instead (#4488: soft target at the measured size, ceiling 10% above);
+this PR carries no raise of its own. Three cuts in between cost slide 1 of Present its grain in WebKit under CPU load,
 because Present shows its frame about 150 ms after the slide exists, about as long as fetching the bake file takes
 there: a stub that counted any backdrop on a visible page as seen; a pass that waited for idle before fetching the bake;
 and a stub that decoded early but left the showing to the bake. Fetching the bake as the runtime boots gained nothing

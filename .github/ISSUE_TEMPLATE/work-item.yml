@@ -55,7 +55,7 @@ body:
         - "area:code"
         - "area:legal"
         - "area:engine"
-        - "area:theming"
+        - "area:theme"
         - "area:docs"
         - "area:infra"
         - "area:website"

@@ -2,7 +2,7 @@
 origin: 3232
 priority: P2
 recorded: 2026-11-16
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §7
 deferred: large — the Studio's palette generator solves status fills in its own pass and needs the triplet solver ported to it, with its own tests

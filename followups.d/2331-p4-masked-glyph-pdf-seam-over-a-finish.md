@@ -2,7 +2,7 @@
 origin: 2331
 priority: P4
 recorded: 2026-09-24
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-09-22-canvas-ownership-declare-what-you-mean.md
 source: https://github.com/Laticent/lattice/pull/2331

@@ -2,7 +2,7 @@
 origin: 3562
 priority: P3
 recorded: 2026-12-04
-area: theming
+area: theme
 severity: low
 deferred: off-path — the Studio's essentials form and when Foundry shows findings; #3562 adds the contrast rule, not the form
 swimlane: engineering/decisions/2026-11-27-token-system-1-0.md

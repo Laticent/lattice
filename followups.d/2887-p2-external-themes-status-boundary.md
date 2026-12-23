@@ -2,7 +2,7 @@
 origin: 2887
 priority: P2
 recorded: 2026-10-25
-area: theming
+area: theme
 severity: medium
 swimlane: lib/base/base.tokens.css
 source: https://github.com/Laticent/lattice/pull/2887

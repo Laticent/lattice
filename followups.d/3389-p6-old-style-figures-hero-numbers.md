@@ -2,7 +2,7 @@
 origin: 3389
 priority: P6
 recorded: 2026-11-21
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 source: https://github.com/Laticent/lattice/pull/3389

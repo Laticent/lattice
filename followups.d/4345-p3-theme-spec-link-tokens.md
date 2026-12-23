@@ -2,7 +2,7 @@
 origin: 4345
 priority: P3
 recorded: 2026-12-19
-area: theming
+area: theme
 severity: low
 swimlane: spec/PALETTE-1.0.md
 deferred: blocked — owner's call on the canonical palette spec (a new optional token is a minor spec bump, §8)

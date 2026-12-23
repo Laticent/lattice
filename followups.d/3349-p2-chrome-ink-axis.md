@@ -2,7 +2,7 @@
 origin: 3349
 priority: P2
 recorded: 2026-11-21
-area: theming
+area: theme
 severity: medium
 swimlane: lib/base/base.registers.docs.md (rule:, eyebrow:) and engineering/chart-styling.md
 deferred: large — a new color axis on existing front-matter keys, with Studio settings, autocomplete, contrast tests and a demo deck; it reverses decision D10 for these hooks, so it ships as its own PR
