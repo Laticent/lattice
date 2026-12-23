@@ -10,7 +10,7 @@ tags:
   - claim:test:studio-deleted:108
 line: fix-e2e-deleted-108-move
 state: working
-updated: 2026-12-23T18:21:01Z
+updated: 2026-12-23T18:25:55Z
 budget: 0 agent runs (Opus)
 goal: a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause
 waits_on: none
