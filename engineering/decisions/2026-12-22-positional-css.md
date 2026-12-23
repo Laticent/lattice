@@ -93,7 +93,7 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
 - Surfaces: handout PDF, notes and presenter view, the sorter and thumbnails, the share-link viewer, the desktop app's
   print and export, and docs pages and Vetrina tours that embed decks (screenshots at 1440, 820 and 390).
 - Order as the CLI's: engine sheet, theme, `style:` (unlayered, `packAuthorCss`), then the Studio's saved finishes and
-  local components; place theme-editor CSS explicitly. Claim: a deck with no finishes computes the same style in the
+  saved layouts; place theme-editor CSS explicitly. Claim: a deck with no finishes computes the same style in the
   Studio as in the CLI.
 - Fetches: `@import`, `url()`, fonts and remote images in `style:` would load inside the Studio for any opened deck
   (a shared or vault deck): state what the sanitizer and the Studio's content policy let through, on the web and the
@@ -119,13 +119,13 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   win in the CLI (the checker). The first build used `packTheme`, the theme-sheet scanner; the red team found it glued a
   comment into the selector, read a bare class as a descendant, broke CSS nesting and strings, moved `:root` onto the
   slide and masked a slide's `::after` content. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written.
-  The raise also lifts `style:` over the Studio's saved local-component CSS where both name the same element: the saved
+  The raise also lifts `style:` over the Studio's saved layout CSS where both name the same element: the saved
   CSS was never packed, and comes after it only in order.
 - **The funnels.** `renderInto` writes it first in the author `<style id="lattice-theme">`, under one value
   (`authorCss`) that the web-reference check, the frame signature, the restyle path and the bake all read, so every
   cache keys on its text; a new name, not a write to `extraCss`, so the 4K re-render closures re-enter with the caller's
   own CSS. `buildDeckRender` reads it against the full render, before hidden slides leave, sanitizes it and puts it
-  between the theme and the saved local-component CSS.
+  between the theme and the saved layout CSS.
 - **Lens places.** The docs build's stand-in (docs/src/lib/lente-places-load-stub.js) loads lib/core/lente-places.mjs on
   demand; `useLensPlaces` (docs/src/lib/lens-places.ts) gates the lens view's cut and Present's presented set, and the
   Lenses panel's preview awaits the install. Present's reader gate and the v2 approval hash read units, never a cut, so
