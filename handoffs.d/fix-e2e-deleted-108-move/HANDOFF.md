@@ -10,7 +10,7 @@ tags:
   - claim:test:studio-deleted:108
 line: deleted-108
 state: working
-updated: 2026-12-23T18:31:01Z
+updated: 2026-12-23T18:38:01Z
 budget: 0 agent runs (Opus)
 goal: a stalled :108 move says why it stalled
 waits_on: none
