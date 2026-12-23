@@ -1,5 +1,5 @@
 ---
-title: 🧪 Flake fix: studio-deleted :334/:315 (reload in Undo window)
+title: "🧪 Flake fix: studio-deleted :334/:315 (reload in Undo window)"
 owner: John Luke Picard · session_01DPMMjHe2J1cxVM6BcNYoEb
 branch: fix/e2e-deleted-108-move
 pr: 4511
@@ -10,7 +10,7 @@ line: fix-e2e-deleted-108-move
 state: working
 updated: 2026-12-23T18:15:45Z
 budget: 0 agent runs (Opus)
-goal: a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause
+goal: "a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause"
 waits_on: none
 unblocks: none
 ---
