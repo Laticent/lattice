@@ -499,7 +499,7 @@ Each test was shown to fail on a deliberate break, then 70/70 repeated and 35/35
   calls it with one change in behavior: a label (a tap proxy) the pointer reaches BEFORE its chart is
   bound now resolves to its mark, where it used to fall through to the near-miss search. That is a fix
   (the label names one mark), found by the independent review. Its 61 vitest cases and the 114 chart
-  layout tests pass unchanged.
+  component tests pass unchanged. <!-- rename-vocabulary: keep (main said component; the sense is the test suite's name) -->
 - The detail BODY renderer moved beside the model, into `detail.mjs` (`renderDeckDetail`, the Studio's `DeckHtml`
   algorithm: a shadow root with the deck's CSS, the slide's ancestor chain as empty copies, the
   slide's custom properties, author `style` attributes stripped, paint containment). One change

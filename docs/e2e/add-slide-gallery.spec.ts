@@ -14,7 +14,7 @@ test('inserting a layout adds a slide from the catalog @journey-6', async ({ pag
 	// One door, one name: the launcher says "New slide" and what opens is titled
 	// "New slide" too. Asserted HERE, on the real built Studio, and not only in jsdom —
 	// the launcher/panel disagreement this fixes is exactly the class of defect a
-	// layout test can miss because it never renders the shipped chrome together.
+	// React component test can miss because it never renders the shipped chrome together.
 	await expect(page.getByRole('dialog', { name: CHROME.addSlideDialog })).toBeVisible();
 
 	const search = page.getByPlaceholder(/Search \d+ slides/);

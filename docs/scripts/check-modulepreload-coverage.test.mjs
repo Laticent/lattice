@@ -13,7 +13,7 @@ describe('findClientOnlyIslands', () => {
 		expect(islands).toEqual([{ layoutName: 'FutureApp', sourcePath: '/repo/docs/src/components/future/FutureApp.tsx' }]);
 	});
 
-	it('ignores layouts hydrated with client:load / client:idle / client:visible', () => {
+	it('ignores components hydrated with client:load / client:idle / client:visible', () => {
 		const source = [
 			'---',
 			"import A from '../components/A.tsx';",

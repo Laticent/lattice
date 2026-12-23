@@ -183,7 +183,7 @@ if (typeof window !== 'undefined') {
 		Range.prototype.getBoundingClientRect = emptyRect;
 	}
 	// jsdom ships no matchMedia; the Studio's responsive hook needs it. Default to
-	// "desktop" (no query matches) so layout tests render the full layout.
+	// "desktop" (no query matches) so React component tests render the full layout.
 	if (!window.matchMedia) {
 		window.matchMedia = (query: string) =>
 			({

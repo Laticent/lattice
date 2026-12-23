@@ -495,7 +495,7 @@ test('@webkit-phone the editor follows the typing on real WebKit too', async ({ 
 // DOM, so there is no `coordsAtPos` to ask from out here. What stands in is the end of the
 // rendered document — the last element inside `.ProseMirror` — measured against the visible part
 // of `.cs-host`. That is weaker than the CodeMirror oracle (it cannot report "the tail is not
-// rendered at all") and it is the strongest one available without a test hook in the component. // a React component; rename-vocabulary: keep
+// rendered at all") and it is the strongest one available without a test hook in the React component.
 async function expectComposeTailFollows(page: import('@playwright/test').Page, slack: number): Promise<void> {
 	const pageErrors: string[] = [];
 	page.on('pageerror', (e) => pageErrors.push(String(e)));

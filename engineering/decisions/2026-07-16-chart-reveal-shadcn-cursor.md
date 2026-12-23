@@ -57,4 +57,4 @@ the parent matches the vanilla card's existing `innerHTML` and adds no new sink.
 
 Driven on the real Playground (HARD RULE #23): hover a funnel band and a state node — the
 shadcn `[data-slot="popover-content"]` opens with the mark's detail at dx=0, dy=14 from the
-cursor. `PlaygroundApp` layout test green.
+cursor. `PlaygroundApp` React component test green.
