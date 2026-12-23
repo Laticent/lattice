@@ -16,9 +16,9 @@ description: Use before designing or judging anything a person sees (a screen, a
 - **Restraint over decoration.** Color, weight and motion are signals. Spend each one on meaning,
   never to fill space. A second accent is a second message.
 - **Tokens, never values.** Every color, size, space and layer comes from a named token. A literal
-  color, a hand-set size or a one-off layer number in a component is a defect (see `design-tokens`).
-- **Components are palette-blind.** A component names roles (`--text-body`, `--accent`), never hues.
-  A theme supplies the values; light, dark and color-vision palettes need no component edits.
+  color, a hand-set size or a one-off layer number in a layout is a defect (see `design-tokens`).
+- **Layouts are palette-blind.** A layout names roles (`--text-body`, `--accent`), never hues.
+  A palette supplies the values; light, dark and color-vision palettes need no layout edits.
 - **The container owns the space.** A parent sets the space between its children; a child never
   pushes its neighbors away (see `design-space`).
 - **Fixed things stay fixed.** A header, a mark or a button holds its position as content grows
@@ -36,7 +36,7 @@ scored 6–8 and two or more scored 4–7. 10 means seven ✓ at every size you 
 
 | Axis | The question |
 |---|---|
-| Styling | Does every element use the system's tokens and components? |
+| Styling | Does every element use the system's tokens and layouts? |
 | Aesthetics | Is it balanced, aligned, calm? Would you put it in front of the board? |
 | Readability | Can a person read every word at real distance and size, in both modes? |
 | Docs ↔ render | Does it look the way its docs and specs say it does? |

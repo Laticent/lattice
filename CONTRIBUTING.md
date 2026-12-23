@@ -10,8 +10,8 @@ up any rights. Full background:
 
 ## Ownership and money — the deal, in plain terms
 
-- **Your themes, plugins, and tools are yours — entirely.** Build on
-  Lattice's public surfaces (the theme token contract, the LFM markdown
+- **Your palettes, plugins, and tools are yours — entirely.** Build on
+  Lattice's public surfaces (the palette token contract, the LFM markdown
   format, the CLI) and what you make is your property, under any license you
   choose, sold anywhere you like, with no cut owed to anyone. Use a
   non-official name (`lattice-theme-foo` style — see

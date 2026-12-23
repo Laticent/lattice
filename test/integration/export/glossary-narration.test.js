@@ -20,7 +20,7 @@ const { spawnSync } = require('node:child_process');
 const { ROOT } = require('../../helpers/render');
 
 const DECK = `---
-theme: indaco
+palette: indaco
 glossary: auto
 closing: true
 terms:

@@ -26,7 +26,7 @@ section.form .tile-progress {
  * so nothing in the row can bid for width at all.
  * engineering/decisions/2026-07-27-footer-band-allocation.md */
 /* ── ONE "YOU ARE HERE" LOOK ───────────────────────────────────────────────────
- * The rail and the topic track (lib/components/anchor/topic) are the same idea at two scales —
+ * The rail and the topic track (lib/layouts/anchor/topic) are the same idea at two scales —
  * sections in the deck, topics in a section — so they mark the current position the same way: in
  * TONE, the heading's own ink, not in `--accent`. The topic track's reasons hold here word for word
  * (topic.styles.css § the lit item): on four shipped palettes (onyx, concrete, a11y-base,

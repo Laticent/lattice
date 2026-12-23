@@ -13,7 +13,7 @@ import { composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_
 // @import was dropped — the a11y machinery vanished in the Drawing Board.)
 
 // Minimal theme graph mirroring the real chain — in the MINIFIED form the client
-// actually fetches (dist/themes/*-min.css), where the minifier drops the space
+// actually fetches (dist/palettes-min/*-min.css), where the minifier drops the space
 // after @import (`@import"a11y-base"`). The closure recursion must match that, or
 // it silently registers nothing past the picked theme → stripped render.
 const GRAPH: Record<string, string> = {
@@ -62,14 +62,14 @@ describe('createThemeFetcher — transitive @import closure', () => {
 	});
 
 	it('registers the FULL chain for a multi-level theme (a11y-* → a11y-base → onyx → lattice)', async () => {
-		const f = createThemeFetcher('/themes/');
+		const f = createThemeFetcher('/palettes/');
 		await f.ensure('a11y-deuteranopia', 'light');
 		// Every link must be registered, or the engine drops the @import → stripped render.
 		expect([...registered].sort()).toEqual(['a11y-base', 'a11y-deuteranopia', 'lattice', 'onyx']);
 	});
 
 	it('still registers a single-level theme (brand → lattice) without over-fetching', async () => {
-		const f = createThemeFetcher('/themes/');
+		const f = createThemeFetcher('/palettes/');
 		await f.ensure('indaco', 'light');
 		expect(registered.has('indaco')).toBe(true);
 		expect(registered.has('lattice')).toBe(true);
@@ -77,7 +77,7 @@ describe('createThemeFetcher — transitive @import closure', () => {
 	});
 
 	it('tolerates a missing -dark companion (mode-invariant a11y theme) in dark mode', async () => {
-		const f = createThemeFetcher('/themes/');
+		const f = createThemeFetcher('/palettes/');
 		await expect(f.ensure('a11y-deuteranopia', 'dark')).resolves.toBeUndefined();
 		expect(registered.has('a11y-base')).toBe(true); // light chain still fully registered
 	});
@@ -94,7 +94,7 @@ describe('createThemeFetcher — transitive @import closure', () => {
 			const body = GRAPH[file];
 			return Promise.resolve({ ok: body != null, status: body != null ? 200 : 404, text: () => Promise.resolve(body ?? '') } as Response);
 		});
-		const f = createThemeFetcher('/themes/');
+		const f = createThemeFetcher('/palettes/');
 		await f.ensure('indaco', 'dark'); // indaco-dark.css is absent → 404
 		await f.ensure('indaco', 'dark');
 		await f.ensure('indaco', 'dark');
@@ -136,20 +136,20 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 
 	it('absolutizes an unquoted url(fonts/…) against themeBase', async () => {
 		stubFetch("@font-face{src:url(fonts/outfit-300.woff2) format('woff2')}");
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
-		expect(registeredCss[0]).toContain('url(/playground/v/abc123/themes/fonts/outfit-300.woff2)');
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
+		expect(registeredCss[0]).toContain('url(/playground/v/abc123/palettes/fonts/outfit-300.woff2)');
 	});
 
 	it("absolutizes a single-quoted url('fonts/…')", async () => {
 		stubFetch("@font-face{src:url('fonts/outfit-300.woff2') format('woff2')}");
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
-		expect(registeredCss[0]).toContain("url('/playground/v/abc123/themes/fonts/outfit-300.woff2')");
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
+		expect(registeredCss[0]).toContain("url('/playground/v/abc123/palettes/fonts/outfit-300.woff2')");
 	});
 
 	it('absolutizes a double-quoted url("fonts/…")', async () => {
 		stubFetch('@font-face{src:url("fonts/outfit-300.woff2") format("woff2")}');
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
-		expect(registeredCss[0]).toContain('url("/playground/v/abc123/themes/fonts/outfit-300.woff2")');
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
+		expect(registeredCss[0]).toContain('url("/playground/v/abc123/palettes/fonts/outfit-300.woff2")');
 	});
 
 	// The KaTeX faces are STRIPPED from the base registration until a source actually
@@ -159,50 +159,50 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 	// halves are asserted here.
 	it('strips the KaTeX faces from the base registration by default', async () => {
 		stubFetch('@font-face{src:url(fonts/KaTeX_Main-Regular.woff2)}');
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
 		expect(registeredCss[0]).toBe('');
 	});
 
 	it('routes KaTeX font refs to the sibling katex/fonts/ dir once ensurePluginFaces() asks for them', async () => {
 		stubFetch('@font-face{src:url(fonts/KaTeX_Main-Regular.woff2)}');
-		const themes = createThemeFetcher('/playground/v/abc123/themes/');
+		const themes = createThemeFetcher('/playground/v/abc123/palettes/');
 		await themes.ensureBase();
 		await themes.ensurePluginFaces(FACED_PLUGINS);
 		const withFaces = registeredCss[registeredCss.length - 1];
 		expect(withFaces).toContain('url(/playground/v/abc123/katex/fonts/KaTeX_Main-Regular.woff2)');
-		expect(withFaces).not.toContain('themes/fonts/KaTeX');
+		expect(withFaces).not.toContain('palettes/fonts/KaTeX');
 	});
 
 	it('keeps the text face while stripping the KaTeX one, and restores both on demand', async () => {
 		stubFetch('@font-face{src:url(fonts/outfit-300.woff2)}@font-face{src:url(fonts/KaTeX_Main-Regular.woff2)}');
-		const themes = createThemeFetcher('/playground/v/abc123/themes/');
+		const themes = createThemeFetcher('/playground/v/abc123/palettes/');
 		await themes.ensureBase();
-		expect(registeredCss[0]).toContain('url(/playground/v/abc123/themes/fonts/outfit-300.woff2)');
+		expect(registeredCss[0]).toContain('url(/playground/v/abc123/palettes/fonts/outfit-300.woff2)');
 		expect(registeredCss[0]).not.toContain('KaTeX_Main-Regular');
 		expect(themes.pluginFacesActive()).toBe('');
 		await themes.ensurePluginFaces(FACED_PLUGINS);
 		const withFaces = registeredCss[registeredCss.length - 1];
-		expect(withFaces).toContain('url(/playground/v/abc123/themes/fonts/outfit-300.woff2)');
+		expect(withFaces).toContain('url(/playground/v/abc123/palettes/fonts/outfit-300.woff2)');
 		expect(withFaces).toContain('url(/playground/v/abc123/katex/fonts/KaTeX_Main-Regular.woff2)');
 		expect(themes.pluginFacesActive()).toBe(FACED_PLUGINS.join(','));
 	});
 
 	it('leaves a CSS text with no font url() reference untouched', async () => {
 		stubFetch(':root{--accent:#36c}');
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
 		expect(registeredCss[0]).toBe(':root{--accent:#36c}');
 	});
 
 	it('does not touch a non-font url() (e.g. a background-image reference)', async () => {
 		stubFetch(".hero{background:url('images/hero.svg')}");
-		await createThemeFetcher('/playground/v/abc123/themes/').ensureBase();
+		await createThemeFetcher('/playground/v/abc123/palettes/').ensureBase();
 		expect(registeredCss[0]).toBe(".hero{background:url('images/hero.svg')}");
 	});
 
 	// Documents a real assumption: every current caller's themeBase ends in the
-	// literal 'themes/' (studio.astro/playground.astro/index.astro/Specimen.astro
+	// literal 'palettes/' (studio.astro/playground.astro/index.astro/Specimen.astro
 	// all build it via
-	// `joinBase(base, 'themes/')`), so `.replace(/themes\/$/, 'katex/fonts/')`
+	// `joinBase(base, 'palettes/')`), so `.replace(/palettes\/$/, 'katex/fonts/')`
 	// always fires. A themeBase WITHOUT that trailing segment does NOT error
 	// and does NOT no-op either — `.replace()` returns themeBase UNCHANGED when
 	// nothing matches, so katexBase silently degrades to plain themeBase, and
@@ -210,7 +210,7 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 	// directory. Pinning today's actual behavior here so a future caller with a
 	// different themeBase shape gets a visibly-wrong asset 404 to investigate,
 	// not a change nobody notices broke KaTeX quietly.
-	it('degrades to a WRONG (not katex/fonts/-routed) but still absolute URL when themeBase does not end in "themes/"', async () => {
+	it('degrades to a WRONG (not katex/fonts/-routed) but still absolute URL when themeBase does not end in "palettes/"', async () => {
 		stubFetch('@font-face{src:url(fonts/KaTeX_Main-Regular.woff2)}');
 		const themes = createThemeFetcher('/playground/v/abc123/other/');
 		await themes.ensureBase();
@@ -267,21 +267,21 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 
 	it('registers the loader floor instead of fetching the whole sheet', async () => {
 		const styles = fakeLoader();
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(registered.get('lattice')).toBe('/* floor */');
 		expect(f.baseSignature()).toBe('s0');
 	});
 
 	it('reports no base signature when the fetcher has no loader, so its host signs exactly as before', async () => {
-		const f = createThemeFetcher('/themes/');
+		const f = createThemeFetcher('/palettes/');
 		await f.ensure('indaco', 'light');
 		expect(f.baseSignature()).toBe('');
 	});
 
 	it('growBase re-registers the base with the modules the slides need and reports the change once', async () => {
 		const styles = fakeLoader();
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(await f.growBase('<section class="funnel"></section>')).toBe(true);
 		expect(registered.get('lattice')).toContain('.funnel{}');
@@ -290,18 +290,18 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 	});
 
 	it('a consumer with NO loader gets the whole sheet even when a loader fetcher registered a subset first', async () => {
-		const loaderFetcher = createThemeFetcher('/themes/', { styles: fakeLoader() as never });
+		const loaderFetcher = createThemeFetcher('/palettes/', { styles: fakeLoader() as never });
 		await loaderFetcher.ensure('indaco', 'light');
 		expect(registered.get('lattice')).toBe('/* floor */');
-		const stranger = createThemeFetcher('/themes/');
+		const stranger = createThemeFetcher('/palettes/');
 		await stranger.ensure('indaco', 'light');
 		expect(registered.get('lattice')).toBe(FULL);
 	});
 
 	it('once the whole sheet is registered a subset never replaces it, and growBase stands down', async () => {
 		const styles = fakeLoader();
-		const loaderFetcher = createThemeFetcher('/themes/', { styles: styles as never });
-		await createThemeFetcher('/themes/').ensure('indaco', 'light');
+		const loaderFetcher = createThemeFetcher('/palettes/', { styles: styles as never });
+		await createThemeFetcher('/palettes/').ensure('indaco', 'light');
 		await loaderFetcher.ensure('indaco', 'light');
 		expect(registered.get('lattice')).toBe(FULL);
 		expect(await loaderFetcher.growBase('<section class="funnel"></section>')).toBe(false);
@@ -312,7 +312,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 
 	it('loads the whole sheet when the loader says the slides need most of it, then stands down', async () => {
 		const styles = fakeLoader();
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(await f.growBase('<section class="everything"></section>')).toBe(true);
 		expect(registered.get('lattice')).toBe(FULL);
@@ -329,11 +329,11 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 					release = () => resolve('grew');
 				}),
 		);
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		const startedUnder = f.baseVersion();
 		const pending = f.growBase('<section class="funnel"></section>', startedUnder);
-		await createThemeFetcher('/themes/').ensure('indaco', 'light'); // a stranger demands the whole sheet
+		await createThemeFetcher('/palettes/').ensure('indaco', 'light'); // a stranger demands the whole sheet
 		release();
 		expect(await pending).toBe(true); // the caller must take the new sheet, not paint the floor's
 		expect(registered.get('lattice')).toBe(FULL);
@@ -341,7 +341,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 
 	it('reports the render stale when another render registered a base after it began, even with nothing new to load', async () => {
 		const styles = fakeLoader();
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		const startedUnder = f.baseVersion();
 		expect(await f.growBase('<section class="funnel"></section>')).toBe(true); // a concurrent render grew the base
@@ -352,14 +352,14 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 	it('falls back to the whole sheet when the loader cannot start (index 404)', async () => {
 		const styles = fakeLoader();
 		styles.ready.mockRejectedValue(new Error('style index (404)'));
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(registered.get('lattice')).toBe(FULL);
 	});
 
 	it('falls back to the whole sheet when a scan cannot complete', async () => {
 		const styles = fakeLoader();
-		const f = createThemeFetcher('/themes/', { styles: styles as never });
+		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		styles.ensureFor.mockRejectedValue(new Error('style module card (503)'));
 		expect(await f.growBase('<section></section>')).toBe(true);
@@ -375,7 +375,7 @@ describe('build-prepared theme font paths', () => {
 		'/* url(fonts/example.woff2) */' +
 		'@font-face{src:url(fonts/body.woff2)}@font-face{src:url("fonts/KaTeX_Main.woff2")}' +
 		".x{background:url(../img/test.webp);content:\"url(fonts/leave.woff2)\"}@font-face{src:url('fonts/head.woff2') format('woff2')}";
-	const base = '/lattice/playground/v/test/themes/';
+	const base = '/lattice/playground/v/test/palettes/';
 
 	beforeEach(() => __resetThemeFetcherCache());
 	afterEach(() => vi.unstubAllGlobals());
@@ -424,8 +424,8 @@ describe('the build-composed default preview sheet', () => {
 		const { ThemeStore } = createRequire(import.meta.url)('../../../lib/engine/themes.js');
 		const root = new URL('../../../dist/', import.meta.url);
 		const latticeMin = readFileSync(new URL('lattice-min.css', root), 'utf8');
-		const cuoioMin = readFileSync(new URL('themes/cuoio-min.css', root), 'utf8');
-		const base = '/playground/v/0123456789ab/themes/';
+		const cuoioMin = readFileSync(new URL('palettes-min/cuoio-min.css', root), 'utf8');
+		const base = '/playground/v/0123456789ab/palettes/';
 		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(latticeMin), cuoioMin), base);
 		const runtime = new ThemeStore();
 		runtime.add('lattice', stripPluginFaces(rewriteThemeFontUrls(latticeMin, base)));

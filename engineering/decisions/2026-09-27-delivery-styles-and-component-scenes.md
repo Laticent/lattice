@@ -1,16 +1,16 @@
 ---
 status: in-progress
-summary: Each delivery becomes its own character instead of a row of numbers (restrained focuses every part the narration names, expressive leads with the cursor and inks every act, somber gestures once on the scene's key beat), each chart component declares its units and key beat in its manifest `scene`, and the chart narrator binds every sentence to the part it names, retiring the moment budget and the text matchers for bound slides. Built in #2415 with a corpus gate (every binding resolves on every gallery slide) and one score golden per chart for all three deliveries.
+summary: Each delivery becomes its own character instead of a row of numbers (restrained focuses every part the narration names, expressive leads with the cursor and inks every act, somber gestures once on the scene's key beat), each chart layout declares its units and key beat in its manifest `scene`, and the chart narrator binds every sentence to the part it names, retiring the moment budget and the text matchers for bound slides. Built in #2415 with a corpus gate (every binding resolves on every gallery slide) and one score golden per chart for all three deliveries.
 companion:
   - ./2026-09-25-vetrina-delivery-presets.md
   - ./2026-07-05-vetrina-walkthrough-library.md
   - ./2026-09-21-manifest-handles.md
 ---
 
-# Delivery styles and component scenes: each delivery its own character, each component its own gestures
+# Delivery styles and layout scenes: each delivery its own character, each layout its own gestures
 
 **Status:** accepted (owner, 2026-09-27) and built in #2415 (§12). The owner's answers to §10 are recorded there.
-**Renamed (2026-09-28):** the manifest `scene` field is now `gesture`, and every component declares one over one of ten archetypes; see [`2026-09-27-guide-storyboards.md`](2026-09-27-guide-storyboards.md) §5 and §7.
+**Renamed (2026-09-28):** the manifest `scene` field is now `gesture`, and every layout declares one over one of ten archetypes; see [`2026-09-27-guide-storyboards.md`](2026-09-27-guide-storyboards.md) §5 and §7.
 **Supersedes, if accepted:** the preset model of
 [`2026-09-25-vetrina-delivery-presets.md`](2026-09-25-vetrina-delivery-presets.md) §3 (a preset
 sets only budget and loudness) and §6.1's "one lever, focus" ruling. Salience (§4), timing
@@ -58,16 +58,16 @@ line.
 
 | Layer | Question | Owned by | Today |
 |---|---|---|---|
-| **Unit** | What parts of this component can a gesture point at? | the component's manifest (`handles`, extended) | stamped on the SVG, but no declaration says which part is which |
+| **Unit** | What parts of this layout can a gesture point at? | the layout's manifest (`handles`, extended) | stamped on the SVG, but no declaration says which part is which |
 | **Binding** | Which unit does each sentence name? | the narrator, which already knows | thrown away, then guessed back from the text |
-| **Scene** | What does each sentence DO in this component's story: introduce a series, visit a point, compare two? | the component's manifest (`scene`, new) | not modelled; the Guide special-cases charts in code |
+| **Scene** | What does each sentence DO in this layout's story: introduce a series, visit a point, compare two? | the layout's manifest (`scene`, new) | not modelled; the Guide special-cases charts in code |
 | **Style** | How does THIS delivery express that act? | one file per delivery | three rows of numbers |
 
 A gesture on screen is the product of all four: *this sentence* (binding) *visits* (scene) *the
 Feb point of EMEA* (unit), *and restrained expresses a visit as a quiet focus with its month
 label* (style). Each layer changes in one place. A new chart declares its units and its scene and
 gets all three deliveries without a line of Guide code. A new delivery is one style file and
-touches no component.
+touches no layout.
 
 ## 3. The acts: what a sentence does in a scene
 
@@ -85,7 +85,7 @@ sentence does in the story, never how it looks.
 | `verdict` | states the takeaway the slide exists to make | the heading "Pipeline recovered after Feb." |
 | `aside` | names nothing on the slide | "Thank you." |
 
-Every component's **scene** also names its **key** beat: the one act the slide is about. Somber
+Every layout's **scene** also names its **key** beat: the one act the slide is about. Somber
 uses the key, and so do a paused deck's resume and the thumbnail.
 
 ## 4. The three deliveries as characters
@@ -173,13 +173,13 @@ rules:
 - **The text resolver never runs where refs exist.** That retires `findTableRowTarget`, the chart
   walk rules, and the planned-chart special case.
 
-## 6. Scenes, one per component
+## 6. Scenes, one per layout
 
 Units come from the metadata each renderer already stamps (inventory, 2026-09-27). The beats
 follow each narrator's real sentence order. **Gap** marks what has to be built before the scene
 can run.
 
-| Component | Units (from the render) | Beats in narration order | Key | Gap |
+| Layout | Units (from the render) | Beats in narration order | Key | Gap |
 |---|---|---|---|---|
 | bar | `bar` = `rect[data-mark]`, label `[data-mark-for]` | frame → visit bar ×N (→ note) | the largest bar's visit | — |
 | stacked-bar | `category` (segments sharing a category), `segment` = `rect.sbar-seg[data-mark]` | frame → enter category → visit segment ×k (→ note) | the largest category | category grouping is only in `data-label` ("cat · series"); stamp `data-cat` |
@@ -210,8 +210,8 @@ can run.
 | kpi / stats | `stat` = list item | visit stat ×N | the first stat | no narrator; bind through `handles` |
 | matrix-2x2, verdict-grid, cycle, list-steps, list-tabular | `item` = list item | visit item ×N | the first item | no narrator; bind through `handles` |
 
-**The scene is declared in the component's manifest**, beside `handles`, so it lives with the
-component's other contracts. `tools/build-guide-handles.js`, which already projects `handles` into
+**The scene is declared in the layout's manifest**, beside `handles`, so it lives with the
+layout's other contracts. `tools/build-guide-handles.js`, which already projects `handles` into
 `guide-handles.generated.ts` for the Guide, projects `scene` the same way. A narrated chart
 without a `scene` fails `build:check`.
 
@@ -231,7 +231,7 @@ added with its meaning.
 Measured: `createStage` bundles to 35,350 bytes minified (11,347 gzipped). It would ship only in
 an `expressive` export. `restrained` and `somber` need nothing beyond what the player already has.
 
-## 8. The regression net: a score per component per delivery
+## 8. The regression net: a score per layout per delivery
 
 A **score** is the executed script for one slide under one delivery, one line per sentence:
 sentence → act → resolved unit → expression. For example:
@@ -239,10 +239,10 @@ sentence → act → resolved unit → expression. For example:
 
 - A pure function, `score(slide, narration, delivery)`, computes it in the kernel, the same code
   both surfaces run.
-- **A scene deck, `examples/delivery-scenes.md`**, has one slide per component in §6. Its scores
+- **A scene deck, `examples/delivery-scenes.md`**, has one slide per layout in §6. Its scores
   under all three deliveries are committed as golden files. A change to one delivery's style
-  diffs only that delivery's goldens. A change to one component's scene diffs only that
-  component's rows. Any unexpected diff is a failing test, before anyone plays anything.
+  diffs only that delivery's goldens. A change to one layout's scene diffs only that
+  layout's rows. Any unexpected diff is a failing test, before anyone plays anything.
 - **A filmstrip per delivery** is the human check: the scene deck played on the real Studio (desktop
   and WebKit iPhone 15 Pro) and in the exported player, one still per act, sent for review. That
   is the visual gate (QUALITY BAR, HARD RULE #23), and the scores are the machine gate.
@@ -260,7 +260,7 @@ Each step is one commit and stands on its own.
    function and the goldens.
 4. **Vetrina `trace`**, and Vetrina in the expressive export.
 5. **The scene deck and the filmstrips** (HARD RULE #9), sent for sign-off.
-6. **The gaps with no narrator:** table, flowchart, Mermaid, and the CSS-only components.
+6. **The gaps with no narrator:** table, flowchart, Mermaid, and the CSS-only layouts.
 
 ## 10. Forks for the owner
 
@@ -296,7 +296,7 @@ Each step is one commit and stands on its own.
   suite pins it). 17 narrators bind; flowchart, Mermaid and tables do not yet
   (`followups.d/2415-p2-scene-gaps.md`).
 - **Scenes.** 22 chart manifests declare `scene: { units, key }` (schema in
-  `lib/components/manifest.schema.json`). A unit's `select` may be a list, united (a line's point
+  `lib/layouts/manifest.schema.json`). A unit's `select` may be a list, united (a line's point
   is its dot AND its own line), and may carry a `fallback` (radar `benchmark` folds every
   competitor into one envelope). The key rule takes an optional unit, `largest:series`, because a
   line's largest VALUE picked a point, not the series with the largest move (measured on the
@@ -305,7 +305,7 @@ Each step is one commit and stands on its own.
   never matches the chart's hidden screen-reader table or a `<template>`, and it escapes every
   punctuation character in a filled value, because jsdom split "Sprig + Log" on its ` + `.
 - **Gate.** `test/unit/core/scene-binding.test.js` renders every narrated slide in every tracked
-  deck (galleries, component docs, `examples/`, baseline decks: 478 slides, 3,358 bound sentences)
+  deck (galleries, layout docs, `examples/`, baseline decks: 478 slides, 3,358 bound sentences)
   and checks that each binding resolves to a drawn part carrying the name the sentence said, with
   some other part left to recede. The gallery-only first version found five mismatches (grouped
   bars, stacked areas, radar benchmark, quadrant bubble and trail variants, roadmap horizons); the

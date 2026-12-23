@@ -27,7 +27,7 @@
       "group": "Core",
       "studio": true,
       "file": "design/kit/skills/design-tokens/SKILL.md",
-      "description": "Use when setting up or extending a design system's tokens on any medium: role-based names, palette-blind components, light and dark as one token, paired inks, and color-vision palettes."
+      "description": "Use when setting up or extending a design system's tokens on any medium: role-based names, palette-blind layouts, light and dark as one token, paired inks, and color-vision palettes."
     },
     {
       "name": "design-type",
@@ -55,7 +55,7 @@
       "group": "Review",
       "studio": true,
       "file": "design/kit/skills/review-break-it/SKILL.md",
-      "description": "Use after a component looks right with friendly content: feed it the worst real content (long words, empty values, huge numbers, many items, other scripts) and fix every way it breaks."
+      "description": "Use after a layout looks right with friendly content: feed it the worst real content (long words, empty values, huge numbers, many items, other scripts) and fix every way it breaks."
     },
     {
       "name": "review-jank",
@@ -76,7 +76,7 @@
       "group": "Review",
       "studio": true,
       "file": "design/kit/skills/review-screen/SKILL.md",
-      "description": "Use for visual QA before calling any screen, slide, PDF, page or component done: capture it at every size and mode, look, score on the 10/10 rubric, fix, and look again."
+      "description": "Use for visual QA before calling any screen, slide, PDF, page or layout done: capture it at every size and mode, look, score on the 10/10 rubric, fix, and look again."
     },
     {
       "name": "web-layout",
@@ -90,7 +90,7 @@
       "group": "Web",
       "studio": false,
       "file": "design/kit/skills/web-tokens/SKILL.md",
-      "description": "Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in components."
+      "description": "Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in layouts."
     },
     {
       "name": "web-type",

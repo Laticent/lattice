@@ -1,5 +1,5 @@
 const test = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -96,10 +96,10 @@ test('texturePatternDefs emits all pattern families (12 a11y cat + 8 a11y chart 
 const {
   texturePrefixesReferencedIn, TEXTURE_SET_PREFIXES, TEXTURE_SENTINEL_PREFIX,
 } = require('../../../lib/core/accessibility-textures.js');
-const { themeChain } = require('../../../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../../../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../../../lib/palette/edges.generated.mjs');
 
-const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
+const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
 const PRINT_TEXTURES = path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.print-textures.css');
 
 const patternIds = (svg) => (svg.match(/<pattern id="([^"]+)"/g) || []).map((m) => m.slice(13, -1));

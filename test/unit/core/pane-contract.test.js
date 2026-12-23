@@ -1,14 +1,14 @@
 /**
- * The PANE contract — each component's `pane` manifest field (fit / form / stack / budget),
+ * The PANE contract — each layout's `pane` manifest field (fit / form / stack / budget),
  * the shared spec both the carve and the linter read (lib/core/pane-spec.js), and the three
  * lint rules built on it (pane-fit, pane-overflow, pane-crowd). The carve's own behavior lives
- * in panes.test.js; this file pins the contract every component had to decide.
+ * in panes.test.js; this file pins the contract every layout had to decide.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const components = require('../../../lib/components');
+const components = require('../../../lib/layouts');
 const spec = require('../../../lib/core/pane-spec');
 const panes = require('../../../lib/core/panes');
 const { lintText } = require('../../../lib/authoring/lint');
@@ -23,13 +23,13 @@ const paneRules = (md) => lintText(md).filter((f) => f.rule.startsWith('pane-') 
 const slide = (a, b, layout = '') => `## T\n\n${layout ? `<!-- @meta{panes="${layout}"} -->\n\n` : ''}<!-- @meta{pane=${a.cls}} -->\n\n${a.body}\n\n<!-- @meta{pane=${b.cls}} -->\n\n${b.body}\n`;
 const items = (n) => Array.from({ length: n }, (_, i) => `- Point ${i + 1}`).join('\n');
 
-test('every built-in component decides how it behaves in a pane', () => {
+test('every built-in layout decides how it behaves in a pane', () => {
   for (const m of MANIFESTS) {
     assert.ok(m.pane, `${m.name} declares no pane field`);
     assert.ok('side' in m.pane && 'stack' in m.pane, `${m.name} declares no measured side/stack share`);
     if (m.pane.side === false && m.pane.stack === false) continue;
     assert.ok(m.pane.budget || m.pane.noBudget, `${m.name} declares neither a pane budget nor why it has none`);
-    // A pane form names a real component that itself goes in a pane.
+    // A pane form names a real layout that itself goes in a pane.
     if (m.pane.form) {
       assert.ok(BY_NAME[m.pane.form], `${m.name}: pane.form '${m.pane.form}' names no component`);
       const f = BY_NAME[m.pane.form].pane;
@@ -47,7 +47,7 @@ test('the pane catalog is exactly the manifests\' side, stack and form', () => {
   assert.deepEqual(spec.specOf(CATALOG, 'acme-widget'), { side: 25, stack: 25 });
 });
 
-test('a measured budget stays within the slide capacity the component already ships', () => {
+test('a measured budget stays within the slide capacity the layout already ships', () => {
   for (const m of MANIFESTS) {
     const b = m.pane.budget;
     if (!b || !m.capacity?.hard) continue;
@@ -67,7 +67,7 @@ test('the validator rejects a pane field that has not decided', () => {
   assert.ok(errs({ stack: 50, noBudget: 'one thing only' }).length, 'side is declared');
   assert.ok(errs({ ...fits }).length, 'neither budget nor noBudget');
   assert.ok(errs({ ...fits, noBudget: 'one thing only', budget: base.pane.budget }).length, 'both');
-  assert.ok(errs({ side: false, stack: false, noBudget: 'one thing only' }).length, 'a component that fits no pane declares nothing more');
+  assert.ok(errs({ side: false, stack: false, noBudget: 'one thing only' }).length, 'a layout that fits no pane declares nothing more');
   assert.ok(errs({ side: 50, stack: false, budget: base.pane.budget }).length, 'no stack counts when it does not stack');
   assert.ok(errs({ ...base.pane, budget: { ...base.pane.budget, side: { sweet: 5, hard: 3 } } }).length, 'sweet > hard');
   assert.ok(errs({ ...base.pane, budget: { ...base.pane.budget, at: 72 } }).length, 'budget.at is a share');
@@ -205,7 +205,7 @@ test('a pane smaller than its basis scales its budget down, and a larger one nev
   assert.equal(spec.paneBudgetLimit({ side: b.side }, half, spec.parseLayout('stack'), 0), null);
 });
 
-test('arrangePanes: as written, re-oriented, or split — from each component\'s measured shares', () => {
+test('arrangePanes: as written, re-oriented, or split — from each layout\'s measured shares', () => {
   const specs = { a: { side: 35, stack: 50 }, b: { side: 25, stack: 30 }, c: { side: false, stack: 50 }, frame: { side: false, stack: false } };
   const at = (layout, cls) => spec.arrangePanes(specs, cls, spec.parseLayout(layout));
   assert.equal(at('40/60', ['a', 'b']).as, 'written');
@@ -233,9 +233,9 @@ test('lint: pane-arrange says when a slide will re-orient or split, and nothing 
   for (const f of [...frame, ...turned]) {
     if (/at any share/.test(f.message)) assert.doesNotMatch(f.fix, /share/, f.fix);
   }
-  assert.match(frame[0].fix, /different component.*own slide/);
+  assert.match(frame[0].fix, /different layout.*own slide/);
   assert.deepEqual(paneRules(slide({ cls: 'list', body: items(2) }, { cls: 'table', body: '| A | B |\n|---|---|\n| 1 | 2 |' }, '35/65')), []);
-  // A pane that splits into its own slide is held to that component's SLIDE capacity.
+  // A pane that splits into its own slide is held to that layout's SLIDE capacity.
   const own = paneRules(slide({ cls: 'kpi', body: '1. 42%\n   - Margin' }, { cls: 'list', body: items(20) }, 'stack'));
   assert.deepEqual(own.map((f) => f.rule), ['pane-arrange', 'pane-overflow']);
   assert.match(own[1].message, /becomes its own 'list' slide/);
@@ -263,12 +263,12 @@ test('lint: pane-layout names a ratio off the grid and a third marker', () => {
   assert.match(three[0].message, /3 panes/);
 });
 
-test('lint: a correct pane of a fixed-size component is never warned (a 2x2 is always four)', () => {
+test('lint: a correct pane of a fixed-size layout is never warned (a 2x2 is always four)', () => {
   const quad = '- **A.**\n  - a\n- **B.**\n  - b\n- **C.**\n  - c\n- **D.**\n  - d';
   for (const layout of ['', '55/45', '65/35']) {
     assert.deepEqual(paneRules(slide({ cls: 'matrix-2x2', body: quad }, { cls: 'content', body: 'x' }, layout)), [], layout || '50/50');
   }
-  // Every budget sits at or above its component's own minimum.
+  // Every budget sits at or above its layout's own minimum.
   for (const m of MANIFESTS) {
     const b = m.pane.budget;
     if (!b?.min) continue;
@@ -296,7 +296,7 @@ test('the Studio\'s lint runs the pane rules too: a vocab without pane data fall
   for (const m of MANIFESTS) assert.deepEqual(spec.specOf(baked.spec, m.name), spec.specOf(paneSpec, m.name), m.name);
 });
 
-test('lint: a component with no pane row (an installed package) fits any share, with no budget', () => {
+test('lint: a layout with no pane row (an installed package) fits any share, with no budget', () => {
   assert.equal(paneRules(slide({ cls: 'acme-widget', body: items(30) }, { cls: 'list', body: items(2) })).length, 0);
 });
 
@@ -327,7 +327,7 @@ test('the engine, the source-side slide map and the lint agree on when a slide s
     return seed / 0x7fffffff;
   };
   const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
-  // Each shape of fit: both ways, side only, stack only, neither, and a component with no row.
+  // Each shape of fit: both ways, side only, stack only, neither, and a layout with no row.
   const bodies = { list: '- One\n- Two', bar: '- A `4`\n- B `7`', kpi: '1. 42%\n   - Margin', code: '```js\nconst x = 1;\n```',
     table: '| a | b |\n|---|---|\n| 1 | 2 |', pricing: '- Basic\n  - $9', content: 'Prose.', 'no-such-thing': 'Text.' };
   const layouts = ['', '<!-- @meta{panes=25/75} -->\n', '<!-- @meta{panes=65/35} -->\n', '<!-- @meta{panes=stack} -->\n', '<!-- @meta{panes=stack 30/70} -->\n', '<!-- @meta{panes=30/60} -->\n'];

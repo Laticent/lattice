@@ -1,5 +1,5 @@
 // The Studio drawing catalog — DISPLAY metadata for the `drawing:` axis (how the
-// content itself is drawn). The sibling of finish-catalog.ts (the backdrop axis).
+// content itself is drawn). The sibling of finish-catalog.ts (the finish layer axis).
 // The engine's single source of truth for name→class is DRAWING_REGISTER
 // (lib/core/resolve-drawing.js). THIS file adds only the human layer the picker needs
 // (label, blurb, swatch) and MUST stay in step with DRAWING_REGISTER — the

@@ -10,7 +10,7 @@
  * THE SECOND ROW IS WHY THIS FILE EXISTS. Until #1776's follow-up the arm measured
  * `--text-muted` alone, and the asymmetry was an accident rather than a judgment:
  * `--text-secondary` carries the same contract, is repaired against the same two
- * surfaces a few lines apart in `lib/theme/derive.js`, and its committed worst
+ * surfaces a few lines apart in `lib/palette/derive.js`, and its committed worst
  * (0.0384, cuoio/light) is 0.0004 from muted's — the same number to within noise.
  * #1776 gave the STUDIO meter that row and left this gate without it, so the two
  * surfaces that measure the same contract disagreed about which tokens it covers.
@@ -28,7 +28,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath, themeTarget } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath, themeTarget } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -36,7 +36,7 @@ const path = require('node:path');
 
 const { checkMutedTierFloors } = require('../../../tools/check-ownership.js');
 
-const THEMES = path.join(__dirname, '../../../themes');
+const THEMES = path.join(__dirname, '../../../palettes');
 
 /**
  * Copy the corpus, collapsing `token` onto `--text-body` on the first palette that

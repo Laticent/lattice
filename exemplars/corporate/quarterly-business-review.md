@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Cobalt Health · QBR Q2 2026"
 ---

@@ -333,7 +333,7 @@ export function toSpoken(display: string, opts: SpokenOpts = {}): string {
 
   // A trailing COLON (or semicolon) is a TTS hard-stop hazard: many voices — Kokoro
   // among them — treat "word: " as a full stop and speak NOTHING after it, so a
-  // component-aware "label: value" caption ("components: 53", "Total revenue: $1.2M")
+  // layout-aware "label: value" caption ("components: 53", "Total revenue: $1.2M")
   // is voiced as just "components" / "Total revenue" — the value is DROPPED, and because
   // the clip is then short the highlight crams the whole cue into it and races. This is
   // the live-narration regression #904 introduced (the old markdown flatten carried no
@@ -620,7 +620,7 @@ function spokenCore(core: string, domains: readonly LexDomain[], terms?: TermMap
   // changes in one PR to surface: slide-speech.js stopped stripping a mid-sentence `#` (correctly
   // — it was eating real text), and this rule then claimed what arrived. So the two hex LENGTHS
   // is refused. SIX digits, and only six: a census of every all-digit `#` token in this tree
-  // (examples/, baseline decks, every component gallery) splits perfectly by length — the
+  // (examples/, baseline decks, every layout gallery) splits perfectly by length — the
   // 6-digit ones are all colors (`#000000`, `#037829`, on two decks), the 3-digit ones are all
   // ISSUE REFERENCES (`#690`, `#681`, `#527`), none of them colors. A first cut refused both
   // lengths on the assumption that `#123` reads as a color more often than a rank; the tree

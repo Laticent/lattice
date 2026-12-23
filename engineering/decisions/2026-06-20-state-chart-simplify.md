@@ -3,8 +3,8 @@ status: shipped
 summary: The state-chart read as a dashboard, not a flow — per-node status text pills widened the column and collided the spine edge-labels with the nodes (worst in the vertical `curved` variant). Decision — "cut the fat": status folds into the top-right index numeral (the index becomes a colour-coded badge — number + status in ONE element), decoded by a legend band (journey-style); the D3-style edge router is untouched. Authoring unchanged.
 last-updated: 2026-06-20
 companion:
-  - ../../lib/components/chart/state-chart/state-chart.transform.js
-  - ../../lib/components/chart/state-chart/state-chart.styles.css
+  - ../../lib/layouts/chart/state-chart/state-chart.transform.js
+  - ../../lib/layouts/chart/state-chart/state-chart.styles.css
 ---
 
 # Simplifying the state-chart — status as a dot, not a pill

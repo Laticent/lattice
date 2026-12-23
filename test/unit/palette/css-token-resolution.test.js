@@ -8,7 +8,7 @@
  * the visual-output tests don't pin and pure-structure tests don't notice.
  *
  * Algorithm:
- *   1. Walk every .css and .js source file under lib/, src/, themes/,
+ *   1. Walk every .css and .js source file under lib/, src/, palettes/,
  *      plus the top-level lattice.css and lattice.js
  *      so author-set inline tokens count as defined.
  *   2. Collect every `var(--token)` reference (with file:line provenance).
@@ -47,7 +47,7 @@ const EXTERNAL_TOKEN_ALLOWLIST = new Set([
   // Set by Marp's emitted markup on `<marp-pre>` elements.
   '--marp-pre',
   // The glow bake's pictures: lib/runtime/glow-bake.mjs sets them inline on a finish's `.backdrop` once it has baked
-  // them, and base.finish.css § GLOW BAKE reads them only under that backdrop's `data-glow-baked` attributes.
+  // them, and base.finish.css § GLOW BAKE reads them only under that finish layer's `data-glow-baked` attributes.
   '--fin-wash-baked', '--fin-edge-baked',
 ]);
 
@@ -78,7 +78,7 @@ const KNOWN_UNRESOLVED_BASELINE = new Set([
 // excluded — it's a build artifact; we want to catch issues at the source.
 const SOURCE_DIRS = [
   path.join(ROOT, 'lib'),
-  path.join(ROOT, 'themes'),
+  path.join(ROOT, 'palettes'),
 ];
 
 const SOURCE_FILES = [

@@ -55,9 +55,9 @@ Concretely:
 ## Output verification
 
 `examples/gallery.md` sidecar HTML is **byte-identical** before/after
-(0-line diff). Seven chart-family per-component galleries
+(0-line diff). Seven chart-family per-layout galleries
 (`progress`, `timeline-list`, `piechart`, `gantt`, `kanban`, `radar`,
-`quadrant`) rebuilt through the registry path. Six split-* component
+`quadrant`) rebuilt through the registry path. Six split-* layout
 galleries re-rebuilt through the updated registry shape.
 
 Unit-suite delta: +7 tests (now 480/480 pass).
@@ -82,7 +82,7 @@ import). Net runtime bundle change: ~480 KB → ~795 KB → ~804 KB.
   `applyToDom` is a big enough change that bundling it with phase 1
   would make the diff hard to review. Phase 2 also gets the chance
   to delete the runtime-local radar/quadrant kernels by routing
-  through the shared `lib/components/radar` and `lib/components/quadrant`
+  through the shared `lib/layouts/radar` and `lib/layouts/quadrant`
   modules (which the HTML kernel already uses).
 
 - **Other transformers.** `roadmap`, `journey`, `word-cloud` still

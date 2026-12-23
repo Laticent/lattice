@@ -9,9 +9,9 @@
  * Auto-detects scope from `git diff --name-only`:
  *
  *   L0 (no visual impact)   tests, docs, schema/loader, manifest only
- *   L1 (deck or example)    one component example, or one deck source
- *   L2 (component-scoped)   per-component CSS or transform — affects
- *                           every deck using that component class
+ *   L1 (deck or example)    one layout example, or one deck source
+ *   L2 (layout-scoped)   per-layout CSS or transform — affects
+ *                           every deck using that layout class
  *   L3 (full)               shared CSS (lib/_*.css), themes, anything
  *                           that touches every slide
  *
@@ -29,7 +29,7 @@
  *
  * Output JSON shape (when --json):
  *   {
- *     scope: { level, decks, components, fullDiff },
+ *     scope: { level, decks, layouts, fullDiff },
  *     builds: [ { deck, pdf, took_ms } ],
  *     diffs:  [ { deck, page, pixels, diffPng } ],
  *     send:   [ <file paths to SendUserFile> ],
@@ -60,7 +60,7 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 // the mermaid integration showcase (mermaid.gallery.md →
 // lib/integrations/mermaid/), the design-system slide demo
 // (design-system.gallery.md → design/), and the palette-audit theme-
-// designer's deck (palette-audit.md → themes/) are intentionally
+// designer's deck (palette-audit.md → palettes/) are intentionally
 // NOT here — each lives with its owner, and its integration test
 // or documentation reference picks it up directly.
 const ALL_DECKS = Object.freeze([
@@ -68,7 +68,7 @@ const ALL_DECKS = Object.freeze([
 ]);
 
 // Page-counted baselines — the two canonical top-level galleries CI
-// asserts on (per-component galleries self-assert via the formula in
+// asserts on (per-layout galleries self-assert via the formula in
 // expectedGallerySlideCount; gallery-jargon is editorial, not asserted).
 const CANONICAL_DECKS = Object.freeze(['gallery', 'gallery-mermaid']);
 
@@ -105,16 +105,16 @@ const PATTERNS = Object.freeze({
     /^examples\/.*\.(pdf|html)$/,
     // Tools are infrastructure unless they're the renderer (covered by fullDiff).
     /^tools\//,
-    // Component metadata only affects scaffolder/snippets, not rendering.
-    /^lib\/components\/index\.js$/,
-    /^lib\/components\/manifest\.schema\.json$/,
-    /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.manifest\.json$/,
-    /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.docs\.md$/,
+    // Layout metadata only affects scaffolder/snippets, not rendering.
+    /^lib\/layouts\/index\.js$/,
+    /^lib\/layouts\/manifest\.schema\.json$/,
+    /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.manifest\.json$/,
+    /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.docs\.md$/,
   ],
   // Full diff triggers — shared CSS, theme, both render paths.
   fullDiff: [
     /^lib\/_(legacy|scaffold|universal|semi-universal|base|root|theme|diagram-overrides)\.css$/,
-    /^themes\//,
+    /^palettes\//,
     /^lattice\.js$/,
     /^dist\/lattice-runtime\.js$/,
     /^lib\/plugins\/chart-family\/chart-family\.dispatch\.js$/,
@@ -126,15 +126,15 @@ const PATTERNS = Object.freeze({
     /^lib\/class-aliases\.js$/,
     /^dist\/lattice\.css$/,
   ],
-  // Component-scoped triggers — affect that component's per-component
-  // gallery + every top-level deck that uses the component. The
+  // Layout-scoped triggers — affect that layout's per-layout
+  // gallery + every top-level deck that uses the layout. The
   // (?:[a-z][a-z0-9-]*\/)? prefix tolerates the bucket-nested layout
-  // (`lib/components/<bucket>/<name>/...`) without losing match in
-  // the flat layout (`lib/components/<name>/...`).
-  componentCss: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.styles\.css$/,
-  componentTransform: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.transform\.js$/,
-  // Per-component gallery.md change — rebuild that component's gallery only.
-  componentGallery: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.gallery\.md$/,
+  // (`lib/layouts/<bucket>/<name>/...`) without losing match in
+  // the flat layout (`lib/layouts/<name>/...`).
+  layoutCss: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.styles\.css$/,
+  layoutTransform: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.transform\.js$/,
+  // Per-layout gallery.md change — rebuild that layout's gallery only.
+  layoutGallery: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.gallery\.md$/,
   // Deck source — that deck only.
   deckSource: /^examples\/([a-z][a-z0-9-]*)\.md$/,
 });
@@ -164,9 +164,9 @@ function gitChangedFiles() {
   }
 }
 
-function decksUsingComponent(componentName) {
+function decksUsingLayout(layoutName) {
   // The words of every spot class the engine reads, comment or record (`@meta{layout=…}`): one shared reader.
-  const word = new RegExp(`\\b${componentName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`);
+  const word = new RegExp(`\\b${layoutName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`);
   const hits = [];
   for (const deck of ALL_DECKS) {
     const src = path.join(ROOT, 'examples', `${deck}.md`);
@@ -203,17 +203,17 @@ function detectScope(changes, override) {
     };
   }
 
-  const affectedComponents = new Set();
+  const affectedLayouts = new Set();
   const affectedDecks = new Set();
 
   for (const f of visual) {
     let matched = false;
-    const cssM = f.match(PATTERNS.componentCss);
-    if (cssM) { affectedComponents.add(cssM[1]); matched = true; }
-    const jsM = f.match(PATTERNS.componentTransform);
-    if (jsM) { affectedComponents.add(jsM[1]); matched = true; }
-    const galleryM = f.match(PATTERNS.componentGallery);
-    if (galleryM) { affectedComponents.add(galleryM[1]); matched = true; }
+    const cssM = f.match(PATTERNS.layoutCss);
+    if (cssM) { affectedLayouts.add(cssM[1]); matched = true; }
+    const jsM = f.match(PATTERNS.layoutTransform);
+    if (jsM) { affectedLayouts.add(jsM[1]); matched = true; }
+    const galleryM = f.match(PATTERNS.layoutGallery);
+    if (galleryM) { affectedLayouts.add(galleryM[1]); matched = true; }
     const deckM = f.match(PATTERNS.deckSource);
     if (deckM) { affectedDecks.add(deckM[1]); matched = true; }
     if (!matched) {
@@ -226,20 +226,20 @@ function detectScope(changes, override) {
     }
   }
 
-  // Component CSS / transform → rebuild every deck using that component.
-  // The per-component gallery is implicit: it's the canonical demo deck
-  // for that component, so callers can rebuild <name>.gallery.pdf
-  // directly from the affectedComponents set.
-  for (const c of affectedComponents) {
-    for (const d of decksUsingComponent(c)) affectedDecks.add(d);
+  // Layout CSS / transform → rebuild every deck using that layout.
+  // The per-layout gallery is implicit: it's the canonical demo deck
+  // for that layout, so callers can rebuild <name>.gallery.pdf
+  // directly from the affectedLayouts set.
+  for (const c of affectedLayouts) {
+    for (const d of decksUsingLayout(c)) affectedDecks.add(d);
   }
 
-  if (affectedComponents.size > 0) {
+  if (affectedLayouts.size > 0) {
     return {
       level: 'L2',
       decks: [...affectedDecks].sort(),
-      components: [...affectedComponents].sort(),
-      reason: `component(s) changed: ${[...affectedComponents].sort().join(', ')}`,
+      components: [...affectedLayouts].sort(),
+      reason: `component(s) changed: ${[...affectedLayouts].sort().join(', ')}`,
     };
   }
 
@@ -509,7 +509,7 @@ function watchMode(deck) {
     src,
     path.join(ROOT, 'lib'),
     path.join(ROOT, 'dist', 'lattice.css'),
-    path.join(ROOT, 'themes'),
+    path.join(ROOT, 'palettes'),
   ];
 
   for (const target of watchTargets) {
@@ -577,7 +577,7 @@ module.exports = {
   PATTERNS,
   SCOPE_LEVELS,
   detectScope,
-  decksUsingComponent,
+  decksUsingLayout,
   pageDeltaNote,
   parseAeCount,
   imgDims,

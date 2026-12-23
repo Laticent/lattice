@@ -2,7 +2,7 @@
 
 > Hub and spoke — one center, its satellites, and what flows between them.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The hub, the satellites, the connectors, the arrowheads, the halos, the labels and the group key are all one `<svg>`. Connectors are filled bands rather than strokes, so a flow class can step their width without a finish or an export flattening it, and the key band sits inside the same viewBox so a swatch can never drift from the satellites it names.
 
@@ -96,7 +96,7 @@ Use bar or stacked-bar instead when the claim is a ranking or a share: a length 
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `sized` — sized
 
@@ -207,14 +207,14 @@ Branches, with leaves off each one.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`bar`](../bar/bar.docs.md) — the claim is a ranking — lengths compare better than areas
 - [`stacked-bar`](../stacked-bar/stacked-bar.docs.md) — the claim is how one total splits into shares
 - [`piechart`](../piechart/piechart.docs.md) — three to six shares of one whole, and the proportion is the story
-- [`diagram`](../../../../components/diagram/diagram/diagram.docs.md) — the satellites connect to each other, or there is more than one center
+- [`diagram`](../../../../layouts/diagram/diagram/diagram.docs.md) — the satellites connect to each other, or there is more than one center
 - [`state-chart`](../state-chart/state-chart.docs.md) — the arrows are transitions between states, not flows to a center
 
 ## Demo deck

@@ -46,12 +46,12 @@ onto the structure is an **opt-in finish**, `spectrum-trim:`.
   (rainbow / solid / duo / mono) onto the structure. Per-slide `_class: spectrum-trim` opts one
   slide in, `spectrum-trim-off` out of a deck-wide `on`. Mirrors the `lift:` shape.
 
-## Why a token indirection (not per-component classes)
+## Why a token indirection (not per-layout classes)
 
-The structural sites are spread across ~13 component CSS files, each hard-coding
+The structural sites are spread across ~13 layout CSS files, each hard-coding
 `var(--spectrum)`. Redirecting them all to a single `--spectrum-structure` token means the
 default (neutral) and the opt-in (`section.spectrum-trim` flips the token to `--spectrum`) are
-each a **one-line** change, and a component added later opts in for free by reading the token.
+each a **one-line** change, and a layout added later opts in for free by reading the token.
 The brand-bar sites are left reading `--spectrum` directly, so they are unaffected.
 
 ## Breaking change
@@ -79,8 +79,8 @@ of it?). All three reviewed real rendered specimens (quiet default / trim-on / a
 control.** Convergent reasoning: more granularity multiplies the ways to build an incoherent,
 theme-fragile, patchwork deck (the exact "ransom-note" the whole change fought); a two-tier
 independent-style axis tends to *clash* (a mono structure rail under a rainbow bar reads "these
-don't match," not "primary vs quiet tier"), costs a second resolver + a per-theme audit, and the
-trim effect is nearly invisible on the most common components (code panels, cards) — so sub-toggles
+don't match," not "primary vs quiet tier"), costs a second resolver + a per-palette audit, and the
+trim effect is nearly invisible on the most common layouts (code panels, cards) — so sub-toggles
 would ship controls a viewer can't see. One toggle stays coherent by construction with the lowest
 author burden.
 

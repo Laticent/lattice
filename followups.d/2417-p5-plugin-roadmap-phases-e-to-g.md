@@ -26,7 +26,7 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
             PHASE E's FOUR DECISIONS ARE SETTLED (owner, 2026-10-04 — the plugin note §9, decisions
             6–8). Asked because they are trust calls, hard to reverse:
             1. What loads a plugin → EXPLICIT, for every plugin: the shipped default set, a deck's
-               front-matter list, or a component that declares it; the Studio gets a Plugins tab in
+               front-matter list, or a layout that declares it; the Studio gets a Plugins tab in
                its settings. "Plugins are plugins": no styles-only special case.
             2. What a zip plugin's CSS may reach → its DECLARED TARGETS only (scoped under the host's
                `[data-lattice-hydrate="<target>"]` marker, or its own `.<name>`), token-only, through
@@ -82,7 +82,7 @@ this order, and none fits inside another feature's PR (HARD RULE #17):
 
 Three questions are still the owner's before step 2 or 3 starts: where the Studio keeps a zip
 plugin (§9 decision 8 defers it to this phase); whether decision 7's "token-only gates" REFUSE a
-hex literal or an unscoped selector, or only report it as a component import does today
+hex literal or an unscoped selector, or only report it as a layout import does today
 (`lib/packages/import-gate.js` `REFUSING_RULES` refuses off-device rules only); and the fence
 door's contract (what a fence renderer is handed, and whether a deck's `plugins:` admission also
 gates the door's consent). Fixed on the way: the Studio's Library import dropped a code-free plugin
@@ -95,7 +95,7 @@ owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build 
    output as an address, so the door draws on every slide; `spec/LPM.md` §10, do not rebuild the shadow), the render-wide 400-fence allowance (`budget`), the host-side output cap applied
    in claim order, the `lp-<name>` id and class namespace and the prefix-overlap refusal
    (`pluginNameConflicts`), the fence-name pattern (`FENCE_NAME_RE`), and `pluginDigest` over BYTES. `docs/src/lib/code-packages/door.ts` / `door-run.ts` / `runner.ts` run
-   component packages only. They need the fence path, and it has rules the CLI door already learned
+   layout packages only. They need the fence path, and it has rules the CLI door already learned
    the hard way: pass `render(..., { codeFences: { names, run } })` built by `captureFences` /
    `substituteFences` (`lib/packages/code-door-fence.mjs`; the engine's LAST slot, and `names` turns
    highlighting off for those fences); load the renderer with `checkedWorkerScript(code, { fence: true })`

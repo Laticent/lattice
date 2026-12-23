@@ -1,7 +1,7 @@
 /* lib/plugins/code/code.styles.css — the code plugin's stylesheet: the panel every code block sits
  * on, and the ONE place highlight.js's class names meet a theme.
  *
- * ROLES, NOT CLASSES. A theme declares `--syntax-*` roles (spec/THEME-1.0.md §4.1); this file maps
+ * ROLES, NOT CLASSES. A theme declares `--syntax-*` roles (spec/PALETTE-1.0.md §4.1); this file maps
  * each `.hljs-*` class highlight.js emits onto one of them. So a theme never names highlight.js, and
  * a different highlighter would change this file and nothing else
  * (engineering/decisions/2026-10-15-code-plugin.md §5).

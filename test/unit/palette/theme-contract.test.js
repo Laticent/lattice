@@ -1,12 +1,12 @@
 /**
  * The theme-alone gate: every theme meets every pair in the theme contract, in both modes.
  *
- * lib/theme/contract.js is the one list of (ink, ground, bar) pairs a theme promises. This scores
+ * lib/palette/contract.js is the one list of (ink, ground, bar) pairs a theme promises. This scores
  * all of it on every shipped theme, light and dark, with the engine's own resolver
  * (tools/composed-contrast.js `mergedVars` + `evalSurface`: base defaults under the palette chain,
  * light-dark() arms, color-mix, translucent inks composited over their ground). Both modes, for every
  * theme, as composed-contrast does: a light-pinned palette still has a reachable dark face (a per-slide
- * `_class: dark`, the player toggle; themes/a11y-base/a11y-base.css explains how). contrast-audit scores
+ * `_class: dark`, the player toggle; palettes/a11y-base/a11y-base.css explains how). contrast-audit scores
  * each theme's default side only; this is the both-modes half, and it replaces the indaco + cuoio
  * subset contrast.test.js used to carry for the categorical and card-tag pairs.
  *
@@ -16,7 +16,7 @@
  */
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { contractPairs, FAMILIES, SURFACE_PAIRS } = require('../../../lib/theme/contract.js');
+const { contractPairs, FAMILIES, SURFACE_PAIRS } = require('../../../lib/palette/contract.js');
 const cc = require('../../../tools/composed-contrast.js');
 const FROZEN = require('./theme-contract.baseline.json').known; // key → the ratio it measured, a floor
 const KNOWN = new Set(Object.keys(FROZEN));

@@ -222,8 +222,8 @@ describe('state-marks — the check registry is the one table of six', () => {
 
   test('a manifest label set keyed by checks names only checks', () => {
     const shortcuts = new Set(marks.CHECKS.map((r) => `[${r.marker}]`));
-    // Every component, the plugins' kinds (the chart kinds) included.
-    const manifests = require('../../../lib/components').loadAll(path.join(root, 'lib/components'));
+    // Every layout, the plugins' kinds (the chart kinds) included.
+    const manifests = require('../../../lib/layouts').loadAll(path.join(root, 'lib/layouts'));
     assert.ok(manifests.some((m) => m.name === 'gantt'), 'the manifest walk misses the plugin kinds (gantt)');
     for (const { name, labelSet } of manifests) {
       for (const k of (labelSet?.members || []).filter((x) => /^\[.\]$/.test(x.key))) assert.ok(shortcuts.has(k.key), `${name}: ${k.key} is not a check`);

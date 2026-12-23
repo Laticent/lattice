@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * gate-differential — `gateCss` and `gateThemeCss` on this tree against the same gates in another tree (the base branch),
- * over every tracked sheet under themes/ and lib/ plus a seeded corpus of hostile mutations. The build PR for
+ * over every tracked sheet under palettes/ and lib/ plus a seeded corpus of hostile mutations. The build PR for
  * `checkCss` claims the gates refuse what they refused before, plus the count check: this prints every finding that
  * differs once the two new rules (`css-count`, `css-depth`) and the new `check` field are set aside. Findings are
  * compared IN ORDER: the first one is the message an import refusal shows.
@@ -20,10 +20,10 @@ const BASE = path.resolve(process.argv[2] ?? '');
 const SEEDS = Number(process.argv[3] ?? 3000);
 if (!fs.existsSync(path.join(BASE, 'lib/layout/gate.js'))) throw new Error('pass the base tree (a folder holding lib/)');
 const require = createRequire(import.meta.url);
-const now = { comp: require(path.join(ROOT, 'lib/layout/gate.js')), theme: require(path.join(ROOT, 'lib/theme/gate.js')) };
-const was = { comp: require(path.join(BASE, 'lib/layout/gate.js')), theme: require(path.join(BASE, 'lib/theme/gate.js')) };
+const now = { comp: require(path.join(ROOT, 'lib/layout/gate.js')), theme: require(path.join(ROOT, 'lib/palette/gate.js')) };
+const was = { comp: require(path.join(BASE, 'lib/layout/gate.js')), theme: require(path.join(BASE, 'lib/palette/gate.js')) };
 
-const files = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+const files = execFileSync('git', ['ls-files', 'palettes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
 const sheets = files.map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
 
 // Hostile fragments, spliced into shipped sheets at seeded offsets.

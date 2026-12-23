@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: cuoio
+palette: cuoio
 pagination: true
 footer: "Laticent · Studio Present"
 ---

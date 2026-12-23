@@ -9,9 +9,9 @@ import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test }
 // a slide only where the change cannot be seen: before the slide's first paint, or off screen. The first version
 // swapped it in whenever a bake finished, and the owner saw the slide flicker in Present (2026-12-22).
 //
-// THE RECORDER. On every animation frame of the Studio page, for every finish backdrop in every same-origin frame
-// (the editor preview and Present's live frame), it notes whether the backdrop shows the baked glow and whether it is
-// visible (its frame is laid out, not transparent, and it is inside the frame's viewport). A backdrop whose glow
+// THE RECORDER. On every animation frame of the Studio page, for every finish layer in every same-origin frame
+// (the editor preview and Present's live frame), it notes whether the finish layer shows the baked glow and whether it is
+// visible (its frame is laid out, not transparent, and it is inside the frame's viewport). A finish layer whose glow
 // changes between two frames in which it was visible both times is a violation.
 //
 // TWO ARMS. Warm: the pictures are ready before Present opens, so every slide shows the grain from its first paint
@@ -57,14 +57,14 @@ function startRecorder(page: Page) {
 		const record = (f: HTMLIFrameElement) => {
 			const doc = f.contentDocument;
 			if (!doc) return;
-			for (const bd of doc.querySelectorAll('section.finish > .backdrop')) {
+			for (const bd of doc.querySelectorAll('section.finish > .finish-layer')) {
 				if (!ids.has(bd)) ids.set(bd, next++);
 				const id = ids.get(bd) as number;
 				const visible = visibleIn(f, doc, bd);
 				const baked = bd.getAttribute('data-glow-baked') ?? '';
 				const before = last.get(id);
 				if (before?.visible && visible && before.baked !== baked) {
-					rec.violations.push(`frame ${rec.frames}: backdrop ${id} in ${f.className || 'iframe'} changed from "${before.baked ? 'baked' : 'css'}" to "${baked ? 'baked' : 'css'}" while visible`);
+					rec.violations.push(`frame ${rec.frames}: finish layer ${id} in ${f.className || 'iframe'} changed from "${before.baked ? 'baked' : 'css'}" to "${baked ? 'baked' : 'css'}" while visible`);
 				}
 				if (visible && baked && f.closest('[role="dialog"]')) rec.bakedSeen++;
 				last.set(id, { baked, visible });
@@ -90,7 +90,7 @@ const storeSize = (page: Page) =>
 		const titles = ['Nimbus, without rings', 'Halo', 'Atrium', 'Loom', 'Gallery'];
 		const frames = [...document.querySelectorAll('[role="dialog"][aria-label="Present"] iframe.live'), ...document.querySelectorAll('iframe.live')] as HTMLIFrameElement[];
 		const frame = frames.find((f) => titles.includes(f.contentDocument?.querySelector('h1')?.textContent?.trim() ?? '')) ?? null;
-		const bd = frame?.contentDocument?.querySelector('section.finish > .backdrop');
+		const bd = frame?.contentDocument?.querySelector('section.finish > .finish-layer');
 		if (!store || !bd || !frame?.contentWindow) return 0;
 		const accent = frame.contentWindow.getComputedStyle(bd).getPropertyValue('--fin-bake-accent').trim();
 		return [...store.pics.keys()].filter((k) => k.includes(`|${accent}|`)).length;
@@ -102,13 +102,13 @@ const presentDecodedAll = (page: Page) =>
 		const store = (window as unknown as { __latticeGlowStore?: { pics: Map<string, { glow: string; edge: string }> } }).__latticeGlowStore;
 		const frame = document.querySelector('[role="dialog"][aria-label="Present"] iframe.live') as HTMLIFrameElement | null;
 		const win = frame?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null | undefined;
-		const bd = frame?.contentDocument?.querySelector('section.finish > .backdrop');
+		const bd = frame?.contentDocument?.querySelector('section.finish > .finish-layer');
 		if (!store || !win?.__latticeGlowLocal || !bd) return false;
 		const accent = win.getComputedStyle(bd).getPropertyValue('--fin-bake-accent').trim();
 		const urls = [...store.pics].filter(([k]) => k.includes(`|${accent}|`)).flatMap(([, p]) => [p.glow, p.edge]).filter(Boolean);
 		return urls.length > 0 && urls.every((u) => win.__latticeGlowLocal?.decoded.has(u));
 	});
-const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .backdrop[data-glow-baked]');
+const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]');
 
 /** Open the Studio with the recorder running, type the test deck, and wait until the preview has drawn its pictures. */
 async function recordDeckDrawn(page: Page) {
@@ -121,7 +121,7 @@ async function recordDeckDrawn(page: Page) {
 async function openPresent(page: Page) {
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	await expect(dialog(page)).toBeVisible();
-	await expect(presentFrame(page).locator('section.finish > .backdrop')).toHaveCount(1, { timeout: 40_000 });
+	await expect(presentFrame(page).locator('section.finish > .finish-layer')).toHaveCount(1, { timeout: 40_000 });
 }
 
 /** Present opens on the slide under the editor cursor (the last): step back to the first and forward again, letting
@@ -179,13 +179,13 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect
 			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null)?.__latticeGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
 			.toBeGreaterThan(0);
-		const backdrop = livePreview(page).locator('section.finish > .backdrop');
-		await expect(backdrop).not.toHaveAttribute('data-glow-baked', /./);
-		// Type into that slide: the host swaps it in place, and the replacement backdrop must not take the picture in view.
+		const layer = livePreview(page).locator('section.finish > .finish-layer');
+		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
+		// Type into that slide: the host swaps it in place, and the replacement finish layer must not take the picture in view.
 		await page.keyboard.type(' Still held.');
 		await expect(livePreview(page).locator('section.finish')).toContainText('Still held.', { timeout: 20_000 });
 		await framesPass(page, 30);
-		await expect(backdrop).not.toHaveAttribute('data-glow-baked', /./);
+		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
 		expect((await recorded(page)).violations).toEqual([]);
 	});
 
@@ -222,6 +222,6 @@ test.describe('finish glow bake: sharp screens keep the CSS glow', () => {
 		// Let the preview and Present settle past the bake's idle delay, then nothing may have been drawn or shown.
 		await framesPass(page, 240);
 		expect(await page.evaluate(() => (window as unknown as { __latticeGlowStore?: { pics: Map<string, unknown> } }).__latticeGlowStore?.pics.size ?? 0)).toBe(0);
-		await expect(presentFrame(page).locator('section.finish > .backdrop[data-glow-baked]')).toHaveCount(0);
+		await expect(presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]')).toHaveCount(0);
 	});
 });

@@ -189,7 +189,7 @@ export function FencePicker({
 					shouldFilter={false}
 					className={cn(
 						// THE FIELD WEARS `PANEL_SEARCH_BOX`, like the Studio's palette and the
-						// component picker. Without it the site-wide `:focus-visible` glow —
+						// layout picker. Without it the site-wide `:focus-visible` glow —
 						// `outline: 2px solid var(--accent); outline-offset: 2px` from
 						// native-widgets.css — lands 4px OUTSIDE the input's border box and the
 						// popover's `overflow-hidden` clips it along the top edge. That is the

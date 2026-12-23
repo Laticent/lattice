@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: hd
 pagination: true
 header: "Lattice · prose-density budget"
@@ -90,4 +90,4 @@ footer: "Budget the words, not just the elements"
 
 ## Write tight; the reviewer has your back.
 
-`components.json` carries each layout's `density`; the Studio's Coach flags an overrun as a suggestion. We recommend writing to the budget up front — that, not the warning, is the real fix.
+`layouts.json` carries each layout's `density`; the Studio's Coach flags an overrun as a suggestion. We recommend writing to the budget up front — that, not the warning, is the real fix.

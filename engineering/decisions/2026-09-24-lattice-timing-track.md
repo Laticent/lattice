@@ -272,7 +272,7 @@ rebuilt. The rules now:
 
 ### 4.6 Tours: what a recording depends on
 
-How long a tour takes depends on the screen and the theme, not only the text.
+How long a tour takes depends on the screen and the palette, not only the text.
 The cursor leaves early by `stage.leadMs`, which returns `(register + travel) *
 pace` (`docs/src/lib/vetrina/stage.ts`): travel scales with the distance the hand
 crosses (Fitts's law), and in a reduced motion tier it is a flat 160 ms, still
@@ -703,5 +703,5 @@ smaller gaps:
 - `2026-07-12-suono-audio-library.md` — the audio layer's owner.
 - `2026-09-13-vetrina-cursor-caption-narration.md` — the `Narrator` port and the
   word cue.
-- `2026-09-23-portable-packages.md` — the same portability goal for themes,
-  components, finishes and motion.
+- `2026-09-23-portable-packages.md` — the same portability goal for palettes,
+  layouts, finishes and motion.

@@ -10,7 +10,7 @@
  *       Frame.suppresses → real Cells;
  *   (c) the manifest-derived SOVEREIGN_FRAMES equals the historical set;
  *   (d) dist/docs/forms.json is fresh (regenerating produces no diff) —
- *       mirrors the components.json freshness gate.
+ *       mirrors the layouts.json freshness gate.
  */
 
 const test = require('node:test');
@@ -115,10 +115,10 @@ test('(c) plugins.formToggleClass marks every historical sovereign Frame as one'
     assert.equal(plugins.hostsChromeCells(skip), false, `${skip} hosts no chrome Cells`);
     assert.equal(plugins.frameIdFor(skip), skip, `${skip} names its own Frame`);
   }
-  // AND MATH IS NOT ONE OF THEM, at any variant. Asserted from the COMPONENT manifest
+  // AND MATH IS NOT ONE OF THEM, at any variant. Asserted from the LAYOUT manifest
   // rather than a second hardcoded list, so a ninth variant is covered the day it is
   // declared. This is the arm that fails if the sovereign frame is ever put back.
-  const MATH = require('../../../lib/components/math/math/math.manifest.json');
+  const MATH = require('../../../lib/layouts/math/math/math.manifest.json');
   for (const variant of MATH.variants) {
     const cls = variant === 'decompose' ? 'math matrix decompose' : `math ${variant}`;
     assert.equal(plugins.formToggleClass(cls), `${cls} form`,
@@ -280,7 +280,7 @@ test('(g) logo and watermark each get their own frame-anchored Cell', () => {
 });
 
 // (h) `admits` is the FRAME side of the containment contract (design/forms.md §7).
-// The component side has shipped since 2026-07-14 as each manifest's `stage`
+// The layout side has shipped since 2026-07-14 as each manifest's `stage`
 // field, generated into stage-catalog.generated.js; the frame side did not exist
 // until 2026-09-08, so a Frame could not say what it accepts. These arms prove
 // the field is checked rather than decorative — each shape below fails.
@@ -305,7 +305,7 @@ test('(h) frame admits rejects every malformed shape', () => {
   }
 });
 
-// (i) …and it is tied to the components that actually ship, both ways: a Frame
+// (i) …and it is tied to the layouts that actually ship, both ways: a Frame
 // may not claim a stage kind nothing declares, and no declared kind may be left
 // with nowhere to compose.
 test('(i) frame admits is checked against the generated stage catalog', () => {
@@ -329,14 +329,14 @@ test('(i) frame admits is checked against the generated stage catalog', () => {
 
 // (j) A CHROME-HOSTING Frame may not UNDER-claim. (i) proves a Frame cannot invent
 // a stage kind; this proves the other direction where it is derivable. Such a Frame
-// is the fallback host for every component that is not its own sovereign, so its
+// is the fallback host for every layout that is not its own sovereign, so its
 // correct `admits` IS the set of non-sovereign kinds the catalog declares — and
 // `admits` never feeds that catalog back in any direction, which is what makes this
 // a check rather than a restatement. (It is NOT independent of the frame catalog as
-// a whole: build() starts from sovereignFrames() to decide which components get
+// a whole: build() starts from sovereignFrames() to decide which layouts get
 // "sovereign" instead of their own stage. Independent of `admits` is the true and
 // sufficient claim; an earlier revision overstated it.) Without this arm a frame
-// could declare admits:["flow"] and pass every gate while `canvas` components still
+// could declare admits:["flow"] and pass every gate while `canvas` layouts still
 // composed into it, which is exactly what a checker demonstrated on the first cut.
 //
 // A SOVEREIGN Frame's under-claim is deliberately NOT asserted here: the

@@ -237,7 +237,7 @@ runs `/desk-<lane>` (table below). A **line** desk owns one line of work and has
 | 🛡️ Security | `/desk-security` | CodeQL, the security dependency group, secret scanning, HARD RULES #22 and #24 |
 | ⚡ Optimization | `/desk-optimize` | measured wins in engine speed and size, CI time, agent spend and code quality |
 | 〰️ Jank | `/desk-jank` | layouts that move as content grows: drift, collision, crowding (`engineering/jank.md`) |
-| ✨ Polish | `/desk-polish` | the 10/10 boardroom bar on what already ships: gallery, themes, examples, the docs site at three widths |
+| ✨ Polish | `/desk-polish` | the 10/10 boardroom bar on what already ships: gallery, palettes, examples, the docs site at three widths |
 | ♿ Accessibility | `/desk-a11y` | contrast, alt text, reading order, color as the only signal, keyboard and screen reader in decks and the Studio |
 | 📚 Docs | `/desk-docs` | every doc saying what ships: stale counts, phantom or undocumented features, docs that disagree |
 | 📱 Devices | `/desk-devices` | claims left UNVERIFIED on a real device, the platform suites and the `/harness` runner's time |

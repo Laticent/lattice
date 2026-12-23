@@ -4,9 +4,9 @@ description: Colors are tokens, space is padding and gap, and everything hangs o
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
-Component CSS follows three rules. Each one looks like a style preference,
+Layout CSS follows three rules. Each one looks like a style preference,
 and each one is load-bearing: break it and something stops working
 somewhere you were not looking.
 
@@ -17,8 +17,8 @@ background: var(--bg-alt);        /* yes */
 background: #f4f4f4;              /* no  */
 ```
 
-A hard-coded color is a color that does not change when the theme does. One
-hex in one component is all it takes for a deck to look right in the
+A hard-coded color is a color that does not change when the palette does. One
+hex in one layout is all it takes for a deck to look right in the
 default palette and wrong in every other — and the failure is silent,
 because the slide still renders.
 
@@ -69,19 +69,19 @@ section.takeaway > .cell-stage > ul > li { }    /* yes */
 section.takeaway { }                            /* no  */
 ```
 
-The section is the whole page — header, footer, page number, backdrop and
+The section is the whole page — header, footer, page number, finish and
 all. The stage is the part your content occupies. Style the section and you
 are reaching into chrome that belongs to the deck, not to your layout.
 
 The heading is not in the stage either, and on the ten sovereign layouts there
 is no `.cell-stage` element to reach — their Frame declares the one Cell and the
-section box *is* it. See [Component anatomy](/craft/components/anatomy/) for both.
+section box *is* it. See [Layout anatomy](/craft/components/anatomy/) for both.
 
 <CraftLab
 	label="All three rules, in twenty lines"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Break rule 1 on purpose: replace var(--accent) with #C0392B, then switch palettes with the menu in the site header (it currently says Cuoio). The bars down the left of each reason stay red while everything around them moves — and nothing, anywhere, reports an error."
@@ -95,7 +95,7 @@ the engine's own rules are rewritten with an `article.lattice >` prefix — so
 every engine rule carries **one extra class and one extra element name** than
 what you type. A rule that looks ignored is usually losing that count.
 
-Repeating the component's class buys back the class, not the element name:
+Repeating the layout's class buys back the class, not the element name:
 
 ```css
 section.takeaway.takeaway > .cell-stage > ul { list-style: none; }
@@ -111,9 +111,9 @@ silently keeps the engine's. Repeating the class a third time wins it.
 None of this is something you tune by feel — if a rule does nothing, count the
 classes and element names on both sides.
 
-**A shipped component does not need this.** Its file goes through the same
+**A shipped layout does not need this.** Its file goes through the same
 scoping the engine's own rules do, so it competes on equal footing. Two
-places where doubling is genuinely needed in a real component: when your
+places where doubling is genuinely needed in a real layout: when your
 rule has to beat a base rule for the same element, and when you scope by
 slide shape:
 
@@ -129,11 +129,11 @@ to make up the difference.
 
 CSS layers change which rule wins in a way that ignores specificity
 entirely: an unlayered rule beats a layered one, whatever the selectors
-say. The engine's CSS is unlayered, so a component that wraps itself in a
+say. The engine's CSS is unlayered, so a layout that wraps itself in a
 layer loses every contest it would otherwise win — silently, and everywhere
 at once.
 
-Match every other component: bare selectors, no wrapper.
+Match every other layout: bare selectors, no wrapper.
 
 ## Next
 

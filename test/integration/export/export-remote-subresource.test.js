@@ -13,7 +13,7 @@
  *     deck's remote image beacons on the RECIPIENT's machine, on every open — measured at 2
  *     requests each before this change. Contained.
  *   · RASTER — pdf/pptx/png/imageset. Left fetching until 2026-09-24, on the reasoning that the
- *     exporting author chose every image. Portable packages broke that: a stranger's component
+ *     exporting author chose every image. Portable packages broke that: a stranger's layout
  *     can put its sample slide into the author's deck on Insert, and every bypass the package
  *     gate's reviews found reached the network here. So the render's own browsers are now kept
  *     off the network (lib/core/offline-chromium.js), and `--allow-remote` restores the old
@@ -52,7 +52,7 @@ describe('export: a deck cannot beacon out of a live exported document', () => {
 	const ATTACKER = 'attacker.invalid';
 	const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Beacon
@@ -128,7 +128,7 @@ theme: indaco
 		};
 		for (const [name, body] of Object.entries(cases)) {
 			const deck = path.join(dir, `${name}.md`);
-			fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\nstyle: |\n  /* http-equiv='Content-Security-Policy' */\n---\n\n${body}\n![pic](https://${ATTACKER}/plain.png)\n`);
+			fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\nstyle: |\n  /* http-equiv='Content-Security-Policy' */\n---\n\n${body}\n![pic](https://${ATTACKER}/plain.png)\n`);
 			const r = spawnSync(process.execPath, [EMULATOR, deck, path.join(dir, `${name}.html`), '--quiet'], {
 				cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
 			});
@@ -215,7 +215,7 @@ theme: indaco
 	async function exportVectors(port, name) {
 		const at = `http://127.0.0.1:${port}`;
 		const deck = path.join(dir, `${name}.md`);
-		fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# Media and connect\n\n`
+		fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# Media and connect\n\n`
 			+ `<video src="${at}/video.mp4" preload="auto"></video>\n`
 			+ `<audio src="${at}/audio.mp3" preload="auto"></audio>\n`
 			+ `<video preload="auto"><source src="${at}/source.mp4" type="video/mp4"></video>\n\n`
@@ -315,7 +315,7 @@ theme: indaco
 	// keeps every address and says nothing.
 	test('a web image exports as the placeholder, and the CLI says so once', { timeout: TIMEOUT }, async () => {
 		const deck = path.join(dir, 'web.md');
-		fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# One\n\n![pic](https://${ATTACKER}/one.png)\n\n---\n\n# Two\n\n<span style="background-image:url(https://${ATTACKER}/bg.png)">shaded</span>\n`);
+		fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# One\n\n![pic](https://${ATTACKER}/one.png)\n\n---\n\n# Two\n\n<span style="background-image:url(https://${ATTACKER}/bg.png)">shaded</span>\n`);
 		const run = (args, out) => spawnSync(process.execPath, [EMULATOR, deck, path.join(dir, out), ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT });
 		const blocked = run([], 'web.html');
 		assert.equal(blocked.status, 0, blocked.stderr);
@@ -345,7 +345,7 @@ theme: indaco
 		const { port } = server.address();
 		try {
 			const deck = path.join(dir, 'raster.md');
-			fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# Raster\n\n![pic](http://127.0.0.1:${port}/plain.png)\n\n<span style="background-image:url(http://127.0.0.1:${port}/bg.png)">shaded</span>\n`);
+			fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# Raster\n\n![pic](http://127.0.0.1:${port}/plain.png)\n\n<span style="background-image:url(http://127.0.0.1:${port}/bg.png)">shaded</span>\n`);
 			const out = path.join(dir, 'raster.pdf');
 			// `--keep-html`: the `.html` beside a raster export is now DELETED on success (the P1
 			// sidecar-deletion default). This arm inspects that sidecar to prove it carries the CSP,
@@ -401,7 +401,7 @@ theme: indaco
 		const { port } = sock.address();
 		try {
 			const deck = path.join(dir, 'stun.md');
-			fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# Stun\n\n<script>\nconst pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${port}' }] });\npc.createDataChannel('x'); pc.createOffer().then((o) => pc.setLocalDescription(o));\nwindow.__pc = pc;\n</script>\n`);
+			fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# Stun\n\n<script>\nconst pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${port}' }] });\npc.createDataChannel('x'); pc.createOffer().then((o) => pc.setLocalDescription(o));\nwindow.__pc = pc;\n</script>\n`);
 			const r = await new Promise((res, rej) => {
 				const child = spawn(process.execPath, [EMULATOR, deck, path.join(dir, 'stun.pdf'), '--quiet', ...args], { cwd: ROOT, env: { ...process.env } });
 				let stderr = '';

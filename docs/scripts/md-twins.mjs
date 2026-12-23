@@ -2,19 +2,19 @@
 // anything else that reads text rather than a rendered page (#3207).
 //
 // WHICH PAGES. Every page that declares itself an article (`og:type=article`): the Starlight docs
-// pages, the component pages, the catalog hubs and Learn pages, /comparison/. An app shell (the
+// pages, the layout pages, the catalog hubs and Learn pages, /comparison/. An app shell (the
 // landing, the Studio, the Playground) is a UI, not a text, and a "copy" of one would be a list
 // of button labels. The sitemap and llms.txt decide what is findable; this decides what has a
 // text form.
 //
 // WHERE. `/guides/cli/` → `/guides/cli.md`, and the page links it in its <head> with
 // `<link rel="alternate" type="text/markdown">` so a crawler can find it from the page. One
-// exception: `/components/` already has a Markdown twin, `/components.md`, which
-// tools/build-docs-portal.js generates as the whole component reference; it is linked, never
+// exception: `/layouts/` already has a Markdown twin, `/layouts.md`, which
+// tools/build-docs-portal.js generates as the whole layout reference; it is linked, never
 // overwritten.
 //
-// HOW. A component page's twin is its `<name>.docs.md`, the canonical doc (HARD RULE #6).
-// Every other page's twin is made from the BUILT page, not the source. A docs page's source can be MDX whose components
+// HOW. A layout page's twin is its `<name>.docs.md`, the canonical doc (HARD RULE #6).
+// Every other page's twin is made from the BUILT page, not the source. A docs page's source can be MDX whose layouts
 // (a diagram, the front-matter table, a live lab) are calls, not text; the built page is what a
 // reader sees. So this reads `<main>`, drops what is interface rather than content (scripts,
 // buttons, navigation, the table of contents, "copy" controls, hidden and screen-reader-only
@@ -105,14 +105,14 @@ function craftLabMarkdown(p) {
 const REPO = path.join(HERE, '..', '..');
 
 /**
- * A component page's twin is its `<name>.docs.md`, verbatim: the canonical agent-facing doc
+ * A layout page's twin is its `<name>.docs.md`, verbatim: the canonical agent-facing doc
  * (HARD RULE #6), which the page renders alongside a live specimen that has no text form.
  */
-export function componentDoc(route, repo = REPO) {
-	const m = route.match(/^\/components\/([^/]+)\/([^/]+)\/$/);
+export function layoutDoc(route, repo = REPO) {
+	const m = route.match(/^\/layouts\/([^/]+)\/([^/]+)\/$/);
 	if (!m) return null;
 	const [, bucket, name] = m;
-	for (const dir of [`lib/components/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`]) {
+	for (const dir of [`lib/layouts/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`]) {
 		const file = path.join(repo, dir, `${name}.docs.md`);
 		if (fs.existsSync(file)) return rebaseLinks(fs.readFileSync(file, 'utf8'), `${dir}/${name}.docs.md`).replace(/\s*$/, '\n');
 	}
@@ -125,7 +125,7 @@ const REPO_BLOB = 'https://github.com/Laticent/lattice/blob/main/';
  * A `.docs.md` links its neighbours by repo-relative path (`../../anchor/title/title.docs.md`,
  * `./closing.gallery.light.pdf`), which resolve in the repo and 404 on the site: the first
  * version shipped 472 such links (found by review). Each relative link is resolved against the
- * source file: another component's doc becomes that component's `.md` copy on the site, and
+ * source file: another layout's doc becomes that layout's `.md` copy on the site, and
  * anything else becomes the file on GitHub. Code (fenced and inline) is left exactly as written.
  */
 export function rebaseLinks(md, sourcePath) {
@@ -134,8 +134,8 @@ export function rebaseLinks(md, sourcePath) {
 		if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return href; // absolute, an anchor, or site-rooted
 		const [file, anchor = ''] = href.split(/(?=#)/);
 		const repoPath = path.posix.normalize(path.posix.join(fromDir, file));
-		const doc = repoPath.match(/^lib\/components\/([^/]+)\/([^/]+)\/\2\.docs\.md$/) ?? repoPath.match(/^lib\/plugins\/chart-family\/kinds\/([^/]+)\/\1\.docs\.md$/);
-		if (doc) return doc.length === 3 ? `/components/${doc[1]}/${doc[2]}.md${anchor}` : `/components/chart/${doc[1]}.md${anchor}`;
+		const doc = repoPath.match(/^lib\/layouts\/([^/]+)\/([^/]+)\/\2\.docs\.md$/) ?? repoPath.match(/^lib\/plugins\/chart-family\/kinds\/([^/]+)\/\1\.docs\.md$/);
+		if (doc) return doc.length === 3 ? `/layouts/${doc[1]}/${doc[2]}.md${anchor}` : `/layouts/chart/${doc[1]}.md${anchor}`;
 		return `${REPO_BLOB}${repoPath}${anchor}`;
 	};
 	// Fenced blocks are set aside whole. In the rest, ONE left-to-right scan: a code span or a
@@ -152,7 +152,7 @@ export function rebaseLinks(md, sourcePath) {
 export function pageToMarkdown(html, route = '') {
 	const tree = fromHtml(html);
 	if (!select('meta[property="og:type"][content="article"]', tree)) return null;
-	const fromSource = componentDoc(route);
+	const fromSource = layoutDoc(route);
 	if (fromSource) return fromSource;
 	const main = select('main', tree);
 	if (!main) return null;

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Read · Article charts"
 player: true
@@ -128,7 +128,7 @@ From 24 pilot retros, **unprompted**.
 
 ## A gate found all three causes, and now holds the line.
 
-`check:render` compares every chart's article copy against its slide, paint by paint, in three themes, light and dark. It found ten lost paints from three causes. All ten now survive, and their sanctions are gone from the baseline, so a regression fails the gate instead of passing as a known loss.
+`check:render` compares every chart's article copy against its slide, paint by paint, in three palettes, light and dark. It found ten lost paints from three causes. All ten now survive, and their sanctions are gone from the baseline, so a regression fails the gate instead of passing as a known loss.
 
 ---
 

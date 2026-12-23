@@ -6,7 +6,7 @@ summary: The universal coda (key insight, below-note, annotation) reaches 68, 38
 # The coda and the claims, on every layout and every surface
 
 **Asked (2026-11-20).** The owner reported three things: the universal coda — key insight,
-below-note, and the closing paragraph — does not work on every component, and nothing makes
+below-note, and the closing paragraph — does not work on every layout, and nothing makes
 that obvious; `claim-hero` and the other claims do not work in VS Code with Marp; and the website
 may not describe either truthfully. The expectation: all three coda beats work on almost every
 layout (with possible exceptions for `content`, `columns` and `rows`); split-panel layouts support
@@ -40,14 +40,14 @@ This note records what was measured and proposes the fix. It sits under **W4** o
 
 ## 1. Method
 
-Every layout's manifest `sample` (80: 52 components and 28 chart kinds), plus a trailing
+Every layout's manifest `sample` (80: 52 layouts and 28 chart kinds), plus a trailing
 `> blockquote` and a trailing paragraph. A second deck replaces the paragraph with an italic-only
 one, to test the annotation. Each deck rendered on three surfaces and measured in Chromium:
 
 | Surface | How it was built | What it stands for |
 |---|---|---|
 | **Engine** | `node lattice.js deck.md deck.html` | Studio, CLI, PDF/PPTX export |
-| **Marp + runtime** | marp-core with `VSCODE_OPTIONS`, the kit's theme stubs, the linked `lattice-vscode-min.css` and the three kit `<script>` tags — the page `test/integration/export/marp-vscode-css-parity.test.js` builds | `marp --pdf`, and the VS Code preview at security level *Disable* |
+| **Marp + runtime** | marp-core with `VSCODE_OPTIONS`, the kit's palette stubs, the linked `lattice-vscode-min.css` and the three kit `<script>` tags — the page `test/integration/export/marp-vscode-css-parity.test.js` builds | `marp --pdf`, and the VS Code preview at security level *Disable* |
 | **Marp, no runtime** | the same page without the scripts | the VS Code preview at its **default** level, *Strict* |
 
 For each beat the probe found the text, then recorded whether it was visible, inside the slide,
@@ -198,7 +198,7 @@ The options as they were put follow, for the record.
 ## 6. Doc findings
 
 From an independent docs audit against the measurements above, two findings spot-checked
-(`examples/gallery.md` does not exist; `design/skills/chart-component.md:64-67` is as quoted).
+(`examples/gallery.md` does not exist; `design/skills/chart-kind.md:64-67` is as quoted).
 Each is fixed in the change that implements §5.
 
 **Tell an author something works that does not:**
@@ -209,7 +209,7 @@ Each is fixed in the change that implements §5.
 | `tools/build-marp-kit.js:390-392` → kit README | four of thirteen Sample-Deck slides need the runtime | at least five (`kpi` too) |
 | `tools/build-marp-kit.js:409` → kit README | "every purely-CSS layout … holds on all three" | almost no structured layout is purely CSS |
 | `tools/build-marp-kit.js:379-381`, `kit/Sample-Deck.md:77-83` | `class: dark` "stamps every slide" | a slide's `_class:` replaces it; every Sample-Deck slide sets one |
-| `design/skills/chart-component.md:64-67` | VS Code filters `<script>`, so charts bake into HTML | charts are drawn by the runtime, only at *Disable* |
+| `design/skills/chart-kind.md:64-67` | VS Code filters `<script>`, so charts bake into HTML | charts are drawn by the runtime, only at *Disable* |
 | `design/skill.md:36-41`, `:78-81` | the same `.md` works unchanged in the VS Code preview; `color-mode: dark` works there | needs the kit's link and scripts plus *Disable*; Lattice front-matter keys are dropped |
 
 **Stale or silent:**
@@ -291,7 +291,7 @@ to this change:
   PowerPoint.
 - The kit flags both split slides because the running footer is truncated in the narrow dark panel (the
   Lattice PDF truncates it too and does not flag it); a footer-width question, not the coda.
-- A kit deck that names a palette the kit does not ship (`theme: indaco`) renders unstyled with no
+- A kit deck that names a palette the kit does not ship (`palette: indaco`) renders unstyled with no
   warning.
 
 Not reached: a real VS Code (its download host is blocked here), real PowerPoint or Keynote, and the
@@ -344,7 +344,7 @@ regression; now `coda.variants.pullquote.anatomy`, the first blockquote and the 
 `topic` slide's other text was dark on dark; grace forwarded only `--css` and re-rendered the deck instead of using the
 export's verdict, read directives inside code fences, lost a BOM deck's front matter, counted pages against hidden
 slides, and advised a claim on `claim-framed`; the anchor lint read `>` inside speaker notes; `blockquoteCount` missed
-an indented second blockquote and one after a list item; per-component docs (title, closing, divider, topic, stats,
+an indented second blockquote and one after a list item; per-layout docs (title, closing, divider, topic, stats,
 diagram) now say what changed. Put to the owner: deck-wide `claim: hero` advice (it drops header and footer on every
 slide, checked only on the clipped ones) and `quote` with a two-paragraph attribution (the role line now becomes the
 note).
@@ -372,12 +372,12 @@ that fails without it:
 - `big-number` and `quote` center their coda note and source line, as `stats` does (found in the owner's own check),
   and a stray `#` heading on `topic` takes the display ink.
 
-**Budgets as built.** Fourteen components measured more room under a claim than their bare budget, and thirteen now
+**Budgets as built.** Fourteen layouts measured more room under a claim than their bare budget, and thirteen now
 declare it: agenda, cards-grid, cards-stack, checklist, inventory, list-steps, policy-recommendation, pricing, q-and-a,
 roadmap, statute-stack, table and verdict-grid (`capacity.withClaim.<quiet|hero>.{soft,hard}`). `lint-core` takes the
 claim in force (the slide's own `claim-*`, else the deck's `claim:`; `claim-framed` and `claim-bleed` give none), and
 with `compact` as well takes the larger bound of the two. `list` measured 7 under hero but declares only per-family
-budgets, which have no `withClaim` slot, and seven components measured a bare ceiling below their declared `hard`
+budgets, which have no `withClaim` slot, and seven layouts measured a bare ceiling below their declared `hard`
 (actors, authority-chain, cycle, kanban, premise, regulatory-update, team-profile), so a claim number on them would
 sit beside a wrong base. Both are `followups.d/3362-p3-claim-budget-gaps.md`.
 
@@ -397,7 +397,7 @@ Evidence and screenshots: `2026-11-28-coda-marp-reverify/README.md`.
   (`2026-10-17-meta-record.md` §7): opened raw, every slide drew as `content`. So the run goes through Export-to-Marp,
   both as its own bundle and re-pointed at the copy-and-go kit.
 - **Runtime on (Disable): parity.** 58 runs over 56 decks (the demo deck, a split-width deck, the main gallery, the
-  data-viz gallery and all 52 component galleries), 801 slides: every key insight, note and source line matches the
+  data-viz gallery and all 52 layout galleries), 801 slides: every key insight, note and source line matches the
   engine word for word (53, 38 and 7), and every coda cell sits inside its slide.
 - **Strict: as documented.** 8 runs, 201 slides: the runtime does not run, the kit's notice draws, and every beat's words
   are still on the slide, as plain Markdown.

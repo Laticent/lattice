@@ -66,7 +66,7 @@ describe('inline-run — wrapping, on both substrates', () => {
     assert.equal(viaDom(html, [2], []), run.wrapHtml(html, [2], []));
   });
 
-  test('a trailing pill and a trailing code are slots in every component, declared or not', () => {
+  test('a trailing pill and a trailing code are slots in every layout, declared or not', () => {
     const pill = `<ul><li>Pilot ${PILL}</li></ul>`;
     const code = '<ul><li>Open <code>5</code></li></ul>';
     assert.equal(run.wrapHtml(pill, [1], []), pill);
@@ -351,7 +351,7 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
 });
 
 describe('inline-run — the manifest-driven transformer', () => {
-  test('it serves exactly the components whose manifests declare inlineRun', () => {
+  test('it serves exactly the layouts whose manifests declare inlineRun', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const declared = {};
@@ -364,7 +364,7 @@ describe('inline-run — the manifest-driven transformer', () => {
           if (m.inlineRun) declared[m.name] = m.inlineRun.depths;
         }
       }
-    })(path.join(__dirname, '../../../lib/components'));
+    })(path.join(__dirname, '../../../lib/layouts'));
     assert.deepEqual(Object.fromEntries(Object.entries(catalog).map(([n, r]) => [n, r.depths])), declared);
     for (const [name, row] of Object.entries(catalog)) {
       assert.ok(Array.isArray(row.depths) && row.depths.length, `${name} has depths`);
@@ -401,7 +401,7 @@ describe('inline-run — the manifest-driven transformer', () => {
 
   test('the data-class trap: the RESOLVED class decides, not the raw _class payload', () => {
     // `data-class` carries the raw directive; `class` the resolved list. A section whose resolved
-    // class names a served component but whose data-class does not must still be served.
+    // class names a served layout but whose data-class does not must still be served.
     const html = `<section data-class="content" class="content list-steps form"><ol><li>a ${PILL} b</li></ol></section>`;
     assert.match(transformer.applyToHtml(html), /lat-run/);
   });

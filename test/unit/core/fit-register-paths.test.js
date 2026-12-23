@@ -28,7 +28,7 @@ const latticeEngine = require(path.join(ROOT, 'lib/engine'));
 const { trimEnabled } = require(path.join(ROOT, 'lib/core/resolve-fit.js'));
 
 const deck = (fm, body) =>
-  ['---', 'theme: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
+  ['---', 'palette: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
 
 const sectionsOf = (fm, body) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;

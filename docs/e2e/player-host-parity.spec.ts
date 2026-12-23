@@ -40,7 +40,7 @@ const CORPUS = [
 	'collage',
 	'build',
 	'studio-present',
-	'backdrop-register',
+	'finish-register',
 	'math-bare-equation',
 	'avatars',
 	'adaptive-sizing',

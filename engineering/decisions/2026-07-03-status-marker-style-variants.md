@@ -32,7 +32,7 @@ The semantic token sets a **label** + a **palette color**; the style token sets 
 **shape**. They compose: `<!-- _class: confidential stamp-seal -->` = the Confidential
 label, `--fail` color, seal shape. Because every color is a palette token
 (`--fail`/`--warn`/`--accent`/`--text-muted`), every style is automatically on-brand
-across themes and palettes (verified in the gallery's live palette switcher).
+across palettes (verified in the gallery's live palette switcher).
 
 **Default:** state → `tab` (a clean, contained top-right corner tab); tone → `rail`
 (the current left rail — least surprising). Markers differ only by label + color at
@@ -158,7 +158,7 @@ now show the corner tab by default. Flagged in the PR; a deck can restore the do
    `deckClassPropagate` + all three render paths; lint vocab (`stampNames`,
    `toneStyleNames`) + `unknown-stamp`/`unknown-tone` lint.
 3. **Vocab export**: `stampStyles` (+ boardroom flags) and `toneStyles` through
-   `buildVocab` → `lintVocab` + `components.json`.
+   `buildVocab` → `lintVocab` + `layouts.json`.
 4. **Drawer**: a "Stamp style" control (boardroom subset first, rest under "more") and
    a "Tone style" control, both provenance-aware, in `SlideContext.tsx`.
 5. **Docs + demo + tests + CHANGELOG**; a `examples/status-markers.md` gallery deck

@@ -113,7 +113,7 @@ async function measureCodeColumns(browser, { groups = GROUPS, combos = allCombos
       for (const g of groups) for (const c of combos) slides.push(slideFor(g, c));
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
-      fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
+      fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
       // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
       execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
         { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
@@ -184,7 +184,7 @@ async function measureCodeBars(browser, { groups = Object.keys(BAR_LAYOUT), rung
       }
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
-      fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
+      fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
       // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
       execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
         { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });

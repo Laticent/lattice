@@ -40,7 +40,7 @@ const implies = argv.includes('--no-implies') ? {} : await impliesFor(built);
 const engine = latticeEngine.createEngine({});
 engine.addThemes([
   { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') },
-  { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/themes/indaco-min.css'), 'utf8') },
+  { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
 ]);
 
 // The floor: unconditional modules, the common list, and what they `require`.

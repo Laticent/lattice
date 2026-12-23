@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The foundational spine for responsive/dense-slide work — Frames are the single owner of box-response; a solver fits content by COLLAPSE → SHED → SPLIT and stops at a readability FLOOR, never shrinking. Defines the earn-its-keep ledger (keep/refactor/purge for every existing adaptive mechanism), the Munger inversion that produces the design rules, the red-team that attacks them, and a phased clean-canvas teardown that keeps the tree green at every step. Supersedes the de-boost and reframes per-component reflow as a Frame property.
+summary: The foundational spine for responsive/dense-slide work — Frames are the single owner of box-response; a solver fits content by COLLAPSE → SHED → SPLIT and stops at a readability FLOOR, never shrinking. Defines the earn-its-keep ledger (keep/refactor/purge for every existing adaptive mechanism), the Munger inversion that produces the design rules, the red-team that attacks them, and a phased clean-canvas teardown that keeps the tree green at every step. Supersedes the de-boost and reframes per-layout reflow as a Frame property.
 ---
 
 # The Fit Spine — Frames own box-response; a solver fits without shrinking
@@ -36,7 +36,7 @@ that sentence. Two corollaries fall straight out of it and are the heart of the
 rework:
 
 - **Box-response has exactly one owner: the Frame**, reading exactly one classifier
-  (`families.js`) — not 32 components each reinventing it. (§2)
+  (`families.js`) — not 32 layouts each reinventing it. (§2)
 - **Readability is a hard floor, not a soft preference.** There is no
   shrink-to-fit primitive anywhere in the system; "make it smaller until it fits"
   is not a move the engine can make. (§3)
@@ -51,7 +51,7 @@ one of these, the decision is wrong, not the axiom.
 1. **Readability is the single most valuable property.** A slide that is smaller
    than legible has failed, regardless of whether "it fit." We would rather show a
    visible overflow than an illegible slide.
-2. **A look is a function, not a picture.** `(Frame × box × resolution × theme) →
+2. **A look is a function, not a picture.** `(Frame × box × resolution × palette) →
    look` (`forms.md` §1, `reflow-as-form-capability.md` §1). Responsiveness is not
    a mode; it is the *box* argument changing. This is why box-response belongs to
    the Frame — the Frame is the function.
@@ -77,8 +77,8 @@ established this). The earn-its-keep test resolves each:
 
 | Mechanism | Today | Serves the spine? | Verdict |
 |---|---|---|---|
-| **(a) Per-component `@container` self-adaptation** — 32 components each answer "what do *I* do in a tall box?" | component `.styles.css` | **No** — 32 owners of one concern; the exact drift HARD #1 forbids | **Refactor up** into Frame slicing; retire the per-component CSS as components become Tiles |
-| **(b) `[data-orientation]` section-element flips** — split-panel, citation-card flip their own axis | 2 components | **No** — rides a *second*, coarser signal (3-bucket) | **Refactor up** — become Frames with `tall`/`strip` slicing |
+| **(a) Per-layout `@container` self-adaptation** — 32 layouts each answer "what do *I* do in a tall box?" | layout `.styles.css` | **No** — 32 owners of one concern; the exact drift HARD #1 forbids | **Refactor up** into Frame slicing; retire the per-layout CSS as layouts become Tiles |
+| **(b) `[data-orientation]` section-element flips** — split-panel, citation-card flip their own axis | 2 layouts | **No** — rides a *second*, coarser signal (3-bucket) | **Refactor up** — become Frames with `tall`/`strip` slicing |
 | **(c) Collapse-to-one-column** — a 3-col grid → 1 col on a phone | emergent from (a) | **Yes, intrinsically** — it is physics, not a strategy | **Keep, relocate** — owned by the Frame, expressed once |
 
 The honest finding, stated plainly so we don't lie to ourselves later:
@@ -86,7 +86,7 @@ The honest finding, stated plainly so we don't lie to ourselves later:
 ~120px columns; that is illegible, and you forbade shrinking, and four atomic
 cards can't be split or shed without losing 75% of the slide. *Something* must
 make it one column. The win is not eliminating that move — it is **moving it from
-32 component stylesheets to one Frame contract.** "Remove reflow" = *"no component
+32 layout stylesheets to one Frame contract.** "Remove reflow" = *"no layout
 ever decides its own box-response; the Frame decides, the Tile fills."* That is
 coherent, buildable, and is exactly `reflow-as-form-capability.md` §9.
 
@@ -118,11 +118,11 @@ provably unable to disagree:
 **HARD #1 is satisfied by the one classifier, not by one attribute.** Both derive
 from `families.js` (`familyFor` → `FAMILY_TO_ORIENTATION`), sharing one boundary
 set `[0.5, 0.9, 1.05]`, so the leaf (`@container`) and the Frame (`data-family`)
-can't disagree. The genuinely redundant *third* encoding — per-component
+can't disagree. The genuinely redundant *third* encoding — per-layout
 `@container aspect-ratio` queries — is the one that retires, folding up into Frame
-slicing as components become Tiles (§5, P6). **Merging the two stamps into one
+slicing as layouts become Tiles (§5, P6). **Merging the two stamps into one
 attribute was considered and rejected**: it would force the engine to stamp the
-4-family server-side, rewrite ~15 component stylesheets + typography + 4 JS
+4-family server-side, rewrite ~15 layout stylesheets + typography + 4 JS
 transforms, and change static-export bytes — all to merge two stamps that serve
 different timings and already share one classifier. It does not earn its keep.
 
@@ -174,7 +174,7 @@ Three properties make this the spine and not just a list:
   `wide`.** This note's original wording said "portrait/square `@sizes`" and gave the
   wrong reason: *"in a wide/landscape box, moves 1–2 (collapse + shed) resolve overflow
   before split is reached."* That is an assumption and measured it is false — four
-  committed landscape decks and five component galleries carry a clipping slide today,
+  committed landscape decks and five layout galleries carry a clipping slide today,
   which moves 1–2 did not resolve. **The real reason is that 16:9 is the box a deck is
   AUTHORED in** (2026-07-29): an author judging fit at `hd` has already decided the slide,
   and re-cutting it would be the engine solving a problem they do not have. `4K` is the
@@ -226,10 +226,10 @@ into a binding design rule.
 
 | If we wanted to GUARANTEE failure, we would… | …so the rule is |
 |---|---|
-| Scatter box-response across N component stylesheets so every one drifts | **One owner: the Frame. One signal: `data-family`.** (§2) |
+| Scatter box-response across N layout stylesheets so every one drifts | **One owner: the Frame. One signal: `data-family`.** (§2) |
 | Ship a shrink-to-fit escape hatch — it silently becomes the default crutch and the readability bar erodes everywhere, invisibly | **No shrink primitive exists.** The floor is a hard stop with a visible ring. (§3) |
 | Build the split logic twice (build-time + runtime) so they diverge | **One pure partition kernel** (HARD #1), consumed by both; runtime *re-pagination* rejected outright. |
-| Let the solver guess shed/split when a component declares no priority | **Missing `priority`/`droppable`/`keepTogether` is a lint error, not a guess.** The solver refuses to act on undeclared intent. (§6) |
+| Let the solver guess shed/split when a layout declares no priority | **Missing `priority`/`droppable`/`keepTogether` is a lint error, not a guess.** The solver refuses to act on undeclared intent. (§6) |
 | Let "shed" silently drop authored content | **Shed relocates or rings; never silent drop** (axiom 4). |
 | Keep dead mechanisms "just in case" / deprecate-in-place | **Earn-its-keep: not serving the spine ⟹ deleted**, not parked. (§5) |
 | Re-introduce per-named-size layout variants to "handle phones" | **Looks are a function of the box, never enumerated per size** (axiom 2). |
@@ -263,8 +263,8 @@ Purge. This is the clean-canvas inventory.
 
 | Mechanism | Move it to |
 |---|---|
-| **Per-component `@container` reflow** (32 components) | Frame slicing; retire the per-component CSS as each component becomes a Tile. |
-| **`[data-orientation]` structural flips** (split-panel, citation-card) | Move the per-component flip into Frame `tall`/`strip` slicing. (The stamp itself is kept — §5 Keep; only the component's *structural use* of it retires.) |
+| **Per-layout `@container` reflow** (32 layouts) | Frame slicing; retire the per-layout CSS as each layout becomes a Tile. |
+| **`[data-orientation]` structural flips** (split-panel, citation-card) | Move the per-layout flip into Frame `tall`/`strip` slicing. (The stamp itself is kept — §5 Keep; only the layout's *structural use* of it retires.) |
 | **`adapt.mode` manifest field + `checkAdaptDeclarations` gate** | Re-aim: today it gates "CSS has `@container` ⟹ mode `reflow`." When reflow becomes a Frame property the gate's subject changes; keep the *discipline* (a static gate proving box-response is declared, not drifted), retarget the *assertion*. |
 
 ### Purge — does not serve the spine; deletion, not deprecation
@@ -300,7 +300,7 @@ never by guessing from content. The contract exists; coverage is the gap:
 Per the inversion (§4), **undeclared intent is a lint error, not a default
 guess.** That makes the backfill a hard prerequisite, not a nice-to-have: a solver
 that splits where the author would have shed, or sheds a load-bearing column, is
-worse than the overflow ring. Sizing it honestly: ~40 components need a `priority`
+worse than the overflow ring. Sizing it honestly: ~40 layouts need a `priority`
 audit, ~47 need a `droppable`/`keepTogether` pass. This is the unglamorous bulk of
 the work and the doc names it so it is planned, not discovered.
 
@@ -323,7 +323,7 @@ throughout. Ordered by the inversion: **unmask first, unify second, build third.
   non-drifting (M1) — not three disagreeing signals. Rescoped to *documenting* that
   model (§2.2); the export-adjacent stamp-merge was weighed and rejected as not
   worth its keep. **No code sweep.** The one encoding that still retires —
-  per-component `@container` — folds up in P3/P6, not here.
+  per-layout `@container` — folds up in P3/P6, not here.
 - **P3 — Frame slicing: collapse + shed (continuous moves).** ◐ **Partly done /
   partly blocked.** *Collapse (same-band)* already works — `masthead-lift` builds
   real `.cell-masthead` / `.masthead-bay` DOM bands and `--masthead-cols` restacks
@@ -363,19 +363,19 @@ throughout. Ordered by the inversion: **unmask first, unify second, build third.
   Maker-checker
   caught + fixed a front-matter-vs-body flag scope bug and a duplicate-`id` on copies.
   Demo: `examples/auto-split.md`. Member-level `keepTogether` is honoured by
-  construction. *Follow-ups:* a `(cont.)` adornment; CSS-counter components (agenda)
+  construction. *Follow-ups:* a `(cont.)` adornment; CSS-counter layouts (agenda)
   restart numbering per copy; default-on once the catalog is audited.
 - **P5 — backfill solver data** (§6) across the catalog; turn on the
   undeclared-intent lint. ☑ **Done** (`2026-06-22-solver-intent-backfill.md`).
-  All 52 components declare `adapt.priority` (was 23/52) and `keepTogether` on the
+  All 52 layouts declare `adapt.priority` (was 23/52) and `keepTogether` on the
   atomic members/pairs (26/52); the native `agenda`/`checklist`/`list-criteria` and
   matrix `obligation-matrix` that had *no* intent are covered. Maker-checker caught +
   reverted a `logo-wall` `droppable` the strip CSS doesn't honor (recorded as the
   rubric's discipline). `droppable` is deferred to the strip-CSS pass (P3) — declare
   a shed only where the CSS provably drops it. **The undeclared-intent gate is live**
-  (`checkSolverIntentDeclared`, via `build:check`): a new component can't land without
+  (`checkSolverIntentDeclared`, via `build:check`): a new layout can't land without
   declaring its solver intent.
-- **P6 — retire per-component `@container` reflow** as components graduate to
+- **P6 — retire per-layout `@container` reflow** as layouts graduate to
   Tiles; re-aim the `adapt` gate (§5).
 
 P1 and P2 are pure subtractions/unifications and can land immediately. P3–P6 are
@@ -391,7 +391,7 @@ the build, gated by this spine.
   radius."** Yes. It is gated by export sign-off + maker–checker, deterministic
   and testable. It is the committed P2-class work from the feasibility study, not
   the rejected live-runtime P3.
-- **"Sparse solver data means the solver can't act for most components."** True
+- **"Sparse solver data means the solver can't act for most layouts."** True
   today — which is why §6 makes the backfill a prerequisite and §7 schedules it
   before the lint turns on. Not hand-waved.
 - **"Read-across tables can't collapse, shed, or split without losing meaning."**
@@ -421,7 +421,7 @@ the build, gated by this spine.
    rejected** in its *unbounded* form; a *bounded* runtime split is accepted in
    principle and specced in `2026-06-25-runtime-autosplit-eventual-consistency.md`
    (not yet built; shipping code stays build-time-only).
-4. **The de-boost is purged; per-component `@container` reflow refactors up into the
+4. **The de-boost is purged; per-layout `@container` reflow refactors up into the
    Frame.** `data-orientation` is **kept** as the authored / static stamp (§2.2).
 5. **Solver intent is declared, never inferred; the backfill is a prerequisite.**
 6. **Teardown order is unmask → unify → build, green at every step.**

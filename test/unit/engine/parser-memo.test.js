@@ -68,14 +68,14 @@ test('parser memo: output matches an engine whose memo never warmed', () => {
 	assert.deepEqual(drifted, [], `decks where a warm engine differs from a cold one: ${drifted.join(', ')}`);
 });
 
-// A bare engine has NO themes registered, so `theme:` changes neither the html nor the css and any
+// A bare engine has NO themes registered, so `palette:` changes neither the html nor the css and any
 // assertion about it is vacuous. (`size:` resolves against the engine's own registry and needs no
 // theme.) These two tests therefore build their own engine and register the real bundle + a
 // palette, the way lattice.js does before it renders.
 function themedEngine() {
 	const { createEngine } = require('../../../lib/engine/index.js');
 	const e = createEngine();
-	e.addThemes([fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8'), fs.readFileSync(path.join(ROOT, 'themes/indaco/indaco.css'), 'utf8')]);
+	e.addThemes([fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8'), fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8')]);
 	return e;
 }
 
@@ -125,8 +125,8 @@ test('parser memo: a geometry change across a theme re-registration does NOT ser
 	const e = createEngine();
 	e.addThemes([base, themeCss]);
 	const body = '# One\n\n---\n\n## Two\n';
-	const wideDeck = `---\ntheme: flip\nsize: hd\n---\n\n${body}`;
-	const tallDeck = `---\ntheme: flip\nsize: story\n---\n\n${body}`;
+	const wideDeck = `---\npalette: flip\nsize: hd\n---\n\n${body}`;
+	const tallDeck = `---\npalette: flip\nsize: story\n---\n\n${body}`;
 
 	const wide = e.render(wideDeck, 'flip');
 	e.addThemes([themeCss]); // the live host re-registers on every render
@@ -152,7 +152,7 @@ test('parser memo: registering the deck theme AFTER a first render does NOT serv
 	const { createEngine } = require('../../../lib/engine/index.js');
 	const base = fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8');
 	const late = '/*! @theme late */\n/* the palette arrives after the first render */\nsection{--x:1}';
-	const deck = '---\ntheme: late\nsize: story\n---\n\n# One\n\n---\n\n## Two\n';
+	const deck = '---\npalette: late\nsize: story\n---\n\n# One\n\n---\n\n## Two\n';
 
 	const e = createEngine();
 	e.addThemes([base]);
@@ -207,7 +207,7 @@ test('parser memo: re-registering byte-identical theme css keeps the parser warm
 	const { engine: e, state } = countingEngine();
 	const base = fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8');
 	const css = '/*! @theme warm */\n:root{--x:1}';
-	const deck = '---\ntheme: warm\nsize: hd\n---\n\n# One\n';
+	const deck = '---\npalette: warm\nsize: hd\n---\n\n# One\n';
 	e.addThemes([base, css]);
 	e.render(deck, 'warm');
 	const afterFirst = state.builds;
@@ -222,7 +222,7 @@ test('parser memo: re-registering byte-identical theme css keeps the parser warm
 	// still rebuild. It arrives through the deck's `size:` directive now that the engine owns the
 	// registry rather than through an edited `@size` in the theme.
 	e.addThemes([css]);
-	e.render('---\ntheme: warm\nsize: story\n---\n\n# One\n', 'warm');
+	e.render('---\npalette: warm\nsize: story\n---\n\n# One\n', 'warm');
 	assert.ok(state.builds > afterFirst, 'a changed size did not rebuild the parser');
 });
 

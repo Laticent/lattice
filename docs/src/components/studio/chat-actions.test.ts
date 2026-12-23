@@ -14,9 +14,9 @@ beforeAll(async () => {
 	initChatAgent(chatAgentDeps());
 });
 
-const DECK = '---\ntheme: indaco\n---\n\n# Opening\n\n---\n\n## Second\n\nBody.\n';
-const NEW_DECK = '---\ntheme: cuoio\n---\n\n# A new story\n\n---\n\n## The second point\n\nWords.\n';
-const library: AgentLibrary = { componentDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
+const DECK = '---\npalette: indaco\n---\n\n# Opening\n\n---\n\n## Second\n\nBody.\n';
+const NEW_DECK = '---\npalette: cuoio\n---\n\n# A new story\n\n---\n\n## The second point\n\nWords.\n';
+const library: AgentLibrary = { layoutDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
 const box = (mode: 'talk' | 'review' | 'auto', check?: Parameters<typeof createToolbox>[0]['check']) => createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode, check });
 // Every tool, as the auto mode offers them with pictures and a Library (the tier filter is what the tests below check).
 const ALL = chatOfferedTools({ mode: 'auto', themes: ['indaco'], finishes: ['grain'], seesPictures: true, hasLibrary: true });
@@ -30,7 +30,7 @@ describe('every tool has a tier, and each mode sends only its tiers', () => {
 	it('Talk carries reads only; Review and Auto carry everything', () => {
 		const talk = toolsForMode('talk', ALL).map((t) => t.function.name);
 		expect(talk.every((n) => TOOL_TIERS[n] === 'read')).toBe(true);
-		for (const n of ['edit_slides', 'set_front_matter', 'set_theme', 'set_finish', 'chart_from_data', 'create_deck', 'caption_asset']) expect(talk).not.toContain(n);
+		for (const n of ['edit_slides', 'set_front_matter', 'set_palette', 'set_finish', 'chart_from_data', 'create_deck', 'caption_asset']) expect(talk).not.toContain(n);
 		expect(talk).toContain('render_slide');
 		expect(toolsForMode('review', ALL)).toHaveLength(ALL.length);
 		expect(toolsForMode('auto', ALL)).toHaveLength(ALL.length);
@@ -151,16 +151,16 @@ describe('fixes from the adversarial review', () => {
 	});
 });
 
-describe('set_theme, set_finish, chart_from_data and render_slide', () => {
+describe('set_palette, set_finish, chart_from_data and render_slide', () => {
 	const look = (renderSlide?: Parameters<typeof createToolbox>[0]['renderSlide'], canSee = true) =>
 		createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode: 'review', themes: ['indaco', 'cuoio'], finishes: ['grain'], renderSlide, canSee: async () => canSee });
 
-	it('set_theme writes only a theme the Studio ships', async () => {
+	it('set_palette writes only a palette the Studio ships', async () => {
 		const tb = look();
-		expect(await tb.run('set_theme', JSON.stringify({ name: 'neon' }))).toContain('There is no theme called "neon"');
+		expect(await tb.run('set_palette', JSON.stringify({ name: 'neon' }))).toContain('There is no palette called "neon"');
 		expect(tb.draft).toBe(DECK);
-		await tb.run('set_theme', JSON.stringify({ name: 'cuoio' }));
-		expect(tb.draft).toContain('theme: cuoio');
+		await tb.run('set_palette', JSON.stringify({ name: 'cuoio' }));
+		expect(tb.draft).toContain('palette: cuoio');
 		expect(tb.proposal().some((e) => e.action === 'frontmatter')).toBe(true);
 	});
 
@@ -170,6 +170,13 @@ describe('set_theme, set_finish, chart_from_data and render_slide', () => {
 		expect(tb.draft).toContain('finish: grain');
 		await tb.run('set_finish', JSON.stringify({ name: 'none' }));
 		expect(tb.draft).not.toContain('finish:');
+	});
+
+	it('set_finish picks the name and keeps the strength and mask on the line', async () => {
+		// Failing arm: write the name alone (the whole line) and `40 clear` is lost.
+		const tb = createToolbox({ source: DECK.replace('---\n', '---\nfinish: atrium 40 clear\n'), catalog: [], frontMatterKeys: [], library, mode: 'review', themes: ['indaco'], finishes: ['grain', 'atrium'], canSee: async () => true });
+		await tb.run('set_finish', JSON.stringify({ name: 'grain' }));
+		expect(tb.draft.replace(/"/g, '')).toContain('finish: grain 40 clear');
 	});
 
 	it('chart_from_data inserts a chart slide in the documented shape', async () => {

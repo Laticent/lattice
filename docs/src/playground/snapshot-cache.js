@@ -129,7 +129,7 @@ export function stripPseudo(sel) {
 }
 
 // A PANE arm (`section lat-pane.x …`, lib/core/pane-css.js) can only match inside a pane. A
-// deck with panes composes one beside each component rule that reaches a pane. The probe below
+// deck with panes composes one beside each layout rule that reaches a pane. The probe below
 // keeps an arm it cannot evaluate, and stripping `:is(ul, ol)` leaves many probes invalid, so
 // without this a slide with no pane kept every pane arm and the Playground snapshot outgrew
 // MAX_UNITS (315K units measured; stored nothing). When the captured slide holds no `lat-pane`,
@@ -392,7 +392,7 @@ export function captureFromFrame(frame, meta) {
 		if (!html || !css) return null;
 		// The engine's @font-face use relative `url(fonts/…)`, which would resolve
 		// against `/studio/` (→ 404) when the snapshot is replayed into the top
-		// document. Rewrite to the absolute served themes/ base so the replayed slide
+		// document. Rewrite to the absolute served palettes/ base so the replayed slide
 		// uses the real faces (same fix as the build-time front-A shell).
 		if (meta.themeUrlBase) css = rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/') ? meta.themeUrlBase + raw : undefined));
 		// The stylesheet channel of the same chokepoint (#22) — see the header. Applied AFTER

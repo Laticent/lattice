@@ -51,7 +51,7 @@ Calco then opens the package pptxgenjs wrote and rewrites much of it (`docs/src/
 
 - `groupShapes` wraps members in `p:grpSp`, keyed off tags smuggled through `objectName`;
 - `uniqueShapeIds` renumbers shape ids;
-- `giveMastersOwnThemes` gives each master its own theme part;
+- `giveMastersOwnThemes` gives each master its own palette part;
 - `applyRoles` turns tagged boxes into title placeholders and page-number fields;
 - `onePPrPerParagraph` repairs paragraph properties;
 - `nameMediaByContent` renames media by content hash;
@@ -75,7 +75,7 @@ The parts it writes are the minimal set every reader accepts:
 - `[Content_Types].xml` and `_rels/.rels`;
 - `docProps/core.xml` and `docProps/app.xml`;
 - `ppt/presentation.xml` and its rels, `presProps.xml`, `viewProps.xml` and `tableStyles.xml`;
-- `ppt/theme/theme1.xml`, plus one theme per master;
+- `ppt/theme/theme1.xml`, plus one palette per master;
 - `ppt/slideMasters/*` and `ppt/slideLayouts/*`, from `masters.ts`;
 - `ppt/slides/slideN.xml` and their rels;
 - `ppt/notesMasters/*` and `ppt/notesSlides/*`;
@@ -154,7 +154,7 @@ outline (color, alpha, width, dash, cap, join), shadow, picture bytes (hash) and
 paragraph and run by run (text, field, size, bold, italic, underline, strike, caps, spacing, font, color, alpha,
 highlight, alignment, line spacing, insets, wrap, anchor), the layout behind each slide with its background, the notes,
 the title, subject and creator, and the embedded fonts. It does not read autofit, `lang`, the `ea`/`cs` faces, the
-master's text styles, the theme, a picture's crop, or the document dates. A property outside that list can drift
+master's text styles, the palette, a picture's crop, or the document dates. A property outside that list can drift
 without a diff.
 
 ## Right, not parity (2026-11-15)
@@ -187,7 +187,7 @@ names the file by the deck's own title, not its file name, and names no author. 
 same widths), so the kerning change is visible only in PowerPoint and Keynote, which have not opened it.
 
 Left as they are, on purpose: line spacing stays proportional (`spcPct`, for Google Slides, §The design); `ea` and `cs`
-name the run's family; and the theme is still Office's colors and fonts, a question put to the owner (a theme built
+name the run's family; and the palette is still Office's colors and fonts, a question put to the owner (a palette built
 from the deck would give PowerPoint's color picker and new text boxes the deck's palette and faces).
 
 ## Risks

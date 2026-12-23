@@ -5,7 +5,7 @@
 // review UI writes only the shortest correct tag. Determinism is scoped to the injected catalog: the
 // SAME catalog in gives the SAME proposals out.
 
-import type { ComponentCatalog, ComponentInfo, LensRegistry, Suggestion } from './types.js';
+import type { LayoutCatalog, LayoutInfo, LensRegistry, Suggestion } from './types.js';
 import { FULL_LENS_ID } from './types.js';
 
 const NAME_RE = /^[A-Za-z0-9-]+$/; // validates a single already-split token; not run on raw input
@@ -16,7 +16,7 @@ const NAME_RE = /^[A-Za-z0-9-]+$/; // validates a single already-split token; no
 export type SlideClassReader = (slideSrc: string) => string;
 
 
-/** The component name of a slide: the first class word, or `text` for bare markdown or a word that is not a name. */
+/** The layout name of a slide: the first class word, or `text` for bare markdown or a word that is not a name. */
 function nameOf(src: string, read: SlideClassReader): string {
 	const first = String(read(src) ?? '').trim().split(/[ \t]+/)[0] ?? ''; // spaces and tabs only, as before: HTML splits class names on ASCII whitespace
 	return NAME_RE.test(first) ? first : 'text';
@@ -24,8 +24,8 @@ function nameOf(src: string, read: SlideClassReader): string {
 
 /** The heuristics, keyed by lens id. Only the built-in default lenses have a rule; a custom lens with
  *  no rule gets no suggestions (the author tags it by hand). Each returns a diff-from-base proposal. */
-// Each rule reads the slides' component NAMES, one per slide, worked out once by `suggestMembership`.
-const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) => Suggestion[]> = {
+// Each rule reads the slides' layout NAMES, one per slide, worked out once by `suggestMembership`.
+const SUGGESTERS: Record<string, (slides: string[], catalog: LayoutCatalog) => Suggestion[]> = {
 	// brief (base:none) — the bottom line. Bookend frame + assertions + headline metrics; NO detail.
 	brief(slides, catalog) {
 		const out: Suggestion[] = [];
@@ -34,8 +34,8 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 			const info = catalog.get(name);
 			if (!info) return;
 			let reason = '';
-			if (info.function === 'anchor' && info.form === 'bookend') reason = `${name} → title/closing frame → Brief`;
-			else if (info.function === 'statement' && info.bucket !== 'connect') reason = `${name} → key assertion → Brief`;
+			if (info.purpose === 'anchor' && info.frame === 'bookend') reason = `${name} → title/closing frame → Brief`;
+			else if (info.purpose === 'statement' && info.bucket !== 'connect') reason = `${name} → key assertion → Brief`;
 			else if (name === 'kpi' || name === 'stats') reason = `${name} → headline metric → Brief`;
 			if (reason) out.push({ index, lensId: 'brief', member: true, reason });
 		});
@@ -50,7 +50,7 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 		});
 		if (pick < 0) {
 			const decision = slides.findIndex((s) => s === 'decision');
-			if (decision >= 0) { pick = decision; reason = 'decision component → Ask'; }
+			if (decision >= 0) { pick = decision; reason = 'decision layout → Ask'; }
 		}
 		if (pick < 0) {
 			for (const metric of ['big-number', 'kpi', 'stats']) {
@@ -62,11 +62,11 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 	},
 	// story (base:none) — the throughline: anchors (incl. dividers), the journey, and the problem setup.
 	story(slides, catalog) {
-		const firstNonAnchor = slides.findIndex((s) => (catalog.get(s)?.function ?? 'anchor') !== 'anchor');
+		const firstNonAnchor = slides.findIndex((s) => (catalog.get(s)?.purpose ?? 'anchor') !== 'anchor');
 		const out: Suggestion[] = [];
 		slides.forEach((slide, index) => {
 			const name = slide;
-			const fn = catalog.get(name)?.function;
+			const fn = catalog.get(name)?.purpose;
 			let reason = '';
 			if (fn === 'anchor') reason = `${name} → chapter frame → Story`;
 			else if (fn === 'progression') reason = `${name} → the journey → Story`;
@@ -83,9 +83,9 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 			const info = catalog.get(name);
 			if (!info) return;
 			const drop =
-				info.function === 'imagery' ||
-				(info.function === 'statement' && info.bucket === 'connect') ||
-				(info.function === 'anchor' && info.form === 'divider');
+				info.purpose === 'imagery' ||
+				(info.purpose === 'statement' && info.bucket === 'connect') ||
+				(info.purpose === 'anchor' && info.frame === 'divider');
 			if (drop) out.push({ index, lensId: 'evidence', member: false, reason: `${name} → not substantive → dropped from Evidence` });
 		});
 		return out;
@@ -94,7 +94,7 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 
 /** Propose membership for every registered lens that has a built-in heuristic. Returns the tag WRITES
  *  (diffs from each lens's base) for the review grid — pure, no AI, no persistence. */
-export function suggestMembership(slides: string[], reg: LensRegistry, catalog: ComponentCatalog, classOf: SlideClassReader): Suggestion[] {
+export function suggestMembership(slides: string[], reg: LensRegistry, catalog: LayoutCatalog, classOf: SlideClassReader): Suggestion[] {
 	const src = (Array.isArray(slides) ? slides : []).map((slide) => nameOf(slide, classOf));
 	const out: Suggestion[] = [];
 	for (const lens of reg.lenses) {
@@ -105,8 +105,8 @@ export function suggestMembership(slides: string[], reg: LensRegistry, catalog: 
 	return out;
 }
 
-/** Build a ComponentCatalog from the shape of `dist/docs/components.json` (an array of entries with
- *  `name`/`bucket`/`function`/`form`) — a host-side convenience; the core stays catalog-injection-only. */
-export function catalogFromComponents(components: Array<{ name: string } & ComponentInfo>): ComponentCatalog {
-	return new Map(components.map((c) => [c.name, { bucket: c.bucket, function: c.function, form: c.form }]));
+/** Build a LayoutCatalog from the shape of `dist/docs/layouts.json` (an array of entries with
+ *  `name`/`bucket`/`purpose`/`frame`) — a host-side convenience; the core stays catalog-injection-only. */
+export function catalogFromLayouts(components: Array<{ name: string } & LayoutInfo>): LayoutCatalog {
+	return new Map(components.map((c) => [c.name, { bucket: c.bucket, purpose: c.purpose, frame: c.frame }]));
 }

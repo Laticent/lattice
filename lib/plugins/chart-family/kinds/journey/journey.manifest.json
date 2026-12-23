@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "journey",
   "adapt": {
     "mode": "reflow",
@@ -12,10 +12,10 @@
     "strategy": "journey-stages",
     "note": "PORTRAIT AND SQUARE ONLY (a square page took the vertical form on 2026-11-12: at the type ladder's 11pt the landscape board printed its actor dots over its task names and cut its last stage at the page edge), and the VERTICAL form only. At landscape a journey is one figure over a shared axis — .journey-board sets --task-count, every task carries an absolute --col, and the stage ribbon spans its tasks with grid-column: span var(--span) — so a slice leaves tasks at columns 4-5 of a grid missing columns 1-3. That is the matrix-grid/gantt test, and journey fails it at landscape: it rings there, untouched. At portrait journey.transform.js emits ol.journey-vstack > li.journey-vstage > ol.journey-vrows > li.journey-vtask and the vertical rules are flex throughout (--span is a growth factor, --col unread), so a stage is a real unit: its own band label, its own rows, a per-task mood mark rather than one polyline across the set. The categorical accent survives the cut because it is attribute-driven — .journey-vstage[data-section=\"0..5\"] picks --cat-1-edge..--cat-6-edge — and data-section is written on the member, so it travels. The actor and mood legends FOLLOW the vstack in the emitted DOM, so they ride the suffix and repeat on every page, which a page of mood faces needs. The splitter returns null when there is no ol.journey-vstack, so the landscape grid is untouched. lib/core/carousel.js journey-stages. A journey whose stacked stages fit a phone page stays whole (journey.transform.js marks it data-journey-fits; the owner's call, 2026-11-12)."
   },
-  "function": "progression",
+  "purpose": "progression",
   "bucket": "chart",
-  "form": "timeline",
-  "substance": "structure",
+  "frame": "timeline",
+  "content": "structure",
   "render": "hybrid",
   "renderNote": "The board — stages, lanes, actors and task labels — is an HTML/CSS grid, because a journey map is fundamentally a table of text that must wrap and reflow. Drawn across it in inline `<svg>`: the mood curve and the mood faces, the only parts with real geometry. Neither side animates today — journey emits no motion roles, so chart-motion skips it.",
   "kernel": {
@@ -115,7 +115,6 @@
   ],
   "searchTerms": ["customer journey", "experience", "stages", "path", "user journey"],
   "description": "Native user-journey chart — sections of tasks, each tagged with actor(s) and a 1-5 mood. Renders as section bars, task chips, plumb lines, and mood faces.",
-  "purpose": "Use when a process or experience needs charting as a horizontal sequence of moments, each scored for affect. Five variants reshape the same source list: default (Mermaid-style classic), heatmap (mood-tinted chips), curve (mood polyline with axis), swimlane (per-actor rows), weighted (chip widths proportional to `volume=`).",
   "variants": [
     "heatmap",
     "curve",
@@ -195,6 +194,9 @@
     "sample": "<!-- @meta{journey} -->\n\n## Five stages of twelve tasks is the ceiling.\n\n- Discover\n  - Hear of it `{who=prospect, mood=3}`\n  - First visit `{who=prospect, mood=4}`\n- Evaluate\n  - Read the case `{who=prospect, mood=4}`\n  - Book a demo `{who=prospect, mood=3}`\n  - Sit the demo `{who=prospect, mood=4}` `{who=sales}`\n- Trial\n  - Sign up `{who=prospect, mood=3}`\n  - First setup `{who=user, mood=1}`\n  - Invite the team `{who=user, mood=2}`\n- Adopt\n  - First report `{who=user, mood=4}`\n  - Weekly habit `{who=user, mood=5}`\n- Expand\n  - Add seats `{who=buyer, mood=4}`\n  - Renew early `{who=buyer, mood=5}`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when a process or experience needs charting as a horizontal sequence of moments, each scored for affect. Five variants reshape the same source list: default (Mermaid-style classic), heatmap (mood-tinted chips), curve (mood polyline with axis), swimlane (per-actor rows), weighted (chip widths proportional to `volume=`)."
+    },
     {
       "title": "Affect is part of the story",
       "body": "When a process matters not just for its steps but for how each step feels. The 1-5 mood score makes the emotional contour part of the chart instead of buried in narration."

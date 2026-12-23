@@ -8,27 +8,27 @@ summary: Sketch finish — a palette-blind hand-drawn Finish modifier plus the c
 **Date:** 2026-06-11
 **Status:** shipped (v1) — engine modifier + `carta` palette
 **Files:** `lib/base/base.sketch.css`, `lib/base/base.tokens.css` (font
-tokens + `@import`), `themes/carta.css`, `themes/carta-dark.css`,
+tokens + `@import`), `palettes/carta.css`, `palettes/carta-dark.css`,
 `examples/sketch.md`, `lib/base/base.docs.md` (`### sketch`).
 
 ## What and why
 
 A "stencil sketch" / hand-drawn aesthetic (the Rough.js / Excalidraw /
 tldraw register) applied deck-wide. The request: it should live in the
-engine (`lattice.css`) and be **colourable by any theme**, not be a
-one-off theme.
+engine (`lattice.css`) and be **colourable by any palette**, not be a
+one-off palette.
 
-That maps exactly onto the Function · Form · Substance · **Finish** model.
+That maps exactly onto the **Theme** decision of the Purpose · Layout · Content · Theme model.
 A sketch look changes **type and box geometry, not colour**, so:
 
-- It cannot *be* a theme — themes in Lattice are colour-tokens only and
+- It cannot *be* a palette — palettes in Lattice are colour-tokens only and
   carry no geometry or fonts.
 - It belongs in the engine as a palette-blind **Finish modifier** (a class,
   like `dark`/`numbered`), every stroke through `var(--token)`.
 - It pairs with a curated palette for the "start with curated colours"
   half of the ask. Hence two artifacts: the `sketch` modifier (engine)
-  + the `carta` paper/ink palette (theme). Compose: `theme: carta` +
-  `class: sketch`. `theme: indaco class: sketch` gives the same hand in
+  + the `carta` paper/ink palette (palette). Compose: `palette: carta` +
+  `class: sketch`. `palette: indaco class: sketch` gives the same hand in
   blue.
 
 This mirrors the existing treatments (`tint-*`/`mark-*`): engine-level,

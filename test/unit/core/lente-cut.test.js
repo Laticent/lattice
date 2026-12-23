@@ -9,7 +9,7 @@ import { approvalHash, lensKeep, materialize, openDoc } from '@laticent/lente';
 import { cutFrontMatter, keepsFrontMatterKey, latticeCutAdapter, lensPreviewDeck } from '../../../lib/core/lente-cut.mjs';
 import { latticeDocAdapter } from '../../../lib/core/lente-host.mjs';
 
-const FRONT = (lens) => `---\nmarp: true\ntheme: indaco\nauthor: Ada Slide\ncustom-key: x\nlenses:\n  brief: { ${lens} }\nlens-default: brief\n---\n\n`;
+const FRONT = (lens) => `---\nmarp: true\npalette: indaco\nauthor: Ada Slide\ncustom-key: x\nlenses:\n  brief: { ${lens} }\nlens-default: brief\n---\n\n`;
 const BODY = [
   '<!-- @meta{layout=title, lens=brief} -->\n# One\n\nSee [the report][q3] and [the plan][plan].\n',
   '<!-- @meta{class=invert, carry} -->\n# Two, out\n\n[q3]: https://example.com/q3 "Q3 report"\n[unused]: https://example.com/x\n\n<style>section { color: red }</style>\n',
@@ -125,7 +125,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
   it('removes the lens registry, the landing lens, every lens tag and the metadata no export reads; keeps author: (#4148)', () => {
     assert.doesNotMatch(r.text, /lenses:|lens-default|lens=|brief|custom-key/);
-    assert.match(r.text, /^---\nmarp: true\ntheme: indaco\nauthor: Ada Slide\n---\n/);
+    assert.match(r.text, /^---\nmarp: true\npalette: indaco\nauthor: Ada Slide\n---\n/);
   });
 
   it('a carry record\'s header, footer and lens tag stay behind: they never run on, so they would restyle the kept slide', () => {
@@ -147,18 +147,18 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
 describe('the front-matter allowlist', () => {
   it('keeps what the engine reads, drops lens and document metadata and custom keys', () => {
-    for (const k of ['theme', 'size', 'style', 'footer', 'typography', 'color-mode', 'title', 'math', 'author']) assert.equal(keepsFrontMatterKey(k), true, k);
+    for (const k of ['palette', 'size', 'style', 'footer', 'typography', 'color-mode', 'title', 'math', 'author']) assert.equal(keepsFrontMatterKey(k), true, k);
     for (const k of ['lenses', 'lens-default', 'lens-defaults', 'description', 'keywords', 'url', 'image', 'my-key']) assert.equal(keepsFrontMatterKey(k), false, k);
   });
 
   it('drops a key with its whole block and keeps a block scalar of a kept key', () => {
-    const front = 'theme: indaco\nlenses:\n  brief:\n    label: Brief\nstyle: |\n  section { color: var(--ink) }\nkeywords: board';
-    assert.equal(cutFrontMatter(front), 'theme: indaco\nstyle: |\n  section { color: var(--ink) }');
+    const front = 'palette: indaco\nlenses:\n  brief:\n    label: Brief\nstyle: |\n  section { color: var(--ink) }\nkeywords: board';
+    assert.equal(cutFrontMatter(front), 'palette: indaco\nstyle: |\n  section { color: var(--ink) }');
   });
 
   it('a column-0 block list follows its key, across a comment: kept under plugins:, dropped under a dropped key', () => {
-    const front = 'plugins:\n- mermaid\n# the charts too\n- chart-family\nkeywords:\n- secret\ntheme: indaco';
-    assert.equal(cutFrontMatter(front), 'plugins:\n- mermaid\n- chart-family\ntheme: indaco');
+    const front = 'plugins:\n- mermaid\n# the charts too\n- chart-family\nkeywords:\n- secret\npalette: indaco';
+    assert.equal(cutFrontMatter(front), 'plugins:\n- mermaid\n- chart-family\npalette: indaco');
   });
 
   it('keeps only what it recognizes: a quoted key, a comment or a quoted registry at column 0 goes (the checker)', () => {

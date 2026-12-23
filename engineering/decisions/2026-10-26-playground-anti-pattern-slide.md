@@ -19,7 +19,7 @@ was drawn larger than desktop draws it. The owner's read: "almost all decks in t
 ## What was measured
 
 Surface: the real Playground (`/playground?c=<name>&view=read`), headless Chromium 131 at 1440×900, driven with Playwright;
-a slide counts as clipped when the runtime's watcher stamps `section.overflow`. All 79 component plans (862 slides) walked.
+a slide counts as clipped when the runtime's watcher stamps `section.overflow`. All 79 layout plans (862 slides) walked.
 
 | Condition | Slides clipped |
 |---|---|
@@ -76,7 +76,7 @@ paragraphs while it runs out of height.
   clip point above, so the slide keeps a third of the room unused.
 - When every card fits three across, pages balance (4 become 2 + 2, 5 become 3 + 2), so no slide holds a lone card.
   A longer card pulls its page to two across or one, and the rest pack greedily around it.
-- The footer `claim-hero` hides said "Anti-patterns · <name>"; the heading already names the component.
+- The footer `claim-hero` hides said "Anti-patterns · <name>"; the heading already names the layout.
 - Five manifests' longest anti-patterns were trimmed (`kpi` 152 words, `gantt` 86, `topic` 81, `state-chart` 74, `math`).
 - The preview frame sets `text-size-adjust: 100%`. Preview only; no export byte changes.
 
@@ -90,4 +90,4 @@ tolerance band.** Cards-per-slide: 1 slide holds a single card.
 - **Verify the iOS cause** on a real iPhone: open `?c=statute-stack&view=read&s=anti-patterns` with and without the
   frame rule.
 - `list` and `rows` stress slides clip at design size. Both were already in the baseline.
-- The showcase budgets for authors are in `design/skills/component-showcase.md`.
+- The showcase budgets for authors are in `design/skills/layout-showcase.md`.

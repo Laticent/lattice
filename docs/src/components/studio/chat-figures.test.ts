@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { figureLabel, figureSample, isFigureLang, MAX_FIGURE_CHARS } from './chat-figures';
 
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 
 describe('which fences are figures', () => {
 	it('knows the plugin fences and a slide, and not the pre-1.0 plot name', () => {
@@ -16,7 +16,7 @@ describe('which fences are figures', () => {
 
 describe('figureSample', () => {
 	it('puts the deck front matter in front so the figure takes the deck theme', () => {
-		expect(figureSample('mermaid', 'flowchart LR\n A-->B', FM)).toMatch(/^---\ntheme: indaco\n---\n\n<!-- @meta\{diagram\} -->/);
+		expect(figureSample('mermaid', 'flowchart LR\n A-->B', FM)).toMatch(/^---\npalette: indaco\n---\n\n<!-- @meta\{diagram\} -->/);
 	});
 	it('wraps a mermaid body in a mermaid fence on a diagram slide', () => {
 		expect(figureSample('mermaid', 'flowchart LR\n A-->B\n', '')).toBe('<!-- @meta{diagram} -->\n\n```mermaid\nflowchart LR\n A-->B\n```\n');

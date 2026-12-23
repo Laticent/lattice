@@ -1,5 +1,5 @@
 /**
- * Unit tests for the cycle connector transform (lib/components/progression/cycle/
+ * Unit tests for the cycle connector transform (lib/layouts/progression/cycle/
  * cycle.transform.js, wired by lib/transformers/cycle.js).
  *
  * The connector is a real `span.cycle-link` SVG between stages, not a `li::after`:
@@ -53,7 +53,7 @@ describe('cycle connector — string arm', () => {
     assert.equal(cycle.applyToHtml(once), once);
   });
 
-  test('skips other components, a lone stage, and a split page', () => {
+  test('skips other layouts, a lone stage, and a split page', () => {
     const other = slide('list-steps');
     assert.equal(cycle.applyToHtml(other), other);
     const lone = slide('cycle', '<ul><li>Only</li></ul>');

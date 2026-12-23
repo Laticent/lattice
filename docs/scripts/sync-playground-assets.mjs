@@ -6,9 +6,9 @@
 //        bundle marp-vscode preview uses. We stage the MINIFIED build: the
 //        preview fetches it over the wire, where size matters; the readable
 //        dist/lattice-runtime.js stays the devtools/debug artifact. ~1.5MB→300KB.)
-//   - dist/lattice-min.css      → public/playground/v/<hash>/themes/lattice.css
+//   - dist/lattice-min.css      → public/playground/v/<hash>/palettes/lattice.css
 //       (the @theme lattice engine; minified for the same reason. ~727KB→362KB.)
-//   - dist/themes/<name>-min.css → public/playground/v/<hash>/themes/<name>.css
+//   - dist/palettes-min/<name>-min.css → public/playground/v/<hash>/palettes/<name>.css
 //       (the per-palette token files, fetched + registered by the playground
 //        engine to render in the chosen palette. We stage the MINIFIED build —
 //        the same one the Export-to-Marp bundle ships — under the unversioned
@@ -25,7 +25,7 @@
 //                               → public/playground/v/<hash>/lattice-katex.js
 //
 // The staged DEST names are unversioned-of-content on purpose (lattice-runtime.js,
-// themes/lattice.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
+// palettes/lattice.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
 // swapping the SOURCE to the minified build is invisible to every consumer — only
 // the bytes (and thus the content hash) change. The minified variants are built by
 // the same `npm run build` (build-runtime.js emits both; lattice-min.css via the
@@ -35,7 +35,7 @@
 // WHY HASHED. These three asset kinds are served from fixed public/ URLs. Astro
 // content-hashes its own page JS, so a redeploy refreshes the page, but the
 // fixed-URL assets are cached by the browser/CDN and served STALE — the page's
-// new component list renders against the old CSS (a blank funnel, a collapsed
+// new layout list renders against the old CSS (a blank funnel, a collapsed
 // pricing grid; see the 2026-06 funnel/pricing incident). Staging under
 // `v/<hash>/` and having the pages build `playground/v/<hash>/…` URLs (via
 // asset-version.mjs) makes any content change a new URL → a guaranteed cache
@@ -60,7 +60,7 @@ const repoRoot = join(here, '..', '..');
 const libraryPath = (name) => createRequire(import.meta.url)(join(repoRoot, 'lib', 'core', 'payload-path.js')).payloadPath(name, repoRoot);
 // Per-palette themes: the MINIFIED dist build (same bytes the Export-to-Marp
 // bundle ships), staged under the readable <name>.css dest.
-const distThemesDir = join(repoRoot, 'dist', 'themes');
+const distThemesDir = join(repoRoot, 'dist', 'palettes-min');
 // Preview-fetched engine CSS + runtime: stage the MINIFIED builds (the readable
 // dist/lattice.css + dist/lattice-runtime.js remain the debug artifacts).
 const latticeCss = join(repoRoot, 'dist', 'lattice-min.css');
@@ -115,12 +115,12 @@ const assets = [
   // derives each URL from the engine's by the same file name.
   ...Object.keys(createRequire(import.meta.url)(join(repoRoot, 'lib', 'plugins', 'data.generated.js')).DATA_LOADERS)
     .map((name) => [`lattice-plugin-${name}.js`, join(pgDir, `lattice-plugin-${name}.js`)]),
-  ['themes/lattice.css', latticeCss],
+  ['palettes/lattice.css', latticeCss],
 ];
 for (const file of readdirSync(distThemesDir)) {
   if (file.endsWith('-min.css')) {
     const dest = file.replace(/-min\.css$/, '.css');
-    assets.push([`themes/${dest}`, join(distThemesDir, file)]);
+    assets.push([`palettes/${dest}`, join(distThemesDir, file)]);
   }
 }
 // lattice.css's @font-face block references each face by a co-located relative
@@ -131,8 +131,8 @@ for (const file of readdirSync(distThemesDir)) {
 // render.ts inlines it into a srcdoc iframe with no base URL of its own, so it
 // resolved against the PARENT page instead — e.g. /studio/fonts/… — Studio,
 // Workbench, and Playground alike; #876). Stage the SAME text faces and emoji slices
-// (excluding KaTeX's, staged separately below) under themes/fonts/, co-located
-// with themes/lattice.css exactly like the KaTeX pattern already does — and
+// (excluding KaTeX's, staged separately below) under palettes/fonts/, co-located
+// with palettes/lattice.css exactly like the KaTeX pattern already does — and
 // theme-fetch.ts now rewrites the relative ref to an absolute URL before the
 // CSS text is handed to the engine, so it survives being inlined ANYWHERE, not
 // just a same-directory fetch.
@@ -147,7 +147,7 @@ const { ICON_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fon
 const { SYMBOL_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'symbol-faces.js'));
 const distFontsDir = join(repoRoot, 'dist', 'fonts');
 for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
-  assets.push([`themes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
+  assets.push([`palettes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
 }
 // On-demand highlight.js grammars — one file per language, plus the manifest of aliases
 // and embedded grammars (tools/build-hljs-languages.js). Staged into the same hashed dir
@@ -188,8 +188,8 @@ if (existsSync(fmtDir)) {
 // example decks show — lives in ONE flat folder, lib/samples/, and decks name it as
 // `sample:<name>` (lib/core/bg-image.js resolveAssetUrl). Staged as-is under samples/,
 // which the previews pass to the engine as `samplesUrl` (docs/src/lib/samples-base.ts). It
-// used to be derived from a walk of every component folder, because the art lived beside
-// the component that showed it; a template whose image lived anywhere else (the Studio's
+// used to be derived from a walk of every layout folder, because the art lived beside
+// the layout that showed it; a template whose image lived anywhere else (the Studio's
 // insert skeletons named `logo-1.svg` and `portrait.jpg`, which existed nowhere) failed
 // silently. One folder is the whole contract now: a file in it is servable, one outside is not.
 const samplesDir = join(repoRoot, 'lib', 'samples');
@@ -203,7 +203,7 @@ for (const file of readdirSync(samplesDir)) {
   }
 }
 // The names the site served BEFORE the move, kept so a deck someone saved in the Studio from
-// an old component sample or gallery (`![](ada.svg)`, `![bg](image/sample-photo-wide.svg)`)
+// an old layout sample or gallery (`![](ada.svg)`, `![bg](image/sample-photo-wide.svg)`)
 // still shows its pictures; a bare relative ref resolves against this same folder. Copies,
 // not new art: each points at its lib/samples/ file. Additive and tiny (~30 SVGs).
 const PEOPLE = ['ada', 'jonah', 'kenji', 'marcus', 'nia', 'priya', 'sofia', 'tomas'];
@@ -226,7 +226,7 @@ for (const [dest, src] of collectGalleryAssets(repoRoot)) assets.push([dest, src
 // fetch them and zip the SAME bundle the CLI produces. Sourced from the shared
 // manifest (lib/export/marp-bundle.js) so the two paths can't drift.
 const { STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
-// The static render assets AND the agent-kit catalog (components.json) — both
+// The static render assets AND the agent-kit catalog (layouts.json) — both
 // staged flat under export/ so the in-browser producer fetches them by basename,
 // the same way the CLI reads them from disk.
 for (const { from } of [...STATIC_ASSETS, ...AGENT_ASSETS]) {
@@ -315,15 +315,15 @@ for (const [, src] of assets) {
 }
 
 // The Explore surface's walk plans (2026-07-05 Specimen Book decision §4):
-// plans/<name>.json, one per component, generated from the SAME exported
+// plans/<name>.json, one per layout, generated from the SAME exported
 // `galleryPlan(m)` the PDF renderer and page-count contract consume — the walk
 // order cannot fork between the reader and the committed galleries. Generated
 // content (not copied files), hashed alongside the file assets so a prose
 // change to any gallery slide changes the bytes → the hash → the URL.
-const componentRequire = createRequire(import.meta.url);
-const { loadAll } = componentRequire(join(repoRoot, 'lib', 'components', 'index.js'));
-const { galleryPlan } = componentRequire(join(repoRoot, 'tools', 'build-component-docs.js'));
-const { buildLatticeIndex } = componentRequire(join(repoRoot, 'tools', 'style-needs-lattice.js'));
+const layoutRequire = createRequire(import.meta.url);
+const { loadAll } = layoutRequire(join(repoRoot, 'lib', 'layouts', 'index.js'));
+const { galleryPlan } = layoutRequire(join(repoRoot, 'tools', 'build-layout-docs.js'));
+const { buildLatticeIndex } = layoutRequire(join(repoRoot, 'tools', 'style-needs-lattice.js'));
 const generated = loadAll().map((m) => [
   `plans/${m.name}.json`,
   JSON.stringify({ name: m.name, slides: galleryPlan(m) }),
@@ -351,14 +351,14 @@ generated.push(['styles/floor.css', floorCss]);
 // lattice.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
 // replace instead of tokenizing ~560 KB on every visit (theme-font-urls.mjs; #3644 findings).
 const preparedBase = prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'));
-generated.push(['themes/' + PREPARED_THEME_FILE, preparedBase]);
+generated.push(['palettes/' + PREPARED_THEME_FILE, preparedBase]);
 // …and the default deck's whole preview sheet, composed by the engine's own ThemeStore from exactly what the
 // Studio would register at runtime: the base with KaTeX's faces stripped (theme-fetch.ts `latticeCssFor`) and
 // the staged palette. The engine uses it for a default first slide instead of composing one (lib/engine/index.js).
 {
   const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
   const previewSheet = composePreviewSheet(ThemeStore, preparedBase, readFileSync(join(distThemesDir, 'cuoio-min.css'), 'utf8'));
-  generated.push(['themes/' + PREPARED_PREVIEW_FILE, previewSheet]);
+  generated.push(['palettes/' + PREPARED_PREVIEW_FILE, previewSheet]);
 }
 // The preview frames' agents (fit, font gate, link guard, the Stage's transport) as one same-origin
 // file beside the runtime. A frame inherits its page's script policy, which allows no inline script,
@@ -406,7 +406,7 @@ generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 
 // small index of slug, title and slide count. Fetched on demand (the index when the sheet
 // first opens, a deck when chosen), so the route's eager payload does not carry 270 decks.
 // Hashed with the rest, so editing a deck changes the URL it is served from.
-const engine = componentRequire(join(repoRoot, 'lib', 'engine'));
+const engine = layoutRequire(join(repoRoot, 'lib', 'engine'));
 const exampleDecks = loadExampleDecks(repoRoot, (src) => {
   try {
     return (engine.render(src).html.match(/<section\b/g) || []).length;

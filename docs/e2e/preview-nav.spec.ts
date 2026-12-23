@@ -144,7 +144,7 @@ test('@parity a touch swipe turns the deck', async ({ page }) => {
 // `fit: heal`: this deck needs the COUNT-based split (one row a page); measuring is the default
 // (lib/core/resolve-fit.js fitPacks) and keeps a short list whole.
 const SPLIT_DECK = `---
-theme: indaco
+palette: indaco
 size: portrait
 fit: heal
 ---

@@ -1,4 +1,4 @@
 ---
 group: Test & verify
 ---
-Unit scope: component manifests + per-component logic.
+Unit scope: layout manifests + per-layout logic.

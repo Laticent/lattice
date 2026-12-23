@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Coda everywhere"
 meta: "The coda · key insight, note, caption"

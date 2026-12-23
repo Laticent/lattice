@@ -8,8 +8,8 @@
  * presentational boxes alone. That design has two failure modes, and BOTH are
  * silent — nothing renders differently when either happens:
  *
- *   • UNDER-tagging rots forward: a new component ships div-soup and no gate
- *     notices, so the landmark skeleton decays one component at a time.
+ *   • UNDER-tagging rots forward: a new layout ships div-soup and no gate
+ *     notices, so the landmark skeleton decays one layout at a time.
  *   • OVER-tagging is the subtler one: promote every box and a screen reader's
  *     landmark menu becomes forty meaningless entries — worse than none. The ADR
  *     calls restraint "part of the design, not a gap in it" (§3), so restraint
@@ -21,7 +21,7 @@
  *
  * SURFACE + LIMITS (HARD RULE #23 — say what this actually exercises). This asserts
  * the ENGINE's HTML contract: `lib/engine`'s `render()` output for the full
- * component gallery, read as a DOM. Element identity, nesting, and the
+ * layout gallery, read as a DOM. Element identity, nesting, and the
  * accessibility-tree shape are pure DOM facts, so jsdom is the right instrument and
  * no browser is needed. It does NOT verify the cascade (that is
  * `component-invariants`), the export shell, or the HTML player — those two shells
@@ -99,9 +99,9 @@ const hasAccessibleName = (el) =>
 describe('semantic structure — the slide element (ADR §8-#1)', () => {
   test('every slide is a <section>, never an <article> or a <div>', () => {
     // Non-negotiable, and for two independent reasons: the overflow probe selects
-    // `section[data-lattice-slide]`, and hundreds of component rules are rooted at
+    // `section[data-lattice-slide]`, and hundreds of layout rules are rooted at
     // `section.<name>`. Retagging the slide silently kills overflow detection AND
-    // unstyles every component — with nothing failing to compile.
+    // unstyles every layout — with nothing failing to compile.
     const wrong = slides.filter((s) => s.tagName !== 'SECTION');
     assert.deepEqual(
       wrong.map((s) => `${s.tagName}.${s.className}`),
@@ -112,12 +112,12 @@ describe('semantic structure — the slide element (ADR §8-#1)', () => {
 
   test('no slide contains a nested <section>', () => {
     // A raw `<section class="x">` inside slide content starts matching the
-    // `section.x` component rules meant for the SLIDE (ADR §8-#5). Promotions
+    // `section.x` layout rules meant for the SLIDE (ADR §8-#5). Promotions
     // inside a slide use a non-colliding class or a non-`section` element.
     const offenders = slides
       .flatMap((s) => [...s.querySelectorAll('section')])
       .map((s) => s.className || '(no class)');
-    assert.deepEqual(offenders, [], 'nested <section> collides with section.<name> component rules');
+    assert.deepEqual(offenders, [], 'nested <section> collides with section.<name> layout rules');
   });
 });
 

@@ -28,7 +28,7 @@ test('the offset stays on its list — a sibling list keeps its own count', () =
 
 test('the counter layouts all read the offset the plugin writes', () => {
   const fs = require('node:fs');
-  const css = fs.readFileSync(require.resolve('../../../lib/components/progression/list-steps/list-steps.styles.css'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../../../lib/layouts/progression/list-steps/list-steps.styles.css'), 'utf8');
   assert.match(css, /counter-reset:\s*step-counter var\(--lat-split-offset, 0\)/);
 });
 

@@ -112,7 +112,7 @@ describe('settings rows that can be marked', () => {
 		expect(rowIdOf('Progress Track on')).toBe('progress-track');
 		expect(rowIdOf('Amina’s secret plan')).toBeNull();
 		expect(cleanView({ focus: 'amina-s-secret-plan' }, VIEW_KEYS).view).toEqual({});
-		expect(cleanView({ focus: 'header', changed: { what: 'theme', n: 3 } }, VIEW_KEYS).view).toEqual({ focus: 'header', changed: { what: 'theme', n: 3 } });
+		expect(cleanView({ focus: 'header', changed: { what: 'palette', n: 3 } }, VIEW_KEYS).view).toEqual({ focus: 'header', changed: { what: 'palette', n: 3 } });
 	});
 
 	it('keep the widest view Live sends within the limit, so no key is dropped for size', () => {

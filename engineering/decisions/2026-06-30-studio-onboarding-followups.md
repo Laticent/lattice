@@ -22,7 +22,7 @@ three explicit follow-ups. This change does all three — they're cohesive
 The panels were already reduced for newcomers, but the ~12-control topbar wasn't.
 A newcomer (`!onboarded`) now also gets a trimmed topbar: the **advanced cluster
 is hidden** — Library, Workspace settings, the Focus button, and the Fabricate
-item in the launcher dropdown. Kept: deck title, ⌘K, theme + light/dark, Present,
+item in the launcher dropdown. Kept: deck title, ⌘K, palette + light/dark, Present,
 Share, the Architect/Inspector toggles, New/Import/Decks (in the launcher). The
 cluster **reveals on graduation** (first edit / dismiss / panel open). The Coach
 still opens Workspace on demand when an AI action needs a model, so hiding the

@@ -1,0 +1,200 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "decision",
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "purpose": "comparison",
+  "frame": "canvas",
+  "content": "structure",
+  "stage": "flow",
+  "density": {
+    "axis": "item",
+    "soft": 20,
+    "hard": 32,
+    "note": "each option's tradeoff in a sentence or two"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "verdict",
+      "options"
+    ]
+  },
+  "split": {
+    "strategy": "cover-decision",
+    "family": "narrative",
+    "perPage": 1,
+    "roles": [
+      "cover",
+      "points"
+    ],
+    "note": "Verdict on an accent cover → justifications windowed. lib/core/carousel.js.",
+    "intro": "The reasoning"
+  },
+  "tags": [
+    "recommendation",
+    "tradeoff",
+    "strategy"
+  ],
+  "searchTerms": ["decision", "options", "choice", "recommendation", "tradeoffs"],
+  "description": "The verdict slide — one chosen path, named explicitly.",
+  "lists": "neutral",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading framing the decision."
+    },
+    "options": {
+      "selector": "ul > li",
+      "match": { "kind": "list", "depth": 1, "marker": "any" },
+      "required": true,
+      "description": "List items. Authoring contract: a top-level bullet is the option name (renders bold by default); an indented bullet underneath carries the short rationale. The cards render as a unified strip of co-equal categorical tags; the verdict is carried by the heading, not by emphasizing one card."
+    },
+    "body": {
+      "selector": "li > ul > li",
+      "match": {
+        "kind": "list",
+        "depth": 2,
+        "marker": "any"
+      },
+      "required": false,
+      "description": "The option's body lines, nested under its title. `-` or `1.` read the same here: the layout styles them as the card body."
+    }
+  },
+  "skeleton": "<!-- @meta{decision} -->\n\n## What we are doing.\n\n- Chosen path\n  - One-line rationale for the decision.\n- Rejected option\n  - One-line rationale for why this didn't fit.\n",
+  "anatomyBlock": "decision",
+  "sample": "<!-- @meta{decision} -->\n\n## The decision slide names the chosen path.\n\n- The pick, stated plainly.\n  - The chosen option leads with the verdict treatment and the reason it won, in one breath.\n- The road not taken.\n  - The alternative keeps its honest case — a decision against a straw man persuades no one.\n",
+  "stressDoc": {
+    "summary": "Two full arguments, no more.",
+    "sample": "<!-- @meta{decision} -->\n\n## A verdict can carry two full arguments, no more.\n\n- The chosen path, fully argued.\n  - At the hard budget the winning card states the call, the strongest reason, and the accepted cost in two sentences — everything else belongs in the appendix.\n- The alternative, fully respected.\n  - The losing card may run just as long; a verdict earns trust precisely when the rejected option is shown at its strongest and still loses.\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use after a comparison slide to land the decision. The justifications render as one unified categorical strip — co-equal cards that together signal a single resolved verdict; the heading carries the decision, not a focal/subordinated split."
+    },
+    {
+      "title": "Land the verdict",
+      "body": "Follows a comparison slide to make the chosen path unambiguous. The heading carries the verb of the decision; the cards substantiate it."
+    },
+    {
+      "title": "Two to four justifications",
+      "body": "Each card is one short rationale — the chosen path first, then a Why-not card for each rejected alternative. More than four crowds the horizontal strip."
+    },
+    {
+      "title": "After the comparison",
+      "body": "Pair with `compare-prose` or `split-compare` upstream — that slide does the weighing, this slide lands the answer. Reaching for decision without a prior comparison reads as edict."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "No clear chosen path",
+      "body": "If the cards don't resolve to a single verdict, the slide is back to being a comparison. Use `compare-prose` or `split-compare`; reserve decision for the resolved call."
+    },
+    {
+      "title": "Long body per card",
+      "body": "Each card is one sentence of rationale. Paragraphs belong on the comparison slide upstream, not on the verdict slide."
+    },
+    {
+      "title": "Generic heading",
+      "body": "The h2 carries the decision verb — Build, not buy. Adopt the framework. Pause the rollout. A heading like Next steps wastes the focal real estate."
+    }
+  ],
+  "related": [
+    {
+      "name": "compare-prose",
+      "when": "the comparison slide that should precede decision"
+    },
+    {
+      "name": "split-compare",
+      "when": "comparison and verdict on one slide instead of two"
+    },
+    {
+      "name": "closing",
+      "when": "the deck ends without a single-call verdict"
+    },
+    {
+      "name": "big-number",
+      "when": "the decision is a quantitative commitment"
+    }
+  ],
+  "variants": [
+    "card-tag-band"
+  ],
+  "variantDocs": {
+    "card-tag-band": {
+      "label": "card-tag-band",
+      "summary": "Headlines each card with its camp.",
+      "sample": "<!-- @meta{decision, class=card-tag-band} -->\n\n## card-tag-band headlines each card with its camp.\n\n- DECIDE\n  - The banner carries the stance; the body carries the reason.\n- RECORD\n  - Use when the slide is the decision log's public face.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Reordering justification cards, expecting their categorical accent color to travel with the same justification.",
+      "fix": "The accent color is assigned purely by card POSITION (an `nth-child` cycle through the categorical palette), not by content — reordering cards in the markdown reassigns colors; they don't follow the justification."
+    },
+    {
+      "mistake": "Manually bolding the option name with `**…**`.",
+      "fix": "The lead auto-lifts to the engine's label (the corner-tag CSS keys off it). A wholly bolded lead renders the same as a plain one, so the bold is noise. A bold FIRST WORD followed by more text no longer makes that word the tag: the tag reads the whole line (`- **Build** in region` tags “Build in region”), which `lattice lint` reports as an error and `--fix` splits into `- Build` with the rest nested. Write the tag plain and short."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "The reasoning carries the weight — a quiet corner tag labels each justification without competing with the verdict heading."
+    },
+    {
+      "variant": "card-tag-band",
+      "useWhen": "The camp or stance itself is worth headlining — converts the quiet corner tag into a full-width banner strip per card. `card-tag-band` is the shared card-tag placement; it, or `card-tag: band` deck-wide, works on every tagged layout."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": 30,
+    "budget": {
+      "at": 65,
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 4,
+        "hard": 5
+      },
+      "stack": {
+        "sweet": 4,
+        "hard": 5
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 10 words per element, half the slide density (side 65%: clips at 6; stack 50/50: clips at 6). sweet sits below it."
+    }
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 10,
+        "huddle": 9,
+        "conference": 7,
+        "hall": 5
+      },
+      "20": {
+        "laptop": 5,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 2
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  }
+}

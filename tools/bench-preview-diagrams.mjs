@@ -63,7 +63,7 @@ function deck(n) {
       '',
     ].join('\n'));
   }
-  return `---\nmarp: true\ntheme: onyx\n---\n\n${slides.join('\n---\n\n')}`;
+  return `---\nmarp: true\npalette: onyx\n---\n\n${slides.join('\n---\n\n')}`;
 }
 
 const browser = await puppeteer.launch({

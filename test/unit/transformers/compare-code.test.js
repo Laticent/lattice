@@ -8,7 +8,7 @@
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const kernel = require('../../../lib/components/code/compare-code/compare-code.transform');
+const kernel = require('../../../lib/layouts/code/compare-code/compare-code.transform');
 const adapter = require('../../../lib/transformers/compare-code');
 const { skipWithoutChrome } = require('../../helpers/chrome');
 

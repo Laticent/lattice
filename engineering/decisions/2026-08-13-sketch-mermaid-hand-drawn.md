@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: `mode: sketch` now bakes Mermaid's native `look: 'handDrawn'`, so a sketch deck's diagrams are drawn by the same hand as the slide around them. The categorical palette survives because a rough node's "fill" is a STROKE (two paths, both fill="none") — so the cycle paints with `stroke`, not `fill`. Themes that carry categories by TEXTURE (a11y-*, onyx, concrete) keep classic shapes: a pattern sampled through a 4px stroke reads as speckle, and the pattern is the redundant-encoding channel. New kernel `resolveDiagramLook`, the sibling of `resolveDiagramBand`, shared by both render paths. Non-sketch decks emit no `look` key and are byte-identical.
+summary: `mode: sketch` now bakes Mermaid's native `look: 'handDrawn'`, so a sketch deck's diagrams are drawn by the same hand as the slide around them. The categorical palette survives because a rough node's "fill" is a STROKE (two paths, both fill="none") — so the cycle paints with `stroke`, not `fill`. Palettes that carry categories by TEXTURE (a11y-*, onyx, concrete) keep classic shapes: a pattern sampled through a 4px stroke reads as speckle, and the pattern is the redundant-encoding channel. New kernel `resolveDiagramLook`, the sibling of `resolveDiagramBand`, shared by both render paths. Non-sketch decks emit no `look` key and are byte-identical.
 version: 1
 supersedes: none
 builds-on: 2026-08-12-sketch-label-voice.md, 2026-06-11-sketch-finish.md, 2026-06-16-cvd-redundant-encoding.md
@@ -87,7 +87,7 @@ still get the hand type everywhere else; only the diagram shapes stay
 machine-drawn.
 
 The predicate reads the **resolved palette** for `--cat-N-texture` rather than
-naming themes, because a theme allowlist would rot the first time a palette
+naming palettes, because a palette allowlist would rot the first time a palette
 adopted the channel. The emulator resolves `@import` before asking, so the
 variants (`a11y-deuteranopia`, `onyx-dark`, `concrete-dark`, …) inherit the
 answer from their base. A unit test asserts the exact set of *declaring* files,
@@ -102,9 +102,9 @@ with zero `data-look="handDrawn"` and no slide-DOM change; the only diff against
 the previous build is the 11 new rough-node CSS rules, which are inert because
 `g.rough-node` never appears in a classic render.
 
-Verified per theme, end to end through the real PDF pipeline (45 nodes each):
+Verified per palette, end to end through the real PDF pipeline (45 nodes each):
 
-| theme | handDrawn | classic |
+| palette | handDrawn | classic |
 |---|---|---|
 | carta, indaco | 45 | 0 |
 | a11y-deuteranopia, onyx, concrete | 0 | 45 |

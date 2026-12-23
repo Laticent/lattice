@@ -1,17 +1,17 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: hd
 pagination: true
 header: "Lattice · status triplets"
-footer: "Each theme curates its status fill, ink and edge"
+footer: "Each palette curates its status fill, ink and edge"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->
 
 
 
-# Every theme now owns its status colors.
+# Every palette now owns its status colors.
 
 `Status triplets · 2026-11-16`
 

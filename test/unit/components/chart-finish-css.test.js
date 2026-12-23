@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { build, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, KANBAN_CODE_CAP, STATUS_MARKS, KEY_FOLLOWS, TONE, TONE_D } = require('../../../tools/build-chart-finish-css');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const OUT = path.join(__dirname, '../../../lib/plugins/chart-family/chart-family.styles.generated.css');
 const css = build();
@@ -92,7 +92,7 @@ describe('chart-family.styles.generated.css', () => {
   // and it drifts from the other two. What differs between finishes is a value (`--finish-border`) or a rule in the
   // generator, which is the only file that may name one.
   test('no member or plugin stylesheet names a finish class', () => {
-    const roots = [path.join(__dirname, '../../../lib/components'), path.join(__dirname, '../../../lib/plugins')];
+    const roots = [path.join(__dirname, '../../../lib/layouts'), path.join(__dirname, '../../../lib/plugins')];
     const hits = [];
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -156,7 +156,7 @@ describe('chart-family.styles.generated.css', () => {
     const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
     const { relativeLuminance: lum, hexToRgb } = require('../../../lib/core/color.js');
     const relativeLuminance = (h) => lum(hexToRgb(h));
-    const palettes = fs.readdirSync(path.join(__dirname, '../../../themes')).filter((t) => t.startsWith('a11y-'));
+    const palettes = fs.readdirSync(path.join(__dirname, '../../../palettes')).filter((t) => t.startsWith('a11y-'));
     assert.ok(palettes.length >= 5, 'the a11y palettes');
     for (const theme of palettes) {
       const V = mergedVars(theme);
@@ -197,7 +197,7 @@ describe('chart-family.styles.generated.css', () => {
     const { contrastRatio } = require('../../../lib/core/color.js');
     const ink = criticalRule('risk-key-number');
     assert.equal(ink, 'var(--risk-critical-on-ink)', 'the plain rule reads the critical ink token');
-    const palettes = fs.readdirSync(path.join(__dirname, '../../../themes')).filter((t) => t.startsWith('a11y-'));
+    const palettes = fs.readdirSync(path.join(__dirname, '../../../palettes')).filter((t) => t.startsWith('a11y-'));
     for (const theme of palettes) {
       const V = mergedVars(theme);
       for (const dark of [false, true]) {
@@ -785,7 +785,7 @@ describe('chart-family.styles.generated.css', () => {
     // The values: the edge a finish gives a mark; the ring is 1.3x it through the rules above.
     for (const [name, f] of Object.entries(F)) {
       assert.equal(tokens(name)['--finish-edge'], String(f.edge), `${name}: plain edge`);
-      assert.equal(tokens(name)['--finish-edge-text'], String(f.edgeBackdrop), `${name}: text-bearing edge`);
+      assert.equal(tokens(name)['--finish-edge-text'], String(f.edgeText), `${name}: text-bearing edge`);
     }
     // Etch draws each risk cell's edge in its band's ink at its 2x edge, so the critical ring follows it.
     const risk = headed('etch').find((r) => r.sel.includes('.risk-band-ring'));

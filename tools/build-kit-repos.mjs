@@ -115,7 +115,7 @@ const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-sur
 /**
  * Whether the `lattice` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck
  * skills work outside this repository with the npm CLI: today they cite `npm run` scripts and
- * `lib/components/` paths, and lattice-decks points at files the plugin does not carry. The
+ * `lib/layouts/` paths, and lattice-decks points at files the plugin does not carry. The
  * portable-skills plan on #3832 (slice S6) turns this on; until then latticePlugin() is built and
  * tested but not published.
  */

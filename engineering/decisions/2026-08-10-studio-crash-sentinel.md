@@ -779,7 +779,7 @@ them — an oracle that cannot fail for the reason it names.
 - **The skip excused a toast that never existed.** The predicate was "is the toast
   on screen now?", and everything absent read as *auto-dismissed*. A checker made
   `Toaster` return `null` — no crash toast at all, a total regression in the
-  component this spec is about — and the suite reported **2 passed, 2 skipped,
+  layout this spec is about — and the suite reported **2 passed, 2 skipped,
   exit 0**. The nightly files its tracking issue only on a FAILURE, so this would
   have raised nothing, ever. The residual recorded above scoped this to ">20s of
   first paint"; the real scope was any presentation regression whatsoever, plus a

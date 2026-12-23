@@ -4,7 +4,7 @@
  *
  * Reproduces the concatenation shape of docs/src/lib/single-slide-render.ts:663
  *   '…<style id="lattice-theme">' + themeStyleContent(css, …) + '</style></head><body>' + html
- * with the REAL lib/theme/serialize.js output, and loads it as a same-origin,
+ * with the REAL lib/palette/serialize.js output, and loads it as a same-origin,
  * un-sandboxed srcdoc iframe in a real Chromium. A sentinel on window.top is the
  * only evidence accepted.
  *
@@ -19,9 +19,9 @@ import puppeteer from 'puppeteer';
 
 const require_ = createRequire(import.meta.url);
 
-const { serializeTheme } = require_('../lib/theme/serialize.js');
-const { deriveTheme } = require_('../lib/theme/derive.js');
-const { STARTERS } = require_('../lib/theme/starters.js');
+const { serializeTheme } = require_('../lib/palette/serialize.js');
+const { deriveTheme } = require_('../lib/palette/derive.js');
+const { STARTERS } = require_('../lib/palette/starters.js');
 
 const map = deriveTheme(STARTERS[0].essentials);
 

@@ -809,7 +809,7 @@
 	align-items: center;
 	gap: 12px;
 	/* NOT `wrap`. A wrapped row is a second height for the same bar, and the label that
-	   would wrap it — "Next component: kpi →" — appears exactly when the visitor reaches the
+	   would wrap it — "Next layout: kpi →" — appears exactly when the visitor reaches the
 	   end of a plan, mid-read. The next button truncates instead (below); its aria-label
 	   still carries the whole thing. */
 	flex-wrap: nowrap;
@@ -825,9 +825,9 @@
 	cursor: pointer;
 	/* NEITHER OF THESE IS COSMETIC (#1588). `flex-wrap: nowrap` on the row stops the ROW
 	   wrapping; it does nothing about text wrapping INSIDE a shrinkable item. A first draft
-	   hardened only `.next`, so a long cross-component label squeezed Prev — which keeps the
+	   hardened only `.next`, so a long cross-layout label squeezed Prev — which keeps the
 	   default `flex-shrink: 1` — until "‹ Prev" broke onto two lines and the bar grew 20.8px
-	   mid-read. Measured at 390x844 on the `matrix-grid` plan's last slide ("Next component:
+	   mid-read. Measured at 390x844 on the `matrix-grid` plan's last slide ("Next layout:
 	   obligation-matrix →", 237px): the bar 101.48 → 122.28px, the preview pane 578.52 →
 	   557.72. The whole ≤390px band was affected and a SHORTER label does not trip it, which
 	   is how the first verification missed it. Prev and the position are now rigid; `.next`
@@ -848,7 +848,7 @@
 	border-color: var(--accent);
 	color: var(--accent);
 }
-/* The only elastic item in a no-wrap row: the cross-component label ("Next component:
+/* The only elastic item in a no-wrap row: the cross-layout label ("Next layout:
    kpi →") truncates rather than wrapping the row onto a second line. Prev and the position
    keep their intrinsic width, so nothing in the row moves as the label appears. */
 .pg-walk-step.next {

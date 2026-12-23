@@ -49,7 +49,7 @@ const TIMEOUT = 180000;
 const SENTINEL = 'UNRENDERABLE_FENCE_SENTINEL';
 
 const deckWith = (body) => [
-  '---', 'theme: indaco', '---', '',
+  '---', 'palette: indaco', '---', '',
   '<!-- @meta{layout=diagram} -->', '',
   '## A diagram that will not draw', '',
   '```mermaid', ...body, '```', '',
@@ -89,7 +89,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
   // that patches a first diagram into a live document.
   const later = laterDeck ? engine.render(laterDeck, 'indaco', { preview: true }).html : '';
   const css = composeCss({
-    themeCss: fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8'),
+    themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
     baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
     sizeName: out.sizeName,
   });
@@ -413,7 +413,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
   });
 
   test('with no debug flag, a deck with no diagram logs no give-up at all', async () => {
-    const r = await readFence({ mermaid: 'no-tag', payload: '404', debug: false, deck: ['---', 'theme: indaco', '---', '', '## No diagram'].join('\n'), waitFor: 'none', settleMs: 12000 });
+    const r = await readFence({ mermaid: 'no-tag', payload: '404', debug: false, deck: ['---', 'palette: indaco', '---', '', '## No diagram'].join('\n'), waitFor: 'none', settleMs: 12000 });
     assert.deepEqual(r.gaveUpLines, []);
   });
 
@@ -444,7 +444,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     // #25 checker: before the fix it stayed `pending` and invisible for good).
     const r = await readFence({
       mermaid: 'no-tag', payload: '404',
-      deck: ['---', 'theme: indaco', '---', '', '## No diagram yet'].join('\n'),
+      deck: ['---', 'palette: indaco', '---', '', '## No diagram yet'].join('\n'),
       laterDeck: DECK, laterMs: 11000, waitFor: 'unavailable', settleMs: 25000,
     });
     assert.equal(r.state, 'unavailable', 'the late fence was handed back to its source');
@@ -482,7 +482,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
   });
 
   test('a document with no fence never asks for the payload', async () => {
-    const r = await readFence({ mermaid: 'no-tag', payload: 'serve', deck: ['---', 'theme: indaco', '---', '', '## No diagram here'].join('\n'), settleMs: 1500 });
+    const r = await readFence({ mermaid: 'no-tag', payload: 'serve', deck: ['---', 'palette: indaco', '---', '', '## No diagram here'].join('\n'), settleMs: 1500 });
     assert.deepEqual(r.payloadRequests, [], 'a deck without a diagram never fetches the library');
   });
 
@@ -495,7 +495,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     // window without the early return in boot(), none with it.
     const r = await readFence({
       mermaid: 'no-tag', payload: 'serve',
-      deck: ['---', 'theme: indaco', '---', '', '## No diagram here'].join('\n'),
+      deck: ['---', 'palette: indaco', '---', '', '## No diagram here'].join('\n'),
       extraScript: '<script>window.__raf=0;var __r=window.requestAnimationFrame;window.requestAnimationFrame=function(f){if(String(new Error().stack).indexOf("lattice-runtime")>-1)window.__raf++;return __r.call(window,f)};</script>',
       settleMs: 1500,
     });
@@ -507,7 +507,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     // the plugin host for the library (`runPass` -> `requestMermaidLibrary`), and the load schedules the pass.
     const r = await readFence({
       mermaid: 'no-tag', payload: 'serve',
-      deck: ['---', 'theme: indaco', '---', '', '## No diagram yet'].join('\n'),
+      deck: ['---', 'palette: indaco', '---', '', '## No diagram yet'].join('\n'),
       laterDeck: DECK, laterMs: 400, waitFor: 'rendered', settleMs: 20000,
     });
     assert.equal(r.state, 'rendered', 'the late fence is drawn');

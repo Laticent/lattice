@@ -1,20 +1,20 @@
 /**
- * venue-capacity — how the docs surfaces print a component's per-venue budget.
+ * venue-capacity — how the docs surfaces print a layout's per-venue budget.
  *
- * The numbers live in each manifest's `venueCapacity` (lib/components/manifest.schema.json),
+ * The numbers live in each manifest's `venueCapacity` (lib/layouts/manifest.schema.json),
  * measured by tools/calibrate-capacity.js at a wide @size. lint-core reads the same numbers
- * through lib/authoring/venue-capacity.generated.js, so the component docs, the pick list and
+ * through lib/authoring/venue-capacity.generated.js, so the layout docs, the pick list and
  * `lattice lint` state one budget. Record: engineering/decisions/2026-09-25-font-scale-fit.md,
  * Amendment 2026-09-27.
  *
- * Two formatters, one per surface: `venueDocsLine` for a component's `.docs.md` (a sentence an
- * author reads before writing), and `venuePickCell` for dist/docs/components.pick.md (four
+ * Two formatters, one per surface: `venueDocsLine` for a layout's `.docs.md` (a sentence an
+ * author reads before writing), and `venuePickCell` for dist/docs/layouts.pick.md (four
  * numbers an agent scans while choosing).
  */
 
 const VENUES = Object.freeze(['laptop', 'huddle', 'conference', 'hall']);
 
-/** The venue row an author is told to write for: the component's `density.soft` where a row is
+/** The venue row an author is told to write for: the layout's `density.soft` where a row is
  * measured at it, else the longest measured length. (Rows measured past `soft` — list-tabular's
  * 13 to 16 words, which find its wrap step — do not move the headline.) */
 function authoredRow(vc, soft) {
@@ -24,7 +24,7 @@ function authoredRow(vc, soft) {
 }
 
 /**
- * The component's editorial ceiling at a wide @size — `capacity.hard`, tightened by
+ * The layout's editorial ceiling at a wide @size — `capacity.hard`, tightened by
  * `adapt.capacity.wide.hard` the way lint-core's capacity loop tightens it. Past it,
  * `capacity-overflow` fires whatever the room, so a venue budget above it is not a budget an
  * author can use: `split-compare` measures 4 side by side at laptop, and holds 2 by design.
@@ -34,8 +34,8 @@ function hardCap(m) {
   return caps.length ? Math.min(...caps) : null;
 }
 
-/** One cell: the measured count, capped by the component's own `hard`, with a `+` where the rig
- * never saw the component overflow (`atLeast`) and the cap did not bind. */
+/** One cell: the measured count, capped by the layout's own `hard`, with a `+` where the rig
+ * never saw the layout overflow (`atLeast`) and the cap did not bind. */
 function count(vc, row, venue, cap) {
   if (cap != null && row[venue] >= cap) return String(cap);
   return `${row[venue]}${(vc.atLeast || []).includes(venue) ? '+' : ''}`;
@@ -121,7 +121,7 @@ function venueDocsLine(m, noun) {
 }
 
 /** The pick-list cell: laptop/huddle/conference/hall at the authored length, capped by the
- * component's `hard`, or `—`. */
+ * layout's `hard`, or `—`. */
 function venuePickCell(m) {
   const vc = m.venueCapacity;
   if (!vc || vc.none) return '—';

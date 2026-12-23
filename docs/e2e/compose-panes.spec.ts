@@ -11,7 +11,7 @@ import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, tes
 const COMPOSE = 'Compose — rich editor';
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=columns, class=ratio-60-40} -->', '', '## Services outgrew licenses.', '',
 	'<!-- @meta{pane=bar} -->', '### Revenue by line', '', '- Licenses `42`', '- Services `47`', '',
 	'### What changed', '', '- Services crossed licenses', '- Training folded in', '',
@@ -70,7 +70,7 @@ test('@crosswidth the pane gallery says what each pick does, starts fresh with a
 	expect(await deckSource(page)).not.toContain('- First `120`');
 });
 
-test('@crosswidth a pick that keeps the text only names the component, and a title edit stays in place', async ({ page }) => {
+test('@crosswidth a pick that keeps the text only names the layout, and a title edit stays in place', async ({ page }) => {
 	await openPanes(page);
 	await page.getByRole('button', { name: /^Right pane holds content/ }).click();
 	await page.getByRole('dialog', { name: 'Right pane: what it holds' }).getByRole('button', { name: /^Use list in the right pane/ }).click();

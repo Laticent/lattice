@@ -36,7 +36,7 @@ test('the slices of each family are disjoint, emoji-free and inside the covered 
 });
 
 test('every symbol the shipped decks type is covered', () => {
-  // The characters examples/, exemplars/, themes/ and the galleries typed that no text face drew (2026-11-29).
+  // The characters examples/, exemplars/, palettes/ and the galleries typed that no text face drew (2026-11-29).
   const measured = 'Δσ′⁴⁸←↑→↓↔⇒√∞≈≠≤≥①②③④⌘⌥⌃⌫⇧✓✗▾●◎⟂⊂⋯≡⇔⇅↵';
   for (const ch of measured) assert.ok(covered(ch.codePointAt(0)), `${ch} (U+${ch.codePointAt(0).toString(16)}) is not covered`);
 });

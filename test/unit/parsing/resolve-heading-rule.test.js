@@ -53,7 +53,7 @@ describe('resolve-heading-rule', () => {
     assert.equal(readFrontMatterHeadingRule(md), 'short');
     assert.equal(headingRuleClassFromSource(md), 'heading-rule-short');
     assert.equal(readFrontMatterHeadingRule('---\nheading-rule: "accent"\n---\n'), 'accent');
-    assert.equal(readFrontMatterHeadingRule('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterHeadingRule('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterHeadingRule(''), null);
   });
 

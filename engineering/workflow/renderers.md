@@ -5,7 +5,7 @@
 **New authoring transforms ship against the owned `lib/engine`** (the
 `lattice` CLI/emulator **and** the docs playground) — that's the canonical,
 required path. Do not close a feature branch until the engine carries the
-transform and the integration tier — including the per-component
+transform and the integration tier — including the per-layout
 semantic-invariant suite — passes.
 
 A `lattice-runtime.js` DOM mirror (the vscode Marp preview **and** the
@@ -28,7 +28,7 @@ and "silently rotting."
 This demotes what used to be "every transform MUST land in both kernels,
 forever, no removal path" — that mandatory-dual-path policy was the one
 *regenerative* source of Marp-legacy coupling this codebase carried: it
-manufactured a new duplicate-path cost on every future component regardless
+manufactured a new duplicate-path cost on every future layout regardless
 of whether any author actually needed the mirror. See
 `engineering/decisions/2026-07-09-marp-legacy-audit.md` §5 for the full
 reasoning. Existing mirrors already in `lattice-runtime.js` are **not**
@@ -41,7 +41,7 @@ Marp** (`lib/export/marp-bundle.js`) — a one-way bundle for recipients, NOT a
 Lattice render path, so it isn't a third renderer to keep in parity.
 
 **A floor this rule never touches:** manually wiring `dist/lattice-runtime.js`
-+ `dist/lattice.css` + a registered theme + correct front matter into VS
++ `dist/lattice.css` + a registered palette + correct front matter into VS
 Code's Marp extension (or any Marp tool) — the README.md "Embed in a
 browser" recipe — stays a supported path regardless of which transforms get
 a runtime mirror going forward. Opt-in only governs whether *new* authoring

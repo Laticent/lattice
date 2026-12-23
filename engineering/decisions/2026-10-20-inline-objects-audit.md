@@ -1,7 +1,7 @@
 ---
 status: in-progress
 summary: >
-  An audit of what a pill or a check disc does to the text around it, measured on every text host of the component
+  An audit of what a pill or a check disc does to the text around it, measured on every text host of the layout
   gallery. Three separate causes, not one. Flex and grid hosts split a label into stacked or spaced pieces (fixed here, for
   list items, with a transformer and a regression gate). A pill taller than the line box grows the host in about 1 host in 5,
   and a pill and a disc sit about 0.1em apart vertically. Those two are measured and not yet fixed.
@@ -43,11 +43,11 @@ host font: pill median 1.15em (0.82 to 1.40), disc exactly 1.00em.
 
 Three causes sit under those counts.
 
-1. **Flex and grid hosts split the label.** A component that makes its list items `display:flex` or `grid` turns every child of
+1. **Flex and grid hosts split the label.** A layout that makes its list items `display:flex` or `grid` turns every child of
    the item into its own flex item, and wraps each run of text in an anonymous one. `- Pilot in the EU `{LIVE}` and collect
    feedback` in `list-steps` rendered as the title, a pill stretched to the full row width, and the rest of the title beneath
    it. A bold word or inline `code` did the same. Of 63 flex or grid hosts measured with a mid-text object, 19 pushed text
-   onto another line. With a pill injected into every list item of the gallery source, 69 hosts split across 16 components.
+   onto another line. With a pill injected into every list item of the gallery source, 69 hosts split across 16 layouts.
    The decks we ship already carried it: `examples/image-set-export.md` rendered "Resolution. Full is fidelity-first… Step
    down to 1× or half…" scattered across columns.
 2. **A pill taller than the line box grows the host.** In body-size text (14 to 16 px at 1280), 92 of 326 hosts grew by about
@@ -59,12 +59,12 @@ Three causes sit under those counts.
 
 `lib/core/inline-run.js` wraps a list item's leading inline run in one `<span class="lat-run">` when the run holds bare text
 and an element. A flex host then sees one item for its label, as it did for plain text, so no layout rule changes. A
-transformer (`lib/transformers/inline-run.js`) serves the components that declare `inlineRun` in their manifest, and the
+transformer (`lib/transformers/inline-run.js`) serves the layouts that declare `inlineRun` in their manifest, and the
 engine path and the runtime share one decision function (HARD RULE #1).
 
 What it leaves alone, because layouts read it as structure:
 
-- A trailing `code` or pill, in every component (the pills docs' trailing-metadata convention, and what `agenda`, `checklist`,
+- A trailing `code` or pill, in every layout (the pills docs' trailing-metadata convention, and what `agenda`, `checklist`,
   `pricing` and `list-tabular` lay out as columns).
 - Slots a manifest adds in `inlineRun.slots` (`strong`, `em`, `.badge`, `.lat-spark`), at the end of the run, and any item that
   starts with one (the `**Title.** body` form).
@@ -74,7 +74,7 @@ The first version read only `li > X` selectors for slots and swallowed `agenda`'
 diff showed. Slots are therefore read from the layout as well as the selectors, and the diff is the check.
 
 The independent checker then found, and this change fixes: an HTML comment holding a tag-shaped word (a speaker note that
-mentions `<p>`) broke the string tokenizer, so comments are masked before scanning; a section carrying two served component
+mentions `<p>`) broke the string tokenizer, so comments are masked before scanning; a section carrying two served layout
 names was wrapped under both on the DOM path and one on the HTML path, so both now take the first in catalog order; and raw
 HTML with uppercase tags, single-quoted `class` or a missing `</li>` is read the same as the DOM would read it.
 
@@ -106,7 +106,7 @@ Measured:
 - **Cause 3, one center line.** Pick one for every inline object.
 - **Not list items.** `glossary` headings, `statute-stack` titles, `wifi`'s call to action and `journey`'s lane labels are flex
   hosts holding bare text, built by their own transforms. The gate does not inject objects there.
-- **A trailing pill in a component without a slot** (`list-steps`, `cycle`, `matrix-2x2`) still stretches in a column flex
+- **A trailing pill in a layout without a slot** (`list-steps`, `cycle`, `matrix-2x2`) still stretches in a column flex
   item: a trailing pill is a slot everywhere, by the convention above, so these were left as they were.
 - **A pill inside a badge label** (`verdict-grid`, `pricing`) renders as literal `{LIVE, c3}` text. Not caused by this change.
-- Charts (SVG labels), WebKit and Firefox, other themes, and the export PDF are not measured.
+- Charts (SVG labels), WebKit and Firefox, other palettes, and the export PDF are not measured.

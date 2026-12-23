@@ -43,7 +43,7 @@ const ATTACKER = 'attacker.invalid';
 const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # Beacon

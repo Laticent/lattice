@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · charts"
 footer: "Chart lead blocks — every block before the figure renders"

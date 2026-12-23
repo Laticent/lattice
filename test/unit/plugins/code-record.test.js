@@ -58,7 +58,7 @@ describe('the record reader', () => {
   });
 
   test('the deck default reads from top-level `code:` in the front matter', () => {
-    assert.deepEqual(deckDefaults('theme: indaco\ncode: numbers, wrap\n'), { numbers: true, wrap: true });
+    assert.deepEqual(deckDefaults('palette: indaco\ncode: numbers, wrap\n'), { numbers: true, wrap: true });
     assert.deepEqual(deckDefaults('style:\n  code: numbers\n'), {});
   });
 });

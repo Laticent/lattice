@@ -14,7 +14,7 @@ const {
   surfaceOf,
   effectiveVariants,
   loadAll,
-} = require('../../../lib/components');
+} = require('../../../lib/layouts');
 
 test('every group token belongs to exactly one group', () => {
   const seen = new Map();
@@ -82,7 +82,7 @@ test('excludedModifiers is the manifest escape hatch, groups expanded', () => {
 });
 
 test('every group names a known surface (absent = slide)', () => {
-  const { SURFACES } = require('../../../lib/components/surfaces');
+  const { SURFACES } = require('../../../lib/layouts/surfaces');
   for (const g of MODIFIER_GROUPS) {
     for (const t of g.tokens) assert.ok(SURFACES.includes(surfaceOf(g, t)), `${g.name}/${t} acts on unknown surface '${surfaceOf(g, t)}'`);
   }

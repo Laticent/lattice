@@ -1010,7 +1010,7 @@ describe('LiveController: the session look', () => {
 		await until(() => lookOf(g) !== null, h, g);
 		expect(lookOf(h)).toEqual({ palette: null, mode: 'light' });
 		expect(lookOf(g)).toEqual({ palette: null, mode: 'light' });
-		expect(notes.some((n) => n.includes("saved theme isn't shared"))).toBe(true);
+		expect(notes.some((n) => n.includes("saved palette isn't shared"))).toBe(true);
 	});
 
 	it('a look from a member who is not the host is ignored, and so is a name that is not a built-in', async () => {
@@ -1077,8 +1077,8 @@ describe('LiveController: the session look', () => {
 	});
 
 	it('the saved-theme note is not shown when the deck names a theme of its own', async () => {
-		const { notes } = await hostSession({ theme: 'Acme Brand', source: '---\ntheme: onyx\n---\n\n# Q3\n' });
-		expect(notes.some((n) => n.includes("saved theme isn't shared"))).toBe(false);
+		const { notes } = await hostSession({ theme: 'Acme Brand', source: '---\npalette: onyx\n---\n\n# Q3\n' });
+		expect(notes.some((n) => n.includes("saved palette isn't shared"))).toBe(false);
 	});
 
 	it('the lobby names the frozen look, never the host\'s palette now or a saved theme', async () => {
@@ -1673,9 +1673,9 @@ describe('LiveController: activity, Follow and pointers', () => {
 		await until(() => atOf()?.at === 'in Settings · Models', h, g);
 		// Seen without a counter, so the first change is news.
 		await drain(h, g);
-		lead.set('changed', { what: 'theme', n: 1 });
+		lead.set('changed', { what: 'palette', n: 1 });
 		push();
-		await until(() => atOf()?.changed === 'changed Theme', h, g);
+		await until(() => atOf()?.changed === 'changed Palette', h, g);
 		// The leader's focus reaches the screens of whoever follows, and ends with the follow.
 		g.actions.follow(hostId);
 		await drain(h, g);

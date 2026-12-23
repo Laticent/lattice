@@ -1,5 +1,5 @@
 /**
- * The component contract's RENDER tier — nightly, REPORT-ONLY.
+ * The layout contract's RENDER tier — nightly, REPORT-ONLY.
  * Design: engineering/decisions/2026-10-15-conformance-harness.md §6.2, §6.4, §9 phase 2, §12.4.
  *
  * This file lives in test/integration/components/, which `npm run test:integration:nightly` already
@@ -11,7 +11,7 @@
  * axe violation, a card-row disagreement) is PRINTED and written to
  * `.scratch/conformance-render/report.json`; it never fails the file. What fails it is the harness
  * going blind or a probe that cannot bite (§6.3 rules 4 and 5):
- *   · reach   — the deck did not render every component, a slide carries no owner, or the palette
+ *   · reach   — the deck did not render every layout, a slide carries no owner, or the palette
  *               sweep covered fewer palettes than ship;
  *   · bite    — each probe is run on a slide made to fail it and on its near-twin that passes, so
  *               "no findings" cannot mean "the probe is broken". Mutating the page in place is the
@@ -42,8 +42,8 @@ const ONLY = (process.env.CONF_ONLY || '').split(',').map((s) => s.trim()).filte
 const REPORT = path.join(ROOT, '.scratch', 'conformance-render', 'report.json');
 const MATRIX = process.env.CONFORMANCE_RENDER === '1';
 
-// Every component by name, the plugins' kinds included (`loadAll`).
-const MANIFESTS = new Map(require('../../../lib/components').loadAll().map((m) => [m.name, m]));
+// Every layout by name, the plugins' kinds included (`loadAll`).
+const MANIFESTS = new Map(require('../../../lib/layouts').loadAll().map((m) => [m.name, m]));
 const manifest = (name) => {
   const m = MANIFESTS.get(name);
   if (!m) throw new Error(`no manifest for ${name}`);
@@ -71,7 +71,7 @@ describe('component conformance, render tier (report-only)', () => {
 
   // ci-skip: an opt-in mode, not a missing tool. integration-nightly.yml runs this file with CONFORMANCE_RENDER=1.
   describe('reach — the harness is not blind (§6.3 rule 5)', { skip: !MATRIX && 'set CONFORMANCE_RENDER=1 to run the matrix' }, () => {
-    test('every component has a slide of its own, and no slide lacks a gallery header', () => {
+    test('every layout has a slide of its own, and no slide lacks a gallery header', () => {
       const empty = summary.components.filter((c) => c.slides === 0).map((c) => c.name);
       assert.deepEqual(empty, []);
       assert.deepEqual(summary.unowned, []);

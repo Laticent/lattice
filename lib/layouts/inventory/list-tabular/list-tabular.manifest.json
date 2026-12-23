@@ -1,0 +1,538 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "list-tabular",
+  "inlineRun": { "depths": [1] },
+  "purpose": "inventory",
+  "frame": "ledger",
+  "content": "structure",
+  "stage": "flow",
+  "density": {
+    "axis": "item",
+    "soft": 12,
+    "hard": 16,
+    "note": "a short row label plus a clause"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "rows"
+    ],
+    "droppable": [
+      "meta"
+    ],
+    "keepTogether": [
+      "row"
+    ]
+  },
+  "split": {
+    "strategy": "cover-rows",
+    "family": "tabular",
+    "perPage": 1,
+    "roles": [
+      "cover",
+      "points"
+    ],
+    "note": "Overflowing tabular list re-authored as a title cover + the rows windowed (the split-panel cover finish), not clipped. lib/core/carousel.js.",
+    "intro": "Entry by entry"
+  },
+  "tags": [
+    "reference",
+    "overview",
+    "status"
+  ],
+  "searchTerms": ["rows", "ranked list", "line items", "records"],
+  "description": "Hairline-ruled ledger of items — name on the left, body on the right.",
+  "excludes": [
+    "claim-bleed"
+  ],
+  "variants": [
+    "def",
+    "metric",
+    "spec",
+    "register",
+    "rule",
+    "solid",
+    "stacked",
+    "outline",
+    "fit-name",
+    "fit-body",
+    "fit-meta",
+    "flex-name",
+    "flex-meta",
+    "fixed"
+  ],
+  "variantAxes": [
+    {
+      "label": "Style",
+      "exclusive": true,
+      "members": [
+        "def",
+        "metric",
+        "spec",
+        "register"
+      ]
+    },
+    {
+      "label": "Slack column",
+      "exclusive": true,
+      "members": [
+        "flex-name",
+        "flex-meta"
+      ]
+    }
+  ],
+  "lists": "neutral",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading."
+    },
+    "rows": {
+      "selector": "ol > li",
+      "match": { "kind": "list", "depth": 1, "marker": "ordered" },
+      "required": true,
+      "description": "Each numbered item (`1.`) is one row — the name on the line, with an optional nested bullet for its description or value. The leading column is the auto counter."
+    },
+    "columns": {
+      "selector": "ol > li > ul > li",
+      "match": {
+        "kind": "list",
+        "depth": 2,
+        "marker": "any"
+      },
+      "required": false,
+      "description": "The row's detail columns, nested under its name. `-` or `1.` read the same here."
+    }
+  },
+  "skeleton": "<!-- @meta{list-tabular} -->\n\n## Slide heading.\n\n1. First entry\n   - Description or value for the first entry.\n2. Second entry\n   - Description or value for the second entry.\n3. Third entry\n   - Description or value for the third entry.\n4. Fourth entry\n   - Description or value for the fourth entry.\n",
+  "anatomyBlock": "list-tabular",
+  "sample": "<!-- @meta{list-tabular} -->\n\n## The tabular list rules rows into a register.\n\n1. Rows\n   - Label, clause, optional meta line.\n   - _Twelve soft · sixteen hard_\n2. Looks\n   - Eight named looks reskin the rows.\n   - _def · spec · register_\n3. Escalation\n   - Long content leaves for a table.\n   - _split past six rows_\n",
+  "stressDoc": {
+    "summary": "Six rows — the register's page.",
+    "sample": "<!-- @meta{list-tabular, class=register} -->\n\n## Six rows is the register's practical page.\n\n1. title `{stable}`\n2. big-number `{stable}`\n3. cards-grid `{stable}`\n4. split-panel `{stable}`\n5. funnel `{stable}`\n6. radar `{beta}`\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use for compact reference tables: glossary-style entries, key/value pairs, specs. Four primary variants (def, metric, spec, register) tune the visual treatment; secondary modifiers (rule, solid, stacked, outline) refine each."
+    },
+    {
+      "title": "Compact reference rows",
+      "body": "Five or more rows where each row is a name plus a short description or value. Glossary-style entries, key/value pairs, technical specs."
+    },
+    {
+      "title": "Pick one primary variant",
+      "body": "`def` for editorial, `metric` for tiled values, `spec` for technical keys, `register` for tagged pills. Default (no variant) is the hairline ledger."
+    },
+    {
+      "title": "Numbered automatically",
+      "body": "Author as `ol` (`1.` source). The leading column is the counter — `def` and `spec.stacked` enlarge it to span both rows."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Three or fewer rows",
+      "body": "The ledger needs density to justify its shape. For two to four items, reach for cards-stack — the rows get the room to breathe."
+    },
+    {
+      "title": "Long per-row prose",
+      "body": "Each row is a name plus a sentence. If the description runs two or three sentences, move to cards-stack or split across slides."
+    },
+    {
+      "title": "Stacking two primary variants",
+      "body": "`def`, `metric`, `spec`, and `register` are mutually exclusive. Pair each only with its secondary modifier (def+rule, metric+solid, spec+stacked, register+outline)."
+    }
+  ],
+  "related": [
+    {
+      "name": "glossary",
+      "when": "term/definition pairs with auto-derived range pill"
+    },
+    {
+      "name": "cards-stack",
+      "when": "two or three richer items, not a ledger"
+    },
+    {
+      "name": "actors",
+      "when": "the left column is a named person, not a key"
+    },
+    {
+      "name": "list",
+      "when": "rows are bullets without a label-plus-description shape"
+    }
+  ],
+  "variantDocs": {
+    "def": {
+      "label": "Editorial (def)",
+      "summary": "Counter spans rows; eyebrow above.",
+      "sample": "<!-- @meta{list-tabular, class=def} -->\n\n## def pairs each term with its role.\n\n1. Label `Term`\n   - def styles the register as definitions.\n2. Chip `Role`\n   - The inline code becomes a right-hand chip.\n3. Body `Clause`\n   - One clause under each term.\n"
+    },
+    "metric": {
+      "label": "Tile (metric)",
+      "summary": "Values in bordered tiles.",
+      "sample": "<!-- @meta{list-tabular, class=metric} -->\n\n## metric turns the chips into figures.\n\n1. Rows carry values `12 / 16`\n2. Figures right-align `100%`\n3. Labels stay short `4 rows`\n"
+    },
+    "spec": {
+      "label": "spec",
+      "summary": "Mono keys for flags and params.",
+      "sample": "<!-- @meta{list-tabular, class=spec} -->\n\n## spec documents flags and their types.\n\n1. `LATTICE_THEME` `string`\n   - spec sets code labels beside type chips.\n2. `LATTICE_DEBUG` `bool`\n   - One clause explains each flag.\n"
+    },
+    "register": {
+      "label": "register",
+      "summary": "Status pills on each row.",
+      "sample": "<!-- @meta{list-tabular, class=register} -->\n\n## register pairs names with status chips.\n\n1. cards-grid `{stable}`\n2. split-panel `{stable}`\n3. radar `{beta}`\n4. word-cloud `{preview}`\n"
+    },
+    "rule": {
+      "label": "def + rule",
+      "summary": "Accent rail down the left edge.",
+      "sample": "<!-- @meta{list-tabular, class=def rule} -->\n\n## rule draws a hairline under every row.\n\n1. Hairlines `On`\n   - rule adds the horizontal separators.\n2. Density `Same`\n   - Budgets do not change with the look.\n"
+    },
+    "solid": {
+      "label": "metric + solid",
+      "summary": "Filled value tiles for headlines.",
+      "sample": "<!-- @meta{list-tabular, class=metric solid} -->\n\n## solid fills the register with panel color.\n\n1. Net new rows `4`\n2. Panel fill `on`\n3. Best for `headline metrics`\n"
+    },
+    "stacked": {
+      "label": "spec + stacked",
+      "summary": "Clause drops below the name.",
+      "sample": "<!-- @meta{list-tabular, class=spec stacked} -->\n\n## stacked drops the clause under its label.\n\n1. `GET /plans/:name` `200 | 404`\n   - stacked gives each row two decks of text.\n2. `GET /gallery/:name` `200`\n   - The clause wraps below, full width.\n"
+    },
+    "outline": {
+      "label": "register + outline",
+      "summary": "Outline pills — a lighter register.",
+      "sample": "<!-- @meta{list-tabular, class=register outline} -->\n\n## outline boxes each row in a keyline.\n\n1. cards-grid `{stable}`\n2. split-panel `{stable}`\n3. quote `{stable}`\n"
+    },
+    "fit-name": {
+      "label": "fit-name",
+      "summary": "The label column hugs its content, uncapped.",
+      "sample": "<!-- @meta{list-tabular, class=fit-name} -->\n\n## fit-name lets short labels keep their own width.\n\n1. API\n   - The label column shrinks to the longest label.\n2. CLI\n   - Nothing is padded out to a fixed track.\n3. SDK\n   - The clause takes every pixel that is left.\n"
+    },
+    "fit-body": {
+      "label": "fit-body",
+      "summary": "The clause column hugs; the trailing column takes the slack.",
+      "sample": "<!-- @meta{list-tabular, class=fit-body} -->\n\n## fit-body hugs the clause and holds the right edge.\n\n1. Settlement window `T+1`\n   - Same day cutoff\n2. Reconciliation cadence `Nightly`\n   - Automated\n3. Exception review `Weekly`\n   - Risk committee\n"
+    },
+    "fit-meta": {
+      "label": "fit-meta",
+      "summary": "The trailing column hugs its content, uncapped.",
+      "sample": "<!-- @meta{list-tabular, class=fit-meta} -->\n\n## fit-meta keeps a long trailing value on one line.\n\n1. Coverage `98.4% of policies`\n2. Backlog `31 open findings`\n3. Cadence `every two weeks`\n"
+    },
+    "flex-name": {
+      "label": "flex-name",
+      "summary": "The label column takes the leftover.",
+      "sample": "<!-- @meta{list-tabular, class=flex-name} -->\n\n## flex-name hands the slack to the label.\n\n1. Board approval of the revised treasury policy\n   - Q3\n2. Migration of the settlement ledger to the new engine\n   - Q4\n3. Retirement of the legacy reconciliation batch\n   - Q1\n"
+    },
+    "flex-meta": {
+      "label": "flex-meta",
+      "summary": "The trailing column takes the leftover.",
+      "sample": "<!-- @meta{list-tabular, class=flex-meta} -->\n\n## flex-meta gives the trailing column the room.\n\n1. Scope `Retail and commercial deposits, twelve markets`\n   - Phase 1\n2. Owner `Group Treasury, reporting to the CFO`\n   - Phase 1\n3. Review `Audit and Risk Committee, quarterly`\n   - Phase 2\n"
+    },
+    "fixed": {
+      "label": "fixed",
+      "summary": "The pre-responsive fixed-width tracks.",
+      "sample": "<!-- @meta{list-tabular, class=fixed} -->\n\n## fixed pins the columns to their old widths.\n\n1. ID\n   - Every label column is the same width again.\n2. Mid\n   - Use it when a deck was tuned around those tracks.\n3. Long enough to wrap\n   - The label wraps inside its fixed track.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pairing a secondary modifier with the wrong primary variant (e.g. `def solid` or `metric rule`).",
+      "fix": "Each secondary modifier is scoped to exactly one primary — `rule` only styles `def`, `solid` only styles `metric`, `stacked` only styles `spec`, `outline` only styles `register`; pairing across combinations does nothing because no CSS selector matches."
+    },
+    {
+      "mistake": "Typing the row numbers into the items.",
+      "fix": "The counter column numbers the rows itself. Either list marker works (`1.` or `-`, rendered the same by the list contract); a typed `01` doubles the count."
+    },
+    {
+      "mistake": "Reaching for a column modifier before looking at the default.",
+      "fix": "The columns already size to their content. `fit-*` / `flex-*` name the exceptions — a label that should keep the slack, a clause that should hug — and `fixed` restores the old fixed-width tracks. Most ledgers need none of them."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A plain hairline-ruled ledger — name left, description right, nothing tinted."
+    },
+    {
+      "variant": "def",
+      "useWhen": "Reference entries read like dictionary definitions — an eyebrow above each term and an enlarged counter spanning both lines."
+    },
+    {
+      "variant": "metric",
+      "useWhen": "Each row's value is the point — renders the trailing value as a display-weight figure instead of the default's plain mono text."
+    },
+    {
+      "variant": "spec",
+      "useWhen": "Rows are technical flags or parameters — monospace keys beside type chips."
+    },
+    {
+      "variant": "register",
+      "useWhen": "Each row carries a status — status pills per row."
+    },
+    {
+      "variant": "rule",
+      "useWhen": "Under `def`, the register wants a visible accent rail running down the left edge of the whole list, not just the per-term counter."
+    },
+    {
+      "variant": "solid",
+      "useWhen": "Under `metric`, the values are headline numbers that deserve a filled panel instead of an outlined tile."
+    },
+    {
+      "variant": "stacked",
+      "useWhen": "Under `spec`, the description clause is long enough to want its own line below the key instead of trailing beside it."
+    },
+    {
+      "variant": "outline",
+      "useWhen": "Under `register`, a lighter, keyline-only pill treatment fits the deck's tone better than filled pills."
+    },
+    {
+      "variant": "fit-name",
+      "useWhen": "The labels are short and uneven — hug them instead of letting the widest one set a capped track."
+    },
+    {
+      "variant": "fit-body",
+      "useWhen": "The clauses are values, not sentences — hug them and let the trailing column take the leftover so it still holds the right edge."
+    },
+    {
+      "variant": "fit-meta",
+      "useWhen": "A trailing value is long enough that the default cap wraps it, and it should stay on one line."
+    },
+    {
+      "variant": "flex-name",
+      "useWhen": "The label is the point and the clause is a short qualifier — hand the leftover width to the label."
+    },
+    {
+      "variant": "flex-meta",
+      "useWhen": "The trailing column carries a phrase rather than a stamp, and it should absorb the leftover width."
+    },
+    {
+      "variant": "fixed",
+      "useWhen": "A deck was laid out against the old fixed-cqi tracks and should keep them rather than re-flow."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": 30,
+    "budget": {
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 5,
+        "hard": 6
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 3
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 6 words per element, half the slide density (side 50%: clips at 7; stack 50/50: clips at 4). Re-measured 2026-09-29, when rows moved to the one reading size (--fs-body). sweet sits below it."
+    }
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 5,
+        "hall": 5
+      },
+      "8": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 5,
+        "hall": 5
+      },
+      "10": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 5,
+        "hall": 5
+      },
+      "12": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 5,
+        "hall": 3
+      },
+      "13": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 3,
+        "hall": 3
+      },
+      "14": {
+        "laptop": 6,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 3
+      },
+      "16": {
+        "laptop": 6,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 3
+      }
+    },
+    "eyebrow": {
+      "byWords": {
+        "6": {
+          "laptop": 6,
+          "huddle": 5,
+          "conference": 5,
+          "hall": 4
+        },
+        "8": {
+          "laptop": 6,
+          "huddle": 5,
+          "conference": 5,
+          "hall": 4
+        },
+        "10": {
+          "laptop": 6,
+          "huddle": 5,
+          "conference": 5,
+          "hall": 4
+        },
+        "12": {
+          "laptop": 6,
+          "huddle": 5,
+          "conference": 5,
+          "hall": 2
+        },
+        "13": {
+          "laptop": 6,
+          "huddle": 5,
+          "conference": 3,
+          "hall": 2
+        },
+        "14": {
+          "laptop": 6,
+          "huddle": 3,
+          "conference": 3,
+          "hall": 2
+        },
+        "16": {
+          "laptop": 6,
+          "huddle": 3,
+          "conference": 3,
+          "hall": 2
+        }
+      }
+    },
+    "insight": {
+      "byWords": {
+        "6": {
+          "laptop": 5,
+          "huddle": 4,
+          "conference": 4,
+          "hall": 3
+        },
+        "12": {
+          "laptop": 5,
+          "huddle": 4,
+          "conference": 4,
+          "hall": 2
+        }
+      },
+      "eyebrow": {
+        "byWords": {
+          "6": {
+            "laptop": 4,
+            "huddle": 4,
+            "conference": 3,
+            "hall": 2
+          },
+          "12": {
+            "laptop": 4,
+            "huddle": 4,
+            "conference": 3,
+            "hall": 1
+          }
+        }
+      }
+    },
+    "variants": {
+      "compact": {
+        "byWords": {
+          "6": {
+            "laptop": 9,
+            "huddle": 9,
+            "conference": 7,
+            "hall": 7
+          },
+          "12": {
+            "laptop": 9,
+            "huddle": 9,
+            "conference": 7,
+            "hall": 4
+          }
+        }
+      },
+      "fixed": {
+        "byWords": {
+          "6": {
+            "laptop": 6,
+            "huddle": 6,
+            "conference": 5,
+            "hall": 3
+          },
+          "8": {
+            "laptop": 6,
+            "huddle": 6,
+            "conference": 3,
+            "hall": 3
+          },
+          "10": {
+            "laptop": 4,
+            "huddle": 4,
+            "conference": 3,
+            "hall": 3
+          },
+          "12": {
+            "laptop": 4,
+            "huddle": 4,
+            "conference": 3,
+            "hall": 2
+          },
+          "13": {
+            "laptop": 4,
+            "huddle": 4,
+            "conference": 2,
+            "hall": 2
+          },
+          "14": {
+            "laptop": 4,
+            "huddle": 3,
+            "conference": 2,
+            "hall": 1
+          },
+          "16": {
+            "laptop": 3,
+            "huddle": 3,
+            "conference": 2,
+            "hall": 1
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  },
+  "inlineReads": [
+    {
+      "selector": "ol > li > ul > li:nth-child(2) em",
+      "effect": "ignored",
+      "reads": "Italic in the second column is drawn upright."
+    }
+  ]
+}

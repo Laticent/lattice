@@ -245,7 +245,7 @@ describe('chart label drop census', () => {
       losses, [],
       `\n  ${losses.length} name(s) silently dropped in the shipped corpus:\n    ${losses.join('\n    ')}\n\n`
       + '  A dropped name is invisible: the chart looks finished and the name is simply gone.\n'
-      + '  Fix the slide (fewer or shorter names, a split, a different component) or the\n'
+      + '  Fix the slide (fewer or shorter names, a split, a different layout) or the\n'
       + '  sizing that made it stop fitting — do not widen this census.\n',
     );
   });

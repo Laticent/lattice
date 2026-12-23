@@ -15,7 +15,7 @@ afterEach(() => {
 	pg().LatticePlayground = undefined;
 });
 
-const DECK = '---\ntheme: indaco\n---\n\n# T\n\n```mermaid\nflowchart LR\n  A --> B\n```\n';
+const DECK = '---\npalette: indaco\n---\n\n# T\n\n```mermaid\nflowchart LR\n  A --> B\n```\n';
 
 describe('OffFencesNotice', () => {
 	it('names the fences and offers the action when their plugin is off', () => {
@@ -27,12 +27,12 @@ describe('OffFencesNotice', () => {
 	it('shows nothing for a deck with no such fence, or with the plugin listed', () => {
 		const { container, rerender } = render(<OffFencesNotice source={'# T\n\nNo fences.\n'} onWrite={() => {}} />);
 		expect(container.innerHTML).toBe('');
-		rerender(<OffFencesNotice source={DECK.replace('theme: indaco', 'theme: indaco\nplugins: [mermaid]')} onWrite={() => {}} />);
+		rerender(<OffFencesNotice source={DECK.replace('palette: indaco', 'palette: indaco\nplugins: [mermaid]')} onWrite={() => {}} />);
 		expect(container.innerHTML).toBe('');
 	});
 
 	it('"Turn on" lists the plugin in the deck\'s front matter, keeping what was listed, and the notice goes', () => {
-		let source = DECK.replace('theme: indaco', 'theme: indaco\nplugins: [math]');
+		let source = DECK.replace('palette: indaco', 'palette: indaco\nplugins: [math]');
 		let label = '';
 		const { container, rerender } = render(<OffFencesNotice source={source} onWrite={(l, fn) => { label = l; source = fn(source); }} />);
 		fireEvent.click(screen.getByRole('button', { name: /^Turn on/ }));

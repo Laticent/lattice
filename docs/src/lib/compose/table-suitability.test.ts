@@ -10,10 +10,10 @@ import { slideTakesTable, TABLE_UNSUITED_NAMES } from './registers';
 //
 // The list is EDITORIAL and hand-written, which is the point: a previous version derived it
 // from the manifest with a regex and answered a different question, hiding the control on 57
-// of 61 components including `content`. A machine can tell you which components DECLARE a
+// of 61 layouts including `content`. A machine can tell you which layouts DECLARE a
 // table; only a person can say on which ones a table is the wrong slide.
 //
-// Hand-written also means it can rot — a component gets renamed or retired and its entry
+// Hand-written also means it can rot — a layout gets renamed or retired and its entry
 // silently stops matching anything. The census at the bottom is the guard against that.
 
 const d = (cls: string) => [`<!-- @meta{class=${cls}} -->`];
@@ -51,7 +51,7 @@ describe('slideTakesTable', () => {
 	});
 
 	// The other direction, and the guard against over-withholding: an open list flow has no
-	// figure to damage — measured, these components show a figure height of 0 — so a table is
+	// figure to damage — measured, these layouts show a figure height of 0 — so a table is
 	// an ordinary second block there.
 	it('offers it on open list-flow layouts, which have no figure to compete with', () => {
 		for (const cls of ['list', 'list-steps', 'agenda', 'actors', 'checklist', 'inventory', 'q-and-a', 'policy-recommendation', 'regulatory-update']) {
@@ -77,7 +77,7 @@ describe('slideTakesTable', () => {
 	});
 
 	it('reads every token of the class payload, not just the first', () => {
-		// `<!-- _class: dark quote -->` is ordinary authoring and the component name does not
+		// `<!-- _class: dark quote -->` is ordinary authoring and the layout name does not
 		// have to lead. Matching only the first token resolved this to `dark` and fell through.
 		expect(slideTakesTable(['<!-- @meta{class=dark quote} -->'])).toBe(false);
 		expect(slideTakesTable(['<!-- @meta{layout=quote, class=dark} -->'])).toBe(false);
@@ -95,13 +95,13 @@ describe('slideTakesTable', () => {
 	});
 });
 
-// THE ANTI-ROT CENSUS. Every curated name must still be a real component. Without this a
+// THE ANTI-ROT CENSUS. Every curated name must still be a real layout. Without this a
 // rename turns an entry into a no-op that nothing reports — the door quietly comes back on a
 // layout we decided it did not belong on, and no test fails.
 describe('the curated list stays anchored to real components', () => {
 	it('every withheld name exists in the shipped manifest', () => {
-		const manifest = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/components.json'), 'utf8')) as { components?: { name?: string }[] };
-		const known = new Set((manifest.components ?? []).map((c) => c.name));
+		const manifest = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/layouts.json'), 'utf8')) as { layouts?: { name?: string }[] };
+		const known = new Set((manifest.layouts ?? []).map((c) => c.name));
 		expect(known.size).toBeGreaterThan(50); // the manifest actually loaded
 		const missing = TABLE_UNSUITED_NAMES.filter((n) => !known.has(n));
 		expect(missing, 'curated names that no longer match a component').toEqual([]);

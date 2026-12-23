@@ -9,7 +9,7 @@ import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 // No voice and no key: with the voice off, Present runs its estimate clock and still fills the caption band.
 const deck = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 ## The caption has its own place

@@ -9,7 +9,7 @@ const core = require('../../../lib/authoring/lint-core');
 const { buildVocab } = require('../../../lib/authoring/lint');
 
 const vocab = buildVocab();
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const GANTT = '<!-- @meta{layout=gantt} -->\n\n## Plan\n\n- Lane\n';
 
 /** `src` with the line `line` moved inside a code fence, and nothing else changed. */

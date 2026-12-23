@@ -74,7 +74,7 @@ test('the skills repo is a `laticent` marketplace whose plugins exist and carry 
   const { portabilityFindings } = require(path.join(ROOT, 'lib/authoring/skill-surface.js'));
   // cli.md names the kit's checker as the kit's ("From the agent kit: …"); lattice-decks must not send a
   // plugin reader to it, so check.mjs is banned there alone.
-  const KIT_ONLY = /components\/<name>|\.\/<name>\.md|authoring\/rules\.md|_index\.md|components\.json|render\/lattice-export/;
+  const KIT_ONLY = /components\/<name>|\.\/<name>\.md|authoring\/rules\.md|_index\.md|layouts\.json|render\/lattice-export/;
   const shipped = [...files].filter((x) => x.startsWith('plugins/lattice/skills/') && x.endsWith('.md'));
   assert.ok(shipped.some((x) => x.includes('/lattice-decks/references/')), 'no lattice-decks references to check');
   for (const f of shipped) {

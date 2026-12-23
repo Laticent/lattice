@@ -24,7 +24,7 @@ describe('chunkStartLines', () => {
 	});
 
 	it('skips a front-matter block so slide 1 is the first real slide', () => {
-		const src = '---\ntheme: indaco\n---\n\n# A\n\n---\n\n# B\n';
+		const src = '---\npalette: indaco\n---\n\n# A\n\n---\n\n# B\n';
 		const starts = chunkStartLines(src);
 		expect(starts[1]).toBe(4); // first content line after the closing `---`
 		expect(starts[2]).toBe(8); // line after the slide separator
@@ -68,7 +68,7 @@ describe('buildVocabSets', () => {
 	// studio.astro ships it (packed, then unpacked by the island), and prove a bad value
 	// on each register's key draws that register's warning.
 	it('forwards every *Names register list, so each findUnknown* rule fires in the Studio', () => {
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const { buildVocab } = require('../../../lib/authoring/lint.js');
 		const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
 		const live = buildVocab(loadAll());
@@ -78,26 +78,32 @@ describe('buildVocabSets', () => {
 		expect(lists.length).toBeGreaterThanOrEqual(21);
 		// The front-matter key each list validates: camelCase → kebab-case, with the two
 		// SHAPE registers named for the key rather than the style.
-		const keyFor = (list: string) => ({ stampShapeNames: 'stamp-shape', statusShapeNames: 'status-shape', pluginNames: 'plugins' })[list] ?? list.replace(/Names$/, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+		// `finishAxisNames` are the strength and mask words on the `finish:` line, so a bad one draws `unknown-finish`.
+		const keyFor = (list: string) => ({ stampShapeNames: 'stamp-shape', statusShapeNames: 'status-shape', pluginNames: 'plugins', finishAxisNames: 'finish' })[list] ?? list.replace(/Names$/, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 		// `plugins:` predates the `unknown-<key>` convention: its rule is the singular `unknown-plugin`.
 		const ruleFor = (key: string) => ({ plugins: 'unknown-plugin' })[key] ?? `unknown-${key}`;
 		const silent = lists.filter((list) => {
 			expect(sets[list], list).toEqual(live[list]);
 			// `logo:` leads with its FILE, so a lone token is the file; the bad word follows one (lib/core/resolve-logo.js).
-			const value = list === 'logoNames' ? 'lattice zzqx-not-a-value' : 'zzqx-not-a-value';
+			// `theme:` warns only on a near miss of a theme: a far word is the old palette key, `key-renamed`'s.
+			const value = list === 'logoNames' ? 'lattice zzqx-not-a-value' : list === 'themeNames' ? `${(live.themeNames as string[])[0]}x` : 'zzqx-not-a-value';
 			const deck = `---\n${keyFor(list)}: ${value}\n---\n\n# A\n`;
 			// Each register's own rule, `unknown-<key>` — not any `unknown-*`, which a
 			// neighboring rule could satisfy while this one stays dead.
 			return !lintTextWith(deck, sets).some((f: { rule: string }) => f.rule === ruleFor(keyFor(list)));
 		});
 		expect(silent, `a bad value on these registers draws no warning in the Studio: ${silent.join(', ')}`).toEqual([]);
+		// …and a GOOD strength and mask stay quiet: without `finishAxisNames` the Studio would call `40` a misspelled finish.
+		const axes = live.finishAxes as { strength: string[]; mask: string[] };
+		const finish = `${(live.finishNames as string[]).find((n) => n !== 'none')} ${axes.strength[0]} ${axes.mask[0]}`;
+		expect(lintTextWith(`---\nfinish: ${finish}\n---\n\n# A\n`, sets).filter((f: { rule: string }) => f.rule === 'unknown-finish')).toEqual([]);
 	});
 
 	// The slot contract rides the vocabulary as one packed string, not lint-core's bundle. Take it
 	// down the road studio.astro ships it (modifier lists packed, contract as-is) and prove the
 	// three contract rules fire in the Studio exactly as they do in `lint:deck`.
 	it('carries the slot contract, so slot-contract, variant-inert and foreign-variant fire in the Studio', () => {
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const { buildVocab } = require('../../../lib/authoring/lint.js');
 		const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
 		const live = buildVocab(loadAll());
@@ -109,7 +115,7 @@ describe('buildVocabSets', () => {
 			packedNames: packVocabNames(live),
 			slotContract: live.slotContract,
 		});
-		const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n1. one\n2. two\n\n---\n\n<!-- @meta{layout=cards-grid, class=numbered} -->\n\n## B\n\n1. x\n   - y\n\n---\n\n<!-- @meta{layout=kpi, class=gallery} -->\n\n## C\n\n1. 3\n   - x\n';
+		const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n1. one\n2. two\n\n---\n\n<!-- @meta{layout=cards-grid, class=numbered} -->\n\n## B\n\n1. x\n   - y\n\n---\n\n<!-- @meta{layout=kpi, class=gallery} -->\n\n## C\n\n1. 3\n   - x\n';
 		const rules = (v: unknown) => lintTextWith(deck, v).map((f: { rule: string; slide: number }) => `${f.slide} ${f.rule}`).filter((r: string) => /slot-contract|variant-inert|foreign-variant/.test(r)).sort();
 		expect(rules(buildVocabSets(shipped))).toEqual(['1 slot-contract', '2 variant-inert', '3 foreign-variant']);
 		expect(rules(buildVocabSets(shipped))).toEqual(rules(live));

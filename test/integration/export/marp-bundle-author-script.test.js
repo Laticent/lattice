@@ -34,7 +34,7 @@ const TIMEOUT = 300000;
 // Each payload sets `top.__hit_<n>`. Quoted code (inline and fenced) must survive as text.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe
@@ -175,7 +175,7 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     // the runtime before the engine's `</title></svg></svg></math></iframe>` and the trailer's guard line (measured).
     for (const [name, end] of Object.entries(TAILS)) {
       const deck = path.join(OUT, `${name}.md`);
-      fs.writeFileSync(deck, `---\nmarp: true\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n${end}`);
+      fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n${end}`);
       const e = spawnSync(process.execPath, [EXPORT_CLI, deck, path.join(OUT, `${name}-out`), '--no-agent'], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
       assert.equal(e.status, 0, `export-marp failed:\n${e.stdout}\n${e.stderr}`);
       const dir = path.join(OUT, `${name}-out`, name);
@@ -295,7 +295,7 @@ describe('Export-to-Marp math runs nothing and loads nothing — real marp-cli, 
   // and Lattice blanks (slice E). Each arm sees the payload once.
   const mathDeck = (port) => String.raw`---
 marp: true
-theme: indaco
+palette: indaco
 footer: '$a\style{background:url(http://127.0.0.1:${port}/beacon-footer)}{b}$'
 ---
 

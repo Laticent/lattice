@@ -42,7 +42,7 @@ reads on this photo.
 
 - Spotlight and statement compositions only. `clean`, `split` and `gallery` put the text beside the photo. A statement is
   judged against its scrim at its strongest (2026-10-28 section below).
-- Text over a photo outside the `image` component does not exist in Lattice: `![bg]` photos are painted by the `image`
+- Text over a photo outside the `image` layout does not exist in Lattice: `![bg]` photos are painted by the `image`
   layout's own `.lattice-bg` panel.
 - Mean color, not a per-pixel worst case. A busy photo can pass the mean and still lose a word. The 24 by 24 sample is
   the existing card sampler's, kept so the two features agree.
@@ -73,7 +73,7 @@ One checker read the diff cold. Four findings were real and are fixed in this PR
 
 - **A statement was flagged although its scrim made it read** (above). The e2e puts a statement over a bright photo and expects
   no finding. It still does, now that statements are measured against the scrim.
-- **The finding went stale** when the theme, mode or front matter changed, because the hook keyed on the slide's own text only. It now re-reads on a `context` (mode, palette, source). The e2e edits the front matter in place and expects the finding to clear.
+- **The finding went stale** when the palette, mode or front matter changed, because the hook keyed on the slide's own text only. It now re-reads on a `context` (mode, palette, source). The e2e edits the front matter in place and expects the finding to clear.
 - **"Fix all" and the panel disagreed** when the photo finding displaced the sixth lint finding. The photo finding now rides alongside the lint top six instead of competing for a slot.
 - **One failed chunk load emptied the editor's diagnostics**, and a slow photo host could hold a lint pass for 4 s. The tooltip's import is caught and the photo read is capped at 1.2 s, after which both inks are offered. The tooltip also drops lint's "Fix:" prose now that buttons carry the fix.
 
@@ -192,7 +192,7 @@ The read is now its own step, in `docs/src/components/studio/photo-ink-read.ts`:
    need the preview, so the "another slide is on screen" case now gets a real answer.
 3. **One fix, always.** It offers the ink that clears 4.5:1. When neither does, or nothing could be read, it offers
    **Use a solid card** (`card-solid`, which sets the card's backing to 100%), with a one-line note saying which case
-   applies. A solid card is the image component's own answer to a photo that fights its text, and it always reads.
+   applies. A solid card is the image layout's own answer to a photo that fights its text, and it always reads.
 4. **The answer is kept** in `localStorage` (`lattice-photo-ink:v2`), keyed by a hash of the photo reference, the
    placement, the backing and the classes that change the card's box (`card-sm`, `card-lg`, `band`, `compact`), capped at
    200 entries with the oldest dropped first, and trusted for a week. A reload shows the fix on the tooltip's first
@@ -220,13 +220,13 @@ load the trace caught it about one run in four.
 
 ## When no pin clears, the finding offers the card ink (2026-10-27)
 
-On `photo-wide` with `card-clear` and a body paragraph, pinning dark lifts the heading but leaves the theme's muted body
+On `photo-wide` with `card-clear` and a body paragraph, pinning dark lifts the heading but leaves the palette's muted body
 ink under 4.5:1, so the finding offered no button and only named the options. In the e2e run that slide reads at 1.6:1 as
 written and at 7.1:1 with `ink-light` (Chromium, light mode, 1440 px). A spotlight card has a second fix that
 does not depend on the theme: `ink-light` / `ink-dark` set the card's fill and both inks to fixed values (the thin-card
 classes). The finding now offers **Set card ink light** (or **dark**) when, and only when, no pin clears and that ink does.
 
-- **A pin still comes first.** (Changed 2026-10-28 for thin cards: see "One verdict, two views".) The agreed design was the pin, and a pin keeps the theme's own palette while an ink
+- **A pin still comes first.** (Changed 2026-10-28 for thin cards: see "One verdict, two views".) The agreed design was the pin, and a pin keeps the palette's own palette while an ink
   overrides it. `judge` in `lib/core/photo-contrast.mjs` tries `PINS`, and moves on to `INKS` only when no pin clears. Inside
   each group the higher ratio wins, as before. A pin that clears beats an ink that clears higher.
 - **The ink is measured, not assumed.** `readPinned` simulates an ink the way it simulates a pin: it sets the class on the
@@ -414,7 +414,7 @@ passes there.
 ## A statement's list row takes the card ink (2026-10-29)
 
 The statement rules colored the heading and paragraph with the card ink but left `li` alone, so a list row inherited the
-theme's text color. In a light deck that is a dark navy, and a render showed the rows close to invisible on the default
+palette's text color. In a light deck that is a dark navy, and a render showed the rows close to invisible on the default
 dark scrim (follow-up from #2932). `image.styles.css` now gives a statement's `li` the paragraph's `--_card-body-ink` and
 shadow, and nothing else: its size and width stay as they were. With the row paired to the scrim like the paragraph,
 `inkTargets` in `photo-verdict.ts` reads `li` on a statement again, and the strongest scrim is an upper bound for it too.

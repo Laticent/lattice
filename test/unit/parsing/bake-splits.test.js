@@ -108,7 +108,7 @@ function forceHeadings(src) {
 describe('stripPaneMarkers', () => {
   const { stripPaneMarkers } = require('../../../lib/core/bake-splits');
   const deck = [
-    '---', 'theme: indaco', '---', '',
+    '---', 'palette: indaco', '---', '',
     '## Title', '', '<!-- panes: 35/65 -->', '<!-- pane: list -->', '', '- one', '',
     '<!-- pane: table -->', '', '| a |', '|---|', '| 1 |', '',
     '```md', '<!-- pane: list -->', '```', '', '- <!-- pane: list -->', '',
@@ -118,7 +118,7 @@ describe('stripPaneMarkers', () => {
     const out = stripPaneMarkers(deck);
     assert.doesNotMatch(out.split('```md')[0], /<!--\s*panes?:/);
     assert.match(out, /- one\n[\s\S]*\| a \|/);
-    assert.match(out, /^---\ntheme: indaco\n---\n/, 'front matter untouched');
+    assert.match(out, /^---\npalette: indaco\n---\n/, 'front matter untouched');
   });
 
   test('keeps the panes apart: two lists stay two lists (a dropped marker was their separator)', () => {
@@ -136,7 +136,7 @@ describe('stripPaneMarkers', () => {
   });
 
   test('is the identity on a deck without panes', () => {
-    const plain = '---\ntheme: indaco\n---\n\n## A\n\n<!-- _class: kpi -->\n';
+    const plain = '---\npalette: indaco\n---\n\n## A\n\n<!-- _class: kpi -->\n';
     assert.equal(stripPaneMarkers(plain), plain);
   });
 });

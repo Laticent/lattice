@@ -11,7 +11,7 @@
 // engineering/decisions/2026-11-19-deterministic-authoring-audit.md, W1.
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const { slideShape, slotProblems, unpackContract } = require('../../../lib/authoring/slot-contract');
 const { matches, slotText } = require('../../../lib/authoring/slot-contract-pack');
@@ -21,7 +21,7 @@ const { ownClassOf } = require('../../helpers/slide-class.js');
 
 const vocab = buildVocab();
 const manifests = loadAll().filter((m) => m.slots);
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const contractFindings = (md) => lintText(FM + md, { vocab }).filter((f) => f.rule === 'slot-contract');
 const inertFindings = (md) => lintText(FM + md, { vocab }).filter((f) => f.rule === 'variant-inert');
 
@@ -220,7 +220,7 @@ describe('the reader reads Markdown as markdown-it does', () => {
 describe('the packed contract round-trips every manifest', () => {
   // The vocabulary carries the contract as one string (tools/build-stage-catalog.js packContract);
   // what unpacks must be what the manifests say, slot by slot, so the packing can lose nothing.
-  // A component with a list contract (`lists`, W2) reaches lint with every list marker relaxed to
+  // A layout with a list contract (`lists`, W2) reaches lint with every list marker relaxed to
   // `any`, because the engine renders both markers the same there.
   const relax = (mt) => (mt?.kind === 'list' && mt.marker && mt.marker !== 'any' ? { ...mt, marker: 'any' } : mt);
   const asLinted = (m, slot) => (m.lists && slot?.match ? { ...slot, match: Array.isArray(slot.match) ? slot.match.map(relax) : relax(slot.match) } : slot);

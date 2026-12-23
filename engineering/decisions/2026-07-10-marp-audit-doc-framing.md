@@ -123,5 +123,5 @@ radius).
   already accurate; no changes.
 - `lib/core/below-note.js`'s unwired `wrapSectionBody` — logged above, not
   removed.
-- `lib/components/legal/legal.gallery.md`'s false "Three-renderer parity"
+- `lib/layouts/legal/legal.gallery.md`'s false "Three-renderer parity"
   bullet — still open, its own PR per HARD RULE #8 (gallery isolation).

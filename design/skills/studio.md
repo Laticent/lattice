@@ -51,7 +51,7 @@ in the top bar (it is not shown on a phone-width screen):
 The top bar holds the deck switcher, the dial, search, **Present**, **Share** and the
 **☰ menu**. The ☰ menu is one list at every width, most-used first: Deck (Library, Version
 history, Reader views, Live), Help (Show me, Keyboard shortcuts, Send feedback), and a footer
-with Settings and a one-tap light / dark pair. The theme is chosen in Settings › Appearance.
+with Settings and a one-tap light / dark pair. The palette is chosen in Settings › Appearance.
 On a tablet a Tools group (Slide & deck, Chat, Coach) leads it; on a phone the bottom bar's
 "Deck" button (named "Slide & deck") opens the slide and deck settings.
 
@@ -80,7 +80,7 @@ Studio remembers which one the author picked.
 | **Preview** | beside the editor | The rendered slide. Overflow shows as a ring. |
 | **Slide strip** | the row of slide thumbnails | Every slide as a thumbnail; move, duplicate, delete. |
 | **Command palette** | ⌘K / Ctrl+K | Search and run any Studio verb. |
-| **Deleted** | the deck switcher's "Deleted" row, the Library's Deleted button, or the Deleted tab of Version history | Every deck and photo you deleted, kept 7 days, newest first, with when it went and the days left. Restore brings it back, with Undo: a deck returns to the end of your shelf with its text, its edit history and the photos kept to it (not its saved versions or chat); a photo whose deck is gone returns to the whole Library. Delete now ends it at once, after one question. A photo whose name another photo took since asks you to rename that one first. Themes and components have only their Undo. |
+| **Deleted** | the deck switcher's "Deleted" row, the Library's Deleted button, or the Deleted tab of Version history | Every deck and photo you deleted, kept 7 days, newest first, with when it went and the days left. Restore brings it back, with Undo: a deck returns to the end of your shelf with its text, its edit history and the photos kept to it (not its saved versions or chat); a photo whose deck is gone returns to the whole Library. Delete now ends it at once, after one question. A photo whose name another photo took since asks you to rename that one first. Palettes and layouts have only their Undo. |
 
 **The activity rail** (Craft) opens one panel at a time:
 
@@ -89,10 +89,10 @@ Studio remembers which one the author picked.
 | Coach | "Coach — deterministic deck assessment & fixes" | See the deck's grade and every lint and review finding, with fixes. |
 | Chat | "Chat — AI conversation about your deck" | Talk about the deck; ask for edits. |
 | Live | "Live — edit together: invite, people, session chat" | Edit with other people. |
-| Library | "Library — saved themes, components & finishes" | Reuse saved parts and photos. |
+| Library | "Library — saved palettes, layouts & finishes" | Reuse saved parts and photos. |
 | Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
-| Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
+| Deck | "Deck settings — the whole deck" | Palette, theme, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
 | Settings | "Settings" | Settings (also ⌘, or Ctrl+,, and the last row of the ☰ menu): a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
@@ -104,8 +104,8 @@ when they would do something):
   "Move slide left", "Move slide right", "Delete slide", "Insert an icon…"
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
-- Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Foundry — Theme & Component Studio", "Settings",
+- Elsewhere: "Reshape for a reader", "Library — saved palettes & layouts",
+  "Foundry — Palette & Layout Studio", "Settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 
@@ -168,7 +168,7 @@ wheel or a swipe, and `f` or a double-click for full screen.
    starts a `content` slide, and one Undo empties the deck again. Preview says
    "No slides yet" and Present has nothing to play. Markdown pasted
    into Compose arrives as slides, layouts and formatting (⌘⇧V pastes it as
-   plain text). A pasted deck's front matter (theme, size, pagination) is
+   plain text). A pasted deck's front matter (palette, size, pagination) is
    applied to the open deck, key by key; Undo takes it back. Copying
    from Compose gives Markdown: a phrase as `**bold**`, slides with their
    layouts and `---` breaks, the whole deck as the deck file.
@@ -253,11 +253,11 @@ allows is each manifest's `tier`.
 | `set_terms` | Stages adding, changing or removing deck terms (`terms:`): how a word is spoken, what it stands for |
 | `preview_speech` | Shows what the voice says for up to 10 slides, read the way Present and the export read them (spoken line first, then the slide text, labeled approximate); lists the terms that fired and the odd words nothing covers |
 | `check_deck` | Runs the linter, the review and Mermaid's parser on the draft |
-| `read_component` | Reads one component's contract and skeleton |
+| `read_component` | Reads one layout's contract and skeleton |
 | `read_front_matter` | Reads how one front-matter key works |
 | `read_guide` | Reads a skill or guide (this file is one) |
 | `create_deck` | Drafts a whole new deck; the author sees its title and outline and confirms before it exists |
-| `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
+| `set_palette` / `set_finish` | Stage a palette or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
 | `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
@@ -281,7 +281,7 @@ A starter deck to paste into "New deck" (lint-clean):
 ```markdown
 ---
 size: 4k
-theme: laguna
+palette: laguna
 pagination: true
 header: "Trailhead · Launch plan"
 ---
@@ -333,7 +333,7 @@ We recommend Denver, where a third of the waitlist lives.
 
 ## What bad looks like
 
-- "Go to the settings and find the theme option." Fix: "Deck on the activity
+- "Go to the settings and find the palette option." Fix: "Deck on the activity
   rail, then Theme" or "⌘K → type 'deck'".
 - The chat saying "I've exported your deck." It can't. Fix: name "Share…".
 - "Your decks are saved to your account." They aren't. Fix: browser storage,

@@ -53,7 +53,7 @@ function deckDir() {
   fs.writeFileSync(path.join(dir, 'assets', 'note.png'), PNG);
   fs.writeFileSync(path.join(dir, 'assets', 'junk.jpg'), GARBAGE);
   fs.writeFileSync(path.join(dir, 'assets', 'cut.jpg'), CUT);
-  fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: indaco\n---\n\n## Camera\n\n![cam](asset:cam)\n\n---\n\n## Note\n\n![note](asset:note)\n\n---\n\n## Junk\n\n![junk](asset:junk)\n\n---\n\n## Cut\n\n![cut](asset:cut)\n');
+  fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: indaco\n---\n\n## Camera\n\n![cam](asset:cam)\n\n---\n\n## Note\n\n![note](asset:note)\n\n---\n\n## Junk\n\n![junk](asset:junk)\n\n---\n\n## Cut\n\n![cut](asset:cut)\n');
   return dir;
 }
 
@@ -81,7 +81,7 @@ function formsDir() {
   fs.writeFileSync(path.join(dir, 'assets', 'vec.svg'), SVG);
   fs.writeFileSync(
     path.join(dir, 'deck.md'),
-    `---\ntheme: indaco\n---\n\n## Params\n\n<img src="data:image/jpeg;name=x.jpg;base64,${B64}">\n\n---\n\n## Upper\n\n<img src="DATA:IMAGE/JPEG;BASE64,${B64}">\n\n---\n\n## SVG\n\n![v](assets/vec.svg)\n`,
+    `---\npalette: indaco\n---\n\n## Params\n\n<img src="data:image/jpeg;name=x.jpg;base64,${B64}">\n\n---\n\n## Upper\n\n<img src="DATA:IMAGE/JPEG;BASE64,${B64}">\n\n---\n\n## SVG\n\n![v](assets/vec.svg)\n`,
   );
   return dir;
 }

@@ -25,7 +25,7 @@ three obvious collections (list / table / grid).
 This adds a first-class **focus** capability that is:
 
 1. **Universal** — one grammar addresses any focusable surface, not a
-   per-component bolt-on.
+   per-layout bolt-on.
 2. **CSS-driven** — the visual is pure `var(--token)` CSS; the engine only tags
    nodes. Palette-blind, theme-tunable.
 3. **Cross-format** — survives PDF **and** PPTX identically, because of how
@@ -58,7 +58,7 @@ reads like speech and counts from 1.
 <!-- _focus: item 2-4 -->     # range
 ```
 
-The universal form is **`_focus: <axis> <ordinal>`**, where each component
+The universal form is **`_focus: <axis> <ordinal>`**, where each layout
 **bucket declares which axes it supports** (the part that makes one grammar
 cover everything):
 
@@ -98,7 +98,7 @@ nothing new — they only declare an axis and a primary-collection selector.
    - is a **no-op with a build-time warning** if the ordinal is out of range or
      the axis is unsupported by the layout (never silently mis-tags).
 3. **CSS does the rest.** Both classes are explicit, so the stylesheet never
-   needs `:has()` / `:not(:has())` — banned in theme CSS for the Marp preview
+   needs `:has()` / `:not(:has())` — banned in palette CSS for the Marp preview
    Chromium (HARD RULE 12). Plain `.lat-recede` / `.lat-focus` selectors only.
 
 ### 3.2 Code-line focus needs line-wrapping first
@@ -241,7 +241,7 @@ the mock (slide 14) to prove the recede reads on both colour schemes.
 - Per-feature demo deck `examples/focus.md` (+ committed `.pdf`), light **and**
   dark, per HARD RULE 9 and the export-inspection gate.
 - Docs: `lib/base/base.docs.md` (cross-cutting authoring), the relevant
-  component `*.docs.md` axis notes, `CHANGELOG.md` `## Unreleased`.
+  layout `*.docs.md` axis notes, `CHANGELOG.md` `## Unreleased`.
 
 **Deferred (documented, cheap to add later):** `pointer` / `lift` / `both`
 styles; the `step` / `stat` / `series` / `node` / `clause` axes; cumulative

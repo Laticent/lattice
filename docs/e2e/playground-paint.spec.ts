@@ -187,7 +187,7 @@ test('@crosswidth a Galleries click waits for hydration, not just for the button
 // cached last slide, painted into `.pg-ssr-shell` before the island hydrates, so a reload shows
 // a real slide instead of an empty pane. It was dead. Every clause of its gate passed except
 // one — it compared the snapshot's hash against `lattice-docs-pg-source`, the visitor's DRAFT,
-// which only exists once they have typed into the editor. A visitor who only picks components
+// which only exists once they have typed into the editor. A visitor who only picks layouts
 // never writes one, so the comparison was "96ae8e9b" against the hash of the empty string, the
 // replay was rejected, `data-pg-shell` was never set, and the preview pane stayed a void for
 // the ~4s until the engine rendered. It failed silently and no test could see it, because every

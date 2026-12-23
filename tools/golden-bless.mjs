@@ -49,9 +49,9 @@ const require = createRequire(import.meta.url);
 // classify(): which markdown should have a committed PDF; buildFor(): render those PDFs.
 const { classify, buildFor } = require('./build-staged-pdfs.js');
 const { SHOWCASES: SHOWCASE_DEFS } = require('./build-showcase-galleries.js');
-const { componentDir, groupByBucket, loadAll } = require('../lib/components');
+const { layoutDir, groupByBucket, loadAll } = require('../lib/layouts');
 const { defaultJobs, pool } = require('./lib/pool.js');
-const COMPONENTS_BY_BUCKET = groupByBucket(loadAll());
+const LAYOUTS_BY_BUCKET = groupByBucket(loadAll());
 
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
 // Changed AND new PDFs. `git diff` alone misses an untracked file, so a PDF the bless
@@ -324,11 +324,11 @@ async function main() {
   if (waiting.length) {
     deferred.push(`${waiting.length} more source(s) have no PDF yet; the next night renders them (no first render starts after minute ${BLESS_DEADLINE_MS / 60000} of the run)`);
   }
-  // The generated showcase decks (examples/<id>-gallery.md, built from the component
+  // The generated showcase decks (examples/<id>-gallery.md, built from the layout
   // manifests of their buckets). The pre-commit hook step 3 removed was their only writer,
   // and their builder judges freshness from UNCOMMITTED inputs, so on a clean checkout it
   // always says "fresh". Judge from history instead: re-render when the deck or any
-  // component in its buckets was committed after its PDFs were.
+  // layout in its buckets was committed after its PDFs were.
   for (const md of git(['ls-files', '--', 'examples/*-gallery.md']).split('\n').filter(Boolean)) {
     const job = classify(md);
     if (job?.kind !== 'showcase' || missing.includes(md)) continue;
@@ -336,7 +336,7 @@ async function main() {
     const pdfs = expectedPdfs(md, job);
     // A bucket's sources are its folder AND each member's own folder, which for a plugin kind is in
     // its plugin (the chart showcase's chart kinds live in lib/plugins/chart-family/kinds/).
-    const bucketSources = (b) => [`lib/components/${b}`, ...(COMPONENTS_BY_BUCKET[b] || []).map((m) => relative(ROOT, componentDir(m)))];
+    const bucketSources = (b) => [`lib/layouts/${b}`, ...(LAYOUTS_BY_BUCKET[b] || []).map((m) => relative(ROOT, layoutDir(m)))];
     const sourcesAt = commitTime([md, ...[...new Set((def?.buckets || []).flatMap(bucketSources))]]);
     if (pdfs.every((p) => isTracked(p) && commitTime([p]) >= sourcesAt)) continue;
     for (const p of pdfs) rmSync(join(ROOT, p), { force: true }); // a missing PDF is always stale

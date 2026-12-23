@@ -4,13 +4,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
 	approvalHash,
 	approvalHashV2,
-	type ComponentCatalog,
 	composePlan,
 	type Diagnostic,
 	type Doc,
 	FULL_LENS_ID,
 	followCompose,
 	isPristineInherited,
+	type LayoutCatalog,
 	type LensBase,
 	type LensDef,
 	type LensRegistry,
@@ -115,7 +115,7 @@ function isTagged(slideSrc: string, lens: LensDef): boolean {
 }
 
 // A slide's human-readable name for the membership list: its title by Lente's rule (lib/core/slide-title.mjs), else its
-// first line of prose, else the component token. A non-engineer scans titles, not `_class` names.
+// first line of prose, else the layout token. A non-engineer scans titles, not `_class` names.
 function slideTitle(slideSrc: string): string {
 	const title = deckSlideTitle(slideSrc);
 	if (title) return title;
@@ -155,7 +155,7 @@ export function LensesPanel({
 	source: string;
 	slides: string[];
 	registry: LensRegistry;
-	catalog: ComponentCatalog;
+	catalog: LayoutCatalog;
 	activeLens: string;
 	/** The workspace default reader views in force (undefined when the setting is off) — lets the panel
 	 *  badge an untouched INHERITED starter as "Starter" so the author knows it's a workspace suggestion,
@@ -240,7 +240,7 @@ export function LensesPanel({
 	}
 
 	// The suggester runs over the WHOLE registry; slice per-lens as each row asks for it. Pure + no AI.
-	// It reads the component catalog — with none injected it can't classify anything (honest empty state).
+	// It reads the layout catalog — with none injected it can't classify anything (honest empty state).
 	const suggestions = React.useMemo(() => suggestMembership(slides, registry, catalog, studioClassOf), [slides, registry, catalog]);
 	const catalogReady = catalog.size > 0;
 

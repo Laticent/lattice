@@ -33,7 +33,7 @@ describe('the store’s refusal reaches the author intact', () => {
 
 	// The end-to-end property, and the one that actually matters: a name clash must not be
 	// reported as a storage failure. Driven through the real store, not a thrown literal.
-	it.each(['theme', 'component', 'finish'] as const)('%s: a (kind, name) clash shows the store’s reason', async (kind) => {
+	it.each(['palette', 'component', 'finish'] as const)('%s: a (kind, name) clash shows the store’s reason', async (kind) => {
 		const a = await putAsset({ kind, name: 'alpha', label: 'Alpha', text: 'A' });
 		await putAsset({ kind, name: 'beta', label: 'Beta', text: 'B' });
 
@@ -61,9 +61,9 @@ describe('the store’s refusal reaches the author intact', () => {
 	// The pin itself. If someone rewords the message without going through the constant,
 	// this is what goes red instead of the faculties going quietly wrong.
 	it('the store’s message starts with the exported prefix', async () => {
-		const a = await putAsset({ kind: 'theme', name: 'alpha', label: 'Alpha', text: 'A' });
-		await putAsset({ kind: 'theme', name: 'beta', label: 'Beta', text: 'B' });
-		await expect(putAsset({ kind: 'theme', id: a.id, name: 'beta', label: 'Beta', text: 'X' })).rejects.toThrow(
+		const a = await putAsset({ kind: 'palette', name: 'alpha', label: 'Alpha', text: 'A' });
+		await putAsset({ kind: 'palette', name: 'beta', label: 'Beta', text: 'B' });
+		await expect(putAsset({ kind: 'palette', id: a.id, name: 'beta', label: 'Beta', text: 'X' })).rejects.toThrow(
 			new RegExp(`^${REFUSAL_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
 		);
 	});

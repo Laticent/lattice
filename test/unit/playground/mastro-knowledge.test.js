@@ -166,7 +166,7 @@ describe('pickGrammarVariants — variants whose authoring grammar differs from 
 /**
  * AUTHORING_RULES is not decoration: it is appended to the dossier on every
  * Studio turn AND dumped verbatim into the agent kit's `authoring/rules.md`,
- * where it is the SECOND file a cold agent reads — before any component doc.
+ * where it is the SECOND file a cold agent reads — before any layout doc.
  * So a wrong rule here is not a stale comment, it is an instruction that
  * produces broken decks at two surfaces at once. Three shipped that way and
  * these arms are why they cannot come back.

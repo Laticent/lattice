@@ -226,8 +226,8 @@ describe('spectrum provenance + override (the stripe on the slide edge)', () => 
 			expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'off', inheritable: false });
 		}
 	});
-	it('a preset\'s word counts as the deck\'s, per axis', () => {
-		const src = deck('preset: brand\nspectrum: left', '<!-- @meta{layout=kpi} -->');
+	it('a theme\'s word counts as the deck\'s, per axis', () => {
+		const src = deck('theme: brand\nspectrum: left', '<!-- @meta{layout=kpi} -->');
 		expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'solid' });
 		expect(spectrumEdgeProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'left' });
 	});
@@ -278,31 +278,42 @@ describe('restore tokens (each register default as a per-slide choice)', () => {
 	}
 });
 
-describe('backdrop provenance (the register over any finish)', () => {
+describe('finish strength and mask provenance (the second and third words of `finish:`)', () => {
 	it('reads each axis from the one deck line, and a slide token overrides only its axis', async () => {
-		const { backdropProvenance, setBackdrop, deckBackdrop, backdropDeckValue } = await import('./slide-provenance');
-		const src = deck('finish: atrium\nbackdrop: 40 clear  # quiet', '## A');
-		expect(deckBackdrop(src)).toEqual({ strength: '40', mask: 'clear' });
-		const chunk = '<!-- @meta{class=backdrop-spot-tr} -->\n\n## A';
-		expect(backdropProvenance(chunk, src, 'mask')).toMatchObject({ state: 'on', value: 'spot-tr', deckValue: 'clear' });
-		expect(backdropProvenance(chunk, src, 'strength')).toMatchObject({ state: 'inherited', value: '40' });
-		const set = setBackdrop(chunk, 'strength', 'full');
-		expect(getClassTokens(set)).toEqual(['backdrop-spot-tr', 'backdrop-full']);
-		expect(getClassTokens(setBackdrop(set, 'mask', null))).toEqual(['backdrop-full']);
-		expect(backdropDeckValue(undefined, undefined)).toBeNull();
-		expect(backdropDeckValue('60', 'clear')).toBe('60 clear');
+		const { finishAxisProvenance, setFinishAxis, deckFinishAxes, finishLineValue, finishProvenance } = await import('./slide-provenance');
+		const src = deck('finish: atrium 40 clear  # quiet', '## A');
+		expect(deckFinishAxes(src)).toEqual({ strength: '40', mask: 'clear' });
+		const chunk = '<!-- @meta{class=finish-spot-tr} -->\n\n## A';
+		expect(finishAxisProvenance(chunk, src, 'mask')).toMatchObject({ state: 'on', value: 'spot-tr', deckValue: 'clear' });
+		expect(finishAxisProvenance(chunk, src, 'strength')).toMatchObject({ state: 'inherited', value: '40' });
+		// An axis token is no finish of the slide's own: the finish row still reads the deck's.
+		expect(finishProvenance(chunk, src)).toMatchObject({ state: 'inherited', value: 'atrium' });
+		const set = setFinishAxis(chunk, 'strength', 'full');
+		expect(getClassTokens(set)).toEqual(['finish-spot-tr', 'finish-full']);
+		expect(getClassTokens(setFinishAxis(set, 'mask', null))).toEqual(['finish-full']);
+		expect(finishLineValue({})).toBeNull();
+		expect(finishLineValue({ name: 'atrium', strength: '60', mask: 'clear' })).toBe('atrium 60 clear');
 	});
 
-	it("never reads finish-override's nested `backdrop:` header as the register", async () => {
-		const { deckBackdrop } = await import('./slide-provenance');
-		expect(deckBackdrop(deck('finish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4', '## A'))).toEqual({});
+	it('setting the slide\'s finish keeps its strength and mask tokens', async () => {
+		const { setFinish } = await import('./slide-provenance');
+		// Failing arm: clear every `finish-*` token in setFinish and the axes go with the old finish.
+		expect(getClassTokens(setFinish('<!-- @meta{class=finish-halo finish-40 finish-clear} -->\n\n## A', 'meridian'))).toEqual(['finish-40', 'finish-clear', 'finish', 'finish-meridian']);
+		expect(getClassTokens(setFinish('<!-- @meta{class=finish-halo finish-40} -->\n\n## A', null))).toEqual(['finish-40']);
+	});
+
+	it("never reads finish-override's nested `restraint:` child as an axis", async () => {
+		const { deckFinishAxes } = await import('./slide-provenance');
+		expect(deckFinishAxes(deck('finish: atrium\nfinish-override:\n  restraint:\n    strength: 0.4', '## A'))).toEqual({});
+		// The same under the old name a deck written before the rename may still carry.
+		expect(deckFinishAxes(deck('finish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4', '## A'))).toEqual({}); // rename-vocabulary: keep
 	});
 });
 
 describe('marks provenance + override', () => {
 	const slide = '<!-- @meta{layout=bar} -->\n\n## Revenue';
 	it('off (not inheritable) when the deck sets no finish or names the default', () => {
-		expect(marksProvenance(slide, deck('theme: indaco', slide))).toMatchObject({ state: 'off', inheritable: false });
+		expect(marksProvenance(slide, deck('palette: indaco', slide))).toMatchObject({ state: 'off', inheritable: false });
 		expect(marksProvenance(slide, deck('chart-finish: pigment', slide))).toMatchObject({ state: 'off', inheritable: false });
 	});
 	it('a word that is not a finish reads as the default, as the engine renders it', () => {

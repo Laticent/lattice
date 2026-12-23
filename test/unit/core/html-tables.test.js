@@ -43,7 +43,7 @@ describe('splicing a table', () => {
   });
 
   test('a null build leaves the markup exactly as it was — the family contract', () => {
-    // This is how a component declines data it cannot draw: the author gets the
+    // This is how a layout declines data it cannot draw: the author gets the
     // table they wrote, not an error and not an empty figure.
     const src = `<p>before</p>${TABLE}`;
     assert.equal(spliceFirstTable(src, () => null), src);

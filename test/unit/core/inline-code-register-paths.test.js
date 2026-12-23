@@ -28,7 +28,7 @@ const latticeEngine = require(path.join(ROOT, 'lib/engine'));
 const { INLINE_CODE_LITERAL } = require(path.join(ROOT, 'lib/core/resolve-inline-code.js'));
 
 const BODY = 'Prose with `{ALPHA, c2}` and `[x]` and `\\[y]` and plain `getUserId()`.';
-const deck = (fm, body) => ['---', 'theme: indaco', ...fm, '---', '', body || `# Deck\n\n${BODY}`].join('\n');
+const deck = (fm, body) => ['---', 'palette: indaco', ...fm, '---', '', body || `# Deck\n\n${BODY}`].join('\n');
 
 const render = (fm, body) => new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
 const counts = (doc) => ({

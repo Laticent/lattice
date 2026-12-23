@@ -1,15 +1,15 @@
 ---
 marp: true
-theme: a11y-deuteranopia
+palette: a11y-deuteranopia
 pagination: true
 header: "Lattice · accessibility in dark"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
-`Feature demo · the a11y themes in dark`
+`Feature demo · the a11y palettes in dark`
 
-# Accessibility themes, now in dark too.
+# Accessibility palettes, now in dark too.
 
 Toggle the player to dark. Every label below should still read, and every
 category should still carry its texture.

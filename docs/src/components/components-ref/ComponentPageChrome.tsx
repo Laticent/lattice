@@ -12,11 +12,11 @@ import { joinBase } from '@/lib/base-url.mjs';
 
 const tc = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-type Triad = { function: string; form: string; substance: string };
+type Triad = { purpose: string; frame: string; content: string };
 
 /**
- * Per-component page header — breadcrumb (Components / Bucket), the name as h1,
- * the Function · Form · Substance triad, and the lead. Static (no client:).
+ * Per-layout page header — breadcrumb (Layouts / Bucket), the name as h1,
+ * the Purpose · Frame · Content triad, and the lead. Static (no client:).
  */
 export function ComponentPageHeader({
 	name,
@@ -36,8 +36,8 @@ export function ComponentPageHeader({
 			<Breadcrumb>
 				<BreadcrumbList className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
 					<BreadcrumbItem>
-						<BreadcrumbLink href={joinBase(base, 'components/')} className="text-muted-foreground hover:text-primary">
-							Components
+						<BreadcrumbLink href={joinBase(base, 'layouts/')} className="text-muted-foreground hover:text-primary">
+							Layouts
 						</BreadcrumbLink>
 					</BreadcrumbItem>
 					<BreadcrumbSeparator />
@@ -52,9 +52,9 @@ export function ComponentPageHeader({
 				</h1>
 				<div className="flex gap-1.5">
 					{[
-						['Function', triad.function],
-						['Form', triad.form],
-						['Substance', triad.substance],
+						['Purpose', triad.purpose],
+						['Frame', triad.frame],
+						['Content', triad.content],
 					].map(([label, v]) => (
 						<Badge
 							key={label}
@@ -77,10 +77,10 @@ type PagerLink = { name: string; bucket: string } | null;
 /** Prev / next pager. Static (no client:). */
 export function ComponentPager({ prev, next, base }: { prev: PagerLink; next: PagerLink; base: string }) {
 	return (
-		<nav className="lx-ui mt-11 flex justify-between gap-3 border-t border-border pt-5" aria-label="Previous and next component">
+		<nav className="lx-ui mt-11 flex justify-between gap-3 border-t border-border pt-5" aria-label="Previous and next layout">
 			{prev ? (
 				<a
-					href={joinBase(base, `components/${prev.bucket}/${prev.name}/`)}
+					href={joinBase(base, `layouts/${prev.bucket}/${prev.name}/`)}
 					className="flex max-w-[48%] flex-col gap-0.5 rounded-md border border-border px-3.5 py-2.5 no-underline hover:border-primary"
 				>
 					<span className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -93,7 +93,7 @@ export function ComponentPager({ prev, next, base }: { prev: PagerLink; next: Pa
 			)}
 			{next ? (
 				<a
-					href={joinBase(base, `components/${next.bucket}/${next.name}/`)}
+					href={joinBase(base, `layouts/${next.bucket}/${next.name}/`)}
 					className="ml-auto flex max-w-[48%] flex-col gap-0.5 rounded-md border border-border px-3.5 py-2.5 text-right no-underline hover:border-primary"
 				>
 					<span className="flex items-center justify-end gap-1 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">

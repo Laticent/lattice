@@ -1,0 +1,16 @@
+/* @theme carbone-dark
+ *
+ * Thin wrapper over carbone that flips deck-wide color-scheme to dark.
+ *
+ * Carbone shipped dark-ONLY until the light face was curated: its surface tokens
+ * were static hexes and `color-scheme: dark` was pinned at zero specificity, so
+ * `palette: carbone` meant "the graphite deck". It is now a two-face palette on the
+ * house contract, which moves that meaning — `palette: carbone` resolves LIGHT, and
+ * this wrapper is what a deck that wants the original graphite canvas asks for.
+ * Its surfaces and ink are the ones carbone shipped before the split; the order of
+ * its categorical and chart cycles changed later (carbone.css, "THE CYCLES
+ * ALTERNATE"). */
+
+@import 'carbone';
+
+:root { color-scheme: dark; }

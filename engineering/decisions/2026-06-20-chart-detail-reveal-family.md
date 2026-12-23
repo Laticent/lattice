@@ -4,7 +4,7 @@ summary: Which charts beyond the pie can take the per-mark interactive detail-re
 last-updated: 2026-06-21
 companion:
   - 2026-06-19-css-3d-charts-feasibility.md
-  - ../../lib/components/chart/_chart-family/chart-family.js
+  - ../../lib/layouts/chart/_chart-family/chart-family.js
   - ../../docs/src/playground/drawing-board-chart-interact.js
 ---
 

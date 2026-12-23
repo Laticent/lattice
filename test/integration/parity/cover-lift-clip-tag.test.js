@@ -22,7 +22,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

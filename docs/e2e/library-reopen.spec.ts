@@ -1,9 +1,9 @@
 import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
-// Reopening a saved asset — the round trip a saved COMPONENT and a saved FINISH did not
+// Reopening a saved asset — the round trip a saved LAYOUT and a saved FINISH did not
 // have until #1839. Themes have had it since #1850; the other two kinds could be made and
 // then never edited again, even though their records already carried everything an editor
-// needs (`manifest` + `skeleton` + `css` for a component, `recipe` for a finish).
+// needs (`manifest` + `skeleton` + `css` for a layout, `recipe` for a finish).
 //
 // This drives the REAL Studio rather than asserting on props, because the defect the round
 // trip actually had was invisible to a unit test: `saveStudioComponent` was called with
@@ -16,7 +16,7 @@ import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture
 // assume the thing being checked.
 
 /** Open Foundry from the workspace launcher, then land on one faculty. */
-async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Theme' | 'Component' | 'Finish') {
+async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Palette' | 'Layout' | 'Finish') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: faculty, exact: true }).click();
@@ -33,24 +33,24 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 }
 
 /**
- * Name a component draft — the name field, the SKELETON and the CSS, because renaming a
- * component means all three.
+ * Name a layout draft — the name field, the SKELETON and the CSS, because renaming a
+ * layout means all three.
  *
  * That is not this spec being thorough; it is the gate. `compFindings` fails Save on
  * `skeletonInvokes(compSkeleton, compName)` AND on every `gateCss` selector still scoped
  * to the old name ("selector `section.callout` is not scoped to .reopen-probe — it would
- * leak onto other slides"). So a component rename is a THREE-field edit where a finish
+ * leak onto other slides"). So a layout rename is a THREE-field edit where a finish
  * rename is one field, and Save stays disabled until all three agree.
  *
- * Worth knowing beyond this file: it is why a one-click rename for components belongs in
+ * Worth knowing beyond this file: it is why a one-click rename for layouts belongs in
  * the Library — where the record's `name`, its CSS selectors and its skeleton can be
  * rewritten together — rather than being left as three hand edits in the faculty.
  */
-async function nameComponent(page: Parameters<typeof gotoStudio>[0], name: string) {
-	await page.getByRole('textbox', { name: 'Component name' }).fill(name);
-	await retype(page, 'Component skeleton', `<!-- @meta{class=${name}} -->\n\n## Probe headline\n\nA supporting line.`);
+async function nameLayout(page: Parameters<typeof gotoStudio>[0], name: string) {
+	await page.getByRole('textbox', { name: 'Layout name' }).fill(name);
+	await retype(page, 'Layout skeleton', `<!-- @meta{class=${name}} -->\n\n## Probe headline\n\nA supporting line.`);
 	// Palette-blind and scoped — the two things `gateCss` actually checks (HARD RULE #3).
-	await retype(page, 'Component CSS', `section.${name} { display: grid; place-content: center; }\nsection.${name} h2 { color: var(--accent); }`);
+	await retype(page, 'Layout CSS', `section.${name} { display: grid; place-content: center; }\nsection.${name} h2 { color: var(--accent); }`);
 }
 
 const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -61,21 +61,21 @@ async function openLibrary(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: CHROME.library }).click();
 }
 
-test('@smoke a saved component reopens in the Component faculty', async ({ page }) => {
+test('@smoke a saved layout reopens in the Layout faculty', async ({ page }) => {
 	await gotoStudio(page);
-	await openFoundry(page, 'Component');
-	await nameComponent(page, 'reopen-probe');
+	await openFoundry(page, 'Layout');
+	await nameLayout(page, 'reopen-probe');
 	await save(page);
 	await expectNotice(page, /Saved .*reopen-probe/);
 
 	await openLibrary(page);
 	const edit = page.getByRole('button', { name: 'Edit .reopen-probe' });
-	await expect(edit, 'a saved component should carry an Edit control').toBeVisible();
+	await expect(edit, 'a saved layout should carry an Edit control').toBeVisible();
 	await edit.click();
 
-	// Foundry is open, on the COMPONENT faculty, showing that record.
-	await expect(page.getByRole('button', { name: 'Component', exact: true })).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('reopen-probe');
+	// Foundry is open, on the LAYOUT faculty, showing that record.
+	await expect(page.getByRole('button', { name: 'Layout', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('reopen-probe');
 });
 
 test('@smoke a saved finish reopens in the Finish faculty, with its display name', async ({ page }) => {
@@ -97,16 +97,16 @@ test('@smoke a saved finish reopens in the Finish faculty, with its display name
 
 // The regression the missing `id` caused, stated as a count. Save, reopen, rename, save:
 // ONE record under the new name — not two. This is the assertion that fails on `main`.
-test('@smoke reopening a component and renaming it updates the record instead of forking it', async ({ page }) => {
+test('@smoke reopening a layout and renaming it updates the record instead of forking it', async ({ page }) => {
 	await gotoStudio(page);
-	await openFoundry(page, 'Component');
-	await nameComponent(page, 'fork-probe');
+	await openFoundry(page, 'Layout');
+	await nameLayout(page, 'fork-probe');
 	await save(page);
 	await expectNotice(page, /Saved .*fork-probe/);
 
 	await openLibrary(page);
 	await page.getByRole('button', { name: 'Edit .fork-probe' }).click();
-	await nameComponent(page, 'fork-probe-renamed');
+	await nameLayout(page, 'fork-probe-renamed');
 	await save(page);
 	await expectNotice(page, /Saved .*fork-probe-renamed/);
 
@@ -119,7 +119,7 @@ test('@smoke reopening a component and renaming it updates the record instead of
 });
 
 // The same no-fork guarantee for finishes, where a rename is one field. `saveStudioFinish`
-// took no id at all before #1839 — and, unlike the component branch, no `historyLabel`
+// took no id at all before #1839 — and, unlike the layout branch, no `historyLabel`
 // either, so an edit took no version snapshot to go back to.
 test('@smoke reopening a finish and renaming it updates the record instead of forking it', async ({ page }) => {
 	await gotoStudio(page);

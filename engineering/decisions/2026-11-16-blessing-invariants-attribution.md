@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Proposal for blessing that one human can sustain. Today a nightly bot finds drift on main and asks the owner afterward, record by record, and its bless PR waits for a person (#3118 sat from Nov 10). Proposed. (1) A handful of universal INVARIANTS (a new clip or overflow, a page added, removed or resized, a phone rule going inert, a component leaving the clipping roster, contrast under its floor) are never re-recorded automatically; a PR that breaks one on purpose declares it in an exception file the owner approves at merge, and the merge is the bless. (2) All other drift is ATTRIBUTED to the merge that caused it by rendering at merge commits, re-recorded one golden at a time, and the bless PR merges itself for every golden that is attributed and breaks no invariant. (3) The owner gets a DIGEST, not questions: a receipt on each PR showing what it actually moved, worst pages first. (4) Records, sanctions and the tools that measure them are FENCED so no PR or agent can re-record a regression away. (5) Drift no merge explains (runner, Dependabot, nondeterminism) is classed as platform drift and handled once, not nightly. Reviewed by the adversarial trio on 2026-11-16, whose findings reshaped the first draft (§9).
+summary: Proposal for blessing that one human can sustain. Today a nightly bot finds drift on main and asks the owner afterward, record by record, and its bless PR waits for a person (#3118 sat from Nov 10). Proposed. (1) A handful of universal INVARIANTS (a new clip or overflow, a page added, removed or resized, a phone rule going inert, a layout leaving the clipping roster, contrast under its floor) are never re-recorded automatically; a PR that breaks one on purpose declares it in an exception file the owner approves at merge, and the merge is the bless. (2) All other drift is ATTRIBUTED to the merge that caused it by rendering at merge commits, re-recorded one golden at a time, and the bless PR merges itself for every golden that is attributed and breaks no invariant. (3) The owner gets a DIGEST, not questions: a receipt on each PR showing what it actually moved, worst pages first. (4) Records, sanctions and the tools that measure them are FENCED so no PR or agent can re-record a regression away. (5) Drift no merge explains (runner, Dependabot, nondeterminism) is classed as platform drift and handled once, not nightly. Reviewed by the adversarial trio on 2026-11-16, whose findings reshaped the first draft (§9).
 ---
 
 # Blessing one human can sustain: invariants, attribution, receipts
@@ -22,7 +22,7 @@ The week of #1845 / #3221, as it reached the owner on 2026-11-15:
 | Asked of the owner | What actually caused it |
 |---|---|
 | Re-record 105 rows of family-conformance drift (115 counting #3221's roster fix) | Drift building since 2026-09-24: 13 rows then, 59 by 2026-10-25, 88 after #3021 and #3031 (both 2026-11-04), 93 by 2026-11-11, 105 after #3131 (2026-11-13). Nobody re-recorded it because nobody owned it. |
-| Re-record the family-overflow roster | #3113 (2026-11-10) and #3131 added components; a detector bug (#3221) dropped two |
+| Re-record the family-overflow roster | #3113 (2026-11-10) and #3131 added layouts; a detector bug (#3221) dropped two |
 | "gift-card PDF missing" | Not a defect. PRs never commit PDFs (2026-10-06 note, step 3). The bless PR #3118, a rolling dry-run PR open since 2026-11-10, simply had not been merged by a person. The test went red on 2026-11-14 when its 3-day grace ran out. |
 | Raise a route-budget ceiling by 0.5 KB | #3221's own fix |
 | Roadmap card taller than a phone page | #3131: a genuine design question, and the only one of the five that needed the owner |
@@ -46,11 +46,11 @@ or a deliberate decision is a short, fixed list, the same for every PR:
 | No new clip or overflow (stage clip, viewBox clip, family-overflow clip) | `check-chart-fit` (absolute gate), `check-family-tiers` "NEW CLIPS" |
 | No page added, removed or resized in a golden | `golden-bless-verdict.mjs` `pageShapeChanged` (one flag today; split into count vs size, §8) |
 | No phone rule going from firing to inert | family-conformance, per cell (needs JSON output, §8) |
-| No component leaving the clipping roster | `check-family-tiers` roster line (needs JSON output) |
+| No layout leaving the clipping roster | `check-family-tiers` roster line (needs JSON output) |
 | No text under its contrast floor | player-contrast against its oracle |
 
 A PR that breaks one **on purpose** says so in an **exception file**, `exceptions.d/<slug>.yml`:
-the invariant, the goldens or components it applies to, and why ("roadmap leaves the clipping
+the invariant, the goldens or layouts it applies to, and why ("roadmap leaves the clipping
 roster because it now reflows by a width query"). The 🚦 card shows it on its own line, and **the
 owner's merge is the bless** for exactly those items. Exceptions are rare by design: most PRs
 write none, so the file is never boilerplate.
@@ -157,7 +157,7 @@ The first draft had each PR write a **claim** of the scope it may move, and coun
 inside a claim's scope as covered. The trio showed why that fails:
 
 - **Red team.** A scope is not a cause. 16 of the 18 merge days since 2026-10-17 touched a shared
-  engine, theme or lockfile path, which would honestly claim "everything", so the nightly
+  engine, palette or lockfile path, which would honestly claim "everything", so the nightly
   regression check would be off on most nights. It is the "could have rendered is not was shown"
   mistake the 2026-10-06 note rejected. It also found:
   - bounds such as `may-move` that cannot fail;

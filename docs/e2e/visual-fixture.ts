@@ -3,10 +3,10 @@
 // WHY THIS IS NOT `DECKS[0]`. The baselines used to screenshot the Studio on its
 // seeded welcome deck, whose editor pane is a third of the shot — so every word of
 // that deck's copy was baked into three committed PNGs. One line of it is worse than
-// copy: the `stats` slide reads "61 — components / 14 — themes", and those numbers
+// copy: the `stats` slide reads "61 — layouts / 14 — themes", and those numbers
 // are the LIVE catalog, held current by `test/unit/playground/welcome-deck-counts.test.js`
 // ("If that test fails, update the number here; don't relax the test"). So shipping a
-// 62nd component forces an edit to `decks.ts`, which turns three @visual baselines red
+// 62nd layout forces an edit to `decks.ts`, which turns three @visual baselines red
 // in a PR that never touched the Studio's chrome — and the only available answer is to
 // re-bless, which is the ritual the spec's own header says never to perform casually.
 // A baseline that has to be re-blessed for reasons unrelated to what it measures stops
@@ -18,9 +18,9 @@
 // Studio's own chrome and rendering.
 //
 // It deliberately keeps the SHAPE of the deck it replaces — seven slides, the same seven
-// components, comparable prose lengths — because the shot is a layout test: the editor's
+// layouts, comparable prose lengths — because the shot is a layout test: the editor's
 // line count, the slide rail's chip widths and the preview's aspect all have to keep
-// exercising what they exercised before. Each slide is authored to its component's
+// exercising what they exercised before. Each slide is authored to its layout's
 // contract (HARD RULE #6) and every one of the seven has a live example in
 // `test/integration/baseline-decks/gallery.md`.
 //

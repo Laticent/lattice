@@ -1,7 +1,7 @@
 ---
 title: Quarterly review
 size: square
-theme: cuoio
+palette: cuoio
 color-mode: dark
 lang: FR
 class: compact

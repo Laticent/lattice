@@ -35,7 +35,7 @@ import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSh
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
-import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideComponent, slideFit, slideStarter } from '@/lib/compose/slide-layout';
+import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
@@ -54,7 +54,6 @@ import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 import stateMarks from '../../../../lib/core/checks-registry.js';
 import { readMetaField } from '../../../../lib/core/meta-edit.mjs';
 import { CodeControls, FencePicker } from './code-controls';
-import { registerValue } from './deck-preset';
 import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView, pictureUrlNow } from './image-node-view';
@@ -65,6 +64,7 @@ import type { BeginPanelSession, PanelEditSession } from './panel-session';
 import { mathInlineNodeView, rawBlockNodeView } from './raw-node-view';
 import { blurToDoorbell, undoChord, undoOwner } from './studio-filo';
 import { TableControls } from './table-controls';
+import { registerValue } from './theme-register';
 import { loadTitleWriter } from './title-writer';
 import { tourChromeOverlap } from './tour-chrome';
 import { useRailLayout, useVisualViewport } from './use-visual-viewport';
@@ -384,7 +384,7 @@ export function collapsePlugin() {
 // components (checklist / verdict-grid / pricing) carry markers in LIST items, not table cells, so
 // they are correctly out of a table picker's scope. This is the single source of truth for BOTH the
 // marker picker (which classes offer it) AND the badge decoration below (which cells get painted) —
-// so the two never diverge. Add a class here when a new marker-bearing pipe-table component ships.
+// so the two never diverge. Add a class here when a new marker-bearing pipe-table layout ships.
 const STATEFUL_CLASSES = new Set(['obligation-matrix', 'roadmap']);
 function isStatefulClass(slide: PMNode): boolean {
 	return STATEFUL_CLASSES.has(slideClassOf((slide.attrs.directives as string[]) || []));
@@ -585,7 +585,7 @@ function lucideSvg(name: keyof typeof LUCIDE_PATHS): string {
 // naming what it holds — and its title reads as a labeled field.
 //
 // The button opens the slide GALLERY in pane mode (SlidePicker, via StudioShell), not a list of
-// names: a component name alone does not say what the pane will become, and "- A point" under `bar`
+// names: a layout name alone does not say what the pane will become, and "- A point" under `bar`
 // draws no bars. Each tile renders the component and says what picking it does to this pane — "Keeps
 // your text" when the component can read the pane as it stands, "Starts with an example" when the
 // pane's body will be swapped for the component's starter (pane-model.ts `paneFit`, `applyPaneChoice`).
@@ -783,7 +783,7 @@ const TITLE_PAUSE_MS = 500;
 const titleless: { names: ReadonlySet<string> } = { names: new Set() };
 const SLIDE_HEADING_SLOT = /^\s*h[12](?:\s*,\s*h[1-6])*\s*$/;
 /** The components of `catalog` that draw no slide title. */
-export function titlelessComponents(catalog: readonly PaneCatalogRow[]): Set<string> {
+export function titlelessLayouts(catalog: readonly PaneCatalogRow[]): Set<string> {
 	const out = new Set<string>();
 	for (const c of catalog) {
 		if (!c.name) continue;
@@ -837,7 +837,7 @@ const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.dire
  *  lib/authoring/title-guess.mjs, the module the lint core re-exports, so it is the guess `lattice lint` prints, without
  *  loading the 256 KB lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). */
 function suggestedTitle(slide: PMNode, n: number): string | null {
-	const layout = slideComponent(slide);
+	const layout = slideLayout(slide);
 	// A pane slide's suggestion comes from its own text above the panes, never a pane's (lib/authoring/slide-titles.js).
 	const info = slidePanes(slide);
 	let text = slide;
@@ -988,7 +988,7 @@ function slideTitlePlugin() {
 					// A slide whose component draws a title takes it as a typed `##`, in place, and shows no field unless it already
 					// holds a recorded title, or the author is editing that title now. So a blank deck's first letter moves nothing
 					// (docs/e2e/compose-empty-deck.spec.ts), and clearing the words keeps the field under the caret.
-					if (!titleless.names.has(slideComponent(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
+					if (!titleless.names.has(slideLayout(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
 					decos.push(Decoration.widget(slidePos + 1, (view, getPos) => slideTitleField(view, getPos), { side: -1, key: 'slide-title', stopEvent: () => true, ignoreSelection: true }));
 				});
 				return DecorationSet.create(state.doc, decos);
@@ -1037,7 +1037,7 @@ class SlideView {
 	// The slide node this view renders, kept current in `update()`. `syncFormat` reads its
 	// `directives` to decide whether this layout gets the table door.
 	private node: PMNode;
-	private stateful: boolean; // slide is a stateful table component (obligation-matrix / roadmap) → offer the marker picker
+	private stateful: boolean; // slide is a stateful table layout (obligation-matrix / roadmap) → offer the marker picker
 	// Which React island this slide's Format group currently hosts, if any. One field
 	// rather than one flag per kind: the group hosts AT MOST one island, and a second
 	// boolean would make "both true" representable when it never is.
@@ -1416,7 +1416,7 @@ class SlideView {
 		nodes.splice(i, 1);
 		this.commit(nodes, i, { label: 'Delete slide', undo: `Deleted ${what}.` });
 	}
-	/** One layout button: the slide's component name and a chevron. The quiet copy (`ghost`) on an inactive slide
+	/** One layout button: the slide's layout name and a chevron. The quiet copy (`ghost`) on an inactive slide
 	 *  first makes its slide the active one, then opens the menu from the pill's button, so the menu always has one anchor. */
 	private layoutButton(cls: string): HTMLButtonElement {
 		const b = document.createElement('button');
@@ -1458,7 +1458,7 @@ class SlideView {
 	}
 	/** Name the slide's component on both buttons, and disable them on a slide Compose cannot rewrite. */
 	private syncLayout() {
-		const cls = slideComponent(this.node);
+		const cls = slideLayout(this.node);
 		const shown = cls;
 		const blocked = layoutBlocker(this.node);
 		const sig = `${shown}|${blocked}|${!!this.openLayout}`;
@@ -3653,7 +3653,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (!v || index < 0 || index >= v.state.doc.childCount) return null;
 			const slide = v.state.doc.child(index);
 			if (layoutBlocker(slide)) return null;
-			return { current: slideComponent(slide), fit: slideFit(slide, paneNeedsRef.current, document), original: slide };
+			return { current: slideLayout(slide), fit: slideFit(slide, paneNeedsRef.current, document), original: slide };
 		},
 		applyLayout(index: number, choice: { tokens: string[]; skeleton: string | null }) {
 			const v = viewRef.current;
@@ -3923,15 +3923,15 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// both default to the tag the layout already asks for rather than opening a modal.
 	const slideFencesRef = React.useRef(slideFences);
 	slideFencesRef.current = slideFences;
-	// The pane gallery: what each component needs to keep a pane's text (build-static, read live
+	// The pane gallery: what each layout needs to keep a pane's text (build-static, read live
 	// like the maps above), and the opener. The opener the bars hold is ONE stable function that
 	// reads the latest prop, so a re-render never invalidates the bars' decorations.
-	// What each component needs to find in a pane to keep its text, derived here from the catalog the
+	// What each layout needs to find in a pane to keep its text, derived here from the catalog the
 	// Studio fetches after the page (not inlined into it), so its code rides Compose's lazy chunk.
 	const paneNeeds = React.useMemo(() => paneNeedsFrom(paneCatalog || []), [paneCatalog]);
 	// Which components draw no title, for the "Title · not shown" field; the fields are drawn again when the catalog arrives.
 	React.useEffect(() => {
-		titleless.names = titlelessComponents(paneCatalog || []);
+		titleless.names = titlelessLayouts(paneCatalog || []);
 		const v = viewRef.current;
 		if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(slideTitleKey, 'catalog'));
 	}, [paneCatalog]);
@@ -4055,7 +4055,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// THE PILL SHEET — the engine's pill rules and the deck's tokens, copied from the live preview
 	// frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
 	// when what it was built from changes: the site palette or mode, the preview frame reloading, or
-	// the deck's own front matter (a `theme:` edit restyles the preview without touching either of
+	// the deck's own front matter (a `palette:` edit restyles the preview without touching either of
 	// those). `syncPillSheet` is cheap when nothing changed, so every trigger just asks.
 	const syncSheetRef = React.useRef<() => void>(() => {});
 	React.useEffect(() => {

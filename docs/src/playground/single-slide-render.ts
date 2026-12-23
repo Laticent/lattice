@@ -1,5 +1,5 @@
 // Shared single-slide live renderer — the de-duplicated successor of
-// landing-engine.ts (landing islands) AND live-render.js (component specimens).
+// landing-engine.ts (landing islands) AND live-render.js (layout specimens).
 //
 // WRAP, DON'T REINVENT. The marp render path lives in window.LatticePlayground
 // (the on-demand engine bundle, injected by load-engine.ts). This module only
@@ -29,7 +29,7 @@ import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
 import { pluginsUsed } from '@/lib/plugin-use';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
-import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
+import { paneLayoutsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
 import { withoutAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
@@ -244,7 +244,7 @@ export type SingleSlideOptions = {
 	 * overview, Reshape's variant tiles — must keep its watcher, because a clipped slide is
 	 * exactly what the author is scanning that grid for. Setting this from `SlideThumbFace`
 	 * unconditionally silenced those too, which was a measured regression (HARD RULE #18).
-	 * Full-size previews (the Studio's own, the landing islands, a component specimen page)
+	 * Full-size previews (the Studio's own, the landing islands, a layout specimen page)
 	 * omit it as well, which `e2e/reader-alarms.spec.ts` controls for.
 	 */
 	specimen?: boolean;
@@ -656,7 +656,7 @@ function recordHasWord(text: string, word: string): boolean {
 // ── Does this deck need a whole-deck render at all? ──────────────────────────
 // The deck-context render exists to get three things right, and EVERY ONE of them requires the
 // deck to actually carry deck-scoped state:
-//   · the page NUMBER — on by default since 2026-10-20 and decided per slide by its classes and its component's
+//   · the page NUMBER — on by default since 2026-10-20 and decided per slide by its classes and its layout's
 //     manifest (lib/core/pagination.js), all of which the slice carries, so it needs no deck context;
 //   · inherited RUNNING-GLOBAL directives — a bare `<!-- class: … -->` mid-deck (`header` and `footer` set only
 //     their own slide, audit §11r, and a `paginate` comment changes nothing, so the probe below over-triggers on
@@ -1292,7 +1292,7 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
 /**
  * THE MODE RULE: the one rule a dark palette adds to its light twin, as the engine scopes `:root`.
  *
- * Every `themes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
+ * Every `palettes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
  * renders `<palette>-dark`, gets back the same ~1.5 MB sheet plus this one rule (and two more blank lines). Shared
  * whole, that new sheet is a new url, and the frame re-parsed all of it: 252 ms a toggle at 4x CPU, against 38 ms
  * when the theme was an inline swap (docs/scripts/frame-bench.mjs, 2026-12-06). Split, the sheet is the light
@@ -1563,7 +1563,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// no new iframe realm is minted per palette/mode toggle (the theme-toggle realm-churn leak,
 	// 2026-07-20-studio-audit-instrument-fix). @font-face is position-independent but kept up top
 	// to document intent; color-scheme is forced to the rendered mode so a theme's `light-dark()`
-	// pairs resolve as chosen; author-supplied `extraCss` (Foundry Layout Studio's live component
+	// pairs resolve as chosen; author-supplied `extraCss` (Foundry Layout Studio's live layout
 	// styles) is appended AFTER the theme, the same order the Workbench previews it.
 	/**
 	 * The FRAME half — everything that must sit BEFORE the engine sheet in the cascade.
@@ -1618,7 +1618,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	}
 
 	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Foundry's live
-	 *  component styles, which have always been appended last so they can override the theme. */
+	 *  layout styles, which have always been appended last so they can override the theme. */
 	function authorStyleContent(extraCss = ''): string {
 		return extraCss ? '/* studio-extra-css */\n' + extraCss : '';
 	}
@@ -1629,7 +1629,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * EVERY caller-influenced string still passes through it, and that is unchanged by the
 	 * shared-sheet split. The two channels are the composed theme CSS (which carries a Studio
 	 * theme's label + description in its comment header, and the description is model-populated)
-	 * and `extraCss` (the author's live component styles). The theme CSS now usually leaves
+	 * and `extraCss` (the author's live layout styles). The theme CSS now usually leaves
 	 * through a `<link>`, where the `</style` break-out this guards against cannot occur at
 	 * all — RAWTEXT is a property of the `<style>` ELEMENT, and a linked sheet is never parsed
 	 * as markup. It is sanitized anyway rather than exempted: the fallback path DOES inline it
@@ -2102,7 +2102,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// callers omit it → mode still follows data-mode.
 		modeOverride?: 'light' | 'dark',
 		// Opt-in: raw author CSS appended after the theme (Foundry's Layout Studio
-		// previews a live local component's styles). Existing callers omit it.
+		// previews a live local layout's styles). Existing callers omit it.
 		extraCss?: string,
 		// Opt-in extras, as an object so future additions don't grow this positional list.
 		// The DECK-CONTEXT render (see narrowToSlide above): `markdown` is a WHOLE DECK and only
@@ -2278,7 +2278,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
 		// cost a wasted render each time (checker on #3645).
-		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
+		// Author CSS (`extraCss`: saved layouts, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
 		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
@@ -2376,7 +2376,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					//
 					// GATED ON DECK CONTEXT, and that gate is load-bearing rather than an optimization.
 					// The memo exists for one problem: the same deck re-parsed because only the shown
-					// index changed. A host WITHOUT deck context (a landing island, a component
+					// index changed. A host WITHOUT deck context (a landing island, a layout
 					// specimen) renders a standalone slide once and never repeats it, so memoizing it
 					// buys nothing and costs an entry — and, because the memo is module state, it would
 					// silently couple every such host (and every test of them) to whatever rendered
@@ -2712,10 +2712,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					}
 				}
 				const preparedAbsoluteCss = (out as { absoluteCss?: string }).absoluteCss;
-				// AUTHOR CSS REACHES A PANE. `extraCss` (saved components, a saved finish) is appended
-				// after the theme as written, so a `section.<component>` rule styled that component's
+				// AUTHOR CSS REACHES A PANE. `extraCss` (saved layouts, a saved finish) is appended
+				// after the theme as written, so a `section.<layout>` rule styled that layout's
 				// slide and skipped a pane of it. Widened here, against the one slide the frame now
-				// holds, it gains a `section lat-pane.<component>` twin for exactly the panes shown
+				// holds, it gains a `section lat-pane.<layout>` twin for exactly the panes shown
 				// (lib/core/pane-css.js, through the engine bundle). A frame with no pane gets it back
 				// unchanged, so every other deck's frame signature and bytes stay as they were. The
 				// result still reaches the frame only through `styleElementText` (HARD RULE #22).
@@ -2876,7 +2876,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// sheet only when its bytes differ (`swapSharedSheet` returns null for the same href) and
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
-				const paneSig = paneComponentsSig([out.html]);
+				const paneSig = paneLayoutsSig([out.html]);
 				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.

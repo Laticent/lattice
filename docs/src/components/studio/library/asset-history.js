@@ -43,7 +43,7 @@
 // From `asset-db.js`, not `asset-store.js`: the store now calls INTO this module
 // (every overwrite is snapshotted there), so importing back from it would be a cycle.
 // The connection module exists to break exactly that — see its header.
-import { HISTORY_STORE, openDB, reqAsPromise } from './asset-db.js';
+import { HISTORY_STORE, openDB, reqAsPromise, upgradeAssetKind } from './asset-db.js';
 
 /** Versions kept per asset. Beyond this the oldest is dropped. */
 export const VERSION_CAP = 20;
@@ -232,7 +232,8 @@ export async function listAllAssetVersions() {
  * restoring the same backup twice does not double the history.
  */
 export async function putAssetVersions(versions) {
-  const rows = (versions || []).filter((v) => v?.id && v?.assetId);
+  // A backup from before the vocabulary rename holds palette snapshots as `kind: 'theme'`: restored as `palette`.
+  const rows = (versions || []).filter((v) => v?.id && v?.assetId).map((v) => (v.snapshot?.kind === 'theme' ? { ...v, snapshot: upgradeAssetKind(v.snapshot) } : v));
   if (!rows.length) return 0;
   const db = await openDB();
   await inOneTransaction(db, (s) => { for (const row of rows) s.put(row); }, 'putAssetVersions');

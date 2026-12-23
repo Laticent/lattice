@@ -150,7 +150,7 @@ describe('glossary slide — applyToDom', () => {
 describe('glossary slide — the two render paths agree', () => {
   test("the DOM mirror reproduces the engine's table and pill", () => {
     const deck = [
-      '---', 'marp: true', 'theme: indaco', '---', '',
+      '---', 'marp: true', 'palette: indaco', '---', '',
       '<!-- @meta{layout=glossary} -->', '',
       '## Glossary', '',
       '- ARR', "  - Revenue a business can reliably expect to recur every year.",
@@ -178,7 +178,7 @@ describe('glossary slide — the two render paths agree', () => {
   // REAL engine render rather than against what the mirror is assumed to do.
   const enginePillFor = (body) => {
     const deck = [
-      '---', 'marp: true', 'theme: indaco', '---', '',
+      '---', 'marp: true', 'palette: indaco', '---', '',
       '<!-- @meta{layout=glossary} -->', '', '## Glossary', '', body, '',
     ].join('\n');
     const html = latticeEngine.createEngine().render(deck).html;

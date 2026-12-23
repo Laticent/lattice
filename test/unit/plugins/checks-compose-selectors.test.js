@@ -1,10 +1,10 @@
 /**
- * The components that CONTAIN a check style it through the composer's markup: obligation-matrix
+ * The layouts that CONTAIN a check style it through the composer's markup: obligation-matrix
  * heat grounds a `pills` cell by `td:has(> .lat-pill > .lat-pill-lead > .state.X)`, verdict-grid
  * strikes a `[/]` criterion by `.lat-pill:has(> .lat-pill-lead > .lat-state.skip)`, and pricing lays
  * a feature out as a row by `li:has(> .lat-state:first-child)`. A `:has()` that stops matching fails
  * SILENTLY (the cell just loses its ground; engineering/decisions/2026-10-18-checks.md §17 lost every
- * heat ground this way once), so this pins each component's selector, read from its own stylesheet,
+ * heat ground this way once), so this pins each layout's selector, read from its own stylesheet,
  * to what lib/plugins/checks/shared/compose.js actually writes, on both of its paths.
  */
 const { test, describe } = require('node:test');
@@ -45,7 +45,7 @@ function hosts(tag, marker, container) {
 
 describe('component selectors match the composer\'s markup', () => {
   test('obligation-matrix heat grounds a pills cell for every answer it grounds', () => {
-    const sels = hasSelectors('lib/components/legal/obligation-matrix/obligation-matrix.styles.css', 'td').filter((s) => s.includes('lat-pill'));
+    const sels = hasSelectors('lib/layouts/legal/obligation-matrix/obligation-matrix.styles.css', 'td').filter((s) => s.includes('lat-pill'));
     assert.ok(sels.length >= 4, 'the heat-ground selectors moved');
     for (const sel of sels) {
       const id = /\.state\.([a-z]+)$/.exec(sel)[1];
@@ -60,7 +60,7 @@ describe('component selectors match the composer\'s markup', () => {
   });
 
   test('verdict-grid strikes the [/] criterion pill, and no other', () => {
-    const [sel] = hasSelectors('lib/components/comparison/verdict-grid/verdict-grid.styles.css', '.lat-pill');
+    const [sel] = hasSelectors('lib/layouts/comparison/verdict-grid/verdict-grid.styles.css', '.lat-pill');
     assert.ok(sel, 'the skip-strike selector moved');
     for (const row of CHECKS) {
       for (const li of hosts('li', row.marker, 'pill')) {
@@ -70,7 +70,7 @@ describe('component selectors match the composer\'s markup', () => {
   });
 
   test('pricing lays out every composed row, and strikes only [/]', () => {
-    const sels = hasSelectors('lib/components/comparison/pricing/pricing.styles.css', 'li');
+    const sels = hasSelectors('lib/layouts/comparison/pricing/pricing.styles.css', 'li');
     const rowSel = sels.find((s) => s === '> .lat-state:first-child');
     const skipSel = sels.find((s) => s.includes('.skip'));
     assert.ok(rowSel && skipSel, `the row selectors moved: ${sels}`);

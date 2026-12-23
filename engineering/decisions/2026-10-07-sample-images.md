@@ -17,7 +17,7 @@ work in the playground including gallery decks and the studio … all these imag
 ## What was broken (measured 2026-10-07, docs dev server, Chromium)
 
 1. **Every team-profile portrait and logo-wall mark showed as a hatched placeholder** on the
-   component pages and in the Studio. The files were staged and served with HTTP 200. The
+   layout pages and in the Studio. The files were staged and served with HTTP 200. The
    preview resolved `ada.svg` to an ABSOLUTE same-origin URL (`https://<site>/playground/v/<hash>/samples/ada.svg`).
    It then ran `blockWebImages` (`lib/core/remote-ref.js`) with an allow list that never held
    the site's own origin, so the blocker swapped each picture for the "web image" placeholder.
@@ -27,11 +27,11 @@ work in the playground including gallery decks and the studio … all these imag
    `portrait-2.jpg`. No copy of any of them existed anywhere in the tree, so every inserted slide
    showed broken images. No gate looks at a skeleton's image targets.
 3. **The art lived in four places and was named four ways.** It sat in
-   `lib/components/imagery/image/`, `…/inventory/team-profile/`, `…/inventory/logo-wall/` and
+   `lib/layouts/imagery/image/`, `…/inventory/team-profile/`, `…/inventory/logo-wall/` and
    `lib/base/_logo/`, with byte-identical copies in `examples/assets/` and `examples/`. Decks
-   reached it as `ada.svg`, `team-profile/ada.svg`, `../lib/components/inventory/team-profile/ada.svg`
+   reached it as `ada.svg`, `team-profile/ada.svg`, `../lib/layouts/inventory/team-profile/ada.svg`
    and `assets/sample-photo-wide.svg`, depending on where the deck sat. The site staged it by
-   walking every component folder for SVGs and mirroring gallery paths.
+   walking every layout folder for SVGs and mirroring gallery paths.
 4. **A `video` poster and a non-image `![bg]` never went through the resolver.** In a website
    preview both resolved against the parent page's URL.
 
@@ -51,13 +51,13 @@ supplies `samplesUrl`:
 | Host | `samplesUrl` |
 |---|---|
 | CLI (`lattice-emulator.js`) | `file://<package>/lib/samples/` |
-| Playground, Studio, component pages | the staged `samples/` copy (`docs/src/lib/samples-base.ts`) |
+| Playground, Studio, layout pages | the staged `samples/` copy (`docs/src/lib/samples-base.ts`) |
 | Studio exports (`share-export.ts`) | the same staged copy, which `inlineUrlMedia` embeds as same-origin pictures |
 
 Every engine path that paints a picture honors it: an image slide, a section background, a prose
 image, a `logo-wall` mark, a `team-profile` portrait, a `video` poster and a deck `logo:`.
 
-**The engine resolves `sample:`, and component transforms never do.** It happens in two places
+**The engine resolves `sample:`, and layout transforms never do.** It happens in two places
 the engine owns:
 
 - An image token's target is resolved right after inline parsing
@@ -65,7 +65,7 @@ the engine owns:
 - After every transform, `resolveInlineImageSrcs` resolves the `<img src>` and the inline-style
   `url(…)` a transform wrote. A video poster and a raw-HTML image are the two cases.
 
-Transforms see only `baseUrl`, which is also all a component running as a sandboxed code package
+Transforms see only `baseUrl`, which is also all a layout running as a sandboxed code package
 is handed (`lib/packages/code-shape.mjs`). So the in-repo render and the package render give
 the same markup, and `test/integration/export/code-package-parity.test.js` holds them to it. An
 earlier draft passed `samplesUrl` into the transforms, and the packaged `video` poster then
@@ -98,7 +98,7 @@ that shows sample art passes the package import gate (HARD RULE #22). A malforme
 ## The guard
 
 `test/unit/core/sample-images.test.js` fails when any tracked deck, manifest, doc or snippet names
-a `sample:` file that is not in `lib/samples/`. It also fails when a component's `skeleton` or
+a `sample:` file that is not in `lib/samples/`. It also fails when a layout's `skeleton` or
 `sample` shows a picture that is not a real sample. With `logo-4.svg` put back in the
 `logo-wall` skeleton, the test fails and names it.
 
@@ -120,7 +120,7 @@ a `sample:` file that is not in `lib/samples/`. It also fails when a component's
   files that did not exist either.
 - **The old staged names still resolve on the website.** `samples/ada.svg`,
   `samples/logo-wall/acme.svg` and the rest are staged as copies of the renamed files, so a deck
-  someone saved in the Studio from an old component sample keeps its pictures
+  someone saved in the Studio from an old layout sample keeps its pictures
   (`docs/scripts/sync-playground-assets.mjs`).
 - **The four JPEG photos now ship in the npm package** (about 237 KB). They used to live under
   `test/` and never shipped.

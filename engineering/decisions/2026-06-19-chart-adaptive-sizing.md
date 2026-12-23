@@ -26,7 +26,7 @@ progress, funnel, quadrant, timeline-list, journey — every one a small band un
 a sea of white.)
 
 This is the chart-shaped instance of the box-local adaptive-sizing thesis: a
-component should adapt to the **box it occupies**, not just scale.
+layout should adapt to the **box it occupies**, not just scale.
 
 ## 2. Why it's tractable
 
@@ -35,10 +35,10 @@ the list out of the section and emits reflow-able markup wrapped in `.chart-fram
 (`.chart-header` / `.chart-body` / `.chart-caption`). **(Correction — see §10: an
 earlier draft of this doc called `gantt`/`journey` "Mermaid SVG". They are NOT —
 `gantt` is an HTML/CSS grid, `journey` and `state-chart` are hand-rolled native
-SVG. The only true Mermaid surface is the separate `diagram` component, which
+SVG. The only true Mermaid surface is the separate `diagram` layout, which
 already reorients flowchart/graph `LR↔TB` and is out of this chart scope.)** So the
 HTML/CSS charts restructure with the *same* box-local
-`@container lattice (aspect-ratio …)` mechanism the component sweep uses; the
+`@container lattice (aspect-ratio …)` mechanism the layout sweep uses; the
 native-SVG charts restyle in their kernel. Because the rules gate to tall/square
 aspects, **landscape output stays byte-identical** (normal visual review, not the
 export-gated path).
@@ -175,7 +175,7 @@ the single source in `lib/adaptive/families.js` (drift-guarded).
 
 A portrait/mobile chart read squeezed and its labels/numbers were hard to read.
 Root cause is general, not funnel-specific: `--canvas-scale` reaches **2.29× on
-9:19.5 mobile** and multiplies every `--sp-*` token, so a component with a large
+9:19.5 mobile** and multiplies every `--sp-*` token, so a layout with a large
 horizontal inset (`.chart-body` used `--sp-2xl` in both its width calc and its
 padding) balloons that inset on a narrow canvas and starves the figure. The outer
 `section` gutter (5cqi, raw — NOT canvas-scaled) is fine; the gap is internal
@@ -186,7 +186,7 @@ Fix is **box-local, not systemic** (chosen after rendering both): a
 (`width: 100cqi − 2·--sp-sm`, `padding: --sp-md --sp-sm`). This is the right axis —
 the squeeze is a *centered-figure* problem (the SVG sits centered in the body), so
 it bites charts (incl. the SVG-baked `quadrant`/`radar`/`piechart`, all chart-frame
-members) but NOT stacked-text components, which reflow full-width on mobile and were
+members) but NOT stacked-text layouts, which reflow full-width on mobile and were
 visually unchanged by either option. A systemic `--canvas-scale` dampen was tried
 and rejected: huge blast radius, and it mostly retunes *vertical* rhythm — the wrong
 axis for this problem.
@@ -258,7 +258,7 @@ that can't exist:
 
 - **None of these are Mermaid.** `gantt` is an HTML/CSS grid (`buildGanttChart` in
   `chart-family.js`); `journey` and `state-chart` are hand-rolled native SVG. The
-  *only* Mermaid surface in the repo is the separate `diagram` component (fenced
+  *only* Mermaid surface in the repo is the separate `diagram` layout (fenced
   ` ```mermaid `), which already reorients flowchart/graph `LR↔TB` via
   `lib/integrations/mermaid/reorient.js` and passes non-switchable types through. It
   is out of this chart-adaptivity scope.

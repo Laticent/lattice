@@ -106,7 +106,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a render held on a lazy ch
 });
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko a render held on the theme shows the card, and Retry renders once the theme can be fetched again', async ({ page }) => {
-	const h = await openHeld(page, '**/playground/v/*/themes/*.css');
+	const h = await openHeld(page, '**/playground/v/*/palettes/*.css');
 	await runUntilStallCard(page);
 	// The held request fails (a connection that drops): the render settles as a failure, and the theme fetcher drops it,
 	// so the next ask fetches again. The requests after this one pass.

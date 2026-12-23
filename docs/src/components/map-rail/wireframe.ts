@@ -1,7 +1,7 @@
 // A WIREFRAME OF ONE SLIDE, read from its Markdown.
 //
 // A map tile that has no picture yet still has to say what the slide is. This reads a slide's source
-// (no engine, no render) and returns its title, its component class and the shape of its body as a
+// (no engine, no render) and returns its title, its layout class and the shape of its body as a
 // short list of blocks, which `MapRail` draws as grey shapes. It is a sketch, not a layout: it costs
 // a few microseconds, so the rail can draw hundreds of them while the real pictures load.
 //

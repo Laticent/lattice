@@ -1,4 +1,4 @@
-component             | treatment   | strategy         | enrolled | slides | P-pages | S-pages | P-runs | S-runs | covers | closings | looks decl→unsplit→split
+layout             | treatment   | strategy         | enrolled | slides | P-pages | S-pages | P-runs | S-runs | covers | closings | looks decl→unsplit→split
 ----------------------|-------------|------------------|----------|--------|---------|---------|--------|--------|--------|----------|-------------------------
 actors                | list-heavy  | -                | yes      | 1      | 5       | 5       | 1      | 1      | 1      | 0        | -                       
 agenda                | list-light  | -                | yes      | 11     | 55      | 55      | 11     | 11     | 11     | 0        | 11→10→7                 

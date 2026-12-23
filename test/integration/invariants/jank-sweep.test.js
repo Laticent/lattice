@@ -89,7 +89,7 @@ function sweepAnchor(anchorSel, extraArgs, max) {
   return parse(r);
 }
 
-/** Any component, no anchor, `--json` — for the arms that read the box counts. */
+/** Any layout, no anchor, `--json` — for the arms that read the box counts. */
 function anchorsJson(component, extraArgs) {
   const args = [TOOL, component, '--json', ...extraArgs];
   const r = spawnSync(process.execPath, args, {
@@ -99,7 +99,7 @@ function anchorsJson(component, extraArgs) {
   return parse(r);
 }
 
-/** Discovery mode: what marks does this component HAVE. */
+/** Discovery mode: what marks does this layout HAVE. */
 function anchors(component, max, extraArgs = []) {
   const args = [TOOL, component, '--anchors', '--max', max, ...extraArgs, '--json'];
   const r = spawnSync(process.execPath, args, {
@@ -226,16 +226,16 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
   });
 
   test('a deck finish is the page behind the slide, not ink that swallows every step', () => {
-    // A `finish:` injects a full-bleed `div.backdrop` into every section. Read as ink, it
+    // A `finish:` injects a full-bleed `div.finish-layer` into every section. Read as ink, it
     // pinned the ink box to the whole slide on every step, so a heading growing from one
     // line to five moved nothing and every verdict was vacuous: the preset judging gate
     // (tools/preset-gate.js) could not sweep any preset that sets a finish.
     const bare = anchorsJson('title', ['--max', '12']);
     const finished = anchorsJson('title', ['--max', '12', '--front-matter', 'finish: ledger']);
     assert.ok(bare.summary.inkHeightSpread > 0, 'the control moved nothing: the title sweep is not growing the heading');
-    assert.ok(!finished.rows.some((row) => (row.crowdBand || []).some((sel) => /backdrop/.test(sel))),
+    assert.ok(!finished.rows.some((row) => (row.crowdBand || []).some((sel) => /finish-layer/.test(sel))),
       'the finish layer was named as crowding the frame: it is being measured as ink');
-    assert.equal(finished.summary.vacuous, false, 'under a finish every step laid out identically: the backdrop is being read as ink');
+    assert.equal(finished.summary.vacuous, false, 'under a finish every step laid out identically: the finish layer is being read as ink');
     assert.ok(Math.abs(finished.summary.inkHeightSpread - bare.summary.inkHeightSpread) <= 2,
       `the finish changed the measured ink (spread ${finished.summary.inkHeightSpread} against ${bare.summary.inkHeightSpread} bare)`);
   });
@@ -243,9 +243,9 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
   // THE CONTENT RULE, both directions, on REAL shipped CSS and on an injected defect.
   test('the verdict keys on readable content, not on any two boxes touching', () => {
     // `cycle` draws its hub dot centered ON the ring it straddles — real geometry, entirely
-    // deliberate. Failing that is crying wolf on a component that works, which is the
+    // deliberate. Failing that is crying wolf on a layout that works, which is the
     // failure mode opposite to a false clean and the more corrosive one: the next person to
-    // see it stops trusting the tool. No injected CSS here; this is the shipped component.
+    // see it stops trusting the tool. No injected CSS here; this is the shipped layout.
     // `--axis heading` pinned: this arm is about the shipped sample, and the default axis
     // flips to `count` the moment `cycle` has a rig builder (engineering/jank.md, the
     // `capacity.axis` trap) — which it gained for its per-venue budget (#2399). Under count
@@ -274,7 +274,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     // THE REGRESSION THAT ALMOST SHIPPED. A box that paints used to end the walk, so a
     // painting ANCESTOR swallowed every text box under it and left a stand-in rect carrying
     // no text — classified as decoration. The engine puts `border-bottom` on `.cell-masthead`,
-    // so on every Form component the heading became chrome and a mark laid straight through
+    // so on every Form layout the heading became chrome and a mark laid straight through
     // an `h2` exited 0. One cosmetic hairline decided whether a heading strike was a defect.
     const mark = 'section.cards-grid > .cell-stage::before { content:""; position:absolute; '
       + 'top:100px; left:80px; width:600px; height:50px; background:red; }';
@@ -285,7 +285,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
 
     const withBorder = run('');
     assert.equal(withBorder.status, 1,
-      `a mark laid across the heading of a Form component was called clean:\n${withBorder.stdout.slice(-400)}`);
+      `a mark laid across the heading of a Form layout was called clean:\n${withBorder.stdout.slice(-400)}`);
     // And the verdict must not depend on a decoration on some ancestor. Removing the
     // masthead's hairline is a cosmetic change; it must not change whether this is a defect.
     const withoutBorder = run(' section.cards-grid > .cell-masthead { border-bottom: none; }');
@@ -428,11 +428,11 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     // band, so the ink is 168px into the section's top padding with nothing overflowing.
     // `const crowded = null` passes all nine of the arms above.
     const r = sweepRawJson(['--max', '4']);
-    assert.ok(r.summary.crowded, 'CROWDING went unreported on a component whose mark sits in '
+    assert.ok(r.summary.crowded, 'CROWDING went unreported on a layout whose mark sits in '
       + 'the reserved band — either the band moved or the measurement is dead');
     assert.equal(r.summary.crowded.edge, 'top');
     // And the band names its occupant. Without this the number is ambiguous in a way that
-    // reads as a broken tool: the same component reports 168px of crowding on its own and
+    // reads as a broken tool: the same layout reports 168px of crowding on its own and
     // none under `--anchor 'h2::after'`, because the 168px IS the numeral you would name.
     assert.ok(r.summary.crowdedBand.includes('h2::after'),
       `the crowded band did not name the box in it: ${JSON.stringify(r.summary.crowdedBand)}`);
@@ -485,18 +485,18 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
   test('discovery reaches the marks that hang below TEXT, and the ones that are not pseudos at all', () => {
     // Shipped `pricing`, whose feature checks hang off a `<li>` that carries the card title.
     // The walk used to stop at any element with its own text, so 2 positioned pseudos per
-    // slide were reached 0 times and `--anchors` answered "this component draws no positioned
+    // slide were reached 0 times and `--anchors` answered "this layout draws no positioned
     // pseudo the walk can place" over marks it places fine. An empty candidate list passed
     // all nine arms above.
     // `--axis heading` explicitly, though it is now also the DISCOVERY DEFAULT
     // (check-jank.js), because the reason is a trap worth naming and pinning. `check-jank`
-    // picks its sweep axis from the manifest: a component with a `capacity.axis` and an
+    // picks its sweep axis from the manifest: a layout with a `capacity.axis` and an
     // element builder is swept by COUNT, everything else by HEADING. `pricing` gained a
     // capacity when it was enrolled in splitting (2026-09-06), which silently flipped this
     // arm from sweeping the SHIPPED sample to sweeping a generated one — and the generated
     // element (`calibrate-core.js` BUILDERS.pricing) emits N identical tiers with one `[x]`
     // badge each: no featured tier, so no corner tag, and no `[/]`. Both assertions below
-    // are about marks the shipped component has, so the heading sweep is what this test
+    // are about marks the shipped layout has, so the heading sweep is what this test
     // means. The builder is deliberately NOT changed to carry them: it also feeds
     // `calibrate-capacity` and `calibrate-density`, where a heavier element would move the
     // measured ceilings.
@@ -636,7 +636,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     // an in-flow decoration was indistinguishable from a mark drawn on the words, and
     // shipped `pricing` (whose badge draws exactly that, with the first glyph 6.0px past
     // where the mark ends) exited 1 on the sweep the tool's own `--anchors` recommends.
-    // The same shape, built here so the arm does not depend on that component's CSS: a
+    // The same shape, built here so the arm does not depend on that layout's CSS: a
     // 40px in-flow spacer pushes the glyphs right, and the mark sits on the spacer.
     const spacer = 'section.divider.numbered code { position: relative; }'
       + 'section.divider.numbered code::before { content: ""; display: inline-block; width: 40px; height: 1em; }';

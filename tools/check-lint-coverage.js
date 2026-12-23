@@ -150,9 +150,9 @@ const CONFIG_REL = 'biome.jsonc';
 // into a temp mirror (`runProbe`), so the reason below no longer bites; the prefix stays because
 // it costs nothing. A probe is a syntactically valid
 // but semantically nonsense file dropped into a real source directory, and some of those
-// directories have readers with schemas: `lib/components/index.js` ingests every flat `.json`
-// under `lib/components/` as a component manifest, so a `.json` probe there made the engine's
-// registry load THROW while the probe existed — reached by anything that loads components
+// directories have readers with schemas: `lib/layouts/index.js` ingests every flat `.json`
+// under `lib/layouts/` as a layout manifest, so a `.json` probe there made the engine's
+// registry load THROW while the probe existed — reached by anything that loads layouts
 // concurrently with a build (#2117). That loader already skips `_`-prefixed entries, which is
 // the repo's existing "this is not a component" convention, so the prefix buys the fix for
 // free. It changes nothing about coverage: Biome's config excludes no `_` path, so a probe is

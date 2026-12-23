@@ -30,7 +30,7 @@ const stripComments = (text) => {
 // [page, the defining sentence as it reads after the strip]. A regex, so line wrapping and
 // Markdown emphasis around the name do not matter.
 const DEFINITIONS = [
-	['guides/authoring.md', /The slide's record, `@meta\{NAME\}`\*\*, picks the component for that slide/],
+	['guides/authoring.md', /The slide's record, `@meta\{NAME\}`\*\*, picks the layout for that slide/],
 	['guides/authoring.md', /A slide's `@meta\{NAME\}` record \(``\) and its eyebrow are written \*above\*/],
 	['guides/authoring.md', /`class=` in its `@meta\{…\}` record \(``\): the slide's classes are added to the deck's/],
 	['getting-started.md', /a `@meta\{NAME\}` record picks the layout by its name/],

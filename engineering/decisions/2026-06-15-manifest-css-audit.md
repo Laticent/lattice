@@ -1,14 +1,14 @@
 ---
 status: shipped
-summary: Cross-checking all 52 component manifests against the CSS/transforms that render them; 34 findings across 17 components, all remediated
+summary: Cross-checking all 52 layout manifests against the CSS/transforms that render them; 34 findings across 17 layouts, all remediated
 ---
 
 # Manifest-vs-CSS audit — do the manifest claims match what the CSS does?
 
 **Date:** 2026-06-15
-**Scope:** All 52 component manifests (`lib/components/<bucket>/<name>/<name>.manifest.json`)
+**Scope:** All 52 layout manifests (`lib/layouts/<bucket>/<name>/<name>.manifest.json`)
 cross-checked against the CSS/transforms that actually render them — each
-component's `<name>.styles.css`, the central `lib/base/*.css`, sibling
+layout's `<name>.styles.css`, the central `lib/base/*.css`, sibling
 `*.transform.js` files, the `lib/core/*` DOM emitters, and (for charts) the
 shared `_chart-family/` kernel. Behavioral claims were verified against the
 **committed gallery PDFs** where rendered output settles the question.
@@ -24,7 +24,7 @@ of `dist/lattice.css`. Raw per-bucket reports were compiled in
 A manifest claim can be implemented in three places, and you must check all
 three before calling a claim false:
 
-1. the component's own `<name>.styles.css`;
+1. the layout's own `<name>.styles.css`;
 2. central cross-cutting CSS in `lib/base/*.css` (universal modifiers like
    `dark`/`mirror`/`numbered`, semi-universals `compact`/`loose`/`accent`,
    family modifiers like `canvas`/`checks-*`);
@@ -48,7 +48,7 @@ findings.
 > mirror` no-op) were deleted from their manifests. Class A prose/comment drift
 > was corrected. This document is retained as the evidence record.
 
-**34 findings across 17 components; ~35 components fully clean.**
+**34 findings across 17 layouts; ~35 layouts fully clean.**
 
 | Severity | Count |
 |---|---|
@@ -76,7 +76,7 @@ differs:
 ### 1–4. `compare-prose` — four dead variants (Class B: CSS broken)
 `chosen`, `decision`, `vertical`, `rejected` have ZERO visual effect. Their CSS
 targets a `.compare-prose-inner .card` DOM that **no render path emits** — the
-component's own base layout even guards on
+layout's own base layout even guards on
 `section.compare-prose:not(:has(.compare-prose-inner))`
 (`compare-prose.styles.css:31,43`), proving `.compare-prose-inner` is a retired
 structure. The four variants have no bare-`ul` fallback, so they render
@@ -123,7 +123,7 @@ manifest's own antiPattern (`:74-75`) warns of exactly this.
 
 ## MAJOR
 
-| # | Component | Claim vs reality | Class |
+| # | Layout | Claim vs reality | Class |
 |---|---|---|---|
 | 1 | checklist | `purpose` (`:10`) says `[ ]` produces an **x** mark; `[ ]` decodes to `state-todo` = a hollow ring, **no inner mark** (`plugins.js:586`, `base.modifiers.css:692-697`). Internally contradicts the manifest's own slot text "[ ] todo". | A |
 | 2 | split-panel | `watermark` caption (`:89`) says **h5** section rubric; the sample + live gallery use **h3** routed to the right panel (`gallery.md:251`, `split-panels.js:106-122`). An author following the caption lands an absolutely-positioned overlay in the *left* panel. | A |
@@ -134,7 +134,7 @@ manifest's own antiPattern (`:74-75`) warns of exactly this.
 | 7 | obligation-matrix | `asymmetric` caption (`:80`) says "inline state **pills**"; `.asymmetric` adds only card chrome — cells stay circular **discs** (`base.modifiers.css:772-800`, `obligation-matrix.styles.css:85-123`). "Pills" is a separate variant. | A |
 | 8–10 | redline | `split`/`stacked`/`three-col` captions promise **OLD/NEW** blockquote labels; every label renders **"KEY INSIGHT"**. The redline specificity hack (`.split.split`, 0,4,3) is beaten by the central rule that grew to five `:not()` clauses (0,5,1) (`base.modifiers.css:175`). Columns/strike work; only the label text is wrong. Confirmed gallery p-04/05/06. | B |
 | 11 | journey | `swimlane` caption (`:88`) "a dot … **sized by** that task's mood"; the dot is fixed-size (`journey.styles.css:571-583`), mood only sets color. | A |
-| 12 | timeline-list | `description`/`purpose` (`:9-10`) map a **left/middle/right row**; the component renders a horizontal spine with each item a **vertical stack** (date above the dot, then title/status/body) (`timeline-list.styles.css:5-8,48-113`). Reads like a retired design. | A |
+| 12 | timeline-list | `description`/`purpose` (`:9-10`) map a **left/middle/right row**; the layout renders a horizontal spine with each item a **vertical stack** (date above the dot, then title/status/body) (`timeline-list.styles.css:5-8,48-113`). Reads like a retired design. | A |
 
 ---
 
@@ -172,7 +172,7 @@ manifest's own antiPattern (`:74-75`) warns of exactly this.
 
 ---
 
-## Clean components (no manifest-vs-CSS drift)
+## Clean layouts (no manifest-vs-CSS drift)
 
 anchor: closing, divider · statement: big-number, content, quote ·
 inventory: actors, agenda, glossary, list, list-tabular, logo-wall, q-and-a ·

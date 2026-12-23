@@ -157,7 +157,7 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 | Memo | What it reads | ms per key (first profiled run) |
 |---|---|---:|
 | `StudioShell.tsx:2056` | motion targets (`readTargets`) | 5.2 |
-| `StudioShell.tsx:2567` | unknown components (`unknownComponents`) | 5.2 |
+| `StudioShell.tsx:2567` | unknown layouts (`unknownLayouts`) | 5.2 |
 | `StudioShell.tsx:5850` | saved-slide signature (`deckSignature`) | 4.5 |
 | `StudioShell.tsx:4697` | checked plugin blocks (`checkedBlocks`) | 2.7 |
 | `StudioShell.tsx:2694`, and `:5167`, which is not memoized | deck title (`titleFromSource`), twice | 4.9 |
@@ -169,7 +169,7 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 - **(a) Start the preview from the hub, not from the commit.** The frame scheduler subscribes to the Fuoco hub (the shared focus and
   source store) on its once-per-frame lane, so the preview no longer waits for the transition. This is design B in the 2026-10-23 note, which
   guessed 0-20 ms for it. Estimated saving: **~13 / 21 / 44 ms**, the whole row, off key → patch.
-- **(b) Make the memos per slide.** Keep each slide's facts (components, motion targets, plugin blocks, class
+- **(b) Make the memos per slide.** Keep each slide's facts (layouts, motion targets, plugin blocks, class
   directive) keyed by its Lente slide record and fold them. Read the title from the front matter and the first slide
   only. Virtualize the rail. Estimated saving: **~20-25 ms at 1,000 slides**, and it also frees the main thread
   for the next key.

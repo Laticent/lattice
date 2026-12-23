@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The corpus ratchet went red on main after #1309 and the handoff blamed `--measure-bookend-lede`. It was not the measure — `title`'s lede carries no cap at all, and the heading cap that DID change was widened, not tightened. The 23px of overflow on `examples/marp-export-fidelity.md` p1 was the deck LOGO, hanging off the bottom of the frame. Root cause is `base.finish.css`'s stacking rule, `section.finish > *:not(.backdrop) { position: relative; z-index: 2 }`, in which only the z-index was ever the intent: `position: relative` is inert on a static child and destructive on one that positions ITSELF, and at (0,2,1) it outweighed `img.deck-logo`'s own `position: absolute` and beat `.illegible-tab`, `.lat-split-rail` and `.lattice-bg` on source order. Six pieces of frame chrome were dragged into flow, each breaking twice — `top`/`left` re-based onto the flow position, and flow height consumed that was never budgeted. The running header rendered 88px low and 64px right on 11 of 15 slides of `finish-backdrops.md`; `logo-x`/`logo-y` stopped meaning anything, rendering at 92.2% x on every logo slide in the corpus with a y that drifted 84/87.1/88/100% across all four logo slides, every one declaring 82. #1309 did not cause this — it TIPPED it, by taking one title from two lines to one, re-centering the stack 38px lower and pushing an already-in-flow logo off the frame. The fix withholds `position` from frame chrome via zero-specificity `:where()` exclusions, holding the selector at (0,2,1). The first cut of that list was built from a probe deck and MISSED `.lat-split-rail` and `.lattice-bg` — the latter collapsing the `image` photo panel to height 0 on the spotlight/statement compositions — so alongside the named-chrome gates there is now a DERIVED one: render a deck, toggle `.finish`, and assert no direct child changes its computed position. No list, real cascade. The cause-removing alternative (`.backdrop { z-index: -1 }`, deleting the list) was built and rendered and FAILS: a Lattice section does not reliably form a stacking context, and on `math`/`title` the backdrop escapes behind the section's own opaque background.
+summary: The corpus ratchet went red on main after #1309 and the handoff blamed `--measure-bookend-lede`. It was not the measure — `title`'s lede carries no cap at all, and the heading cap that DID change was widened, not tightened. The 23px of overflow on `examples/marp-export-fidelity.md` p1 was the deck LOGO, hanging off the bottom of the frame. Root cause is `base.finish.css`'s stacking rule, `section.finish > *:not(.finish-layer) { position: relative; z-index: 2 }`, in which only the z-index was ever the intent: `position: relative` is inert on a static child and destructive on one that positions ITSELF, and at (0,2,1) it outweighed `img.deck-logo`'s own `position: absolute` and beat `.illegible-tab`, `.lat-split-rail` and `.lattice-bg` on source order. Six pieces of frame chrome were dragged into flow, each breaking twice — `top`/`left` re-based onto the flow position, and flow height consumed that was never budgeted. The running header rendered 88px low and 64px right on 11 of 15 slides of `finish-showcase.md`; `logo-x`/`logo-y` stopped meaning anything, rendering at 92.2% x on every logo slide in the corpus with a y that drifted 84/87.1/88/100% across all four logo slides, every one declaring 82. #1309 did not cause this — it TIPPED it, by taking one title from two lines to one, re-centering the stack 38px lower and pushing an already-in-flow logo off the frame. The fix withholds `position` from frame chrome via zero-specificity `:where()` exclusions, holding the selector at (0,2,1). The first cut of that list was built from a probe deck and MISSED `.lat-split-rail` and `.lattice-bg` — the latter collapsing the `image` photo panel to height 0 on the spotlight/statement compositions — so alongside the named-chrome gates there is now a DERIVED one: render a deck, toggle `.finish`, and assert no direct child changes its computed position. No list, real cascade. The cause-removing alternative (`.finish-layer { z-index: -1 }`, deleting the list) was built and rendered and FAILS: a Lattice section does not reliably form a stacking context, and on `math`/`title` the backdrop escapes behind the section's own opaque background.
 builds-on: 2026-08-02-sovereign-bookend-measures.md, 2026-07-01-finish-restraint-controls.md
 ---
 
@@ -46,7 +46,7 @@ P (lede)        top 404.8   bottom 494.4
 `base.finish.css` puts slide content above the finish's backdrop layer:
 
 ```css
-section.finish > *:not(.backdrop) {
+section.finish > *:not(.finish-layer) {
   position: relative;
   z-index: 2;
 }
@@ -83,12 +83,12 @@ declaration:
 | `header` | absolute | relative |
 | `footer` | absolute | relative |
 
-(`div.backdrop` also changes, static → absolute, which is its own rule doing its job.
+(`div.finish-layer` also changes, static → absolute, which is its own rule doing its job.
 Everything else is static → relative, which is the rule working as designed — `relative`
 costs a static box nothing, since it neither moves it nor changes the space it takes.)
 
 That parenthetical originally continued *"`.lattice-bg` and `.image-scrim` do not appear:
-the image component's own rules outrank this one."* **Half of it was false**, and it is the
+the image layout's own rules outrank this one."* **Half of it was false**, and it is the
 most expensive thing this note got wrong — see below.
 
 **And that enumeration was wrong, in the way enumerations are always wrong.** A first cut of
@@ -104,7 +104,7 @@ missed are the three a six-layout probe deck structurally cannot reach:
   `section.image .lattice-bg { position: absolute }` — (0,2,1), an exact tie with the finish
   rule, losing on source order. The `clean` **default** composition re-declares
   `position: relative` itself at (0,3,1) and is immune, which is precisely what hid it: the
-  probe deck used the default, so the component reported clean and this note asserted the
+  probe deck used the default, so the layout reported clean and this note asserted the
   whole class was. Measured on all five compositions, before and after: `clean` / `gallery` /
   `split` unchanged, `spotlight` / `statement` `absolute h=720` → `relative h=0` → fixed back
   to `absolute h=720`.
@@ -129,7 +129,7 @@ The consequences on the shipped corpus:
 - **The running header sat 88px low and 64px right.** Its berth is `top: var(--frame-inset-y)`
   / `left: var(--frame-inset-x)` = 28px / 30px. In flow it landed at the section's padding
   edge and *then* took those as offsets: 116px / 94px. Measured on **11 of the 15 slides**
-  of `examples/finish-backdrops.md`. Two components are written against the invariant it
+  of `examples/finish-showcase.md`. Two layouts are written against the invariant it
   broke and say so in their own comments — `math.styles.css` excludes header/footer from its
   body grid-row specifically so "the header/footer resolve against the section box and sit
   at the top/bottom berths like every slide", and `split-panel.styles.css` reasons about the
@@ -152,7 +152,7 @@ The consequences on the shipped corpus:
 undercounted its own blast radius. The rule keys on the `.finish` **class**, which a deck earns
 either from front-matter `finish:` or from a per-slide `_class: finish finish-<name>`. Of the
 255 decks on `main`, **5** render at least one `.finish` section — 2 deck-wide
-(`finish-backdrops`, `marp-export-fidelity`) and 3 per-slide only (`finish-per-slide`,
+(`finish-showcase`, `marp-export-fidelity`) and 3 per-slide only (`finish-per-slide`,
 `slide-context-editor`, `finish-override`) — and **4 of the 5 carry a header, footer or logo**.
 All four have changed PDFs in this diff; `finish-override` is the one with a finish and no
 chrome, and it is byte-identical. Counting only the front-matter register gives "2 affected"
@@ -184,10 +184,10 @@ The stacking rule is split, so the intent (`z-index`) applies to everything whil
 mechanism (`position`) is withheld from chrome that positions itself:
 
 ```css
-section.finish > *:not(.backdrop) {
+section.finish > *:not(.finish-layer) {
   z-index: 2;
 }
-section.finish > *:not(.backdrop,
+section.finish > *:not(.finish-layer,
   :where(header, footer, img.deck-logo, .illegible-tab, .lat-split-rail)) {
   position: relative;
 }
@@ -195,9 +195,9 @@ section.finish > *:not(.backdrop,
 
 **The exclusions sit inside `:where()` so the selector's weight does not move.** `:not()`
 takes the specificity of its most specific argument; with the new names at zero, that
-argument is still `.backdrop` (0,1,0) and the selector still computes **(0,2,1)** — the
+argument is still `.finish-layer` (0,1,0) and the selector still computes **(0,2,1)** — the
 same weight as the `z-index` rule above it, and the same weight `.overflow-tab`'s
-`!important` note is written against. Written as a plain list (`:not(.backdrop,
+`!important` note is written against. Written as a plain list (`:not(.finish-layer,
 img.deck-logo)`) it would have climbed to (0,2,2) and started winning contests it does not
 today.
 
@@ -207,9 +207,9 @@ Both halves of that were verified on real surfaces rather than inferred (HARD RU
   value off a live render: the later rule wins on an element both match (so they tie, rather
   than the `:where()` form winning), and the excluded `header` keeps the earlier value (so
   the exclusion applies).
-- **Theme scoping** — run through the real `packTheme` (`lib/engine/css.js`), which emits
-  `article.lattice > section.finish > *:not(.backdrop, :where(...))` intact. `gotchas.md`
-  §"Marpit theme prefixer mangles `:is(...)`/`:where(...)`" applies only to a selector that
+- **Palette scoping** — run through the real `packTheme` (`lib/engine/css.js`), which emits
+  `article.lattice > section.finish > *:not(.finish-layer, :where(...))` intact. `gotchas.md`
+  §"Marpit palette prefixer mangles `:is(...)`/`:where(...)`" applies only to a selector that
   *leads* with the function; this one leads with `section`.
 
 `!important` was available — it is what `.overflow-tab` used — and was declined. A second
@@ -224,7 +224,7 @@ than a removal of the cause — and this one proved the objection by shipping in
 proposed replacement removes the cause outright:
 
 ```css
-section.finish > .backdrop { z-index: -1; }   /* and delete BOTH child rules */
+section.finish > .finish-layer { z-index: -1; }   /* and delete BOTH child rules */
 ```
 
 A negative-z-index child paints at **step 3** of the painting algorithm — after the element's
@@ -278,8 +278,8 @@ excluded"*; adding a name nothing positions fails with *"stale frame-chrome excl
 | | before | after |
 |---|---|---|
 | `marp-export-fidelity.md` p1 | logo centre 92.2% / **100%**, 23px overflow | **50% / 82%**, 0px |
-| `finish-backdrops.md` header | 116px / 94px on 11 of 15 slides | **28px / 30px** on those same 11 |
-| `finish-backdrops.md` logo | 92.2% x; y = 84 / 87.1 / 88% | **50% / 82%** on all three |
+| `finish-showcase.md` header | 116px / 94px on 11 of 15 slides | **28px / 30px** on those same 11 |
+| `finish-showcase.md` logo | 92.2% x; y = 84 / 87.1 / 88% | **50% / 82%** on all three |
 | corpus ratchet | 1 deck above baseline | at baseline |
 
 ## The gate
@@ -290,7 +290,7 @@ CONTROL/SUBJECT slide pairs that differ only in carrying a finish.
 **The assertion is a comparison, not a coordinate:** frame chrome must land in the same
 berth with and without the treatment. That states the invariant itself, so it holds against
 any future treatment reaching for the same `position` shortcut, and it does not need
-re-blessing when a theme changes its frame insets. It also asserts the `logo-x`/`logo-y`
+re-blessing when a palette changes its frame insets. It also asserts the `logo-x`/`logo-y`
 contract directly, since that is the piece that silently became meaningless.
 
 **Two frame shapes, and that detail was earned.** On a Form `content` slide the running
@@ -336,7 +336,7 @@ reading the boxes.
   tipped this, and which this note clears of the regression.
 - `engineering/decisions/2026-08-02-default-slide-layout.md` §"The corpus ratchet is RED on
   this branch" — where the red was first recorded and correctly left off-path.
-- `engineering/decisions/2026-07-01-finish-restraint-controls.md` — the `.backdrop`
+- `engineering/decisions/2026-07-01-finish-restraint-controls.md` — the `.finish-layer`
   compositor whose stacking need created this rule.
 - `lib/base/_logo/logo.docs.md` — the logo contract ("CSS positions it absolutely
   top-right") this restores.

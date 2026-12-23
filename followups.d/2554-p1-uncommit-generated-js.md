@@ -47,7 +47,7 @@ without a person rebuilding them. The release zip now adds every ignored `lib/**
 
 **What is left, re-measured 2026-12-14:** 76 tracked `lib/**/*.generated.*` files, not 40, from
 about 25 generators. Several of those generators also write committed files that are not
-`*.generated.*` (component docs, `lib/base/*.css`), so marking a step uncommitted would drop the
+`*.generated.*` (layout docs, `lib/base/*.css`), so marking a step uncommitted would drop the
 freshness gate on those files too. Each needs its write set measured before it moves. The export
 bundles were the ones a bump was seen to break (#1497); whether a bump can also change any of these
 76 (for example the icon data from `@tabler/icons`, whose minors are already held) was not measured

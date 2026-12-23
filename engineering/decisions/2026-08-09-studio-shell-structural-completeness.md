@@ -14,13 +14,13 @@ partly there and partly not:
 
 - **present immediately** — the top-left dropdown carrying the deck name, and the bottom
   slide carousel;
-- **absent** — the utility icons (theme, settings, menu) and the whole middle action bar
+- **absent** — the utility icons (palette, settings, menu) and the whole middle action bar
   (Source, Compose, Preview, …);
 - the slide area correctly showed a blurred loading surface.
 
 The report came with three hypotheses (a `useMounted` guard around a `localStorage`-backed
-theme icon; a `window.innerWidth` check gating the hamburger; the action bar waiting on
-IndexedDB) and three proposed fixes (theme state in a cookie so the server can render it;
+palette icon; a `window.innerWidth` check gating the hamburger; the action bar waiting on
+IndexedDB) and three proposed fixes (palette state in a cookie so the server can render it;
 CSS-only responsive nav; render the action bar disabled until data loads).
 
 ## What is actually happening
@@ -63,12 +63,12 @@ like.
 
 ## Verdicts on the proposed options
 
-**1. Move theme state to a cookie so the server can render the right icon — REJECTED.**
+**1. Move palette state to a cookie so the server can render the right icon — REJECTED.**
 There is no server. `docs/` builds to static files; a cookie has nothing to be read by, and
 adding one would cost a round-trip the current design does not pay. The problem it targets is
 already solved by the static-site equivalent, and solved better: `ColorSchemeSeed` plus the
 inline seed set `data-mode` / `data-palette` on `<html>` from `localStorage` **before first
-paint**, which is why the shell is already in the right theme on a reload (verified in dark
+paint**, which is why the shell is already in the right palette on a reload (verified in dark
 below). It also keeps working offline, which a cookie read cannot promise a PWA.
 
 **2. CSS-only responsive nav — ACCEPTED for the shell, REJECTED as a diagnosis.**
@@ -113,7 +113,7 @@ Studio has none precisely because it is `client:only`.
 
 **React Server Components have nothing to do here.** They solve "fetch server data without
 shipping the fetching code". There is no server data. The build-time data this page needs —
-the component catalog, the grammar heading register — is already inlined by the Astro
+the layout catalog, the grammar heading register — is already inlined by the Astro
 frontmatter at build.
 
 **The real cost of the approach taken, and the thing that WOULD fix it.** The shell's markup

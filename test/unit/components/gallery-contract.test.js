@@ -1,6 +1,6 @@
 // Gallery content contract — the Specimen Book debt ledger (2026-07-05 decision §2).
 //
-// A component is CONFORMING, IN DEBT BY NAME, or EXEMPT WITH A REASON — and
+// A layout is CONFORMING, IN DEBT BY NAME, or EXEMPT WITH A REASON — and
 // this test knows which. Every predicate is mechanical:
 //   stressDoc — no stress content (neither stressDoc nor legacy stressSample)
 //   density   — no density budget declared
@@ -8,8 +8,8 @@
 //   budget    — a sample element exceeds its density budget (soft; hard for stress)
 //   band      — stress element count outside [min(soft+1, hard), hard] on capacity.axis
 //
-// The test fails when an UNLISTED component violates a predicate (regression),
-// when a LISTED component violates one its entry doesn't name (new regression),
+// The test fails when an UNLISTED layout violates a predicate (regression),
+// when a LISTED layout violates one its entry doesn't name (new regression),
 // AND when an entry is STALE (the predicate now passes — progress must be
 // recorded by deleting the entry, in the same PR that earns it). Migration PRs
 // 2–4 drain the ledger; see the decision doc's §6.
@@ -19,15 +19,15 @@
 //   - no sample carries its own _footer: (it would silently swallow the caption footer)
 //   - no placeholder-shaped content (TBD / TODO / lorem)
 //   - galleryPlan(m).length === expectedGallerySlideCount(m)
-//   - specimenVoice=true forbids ANY debt entry for that component
+//   - specimenVoice=true forbids ANY debt entry for that layout
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const {
   galleryPlan,
   stressDocOf,
   expectedGallerySlideCount,
-} = require('../../../tools/build-component-docs');
+} = require('../../../tools/build-layout-docs');
 const { elementWordCounts } = require('../../../lib/authoring/prose-budgets');
 const { countPrimaryCollection } = require('../../../lib/authoring/lint-core');
 const { ownClassOf } = require('../../helpers/slide-class.js');
@@ -51,8 +51,8 @@ const VOICE_DEBT = {
   ],
 };
 
-// Components that genuinely cannot carry a rule, each with a one-line reason.
-// Stale-entry-fails applies here too: an exemption for a component that now
+// Layouts that genuinely cannot carry a rule, each with a one-line reason.
+// Stale-entry-fails applies here too: an exemption for a layout that now
 // passes (or that names a rule it no longer needs) must be deleted.
 const VOICE_EXEMPT = {
   // Anchors: single-element dark bookends — no collection to stress, no countable axis to budget.
@@ -73,9 +73,9 @@ const VOICE_EXEMPT = {
   quote: { rules: ['density'], reason: 'a single quotation — no countable axis' },
   // Imagery: the asset is the content; prose is a caption at most.
   image: { rules: ['stressDoc', 'density'], reason: 'photo compositions; no prose axis, no scalable collection' },
-  // Pane hosts: the body is two panes, each a component with its own density budget.
-  columns: { rules: ['density'], reason: 'host — its panes are components with their own budgets' },
-  rows: { rules: ['density'], reason: 'host — its panes are components with their own budgets' },
+  // Pane hosts: the body is two panes, each a layout with its own density budget.
+  columns: { rules: ['density'], reason: 'host — its panes are layouts with their own budgets' },
+  rows: { rules: ['density'], reason: 'host — its panes are layouts with their own budgets' },
   video: { rules: ['stressDoc', 'density'], reason: 'a single embed; no scalable collection' },
   scene: { rules: ['stressDoc', 'density'], reason: 'a single Anima poster still; no prose axis, no scalable collection' },
   // Density awaits calibration where the axis is unusual (tracked follow-ups).
@@ -157,7 +157,7 @@ function listedRules(name) {
 
 const manifests = Object.values(loadAll());
 
-test('every component is conforming, in debt by name, or exempt with a reason', () => {
+test('every layout is conforming, in debt by name, or exempt with a reason', () => {
   const problems = [];
   for (const m of manifests) {
     const actual = measure(m);

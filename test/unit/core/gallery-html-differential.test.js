@@ -55,7 +55,7 @@ describe('the gallery gate reads markup with remoteRefsInHtml (Segno R4)', () =>
       .split('\n')
       .filter((f) => /\.gallery\.md$|(?:^|\/)gallery\.md$|^examples\/|^test\/integration\/baseline-decks\//.test(f));
     assert.ok(files.length > 400, `only ${files.length} files`);
-    assert.ok(files.filter((f) => f.endsWith('.gallery.md')).length > 90, 'the component and chart-kind galleries are missing');
+    assert.ok(files.filter((f) => f.endsWith('.gallery.md')).length > 90, 'the layout and chart-kind galleries are missing');
     const bad = [];
     for (const f of files) {
       const { html } = engine.render(fs.readFileSync(path.join(ROOT, f), 'utf8'));

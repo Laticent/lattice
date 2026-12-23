@@ -23,7 +23,7 @@ const TIMEOUT = 300000;
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=video} -->

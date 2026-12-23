@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: carbone
+palette: carbone
 pagination: true
 header: "Carbone · the light face"
 ---
@@ -128,6 +128,6 @@ flowchart LR
 
 `What this face is for`
 
-## `theme: carbone` is the light one now; `carbone-dark` is the deck you already had.
+## `palette: carbone` is the light one now; `carbone-dark` is the deck you already had.
 
 `The dark surfaces and ink are the ones carbone always shipped. A deck that means the graphite canvas asks for it by name.`

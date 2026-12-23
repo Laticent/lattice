@@ -15,7 +15,7 @@ the highest-risk items (Mermaid dark mode, AA contrast) first-hand.
 
 Plus two issues the checkers caught and that were then fixed:
 - **list-tabular** residual `#fff` hex floor (missed by the first T6 pass) → fixed
-  (`bc1def2`); a full re-grep confirms **zero hex floors remain in any component CSS rule**.
+  (`bc1def2`); a full re-grep confirms **zero hex floors remain in any layout CSS rule**.
 - **actors** 5–6 row stack still collided with the footer after the flex-start fix
   → row density tightened (`55313f7`), verified on the dark 5-row slide.
 
@@ -27,9 +27,9 @@ the `section.dark` *modifier*, so the verified render *is* the modifier-on-light
 case). Light mode unchanged.
 
 ### AA contrast — system-wide
-`tools/contrast-audit.js`: **304/305 token pairs pass AA across 25 themes**; the AA
+`tools/contrast-audit.js`: **304/305 token pairs pass AA across 25 palettes**; the AA
 unit gate passes **65/65**. The single advisory miss (`#1A1A1C on #A02323`, carbone
-error-chip) is pre-existing (no theme files were touched this session) and is a pair
+error-chip) is pre-existing (no palette files were touched this session) and is a pair
 the auditor intentionally does not enforce.
 
 ## Known residuals (deferred — careful follow-up, not shipped blind)
@@ -44,7 +44,7 @@ defect for another:
    slide width the gutter (and its marker) is clipped rather than scaled. Proper fix:
    the native transform should measure total extent and `transform: scale()` to fit,
    or shrink node spacing at ≥5 states. (state-chart is already a flagged-REWORK
-   component pending a bucket reclassification — bundle this with that work.)
+   layout pending a bucket reclassification — bundle this with that work.)
 
 2. **diagram ER dark — entity-attribute contrast.** Attribute rows are dark-on-dark
    (faint) in dark mode. A scoped `svg.erDiagram` override (box → `--bg-alt`, ink →

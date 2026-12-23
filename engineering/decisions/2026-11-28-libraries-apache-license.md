@@ -67,18 +67,18 @@ is an engine dependency only.
 
 ## 3. Policy-leakage check
 
-E2 asks that no library carry Lattice product policy (design rules, component selection, theme or
+E2 asks that no library carry Lattice product policy (design rules, layout selection, palette or
 venue policy), which belongs in the AGPL engine. Calco, Trama, Fluido, Lente and Squadra were read
-first; the other 13 were swept for component names, catalog taxonomy and venue terms.
+first; the other 13 were swept for layout names, catalog taxonomy and venue terms.
 
 | Library | Verdict | Evidence |
 |---|---|---|
-| **Lente** | **Carries policy: stays AGPL-3.0-only** | `docs/src/lib/lente/suggest.ts` lines 32–97: the `SUGGESTERS` table names Lattice components (`kpi`, `stats`, `big-number`, `closing`, `decision`) and Lattice's catalog taxonomy (`anchor`/`bookend`, `statement`/`connect`, `progression`, `imagery`, `divider`) and decides which lens each belongs in. That is component selection |
+| **Lente** | **Carries policy: stays AGPL-3.0-only** | `docs/src/lib/lente/suggest.ts` lines 32–97: the `SUGGESTERS` table names Lattice layouts (`kpi`, `stats`, `big-number`, `closing`, `decision`) and Lattice's catalog taxonomy (`anchor`/`bookend`, `statement`/`connect`, `progression`, `imagery`, `divider`) and decides which lens each belongs in. That is layout selection |
 | Calco | Mechanism; **stays AGPL** by the owner's product call (§1) | Office export of rendered slides. The host passes its palette (`capture.ts` 487–491) and its picture policy (`picture.ts` line 3 names Lattice's `choosePicture` in `lib/core/image-policy.js` as the host's). `reader.ts` line 56 reads Lattice's `data-frame` attribute when a page has one, a host convention, not a rule |
 | Trama | Mechanism; **stays AGPL** by the owner's product call (§1) | Graph layout and routing. `pipeline.ts` uses host hook names (`__latticeGraphFlush`, `data-lattice-live-layout`, `__latticeDagre`): plumbing, not policy |
 | Squadra | Mechanism | A lint engine that proves its rules; Lattice's rules live in `lib/authoring/`. `markdown.ts` takes the deck model from the host |
-| Fluido | Mechanism, one judgment call | Pagination decisions over facts the host reads (`types.ts` line 6: Lattice's connector is `lib/core/auto-split.js`). `plan.ts` carries defaults that came from Lattice decisions: a `wide` box never paginates (line 28), one member per page, a 64-page cap. They are generic pagination rules with no Lattice component, theme or venue in them, so this check read Fluido as mechanism. **The owner keeps it AGPL** (D2, §1): those defaults are Lattice layout policy |
-| the other 13 | Mechanism | No component, catalog, theme or venue rule. Cadenza's lexicon targets business vocabulary ("the house domain"), a speech default, not design policy |
+| Fluido | Mechanism, one judgment call | Pagination decisions over facts the host reads (`types.ts` line 6: Lattice's connector is `lib/core/auto-split.js`). `plan.ts` carries defaults that came from Lattice decisions: a `wide` box never paginates (line 28), one member per page, a 64-page cap. They are generic pagination rules with no Lattice layout, palette or venue in them, so this check read Fluido as mechanism. **The owner keeps it AGPL** (D2, §1): those defaults are Lattice layout policy |
+| the other 13 | Mechanism | No layout, catalog, palette or venue rule. Cadenza's lexicon targets business vocabulary ("the house domain"), a speech default, not design policy |
 
 Cenno is private and stays AGPL-3.0-only, as E2 says.
 

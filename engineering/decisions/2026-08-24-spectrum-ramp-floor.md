@@ -1,13 +1,13 @@
 ---
 status: shipped
-summary: #1804 landed the #1527 export-cascade flip and left one defect behind, which this closes. Letting a palette's real sequential ramp paint on the export path exposed that `word-cloud spectrum`'s quiet tier is not always large text: `sizeFromWeight` is lerp(14, 76, ((w-1)/4)**1.35) and the tier covers normalized weight [1.5, 2.5), so any weight in [1.5, 1.588) renders it BELOW the 18.66px large-text threshold — ordinary body text owing the full 4.5:1. `--seq-400` cannot pay that by construction: it is color-mix(78% anchor, 22% pole-low), a fifth of the way to the canvas, and it measured 3.17:1 at 18.2px/500 on concrete with six words of documented markup. Not a house-rule dispute — 13.7pt regular is large text under no reading of WCAG. The ramp now reads `--seq-900/700/600/500`, floor on the palette's own contrast-gated anchor; worst case 5.35:1 across all 32 palettes in both modes, measured on the tree it lands on. TWO GATES CERTIFIED IT: `composed-contrast` scored `word-cloud/seq-*` at `min: 3` (a survivor of the large-text allowance #1744 deleted) so 3.17 read as a pass, and the rendered-contrast tier gates three surfaces that all carry the DEFAULT `word-cloud`, so its flat 4.5 floor had never scored a single `--seq-*` run on any palette. The gate's own "what this does not cover" list enumerates ungated COMPONENTS and has no notion of an ungated VARIANT, which is exactly the shape of this hole. Both closed: the bar moves to 4.5 and a fourth surface renders the spectrum deck. The demo deck `examples/spectrum-ramp-floor.md` scores 6 runs below AA on main and 0 here, same tool.
+summary: #1804 landed the #1527 export-cascade flip and left one defect behind, which this closes. Letting a palette's real sequential ramp paint on the export path exposed that `word-cloud spectrum`'s quiet tier is not always large text: `sizeFromWeight` is lerp(14, 76, ((w-1)/4)**1.35) and the tier covers normalized weight [1.5, 2.5), so any weight in [1.5, 1.588) renders it BELOW the 18.66px large-text threshold — ordinary body text owing the full 4.5:1. `--seq-400` cannot pay that by construction: it is color-mix(78% anchor, 22% pole-low), a fifth of the way to the canvas, and it measured 3.17:1 at 18.2px/500 on concrete with six words of documented markup. Not a house-rule dispute — 13.7pt regular is large text under no reading of WCAG. The ramp now reads `--seq-900/700/600/500`, floor on the palette's own contrast-gated anchor; worst case 5.35:1 across all 32 palettes in both modes, measured on the tree it lands on. TWO GATES CERTIFIED IT: `composed-contrast` scored `word-cloud/seq-*` at `min: 3` (a survivor of the large-text allowance #1744 deleted) so 3.17 read as a pass, and the rendered-contrast tier gates three surfaces that all carry the DEFAULT `word-cloud`, so its flat 4.5 floor had never scored a single `--seq-*` run on any palette. The gate's own "what this does not cover" list enumerates ungated LAYOUTS and has no notion of an ungated VARIANT, which is exactly the shape of this hole. Both closed: the bar moves to 4.5 and a fourth surface renders the spectrum deck. The demo deck `examples/spectrum-ramp-floor.md` scores 6 runs below AA on main and 0 here, same tool.
 ---
 
 # The quiet end of a sequential ramp is still text
 
 **2026-08-24 · closes the gap #1804 left in #1527**
 
-**Area:** `lib/components/chart/word-cloud/word-cloud.transform.js`,
+**Area:** `lib/layouts/chart/word-cloud/word-cloud.transform.js`,
 `tools/composed-contrast.js`, `test/integration/invariants/slide-contrast.test.js`,
 `tools/contrast-exemptions.js`
 
@@ -55,7 +55,7 @@ tool:
 pole-low)` — a fifth of the way to the canvas by definition — so asking it to be
 legible body text is asking the quiet half of a ramp to stop being quiet.
 Re-solving 32 palette anchors to force it would spend the headroom #1697 and #1724
-just bought, and would make every palette's ramp shorter to fix one component.
+just bought, and would make every palette's ramp shorter to fix one layout.
 
 Moving the tier instead costs one array literal. The spectrum reads
 `--seq-900/700/600/500`: four monotone stops with the floor on `--seq-500`, the
@@ -82,8 +82,8 @@ all three carry the DEFAULT `word-cloud`. `spectrum` appears on none of them, so
 the flat 4.5 floor had never scored a single `--seq-*` run on any palette, ever.
 
 That is the reusable finding: **the file's own "what this still does not cover"
-list enumerates ungated COMPONENTS, and has no notion of an ungated VARIANT.** A
-component can be gated while the variant that carries the interesting tokens is
+list enumerates ungated LAYOUTS, and has no notion of an ungated VARIANT.** A
+layout can be gated while the variant that carries the interesting tokens is
 not. A fourth surface renders `examples/seq-ramp-canvas-aware.md`, which carries
 `word-cloud spectrum dark`.
 

@@ -17,7 +17,7 @@ async function open() {
 	const user = userEvent.setup();
 	render(<DeckSetupSheet getSource={() => '# Deck'} setSource={() => {}} palettes={['cuoio', 'indaco']} finishes={['atrium']} configured={false} />);
 	await user.click(screen.getByRole('button', { name: 'Deck settings' }));
-	return screen.findByRole('combobox', { name: 'Choose theme' }, { timeout: 5000 });
+	return screen.findByRole('combobox', { name: 'Choose palette' }, { timeout: 5000 });
 }
 
 describe('DeckSetupSheet — the panel it mounts', () => {

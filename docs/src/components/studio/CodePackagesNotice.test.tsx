@@ -7,7 +7,7 @@ import { CodePackagesNotice } from './CodePackagesNotice';
 
 const CODE = 'function render(){return "<p>x</p>"}\nexport { render as default };';
 const LISTED = '---\nplugins: [gantt-plugin]\n---\n\n## Plan\n\n```gantt\nA 1\n```\n';
-const UNLISTED = '---\ntheme: indaco\n---\n\n## Plan\n\n```gantt\nA 1\n```\n';
+const UNLISTED = '---\npalette: indaco\n---\n\n## Plan\n\n```gantt\nA 1\n```\n';
 
 beforeEach(async () => {
 	localStorage.clear();
@@ -37,7 +37,7 @@ describe('the strip for a zip plugin', () => {
 		expect(strip.getAttribute('data-state')).toBe('offered');
 		expect(strip.textContent).toContain('The plugin “gantt-plugin” can draw the ```gantt block in this deck.');
 		fireEvent.click(screen.getByRole('button', { name: 'Approve the plugin gantt-plugin' }));
-		expect(source).toMatch(/^---\ntheme: indaco\nplugins: \[gantt-plugin\]\n---\n/);
+		expect(source).toMatch(/^---\npalette: indaco\nplugins: \[gantt-plugin\]\n---\n/);
 		expect(approved).toBe(1);
 		expect(isPluginApproved(studioPlugins().get('gantt-plugin') as never)).toBe(true);
 	});
@@ -56,7 +56,7 @@ describe('the strip for a zip plugin', () => {
 	});
 
 	it('a deck that writes no such fence is offered nothing, and one that already lists the plugin is not offered it again', () => {
-		const { container, rerender } = render(<CodePackagesNotice source={'---\ntheme: indaco\n---\n\n## Plain\n'} stamp={codePackagesStamp()} onApproved={() => {}} onWrite={() => {}} />);
+		const { container, rerender } = render(<CodePackagesNotice source={'---\npalette: indaco\n---\n\n## Plain\n'} stamp={codePackagesStamp()} onApproved={() => {}} onWrite={() => {}} />);
 		expect(container.querySelector('[data-state="offered"]')).toBeNull();
 		rerender(<CodePackagesNotice source={LISTED} stamp={codePackagesStamp()} onApproved={() => {}} onWrite={() => {}} />);
 		expect(container.querySelector('[data-state="offered"]')).toBeNull();

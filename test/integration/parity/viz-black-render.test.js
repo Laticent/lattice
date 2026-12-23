@@ -1,7 +1,7 @@
 /**
  * Integration: the SCOPED-render black-fill guard (see tools/check-viz-render.js).
  *
- * Renders the chart gallery deck (the SVG-painting chart components) through the
+ * Renders the chart gallery deck (the SVG-painting chart layouts) through the
  * REAL scoped `composeCss()` a browser host loads (playground / Studio / Player) —
  * the surface #956's map/quadrant/radar iOS-black bug lived on, which every
  * UNSCOPED color check (color-parity, the resolver twin) is blind to. Asserts no

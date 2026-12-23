@@ -64,7 +64,7 @@ two-sided — “one via export, one via the app, with synergy between Studio an
 | CSS prune | `css-tree` (has a `browser` field ✓) + Chromium `querySelector` in the emulator | `css-tree` in-browser + `querySelector` against the **live Studio preview iframe** |
 
 Everything ELSE — the player CSS/JS templates, `minifyCss`, the lattice-doc envelope,
-the component-aware prose projection, the assembly template, the keymap kernel — is
+the layout-aware prose projection, the assembly template, the keymap kernel — is
 already pure and browser-safe.
 
 ## The design: one pure core, two adapters (the sanitizer seam, reused)

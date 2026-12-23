@@ -58,7 +58,7 @@ test('every sample deck the Studio ships renders with no clipped slide', async (
 			fs.writeFileSync(path.join(ROOT, rel), deckSource(deck));
 			const { pages, error } = await probe(rel);
 			assert.equal(error, undefined, `${deck.title}: the render failed: ${error}`);
-			assert.deepEqual(pages, [], `${deck.title} clips page(s) ${pages.join(', ')} — a sample deck must fit (lib/components/<bucket>/<name>/<name>.docs.md has each layout's budget)`);
+			assert.deepEqual(pages, [], `${deck.title} clips page(s) ${pages.join(', ')} — a sample deck must fit (lib/layouts/<bucket>/<name>/<name>.docs.md has each layout's budget)`);
 		}
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });

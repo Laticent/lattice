@@ -4,11 +4,11 @@
  *
  * The 46 worked exemplars (`exemplars/<sector>/<name>.md`, the "what
  * good looks like" library served by the Drawing Board's Drafting
- * picker) are a standing surface that must keep rendering as components
+ * picker) are a standing surface that must keep rendering as layouts
  * evolve — the maintenance debt the design doc flags
  * (engineering/decisions/2026-06-14-worked-exemplar-decks.md
  * § Maintenance). #341 authored them and #351 wired them into the app,
- * but nothing re-rendered them in CI; a component change could silently
+ * but nothing re-rendered them in CI; a layout change could silently
  * break a deck or drop a slide and no gate would notice. This is that
  * gate.
  *
@@ -26,10 +26,10 @@
  *      slide count. Catches a committed artifact gone stale against an
  *      edited source — the pre-commit auto-rebuild
  *      (tools/build-staged-pdfs.js) keeps it current, the on-demand
- *      `npm run build:exemplar-pdfs` regenerates after a component-wide
+ *      `npm run build:exemplar-pdfs` regenerates after a layout-wide
  *      reflow.
  *
- * This is a page-count gate, mirroring the per-component gallery gate
+ * This is a page-count gate, mirroring the per-layout gallery gate
  * (test/integration/components/component-galleries.test.js); it does
  * NOT pixel-diff against a golden (that's the gallery `regress` tier's
  * job, and the exemplars were render-verified by eye in #341).

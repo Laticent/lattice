@@ -9,12 +9,12 @@ summary: Universal role-based token system — design, crosswalk, and the phased
 **Status:** design accepted · phases 1–7 implemented (alias era) ·
 canonical flip specified as an executable plan (§11) · **groups 1–5 FLIPPED to
 canonical (issue #337): group 1 sequential = PR #339, groups 2–5 = the
-follow-on PR; the engine + all 14 themes now declare only the new names. Closeout
+follow-on PR; the engine + all 14 palettes now declare only the new names. Closeout
 remains — post-flip token-tier lint, HARD RULE #11 flip, toggle inversion.**
-**Scope:** `lib/base/base.tokens.css`, `themes/*.css`, the three render-path
+**Scope:** `lib/base/base.tokens.css`, `palettes/*.css`, the three render-path
 Mermaid bridges (`lattice-emulator.js`, `lib/runtime/index.js`,
-`marp.config.js`), `lib/theme/derive.js`, the gates
-(`tools/check-ownership.js`, `lib/theme/contrast.js`), and the token docs
+`marp.config.js`), `lib/palette/derive.js`, the gates
+(`tools/check-ownership.js`, `lib/palette/contrast.js`), and the token docs
 (`design/theming.md`, `CLAUDE.md`).
 
 > This note is to the **colour / universal** token layer what
@@ -39,13 +39,13 @@ room to scale.
 
 | # | Problem | Evidence |
 |---|---|---|
-| **P1** | **`-light`/`-dark` is overloaded three ways.** `--c1-light` is a *pale fill* (a TIER); `--dark-bg` is *dark color-scheme*; `light-dark()` is the CSS function. So `--c1-light` is **not** "light-mode c1" — and it *holds* a `light-dark()` pair. | `themes/indaco.css:226` (`--c1-light: light-dark(#BCD5EC, #006398)`) vs `:170` (`--dark-bg`) |
+| **P1** | **`-light`/`-dark` is overloaded three ways.** `--c1-light` is a *pale fill* (a TIER); `--dark-bg` is *dark color-scheme*; `light-dark()` is the CSS function. So `--c1-light` is **not** "light-mode c1" — and it *holds* a `light-dark()` pair. | `palettes/indaco.css:226` (`--c1-light: light-dark(#BCD5EC, #006398)`) vs `:170` (`--dark-bg`) |
 | **P2** | **`--c-` is a junk drawer** — categorical, semantic, structural, ink, surface, accent all share one prefix. | `--c1-light`, `--c-warm-light`, `--c-stroke`, `--c-ink-light`, `--c-container`, `--c-accent-warm` |
 | **P3** | **Three parallel categorical systems.** engine `--c1..12-light/dark` (12); chart `--chart-cat1..8` → `--cat1-hue/fill/ink` (8); sequential `--scale-50..900` (10). | `base.tokens.css`, `chart-family.css:119`, `:289` |
 | **P4** | **Three parallel status systems.** `--pass/warn/fail`; `--chart-state-*` → `--state-*-hue/fill/ink`; `--c-warm/cool/alarm/mark/note`. Same meanings, three vocabularies. | `base.tokens.css:207`, `chart-family.css:180`, `theming.md:274` |
 | **P5** | **The good pattern is hidden.** chart-family's `hue → fill → ink` triad (one source hue, derived fill + ink, canvas-aware, one override hook) is the cleanest sub-system — but only charts use it; the engine still hand-tunes two tiers. | `chart-family.css:119-201` |
-| **P6** | **Input vs derived tokens are indistinguishable by name.** A theme author can't tell the 11 they must set from the ~200 that derive. | `derive.js` ESSENTIAL_KEYS (11) vs REQUIRED_TOKENS (~200) |
-| **P7** | **Component recipe knobs live in global `:root`** next to design tokens. | `--state-fill-pct`, `--pill-pad-y`, `--mark-check`, `--chart-fill-top-l` in `base.tokens.css` |
+| **P6** | **Input vs derived tokens are indistinguishable by name.** A palette author can't tell the 11 they must set from the ~200 that derive. | `derive.js` ESSENTIAL_KEYS (11) vs REQUIRED_TOKENS (~200) |
+| **P7** | **Layout recipe knobs live in global `:root`** next to design tokens. | `--state-fill-pct`, `--pill-pad-y`, `--mark-check`, `--chart-fill-top-l` in `base.tokens.css` |
 | **P8** | **`--scale-500` (colour ramp) vs `--fs-scale` (font multiplier)** overload "scale". | `base.tokens.css:289` vs `:128` |
 | **P9** | **`--bg-dark` (dark panel on a light deck) vs `--dark-bg` (canvas in dark mode)** — near-identical names, opposite roles. | `indaco.css:96` vs `:171` |
 
@@ -67,13 +67,13 @@ A token's name is determined by answering two orthogonal questions.
 
 - **Tier 1 · Primitive** — raw, context-free (`--sp-*`, `--radius-*`,
   `--font-*`, the 12 `--fs-*`, the sequential ramp). Never consumed for
-  colour-role by a component. *Mostly already clean — keep; rename only the
+  colour-role by a layout. *Mostly already clean — keep; rename only the
   genuinely broken `--scale-*` → `--seq-*`.*
 - **Tier 2 · Semantic** — role-named, palette-blind, **theme-set**. The
   contract surface: surfaces, ink, accent, status, categorical. *"What it
-  means."* Components and bridges consume **only** this tier.
-- **Tier 3 · Component** — recipe knobs scoped to a component, derived from
-  Tier 2, **living in component CSS, not global `:root`**. *"How it's used."*
+  means."* Layouts and bridges consume **only** this tier.
+- **Tier 3 · Layout** — recipe knobs scoped to a layout, derived from
+  Tier 2, **living in layout CSS, not global `:root`**. *"How it's used."*
   (We do **not** adopt a `--_`-private prefix — `--_sec-1cqi` already claims
   that namespace for a runtime-injected value. File location is the boundary.)
 
@@ -153,7 +153,7 @@ The contrast contract is **preserved by construction**, not by re-tuning:
   New names alias to the old tokens (`--cat-1-fill: var(--c1-light)`), so the
   *resolved hex is byte-identical*. All 14 palettes keep their hand-audited,
   inline-annotated AA ratios; no swatch moves.
-- The gate (`lib/theme/contrast.js`, `test/unit/palette/*`) keys on the
+- The gate (`lib/palette/contrast.js`, `test/unit/palette/*`) keys on the
   current source names and stays green untouched during phase 1; when a later
   phase flips canonical-ity, the gate's pair names move **in the same commit**
   (the atomicity rule — aliases satisfy name-parity but not the contrast-pair
@@ -172,10 +172,10 @@ The contrast contract is **preserved by construction**, not by re-tuning:
 | **2 (done)** | diagram-structural | `--c-stroke` / `--c-line` / `--c-accent-warm` | `--diagram-stroke` / `--diagram-line` / `--diagram-accent-warm` |
 | **3 (done)** | status axis | `--pass/warn/fail` (+ chart `--chart-state-*`) | `--status-{pass,warn,fail,info,mute}` — one vocabulary for engine discs + charts; `--pass/warn/fail` alias to it (not bridge-fed) |
 | **3 (done)** | diagram lifecycle | `--c-warm/cool/alarm/mark/note` | `--diagram-{active,done,critical,today,note}` (+ paired `-mark` strokes) — a *separate* axis; lifecycle ≠ status |
-| **4 (done)** | surfaces / scheme | `--bg-dark`, `--dark-*` | `--surface-inverse` (8 consumers repointed), `--scheme-dark-*` (vocabulary; the per-theme `light-dark()` pairs flip later). **Refined:** `--bg` / `--bg-alt` / `--border` are kept as-is — clear and short, not magic; renaming them would be churn without payoff. |
+| **4 (done)** | surfaces / scheme | `--bg-dark`, `--dark-*` | `--surface-inverse` (8 consumers repointed), `--scheme-dark-*` (vocabulary; the per-palette `light-dark()` pairs flip later). **Refined:** `--bg` / `--bg-alt` / `--border` are kept as-is — clear and short, not magic; renaming them would be churn without payoff. |
 | **5 (done)** | sequential | `--scale-50..900` (+ `--scale-500`) | `--seq-50..900` — frees "scale" from the `--fs-scale` collision (word-cloud repointed; the ramp anchor + derivation flip later) |
-| **6 (done)** | chart triad | `--cat1..8-{hue,fill,ink}` | `--chart-cat-1..8-{hue,fill,ink}` — **flipped, not aliased**: the bare `cat` name is *eliminated*, killing the near-collision with phase-1 `--cat-N-*`. Self-contained (chart CSS + transforms, not bridge-fed), so a direct rename is cleaner than an alias that would leave the collision. Theme hooks `--chart-catN` kept. |
-| **7 (done — reclassified)** | component knobs | `--pill-*`, `--mark-*`, state-disc knobs, `--chart-fill-*` | **No relocation needed.** Investigation showed the premise was overstated: `--chart-fill-*` is *already* component-scoped (`section.chart-frame`); `--pill-*` and `--mark-*` / state-disc knobs are consumed by `base.modifiers` **and** 10+ components, i.e. genuine *universal component primitives* that correctly live in base (not magic — the shared recipe). Phase 7 instead ships the **self-policing vocabulary gate** (`test/unit/palette/universal-token-vocabulary.test.js`). |
+| **6 (done)** | chart triad | `--cat1..8-{hue,fill,ink}` | `--chart-cat-1..8-{hue,fill,ink}` — **flipped, not aliased**: the bare `cat` name is *eliminated*, killing the near-collision with phase-1 `--cat-N-*`. Self-contained (chart CSS + transforms, not bridge-fed), so a direct rename is cleaner than an alias that would leave the collision. Palette hooks `--chart-catN` kept. |
+| **7 (done — reclassified)** | layout knobs | `--pill-*`, `--mark-*`, state-disc knobs, `--chart-fill-*` | **No relocation needed.** Investigation showed the premise was overstated: `--chart-fill-*` is *already* layout-scoped (`section.chart-frame`); `--pill-*` and `--mark-*` / state-disc knobs are consumed by `base.modifiers` **and** 10+ layouts, i.e. genuine *universal layout primitives* that correctly live in base (not magic — the shared recipe). Phase 7 instead ships the **self-policing vocabulary gate** (`test/unit/palette/universal-token-vocabulary.test.js`). |
 
 The two categorical systems stay **separate** (12 diagram slots vs 8 chart
 slots is a *designed* divergence — Wong 2011 perceptual ceiling for charts;
@@ -197,8 +197,8 @@ Mirrors the typography template, with the maker–checker corrections folded in:
 3. **Parity gates the first line, not the last.** Each group ships only after
    the emulator + marp-cli + runtime agree on it (checker F11).
 4. **Self-policing.** Extend `check-ownership.js` into a token-tier lint: no
-   Tier-1 primitive consumed for colour-role in a component; no Tier-3 knob in
-   global `:root`; no color-scheme word in a token name; every theme defines
+   Tier-1 primitive consumed for colour-role in a layout; no Tier-3 knob in
+   global `:root`; no color-scheme word in a token name; every palette defines
    the Tier-2 input set (the 13 `*-dark.css` wrappers are exempt — they define
    zero tokens by design, checker F8).
 5. **Dark wrappers & palette-audit** are first-class migration citizens, not
@@ -210,14 +210,14 @@ Mirrors the typography template, with the maker–checker corrections folded in:
 
 ## 9 — Phase 1 prototype — what shipped and how it was verified
 
-**Built (categorical group, all 14 themes, all 3 render paths):**
+**Built (categorical group, all 14 palettes, all 3 render paths):**
 
 - `lib/core/resolve-token-expr.js` — the recursive offline evaluator
   (`var()`+fallback · `light-dark()` · `color-mix()` oklab/srgb · cycle
-  guard), reusing `lib/theme/color.js` (share, never duplicate). Replaces the
+  guard), reusing `lib/palette/color.js` (share, never duplicate). Replaces the
   emulator's order-dependent two-pass resolver.
 - `lib/base/base.tokens.css` — the `--cat-N-fill/mark` + `--cat-on-fill/mark`
-  vocabulary, aliased new→old (palette-blind, so all 14 themes inherit it;
+  vocabulary, aliased new→old (palette-blind, so all 14 palettes inherit it;
   values byte-identical).
 - `lattice-emulator.js` `MERMAID_VAR_MAP` (105 string sites) and
   `lib/runtime/index.js` (34 sites) repointed to the new names. `mermaid.css`
@@ -231,7 +231,7 @@ Mirrors the typography template, with the maker–checker corrections folded in:
   schemes, `color-mix` oklab/srgb/transparent, and cycle termination.
 - Full unit suite **1480/1480 green** — incl. the contrast gate (AA intact)
   and `mermaid-var-map` (every repointed name resolves in indaco **and**
-  cuoio, the one theme that overrides the universal semantic palette).
+  cuoio, the one palette that overrides the universal semantic palette).
 - Integration tier (cross-renderer parity + page counts) — **167 pass / 0
   fail.** Diagrams render in colour through the upgraded bridge; byte-identical
   values mean no page-count drift.
@@ -286,12 +286,12 @@ properties.
 - **The canonical flip (the headline remaining work) — now fully specified in
   §11.** All seven groups ship as *aliases new→old* — the new vocabulary is what
   every render path and new consumer reads, but the old names (`--c1-light`,
-  `--c-stroke`, `--bg-dark`, `--scale-*`, …) are still the per-theme / base
-  source. The flip makes the new names canonical (themes declare `--cat-*` etc.
+  `--c-stroke`, `--bg-dark`, `--scale-*`, …) are still the per-palette / base
+  source. The flip makes the new names canonical (palettes declare `--cat-*` etc.
   directly; the old names become thin aliases or retire), atomically per group
   with the contrast / token-parity / mermaid-var-map fixtures (checker F9). This
   is where `mermaid.css`'s ~250 SVG rules + `derive.js`'s `REQUIRED_TOKENS` + the
-  14 themes finally move off the old spellings. **§11 turns this paragraph into a
+  14 palettes finally move off the old spellings. **§11 turns this paragraph into a
   runnable plan: the exact purge set, per-group ordering, the atomic-commit
   recipe, the gate moves, validation, rollback, and the post-flip closeout.**
 - **Validation A/B (shipped).** Before the irreversible flip, the migration is
@@ -302,15 +302,15 @@ properties.
   the unit suite. (2) The **Drawing Board** reads a `tokens:` front-matter
   directive (`current` | `universal`, default current) — deck-setup drawer
   control + editor autocomplete — and renders the deck against the universal
-  vocabulary by flipping the engine + theme CSS client-side via the crosswalk,
+  vocabulary by flipping the engine + palette CSS client-side via the crosswalk,
   namespaced under `-u` `@theme` names so both vocabularies coexist live. Flip a
   real deck back and forth to confirm it renders identically before committing to
   the canonical flip. Drawing-Board-only (marp-cli ignores the directive, so a
   deck stays portable).
 - **The post-flip token-tier lint.** Once the old names are gone, extend
   `check-ownership.js`: forbid a color-scheme word (`light`/`dark`) in any token
-  name, forbid a Tier-1 primitive consumed for colour-role in a component, and
-  assert every theme defines the Tier-2 input set (the 13 `*-dark.css` wrappers
+  name, forbid a Tier-1 primitive consumed for colour-role in a layout, and
+  assert every palette defines the Tier-2 input set (the 13 `*-dark.css` wrappers
   exempt). Cannot run during the alias era because the old `*-light`/`*-dark`
   names still exist by design. *(Specified as the closeout step in §11.5.)*
 
@@ -324,10 +324,10 @@ the resolved hex byte-for-byte (the §6 contract), so the failure mode is a
 
 ### 11.0 — What "the flip" inverts (the one-paragraph model)
 
-**Today:** the 14 light themes declare the **old** names; `base.tokens.css`
+**Today:** the 14 light palettes declare the **old** names; `base.tokens.css`
 carries forward aliases **new → old** (`--cat-1-fill: var(--c1-light)`); every
 render path and every new consumer already reads the **new** names.
-**After the flip:** the themes declare the **new** names directly; the old names
+**After the flip:** the palettes declare the **new** names directly; the old names
 either retire or survive only as thin **back-aliases old → new**
 (`--c1-light: var(--cat-1-fill)`) for as long as a deliberately-deferred
 consumer needs them. `lib/tokens/crosswalk.js`'s `flip()` is the mechanical
@@ -368,13 +368,13 @@ phase 4 — clear, short, no magic):
    `color-scheme`, so they need no edit.
 2. **Sweep every *consumer* of that group's old names → new, in the same
    commit:** `lib/integrations/mermaid/mermaid.css` SVG-override rules, the chart
-   / diagram transforms, component CSS, `lib/theme/derive.js`
+   / diagram transforms, layout CSS, `lib/palette/derive.js`
    (`REQUIRED_TOKENS` + `ESSENTIAL_KEYS`), and any JS string sites not already on
    the new names. (The emulator `MERMAID_VAR_MAP` + `lib/runtime/index.js` are
    **already** on the new names since phase 1 — they need no move.)
 3. **Move the asserting gates in lockstep** (checker-F9 atomicity — aliases do
    not satisfy a contrast-pair assertion across the `derive.js` flip):
-   `lib/theme/contrast.js` `LIGHT_PAIRS` / `DEEP_PAIRS` / the alarm pair switch
+   `lib/palette/contrast.js` `LIGHT_PAIRS` / `DEEP_PAIRS` / the alarm pair switch
    to the new names; remove the group from `crosswalk.js` `PAIRS` (it is no
    longer "old"); its names already live in
    `universal-token-vocabulary.test.js`, which stays green.
@@ -430,10 +430,10 @@ changes hex and is a separate contrast-re-audited phase, §6.)
 1. **Post-flip token-tier lint** — extend `tools/check-ownership.js` (§10): no
    `light`/`dark` *word* in any token name (now enforceable — the `*-light`/
    `*-dark` spellings are gone), no Tier-1 primitive consumed for colour-role in
-   a component, every theme defines the Tier-2 input set (13 dark wrappers
+   a layout, every palette defines the Tier-2 input set (13 dark wrappers
    exempt, F8). Wire it into the `capabilities:check` / pre-push gate.
-2. **`CLAUDE.md` HARD RULE #11 flips** — delete "use the old per-theme token
-   names until the flip"; the standing instruction becomes *themes declare the
+2. **`CLAUDE.md` HARD RULE #11 flips** — delete "use the old per-palette token
+   names until the flip"; the standing instruction becomes *palettes declare the
    universal names*. Update `lib/base/base.docs.md` and `design/theming.md` in
    the same change (HARD RULE #5 / §Default-Operating-Mode doc-sync).
 3. **The `tokens:` directive retires (or inverts).** `universal` is now the
@@ -442,11 +442,11 @@ changes hex and is a separate contrast-re-audited phase, §6.)
    *same* `flip()` run in reverse for decks pinned to the old vocabulary. Keep
    `crosswalk.js` + `flip()` regardless — they become the documented historical
    map and the legacy-deck shim, not dead code.
-4. **`derive.js` scaffold emits new names** for generated themes; the
+4. **`derive.js` scaffold emits new names** for generated palettes; the
    `REQUIRED_TOKENS` groups are renamed to match.
 5. **`CHANGELOG.md` `## Unreleased`** — lead with **`Breaking:`**: the old
-   per-theme token names (`--c1-light`, `--c-stroke`, `--bg-dark`, `--scale-*`,
-   …) are retired; a BYO theme or external consumer on them must adopt the
+   per-palette token names (`--c1-light`, `--c-stroke`, `--bg-dark`, `--scale-*`,
+   …) are retired; a BYO palette or external consumer on them must adopt the
    crosswalk (or pin `tokens: legacy` if that shim is kept).
 
 ### 11.6 — Pre-flight reconciliation (do this first, it's free)

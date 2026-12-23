@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 fit: heal
 size: portrait
 ---

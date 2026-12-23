@@ -43,7 +43,7 @@ describe('excludedBy', () => {
   test('hand-edited source counts, including files with only a generated region', () => {
     for (const f of [
       'lib/runtime/index.js',
-      'themes/carta/carta.css',
+      'palettes/carta/carta.css',
       'lib/base/base.tokens.css',
       'tools/generated-notes.md',
       'docs/changeset-guide.md',

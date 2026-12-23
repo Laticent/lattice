@@ -5,8 +5,8 @@ summary: >
   explicitly did not sweep for others. Swept: every committed artifact behind build:check, by
   replaying the merge the queue performs (base / PR-A / PR-B / fresh, git merge-file, compare
   against a fresh regeneration) rather than by reading code. FIVE aggregates found across THREE
-  generators, all with the same trigger — a PR that adds a component: the `count` field in
-  components.json and grammar.json, the `**N components · M buckets.**` line in components.md,
+  generators, all with the same trigger — a PR that adds a layout: the `count` field in
+  layouts.json and grammar.json, the `**N layouts · M buckets.**` line in layouts.md,
   and TWO totals in the §0c split-treatment footer. All five merge CLEAN and land one short,
   and in each artifact the aggregate is the ONLY wrong line — identical to the decision index's
   tally. A sixth (a font count in the marp kit) has the same shape and a trigger that is
@@ -61,24 +61,24 @@ trivially clean in all four states.
 ## 2. What the sweep found
 
 **Five aggregates, three generators, one trigger.** Every one fires on a PR that
-adds a component — and in every one, the aggregate is the *only* wrong line,
+adds a layout — and in every one, the aggregate is the *only* wrong line,
 exactly as the decision index's tally was:
 
 | artifact | the line | generator |
 |---|---|---|
-| `dist/docs/components.json` | `"count": 61` | `build-docs-portal.js` |
+| `dist/docs/layouts.json` | `"count": 61` | `build-docs-portal.js` |
 | `dist/docs/grammar.json` | `"count": 61` | `build-docs-portal.js` |
-| `dist/docs/components.md` | `**61 components · 13 buckets.**` | `build-docs-portal.js` |
-| `…/2026-07-22-structure-derived-split-patterns.md` §0c | `_61 components, all placed …_` | `build-split-treatments.js` |
+| `dist/docs/layouts.md` | `**61 layouts · 13 buckets.**` | `build-docs-portal.js` |
+| `…/2026-07-22-structure-derived-split-patterns.md` §0c | `_61 layouts, all placed …_` | `build-split-treatments.js` |
 | the same footer | `… 6 carry it now._` | `build-split-treatments.js` |
 
-Reproduced, with `big-number` and `compare-code` as the two added components:
+Reproduced, with `big-number` and `compare-code` as the two added layouts:
 
 ```
-dist/docs/components.md      git merge: CLEAN   vs fresh regeneration: STALE
-    line 5:  merged **60 components · 13 buckets.**   fresh **61 components · 13 buckets.**
+dist/docs/layouts.md      git merge: CLEAN   vs fresh regeneration: STALE
+    line 5:  merged **60 layouts · 13 buckets.**   fresh **61 layouts · 13 buckets.**
     1 line(s) differ in total
-dist/docs/components.json    git merge: CLEAN   vs fresh regeneration: STALE
+dist/docs/layouts.json    git merge: CLEAN   vs fresh regeneration: STALE
     line 297:  merged "count": 60,   fresh "count": 61,
     1 line(s) differ in total
 dist/docs/grammar.json       git merge: CLEAN   vs fresh regeneration: STALE
@@ -102,7 +102,7 @@ Being clear about *which* reason matters, because "it's fine" covers three
 different situations:
 
 - **`dist/lattice.css` — no aggregate, merges clean AND correct.** Measured: two
-  PRs each editing a different component's `styles.css` produce a clean merge
+  PRs each editing a different layout's `styles.css` produce a clean merge
   byte-equal to a fresh regeneration. The bundle is a concatenation of per-file
   blocks in a deterministic order, and each PR's hunk is exactly its own block.
 - **The esbuild bundles and `dist/lattice.min.css` — no aggregate, and they
@@ -138,7 +138,7 @@ is what actually enforces it, which the number never did).
 **A gate that replays the merge rather than banning a field name.**
 `test/unit/cli/docs-portal-merge-race.test.js` builds the same four states over a
 filtered copy of the real manifest array, merges them, and asserts the result
-equals a fresh regeneration. Reintroducing `count: components.length` fails all
+equals a fresh regeneration. Reintroducing `count: layouts.length` fails all
 three arms. This is deliberately not a "no `count` field" rule: **a hand-kept list
 will be defeated** — the token-list background guard was beaten four ways in #1528
 before it was replaced by a structural rule — and the next aggregate will not be
@@ -157,9 +157,9 @@ Recorded rather than quietly fixed, because the failure mode is general.
 The first version simulated "before this PR" by **renaming two manifests on
 disk** around each render. Run alone it passed in about a second. Under
 `npm test` it took **five unrelated assertions down with it** — the loudest being
-`tag clustering` failing with *"search tag(s) used by exactly one component:
+`tag clustering` failing with *"search tag(s) used by exactly one layout:
 snippet"* — because `node --test` runs test FILES concurrently, so any suite that
-reads the component catalog could observe the tree mid-rename.
+reads the layout catalog could observe the tree mid-rename.
 
 A gate that corrupts the run it belongs to is worse than the defect it guards, and
 the failure it produced pointed at a completely unrelated subsystem. The render

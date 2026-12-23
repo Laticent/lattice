@@ -9,7 +9,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 test.describe.configure({ timeout: 120_000 });
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=bar} -->', '', '## EMEA is where the quarter was won.', '',
 	'- North America `$4.1M`', '  - Flat on last year.',
 	'- LATAM `$1.2M`', '  - Two new logos.',

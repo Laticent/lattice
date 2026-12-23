@@ -55,8 +55,8 @@ from geometry instead.
 | A1 | **Running header** | none | `LATTICE · BLOOM ENGINEERING JOURNEY` at y19–21, x20 | deck frontmatter `header:` — remove, or `_header: ''` per slide |
 | A2 | **Footer caption** | none | `Level 1 · split-panel proof cat-1` etc. at y507, x20 | deck `_footer:` directives — these are our *demo* labels, not deck content |
 | A3 | **Page number** | y509, x927 (right, tiny) | y507, x930 | matches closely; no action |
-| A4 | **Canvas** | cream `#FAF7F2` | theme `--bg` | **excluded by request** — theme tokens are the accepted difference |
-| A5 | **Fonts** | Playfair Display / Outfit / JetBrains Mono | theme font stack | theme-level; same category as A4 |
+| A4 | **Canvas** | cream `#FAF7F2` | palette `--bg` | **excluded by request** — palette tokens are the accepted difference |
+| A5 | **Fonts** | Playfair Display / Outfit / JetBrains Mono | palette font stack | theme-level; same category as A4 |
 | A6 | **Top spectrum rule** | 4px `border-image` on most slides | present on ours | matches |
 
 A1 and A2 alone push our ink bounding box to the slide corners on **11 of 13
@@ -204,7 +204,7 @@ Ranked by visual impact:
    read of the deck's centerpiece slide.
 3. **B23 / B36 — centered vs left-aligned mastheads** on the axis and practice
    slides (two slides, but total layout re-read).
-4. **B11/B12/B22/B29/B42 — type ramp errors**, all component-local, none deck-wide.
+4. **B11/B12/B22/B29/B42 — type ramp errors**, all layout-local, none deck-wide.
    Level headings run 1.73x too large; matrix heading 0.69x too small; capstone
    question 0.75x too small.
 5. **B14 — question above vs below the heading** on the level slides (kernel).
@@ -253,7 +253,7 @@ mechanism Lattice already had; no new tokens, no kernel change, no multipliers.
   inflating one chart's masthead above every other chart's breaks deck consistency.
 - Capstone heading — source 4.375cqi falls between `--fs-h2` and `--fs-h1` with
   nothing closer; `--fs-h1` at 14% over is the honest answer.
-- Per-slide footer component labels — this is the demo deck (HARD RULE #9) and the
+- Per-slide footer layout labels — this is the demo deck (HARD RULE #9) and the
   labels are what make it self-documenting.
 
 **Measured after:** no overflow on any of the 13 slides. One overflow was
@@ -281,13 +281,13 @@ let the rotated `::before` inherit an already-computed length. **Any `cqi`-based
 size inside a rotated box has this bug**; it is invisible in review because the
 CSS looks correct.
 
-### C3.2 — the token audit cannot see what a component invents
+### C3.2 — the token audit cannot see what a layout invents
 
-`tools/contrast-audit.js` was green — 704 pairs, 32 themes — while the rendered
+`tools/contrast-audit.js` was green — 704 pairs, 32 palettes — while the rendered
 deck carried **44 sub-AA text runs, several at 2.54:1**. No contradiction: that
-tool checks each theme's own token matrix, i.e. the pairs a palette DECLARES. It
+tool checks each palette's own token matrix, i.e. the pairs a palette DECLARES. It
 has no way to see `--text-secondary` placed on a `--cat-N-fill`, or `--cat-N-mark`
-used as a card label — pairings that exist only once a component renders.
+used as a card label — pairings that exist only once a layout renders.
 
 Root cause of every failure was the same misread: **`--cat-N-mark` is a stroke
 token**, guaranteed 3:1 against the BACKGROUND. `--cat-on-fill` is the ink

@@ -8,7 +8,7 @@
  * Layout is overlap-proof and clip-proof by construction: every Cell is a flex
  * column (its label is an in-flow caption ABOVE its tiles, never positioned over
  * them), and slides grow to fit their content (no fixed aspect-ratio), so a tall
- * Component can't be cropped and a small cell can't collide its label.
+ * layout can't be cropped and a small cell can't collide its label.
  *
  *   fig="frame-cell" | "cell-tile" | "tile-component" | "together"
  */
@@ -65,7 +65,7 @@ const { fig } = Astro.props;
 )}
 
 {fig === "tile-component" && (
-  <div class="fm fm-split" role="img" aria-label="Most Tiles are engine-owned chrome; the content Tile hosts the author's Component (here, kpi), which owns its own internal layout.">
+  <div class="fm fm-split" role="img" aria-label="Most Tiles are engine-owned chrome; the content Tile hosts the author's layout (here, kpi), which owns its own internal geometry.">
     <div class="slide">
       <div class="band spread"><span class="tile chrome">title</span><span class="tile chrome">meta</span></div>
       <div class="contenttile">
@@ -76,26 +76,26 @@ const { fig } = Astro.props;
           <div class="sup"><b>42%</b><small>margin</small></div>
           <div class="sup"><b>$1.1B</b><small>cash</small></div>
         </div>
-        <span class="badge">Component: kpi</span>
+        <span class="badge">Layout: kpi</span>
       </div>
       <div class="band spread"><span class="tile chrome">footer</span><span class="tile chrome">progress</span><span class="tile chrome">pagination</span></div>
     </div>
     <ul class="own">
       <li><span class="zsw chrome"></span><span><b>Chrome tiles</b> — engine-owned (title, meta, footer, progress, pagination…). The author never touches them.</span></li>
       <li><span class="zsw content"></span><span><b>content tile</b> — the engine-owned slot the author's markdown flows into.</span></li>
-      <li><span class="zsw accent"></span><span><b>Component</b> — the author's layout fills it, and owns its <i>own internal layout</i>. Portrait reflow lives here.</span></li>
+      <li><span class="zsw accent"></span><span><b>Layout</b> — the author's pick fills it, and owns its <i>own internal geometry</i>. Portrait reflow lives here.</span></li>
     </ul>
   </div>
 )}
 
 {fig === "together" && (
-  <div class="fm fm-split" role="img" aria-label="Frame composes Cells; each Tile paints into a cell on its z-plane; the content tile holds the Component. Stacking the five planes — canvas, atmosphere, content, chrome, annotation — composites the slide.">
+  <div class="fm fm-split" role="img" aria-label="Frame composes Cells; each Tile paints into a cell on its z-plane; the content tile holds the layout. Stacking the five planes — canvas, atmosphere, content, chrome, annotation — composites the slide.">
     <div class="stackwrap">
       <span class="brace" aria-hidden="true">Frame</span>
       <ol class="stack">
         <li class="annotation"><b>z4</b> annotation</li>
         <li class="chrome"><b>z3</b> chrome — title · meta · footer · progress · pagination</li>
-        <li class="content"><b>z2</b> content tile → Component</li>
+        <li class="content"><b>z2</b> content tile → layout</li>
         <li class="surface ghost"><b>z1</b> atmosphere · watermark</li>
         <li class="surface"><b>z0</b> canvas · rule</li>
       </ol>
@@ -106,7 +106,7 @@ const { fig } = Astro.props;
       <div class="slide all">
         <span class="annot" aria-hidden="true" title="z4 annotation"></span>
         <div class="band spread"><span class="tile chrome">title</span><span class="tile chrome">meta</span></div>
-        <div class="cell stage tall"><span class="watermark" aria-hidden="true">z1 ✦</span><span class="chips"><span class="tile content big">content → Component (kpi)</span></span></div>
+        <div class="cell stage tall"><span class="watermark" aria-hidden="true">z1 ✦</span><span class="chips"><span class="tile content big">content → layout (kpi)</span></span></div>
         <div class="band spread"><span class="tile chrome">footer</span><span class="tile chrome">progress</span><span class="tile chrome">pagination</span></div>
         <span class="canvaslbl">z0 canvas</span>
       </div>
@@ -178,7 +178,7 @@ const { fig } = Astro.props;
   .zlegend b, .own b { color: var(--sl-color-white); }
   .zlegend small { color: var(--sl-color-gray-3); }
 
-  /* fig 3 — content tile + mini kpi component (grows; never clipped) */
+  /* fig 3 — content tile + mini kpi layout (grows; never clipped) */
   .contenttile { display: flex; flex-direction: column; gap: 0.4rem; border: 2px solid var(--sl-color-accent); border-radius: 8px;
     padding: 0.7rem 0.7rem 1.1rem; position: relative; background: color-mix(in srgb, var(--sl-color-accent) 8%, transparent); }
   .kpi-h { font: 700 1rem/1.1 var(--sl-font-system, serif); color: var(--sl-color-white); }

@@ -42,7 +42,7 @@ also need `npm run build` first. `npm run build:check` is 14s for comparison.
 
 - `check:responsive` — `chart-responsiveness.test.js:118` calls the tool's own exported
   `findViolations` over a byte-identical file set (both do
-  `execSync('ls lib/components/chart/*/*.css')`). That test is inside `npm test`, which runs
+  `execSync('ls lib/layouts/chart/*/*.css')`). That test is inside `npm test`, which runs
   in `ci.yml` and on pre-push. Wiring the CLI would add zero coverage.
 - `equiv:check` — `slice-equivalence-baseline.test.js:26` imports the harness and runs the
   full sweep in the unit tier. **This was fixed one day before the audit** (#1970,
@@ -117,7 +117,7 @@ closed the `[portrait] roadmap` clip that #2016 opened an hour later. `check:cha
 across all three sizes with no `SANCTIONED_CLIPS` entry.
 
 **Read the precondition as standing, not as spent.** It has now been discharged twice and
-falsified once in a single day, by a change that touched neither of the components involved.
+falsified once in a single day, by a change that touched neither of the layouts involved.
 Re-run the gate against the tree you are actually about to wire, not against the tree the
 branch was cut from — this note was wrong on exactly that point for 51 minutes.
 

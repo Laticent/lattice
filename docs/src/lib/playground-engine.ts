@@ -44,7 +44,7 @@ export type RenderResult =
 
 /** Build the per-page engine bridge. `themeBase`/`runtimeUrl`/`engineUrl` come from pgData.
  *  `validPalettes` is the registered-theme vocabulary — it gates whether a deck's own
- *  `theme:` front matter is honored (an unknown name falls back to the site palette
+ *  `palette:` front matter is honored (an unknown name falls back to the site palette
  *  instead of 404-ing its theme CSS). */
 export function createEngineBridge(
 	themeBase: string,
@@ -122,7 +122,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 	 * fully loaded — same bug already fixed in single-slide-render.ts's
 	 * `prefetchTheme`, mirrored here. `theme-fetch.ts`'s `fetch()` is a pure,
 	 * cached-by-name network call with no engine dependency, so it's safe to
-	 * fire early. Best-effort: a deck's own `theme:` front matter can pick a
+	 * fire early. Best-effort: a deck's own `palette:` front matter can pick a
 	 * DIFFERENT palette than the site's current one (resolved later in
 	 * `renderInto` via `resolveDeckTheme`) — this only prefetches the site's
 	 * current palette as a guess; a miss just means that one theme's CSS
@@ -165,7 +165,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		const DPref = window.LatticeDeckPreview;
 		if (!PGref || !DPref) return { status: 'pending' };
 		try {
-			// The deck's own `theme:` wins over the site palette; the site palette is
+			// The deck's own `palette:` wins over the site palette; the site palette is
 			// the fallback for an un-themed deck. A deck pin (`-dark` theme /
 			// `color-mode:`) overrides the site mode. See deck-theme.ts.
 			const { palette: deckPalette, mode: deckMode } = resolveDeckTheme(source, {

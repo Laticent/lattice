@@ -1,6 +1,6 @@
 // THE STUDIO'S SANDBOX FOR ONE CODE PACKAGE (portable-packages phase 6, step 4; contract note §9).
 //
-// A code package is a component whose `transform.js` someone else wrote. In the Studio it runs in
+// A code package is a layout whose `transform.js` someone else wrote. In the Studio it runs in
 // a hidden `<iframe sandbox="allow-scripts">`, and nowhere else:
 //   - WITHOUT `allow-same-origin`, so the frame has an opaque origin: no IndexedDB, no cookies, no
 //     storage, and no reach into the Studio page or the user's OpenRouter key (HARD RULE #24);
@@ -53,7 +53,7 @@ type Reply = { t?: string; id?: number; out?: unknown; error?: unknown };
  */
 export async function openPackageFrame(code: string, { loadMs = 5000, fence = false }: { loadMs?: number; fence?: boolean } = {}): Promise<PackageFrame> {
 	// Refused here too, for its syntax: a record saved before the import checked it still never runs.
-	// A plugin's `render.js` is wrapped for a fence (`{ body, id }`), a component's `transform.js` for a slide.
+	// A plugin's `render.js` is wrapped for a fence (`{ body, id }`), a layout's `transform.js` for a slide.
 	const text = checkedWorkerScript(code, { fence });
 	const doc = await frameDoc();
 	// On a page with a content policy, the frame loads the sandbox shell from beside the engine and the

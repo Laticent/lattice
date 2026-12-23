@@ -33,7 +33,7 @@ const DIAGNOSTIC = {
 	from: 0,
 	to: 5,
 	severity: 'error' as const,
-	message: 'unknown component “kpiz”',
+	message: 'unknown layout “kpiz”',
 	source: 'unknown-class',
 	actions: [{ name: 'Fix: use “kpi”', apply() {} }],
 };

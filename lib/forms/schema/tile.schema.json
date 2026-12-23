@@ -15,7 +15,7 @@
     },
     "kind": {
       "enum": ["surface", "chrome", "content", "review"],
-      "description": "Tile family: surface (canvas, rule, atmosphere, watermark) · chrome (kicker, title, meta, logo, status, footer, progress, pagination) · content (the component DOM) · review (annotation). See design/forms.md §5."
+      "description": "Tile family: surface (canvas, rule, atmosphere, watermark) · chrome (kicker, title, meta, logo, status, footer, progress, pagination) · content (the layout DOM) · review (annotation). See design/forms.md §5."
     },
     "fits": {
       "type": "array",
@@ -32,7 +32,7 @@
     "population": {
       "type": "string",
       "minLength": 1,
-      "description": "Where the Tile's content comes from — front-matter key, authoring grammar, state variant, the component DOM, or derived (design/forms.md §5). This source-binding is what makes a Tile a Tile."
+      "description": "Where the Tile's content comes from — front-matter key, authoring grammar, state variant, the layout DOM, or derived (design/forms.md §5). This source-binding is what makes a Tile a Tile."
     },
     "hideToken": {
       "type": ["string", "null"],

@@ -8,7 +8,7 @@
 // passed through `sanitizeStyleText` as it arrives, and the registered text reaches the frame only
 // through `docStyleText`, which sanitizes the composed sheet again.
 //
-// THE UNION ONLY GROWS. Each scan adds modules; none is dropped within a session. Deleting a component
+// THE UNION ONLY GROWS. Each scan adds modules; none is dropped within a session. Deleting a layout
 // from the source then re-adding it never reloads anything, and the host recomposes the sheet only when a scan
 // brings in a module the base does not have yet (`ensureFor` answers `grew`), which is one recompose (`restyle()`)
 // in the cold case and almost never after that.
@@ -144,7 +144,7 @@ export function createStyleLoader(stylesBase: string, opts: { indexName?: string
 	function moduleText(n: Needs, i: number): Promise<string> {
 		let p = texts.get(i);
 		if (!p && n.modules[i].bytes === 0) {
-			// A module that minifies to nothing (an empty `_theme` stub, a component with no rules): no request.
+			// A module that minifies to nothing (an empty `_theme` stub, a layout with no rules): no request.
 			resolved.set(i, '');
 			p = Promise.resolve('');
 			texts.set(i, p);

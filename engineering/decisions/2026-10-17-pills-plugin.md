@@ -2,15 +2,15 @@
 status: in-progress
 summary: >
   Pills become an embedded plugin. The plugin owns the `{LABEL, shape, c4}` notation, the reader,
-  the drawing and every `.lat-pill` rule. No component paints its own pill: a component either has the author
+  the drawing and every `.lat-pill` rule. No layout paints its own pill: a layout either has the author
   write a pill or builds one through the plugin's kernel (the glossary's derived range), and passes color, size and case in through
-  the pill's custom properties. Fifteen components now hand-roll a pill look; they move one at a time, and a
+  the pill's custom properties. Fifteen layouts now hand-roll a pill look; they move one at a time, and a
   `build:check` gate holds the count at zero. The plugin is embedded: it cannot be switched off.
 ---
 
 # Pills as a plugin (2026-10-17)
 
-Status: shipped. #2755 (the plugin and the 17 components), #2796 (`embedded` is the one always-on flag; `meta` is embedded like `pills`) and #2792 (a `@parity` touch test for the pill editor) are merged. The owner's decisions are in §3 and the later rulings below; §11 is the progress log, with what was measured. Where §1 and §6 below speak of a component "translating" a trailing code span into a pill, or of "nothing changing by default", the later ruling wins: **clean break** (2026-10-19), a bare trailing code span is plain inline code and a pill is `{…}`; `lint:deck` warns `bare-row-pill`. Parents:
+Status: shipped. #2755 (the plugin and the 17 layouts), #2796 (`embedded` is the one always-on flag; `meta` is embedded like `pills`) and #2792 (a `@parity` touch test for the pill editor) are merged. The owner's decisions are in §3 and the later rulings below; §11 is the progress log, with what was measured. Where §1 and §6 below speak of a layout "translating" a trailing code span into a pill, or of "nothing changing by default", the later ruling wins: **clean break** (2026-10-19), a bare trailing code span is plain inline code and a pill is `{…}`; `lint:deck` warns `bare-row-pill`. Parents:
 `2026-09-27-plugin-system.md` (the plugin contract), `2026-10-14-plugin-inline-door.md` (the inline kinds;
 §4.3 lists `pill` as a host kind, which this note reverses), `2026-09-28-segno-unified-inline-notation.md`
 (the notation a pill is spelled in), `2026-05-11-inline-code-directives.md` (where pills began).
@@ -21,11 +21,11 @@ Status: shipped. #2755 (the plugin and the 17 components), #2796 (`embedded` is 
 
 1. **The plugin owns everything about a pill:** the `{…}` notation, the reader, the HTML and DOM drawing, the
    styles, the docs page. It is **embedded**: it loads on every render and no switch turns it off (§4.5).
-2. **No component draws a pill.** A component gets a pill one of two ways: the author writes it, or the
-   component translates its own content (a trailing `` `code` ``, a computed range, a counter) into a pill by
-   calling the plugin. The component passes in only what it knows: a color, a size, a case. It may place the
+2. **No layout draws a pill.** A layout gets a pill one of two ways: the author writes it, or the
+   layout translates its own content (a trailing `` `code` ``, a computed range, a counter) into a pill by
+   calling the plugin. The layout passes in only what it knows: a color, a size, a case. It may place the
    pill (flow, position, alignment). It may not set the pill's border, background, color, radius, padding or font.
-3. **A gap in the plugin is closed in the plugin,** when the need is sensible. A component never works around one.
+3. **A gap in the plugin is closed in the plugin,** when the need is sensible. A layout never works around one.
 
 ## 2. What exists, measured
 
@@ -35,16 +35,16 @@ Status: shipped. #2755 (the plugin and the 17 components), #2796 (`embedded` is 
 | Files that `require` the kernel | `lib/authoring/lint-core.js`, `review-core.js`, `inline-editors.js` (Compose), `lib/core/inline-code-directives.js`. The runtime reaches it through the dispatcher. `label-set`, `segno-slots`, `inline-sparks` and the icons service only name it in comments, and the kernel requires `segno-slots` and the plugin `services` layer, so those arrows run the other way. Also affected: `docs/src/playground/{authoring,read-along}-core.generated.js`, which inline it, and 10 test files | 4 files |
 | The `pill` slot | `lib/core/segno-slots.js`, a CORE slot | 1 |
 | The pill's own CSS | `lib/base/base.modifiers.css`, bundled at tier 7 | 33 rules with `.lat-pill` in a selector (36 selectors, 18 of them `[data-shape]`) |
-| Hand-rolled pill painters | 15 component stylesheets, `chart-family`'s `.chart-status` (a plugin stylesheet, `chart-family.styles.css:1215-1273`, repainted with `!important` by `chart-finish.generated.css:304-306`), and the universal trailing-`code` rule in `base.modifiers.css:707-725` | 17 sites |
+| Hand-rolled pill painters | 15 layout stylesheets, `chart-family`'s `.chart-status` (a plugin stylesheet, `chart-family.styles.css:1215-1273`, repainted with `!important` by `chart-finish.generated.css:304-306`), and the universal trailing-`code` rule in `base.modifiers.css:707-725` | 17 sites |
 
-The 15 component stylesheets are `roadmap`, `state-chart`, `pricing`, `redline`, `verdict-grid`, `kpi`, `cards-grid`, `cards-stack`,
+The 15 layout stylesheets are `roadmap`, `state-chart`, `pricing`, `redline`, `verdict-grid`, `kpi`, `cards-grid`, `cards-stack`,
 `glossary`, `inventory`, `list-tabular`, `logo-wall`, `policy-recommendation`, `regulatory-update` and
-`statute-stack`. Checked against each component's rules and docs by an independent reader (2026-10-17), they fall into four kinds of pill. Two of the fifteen are not pills at all (`pricing`'s ribbon, `redline`'s superscript), and are listed under D:
+`statute-stack`. Checked against each layout's rules and docs by an independent reader (2026-10-17), they fall into four kinds of pill. Two of the fifteen are not pills at all (`pricing`'s ribbon, `redline`'s superscript), and are listed under D:
 
 | Kind | Where | What the author wrote |
 |---|---|---|
-| **A. An author's `code`** | `kpi`, `cards-grid`, `cards-stack`, `logo-wall`, `policy-recommendation`, `list-tabular.register`, `roadmap` headers (`thead th > code`), `regulatory-update` and `statute-stack` (a code-only last nested item; `statute-stack` also a leading `strong > code`), and the universal trailing-`code` rule in `base.modifiers.css` | `` - `ON TRACK` `` in an item. `pill-tag.js` adds `lat-pill`, not `data-shape`, and only to a `code` that sits before a nested list; a `code` that is an item's last child gets nothing and is painted by the universal rule. Each component paints the rest itself. |
-| **B. An element the engine makes** | `state-chart` `.state-chip`, `verdict-grid` `.badge` (plus a fallback rule on the nested `li` until the badge transform runs), `glossary` `.range-pill`, `roadmap` `.horizon-meta`, `chart-family` `.chart-status` | Words the component turns into a chip. |
+| **A. An author's `code`** | `kpi`, `cards-grid`, `cards-stack`, `logo-wall`, `policy-recommendation`, `list-tabular.register`, `roadmap` headers (`thead th > code`), `regulatory-update` and `statute-stack` (a code-only last nested item; `statute-stack` also a leading `strong > code`), and the universal trailing-`code` rule in `base.modifiers.css` | `` - `ON TRACK` `` in an item. `pill-tag.js` adds `lat-pill`, not `data-shape`, and only to a `code` that sits before a nested list; a `code` that is an item's last child gets nothing and is painted by the universal rule. Each layout paints the rest itself. |
+| **B. An element the engine makes** | `state-chart` `.state-chip`, `verdict-grid` `.badge` (plus a fallback rule on the nested `li` until the badge transform runs), `glossary` `.range-pill`, `roadmap` `.horizon-meta`, `chart-family` `.chart-status` | Words the layout turns into a chip. |
 | **C. A pseudo-element** | `redline` `li::before` (a counter), `regulatory-update` `::before` (`TIER n`, and a timeline mark that shows a number such as "01", not a dot) | A counter. CSS cannot give a `::before` a class. |
 | **D. Not a pill** | `state-chart`'s tiles and `.state-chip` transition chips (the chips carry an event, an arrow and a destination mark; the default `lr` variant draws SVG rectangles with a list-order number, which is a label and not a pill). `inventory` reserves the height of one pill (`calc(1em + 2 * var(--pill-pad-y) + 2px)`, the same formula as `--lat-pill-h`). `pricing`'s `li > em` is the author's own "Most popular" corner ribbon. `redline`'s `sup` is an author superscript that its CSS keeps off the pill look on purpose. | `inventory` should read `--lat-pill-h`. The state-chart chips move to `--state-chart-*` tokens that reference `--radius-*`, per the owner's rule in §3. The other two are left alone unless a later review says otherwise. |
 
@@ -55,7 +55,7 @@ The 15 component stylesheets are `roadmap`, `state-chart`, `pricing`, `redline`,
   inline code when off.) A pill is too basic to disable: a code-styled `{LIVE}` in the middle of a deck breaks the
   layout around it and the look of the slide. It loads on every render. No `plugins:` list, host narrowing or
   `disabled` set removes it, and no deck needs a `plugins:` entry to get it.
-- **The plugin owns rendering and styling.** Components author a pill or translate into one. A component that needs
+- **The plugin owns rendering and styling.** Layouts author a pill or translate into one. A layout that needs
   something from a pill passes it in; it does not rebuild the pill.
 - **A pill and a state chart share nothing but the base radius (owner, 2026-10-17).** The `--pill-*` tokens (font, size, weight,
   tracking, padding, radius) belong to the pills plugin and to pills only. An element that is not a pill (a state-chart tile or
@@ -66,7 +66,7 @@ The 15 component stylesheets are `roadmap`, `state-chart`, `pricing`, `redline`,
   pill, and it takes its own tokens. If it does, the plugin draws it.
 - **Out of scope:** the logo wall's marks appearing late in the live preview is the mosaico packing (#2744), and the mosaico
   owner is fixing it.
-- **No hand-rolled pills, no exceptions by default.** A component that seems to need one is a gap in the plugin (rule 3).
+- **No hand-rolled pills, no exceptions by default.** A layout that seems to need one is a gap in the plugin (rule 3).
 
 ## 4. The model
 
@@ -105,28 +105,28 @@ Three places refuse this today and change with it, found by the fact-check:
 - `spec/LPM.md` §3.3 (`inline`), `plugin.schema.json` (which is `additionalProperties: false` at the top level) and the
   generator `tools/build-plugin-registry.js` change in the same commit.
 
-### 4.3 The component contract
+### 4.3 The layout contract
 
-A component reaches a pill through one call, never through CSS:
+A layout reaches a pill through one call, never through CSS:
 
 ```js
-// in the component's transformer or kernel, string and DOM forms both
+// in the layout's transformer or kernel, string and DOM forms both
 const pill = service('pills', 'html')({ label: 'ON TRACK', shape: 'pill', color: 'c3', size: 'sm' });
 ```
 
 - **The call always answers.** The plugin is embedded, so `service('pills', …)` never returns `null`, and a
-  component has no off branch to write or test.
-- **A component that calls it declares `plugins: { requires: ["pills"] }`** like any dependency, so the
+  layout has no off branch to write or test.
+- **A layout that calls it declares `plugins: { requires: ["pills"] }`** like any dependency, so the
   dependency is visible in the manifest even though the plugin is always there.
-- **Inputs a component may pass:** `--lat-pill-edge`, `--lat-pill-bg`, `--lat-pill-ink` (color), `--lat-pill-scale`
+- **Inputs a layout may pass:** `--lat-pill-edge`, `--lat-pill-bg`, `--lat-pill-ink` (color), `--lat-pill-scale`
   (size), plus the two new knobs `--lat-pill-case` and `--lat-pill-tracking` (§5). Placement properties on the
   pill's own box are allowed (`position`, `inset`, `align-self`, `flex`).
 - **The cascade does NOT make this safe on its own** (found by the fact-check; the first draft of this note said
   it did). Specificity decides before source order does. `.lat-pill[data-shape]` is (0,2,0): it beats
   `section.kpi code` (0,1,2) and `.badge` (0,1,0), and loses to `section.cards-grid > .cell-stage > ul > li > code`
   (0,2,4), statute-stack's `…strong:first-child > code` (0,3,5), `section.state-chart .state-chip` (0,2,1) and any
-  `!important` (`chart-finish.generated.css`). A type-A pill stays a `<code>`, so its component's rules keep
-  matching and keep winning. The contract is therefore enforced by deleting the component's pill-painting
+  `!important` (`chart-finish.generated.css`). A type-A pill stays a `<code>`, so its layout's rules keep
+  matching and keep winning. The contract is therefore enforced by deleting the layout's pill-painting
   declarations, not by relying on the cascade; the gate (§4.4) is what holds it.
 
 ### 4.4 The gate
@@ -147,31 +147,31 @@ Each is closed in the plugin, in the commit that first needs it.
 | Gap | Seen in | Fix in the plugin |
 |---|---|---|
 | Upper-case, wider tracking | `kpi` (`0.12em`, `uppercase`) | `--lat-pill-case`, `--lat-pill-tracking`, default `none` and `var(--pill-tracking)` |
-| A counter inside a pill | `redline`, `regulatory-update` (`TIER n`, and the numbered timeline mark) | The component's transformer emits a real `<span class="lat-pill" data-shape="circle">n</span>` instead of `::before { content: counter() }`. The DOM gains a node per item; the numbering moves from CSS to the plugin's caller. Open question (§10). |
+| A counter inside a pill | `redline`, `regulatory-update` (`TIER n`, and the numbered timeline mark) | The layout's transformer emits a real `<span class="lat-pill" data-shape="circle">n</span>` instead of `::before { content: counter() }`. The DOM gains a node per item; the numbering moves from CSS to the plugin's caller. Open question (§10). |
 | A leading mark inside the pill | `verdict-grid` `.badge::after` (a state disc) | The pill's existing `icon=` slot takes a state mark; `mark=` is added only if `icon=` cannot carry it. |
 | Hairline width | `state-chart` (`--chart-hairline`) | `--lat-pill-edge-w`, default `1px` |
 | One pill height for layout | `inventory` | `--lat-pill-h` becomes the documented public metric; `inventory` reads it |
 | A trailing `code` has no `data-shape` | the type-A sites | **Open, widest blast radius (§10).** Giving every `pill-tag`-tagged `code` a `data-shape` makes `.lat-pill[data-shape]`, and list-tabular's placement rules (`list-tabular.styles.css:181-223`, which key on `[data-shape]` for exactly this reason), match ordinary `<code class="lat-pill">` in every deck, including `pricing`'s price and `list-tabular`'s plain-meta code. The shape name is `pill`, not `capsule` (`SHAPES`, `inline-pills.js:87`). |
-| Muted and neutral roles | `logo-wall`, `policy-recommendation`, `list-tabular.register` | A `tone` axis (`neutral`, `quiet`, `accent`), set by the component through the color properties above |
+| Muted and neutral roles | `logo-wall`, `policy-recommendation`, `list-tabular.register` | A `tone` axis (`neutral`, `quiet`, `accent`), set by the layout through the color properties above |
 
 ## 6. What changes for the author
 
 Nothing, by default. The notation, the escape (`` `\{LIVE}` ``), the shape and color words, and the lint
 diagnostics are the same. Deck output changes in one place: a type-A pill (a trailing `code` in a card, a logo wall,
-a policy list, a kpi row) now takes the plugin's size formula and optical centering instead of its component's copy
+a policy list, a kpi row) now takes the plugin's size formula and optical centering instead of its layout's copy
 of the geometry. That is a visible shift of fractions of a pixel to a few pixels, so those galleries need new
 baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no exporter code changes.
 
 ## 7. What proves it
 
-- **Phase 1 is byte-identical.** After the kernel and styles move and before any component changes, the rendered
+- **Phase 1 is byte-identical.** After the kernel and styles move and before any layout changes, the rendered
   HTML and the compiled `lattice.css` pill rules are identical. `test/unit/core/inline-pills.test.js` and
   `inline-pills-edit.test.js` move with the kernel and pass unchanged. `marp-fidelity-render.test.js` still shows
   the engine and the runtime agree.
 - **Embedded is tested.** With `createEngine({ plugins: { defaults: [] } })`, with `disabled: ['pills']` and with a
   deck whose front matter lists other plugins only, `` `{LIVE}` `` still draws a pill on the engine path and the
   runtime path, `lint:deck` still reads it, and Compose still edits it. A zip manifest with `embedded: true` is refused.
-- **Each component move carries before and after PNGs** at its gallery's worst case in light and dark, and
+- **Each layout move carries before and after PNGs** at its gallery's worst case in light and dark, and
   `tools/pixel-check.js` output.
 - **The gate has a failing arm:** a fixture stylesheet that hand-rolls a pill makes `checkHandRolledPills` fail.
 - **The whole change gets the adversarial trio** (HARD RULE #25), applied to the diff that ships: it touches
@@ -215,10 +215,10 @@ baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no
 5. `docs/src/content/catalog/plugins/pills.md`, the hub entry, and the `lib/plugins/README.md` and `base.docs.md` edits.
    The same commit replaces "shipped plugin" with "essential plugin" in `spec/LPM.md`, the README and the catalog, and adds the
    three-class table to `lib/plugins/README.md`, so the vocabulary lives in the canonical docs and not only in this note.
-6. The plugin gaps from §5 that no component needs first: `--lat-pill-case`, `--lat-pill-tracking`, `--lat-pill-edge-w`,
+6. The plugin gaps from §5 that no layout needs first: `--lat-pill-case`, `--lat-pill-tracking`, `--lat-pill-edge-w`,
    the `tone` axis, the `pill-tag` pass.
 7. `checkHandRolledPills` over every stylesheet, with a measured allowlist of the 17 sites (§2).
-8. One commit per component, type A first, then B (including `chart-family` `.chart-status`), then C, then `inventory`, and the universal trailing-`code` rule last. Each removes its allowlist entry.
+8. One commit per layout, type A first, then B (including `chart-family` `.chart-status`), then C, then `inventory`, and the universal trailing-`code` rule last. Each removes its allowlist entry.
 9. The allowlist is empty; the gate's budget is 0. `changelog.d/` fragment, `examples/pills-plugin.md` demo deck.
 10. The adversarial trio on the result; fixes folded in before the PR opens.
 
@@ -226,18 +226,18 @@ baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no
 
 - **Which of the 17 sites are pills (owner's test, §3).** The default is a pill for the nine type-A `code` sites and a
   non-pill for state-chart; `verdict-grid`'s badge, `glossary`'s range, `roadmap`'s `.horizon-meta`, `chart-family`'s
-  `.chart-status` and the counter badges are judged one at a time as each component moves, and each such judgment is put to
+  `.chart-status` and the counter badges are judged one at a time as each layout moves, and each such judgment is put to
   the owner with the rendered before and after, never decided in the diff.
 
 - **How a type-A `code` becomes a pill.** The widest-blast-radius question in the plan (§5). Options: (a) the plugin
   tags it `data-shape="pill"` everywhere, which restyles ordinary `code` in every deck that `pill-tag` touches;
-  (b) a component opts in with a hook (a manifest key or a `data-` attribute its transformer sets), so only the
-  slots that mean a pill get one; (c) the component's transformer rewrites the `code` to a real pill `span`. I lean
+  (b) a layout opts in with a hook (a manifest key or a `data-` attribute its transformer sets), so only the
+  slots that mean a pill get one; (c) the layout's transformer rewrites the `code` to a real pill `span`. I lean
   to (b), because it restyles nothing by accident, and I'll prove it on `kpi` first. Decided before the first
-  type-A component commit, not in the skeleton.
+  type-A layout commit, not in the skeleton.
 
 - Whether the counter pills in `redline` and `regulatory-update` keep their numbering in CSS and ask the plugin for
-  only the shape is decided in that component's commit. The §5 row is the default.
+  only the shape is decided in that layout's commit. The §5 row is the default.
 
 ## 11. Progress
 
@@ -251,7 +251,7 @@ baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no
   (rendering is deterministic across runs). The unit suite, `lint`, `build:check` and `build:check:all` pass. With
   `plugins.defaults: []`, with `disabled: ['pills']` and with both, a deck still draws its pills on the engine path.
   Not yet done: the styles move (commit 3, where the cascade-order risk is measured), the four importers, the
-  runtime/Compose/lint off-switch checks beyond the engine, the docs page and the components.
+  runtime/Compose/lint off-switch checks beyond the engine, the docs page and the layouts.
   Found while building: `lint-core` ran the generic plugin-kind diagnostic on the pill row and double-reported
   `pill-literal`; it now skips an untagged row. `pluginAdmission` (the Playground's pass-on list) leaves embedded
   plugins out, since they load whatever list a host passes.
@@ -273,29 +273,29 @@ baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no
   Export-to-Marp download opened in a browser, and the touch and WebKit projects.
 
 **Styles moved (commit "move the pill styles into the pills plugin").** The `.lat-pill` block (286 lines) left `lib/base/base.modifiers.css` for `lib/plugins/pills/pills.styles.css`; the manifest now declares `styles` and lists the 49 tokens the sheet reads; the one `0.22em` margin sanction is re-keyed to the new file with its justification unchanged.
-- **Measurement.** Computed style of every `.lat-pill` element (and its `::before`/`::after`) plus its box size, rendered on the branch before the move and after it, across 359 decks (examples, every component gallery, the baseline decks): 31 decks contain pills, 328 do not, **0 differ**.
+- **Measurement.** Computed style of every `.lat-pill` element (and its `::before`/`::after`) plus its box size, rendered on the branch before the move and after it, across 359 decks (examples, every layout gallery, the baseline decks): 31 decks contain pills, 328 do not, **0 differ**.
 - **What the first run caught.** Moving the block put pill rules after the icons plugin's sheet (plugin sheets are ordered by name), so `section .lat-pill[role='img'] { text-indent:0 }` in `icons.styles.css` lost its tie to the pill rule and an icon-only pill grew a 0.6px indent (`examples/inline-icons.md`, 20 properties). The rule is about the pill, so it moved into `pills.styles.css` after the rule it overrides; the rerun is clean.
 
 **Importers moved.** `lint-core`, `review-core` and `inline-editors` now `require` `lib/plugins/pills/pills.inline.js` directly, as `lint-core` already does for `plugins/code/shared/record.js`; the dispatcher already did. `lib/core/inline-pills.js` is deleted, seven tests and the comments that named it follow. The benchmark fixture `inline-spans.json` still lists the old path as data and is left alone (pre-registered).
 
-**Gate landed.** `checkHandRolledPills` counts `var(--pill-…)` / `var(--lat-pill-…)` reads per stylesheet under `lib/` (comments stripped; `*.tokens.css` and generated CSS exempt). The allowlist starts at the measured 21 files (193 reads, as first committed in 4777ca2) and each per-component commit lowers it; a stray read in `closing.styles.css` fails the real gate (checked by hand, then reverted), and `test/unit/tools/hand-rolled-pills.test.js` pins the over-count, stale and comment arms.
+**Gate landed.** `checkHandRolledPills` counts `var(--pill-…)` / `var(--lat-pill-…)` reads per stylesheet under `lib/` (comments stripped; `*.tokens.css` and generated CSS exempt). The allowlist starts at the measured 21 files (193 reads, as first committed in 4777ca2) and each per-layout commit lowers it; a stray read in `closing.styles.css` fails the real gate (checked by hand, then reverted), and `test/unit/tools/hand-rolled-pills.test.js` pins the over-count, stale and comment arms.
 
-**Slices 2–6 landed (one commit per component).** The kernel's importers now require the plugin directly, the pill styles moved into `lib/plugins/pills/pills.styles.css`, and `checkHandRolledPills` shrank from 21 files (193 reads, as first committed in 4777ca2) to the two sites that wait on the checks note: `verdict-grid`'s `.badge` family (15) and `obligation-matrix`'s `.pills` cells (7 in `base.modifiers.css`).
+**Slices 2–6 landed (one commit per layout).** The kernel's importers now require the plugin directly, the pill styles moved into `lib/plugins/pills/pills.styles.css`, and `checkHandRolledPills` shrank from 21 files (193 reads, as first committed in 4777ca2) to the two sites that wait on the checks note: `verdict-grid`'s `.badge` family (15) and `obligation-matrix`'s `.pills` cells (7 in `base.modifiers.css`).
 - **Sites that now author or translate into a plugin pill:** `cards-stack`, `cards-grid`, `logo-wall`, `policy-recommendation`, `list-tabular` (register), `regulatory-update`, `statute-stack`, `roadmap`, `actors`, `checklist`, `kpi`, and the glossary's derived range (`pillHtml` in the engine, `pillElement` in the runtime, marked `data-glossary-range`).
 - **Sites that own their type and shape instead (not pills):** `state-chart`'s transition chip, `pricing`'s ribbon, `redline`'s marker and counter, `flowchart`'s key label, `inventory`'s spacer, the split-page pointer, `chart-family`'s status chip (its local `--pill-hue`/`--pill-ink` became `--chart-status-hue`/`-ink`), `regulatory-update`'s timeline counter and tier badge (a new base token, `--radius-full`). `icons` and `sparks` size from `--fs-meta`, the value `--pill-fs` always held.
-- **Plugin gaps closed, each by a component that needed it:** `--lat-pill-case`, `-tracking`, `-size`, `-cap`, plus `text-indent:0` for the icon-only pill moved from the icons sheet to the pills sheet (plugin sheets load in name order, so the move put it behind the rule it overrides: the one cascade-order bug the corpus run found). The legacy `--pill-border`/`-bg`/`-fg` hooks are gone; `kpi` was their last writer.
-- **The clean break:** the universal trailing-code rule and the `pill-tag` transformer are deleted. A bare trailing `code` is plain inline code; a pill is `{…}`, and a label with a comma needs quotes. `lint:deck` warns `bare-row-pill` where a component used to draw a pill from a bare span and names the spelling; it fires 500-odd times over the pre-migration examples and component galleries (505 in the checker's recount; 868 once the exemplars are counted) and zero over the migrated tree, which is also the evidence that the migration of the first-party decks (galleries, 40+ examples, 46 exemplars, the kit sample, the manifest samples the galleries are generated from) is complete.
+- **Plugin gaps closed, each by a layout that needed it:** `--lat-pill-case`, `-tracking`, `-size`, `-cap`, plus `text-indent:0` for the icon-only pill moved from the icons sheet to the pills sheet (plugin sheets load in name order, so the move put it behind the rule it overrides: the one cascade-order bug the corpus run found). The legacy `--pill-border`/`-bg`/`-fg` hooks are gone; `kpi` was their last writer.
+- **The clean break:** the universal trailing-code rule and the `pill-tag` transformer are deleted. A bare trailing `code` is plain inline code; a pill is `{…}`, and a label with a comma needs quotes. `lint:deck` warns `bare-row-pill` where a layout used to draw a pill from a bare span and names the spelling; it fires 500-odd times over the pre-migration examples and layout galleries (505 in the checker's recount; 868 once the exemplars are counted) and zero over the migrated tree, which is also the evidence that the migration of the first-party decks (galleries, 40+ examples, 46 exemplars, the kit sample, the manifest samples the galleries are generated from) is complete.
 - **Found on the way, fixed in place:** a code-only bullet in a `cards-grid` or a paragraph above a `kpi` heading is an eyebrow kicker, not a pill (my first migration pass wrapped them and the renders caught it); the Present Guide's horizons narrator read `{Now}` aloud until `speakableSpans` was applied to header pills; `composed-contrast`'s kpi pins now pin kpi's `--lat-pill-*` writes and the plugin's own border rule.
 - **Visible changes for the owner to judge** (each in its own commit, so each can be reverted alone): the pill now carries the plugin's 0.22em outer margin everywhere (a 2–4px inset); a `cards-grid` card whose title is only a pill keeps the pill at the left (the old rule pushed it right); the roadmap's filled phase pill is 1px larger per side because the canvas ring moved outside it; `list-tabular register` tags are slightly narrower than the old stamp.
 
 **Owner rulings recorded here so the note carries them (they were given in conversation).**
 - *Embedded, never disableable* for the pill; classes are embedded / essential / external (labels: Always on, Comes with Lattice, From *author*).
-- *No private translation.* A component does not turn a trailing backtick span into a pill under the hood; it builds on the plugin's own notation, `` `{…}` `` or `` `@pill{…}` ``.
+- *No private translation.* A layout does not turn a trailing backtick span into a pill under the hood; it builds on the plugin's own notation, `` `{…}` `` or `` `@pill{…}` ``.
 - *The pill is not stuffed with attributes* (Unix philosophy: small tools composed by containment). A pill that must carry a check, an icon or a status composes those pieces; the checks design is its own PR (#2769) and is out of this change.
 - *Non-pill elements own their tokens* and reference only the base `--radius-*` scale. `--radius-full` is the one addition to that scale (a capsule end; sketch re-points it to the hand-drawn chip, as it does `--pill-radius`).
 - *Clean break for existing decks* (2026-10-19): no deprecation window.
 
-**Review round (red team, inversion, checker; folded in f6e9f34 and the next commit).** Real findings, all fixed: an author's color word lost to a component's tint (colors now sit under `:not([data-c])`); `--lat-pill-size` discarded `sm`/`lg`; kpi's case/tracking/size leaked onto a heading's pill; sketch mode lost the hand-drawn chip shape (`--radius-full` is re-pointed there); two selectors still targeted `code` after the migration (regulatory-update's tall/strip override, which crushed portrait body text, and actors' dense-roster `order`, which sent the pill to the row's start); the route-budget ceiling for the Studio lint bundle (`bare-row-pill` moved to `lib/authoring/bare-row-pill.js`, reached by `lintText`, so the Studio does not carry it: **owner decision, Studio visibility versus a higher ceiling**). Known and left: the glossary range for a term that starts with `-`, `/` or a space draws no pill (the notation reserves them for state marks); an escaped first letter (`&`) differs between the engine and DOM paths, as it did before this change; `checkHandRolledPills` counts token reads in `lib/**/*.css` only, not writes, `*.tokens.css`, or CSS emitted from JS; the census allowlist grows with every first-party deck that carries a component pill.
+**Review round (red team, inversion, checker; folded in f6e9f34 and the next commit).** Real findings, all fixed: an author's color word lost to a layout's tint (colors now sit under `:not([data-c])`); `--lat-pill-size` discarded `sm`/`lg`; kpi's case/tracking/size leaked onto a heading's pill; sketch mode lost the hand-drawn chip shape (`--radius-full` is re-pointed there); two selectors still targeted `code` after the migration (regulatory-update's tall/strip override, which crushed portrait body text, and actors' dense-roster `order`, which sent the pill to the row's start); the route-budget ceiling for the Studio lint bundle (`bare-row-pill` moved to `lib/authoring/bare-row-pill.js`, reached by `lintText`, so the Studio does not carry it: **owner decision, Studio visibility versus a higher ceiling**). Known and left: the glossary range for a term that starts with `-`, `/` or a space draws no pill (the notation reserves them for state marks); an escaped first letter (`&`) differs between the engine and DOM paths, as it did before this change; `checkHandRolledPills` counts token reads in `lib/**/*.css` only, not writes, `*.tokens.css`, or CSS emitted from JS; the census allowlist grows with every first-party deck that carries a layout pill.
 
 **Owner ruling on the Studio (2026-10-19): `bare-row-pill` stays CLI-only.** The rule lives in `lib/authoring/bare-row-pill.js` and runs in `lint:deck` and the CLI, not in `lint-core.js`, so a Studio author gets no warning for an old bare trailing code span. Putting it in `lint-core.js` costs about 850 bytes gzipped on the Studio lint bundle, which would push that bundle past its 103.5 KB ceiling; the owner chose not to raise the ceiling, because most decks are migrated and every Studio load would pay for it. Revisit only if Studio authors start hitting the break.
 

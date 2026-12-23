@@ -1,6 +1,6 @@
 ---
 title: Finish glow bake
-theme: indaco
+palette: indaco
 finish: nimbus
 color-mode: dark
 ---

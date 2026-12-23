@@ -184,7 +184,7 @@ export function PillPanel({
 				</span>
 				<ColorRow labeledBy={`${labelId}-color`} value={fields.c} slotColors={slotColors} slots={COLORS} onPick={(c) => send({ color: c }, 'That color cannot be written here. Use Edit as text.')} />
 				{/* Slots are ordinals: the same number is a different hue in another theme. */}
-				<p className="text-[11px] text-muted-foreground">Colors follow your theme; a number is a place in it, not a meaning.</p>
+				<p className="text-[11px] text-muted-foreground">Colors follow your palette; a number is a place in it, not a meaning.</p>
 			</div>
 
 			<div className="flex items-center gap-3">

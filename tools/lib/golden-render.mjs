@@ -30,7 +30,7 @@ export const FAIL_FRACTION_MERMAID = 0.01; // 1% — ~2× the observed cross-mac
 
 // Galleries in the chart or diagram bucket are the only ones whose content is
 // mmdc-rendered SVG, so they're the only ones that need the wider floor.
-const MERMAID_BUCKET_RE = /\/components\/(chart|diagram)\//;
+const MERMAID_BUCKET_RE = /\/layouts\/(chart|diagram)\//;
 export function failFractionForGallery(galleryMd) {
   return MERMAID_BUCKET_RE.test(galleryMd) ? FAIL_FRACTION_MERMAID : FAIL_FRACTION;
 }
@@ -47,9 +47,9 @@ export function failFractionForDeck(md) {
 
 export const THEMES = ['light', 'dark'];
 
-// Every *.gallery.md under <root>/lib — per-component galleries, per-bucket survey
+// Every *.gallery.md under <root>/lib — per-layout galleries, per-bucket survey
 // galleries, and the hand-authored ones outside the components tree. Each has a committed
-// <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/components`
+// <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/layouts`
 // (#1279: lib/base/_logo's goldens went stale unwatched under the narrower walk).
 export function galleryDecks(root) {
   const out = [];
@@ -125,7 +125,7 @@ export function renderGallery(root, galleryMd, theme) {
 //
 // The invocation MUST match the producers' exactly — `build-staged-pdfs.js` (the
 // pre-commit hook) and `build-exemplar-pdfs.js` both run `[EMULATOR, src, out, '--size', 'deck']` with no
-// CSS path and no palette argument, so the deck's own `theme:` front matter decides.
+// CSS path and no palette argument, so the deck's own `palette:` front matter decides.
 // Passing a theme CSS / palette the way the gallery path does would override the deck's
 // theme and false-fail every deck that names another one.
 export function renderDeck(root, md) {

@@ -57,11 +57,11 @@ describe('transform-dsl — cross-path parity (§11)', () => {
     const strSplit = sigOf(stringOut.match(/<section class="split-panel"[\s\S]*?<\/section>/)[0]);
     const domSplit = signature(doc.querySelector('section.split-panel'));
     assert.equal(strSplit, domSplit);
-    // the non-component section is byte-for-byte untouched on the string path.
+    // the non-layout section is byte-for-byte untouched on the string path.
     assert.match(stringOut, /<section class="cards"><p>untouched<\/p><\/section>/);
   });
 
-  test('a deck with no component section is returned unchanged (fast path)', () => {
+  test('a deck with no layout section is returned unchanged (fast path)', () => {
     const html = '<section class="cards"><p>x</p></section>';
     assert.equal(applyRulesToHtml(html, RULES, { component: COMPONENT }), html);
   });
@@ -80,7 +80,7 @@ describe('transform-dsl — string-path is HTML-aware (maker-checker regressions
     assert.ok(/panel-left/.test(out) && /panel-right/.test(out), 'section was transformed via the parser');
   });
 
-  test('HIGH-2: a component section NESTED in another section transforms identically on both paths', () => {
+  test('HIGH-2: a layout section NESTED in another section transforms identically on both paths', () => {
     const html = '<section class="outer"><section class="split-panel"><p><code>e</code></p><h2>inner</h2><p>l</p><ul><li>a</li></ul></section></section>';
     assert.equal(strSig(html), domSig(html));
     assert.ok(/panel-left/.test(applyRulesToHtml(html, RULES, { component: COMPONENT })), 'nested section transformed on the string path');
@@ -97,7 +97,7 @@ describe('transform-dsl — string-path is HTML-aware (maker-checker regressions
     assert.equal(applyRulesToHtml(html, RULES, { component: COMPONENT }), html);
   });
 
-  test('non-component sections survive structurally; the component section transforms', () => {
+  test('non-component sections survive structurally; the layout section transforms', () => {
     const out = applyRulesToHtml(SAMPLE_HTML + '<section class="cards"><p>untouched</p></section>', RULES, { component: COMPONENT });
     assert.equal(signature(new JSDOM(out).window.document.querySelector('section.cards')), 'SECTION.cards(P(#untouched))');
     assert.ok(/panel-left/.test(out));

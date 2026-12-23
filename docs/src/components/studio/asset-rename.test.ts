@@ -11,19 +11,19 @@
 import { describe, expect, it } from 'vitest';
 import { renameAssetAcrossDecks, renameAssetInSource } from './asset-rename';
 
-const deck = (body: string, fm = 'theme: indaco\n') => `---\n${fm}---\n\n${body}`;
+const deck = (body: string, fm = 'palette: indaco\n') => `---\n${fm}---\n\n${body}`;
 
 describe('renameAssetInSource — theme', () => {
 	it('rewrites the deck-wide theme key', () => {
-		const src = deck('# Title\n', 'theme: midnight\npagination: true\n');
+		const src = deck('# Title\n', 'palette: midnight\npagination: true\n');
 		const out = renameAssetInSource(src, 'theme', 'midnight', 'midnight-blue');
 		expect(out.hits).toBe(1);
-		expect(out.source).toContain('theme: midnight-blue');
+		expect(out.source).toContain('palette: midnight-blue');
 		expect(out.source).toContain('pagination: true'); // the neighbors are untouched
 	});
 
 	it('leaves a deck on a different theme alone', () => {
-		const src = deck('# Title\n', 'theme: indaco\n');
+		const src = deck('# Title\n', 'palette: indaco\n');
 		expect(renameAssetInSource(src, 'theme', 'midnight', 'midnight-blue')).toEqual({ source: src, hits: 0 });
 	});
 });
@@ -63,7 +63,7 @@ describe('renameAssetInSource — component', () => {
 
 describe('renameAssetInSource — finish', () => {
 	it('rewrites the deck-wide key AND the per-slide finish- token', () => {
-		const src = deck('<!-- @meta{layout=title, class=finish-velvet} -->\n\n# A\n', 'theme: indaco\nfinish: velvet\n');
+		const src = deck('<!-- @meta{layout=title, class=finish-velvet} -->\n\n# A\n', 'palette: indaco\nfinish: velvet\n');
 		const out = renameAssetInSource(src, 'finish', 'velvet', 'navy');
 		expect(out.hits).toBe(2);
 		expect(out.source).toContain('finish: navy');
@@ -74,10 +74,10 @@ describe('renameAssetInSource — finish', () => {
 		// The tempting bug: "the override belongs to this finish, so move it too." It does
 		// not — the keys are the layer names of whichever finish is active, so rewriting
 		// one to the new finish name would silently void the author's tuning.
-		const src = '---\ntheme: indaco\nfinish: velvet\nfinish-override:\n  backdrop: { strength: 0.4 }\n---\n\n# A\n';
+		const src = '---\npalette: indaco\nfinish: velvet\nfinish-override:\n  restraint: { strength: 0.4 }\n---\n\n# A\n';
 		const out = renameAssetInSource(src, 'finish', 'velvet', 'navy');
 		expect(out.source).toContain('finish: navy');
-		expect(out.source).toContain('backdrop: { strength: 0.4 }');
+		expect(out.source).toContain('restraint: { strength: 0.4 }');
 		expect(out.source).not.toContain('navy: { strength');
 	});
 

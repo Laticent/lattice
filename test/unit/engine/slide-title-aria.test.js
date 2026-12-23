@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const { render } = require('../../../lib/engine');
 
 const sectionsOf = async (deck) => {
-	const out = await render(`---\ntheme: indaco\n---\n\n${deck}`, {});
+	const out = await render(`---\npalette: indaco\n---\n\n${deck}`, {});
 	const html = typeof out === 'string' ? out : out.html;
 	return [...html.matchAll(/<section[^>]*>/g)].map((m) => (m[0].match(/aria-label="([^"]*)"/) || [null, null])[1]);
 };
@@ -35,7 +35,7 @@ test('the title is escaped like any attribute value', async () => {
 });
 
 test("a front-matter title names the deck, never a slide", async () => {
-	const out = await render('---\ntheme: indaco\ntitle: Board Review Q3\n---\n\n## Revenue grew\n\nBody.\n\n---\n\n<!-- @meta{quote} -->\n\n> A quote.', {});
+	const out = await render('---\npalette: indaco\ntitle: Board Review Q3\n---\n\n## Revenue grew\n\nBody.\n\n---\n\n<!-- @meta{quote} -->\n\n> A quote.', {});
 	const html = typeof out === 'string' ? out : out.html;
 	assert.doesNotMatch(html, /aria-label="Board Review Q3"/);
 });

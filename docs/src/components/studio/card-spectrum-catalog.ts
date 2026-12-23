@@ -32,17 +32,17 @@ export const CARD_SPECTRA: CardSpectrumEntry[] = [
 	},
 	{
 		name: 'rainbow', label: 'Rainbow',
-		blurb: 'The theme’s full rainbow ribbon on each card — the style a card stripe takes when it names none.',
+		blurb: 'The palette’s full rainbow ribbon on each card — the style a card stripe takes when it names none.',
 		swatch: { background: RAIL('var(--spectrum-vertical, var(--spectrum, linear-gradient(var(--accent), var(--accent))))') },
 	},
 	{
 		name: 'solid', label: 'Solid',
-		blurb: 'The theme’s distinctive solid accent on each card.',
+		blurb: 'The palette’s distinctive solid accent on each card.',
 		swatch: { background: RAIL('linear-gradient(var(--spectrum-solid, var(--accent)), var(--spectrum-solid, var(--accent)))') },
 	},
 	{
 		name: 'duo', label: 'Duo',
-		blurb: 'A two-tone gradient — the accent into the theme’s spectrum endpoint.',
+		blurb: 'A two-tone gradient — the accent into the palette’s spectrum endpoint.',
 		swatch: { background: RAIL('linear-gradient(var(--accent), var(--spectrum-end, var(--accent)))') },
 	},
 	{

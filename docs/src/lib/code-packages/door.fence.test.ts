@@ -135,7 +135,7 @@ describe('activation: the deck’s plugins: line', () => {
 	it('the offered plugin is reported to the strip, from the source and from the render', async () => {
 		expect(offeredIn(DECK_UNLISTED).map((p) => p.name)).toEqual(['gantt-plugin']);
 		expect(offeredIn(DECK)).toEqual([]);
-		expect(offeredIn('---\ntheme: indaco\n---\n\n## No fence\n')).toEqual([]);
+		expect(offeredIn('---\npalette: indaco\n---\n\n## No fence\n')).toEqual([]);
 		let status: { offered?: { name: string }[] } = {};
 		const off = onCodePackagesStatus((s) => {
 			status = s;
@@ -147,7 +147,7 @@ describe('activation: the deck’s plugins: line', () => {
 
 	it('a listed plugin whose fence the deck never writes loads nothing', async () => {
 		await approve();
-		await draw('---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Plain\n\n```js\nx\n```\n');
+		await draw('---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Plain\n\n```js\nx\n```\n');
 		expect(opened).toEqual([]);
 	});
 });
@@ -193,7 +193,7 @@ describe('rules the inversion lens found untested', () => {
 	it('remembered output counts against the render’s cap as fresh output does', async () => {
 		await approve();
 		renderer = () => `<p>${'z'.repeat(1_500_000)}</p>`;
-		const many = (n: number) => `---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
+		const many = (n: number) => `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
 		await draw(many(2));
 		const again = await draw(many(4));
 		expect((again.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(2);
@@ -227,7 +227,7 @@ describe('rules the inversion lens found untested', () => {
 		await setPlugins([{ name: 'gantt-plugin', fence: 'gantt', code: `${code}\n/* nbsp */` }]);
 		await approve(`${code}\n/* nbsp */`);
 		renderer = () => `<p>${'\u00a0'.repeat(300_000)}</p>`;
-		const many = `---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: 4 }, (_, i) => `\`\`\`gantt\nnb ${i}\n\`\`\`\n`).join('\n')}`;
+		const many = `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: 4 }, (_, i) => `\`\`\`gantt\nnb ${i}\n\`\`\`\n`).join('\n')}`;
 		const out = await draw(many);
 		// Each result is 300k raw but ~1.8M once `&nbsp;` is written: the cap sees 1.8M, so only two fit in 4M.
 		expect((out.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(2);
@@ -243,7 +243,7 @@ describe('rules the inversion lens found untested', () => {
 });
 
 describe('rules whose removal no test used to notice', () => {
-	const many = (n: number) => `---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
+	const many = (n: number) => `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
 
 	it('a remembered fence counts its RAW length, as a fresh one did (a result that shrinks in the sanitizer does not escape the cap on the second render)', async () => {
 		await approve();
@@ -259,10 +259,10 @@ describe('rules whose removal no test used to notice', () => {
 	it('the memo is bounded in characters, not only in entries', async () => {
 		await approve();
 		renderer = (f) => `<p>${f.body.slice(0, 8).replace(/\W/g, '')}${'m'.repeat(3_000_000)}</p>`;
-		for (let k = 0; k < 12; k++) await draw(`---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## M${k}\n\n\`\`\`gantt\nunique-${k}\n\`\`\`\n`);
+		for (let k = 0; k < 12; k++) await draw(`---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## M${k}\n\n\`\`\`gantt\nunique-${k}\n\`\`\`\n`);
 		const before = opened.length;
 		// The first fence was evicted long ago (12 x 3M > the 24M bound): drawing it again runs the renderer again.
-		await draw(`---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## M0\n\n\`\`\`gantt\nunique-0\n\`\`\`\n`);
+		await draw(`---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## M0\n\n\`\`\`gantt\nunique-0\n\`\`\`\n`);
 		expect(opened.length).toBeGreaterThan(before);
 		// 13 renders of 3 MB each, sanitized: about 20 s of CPU on a loaded runner, which is the suite's default timeout. A bound that is
 		// right is not a reason for the test that pins it to fail on a slow machine, so it gets its own, generous one.
@@ -348,14 +348,14 @@ describe('a refused plugin', () => {
 		const off = onCodePackagesStatus((s) => {
 			notes = s.notes ?? [];
 		});
-		await draw('---\ntheme: indaco\n---\n\n## Plain\n', true);
+		await draw('---\npalette: indaco\n---\n\n## Plain\n', true);
 		off();
 		expect(notes).toEqual([]);
 	});
 });
 
 describe('the rules the CLI door learned', () => {
-	const many = (n: number) => `---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
+	const many = (n: number) => `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
 
 	it('at most 400 fences are drawn in a render; the rest stay code, and the status says so', async () => {
 		await approve();
@@ -366,7 +366,7 @@ describe('the rules the CLI door learned', () => {
 
 	it('a fence past 200,000 characters stays code', async () => {
 		await approve();
-		const html = await draw(`---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Long\n\n\`\`\`gantt\n${'x'.repeat(200_001)}\n\`\`\`\n`);
+		const html = await draw(`---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Long\n\n\`\`\`gantt\n${'x'.repeat(200_001)}\n\`\`\`\n`);
 		expect(html).not.toContain('data-lattice-plugin');
 		expect(opened).toEqual([]);
 	});
@@ -526,7 +526,7 @@ describe('data returns (threat-model decisions 11 and 12): the CLI door’s rule
 	it('two blocks on one slide with different values for one field: the first is kept, and the strip says so', async () => {
 		await install();
 		renderer = (f) => `${RETURN_ENVELOPE}${JSON.stringify({ html: '<p>drawn</p>', data: { status: f.body.includes('Second') ? 'ok' : 'late' } })}`;
-		const deck = '---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n\n## Two\n\n```gantt\nFirst 1\n```\n\n```gantt\nSecond 2\n```\n';
+		const deck = '---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Two\n\n```gantt\nFirst 1\n```\n\n```gantt\nSecond 2\n```\n';
 		const { html, failed } = await statusOf(deck);
 		expect(html).toContain('data-returned-gantt-plugin--status="late"');
 		expect(html).not.toContain('data-returned-gantt-plugin--status="ok"');
@@ -612,7 +612,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 		revokePlugin(PLUGIN.name);
 	});
 
-	it('a look-alike stamp in other CSS (a Library component, a finish) is not the stamp: it cannot narrow what draws', async () => {
+	it('a look-alike stamp in other CSS (a Library layout, a finish) is not the stamp: it cannot narrow what draws', async () => {
 		await approve();
 		const forged = `/* lattice code packages: plugin/${PLUGIN.name}@0000000000000000- */\n/* lattice code packages zzzz: plugin/${PLUGIN.name}@0000000000000000- */\n.card{}`;
 		expect(approvalsInStamp(forged)).toBeNull();

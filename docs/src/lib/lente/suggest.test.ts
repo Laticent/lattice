@@ -2,7 +2,7 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
-import { catalogFromComponents, type SlideClassReader, suggestMembership } from './suggest';
+import { catalogFromLayouts, type SlideClassReader, suggestMembership } from './suggest';
 import { findDirectiveComment } from './tags';
 
 // The fixtures name each slide's class in a `_class` comment; the reader is the test's own (a host passes its engine's).
@@ -10,19 +10,19 @@ const commentClassReader: SlideClassReader = (src) => findDirectiveComment(src, 
 
 import type { LensRegistry } from './types';
 
-// A small slice of the real dist/docs/components.json classifications.
-const CATALOG = catalogFromComponents([
-	{ name: 'title', bucket: 'anchor', function: 'anchor', form: 'bookend' },
-	{ name: 'closing', bucket: 'anchor', function: 'anchor', form: 'bookend' },
-	{ name: 'divider', bucket: 'anchor', function: 'anchor', form: 'divider' },
-	{ name: 'kpi', bucket: 'evidence', function: 'evidence', form: 'ledger' },
-	{ name: 'stats', bucket: 'evidence', function: 'evidence', form: 'stack' },
-	{ name: 'big-number', bucket: 'statement', function: 'statement', form: 'canvas' },
-	{ name: 'content', bucket: 'statement', function: 'statement', form: 'canvas' },
-	{ name: 'wifi', bucket: 'connect', function: 'statement', form: 'panel' },
-	{ name: 'list-steps', bucket: 'progression', function: 'progression', form: 'timeline' },
-	{ name: 'decision', bucket: 'comparison', function: 'comparison', form: 'canvas' },
-	{ name: 'chart', bucket: 'chart', function: 'evidence', form: 'canvas' },
+// A small slice of the real dist/docs/layouts.json classifications.
+const CATALOG = catalogFromLayouts([
+	{ name: 'title', bucket: 'anchor', purpose: 'anchor', frame: 'bookend' },
+	{ name: 'closing', bucket: 'anchor', purpose: 'anchor', frame: 'bookend' },
+	{ name: 'divider', bucket: 'anchor', purpose: 'anchor', frame: 'divider' },
+	{ name: 'kpi', bucket: 'evidence', purpose: 'evidence', frame: 'ledger' },
+	{ name: 'stats', bucket: 'evidence', purpose: 'evidence', frame: 'stack' },
+	{ name: 'big-number', bucket: 'statement', purpose: 'statement', frame: 'canvas' },
+	{ name: 'content', bucket: 'statement', purpose: 'statement', frame: 'canvas' },
+	{ name: 'wifi', bucket: 'connect', purpose: 'statement', frame: 'panel' },
+	{ name: 'list-steps', bucket: 'progression', purpose: 'progression', frame: 'timeline' },
+	{ name: 'decision', bucket: 'comparison', purpose: 'comparison', frame: 'canvas' },
+	{ name: 'chart', bucket: 'chart', purpose: 'evidence', frame: 'canvas' },
 ]);
 
 const REG: LensRegistry = {

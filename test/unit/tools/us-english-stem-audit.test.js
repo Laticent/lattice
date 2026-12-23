@@ -71,7 +71,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
  * The FILE set is the other half of the mesh, and it cost a real miss. `listRepoTextFiles`
  * carries an extension list built for a different gate, and `.py` is not on it — so
  * `tools/ascii-preview.py` held `the centre of the slide."`, which the build pastes into
- * `quote.docs.md` and `dist/docs/components.md`, where it was visible while its source was
+ * `quote.docs.md` and `dist/docs/layouts.md`, where it was visible while its source was
  * not. Editing the generated copy was reverted by the next build, which is how it was
  * found. Tracked `.py` files are therefore added here rather than to that walk, whose only
  * other consumer is HARD RULE #29's glyph gate — and `ascii-preview.py` is 600 lines of

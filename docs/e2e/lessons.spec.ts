@@ -58,7 +58,7 @@ test('a lesson moves on when the user presses the control themselves', async ({ 
 
 test('any other input ends the lesson at once', async ({ page }) => {
 	await search(page, 'theme');
-	await page.getByRole('option', { name: 'How do I change the theme?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I change the palette?', exact: true }).click();
 	await expect(page.locator(STAGE)).toBeVisible();
 	await page.keyboard.press('a');
 	await expect(page.locator(STAGE)).toHaveCount(0);
@@ -153,7 +153,7 @@ test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidt
 	await page.goto('/');
 	// The header is an island: a click before it hydrates does nothing. Astro drops the island's `ssr` attribute when
 	// hydration finishes, so wait for that and click once (a retried click hid any click the island lost; F9).
-	const field = page.getByPlaceholder('Search docs, jump to a page, switch theme…');
+	const field = page.getByPlaceholder('Search docs, jump to a page, switch palette…');
 	await page.locator('astro-island[component-url*="NavActions"]:not([ssr])').first().waitFor({ state: 'attached', timeout: 40_000 });
 	await page.getByRole('button', { name: 'Search the docs, ⌘K' }).filter({ visible: true }).first().click();
 	await expect(field).toBeVisible();

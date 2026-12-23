@@ -43,7 +43,7 @@ test/fixtures/                small .md decks for integration
 ### Contrast: two tools, one probe
 
 `tools/check-slide-contrast.js` scores the rendered DOM of a deck: fast, one scheme,
-backdrops resolved by climbing the ancestor chain, reading each node's `linear-gradient`
+backgrounds resolved by climbing the ancestor chain, reading each node's `linear-gradient`
 layers at the glyphs' own position above its `background-color` (`gradientPaintsAt`; what it
 does not evaluate is listed in its header, and `test/integration/invariants/contrast-probe-gradient.test.js`
 compares each handled form with a real pixel). It is the one the invariants gate
@@ -53,23 +53,23 @@ they carry, and which AA threshold applies.
 `tools/check-player-contrast.js` reuses that same `PROBE` and changes three things it
 structurally cannot do: it drives the real `--player` EXPORT rather than a plain render,
 it scores BOTH scheme states (as exported, and after clicking `#lp-mode`), and it samples
-each run's backdrop from a SCREENSHOT taken with the glyphs made transparent — so an
+each run's background from a SCREENSHOT taken with the glyphs made transparent — so an
 image, a gradient form the probe does not evaluate (radial, conic), a translucent overlay or a
 z-ordered rail resolves correctly because it is simply there. That split is what makes its report actionable: an "as exported"
-failure is in the PDF too (a deck or theme defect), while an "after the toggle" failure
+failure is in the PDF too (a deck or palette defect), while an "after the toggle" failure
 exists only in the player (a scheme defect).
 
 ```bash
 node tools/check-player-contrast.js examples/a11y.md            # a deck, exported first
 node tools/check-player-contrast.js --json out.json exported.html
-npm run contrast:player                                         # the 75 component galleries, 3 at a time, vs the baseline
+npm run contrast:player                                         # the 75 layout galleries, 3 at a time, vs the baseline
 node tools/player-contrast-select.js --since <sha>              # which galleries a diff could move (what the nightly runs)
 npm run contrast:player:bless                                   # re-record the baseline
 ```
 
 **Where each one runs, and why there.** The two static tools are ~0.3s for the whole repo
 and read the SOURCE — `contrast-audit.js` a palette's own token matrix, `composed-contrast.js`
-the surfaces a component composes, both through the engine's own token evaluator. Between them
+the surfaces a layout composes, both through the engine's own token evaluator. Between them
 they cover token and composition drift cheaply, and they should stay the first thing you reach
 for. Their blind spot is everything the export PIPELINE does to correct CSS on the way out: a
 `light-dark()` pair collapsed to one arm, a selector re-meant by the minifier and then removed
@@ -84,15 +84,15 @@ in a transform is a property of the transform, so one deck catches it.
 The CORPUS sweep runs **nightly** (`integration-nightly.yml`), because that part genuinely
 costs: about 16s to export a deck's player and 8s to audit it, and the player needs the browser
 render, the dynamic-component bake and the CSS prune all three times over. **The corpus is the 75
-component galleries** (owner ruling 2026-10-16; it was 280 `examples/` decks and 2 h 02 min in
+layout galleries** (owner ruling 2026-10-16; it was 280 `examples/` decks and 2 h 02 min in
 CI). `--concurrency N|auto` audits several decks at once, one browser per worker: 75 galleries
 measured 15 min on 4 cores. On weekdays the nightly audits only the galleries a diff since the
 last green run of this arm could have moved (`tools/player-contrast-select.js`, which defaults to
 "every gallery" for any path it does not recognize); on Sunday it audits all of them. The
-selector's rules, what it cannot see (a component's CSS leaking into another gallery; themes no
+selector's rules, what it cannot see (a layout's CSS leaking into another gallery; palettes no
 gallery is on) and the measured saving are in
-`engineering/decisions/2026-10-16-player-contrast-galleries.md`. On Sunday (and on a manual dispatch) a second step audits a 41-deck sample of `examples/` for other themes and composed finish and register mixes (`player-contrast-select.js --examples`, about 8 min on 4 cores). The sweep compares against
-`test/oracle/player-contrast.json` — blessed **on `main`**, because ratios move with every theme
+`engineering/decisions/2026-10-16-player-contrast-galleries.md`. On Sunday (and on a manual dispatch) a second step audits a 41-deck sample of `examples/` for other palettes and composed finish and register mixes (`player-contrast-select.js --examples`, about 8 min on 4 cores). The sweep compares against
+`test/oracle/player-contrast.json` — blessed **on `main`**, because ratios move with every palette
 and contrast change and a baseline blessed on a branch is stale before that branch merges — and
 fails only on a finding that is **new** or has got **worse**; the known sub-AA runs are tracked in
 #1745, and a nightly that re-lists them is one people learn to skim. A sweep over a subset scores
@@ -130,7 +130,7 @@ when a new release breaks the bundle.
 
 **The build runs marp-core, and nothing else does.** `@marp-team/marp-core` is a devDependency, pinned exactly (4.4.0), for
 one build step: `tools/build-marp-vscode-css.js` packs the engine and every palette the way Marp for VS Code's preview packs a
-registered theme, so the kit and an Export-to-Marp bundle can link that CSS and register directive-only stubs instead
+registered palette, so the kit and an Export-to-Marp bundle can link that CSS and register directive-only stubs instead
 (`engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md`). It is the preview's own code, run once at build time instead
 of on every keystroke. Nothing in `lib/` requires it, so HARD RULE #1 holds: Marp stays an export target. The parity test
 `test/integration/export/marp-vscode-css-parity.test.js` renders with it too, and skips when it is not installed.
@@ -140,7 +140,7 @@ pinned by `overrides`: the pairs Marp for VS Code 3.x bundles, whose own CSS dif
 fails on a mismatch. The same `overrides` give the root marp-core and every alias the repo's own katex (`"katex": "$katex"`):
 marp-core 4.x asks for katex 0.16 or 0.17, which `npm audit` flags (GHSA-238p-pmpm-9mq7), and the build only packs CSS with
 it. The test checks that each alias runs the root's katex, and its rule-for-rule snapshot of what each modeled Marp writes
-ahead of a theme proves the swap changes nothing the build packs (the four `dist/lattice-vscode*` files were byte-identical
+ahead of a palette proves the swap changes nothing the build packs (the four `dist/lattice-vscode*` files were byte-identical
 across it, 2026-11-23). marp-core stays on 4.4.0, the release Marp for VS Code 3.6.1 and marp-cli 4.5.1 run; 5.x was only a
 pre-release (npm's `next` tag) on that date. One consequence to know: marp-core 4.x ships its own KaTeX stylesheet with
 KaTeX 0.16/0.17's class names, so math rendered through these marp-cores with `math: 'katex'` would come out mis-styled
@@ -178,9 +178,9 @@ in `.scratch/marp-render/` (gitignored, reaped by `npm run clean:scratch`) and C
 an artifact on failure, because the defects this guards are the kind you see on page one of the
 PDF.
 
-The CI visual-correctness gate is the **per-component semantic-invariant suite**
+The CI visual-correctness gate is the **per-layout semantic-invariant suite**
 (`test/integration/invariants/component-invariants.test.js`): it renders each
-component's example through `lib/engine` into a real headless-Chrome DOM and
+layout's example through `lib/engine` into a real headless-Chrome DOM and
 asserts on *meaning* — required slots resolve, no overflow, heading contrast ≥
 WCAG AA — which is deterministic and machine-independent. It runs in the
 `integration` tier, so the required `ci` check covers it. (The old marp-vs-engine
@@ -209,7 +209,7 @@ galleries: no pixel past the fuzz). The verdicts:
     (lattice.js reads about a dozen, from `LATTICE_PDF_*` to `LATTICE_MERMAID_SINGLE`), or
     `NODE_TEST_CONTEXT`, which `node --test` sets;
   - packages are installed in your store (`~/.lattice/packages`; a `LATTICE_HOME` store is
-    already refused above as an environment setting): an installed component whose name a
+    already refused above as an environment setting): an installed layout whose name a
     deck uses as a class is embedded in both renders;
   - an untracked `lattice-plugins.json` sits at the repo root, where the tree, which has no
     `.git` of its own, finds it by walking up;
@@ -274,9 +274,9 @@ them.
 ```
 lib/<X>.js              → SCRIPT_FOR_LIB[X]      (e.g. palette.js → test:palette)
 test/unit/<scope>/*     → test:<scope>
-themes/*.css            → test:palette
+palettes/*.css            → test:palette
 lib/conformance/*       → test:conformance
-lib/components/*        → test:components + test:conformance   (the component contract reads every folder)
+lib/layouts/*        → test:components + test:conformance   (the layout contract reads every folder)
 test/conformance/*      → test:conformance   (fixtures, debt ledger, card-row corpus)
 docs/, examples/, *.md  → skip — no tests needed
 lattice.js,    → full unit suite        (safe fallback;
@@ -329,7 +329,7 @@ inputs).
 **Hash inputs** (any change invalidates):
 - source `.md` content
 - `lattice.js`
-- `lattice.css` + every `themes/*.css`
+- `lattice.css` + every `palettes/*.css`
 - every `lib/*.js`
 - `lib/plugins/mermaid/vendor/mermaid.min.js` (the Mermaid plugin's own copy, which the CLI bake draws with)
 - `package-lock.json` (catches dependency upgrades)

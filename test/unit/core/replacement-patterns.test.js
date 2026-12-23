@@ -46,12 +46,12 @@ describe('author text is used as written, never as a replacement pattern', () =>
   });
 
   test('QR code: the label in aria-label and <title>', async () => {
-    const { qrSvg } = require('../../../lib/components/connect/_qr-card/qr.js');
+    const { qrSvg } = require('../../../lib/layouts/connect/_qr-card/qr.js');
     await readsAsWritten((t) => qrSvg('https://example.com', { label: t }), { at: 'aria-label and <title>' });
   });
 
   test('QR card: the caption figure placed in a split panel', async () => {
-    const { renderSection } = require('../../../lib/components/connect/_qr-card/qr-general.transform.js');
+    const { renderSection } = require('../../../lib/layouts/connect/_qr-card/qr-general.transform.js');
     await readsAsWritten((t) => renderSection(
       '<div class="panel-left"><h2>Title</h2></div><div class="panel-right"><p>Right</p></div>'
       + `<ul><li>https://example.com <code>qr</code></li><li>${asHtml(t)} <code>caption</code></li></ul>`,
@@ -89,7 +89,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
   });
 
   // An author's `_class:` tokens reach the section's class attribute through four more sites
-  // (chart-family.js, split-panels.js, backdrop.js, carousel.js). There a `$\`` pasted the tag's
+  // (chart-family.js, split-panels.js, finish-layer.js, carousel.js). There a `$\`` pasted the tag's
   // own prefix, `"` included, into `class="…"`, so the rest of the token became an attribute of
   // its own (`_class: piechart x$\`onmouseover=…`). Rendered through the engine, as a deck is.
   const TOKEN = `QZ${PATTERNS.join('')}QQ`;
@@ -100,7 +100,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
   ]) {
     test(`a \`_class:\` token on ${name} (${cls})`, async () => {
       const { render } = require('../../../lib/engine/index.js');
-      await readsAsWritten(async (t) => (await render(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls} ${t}} -->\n\n${body}`)).html, { text: TOKEN, at: cls });
+      await readsAsWritten(async (t) => (await render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls} ${t}} -->\n\n${body}`)).html, { text: TOKEN, at: cls });
     });
   }
 
@@ -117,7 +117,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
     const { sparkFitFindings } = require('../../../lib/authoring/lint-core.js');
     await readsAsWritten((t) => {
       const spark = `~{1 3 2, label: "${t}", lg}`;
-      const [f] = sparkFitFindings(`---\ntheme: indaco\n---\n\n- \`${spark}\`\n`, [{ src: spark, why: 'wide', to: 'sm', over: 10 }]);
+      const [f] = sparkFitFindings(`---\npalette: indaco\n---\n\n- \`${spark}\`\n`, [{ src: spark, why: 'wide', to: 'sm', over: 10 }]);
       assert.ok(f?.replace, 'no autofix was offered');
       return f.replace.to;
       // A backtick would end the code span the spark sits in, so `$\`` cannot appear in one.

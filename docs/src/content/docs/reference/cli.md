@@ -62,7 +62,7 @@ it.
 | `.png` | One PNG per slide, named `<output>.001.png`, `<output>.002.png`, … |
 | `.zip` | An image set: one image per slide, plus thumbnails and chart SVGs. See [Image set](#image-set) |
 | `.html` | The rendered HTML as the deliverable, with no PDF. See [HTML output](#html-output) |
-| `.lattice` | A project file the Studio opens: the deck, the installed theme and components it uses, and its photos. Written without a render. Photos from a `.lattice` input and from an `assets/` folder are carried the way the Studio keeps an original: the location, camera data, text and comments are removed and the pixels are kept, so a photo the Studio made comes out byte for byte. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or an `assets/` link that points outside the deck's folder, is left out and named with the reason |
+| `.lattice` | A project file the Studio opens: the deck, the installed palette and layouts it uses, and its photos. Written without a render. Photos from a `.lattice` input and from an `assets/` folder are carried the way the Studio keeps an original: the location, camera data, text and comments are removed and the pixels are kept, so a photo the Studio made comes out byte for byte. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or an `assets/` link that points outside the deck's folder, is left out and named with the reason |
 | no extension | A PDF, plus the HTML sidecar as the deliverable |
 
 For a `.pdf`, `.pptx`, `.odp`, `.png` or `.zip`, the render captures from an
@@ -89,9 +89,9 @@ instead.
 | `--allow-remote` | Let the render fetch web images, media and fonts, and let the plain `.html` keep remote scripts, frames and stylesheets. Off by default, so web images show as placeholders and a remote `<script src>`, `<iframe>` or `<link rel=stylesheet>` in the `.html` is refused |
 | `--keep-html` | Keep the `<output>.html` sidecar beside a `.pdf`/`.pptx`/`.odp`/`.png`/`.zip` instead of deleting it on success. Also via `LATTICE_KEEP_HTML=1` |
 | `--packages <dir>` | Use `<dir>` as the package store for this run |
-| `--trust` | With a `.lattice` input, run the code in the components and plugins the file carries, for this render only. Nothing is written to the trust store; an installed code package still needs `lattice packages trust` |
+| `--trust` | With a `.lattice` input, run the code in the layouts and plugins the file carries, for this render only. Nothing is written to the trust store; an installed code package still needs `lattice packages trust` |
 | `--disable-plugin <names>` | Switch plugins off for this run, comma-separated (`mermaid,math`) or repeated. The engine and the plugins' bakes both skip them, so the PDF, images and PowerPoint show their source, and a deck's `plugins:` list cannot turn them back on. A `--fluid` or `--player` page shows their source too. An unknown name fails the run |
-| `--default-plugins <names>` | Narrow the default plugin set for this run, comma-separated, or `none` (default: every shipped plugin). A plugin outside it loads only when the deck lists it in `plugins:` or a component the deck uses requires it; one that does not load exports as source on every output. An unknown name fails the run |
+| `--default-plugins <names>` | Narrow the default plugin set for this run, comma-separated, or `none` (default: every shipped plugin). A plugin outside it loads only when the deck lists it in `plugins:` or a layout the deck uses requires it; one that does not load exports as source on every output. An unknown name fails the run |
 | `--overflow-marker <level>` | What a clipped slide shows: `reader` (default, a "Content clipped" tag), `author` (red ring and "Overflows" flag) or `off` |
 | `--no-split` | Never paginate an overflowing slide. For measurement rigs that need page N to stay slide N |
 | `--fit-pack NAME` | Measured split, on the boxes that split (square, portrait, story, mobile): a slide stays whole when it fits at its box and venue, and one that overflows packs as many items a page as fit, measured. `NAME` is the packer: `greedy`, `balanced` or `knuth-plass`. Without it, the split puts one item on each page. A 16:9 slide is unaffected, and `--no-split` turns it off with the rest of the split |
@@ -186,23 +186,23 @@ The first of these that is set wins:
 
 1. The palette on the command line (`-p`, or the positional argument)
 2. The `LATTICE_PALETTE` environment variable
-3. The deck's `theme:` front-matter key
+3. The deck's `palette:` front-matter key
 4. The default palette, `cuoio`
 
-List the palettes you can name with `npx lattice packages list --type theme`.
+List the palettes you can name with `npx lattice packages list --type palette`.
 
 ## `lattice packages`
 
-Themes, components, finishes and motion made in the Studio are packages.
+Palettes, layouts, finishes and motion made in the Studio are packages.
 
 | Command | What it does |
 |---|---|
 | `packages list [--type <t>]` | List shipped and installed packages. `<t>` is `theme`, `component`, `finish` or `motion` |
 | `packages add <file.zip \| folder>` | Check a package, then install it. `--replace` overwrites an installed one. A package with code asks for approval; `--trust` approves it without asking. With no terminal to ask in, it installs unapproved |
 | `packages check <file.zip \| folder>` | Check a package without installing it |
-| `packages export <type>/<name> [-o file.zip]` | Zip one package, shipped or installed. A shipped component that carries code cannot be exported |
+| `packages export <type>/<name> [-o file.zip]` | Zip one package, shipped or installed. A shipped layout that carries code cannot be exported |
 | `packages remove <type>/<name>` | Remove an installed package |
-| `packages trust component/<name> [--yes]` | Approve the code in an installed component. `--yes` skips the prompt |
+| `packages trust component/<name> [--yes]` | Approve the code in an installed layout. `--yes` skips the prompt |
 | `packages untrust component/<name>` | Withdraw that approval |
 | `packages new plugin <name> [--dir <dir>]` | Scaffold a plugin: a manifest, render script, styles, docs and fixtures. In a Lattice checkout it writes `lib/plugins/<name>/`; `--dir <dir>` writes `<dir>/<name>/` instead |
 
@@ -293,31 +293,31 @@ Run `--back` before you move a deck to a Lattice from before the four asides, wi
 The layout catalog, for writing a deck without a clone of the repository.
 
 ```sh wrap hangingIndent=4
-npx lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+npx lattice layouts [list] [--purpose <p>] [--charts | --no-charts] [--json]
 npx lattice layouts skeleton <name>
 npx lattice layouts docs <name>
 ```
 
 | Command | What it prints |
 |---|---|
-| `list` (the default) | Every layout, grouped by function, one line each: its name, its capacity and the first sentence of what it is for. Chart kinds are marked `chart`. A `→` at the end of a line names where to go past the hard capacity: another layout, or `split` across slides (`split (auto)`: the engine splits it). Capacity is `axis:sweet/soft/hard`, the count that fits best, starts to crowd and overflows; `*` means it varies by deck size, `—` that it has no count. The same numbers as the component pick list |
+| `list` (the default) | Every layout, grouped by function, one line each: its name, its capacity and the first sentence of what it is for. Chart kinds are marked `chart`. A `→` at the end of a line names where to go past the hard capacity: another layout, or `split` across slides (`split (auto)`: the engine splits it). Capacity is `axis:sweet/soft/hard`, the count that fits best, starts to crowd and overflows; `*` means it varies by deck size, `—` that it has no count. The same numbers as the layout pick list |
 | `skeleton <name>` | The slide to paste into a deck: its `@meta` record and its body, and nothing else on stdout |
 | `docs <name>` | The layout's or chart kind's docs, the shipped `<name>.docs.md` unchanged (some are long: `registers` is about 135 KB). `plugin/<name>` prints a plugin's docs (`plugin/mermaid`, `plugin/math`, `plugin/chart-family`); a bare plugin name works when no layout has that name. `base` prints the modifiers every layout takes, and `registers` the front-matter keys |
 
 | Option | What it does |
 |---|---|
-| `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `layout` |
+| `--purpose <p>` | List one purpose only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `arrangement` |
 | `--charts` | List only the chart kinds |
 | `--no-charts` | Leave the chart kinds out (give one of the two) |
-| `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `escalateTo`, `purpose` and `docs`, the path of its docs file in the package |
+| `--json` | One record per layout: `name`, `purpose`, `bucket`, `chart`, `capacity`, `escalateTo`, `lead` (what it is for) and `docs`, the path of its docs file in the package |
 
 Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
 suggests near names), 2 for a usage error.
 
 ## `lattice facts`
 
-Every fact Lattice knows about a deck: its size, color mode, theme, language and lenses; its slide, page and word
-counts, written and shown; the components it uses; each slide's component, title, words, media and notes.
+Every fact Lattice knows about a deck: its size, color mode, palette, language and lenses; its slide, page and word
+counts, written and shown; the layouts it uses; each slide's layout, title, words, media and notes.
 
 ```sh wrap hangingIndent=4
 npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
@@ -326,7 +326,7 @@ npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
 | Option | What it does |
 |---|---|
 | `--json` | One record: `catalog` and `catalogHash` (which names it can hold), then `deck`, `derived` and `slides` |
-| `--lens <id>` | The counts and components of one reader lens's slides; the deck facts stay the deck's |
+| `--lens <id>` | The counts and layouts of one reader lens's slides; the deck facts stay the deck's |
 | `--version <N>` | Answer as an older catalog version defines each name. A version this Lattice does not have is refused |
 
 Every answer is one of five states: a value; `absent` (the deck does not set it); `unrecognized` with the raw text (the
@@ -345,7 +345,7 @@ npx lattice css <deck.md> [-o out.css] [--fonts] [--lens <id>]
 
 It renders the deck the way the `.html` export does and keeps only the rules the deck's own elements match. Before it
 keeps the cut, it checks the cut page against the full one, and gives the whole sheet if any style differs. The sheet
-carries the deck's theme. A typical deck keeps about 180 of 6,100 rules, about 60 KB.
+carries the deck's palette. A typical deck keeps about 180 of 6,100 rules, about 60 KB.
 
 | Option | What it does |
 |---|---|
@@ -434,7 +434,7 @@ serves the candidates. cmd.exe has no programmable completion.
 
 ## Environment variables
 
-- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `theme:`.
+- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `palette:`.
 - `LATTICE_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
 - `LATTICE_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
 - `LATTICE_CSS_TRIM`: `off` keeps the whole stylesheet in a plain `.html` export, for tools that read or swap the full sheet.
@@ -459,4 +459,4 @@ These run from a clone of the repository, not from the installed package.
 | `npm run lint:deck -- <deck.md …>` | Check decks for authoring mistakes, with no browser. `--strict`, `--fix`, `--json`. Exits `1` on an error, `2` on a usage error |
 | `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all. The same skeletons and list as `lattice layouts skeleton` and `lattice layouts` |
 | `npm run export:marp -- <deck.md> <out.zip> [palette]` | Write a self-contained bundle that renders with `marp-cli` |
-| `npm run new:theme -- <name>` | Start a new palette: `themes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |
+| `npm run new:theme -- <name>` | Start a new palette: `palettes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |

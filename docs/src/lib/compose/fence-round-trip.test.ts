@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { componentDir, loadAll } from '../../../../lib/components';
+import { layoutDir, loadAll } from '../../../../lib/layouts';
 import { leadingTag } from './code-commands';
 import { deckSchema, deckToDoc, docToDeck, serializeSlideNode } from './deck-doc';
 import { fenceFor } from './deck-markdown';
@@ -30,10 +30,10 @@ function deckFiles(): string[] {
 		if (!fs.existsSync(abs)) continue;
 		for (const f of fs.readdirSync(abs)) if (re.test(f)) out.push(path.join(abs, f));
 	}
-	// Every component's gallery, beside its manifest: lib/components/<bucket>/<name>/, or the plugin
+	// Every layout's gallery, beside its manifest: lib/layouts/<bucket>/<name>/, or the plugin
 	// kind's folder (the chart kinds live in lib/plugins/chart-family/kinds/<name>/).
 	for (const m of loadAll()) {
-		const g = path.join(componentDir(m), `${m.name}.gallery.md`);
+		const g = path.join(layoutDir(m), `${m.name}.gallery.md`);
 		if (fs.existsSync(g)) out.push(g);
 	}
 	return out;

@@ -8,15 +8,15 @@
  * See engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
  */
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { themeChain, edgesFromManifests } = require('../../../lib/theme/chain.mjs');
+const { themeChain, edgesFromManifests } = require('../../../lib/palette/chain.mjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES = path.join(ROOT, 'themes');
+const THEMES = path.join(ROOT, 'palettes');
 const manifests = themeEntries(THEMES)
   .filter((f) => f.endsWith('.manifest.json'))
   .map((f) => JSON.parse(fs.readFileSync(themePath(THEMES, f), 'utf8')));
@@ -113,7 +113,7 @@ describe('the browser gets the same graph Node reads', () => {
     // browser import the SAME file — a docs-only home is unreachable from the first two,
     // which is how a second copy would start. If this drifts, the browser resolves a
     // different chain than the CLI: the exact bug class this change removes.
-    const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
+    const { THEME_EDGES } = require('../../../lib/palette/edges.generated.mjs');
     const fromManifests = Object.fromEntries(
       manifests.filter((m) => m.extends).map((m) => [m.name, m.extends]),
     );

@@ -55,8 +55,8 @@ That is why the first taps and keystrokes feel stuck.
 2. **0.2-1.1 s:** about 100 JavaScript module requests for the Studio island arrive. The preview runtime
    (`lattice-runtime.js`, 1.25 MB) is prefetched from the HTML and lands by 1.6 s.
 3. **1.1-4.1 s:** the main thread compiles and runs the island: React, the 7,864-line `StudioShell.tsx` and
-   its ~160 static imports, and CodeMirror. **No engine or theme request starts in this window.**
-4. **4.15 s:** the preview mounts and asks for the engine (`esm/engine.js` and its chunks) and the theme CSS.
+   its ~160 static imports, and CodeMirror. **No engine or palette request starts in this window.**
+4. **4.15 s:** the preview mounts and asks for the engine (`esm/engine.js` and its chunks) and the palette CSS.
    They arrive by 4.6 s.
 5. **4.6-6.2 s:** the engine renders the deck and the preview frame is built. The lint core (`esm/lint.js`,
    256 KB) also loads at 6.0 s, before the slide.
@@ -78,7 +78,7 @@ Busy for **6.0 s of 7.3 s**, in 4,088 tasks; 17 tasks over 50 ms add up to 3.3 s
 | Parsing HTML | 0.15 s |
 
 By script (CPU profile, inclusive): React ~1.4 s, the engine ~0.8 s, third-party packages bundled as `dist.*`
-(CodeMirror, Radix, Motion and others) ~0.7 s, the Studio island ~0.64 s, theme loading ~0.42 s, the editor
+(CodeMirror, Radix, Motion and others) ~0.7 s, the Studio island ~0.64 s, palette loading ~0.42 s, the editor
 ~0.36 s, the lint core ~0.32 s.
 
 ### Why so many requests
@@ -94,7 +94,7 @@ set of pages, a file of its own.
 |---|---|---|
 | None (baseline) | 323 | 6.9-7.7 s |
 | Group icons and small shared modules into two chunks | 186 | 7.1-7.5 s |
-| Preload the engine, its 25 chunks and the theme CSS from the HTML | 323 | 6.1-7.7 s |
+| Preload the engine, its 25 chunks and the palette CSS from the HTML | 323 | 6.1-7.7 s |
 
 Neither moved the first slide beyond the noise. The phone is limited by the CPU, not the network, so fetching
 sooner or in fewer files does not help while the main thread is busy booting the shell. The grouping also
@@ -157,7 +157,7 @@ Each item says what it would buy and whether that number is **measured**, **boun
 limit measured another way) or **estimated**.
 
 1. **Preview-first boot.** Paint the slide before the rest of the Studio boots, the way the Playground does.
-   The preview needs the engine, the theme and the runtime; it does not need the shell, the panels or the
+   The preview needs the engine, the palette and the runtime; it does not need the shell, the panels or the
    editor's extensions. Two shapes, which can be combined:
    - (a) a small preview entry that starts the engine from the HTML and renders the current deck, with the
      shell hydrating after it;
@@ -186,9 +186,9 @@ limit measured another way) or **estimated**.
    the editor subscribe to directly, so a keystroke does not re-render the whole shell. This is where the
    Fuoco focus hub could carry state (the follow-up on PR #2860). *Estimated:* most of
    the ~99 ms per prose keystroke on desktop.
-7. **On-demand theme CSS in the Studio.** The Playground already splits `lattice.css` into 187 modules and
+7. **On-demand palette CSS in the Studio.** The Playground already splits `lattice.css` into 187 modules and
    loads the ones a deck uses (`2026-10-18-on-demand-styles.md`); the Studio still loads all ~560 KB.
-   *Estimated:* part of the 0.42 s theme cost.
+   *Estimated:* part of the 0.42 s palette cost.
 8. **Fewer, larger chunks, done properly.** Group `lucide-react` into one chunk and leave the shared modules
    alone. *Measured:* no first-slide gain on this profile; it helps high-latency connections only. Lowest
    priority.

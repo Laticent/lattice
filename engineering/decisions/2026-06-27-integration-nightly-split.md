@@ -33,7 +33,7 @@ path.
 
 **Correctness-gate vs regression-watch.** Some suites assert a contract that
 must hold on every PR (a shared-kernel transform diverging across render paths,
-a component overflowing or failing WCAG AA). Others detect *drift* — a page
+a layout overflowing or failing WCAG AA). Others detect *drift* — a page
 count moved, a committed PDF went stale — where the stale-artifact half is
 **already backstopped at pre-commit** (`tools/build-staged-pdfs.js` rebuilds
 staged deck PDFs; the freshness gates catch "edited a generator, forgot to
@@ -51,7 +51,7 @@ scripts whose union equals the old `test:integration`:
 
 - **Stays on the PR (blocking):** `parity/` (cross-render-path wiring contracts,
   HARD RULE #1), `export/` (the export pipeline — export bytes are sign-off
-  sensitive), `invariants/` (the per-component computed-style correctness gate,
+  sensitive), `invariants/` (the per-layout computed-style correctness gate,
   the one deliberately kept after the marp pixel gate was retired).
 - **Moves to nightly:** `galleries/` + `components/` (fresh-render page counts),
   `exemplars/` (45 decks + committed-PDF freshness — backstopped at pre-commit),

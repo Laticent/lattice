@@ -7,7 +7,7 @@
 import { expect, gotoStudio, LIVE_PREVIEW, railButtons, setEditorContent, test } from './studio-fixture';
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{layout=list-steps, footer="Record footer"}

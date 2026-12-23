@@ -121,8 +121,8 @@ queries over one graph. **Agreed 2026-11-29** in one exchange: the ⚡ Optimize 
 Their amendments, which this note adopts:
 
 - **A static edge pass** in the same graph: CSS `@import` and `url()` from `lattice.css` and the
-  theme entry points; deck references (images, fonts, `@meta layout` → the component folder, the
-  front-matter theme); and the build map from each `dist/` file to its generator inputs, so a
+  palette entry points; deck references (images, fonts, `@meta layout` → the layout folder, the
+  front-matter palette); and the build map from each `dist/` file to its generator inputs, so a
   `dist/` read resolves to its real inputs instead of "everything". Unresolvable edges become
   declared directory or "everything" edges.
 - **Over-approximation is tested.** Deleting any real import, `@import`, `url()` or deck-image edge

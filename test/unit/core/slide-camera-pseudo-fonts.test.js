@@ -15,7 +15,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '../../..');
 const engineSheets = () =>
-  execFileSync('git', ['ls-files', 'lib/**/*.css', 'themes/**/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' })
+  execFileSync('git', ['ls-files', 'lib/**/*.css', 'palettes/**/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
     .filter(Boolean);
 

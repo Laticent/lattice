@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "matrix-grid",
   "adapt": {
     "mode": "reflow",
@@ -17,10 +17,10 @@
     "col",
     "cell"
   ],
-  "function": "comparison",
+  "purpose": "comparison",
   "bucket": "chart",
-  "form": "matrix",
-  "substance": "structure",
+  "frame": "matrix",
+  "content": "structure",
   "projection": {
     "figure": "flow",
     "data": true
@@ -86,7 +86,6 @@
   ],
   "searchTerms": ["matrix", "grid", "comparison", "criteria"],
   "description": "Two ordered axes as an N×M chart-family grid — each cell marks a position (filled / reachable / not applicable), colored by its row's category from the theme's chart palette.",
-  "purpose": "Use for a rubric where BOTH axes are ordered categories (a depth ladder × a reach ladder, a maturity level × a scope) and a reader needs to see one position at a glance — not a status report. A chart-family member: renders inside the shared chart-frame skeleton and colors rows from the theme's chart categorical palette (--cat-1..8), never a hardcoded palette of its own. Cells carry a positional grammar ([x] this row's position, [-] reachable from here, [ ] not applicable). For regulation × obligation status tracking, use `obligation-matrix`; for phases × workstreams delivery status, use `roadmap`; for two free axes and four cells, use `matrix-2x2`.",
   "excludes": [
     "claim-bleed"
   ],
@@ -136,6 +135,9 @@
     "sample": "<!-- @meta{matrix-grid} -->\n\n## Six categories by five columns is the grid's practical ceiling.\n\n`[Wider reach, Deeper cognition]`\n\n| Discipline | Self | Pair | Team | Org | Field |\n| --- | :--: | :--: | :--: | :--: | :--: |\n| Vision    | [ ] | [ ] | [-] | [-] | [x] Chief |\n| Strategy  | [ ] | [-] | [-] | [x] VP | [-] |\n| Execution | [ ] | [-] | [x] Director | [-] | [ ] |\n| Delivery  | [-] | [x] Manager | [-] | [ ] | [ ] |\n| Craft     | [x] Senior | [-] | [ ] | [ ] | [ ] |\n| Basics    | [x] Associate | [ ] | [ ] | [ ] | [ ] |\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for a rubric where BOTH axes are ordered categories (a depth ladder × a reach ladder, a maturity level × a scope) and a reader needs to see one position at a glance — not a status report. A chart-family member: renders inside the shared chart-frame skeleton and colors rows from the theme's chart categorical palette (--cat-1..8), never a hardcoded palette of its own. Cells carry a positional grammar ([x] this row's position, [-] reachable from here, [ ] not applicable). For regulation × obligation status tracking, use `obligation-matrix`; for phases × workstreams delivery status, use `roadmap`; for two free axes and four cells, use `matrix-2x2`."
+    },
     {
       "title": "Both axes are ordered categories",
       "body": "A depth ladder (skill, seniority, maturity) crossed with a reach or scope ladder (self, team, org, field). If either axis is a free, unordered label, reach for `matrix-2x2` (two axes, four cells) instead."

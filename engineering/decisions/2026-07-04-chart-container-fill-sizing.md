@@ -7,10 +7,10 @@ summary: The SVG chart-family charts (piechart, radar, map, cohort + default qua
 
 **Date:** 2026-07-04
 **Status:** SHIPPED
-**Scope:** `lib/components/chart/piechart/piechart.styles.css`,
-`lib/components/chart/_chart-family/chart-family.css`,
-`lib/components/chart/quadrant/quadrant.styles.css`,
-`lib/components/chart/map/map.styles.css` (CSS-only; `dist/` regenerated).
+**Scope:** `lib/layouts/chart/piechart/piechart.styles.css`,
+`lib/layouts/chart/_chart-family/chart-family.css`,
+`lib/layouts/chart/quadrant/quadrant.styles.css`,
+`lib/layouts/chart/map/map.styles.css` (CSS-only; `dist/` regenerated).
 **Predecessors:** `2026-06-15-form-chart-clip.md` (why the SVG sized off a
 `container-type:size` chart-body via `cqh`, not `height:100%` on the flex
 figure — the latter collapses to a thumbnail in print), `2026-06-13-svg-native-legend.md`
@@ -27,7 +27,7 @@ the void is **aspect-ratio, not a sizing defect**: the chart is already as big
 as the short stage allows, and no binding or geometry change enlarges a square
 in a wide box without cropping or distorting it (see §4). (This is a chart
 observation, distinct from issue #742, which is the *vertical* fill-to-height
-panel void on the redline / statute-stack legal components.)
+panel void on the redline / statute-stack legal layouts.)
 
 But the investigation surfaced a real inconsistency worth fixing on its own:
 **the charts each bound a different single axis to size themselves**, rather

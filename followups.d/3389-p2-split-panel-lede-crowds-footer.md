@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3389
 `split-panel` bottom-anchors its featured panel, so the last line of the panel (the lede) ends
 about 3.5 px (CSS) above the running footer whatever its length. Shortening the corpus slide's
 heading from four lines to two and its lede from two lines to one moved the gap by 0 px. Both
-judges of the first §8 round named it the worst slide of every preset (22 to 26 px at 2560 wide).
+judges of the first §8 round named it the worst slide of every theme (22 to 26 px at 2560 wide).
 `node tools/check-jank.js split-panel --anchor footer --front-matter 'footer: Confidential'
 --max 12` reports it only as advisory CROWDING (9.5 px into the bottom padding at step 12).
 

@@ -122,7 +122,7 @@ Nothing migrates.
    view" while documenting the lens-named keys — the split, demonstrated on the page where an author
    first meets it.
 2. **`lens` is a homonym in this repo.** The components-reference browser's `lens` is a catalog
-   *facet* — how the component list is grouped (`SearchControls.tsx:22`, `component-search.ts:210`).
+   *facet* — how the layout list is grouped (`SearchControls.tsx:22`, `component-search.ts:210`).
    Unrelated concept, same word, and it long predates the reader-view feature. It is not worth
    renaming; it is worth knowing about before a grep for "lens" produces a confusing map.
 
@@ -170,7 +170,7 @@ A "deep dive variant" is not a sibling view next door. It is the same argument w
 which means it is *parented*, and it means going deeper must never take a slide away.
 
 That is the property that separates the shipped views into two families. Reading the rule table in
-`suggest.ts` against the component classifications in `dist/docs/components.json` — and now pinned by
+`suggest.ts` against the layout classifications in `dist/docs/layouts.json` — and now pinned by
 `docs/src/components/studio/lens-containment.test.ts`, which asserts each relation below against
 those same two sources on every PR:
 

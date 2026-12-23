@@ -8,7 +8,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // shipped vocab fires the three rules in Node (docs/src/lib/editor-diagnostics.test.ts); this drives
 // the real editor, so the page, the island and the lint worker are all on the path. Each wrong form
 // gets its mark on the `_class` line, and the same slide written right gets none.
-const deck = (slides: string[]) => ['---', 'theme: indaco', '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
+const deck = (slides: string[]) => ['---', 'palette: indaco', '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
 
 // An agenda with no `##` heading is wrong; either list marker is right (W2's list contract).
 const AGENDA_NO_HEADING = '<!-- @meta{layout=agenda} -->\n\n- Pipeline\n- Hiring';

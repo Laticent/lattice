@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 finish: atrium
 pagination: true
 header: "Lattice 1.0 · one form for each feature"

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: crepuscolo
+palette: crepuscolo
 pagination: true
 header: "Lattice · Form"
 footer: "Laticent · The composition model"
@@ -33,7 +33,7 @@ A slide is no longer content with chrome bolted on. It is a Frame that divides t
 1. **Masthead**
    - The band across the top. Its lede holds the kicker and title Tiles; its bay holds the meta and status Tiles. This slide's bay carries the deck's `meta:` line — the mark above it sits in no band at all.
 1. **Stage**
-   - The deterministic content region between the bands — the box a component fills. It computes to pixels before its content lays out, which is why a chart finally has somewhere to live.
+   - The deterministic content region between the bands — the box a layout fills. It computes to pixels before its content lays out, which is why a chart finally has somewhere to live.
 1. **Footer**
    - Three reserved zones that never collide: the footer text on the left, the section progress track in the center, the page number on the right.
 
@@ -46,7 +46,7 @@ A slide is no longer content with chrome bolted on. It is a Frame that divides t
 - Masthead Tiles
   - Kicker, title, meta, and a status chip. Each knows its own source: the title from your `## heading`, the meta from front matter, the status from a class.
 - Stage Tile
-  - The single `content` Tile — your component, which owns its own internal layout inside that Cell.
+  - The single `content` Tile — your layout, which owns its own internal layout inside that Cell.
 - Footer Tiles
   - Footer text, the progress track, and pagination — all derived. Dividers become sections; `paginate` becomes the page number.
 - Frame-anchored Tiles

@@ -1,15 +1,15 @@
 // The FIT benchmark — the manifest grading itself.
 //
-// Every component ships `whenToUse` (190 entries across 61 components) and
+// Every layout ships `whenToUse` (190 entries across 61 layouts) and
 // `antiPatterns` (190). Both are authored task descriptions with exact ground
-// truth, written by whoever built the component and NOT written for this test.
+// truth, written by whoever built the layout and NOT written for this test.
 // They give this project two things the harvested-deck corpora never could:
 //
-//   POSITIVE   a whenToUse body IS a described task → its own component should
+//   POSITIVE   a whenToUse body IS a described task → its own layout should
 //              rank first. This is the recommender's actual job.
-//   REDIRECT   74 antiPatterns name a better component in their body ("If the
+//   REDIRECT   74 antiPatterns name a better layout in their body ("If the
 //              rows describe stages in order, use list-steps"). That is a
-//              two-sided case: the named alternative must OUTRANK the component
+//              two-sided case: the named alternative must OUTRANK the layout
 //              whose anti-pattern it is. It is the first PRECISION test here —
 //              everything before it could only measure recall.
 //
@@ -35,14 +35,14 @@ const phrase = (entry) => `${entry.title ?? ''} ${entry.body ?? ''}`.replace(/\s
 //              after the opening fence."           ← how to write the markup
 //
 // Nobody types the second kind into a picker; it presupposes you already chose the
-// component. Scoring a recommender against it measures nothing and quietly drags
+// layout. Scoring a recommender against it measures nothing and quietly drags
 // every number down, so the two are separated and BOTH are reported — dropping the
 // inconvenient half silently would be the same sin as tuning on the test split.
 //
 // The split is mechanical, not hand-picked: authoring notes talk about markup and
 // tokens, and they are the only ones that do.
 //
-// A backticked COMPONENT NAME is stripped before the test. It is the manifest's way
+// A backticked LAYOUT NAME is stripped before the test. It is the manifest's way
 // of saying "use this one instead" — the most selection-ish thing a note can do —
 // and leaving it in filed all 34 redirect cases as authoring, since a backtick is
 // itself the tell. The detector and the classifier were reading the same mark and
@@ -64,6 +64,9 @@ export function buildFitCorpus(catalog) {
 
 	for (const c of catalog) {
 		for (const [i, entry] of (c.whenToUse ?? []).entries()) {
+			// The untitled first entry is the layout's lead line (the prose `purpose` field before the
+			// 2026-12 vocabulary rename), not a fit rule: it never joined this corpus.
+			if (i === 0 && entry.title === undefined) continue;
 			const query = phrase(entry);
 			if (query.length < 20) continue;
 			cases.push({
@@ -80,12 +83,12 @@ export function buildFitCorpus(catalog) {
 		for (const [i, entry] of (c.antiPatterns ?? []).entries()) {
 			const query = phrase(entry);
 			if (query.length < 20) continue;
-			// Which OTHER component does this anti-pattern point at? Read ONLY backticked
+			// Which OTHER layout does this anti-pattern point at? Read ONLY backticked
 			// mentions — `list-steps` — because that is the convention the manifest
 			// authors actually use (76 of the 90 backticked mentions) and because a bare word cannot be
 			// trusted: `\blist\b` matches inside `list-steps` (a hyphen is a word
 			// boundary), and "Unnumbered list" means a bulleted list, not the `list`
-			// component. Bare matching produced 66 mentions, most of them wrong, which
+			// layout. Bare matching produced 66 mentions, most of them wrong, which
 			// would have put bad ground truth under every number this benchmark reports.
 			const named = [...(entry.body ?? '').matchAll(/`([a-z0-9-]+)`/g)]
 				.map((m) => m[1])
@@ -117,7 +120,7 @@ export function buildFitCorpus(catalog) {
 				note: classify(entry, names),
 				query: neutral,
 				expect: unique,
-				avoid: [c.name], // the component this is an anti-pattern OF must not win
+				avoid: [c.name], // the layout this is an anti-pattern OF must not win
 				excludeKey: `${c.name}:antiPatterns:${i}`,
 				split: split(neutral),
 			});
@@ -128,7 +131,7 @@ export function buildFitCorpus(catalog) {
 
 /**
  * Score a ranker over fit cases.
- * `rank(query, excludeKey)` must return component names, best first, having
+ * `rank(query, excludeKey)` must return layout names, best first, having
  * built its index WITHOUT the entry named by excludeKey.
  */
 export function scoreFit(rank, cases) {
@@ -142,7 +145,7 @@ export function scoreFit(rank, cases) {
 		const i = got.findIndex((n) => c.expect.includes(n));
 		if (i === 0) top1++;
 		if (i >= 0 && i < 3) top3++;
-		// Precision: did the wrong component (the one this warns against) stay behind?
+		// Precision: did the wrong layout (the one this warns against) stay behind?
 		if (c.avoid.length) {
 			avoidable++;
 			const bad = got.findIndex((n) => c.avoid.includes(n));

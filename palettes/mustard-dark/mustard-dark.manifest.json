@@ -1,0 +1,12 @@
+{
+  "$schema": "../theme.schema.json",
+  "name": "mustard-dark",
+  "type": "palette",
+  "format": 1,
+  "role": "variant-dark",
+  "extends": "mustard",
+  "family": "brand",
+  "modes": [
+    "dark"
+  ]
+}

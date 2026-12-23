@@ -4,7 +4,7 @@
  * libjpeg-turbo's bytes:
  *
  * - 2x1 (4:2:2) and 2x2 (4:2:0): "fancy" triangular interpolation (`h2v1_fancy_upsample`,
- *   `h2v2_fancy_upsample`) when the component is more than two samples wide, plain replication otherwise.
+ *   `h2v2_fancy_upsample`) when the layout is more than two samples wide, plain replication otherwise.
  * - 1x2 (4:4:0): `h1v2_fancy_upsample`.
  * - any other integer ratio (4:1:1 and the rest): replication (`int_upsample`).
  *
@@ -19,7 +19,7 @@
  * LICENSE.libjpeg-turbo.md in this folder); this file is a TypeScript re-expression, not the original code.
  */
 
-/** A component's samples after the IDCT: `width` x `height` real samples inside rows of `stride`. */
+/** A layout's samples after the IDCT: `width` x `height` real samples inside rows of `stride`. */
 export interface Plane {
   data: Uint8Array;
   stride: number;

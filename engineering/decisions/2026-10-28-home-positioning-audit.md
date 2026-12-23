@@ -39,7 +39,7 @@ Next steps.
 Word counts over the landing copy (`index.astro`, `HeroCopy.tsx`, `sections.tsx`,
 comments stripped; re-derive with the grep in §9):
 
-| Theme | Hits | Read |
+| Palette | Hits | Read |
 |---|---:|---|
 | decision / decide / understand / communicate / audience / persuade | **0** | The outcome is absent |
 | sales, marketing, pitch | **0** | Two of the biggest deck-making teams are unnamed |
@@ -116,7 +116,7 @@ machinery the hero already uses.
 
 ## 6. The audience — organized by the room
 
-Each room lists layouts that exist today (checked against `lib/components/**`) and a
+Each room lists layouts that exist today (checked against `lib/layouts/**`) and a
 reason the sector is a real fit, drawn from facts the site already proves. No new claims.
 
 | Room | Who presents there | Layouts that exist today | Why it fits, from shipped facts |
@@ -443,7 +443,7 @@ the brief that started the round. What shipped, as a delta on the page:
 - **The slide-jobs picker** (`SlideJobs.tsx`) groups the vocabulary by what a slide does
   (compare, explain, quantify, sequence, teach, decide): one live engine render at a time,
   each a layout not already on the page, each introduced by a line saying what to look at.
-- **Quality in three layers** (`QualityLayers`): the type scale and theme PREVENT drift, the
+- **Quality in three layers** (`QualityLayers`): the type scale and palette PREVENT drift, the
   linter DETECTS broken rules, the Studio's Deck read ASSESSES (Craft: Structure, Writing craft,
   Contract, scored from lint findings; Style: Brevity, Framing, Data, Pacing, against the deck's
   profile). Names and counts come from the engine at build time (`engine-facts.ts`).

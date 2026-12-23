@@ -24,7 +24,7 @@ This note is the design; § Built records the build (#3746 merged first, so ever
 
 ## The levels
 
-Rows marked **(#3746)** exist only once #3746 merges; on `main` today the component gate skips
+Rows marked **(#3746)** exist only once #3746 merges; on `main` today the layout gate skips
 any at-rule other than `@media` and `@supports` without a finding, and stops descending past 32
 levels instead of refusing.
 
@@ -48,7 +48,7 @@ Two rows hold at every level, on purpose:
   every `<style>` write through `sanitizeStyleText`, whoever wrote the CSS. It stays a separate call at
   the sink, not an option of the reader, so no `trust` value can turn it off.
 - **The work caps bound the reader itself.** A trusted sheet can still be large or deep by mistake,
-  and a cap that fails closed costs nothing on real CSS: on #3746, none of the 99 shipped component
+  and a cap that fails closed costs nothing on real CSS: on #3746, none of the 99 shipped layout
   and plugin sheets reaches the budget, and the largest, chart-family.styles.css, is about 167 KB.
 
 **Room for a middle level.** `'author'` (a deck's own author, writing in the Studio for their own
@@ -62,7 +62,7 @@ const { checkCss } = require('<segno css entry>');
 
 checkCss(css, {
   trust: 'untrusted',          // 'untrusted' (default) | 'trusted'
-  component: 'kpi-strip',      // the component the sheet styles, or null for an unscoped sheet
+  layout: 'kpi-strip',      // the layout the sheet styles, or null for an unscoped sheet
   allowImports: (imp) => …,    // the @import allowlist (themes): true allows; a string refuses with that message; absent: every import refused
   checks: { countBackstop: false }, // switch one check off, or on
 });
@@ -71,8 +71,8 @@ checkCss(css, {
 
 - **One entry, one result shape.** Each finding names its `check` (the row above), so a caller can
   filter or explain without knowing the rule ids.
-- **`component` is required at `'untrusted'`.** A caller passes the component's name, or `null` for
-  a sheet that is unscoped by design (a theme). Leaving it out is an error, so a component caller that
+- **`component` is required at `'untrusted'`.** A caller passes the layout's name, or `null` for
+  a sheet that is unscoped by design (a palette). Leaving it out is an error, so a layout caller that
   forgets it cannot silently drop scope and shared names; `scope` in the result says which ran.
 - **`checks` overrides one row, never the sink guard or the work caps.** Turning a refusing check off
   at `'untrusted'` puts it in `relaxed`, so a reviewer sees it.
@@ -82,11 +82,11 @@ checkCss(css, {
 
 | Today | Input | Becomes |
 |---|---|---|
-| `gateCss` (lib/layout/gate.js): Studio drafts (Fabricate), imported components and plugin styles (`import-gate.ts`), `lattice packages add`, and each installed component again at every CLI render (`lattice.js`, `withInstalledComponents`) | hostile | `checkCss(css, { trust: 'untrusted', component })`, then Lattice's house rules on top (no hex, no margin, `--fs-*` sizes). Those are style rules, not trust checks, so they stay in `gateCss`. |
-| `gateThemeCss` (lib/theme/gate.js): author themes and hand-edited themes (Fabricate), theme imports, themes received in a live session, `lattice packages add`, the installed theme at every CLI render, and `tools/theme-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', component: null, allowImports })`. The token contract and the non-root-rule advisory stay in the theme gate. |
-| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so components that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
+| `gateCss` (lib/layout/gate.js): Studio drafts (Fabricate), imported layouts and plugin styles (`import-gate.ts`), `lattice packages add`, and each installed layout again at every CLI render (`lattice.js`, `withInstalledLayouts`) | hostile | `checkCss(css, { trust: 'untrusted', layout })`, then Lattice's house rules on top (no hex, no margin, `--fs-*` sizes). Those are style rules, not trust checks, so they stay in `gateCss`. |
+| `gateThemeCss` (lib/palette/gate.js): author palettes and hand-edited palettes (Fabricate), palette imports, palettes received in a live session, `lattice packages add`, the installed palette at every CLI render, and `tools/palette-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', layout: null, allowImports })`. The token contract and the non-root-rule advisory stay in the palette gate. |
+| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so layouts that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
 | Plugin CSS (`lattice.js`, `lib/cli/lint-deck.js`: `findCssExfil`, `pluginCssRefusal`) | hostile | the fetch and script rows of `'untrusted'`, as today. |
-| Shipped themes and components (`themes/`, `lib/components/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
+| Shipped palettes and layouts (`palettes/`, `lib/layouts/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
 | `sanitizeStyleText` | any | unchanged: the sink guard, called at every `<style>` write. |
 
 ## When the checks run, and what they cost
@@ -95,16 +95,16 @@ The owner asked whether this costs speed.
 
 **When.** The checks run when CSS comes in, and in two places more often than that:
 
-- an import (the Studio's import gate, `lattice packages add`), a theme save, a live session's theme;
+- an import (the Studio's import gate, `lattice packages add`), a palette save, a live session's palette;
 - **every CLI render**, once per installed package: the package store is a plain folder, so the CLI
-  re-gates each installed component, theme and plugin before it renders;
+  re-gates each installed layout, palette and plugin before it renders;
 - the Studio's editor (Fabricate), which re-runs `gateCss` on every change to a draft's CSS and
-  `gateThemeCss` on every change to a hand-edited theme, with no debounce. It already does today.
+  `gateThemeCss` on every change to a hand-edited palette, with no debounce. It already does today.
 
 The engine's own compose never runs them: shipped and already-accepted CSS goes straight in. The
 sink guard runs per `<style>` write, as it does now, at about 0.25 ms on the 3.2 MB base sheet.
 
-**Cost, measured today.** `gateCss` on the largest shipped component sheet (chart-family, warm,
+**Cost, measured today.** `gateCss` on the largest shipped layout sheet (chart-family, warm,
 10 runs) takes 92 ms on `main` and 28.5 ms on #3746, whose linear line lookup removed most of it.
 So Fabricate's per-change gate on a sheet that size is already above one frame (16 ms) today.
 
@@ -115,7 +115,7 @@ change that may slow things down):
 
 - **What:** time per sheet for today's gates and for `checkCss` at each level, before and after;
   and a CLI render of one deck with 0, 5 and 20 installed packages.
-- **On:** the 168 tracked sheets under `themes/` and `lib/` (vendored sheets included), and a hostile set: the P5c scope oracle seeds,
+- **On:** the 168 tracked sheets under `palettes/` and `lib/` (vendored sheets included), and a hostile set: the P5c scope oracle seeds,
   the budget sheets from #3746, `:is(` × 20,000, and a 1 MB filler sheet.
 - **Where:** `test/benchmark/css-readers-bench.mjs`, which already times Segno's CSS readers (#15),
   with its baseline blessed in the build PR.
@@ -140,7 +140,7 @@ The owner answered all four in session `session_01DPMMjJEftCZaENkPdWms2n` on 202
 
 **Where.** `checkCss` is `lib/core/css-check.js`, pure and `fs`-free, so both browser cores hold it. The scope walk moved
 verbatim from `lib/layout/gate.js` to `lib/core/css-scope.js` (plus a parameter for tokens the caller already made), so
-the theme gate can call `checkCss` without the component manifest schema. `gateCss` and `gateThemeCss` call it;
+the palette gate can call `checkCss` without the layout manifest schema. `gateCss` and `gateThemeCss` call it;
 `lib/packages/import-gate.js` is unchanged.
 
 **How the build reads four points the design left open.**
@@ -148,8 +148,8 @@ the theme gate can call `checkCss` without the component manifest schema. `gateC
 - **The import gate filters by rule, as before.** Every rule it refuses belongs to the `fetch`, `script`, `badUrl` or
   `import` check, and no rule of `countBackstop`, `caps` or the reach checks is on its list, so filtering by rule is the
   owner's answer 4 exactly. Each finding now carries `check` beside `rule` for a later caller.
-- **The four reach checks need a component.** `scope`, `sharedNames`, `dashedAtRules` and `otherAtRules` ask whether a
-  sheet leaves `section.<component>`; with `component: null` (a theme) none of them runs and `scope` is `'off'`. `scope`
+- **The four reach checks need a layout.** `scope`, `sharedNames`, `dashedAtRules` and `otherAtRules` ask whether a
+  sheet leaves `section.<layout>`; with `component: null` (a palette) none of them runs and `scope` is `'off'`. `scope`
   says whether the `scope` check itself ran.
 - **The work caps.** Two token caps hold at every level: 32 levels of `(`, `[` or a function, and 32 levels of `{`
   (rule `css-depth`). The scope walk's per-sheet budget and its nesting cap hold wherever the walk runs; at `'trusted'`
@@ -177,5 +177,5 @@ rules.
 **Behavior** (`gate-differential.mjs` in this folder): over the 168 tracked sheets and 3,000 seeded hostile mutations,
 `gateCss` and `gateThemeCss` return the same findings as `main`, in the same order and line for line, apart from the two new rules. At
 `'trusted'` none of the 168 sheets is refused. At `'untrusted'` the count check refuses 17 of them, every one for a
-comment or string that spells `url(` or `@import` (the "16 of 149" above, measured again); 8 are shipped themes, pinned
+comment or string that spells `url(` or `@import` (the "16 of 149" above, measured again); 8 are shipped palettes, pinned
 by name in test/unit/palette/theme-gate.test.js.

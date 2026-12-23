@@ -25,7 +25,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
 	const TIMEOUT = 240000;
 	const DECK = [
-		'---\ntheme: indaco\n---\n',
+		'---\npalette: indaco\n---\n',
 		'## Growth is concentrated in two regions.\n\n<!-- @meta{layout=bar} -->\n\n- North America `$4.2M`\n  - Two renewals landed in Q4\n- EMEA `$3.1M`\n- APAC `$1.8M`\n- LATAM `$0.6M`\n',
 		'## Q3 carried the year.\n\n<!-- @meta{layout=rows} -->\n<!-- @meta{pane=content} -->\n\nRevenue by quarter.\n\n<!-- @meta{pane=bar} -->\n\n- Q1 `12`\n- Q2 `18`\n- Q3 `26`\n',
 		// Grouped: the checker's runaway (a redraw that resized its own box and drew again, to 1px text).
@@ -109,7 +109,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 	// roadmap, whose kernel changes the section's class list for a portrait box (`horizons`).
 	test('a phone redraws a line, a pie and a roadmap; the desktop gets each exported drawing back', { timeout: TIMEOUT }, async () => {
 		const deck = [
-			'---\ntheme: indaco\n---\n',
+			'---\npalette: indaco\n---\n',
 			'## Services caught enterprise.\n\n<!-- @meta{layout=line} -->\n\n- Q1\n  - Enterprise `4.1`\n  - Services `1.2`\n- Q2\n  - Enterprise `4.4`\n  - Services `1.6`\n- Q3\n  - Enterprise `4.2`\n  - Services `2.3`\n',
 			'## Decks took half the hours.\n\n<!-- @meta{layout=piechart} -->\n\n- Deck production `46%`\n- Meetings `22%`\n- Realigning `18%`\n- Deciding `14%`\n',
 			'## The roadmap grids workstreams against phases.\n\n<!-- @meta{layout=roadmap} -->\n\n| Workstream | Foundation `{Q2 2026}` | Hardening `{Q3 2026}` | Scale `{Q4 2026}` |\n| --- | --- | --- | --- |\n| Framework | [x] Signal taxonomy | [-] Scoring model v2 | [ ] Per-team weights |\n| Tooling | [!] Intake form | [/] Dashboards | [ ] Self-serve |\n',
@@ -182,7 +182,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 	// a chart whose drawing later changed is a flash. Without script the charts show as exported.
 	test('a phone that opens the export never paints the exported chart first', { timeout: TIMEOUT }, async () => {
 		// Its own export: a line chart, which redraws on a phone.
-		fs.writeFileSync(path.join(dir, 'flash.md'), '---\ntheme: indaco\n---\n\n## Services caught enterprise.\n\n<!-- @meta{layout=line} -->\n\n- Q1\n  - Enterprise `4.1`\n  - Services `1.2`\n- Q2\n  - Enterprise `4.4`\n  - Services `1.6`\n- Q3\n  - Enterprise `4.2`\n  - Services `2.3`\n');
+		fs.writeFileSync(path.join(dir, 'flash.md'), '---\npalette: indaco\n---\n\n## Services caught enterprise.\n\n<!-- @meta{layout=line} -->\n\n- Q1\n  - Enterprise `4.1`\n  - Services `1.2`\n- Q2\n  - Enterprise `4.4`\n  - Services `1.6`\n- Q3\n  - Enterprise `4.2`\n  - Services `2.3`\n');
 		const out = path.join(dir, 'flash.html');
 		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'flash.md'), out, '--quiet', '--fluid'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,

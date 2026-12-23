@@ -1,10 +1,10 @@
 ---
 status: shipped
 summary: >
-  #1709 reported that a Theme Studio description escapes its CSS comment into the preview.
+  #1709 reported that a Palette Studio description escapes its CSS comment into the preview.
   The reported fix — escape `*/` at the serializer — is necessary but does NOT close the
   hole, and the handoff's "part 1 first, it closes the reachable path today" is false as
-  stated. Measured in Chromium 131: a `</style>` in theme CSS ends the preview frame's
+  stated. Measured in Chromium 131: a `</style>` in palette CSS ends the preview frame's
   `<style>` element and runs script REGARDLESS of the CSS comment, because a `<style>`'s
   content is HTML RAWTEXT and the tokenizer does not read CSS. So the escape and the sink
   guard are two independent layers and both ship. On the real chain the two are also
@@ -18,7 +18,7 @@ summary: >
   browser-bundled ESM side can reach.
 ---
 
-# Theme CSS is a preview sink, and the comment escape is not the fix
+# Palette CSS is a preview sink, and the comment escape is not the fix
 
 **Date:** 2026-08-17
 **Status:** shipped
@@ -30,7 +30,7 @@ summary: >
 
 ## 1. What was reported, and why it is not the whole defect
 
-#1709, logged off-path by #1696's red-team lens, reads: `lib/theme/serialize.js`
+#1709, logged off-path by #1696's red-team lens, reads: `lib/palette/serialize.js`
 interpolates a Studio `description` into a `/* … */` header without escaping the
 terminator, so two characters end the comment and the remainder is live CSS in a sheet
 that composes straight into a same-origin, un-sandboxed preview frame. The prescribed
@@ -46,7 +46,7 @@ the CSS comment at all.
 A `<style>` element's content is parsed in the HTML **RAWTEXT** state, which ends at the
 first `</style` and has no notion of CSS comments or strings. Driven against the exact
 concatenation shape of `docs/src/lib/single-slide-render.ts` in a real Chromium
-(131.0.6778.204), with the theme CSS produced by the real `serializeTheme`:
+(131.0.6778.204), with the palette CSS produced by the real `serializeTheme`:
 
 | description payload | CSS comment closed? | `<style>` element closed? | **script ran?** |
 |---|---|---|---|
@@ -65,7 +65,7 @@ comment can no longer be closed" would have reported the issue fixed.
 
 The obvious conclusion from §2 — "the serializer escape is cosmetic, only the sink matters"
 — is also wrong, and the full chain shows why. Asked of the shipped bundle through the
-public API a saved Studio theme actually travels on (`PG.addThemes` → `ThemeStore.cssFor`),
+public API a saved Studio palette actually travels on (`PG.addThemes` → `ThemeStore.cssFor`),
 reading back `render().css`:
 
 | description | marker survives compose? | `</style` in composed CSS? |
@@ -89,7 +89,7 @@ description --*/--> escapes the comment --> survives the packer's strip
 
 Either half alone breaks the chain **on this path**. Both ship, because "this path" is not
 a contract: `sanitizeStyleText` guards the frame against *every* CSS channel including ones
-that never touch `serialize.js` (author `extraCss`, a component's live styles, whatever a
+that never touch `serialize.js` (author `extraCss`, a layout's live styles, whatever a
 future caller pipes in), and the serializer escape holds even for a consumer that composes
 without the packer. Defense in depth here is not ceremony — each layer covers inputs the
 other cannot see.
@@ -98,7 +98,7 @@ other cannot see.
 
 **Surface:** the built docs site served from `docs/dist`, driven in Chromium 131 through
 `window.LatticePlayground` — the shipped Rollup/esbuild bundles, the documented public API,
-the real `lib/theme/serialize.js` output, and the preview document assembled exactly as
+the real `lib/palette/serialize.js` output, and the preview document assembled exactly as
 `single-slide-render.ts` assembles it. Same probe, same payload, two builds:
 
 | | **PRE-FIX** (`main`) | **POST-FIX** |
@@ -143,7 +143,7 @@ does not reach that frame's `<style>` in either build — the specimen renders t
 packer, which strips the header — so that surface is inert for this defect and cannot
 demonstrate either direction. The click path was driven (⌘K → Fabricate → Description →
 type) and the field, the re-derive and the preview all behave; it simply is not where the
-sink lives. The reachable path is the SAVED theme (`saveStudioTheme` → `extraTheme` →
+sink lives. The reachable path is the SAVED palette (`saveStudioTheme` → `extraTheme` →
 `addThemes`), which is what §4's table drives.
 
 ## 4b. What the adversarial trio changed after the first commit (HARD RULE #25)
@@ -155,8 +155,8 @@ the fix, and the two-line security primitive itself survived all three passes un
 
 | # | Finding | Where | Fixed by |
 |---|---|---|---|
-| 1 | **The Export-Webpage path is a live same-origin sink.** `share-export.ts`'s `buildSelfContainedDoc` embeds the same composed sheet in the same `<style>` shape, has NO runtime-`<script>` marker, and its output is mounted in an un-sandboxed same-origin iframe **inside the running docs site** (`player-prune-browser.ts:76`) before it is downloaded. Red team drove `</style><link rel=stylesheet href=…>` in component CSS to a real cross-origin fetch from the docs origin, and the `<link>` was **harvested into the shipped artifact** — a beacon in every copy the recipient opens. It is NOT script execution (the assembler drops `<script>`/`onerror`), so: exfil, not key theft. | the gate's discovery rule | guarded; discovery re-keyed on document assembly |
-| 2 | **Form feed.** The bad-string-token rule stopped at LF/CR but CSS Syntax §3.3 preprocesses **U+000C** to a newline too. A bad-string opened before an FF ran past it and swallowed the next comment — which then was not masked, so a theme's PROSE `@import` resolved. That is #1696's defect, reopened. | `css-comments.mjs` | `\f` added; verified through the real store |
+| 1 | **The Export-Webpage path is a live same-origin sink.** `share-export.ts`'s `buildSelfContainedDoc` embeds the same composed sheet in the same `<style>` shape, has NO runtime-`<script>` marker, and its output is mounted in an un-sandboxed same-origin iframe **inside the running docs site** (`player-prune-browser.ts:76`) before it is downloaded. Red team drove `</style><link rel=stylesheet href=…>` in layout CSS to a real cross-origin fetch from the docs origin, and the `<link>` was **harvested into the shipped artifact** — a beacon in every copy the recipient opens. It is NOT script execution (the assembler drops `<script>`/`onerror`), so: exfil, not key theft. | the gate's discovery rule | guarded; discovery re-keyed on document assembly |
+| 2 | **Form feed.** The bad-string-token rule stopped at LF/CR but CSS Syntax §3.3 preprocesses **U+000C** to a newline too. A bad-string opened before an FF ran past it and swallowed the next comment — which then was not masked, so a palette's PROSE `@import` resolved. That is #1696's defect, reopened. | `css-comments.mjs` | `\f` added; verified through the real store |
 | 3 | **`commentSafe` DELETED a character** while this note and the commit message both claimed it round-tripped: `"a 2*/3 split"` came back `"a 2*3 split"`, a changed claim rather than an escaped one. Found independently by two of the three. | `serialize.js` | escape with a backslash (inert in a CSS comment) — lossless, and now pinned |
 | 4 | **Six test arms were vacuous.** The regex being replaced is LAZY, so a fixture with no trailing `*/` is satisfied by the broken implementation too. See §6. | the flattener test | `/* tail */` on every fixture; 2 → 7 arms bite |
 | 5 | `url(icons/*)` — an unquoted url-token is a third context where `/*` is not a comment. The shared walk read it as one and DROPPED an import the naive regex resolved: a regression on valid CSS. | `css-comments.mjs` | url-token run type; 0 change over the 179-sheet corpus |
@@ -185,7 +185,7 @@ Either will fail a commit that stages only files in its directory.
 ## 5. The gate: HARD RULE #22 now has two channels
 
 The rule and `checkPreviewHtmlSinks` were both written in terms of the slide-HTML sink, so
-a builder passed the gate while concatenating unsanitized theme CSS two lines above the
+a builder passed the gate while concatenating unsanitized palette CSS two lines above the
 sanitized HTML. That was the live state, not a hypothetical.
 
 The gate now checks both, and — this is the correction finding 1 forced — the two arms have
@@ -234,7 +234,7 @@ unknown `https://` one does.
 
 ## 6. `flattenCssImports` — the other half, and the module move it forced
 
-`lib/theme/chain.mjs:106` still carried the naive `replace(/\/\*[\s\S]*?\*\//g, '')` — the
+`lib/palette/chain.mjs:106` still carried the naive `replace(/\/\*[\s\S]*?\*\//g, '')` — the
 exact strip #1696 removed from the engine store, one level down, in the one path whose input
 is caller-supplied by construction (`lattice-emulator.js --css`). It cannot tell an opener
 from the same two characters inside a string, so `content: "/*"` followed by `@import
@@ -337,7 +337,7 @@ is every real stylesheet.
   `</style`, and no stylesheet in the 179-sheet committed corpus does — so for every real deck the
   exported file is byte-identical. That is a measurement, not a promise, and it is why this was
   judged safe to include rather than held.
-- **It does not claim `sanitizeStyleText` makes theme CSS safe.** It neutralizes exactly one
+- **It does not claim `sanitizeStyleText` makes palette CSS safe.** It neutralizes exactly one
   sequence — the element terminator. CSS reaching a preview frame is the engine's own
   ~1.5 MB composed sheet, and filtering that by allowlist would break the product rather than
   protect it. Everything a stylesheet can do *as a stylesheet* it is still meant to do.
@@ -367,7 +367,7 @@ strings, and embedded all three raw:
 
 | source | supplied by | reached the frame |
 |---|---|---|
-| the palette chain (`themes/<name>.css`) | `-p` / front matter; a Studio-saved theme is model-populated | yes |
+| the palette chain (`palettes/<name>.css`) | `-p` / front matter; a Studio-saved palette is model-populated | yes |
 | the `--css` layout sheet | the caller, by construction — it is a file path argument | yes |
 | the deck's front-matter `style:` block | **the deck author** | yes |
 
@@ -713,7 +713,7 @@ charcode table and the hop-by-hop `indexOf("</")` scan, minified to `I` and expo
   load-bearing work in a decision to log rather than fix. `deck-export.js` and its `bridge.js`
   sibling are guarded now; the two `bg` interpolations remain logged, with no such reassurance
   attached.
-- **`lib/core/marp-bundle.js`** hands the deck (front-matter `style:` intact) and theme CSS to
+- **`lib/core/marp-bundle.js`** hands the deck (front-matter `style:` intact) and palette CSS to
   marp-cli, which inlines them into a `<style>` in *its* renderer. Same class, different engine,
   and it will never match a "assembles a document" marker because it does not assemble one.
 - **The fail-open shape of the root list.** The inversion's strongest structural argument is that
@@ -742,11 +742,11 @@ explicit `#22 stylesheet channel` comment. Two functions with byte-identical sha
 | | what it embeds | first cut |
 |---|---|---|
 | `share-export.ts` `embedFinishInMarkdown` | a saved finish's CSS | guarded (#1718) |
-| `docs/src/components/studio/export/deck-export.js` `embedThemeInMarkdown` | a **saved library theme**'s CSS | **not** |
-| `lib/layout/bridge.js` `componentBlock` | **model-authored component** CSS | **not** |
+| `docs/src/components/studio/export/deck-export.js` `embedThemeInMarkdown` | a **saved library palette**'s CSS | **not** |
+| `lib/layout/bridge.js` `componentBlock` | **model-authored layout** CSS | **not** |
 
-Red team took `embedThemeInMarkdown`'s exact byte output for a hostile theme through the real
-CLI: `1` live `<link href=evil…>` in the exported document, the theme's own CSS after the
+Red team took `embedThemeInMarkdown`'s exact byte output for a hostile palette through the real
+CLI: `1` live `<link href=evil…>` in the exported document, the palette's own CSS after the
 payload turned into markup. Both are guarded here — the **whole element body**, not just the
 CSS, because the theme/component *name* rides in the comment header above it and is free text
 too. Pre-existing rather than introduced, but on this change's path by any reading: the guarded
@@ -940,7 +940,7 @@ again.
 
 **Cost, measured over every shipped deck.** Of the 418 tracked decks with `marp: true` in their
 front matter, 415 bundle unchanged. The other three (`examples/gallery-jargon.md`,
-`lib/components/diagram/diagram/diagram.gallery.md` and the baseline `gallery.md`) lose only their
+`lib/layouts/diagram/diagram/diagram.gallery.md` and the baseline `gallery.md`) lose only their
 editor-preview loader tags: `<script src="../dist/lattice-runtime.js">` and its Mermaid sibling.
 Those tags pointed outside the bundle, which carries its own runtime block. (`kit/Sample-Deck.md`
 carries the runtime block itself, which the bundle already strips and re-appends, so it reports
@@ -1300,7 +1300,7 @@ KaTeX's CSS and fonts already ride in the bundle's `lattice.css`, so the bake ad
 | `main` | `__hit_style` | `/beacon` | 3 | 0 |
 | this branch | none | none | 0 | 3 |
 
-`lib/components/math/math/math.gallery.md` through the bundle, light and dark, 17 pages: the
+`lib/layouts/math/math/math.gallery.md` through the bundle, light and dark, 17 pages: the
 equations now match Lattice's own render slide for slide. `main`'s MathJax bundle set them in
 different metrics (smaller, and slide 5's QED box wrapped to its own line). The function-plot fence
 on slide 7 still shows as code: the pre-existing gap #2589 recorded.

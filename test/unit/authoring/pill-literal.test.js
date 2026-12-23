@@ -61,7 +61,7 @@ describe('autofix replacements — finding 3', () => {
 
 describe('author text in a string replacement — the rest of finding 3\'s class', () => {
   test('a QR label holding `$&` keeps it', () => {
-    const { qrSvg } = require('../../../lib/components/connect/_qr-card/qr.js');
+    const { qrSvg } = require('../../../lib/layouts/connect/_qr-card/qr.js');
     const out = qrSvg('https://example.com', { label: 'Pay $& now' });
     assert.match(out, /aria-label="Pay \$&amp; now"/);
     assert.match(out, /<title>Pay \$&amp; now<\/title>/);

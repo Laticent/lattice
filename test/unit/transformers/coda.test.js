@@ -202,7 +202,7 @@ describe('coda — placement', () => {
     }
   });
 
-  test('an unknown layout takes both beats in a column — opt-out means a new component works untouched', () => {
+  test('an unknown layout takes both beats in a column — opt-out means a new layout works untouched', () => {
     const { html } = bothArms('some-new-layout', '<ul><li>a</li></ul><blockquote><p>k</p></blockquote><p>note</p>');
     assert.match(html, /data-dock="column"/);
     assert.match(html, /below-note/);
@@ -277,7 +277,7 @@ describe('coda — a claimed element must still work AFTER the cell is inserted'
   const chartFamily = require('../../../lib/transformers/chart-frame');
 
   // The claim ("the chart consumes its trailing <p>") is only honored if the
-  // component's own transform can still FIND that <p>. `liftChartCaption` anchors on
+  // layout's own transform can still FIND that <p>. `liftChartCaption` anchors on
   // `/<p…>…<\/p>\s*$/`, so a coda cell inserted after the caption puts it past the end
   // anchor and it renders as body copy at full width. That function already peels a
   // trailing <footer> for exactly this reason; the cell is the same hazard.

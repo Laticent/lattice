@@ -37,7 +37,7 @@ override layer the bake now makes redundant.**
    palette twice — light branch and dark branch of every `light-dark()`. Each
    Mermaid fence is baked with the scheme of *its* slide: `preprocessMermaid`
    detects dark per-fence (nearest `<!-- _class: … dark -->` wins; deck-wide
-   `class: dark` / `color-scheme:dark` is the fallback; a dark *theme* is
+   `class: dark` / `color-scheme:dark` is the fallback; a dark *palette* is
    detected by `parsePaletteVars` reading `:root { color-scheme:dark }`).
    Per-slide, not dual-emit-both — single-scheme decks get no second SVG.
    `LATTICE_MERMAID_SINGLE=1` reverts to the old single-light bake + overrides.

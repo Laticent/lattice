@@ -2,7 +2,7 @@
 
 > Phased multi-workstream grid — phases across the top, workstreams down the side.
 
-**Function** progression · **Form** matrix · **Substance** structure
+**Purpose** progression · **Frame** matrix · **Content** structure
 
 **Drawn with** `html` — HTML/CSS all the way down, with no `<svg>` anywhere: a real `<table>` of cells carrying state markers by default, or a transposed `.horizons` grid for that variant. The layout is a grid of text and nothing is positioned by value, so the semantic table is both the right structure for assistive tech and the right layout engine for the cells.
 
@@ -87,7 +87,7 @@ The key under the grid names each marker the cells carry.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `horizons` — horizons
 
@@ -162,15 +162,15 @@ The dated path, pinned.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`gantt`](../gantt/gantt.docs.md) — continuous task bars across a date axis rather than discrete phase cells
 - [`kanban`](../kanban/kanban.docs.md) — current state by stage rather than phased schedule
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — single workstream sequence without parallel lanes
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not phased delivery
-- [`checklist`](../../../../components/inventory/checklist/checklist.docs.md) — single list with state markers, no workstream dimension
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — single workstream sequence without parallel lanes
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not phased delivery
+- [`checklist`](../../../../layouts/inventory/checklist/checklist.docs.md) — single list with state markers, no workstream dimension
 
 ## Demo deck
 

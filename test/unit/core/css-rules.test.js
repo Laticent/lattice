@@ -2,7 +2,7 @@
  * lib/core/css-rules.mjs `cssRules` (a sheet's blocks and declarations on the CSS tokenizer, Segno P5a), and the two
  * tooling readers moved onto it: the conformance contract's physical-property count
  * (lib/conformance/kinds/component.contract.js `physicalCount`) and the rail-paint selector read
- * (lib/components/surfaces.js). The old count is copied below as it stood on `main` dbc4d73a, comments dropped.
+ * (lib/layouts/surfaces.js). The old count is copied below as it stood on `main` dbc4d73a, comments dropped.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +11,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { cssRules } = require('../../../lib/core/css-rules.mjs');
 const { physicalCount } = require('../../../lib/conformance/kinds/component.contract.js');
-const { componentSurfaces } = require('../../../lib/components/surfaces.js');
+const { layoutSurfaces } = require('../../../lib/layouts/surfaces.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -95,7 +95,7 @@ test('physicalCount: what the rules reader counts as CSS does, and the regexes d
   assert.equal(physicalCount('a{margin-left:0;text-align:right!important;background-position:left top;inset:0 auto 0 0;padding:1px 2px 1px 2px}'), 4);
 });
 
-test('surfaces: the rail-paint selector list names the same railed components the text scan did', () => {
+test('surfaces: the rail-paint selector list names the same railed layouts the text scan did', () => {
   const accent = fs.readFileSync(path.join(ROOT, 'lib/base/base.accent-finish.css'), 'utf8');
   // The old read, as it stood: the selector text before the one block reading `var(--sp-card-img)`.
   const at = accent.indexOf('background-image: var(--sp-card-img)');
@@ -104,8 +104,8 @@ test('surfaces: the rail-paint selector list names the same railed components th
   const old = new Set([...selectors.matchAll(/\.([a-z][a-z0-9-]*)/g)].map((m) => m[1]));
   assert.ok(old.has('cards-grid') && old.has('pricing'), 'the rail rule moved; update this test');
   // Each class in that list reports the `card-rail` surface, and a class outside it does not.
-  const rails = (name) => componentSurfaces({ name }, { dir: path.join(ROOT, 'lib/components', name), root: ROOT }).includes('card-rail');
+  const rails = (name) => layoutSurfaces({ name }, { dir: path.join(ROOT, 'lib/layouts', name), root: ROOT }).includes('card-rail');
   for (const name of old) assert.ok(rails(name), `${name} is in the rail rule's selector list`);
   assert.equal(rails('title'), false);
-  assert.ok(!old.has('title'), 'title joined the rail rule; pick another component for this arm');
+  assert.ok(!old.has('title'), 'title joined the rail rule; pick another layout for this arm');
 });

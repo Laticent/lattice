@@ -28,7 +28,7 @@ store, the deck syntax and the exports have no notion of a user-supplied picture
 | Shared store | `docs/src/components/studio/library/asset-db.js`, `asset-store.js` | One IndexedDB database, one `assets` store, `kind` index. `(kind, name)` is unique and enforced inside the write transaction. A new kind needs no schema bump. |
 | Reference docs | `reference-doc-store.ts` | The model to copy: a record of `kind: 'refdoc'` with `dataUrl`, saved through `putAsset`. It stores bytes inline as a data URL, which is wrong for video (see §4). |
 | Decks | the Studio store (localStorage-backed) | Decks are markdown strings. They hold no bytes and should not start to. |
-| Picture references | `lib/core/remote-ref.js` `sampleName`, `lib/core/bg-image.js` `resolveAssetUrl` | `sample:<name>` resolves through one kernel. A host supplies a base URL. Component transforms never resolve it. |
+| Picture references | `lib/core/remote-ref.js` `sampleName`, `lib/core/bg-image.js` `resolveAssetUrl` | `sample:<name>` resolves through one kernel. A host supplies a base URL. Layout transforms never resolve it. |
 | Exports | `share-export.ts`, `export/deck-export.js` | Embed same-origin, `data:` and `blob:` images. A missing image degrades to a placeholder (`2026-09-13-export-survives-a-missing-image.md`). |
 | Backup | `workspace-backup.ts` | A zip with `workspace.json`, `library.zip` and a `refdocs.json` side lane, each with its own size cap (`zip-limits.ts`). |
 
@@ -65,7 +65,7 @@ silently show a different picture. One unique name per asset removes the need.
 **What resolves it.** `sample:` resolves against a base URL. An asset's bytes live in
 IndexedDB, not at a URL, so the host hands the engine a **name → URL map** (`assetUrls`) in the
 same place it hands `samplesUrl`. The engine resolves in the same two spots it resolves
-`sample:` (`installSampleImages`, `resolveInlineImageSrcs`) and component transforms never do,
+`sample:` (`installSampleImages`, `resolveInlineImageSrcs`) and layout transforms never do,
 so a sandboxed code package sees the same markup as the in-repo render
 (`code-package-parity.test.js`).
 
@@ -105,7 +105,7 @@ gallery) keeps the reference as written.
 ### 2b. Editor completion
 
 The editor completes Library photos (`makeAssetCompletion`, `editor-complete.ts`), as a second CodeMirror
-source beside the component and front-matter completion (the two never apply to the same spot):
+source beside the layout and front-matter completion (the two never apply to the same spot):
 
 - Inside the `(…)` of any markdown image, `asset:<name>` for each photo the open deck can see, with
   `width×height` and "this deck" for a deck-kept photo. A typed `https:`, `sample:` or relative path is left
@@ -116,7 +116,7 @@ source beside the component and front-matter completion (the two never apply to 
 - The shelf is read on the first such keystroke (`StudioShell.completionAssets`, scoped to the open deck),
   never at editor start-up, so the editor's initial bundle does not grow.
 
-Not done: video components (slice 5), a photo picker menu in the editor toolbar, and thumbnails inside
+Not done: video layouts (slice 5), a photo picker menu in the editor toolbar, and thumbnails inside
 the completion list.
 
 ### 3. Intake
@@ -473,7 +473,7 @@ it overrunning offsets, a lying segment length and a pathological XMP packet.
 
 The Studio hands the engine a second map beside `assetUrls`: `assetAlts` (name → description, aliases included).
 `lattice_sample_images` in `lib/engine/background-image.js` fills an **empty** alt on an `asset:` image from it, at the
-token, so a component that reads alt text later (a collage's lightbox caption and narration) sees what a prose image sees.
+token, so a layout that reads alt text later (a collage's lightbox caption and narration) sees what a prose image sees.
 
 - An alt the author wrote is never replaced. `![bg …]` is never an empty alt. A name with no description leaves alt empty.
 - A deck that names no described photo renders **byte-identical** to before (pinned in `asset-images.test.js`).

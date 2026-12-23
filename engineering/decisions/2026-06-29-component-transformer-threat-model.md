@@ -1,19 +1,19 @@
 ---
 status: shipped
-summary: Lattice components run first-party JS transformers (`lib/transformers/*`, `*.transform.js` — `applyToHtml`/`applyToDom`) with FULL power on every render path, including Node during PDF/PPTX export and the browser during preview. The question this doc answers: when designers author their own components, can they write and use custom JS transformers too? DECISION — no. Designer-authored components stay declarative (CSS + markdown skeleton today); the "magic" designers want is delivered through a safe, first-party-INTERPRETED declarative transform DSL, never arbitrary user JS. Reason: components are SHAREABLE (library + `lattice-asset` zip import) and AI-GENERABLE, so a user JS transformer is untrusted code that would run as RCE on whoever exports a deck (Node) and as XSS — incl. theft of the OpenRouter key in localStorage — on whoever previews it (the preview is a same-origin, UN-sandboxed `srcdoc` iframe that reads `parent.localStorage`). A real isolate for the Node export path is the kind of security problem that is never quite done; the declarative architecture (palette-blind CSS, `var(--token)`, skeleton markdown) already points the other way. Arbitrary JS transformers remain a FIRST-PARTY-ONLY capability. CAVEAT (red-team of this doc): "declarative" is not "inert" today — a shared/AI component's markdown skeleton renders with `html:true` into that un-sandboxed frame (raw-HTML XSS) and the CSS gate blocks only scope/hex, not `@import`/`url()` exfil — so sanitizing skeleton HTML + hardening the CSS gate (#616) are PRECONDITIONS of "declarative is safe to import/generate", not separate cleanup; zip-slip on future filesystem imports is #617. This doc is the gate: any future "let designers transform" build goes through the DSL; reopening user JS requires the six conditions in §7.1.
+summary: Lattice layouts run first-party JS transformers (`lib/transformers/*`, `*.transform.js` — `applyToHtml`/`applyToDom`) with FULL power on every render path, including Node during PDF/PPTX export and the browser during preview. The question this doc answers: when designers author their own layouts, can they write and use custom JS transformers too? DECISION — no. Designer-authored layouts stay declarative (CSS + markdown skeleton today); the "magic" designers want is delivered through a safe, first-party-INTERPRETED declarative transform DSL, never arbitrary user JS. Reason: layouts are SHAREABLE (library + `lattice-asset` zip import) and AI-GENERABLE, so a user JS transformer is untrusted code that would run as RCE on whoever exports a deck (Node) and as XSS — incl. theft of the OpenRouter key in localStorage — on whoever previews it (the preview is a same-origin, UN-sandboxed `srcdoc` iframe that reads `parent.localStorage`). A real isolate for the Node export path is the kind of security problem that is never quite done; the declarative architecture (palette-blind CSS, `var(--token)`, skeleton markdown) already points the other way. Arbitrary JS transformers remain a FIRST-PARTY-ONLY capability. CAVEAT (red-team of this doc): "declarative" is not "inert" today — a shared/AI layout's markdown skeleton renders with `html:true` into that un-sandboxed frame (raw-HTML XSS) and the CSS gate blocks only scope/hex, not `@import`/`url()` exfil — so sanitizing skeleton HTML + hardening the CSS gate (#616) are PRECONDITIONS of "declarative is safe to import/generate", not separate cleanup; zip-slip on future filesystem imports is #617. This doc is the gate: any future "let designers transform" build goes through the DSL; reopening user JS requires the six conditions in §7.1.
 ---
 
-# Threat model — designer-authored component transformers
+# Threat model — designer-authored layout transformers
 
 ## 1. The question
 
 > "components in lattice can have js do some magic. the question is when authoring
 > components can we have designers create and use js transformers too?"
 
-Lattice components run **transformers** — JS that rewrites the rendered structure
-(`lib/transformers/*` + per-component `*.transform.js`). Today those are written
+Lattice layouts run **transformers** — JS that rewrites the rendered structure
+(`lib/transformers/*` + per-layout `*.transform.js`). Today those are written
 by the Lattice team. The question is whether a *designer* authoring a custom
-component in the Component Studio should be able to write and ship their own JS
+layout in the Layout Studio should be able to write and ship their own JS
 transformer. This doc is the gate that any such build must pass; the original
 Studio-AI track flagged it as **must land before any transformer build**.
 
@@ -49,18 +49,18 @@ origin, and `localStorage`.
 
 ## 3. What changed — why this is being asked now
 
-Two shifts moved component content across the trust boundary:
+Two shifts moved layout content across the trust boundary:
 
-- **Components are shareable.** The Component Studio saves to a library and exports
-  a portable `.lattice-component.zip` (`asset-bundle.ts`); decks and components
+- **Layouts are shareable.** The Layout Studio saves to a library and exports
+  a portable `.lattice-component.zip` (`asset-bundle.ts`); decks and layouts
   import from other people. Today that zip is `manifest.json + <slug>.css +
   <slug>.skeleton.md` — **declarative, no executable code** — so importing is safe.
-- **Components are AI-generable.** The Studio AI now generates deck/theme content
-  (and component content is the obvious next step). A prompt-injected model can be
+- **Layouts are AI-generable.** The Studio AI now generates deck/theme content
+  (and layout content is the obvious next step). A prompt-injected model can be
   steered to emit whatever the format allows.
 
-Both make "the component you render" potentially **authored by someone other than
-you** (a sharer, or the model). The moment a component can carry JS, "render a
+Both make "the layout you render" potentially **authored by someone other than
+you** (a sharer, or the model). The moment a layout can carry JS, "render a
 component" becomes "execute a stranger's code on my machine."
 
 ## 3.1 The trust boundary today (it is clean — keep it that way)
@@ -68,7 +68,7 @@ component" becomes "execute a stranger's code on my machine."
 | | Author | Carries | Crosses share/AI boundary as |
 |---|---|---|---|
 | **First-party transformer** (`lib/transformers/*`) | Lattice team | arbitrary JS | trusted code, shipped in the engine |
-| **Designer component** (Component Studio) | the user | CSS (gated for *scope* only) + markdown skeleton | **declarative data** — but *not inert today* (see below) |
+| **Designer layout** (Layout Studio) | the user | CSS (gated for *scope* only) + markdown skeleton | **declarative data** — but *not inert today* (see below) |
 
 The clean line we want is: **executable JS is first-party-only; everything that
 crosses the boundary is declarative.** The question is whether to erase that line by
@@ -85,7 +85,7 @@ declarative side actually inert) are distinct, and both must be answered.
 ## 4. Assets we are protecting
 
 1. **The export host machine** — fs, network, env (an exporter may be a different
-   person than the component author).
+   person than the layout author).
 2. **The OpenRouter API key** — stored in `localStorage` (`lattice-db-or-key`),
    readable by any same-origin script in the preview/Studio.
 3. **Deck content & its confidentiality** — boardroom decks; the on-device tiers
@@ -95,14 +95,14 @@ declarative side actually inert) are distinct, and both must be answered.
 ## 5. Threats if designers can author JS transformers
 
 - **T1 — Remote code execution on the export host (Node).** A shared or AI-generated
-  component's `applyToHtml`/`applyToDom` runs in `lattice-emulator.js` during PDF/PPTX
+  layout's `applyToHtml`/`applyToDom` runs in `lattice-emulator.js` during PDF/PPTX
   export. That is arbitrary Node: read `~/.ssh`, POST it out, drop a file. The victim
-  is *whoever exports a deck that uses the component*, not its author. **Critical.**
+  is *whoever exports a deck that uses the layout*, not its author. **Critical.**
 - **T2 — XSS / credential theft in the browser preview.** The same transformer runs
   in the same-origin preview DOM; it can read `localStorage` (the OpenRouter key),
   exfiltrate the open deck, or rewrite the page. **Critical.**
-- **T3 — Untrusted-code supply chain.** The component library + zip import is a
-  distribution channel; one popular malicious component fans out to every importer.
+- **T3 — Untrusted-code supply chain.** The layout library + zip import is a
+  distribution channel; one popular malicious layout fans out to every importer.
   AI generation is a second channel (prompt injection → a transformer with a payload).
 - **T4 — Denial of service.** Even a *non-malicious* transformer can hang the export
   or the preview tab — an accidental infinite loop, or catastrophic-backtracking
@@ -111,7 +111,7 @@ declarative side actually inert) are distinct, and both must be answered.
 - **T5 — Idempotence / correctness blast radius.** The registry already requires
   every transformer to be safe to run twice; arbitrary user code that violates this
   corrupts the render non-deterministically across the three paths. Not a security
-  bug, but it widens the "shared component breaks my deck" surface.
+  bug, but it widens the "shared layout breaks my deck" surface.
 
 ### 5.1 Already exploitable TODAY — the preconditions (no transformer change needed)
 
@@ -125,11 +125,11 @@ declarative side actually inert) are distinct, and both must be answered.
 > sharing / AI-generation is now safe to build on. The original analysis is kept below.
 
 The trust-boundary shift in §3 makes two *existing* surfaces exploitable with the
-current declarative-only components. These are **not** "adjacent, track-later" items:
+current declarative-only layouts. These are **not** "adjacent, track-later" items:
 they are the reason the §6 decision's safety claim is conditional, and they are the
 same severity as T2.
 
-- **T-CONTENT — raw-HTML XSS via a shared/AI skeleton.** The component skeleton is
+- **T-CONTENT — raw-HTML XSS via a shared/AI skeleton.** The layout skeleton is
   markdown (`asset-bundle.ts`), rendered through the engine with **`html: true`**
   (`lib/engine/index.js:132`) and **no downstream sanitizer**, into the same-origin,
   un-sandboxed `srcdoc` frame (§2). A shared or AI-generated skeleton with
@@ -151,7 +151,7 @@ same severity as T2.
   are decoded first, and `image-set()`'s bare-string targets are scanned, so an
   obfuscated or wrapper-less remote fetch can't dodge it); inline `data:` URIs and
   `#fragment` refs (non-network) stay allowed so the legit inline-icon pattern survives.
-  **Residual (accepted):** this closes the attacker-authored *component CSS* channel.
+  **Residual (accepted):** this closes the attacker-authored *layout CSS* channel.
   A remote `url()` in an *inline `style=`* on untrusted deck **content** is deliberately
   NOT stripped by the HTML sanitizer — it's a no-script resource load of the same trust
   as an `<img src>` / `![bg]` background (both already allowed), so it's a low-severity
@@ -160,7 +160,7 @@ same severity as T2.
 
 ## 6. Decision
 
-**No designer-authored JS transformers.** Components remain **declarative**
+**No designer-authored JS transformers.** Layouts remain **declarative**
 (CSS + skeleton today). The expressive "magic" designers want is delivered through
 a **safe, first-party-interpreted declarative transform DSL** — a curated, bounded
 vocabulary the engine evaluates itself, with **no `eval`, no host access, no
@@ -204,10 +204,10 @@ primitive** — reviewed once, safe for everyone — not to hand out `eval`.
   CPU/memory budget — a large, permanent, escape-prone surface for a docs-site/desktop
   tool. Any single escape is T1. Rejected as default; revisit only under §7.1.
 - **Local-only JS (stripped on share/import).** Avoids untrusted execution, but the
-  JS *doesn't travel*, which guts the point of shareable components, and an
+  JS *doesn't travel*, which guts the point of shareable layouts, and an
   AI-generated transformer still runs on its author. A sharp "your magic vanished on
   export" cliff. Held as a possible future power-user hatch, not the recommendation.
-- **Signed / trusted components.** A trust-root + signing pipeline is heavy infra and
+- **Signed / trusted layouts.** A trust-root + signing pipeline is heavy infra and
   a poor fit; it manages, rather than removes, untrusted execution.
 
 ### 7.1 Conditions to ever reopen user JS
@@ -215,7 +215,7 @@ primitive** — reviewed once, safe for everyone — not to hand out `eval`.
 If designer JS is revisited, it must ship with **all** of: (a) a real isolate for the
 Node export path (not `vm`), proven against escape; (b) JS **stripped on share/import**
 so it never crosses the trust boundary unreviewed; (c) a hard CPU/memory/time budget
-(T4); (d) an explicit, per-deck consent prompt before executing a foreign component's
+(T4); (d) an explicit, per-deck consent prompt before executing a foreign layout's
 code; (e) a security review of the capability API; (f) the §5.1 content/CSS
 preconditions (#616) closed first — a JS isolate is moot while raw-HTML and CSS
 `url()` beacons remain open in the same-origin frame. Absent all six: declarative only.
@@ -265,7 +265,7 @@ The §5.1 content/CSS holes are **preconditions** (above, #616), not "adjacent".
 
 - Transformer architecture: `lib/transformers/registry.js`, `engineering/architecture.md`,
   `engineering/decisions/2026-05-17-shared-transformer-registry.md`.
-- Component authoring + sharing: `docs/src/components/studio/LayoutStudio.tsx`,
+- Layout authoring + sharing: `docs/src/components/studio/LayoutStudio.tsx`,
   `component-library.ts`, `asset-bundle.ts` (#607, #608).
 - Token resolver reused by the DSL: `lib/core/resolve-token-expr.js`,
   `engineering/decisions/2026-06-11-universal-token-system.md`.

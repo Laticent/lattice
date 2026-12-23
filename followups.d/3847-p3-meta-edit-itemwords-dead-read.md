@@ -18,7 +18,7 @@ deferred: off-path — #3847 adds the layout shorthand; making this path read ch
                    class-shaped field whose words survive an edit: it drops every one and rebuilds the class
                    in token order. That rebuild is what the tests and the Studio rely on (a field kept in place
                    would reorder the class: `class=scorecard dark` renamed became `class=dark scoreboard`,
-                   and readers take the first class word as the component). Found and measured on the
+                   and readers take the first class word as the layout). Found and measured on the
                    @meta layout shorthand branch, which left it as it was.
        fix       — delete the dead keep-in-place branch and update the module header, or make it read and
                    keep the class order the edit asked for. Either way, docs/src/components/studio/asset-rename.test.ts

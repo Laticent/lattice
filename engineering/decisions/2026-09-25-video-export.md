@@ -162,7 +162,7 @@ See §7.
 ## 3. The capture: the export's own player, on a virtual clock
 
 1. **Build the narrated HTML export**, exactly as the Studio or the CLI would with the same
-   configuration: the narration ladder, the voice, captions on or off, the theme and mode.
+   configuration: the narration ladder, the voice, captions on or off, the palette and mode.
 2. **Open it in headless Chromium, render mode on** (built as `window.__lpRender`; the clock is
    the capture's own, §9). One hook in the player, and only one:
    in render mode a voiced cue lasts its clip's measured length (`measuredMs − leadMs`, from
@@ -299,7 +299,7 @@ measured length when it knows it.
    - **a. Keep 16:9.** Right for a laptop, a projector or slide software.
    - **b. Render a second aspect.** Lay the deck out on a wider canvas so nothing is
      cropped. The player already takes its canvas from the document (`resolveCanvas`), but
-     no ~19.5:9 preset exists: it needs one, a check that every component holds at that
+     no ~19.5:9 preset exists: it needs one, a check that every layout holds at that
      aspect, and one more capture pass.
    - **c. Crop to fill.** Loses the slide's edges, where headers and page numbers sit.
 10. **Exporting video from the Studio** (the owner expects the Studio or the CLI). A web page
@@ -503,12 +503,12 @@ what a player honors. Two variants went to the owner's iPhone as 50-second clips
   iOS whatever panel the file asks for.**
 
 `brandCaptionStyle()` (`lib/export/tx3g.mjs`) builds A from the export's own computed tokens, read
-from the document root where the theme sets them (a slide may override them: indaco's title cover is
+from the document root where the palette sets them (a slide may override them: indaco's title cover is
 navy in light mode too, and the first build read that cover's colors by mistake). The
 panel is the darker of `--bg` and `--text-heading`, the text the lighter, bold, font "Avenir Next"
 (built into iOS and macOS and the nearest to the player's Outfit, which an MP4 cannot carry). It
 checks the text clears WCAG AA against the panel composited over a white slide, the worst case under
-a translucent dark panel, and falls back to white on black when a theme's colors do not.
+a translucent dark panel, and falls back to white on black when a palette's colors do not.
 
 | Measured, indaco | Text vs. panel |
 |---|---|
@@ -521,7 +521,7 @@ deck's ink. At 86% it composites to (44, 55, 70) over white; the owner compared 
 chose it. The panel is a tight pill around each line, so the extra opacity costs little slide. iOS
 did not honor the file's font or bold: the viewer's caption style kept its own.
 
-**What the second checker found (2026-09-27), and what changed.** Every shipped theme (18, dark and
+**What the second checker found (2026-09-27), and what changed.** Every shipped palette (18, dark and
 light) yields light text on its dark token from the root; the lowest margin is concrete light at
 6.59:1 over a white slide. Fixed: Chromium serializes `oklch()`, `lab()` and `color()` as written,
 so each token is now painted on a 1×1 canvas and read back as sRGB, and a value that is not a color

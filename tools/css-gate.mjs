@@ -11,7 +11,7 @@
 // Usage:
 //   node tools/css-gate.mjs [--base <ref>] [--palettes] [--shapes] [--player] [--pixels] [--jobs 2] [deck.md ...]
 //   --base      the commit to compare against (default: the merge base with origin/main)
-//   --palettes  also export the gallery in every palette under themes/
+//   --palettes  also export the gallery in every palette under palettes/
 //   --shapes    also export the gallery and data-viz-gallery as square, portrait (tall) and story (strip)
 //   --pixels    also compare full-page screenshots
 //   --allow-props a,b   custom properties the change adds, left out of the comparison (css-architecture §5);
@@ -93,8 +93,8 @@ const jobs = [
     : []),
   ...(argv.includes('--palettes')
     ? fs
-        .readdirSync(path.join(ROOT, 'themes'))
-        .filter((p) => fs.existsSync(path.join(ROOT, 'themes', p, `${p}.css`)))
+        .readdirSync(path.join(ROOT, 'palettes'))
+        .filter((p) => fs.existsSync(path.join(ROOT, 'palettes', p, `${p}.css`)))
         .map((p) => ({ deck: GALLERY, args: ['--palette', p], media: 'screen' }))
     : []),
   ...(PLAYER ? PLAYER_DECKS.flatMap((deck) => ['light', 'dark'].map((scheme) => ({ deck, args: ['--player'], media: 'screen', scheme }))) : []),

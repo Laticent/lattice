@@ -107,7 +107,7 @@ one file. The backup leaves out your AI key.
 Not unless you turn on a feature that sends it. Each one, and where it sends data:
 
 - **Chat**, on your own key, sends the deck text it needs to the AI provider you chose:
-  OpenRouter, OpenAI, Anthropic or Google. Describing a new component to the AI also downloads a
+  OpenRouter, OpenAI, Anthropic or Google. Describing a new layout to the AI also downloads a
   small search model, once, from Hugging Face and jsDelivr, so the Studio can spot one you
   already have.
 - **An on-device model** is downloaded once, from Hugging Face, jsDelivr and GitHub; after that it runs on

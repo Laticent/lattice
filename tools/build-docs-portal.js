@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 /**
- * Aggregate every component manifest into the canonical machine + plain-text
+ * Aggregate every layout manifest into the canonical machine + plain-text
  * reference, emitted in two forms:
  *
- *   dist/docs/components.md    — one self-contained Markdown document: a
+ *   dist/docs/layouts.md    — one self-contained Markdown document: a
  *                           generated table of contents (bucket →
- *                           component) followed by the full per-component
+ *                           layout) followed by the full per-layout
  *                           reference, reusing the exact prose the
- *                           per-component docs.md generator emits.
- *   dist/docs/components.pick.md — the PICK surface: one line per component, the
+ *                           per-layout docs.md generator emits.
+ *   dist/docs/layouts.pick.md — the PICK surface: one line per layout, the
  *                              whole catalog in ~3k tokens. Skim/grep this to CHOOSE;
- *                              read the component's docs.md to author inside it.
- *   dist/docs/components.json — machine-readable catalog for agents/tooling:
- *                           every component's axes, tags, slots, skeleton,
+ *                              read the layout's docs.md to author inside it.
+ *   dist/docs/layouts.json — machine-readable catalog for agents/tooling:
+ *                           every layout's axes, tags, slots, skeleton,
  *                           and when/anti/related prose, plus the controlled
  *                           vocabularies, in one flat deterministic document.
- *   dist/docs/grammar.json — the machine-readable per-component grammar for
- *                           LFM (Lattice-Flavored Markdown): each component's
+ *   dist/docs/grammar.json — the machine-readable per-layout grammar for
+ *                           LFM (Lattice-Flavored Markdown): each layout's
  *                           _class token, slots (selector + required), the
  *                           modifier tokens it accepts, and the shared state-
  *                           marker / fence sub-grammars. A third projection of
  *                           the same manifest source. See spec/LFM-1.0.md.
  *
  * The browsable, themable HTML edition is no longer a single generated blob
- * here — it is the docs site's per-component pages (docs/src/pages/components/
+ * here — it is the docs site's per-layout pages (docs/src/pages/layouts/
  * [bucket]/[name].astro), which render live previews + an in-browser editor
  * from these same manifests. This generator owns only the two single-file
  * artifacts that ship in the npm tarball (the .md human reference and the
@@ -31,10 +31,10 @@
  *
  * It also still resolves the palette tokens (paletteCss / listBasePalettes)
  * that tools/build-landing-tokens.js consumes — one place that turns
- * themes/<name>/<name>.css into concrete {light, dark} token blocks.
+ * palettes/<name>/<name>.css into concrete {light, dark} token blocks.
  *
  * The manifest is the single source of truth — the same fields the
- * per-component docs.md generator (tools/build-component-docs.js) reads,
+ * per-layout docs.md generator (tools/build-layout-docs.js) reads,
  * so both outputs stay automatically in sync with the docs.md files.
  *
  * Deterministic and idempotent: re-running with no manifest change
@@ -50,23 +50,23 @@
  */
 
 const fs = require('node:fs');
-const { themeEntries } = require('../lib/theme/files.js');
+const { themeEntries } = require('../lib/palette/files.js');
 const path = require('node:path');
-const { componentDir, loadAll, groupByBucket, BUCKETS, manifestBucket } = require('../lib/components');
+const { layoutDir, layoutLead, loadAll, groupByBucket, BUCKETS, manifestBucket } = require('../lib/layouts');
 const {
-  FUNCTIONS, FORMS, SUBSTANCES, TAG_GROUPS,
+  PURPOSES, FRAMES, CONTENTS, TAG_GROUPS,
   UNIVERSAL_GROUPS, UNIVERSAL_VARIANTS, SEMI_UNIVERSAL_VARIANTS, EXCLUSIVE_AXES, effectiveVariants,
   FAMILY_MODIFIERS, familyModifiersFor, MODIFIER_GROUPS, excludedModifiers,
-} = require('../lib/components');
+} = require('../lib/layouts');
 const { blocksFor, readsInsightLabel } = require('../lib/core/authoring-blocks');
 const { CARD_STYLE_LAYOUTS, LEDGER_LAYOUTS } = require('../lib/core/list-shapes');
 const { SLOT_LAYOUTS, HOST_VARIANT_LIFTS, nestedOnlyOnClass } = require('../lib/core/slot-label-lift');
 const { classEntries } = require('../lib/core/class-entries.mjs');
 
-const { componentSurfaces, publishedSurfaces } = require('../lib/components/surfaces');
+const { layoutSurfaces, publishedSurfaces } = require('../lib/layouts/surfaces');
 
 // The editorial blocks a layout renders — the render's own answers, which
-// componentSurfaces turns into the `key-insight` / `below-note` / `insight-label`
+// layoutSurfaces turns into the `key-insight` / `below-note` / `insight-label`
 // surfaces (engineering/decisions/2026-09-24-positional-class-completion.md).
 function modifierHosts(name) {
   const blocks = blocksFor(name);
@@ -77,14 +77,14 @@ function modifierHosts(name) {
   };
 }
 
-// How often authors write each `_class:` token, overall and per component — the
+// How often authors write each `_class:` token, overall and per layout — the
 // editor ranks each completion section by it, so the modifier people actually use
 // sits at the top. The corpus is the shipped example decks plus the integration
-// baseline deck. The component galleries are left out on purpose: they demo every
+// baseline deck. The layout galleries are left out on purpose: they demo every
 // variant once, which would flatten the counts toward "all equally common".
 let usageCache = null;
 let namesCache = null;
-const componentNames = () => (namesCache ||= new Set(loadAll().map((m) => m.name)));
+const layoutNames = () => (namesCache ||= new Set(loadAll().map((m) => m.name)));
 function classUsage(corpusRoot) {
   if (usageCache && !corpusRoot) return usageCache;
   const root = corpusRoot || path.join(__dirname, '..');
@@ -98,7 +98,7 @@ function classUsage(corpusRoot) {
   };
   walk(path.join(root, 'examples'));
   walk(path.join(root, 'test/integration/baseline-decks'));
-  const perComponent = {};
+  const perLayout = {};
   const global = {};
   for (const f of files.sort()) {
     // Every spot class the engine reads, comment or record (`@meta{layout=cards, class=dark}`), fences skipped.
@@ -108,34 +108,34 @@ function classUsage(corpusRoot) {
       if (!name) continue;
       // A line that opens with a modifier (`_class: dark compact`) is a `content`
       // slide carrying it — the editor reads it the same way.
-      if (!componentNames().has(name)) { mods = [name, ...mods]; name = 'content'; }
+      if (!layoutNames().has(name)) { mods = [name, ...mods]; name = 'content'; }
       for (const t of mods) {
         global[t] = (global[t] || 0) + 1;
-        const bucket = (perComponent[name] ||= {});
+        const bucket = (perLayout[name] ||= {});
         bucket[t] = (bucket[t] || 0) + 1;
       }
     }
   }
-  if (corpusRoot) return { perComponent, global };
-  usageCache = { perComponent, global };
+  if (corpusRoot) return { perLayout, global };
+  usageCache = { perLayout, global };
   return usageCache;
 }
 const { BUCKET_BLURBS } = require('./build-bucket-galleries');
-const { renderDocs } = require('./build-component-docs');
+const { renderDocs } = require('./build-layout-docs');
 const { venuePickCell } = require('./lib/venue-capacity');
 const { ORIENTATION_TO_FAMILIES, FAMILY_NAMES } = require('../lib/adaptive/families');
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 const { hexToOklch, oklabDistance, withLightness } = require('../lib/core/color.js');
-const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/theme/cat-ink.js');
+const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/palette/cat-ink.js');
 
 // The capacity entry and cell, and the one-sentence purpose, are the layout catalog's
-// (lib/components/catalog.js), so this pick list and `lattice layouts` state the same budget.
-const { capacityEntry, capacityCell, firstSentence } = require('../lib/components/catalog');
+// (lib/layouts/catalog.js), so this pick list and `lattice layouts` state the same budget.
+const { capacityEntry, capacityCell, firstSentence } = require('../lib/layouts/catalog');
 
-// A component's user-facing variant looks: its declared `variants` narrowed to the
+// A layout's user-facing variant looks: its declared `variants` narrowed to the
 // ones carrying `variantDocs` — the identical derivation the playground and the
-// component reference use (playground.astro, components/[bucket]/[name].astro). An
+// layout reference use (playground.astro, components/[bucket]/[name].astro). An
 // undocumented declared variant is a documentation gap, not a surfaced look, so it
 // stays out of the catalog and the two surfaces never disagree.
 function documentedVariants(m) {
@@ -144,8 +144,8 @@ function documentedVariants(m) {
   return declared.filter((v) => docs[v]);
 }
 
-// Box-families a component supports: explicit `adapt.families`, else derived from
-// the legacy `orientation` so the catalog stays honest for unmigrated components.
+// Box-families a layout supports: explicit `adapt.families`, else derived from
+// the legacy `orientation` so the catalog stays honest for unmigrated layouts.
 // See engineering/decisions/2026-06-18-component-adaptive-sizing.md.
 function familiesFor(m) {
   if (m.adapt && Array.isArray(m.adapt.families) && m.adapt.families.length) {
@@ -157,14 +157,16 @@ function familiesFor(m) {
 }
 
 const ROOT = path.join(__dirname, '..');
-const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const DOCS_DIR = path.join(ROOT, 'dist', 'docs');
-const MD_FILE = path.join(DOCS_DIR, 'components.md');
-const JSON_FILE = path.join(DOCS_DIR, 'components.json');
-/** components.json's shape version (renderPortalJson). A new field keeps it; removing or renaming a field, or changing what one means, bumps it. */
-const COMPONENTS_JSON_SCHEMA_VERSION = 1;
-const PICK_FILE = path.join(DOCS_DIR, 'components.pick.md');
+const MD_FILE = path.join(DOCS_DIR, 'layouts.md');
+const JSON_FILE = path.join(DOCS_DIR, 'layouts.json');
+/** layouts.json's shape version (renderPortalJson). A new field keeps it; removing or renaming a field, or changing what one means, bumps it.
+ *  2: the 2026-12 vocabulary rename (`components` → `layouts`; `function`/`form`/`substance` → `purpose`/`frame`/`content`;
+ *  the prose `purpose` → `lead`; the vocabularies follow). */
+const LAYOUTS_JSON_SCHEMA_VERSION = 2;
+const PICK_FILE = path.join(DOCS_DIR, 'layouts.pick.md');
 const GRAMMAR_FILE = path.join(DOCS_DIR, 'grammar.json');
 
 // The browsable HTML reference now lives at the docs-site components route.
@@ -238,7 +240,7 @@ const PORTAL_OPTIONAL_TOKENS = ['spectrum-solid', 'spectrum-vertical'];
 // to read as TEXT on the EDITOR canvas (`--bg` / `--bg-alt`) rather than on the slide's
 // dark code panel. Derived here, not declared by any palette — the same shape the
 // status FILL tokens below already use, and the same recipe as `--cat-N-text`
-// (`lib/theme/cat-ink.js`: hold hue and chroma, move lightness by binary search until
+// (`lib/palette/cat-ink.js`: hold hue and chroma, move lightness by binary search until
 // it clears AA on both surfaces).
 //
 // WHY A NEW TIER AND NOT `--syntax-*` DIRECTLY. `--syntax-*` ARE the repo's real code-token
@@ -711,7 +713,7 @@ function resolvePalettes() {
       // solve is hex-only, and without this the value travels into `hexToOklch` and surfaces as
       // `not a hex color: color-mix(in oklab, …)` from deep inside lib/core/color.js — naming
       // nothing, and taking the WHOLE docs token sheet (and therefore `build:check`) down with it.
-      // That is precisely the failure `lib/theme/cat-ink.js` documents as the thing its own
+      // That is precisely the failure `lib/palette/cat-ink.js` documents as the thing its own
       // null-check exists to prevent, and the status-fill block above already guards the same way
       // for the same reason. Non-hex token values are a live shape here: the generated sheet
       // already carries `color-mix(...)` for the `--cat-*` family.
@@ -916,33 +918,33 @@ function bucketTagline(bucket) {
   return idx >= 0 ? blurb.slice(idx + 3) : blurb;
 }
 
-/** Relative path (from dist/docs/) to a component's light gallery PDF, or null. */
+/** Relative path (from dist/docs/) to a layout's light gallery PDF, or null. */
 function galleryHref(m) {
   const bucket = manifestBucket(m);
-  const abs = path.join(componentDir(m, COMPONENTS_DIR, bucket), `${m.name}.gallery.light.pdf`);
+  const abs = path.join(layoutDir(m, LAYOUTS_DIR, bucket), `${m.name}.gallery.light.pdf`);
   if (!fs.existsSync(abs)) return null;
   return path.relative(DOCS_DIR, abs).split(path.sep).join('/');
 }
 
-/** The component's effective DEFAULT framing alignment (what `headline-align: auto` resolves to) —
+/** The layout's effective DEFAULT framing alignment (what `headline-align: auto` resolves to) —
  *  DERIVED from its own CSS, not hand-authored. A layout centers its masthead by default when it
  *  sets the shared `--headline-justify` axis to `center` as the FALLBACK, either on the
  *  `.masthead-lede` (Form band) or on its `section.<name>` root (an anchor that centers the whole
  *  frame). Variant-qualified rules (e.g. `list-steps.timeline`, `divider.light`) are NOT the
- *  default, so they're skipped — the field reports the base component's alignment. Everything else
+ *  default, so they're skipped — the field reports the base layout's alignment. Everything else
  *  is `left` (the base masthead-lede origin). See engineering/decisions/2026-07-20-mass-head-alignment.md.
  *
  *  Coverage boundary (2026-07-22 trio) — this is a flat regex, not a CSS parser. The pattern it
  *  detects is an `align-items: var(--headline-justify, center)` declaration (the center FALLBACK on
  *  the axis); it assumes: (a) that rule is TOP-LEVEL — one inside a `@media`/`@container` body is
  *  read as the base default; (b) no commented-out center rule; (c) the `section.<name>`
- *  guard matches DESCENDANTS too, so a centered caption/footnote in the component's own styles.css
+ *  guard matches DESCENDANTS too, so a centered caption/footnote in the layout's own styles.css
  *  would misread as a centered masthead; (d) the variant-skip only fires for DOCUMENTED variants
- *  (`documentedVariants`), so deleting a variant's docs can flip its base component to `center`.
- *  No current component trips any of these — the exact-set assertion in
+ *  (`documentedVariants`), so deleting a variant's docs can flip its base layout to `center`.
+ *  No current layout trips any of these — the exact-set assertion in
  *  test/unit/tools/headline-default.test.js is the rot-guard that catches it if one ever does. */
 function headlineDefault(m) {
-  const abs = path.join(componentDir(m, COMPONENTS_DIR), `${m.name}.styles.css`);
+  const abs = path.join(layoutDir(m, LAYOUTS_DIR), `${m.name}.styles.css`);
   if (!fs.existsSync(abs)) return 'left';
   const css = fs.readFileSync(abs, 'utf8');
   const variants = documentedVariants(m);
@@ -952,7 +954,7 @@ function headlineDefault(m) {
     const brace = rule.indexOf('{');
     const selector = rule.slice(0, brace);
     if (!centerAxis.test(rule.slice(brace))) continue;
-    // A variant-specific rule (its selector names one of the component's variants) is not the default.
+    // A variant-specific rule (its selector names one of the layout's variants) is not the default.
     if (variants.some((v) => new RegExp(`\\.${v}\\b`).test(selector))) continue;
     if (/\.masthead-lede/.test(selector) || new RegExp(`section\\.${m.name}\\b`).test(selector)) return 'center';
   }
@@ -981,15 +983,15 @@ function demoteHeadings(md, by) {
 }
 
 /** Rewrite the cross-file links in a generated docs.md body so they resolve
- *  from dist/docs/components.md: related → in-page anchors, design-system →
+ *  from dist/docs/layouts.md: related → in-page anchors, design-system →
  *  sibling design/, gallery → the rendered light PDF. */
 function rewriteLinks(md, m) {
   // Related-component links are emitted in-place-correct as cross-bucket
   // paths (../../<bucket>/<name>/<name>.docs.md); collapse to in-page anchors
   // for the single-file portal.
   let out = md.replace(/\]\((?:\.\.\/)+(?:[a-z0-9-]+\/)*([a-z0-9-]+)\/\1\.docs\.md\)/g, '](#$1)');
-  // The design-system pointer is emitted relative to the component's own folder (four levels up for
-  // lib/components/<bucket>/<name>/, five for a plugin kind); the portal sits at dist/docs/, so root
+  // The design-system pointer is emitted relative to the layout's own folder (four levels up for
+  // lib/layouts/<bucket>/<name>/, five for a plugin kind); the portal sits at dist/docs/, so root
   // is two levels up.
   out = out.replace(/\]\((?:\.\.\/){4,5}design\//g, '](../../design/');
   out = out.replace(/\]\(\.\.\/\.\.\/docs\/([^)]+)\)/g, '](./$1)');
@@ -1003,15 +1005,15 @@ function renderPortalMd(manifests) {
   const orderedBuckets = BUCKETS.filter((b) => (grouped[b] || []).length);
 
   const out = [];
-  out.push('# Lattice — Component Reference');
+  out.push('# Lattice — Layout Reference');
   out.push('');
-  out.push('> Canonical reference for every Lattice slide component, aggregated from the component manifests (the single source of truth). Generated by `tools/build-docs-portal.js` — do not edit by hand; edit the manifests and re-run `npm run docs:portal`.');
+  out.push('> Canonical reference for every Lattice slide layout, aggregated from the layout manifests (the single source of truth). Generated by `tools/build-docs-portal.js` — do not edit by hand; edit the manifests and re-run `npm run docs:portal`.');
   out.push('');
   // NO TOTALS HERE — see the `count` note in renderPortalJson. This line used to
-  // read `**N components · M buckets.**`, which is exactly the line two concurrent
-  // PRs cannot both be right about: each adding a component writes the same N+1,
+  // read `**N layouts · M buckets.**`, which is exactly the line two concurrent
+  // PRs cannot both be right about: each adding a layout writes the same N+1,
   // git takes it without a conflict, and the committed number lands one short.
-  out.push(`**Every component, grouped by bucket.** For the browsable edition — live previews, an in-browser editor, every palette — see the [component pages](${PORTAL_URL}).`);
+  out.push(`**Every layout, grouped by bucket.** For the browsable edition — live previews, an in-browser editor, every palette — see the [layout pages](${PORTAL_URL}).`);
   out.push('');
   out.push('## Contents');
   out.push('');
@@ -1045,18 +1047,18 @@ function renderPortalMd(manifests) {
 // ── JSON: machine-readable catalog (for agents/tooling) ─────────────────────
 //
 // One flat, deterministic document an agent can load in a single read to
-// know the whole catalog: every component's axes, tags, slots, skeleton,
+// know the whole catalog: every layout's axes, tags, slots, skeleton,
 // and the when/anti/related prose, plus the controlled vocabularies the
 // fields draw from. Source of truth is the manifests; this is the flat
 // aggregate. No timestamps — byte-identical across runs with no manifest
 // change, so the --check stale gate is meaningful.
 function renderPortalJson(manifests) {
-  const components = manifests.map((m) => ({
+  const layouts = manifests.map((m) => ({
     name: m.name,
     bucket: manifestBucket(m),
-    function: m.function,
-    form: m.form,
-    substance: m.substance,
+    purpose: m.purpose,
+    frame: m.frame,
+    content: m.content,
     // Visualizations only: what the picture is DRAWN with (svg/hybrid/html) and
     // why. Consumers use it to know whether chart-motion moves the whole figure
     // and whether an SVG export captures it. See manifest.schema.json `render`.
@@ -1064,15 +1066,17 @@ function renderPortalJson(manifests) {
     orientation: Array.isArray(m.orientation) ? m.orientation : ['landscape', 'portrait'],
     families: familiesFor(m),
     ...(m.adapt ? { adapt: m.adapt } : {}),
-    // A HOST component's body is other components (`hosts: panes` — columns, rows), and a
+    // A HOST layout's body is other layouts (`hosts: panes` — columns, rows), and a
     // `label` is the plain-English name a picker tile shows (manifest.schema.json).
     ...(m.hosts ? { hosts: m.hosts } : {}),
     ...(m.label ? { label: m.label } : {}),
     tags: Array.isArray(m.tags) ? m.tags : [],
     description: m.description,
-    purpose: m.purpose || null,
-    // A component's variants = its DECLARED forms filtered to those that are
-    // DOCUMENTED (`variantDocs[v]`) — the exact set the playground and component
+    // The lead line: the untitled first `whenToUse` entry (the prose `purpose` field before the
+    // 2026-12 vocabulary rename), or null. `whenToUse` below still carries it as entry 0.
+    lead: layoutLead(m) || null,
+    // A layout's variants = its DECLARED forms filtered to those that are
+    // DOCUMENTED (`variantDocs[v]`) — the exact set the playground and layout
     // reference surface (docs/src/pages/playground.astro, [name].astro). Filtering
     // here locks the Studio's variant looks to the playground's definition so the
     // two can never drift (an undocumented declared variant is a doc gap, not a
@@ -1082,18 +1086,18 @@ function renderPortalJson(manifests) {
     ...(Array.isArray(m.variantAxes) && m.variantAxes.length ? { variantAxes: m.variantAxes } : {}),
     effectiveVariants: effectiveVariants(m),
     familyModifiers: familyModifiersFor(m),
-    // The slide parts this layout has (lib/components/surfaces.js): the editor offers
+    // The slide parts this layout has (lib/layouts/surfaces.js): the editor offers
     // a modifier only where the surface it acts on exists.
     // Derived, then corrected by the render proof where it has measured this
-    // component (lib/core/modifier-effects.generated.json): `variantSurfaces` are
+    // layout (lib/core/modifier-effects.generated.json): `variantSurfaces` are
     // the ones a declared variant adds, `inertSurfaces` the content surfaces whose
     // modifiers do nothing here even when the slide has one.
-    ...publishedSurfaces(m, componentSurfaces(m, { dir: path.join(__dirname, '..', 'lib', 'components', manifestBucket(m), m.name), hosts: modifierHosts(m.name) })),
+    ...publishedSurfaces(m, layoutSurfaces(m, { dir: path.join(__dirname, '..', 'lib', 'layouts', manifestBucket(m), m.name), hosts: modifierHosts(m.name) })),
     // The manifest's own opt-outs (groups expanded) — the escape hatch for a surface
     // the layout has but deliberately ignores a modifier on.
     excludedModifiers: excludedModifiers(m),
-    // How often authors write each modifier after this component (see classUsage).
-    modifierUsage: classUsage().perComponent[m.name] || {},
+    // How often authors write each modifier after this layout (see classUsage).
+    modifierUsage: classUsage().perLayout[m.name] || {},
     ...(Array.isArray(m.focusAxes) && m.focusAxes.length ? { focusAxes: m.focusAxes } : {}),
     ...capacityEntry(m),
     ...(m.density ? { density: m.density } : {}),
@@ -1106,7 +1110,7 @@ function renderPortalJson(manifests) {
     ...pluginsEntry(m),
     slots: m.slots || {},
     // The OPTIONAL editorial blocks this layout actually renders, in document
-    // order (#1651). `slots` describe a component's own anatomy; these are the two
+    // order (#1651). `slots` describe a layout's own anatomy; these are the two
     // universal trailing beats an author can add to almost any slide — the
     // key-insight callout and the below-note footnote — and both are OPT-OUT, so
     // "which layouts drop them" was knowledge only the render kernel and a CSS
@@ -1127,15 +1131,15 @@ function renderPortalJson(manifests) {
     galleryHref: galleryHref(m),
   }));
   const doc = {
-    $comment: 'Generated by tools/build-docs-portal.js from the component manifests — do not edit by hand. The machine-readable companion to components.md / the docs-site component pages. See design/design-system.md §7 and AGENTS.md.',
+    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable companion to layouts.md / the docs-site component pages. See design/design-system.md §7 and AGENTS.md.',
     // The shape's version, an integer. A new field keeps it; removing or renaming a field, or
-    // changing what one means, bumps it (design/design-system.md §7, "components.json is versioned"). Pinned by
-    // test/unit/cli/components-json-schema-version.test.js against a checked-in field list.
-    schemaVersion: COMPONENTS_JSON_SCHEMA_VERSION,
+    // changing what one means, bumps it (design/design-system.md §7, "layouts.json is versioned"). Pinned by
+    // test/unit/cli/layouts-json-schema-version.test.js against a checked-in field list.
+    schemaVersion: LAYOUTS_JSON_SCHEMA_VERSION,
     vocabularies: {
-      functions: [...FUNCTIONS],
-      forms: [...FORMS],
-      substances: [...SUBSTANCES],
+      purposes: [...PURPOSES],
+      frames: [...FRAMES],
+      contents: [...CONTENTS],
       buckets: [...BUCKETS],
       tags: Object.fromEntries(Object.entries(TAG_GROUPS).map(([k, v]) => [k, [...v]])),
       universalVariants: [...UNIVERSAL_VARIANTS],
@@ -1143,9 +1147,9 @@ function renderPortalJson(manifests) {
       semiUniversalVariants: [...SEMI_UNIVERSAL_VARIANTS],
       exclusiveAxes: Object.fromEntries(Object.entries(EXCLUSIVE_AXES).map(([k, g]) => [k, [...g]])),
       // The universal modifier registry, in completion order — each group's tokens,
-      // exclusive axes and dependents (lib/components/index.js MODIFIER_GROUPS).
+      // exclusive axes and dependents (lib/layouts/index.js MODIFIER_GROUPS).
       modifierGroups: MODIFIER_GROUPS.map((g) => ({ ...g })),
-      // How often each modifier is written after any component (see classUsage).
+      // How often each modifier is written after any layout (see classUsage).
       modifierUsage: classUsage().global,
       familyModifiers: Object.fromEntries(
         Object.entries(FAMILY_MODIFIERS).map(([k, g]) => [k, [...g.modifiers]]),
@@ -1156,22 +1160,22 @@ function renderPortalJson(manifests) {
     },
     // NO `count` FIELD, DELIBERATELY (#1594). An aggregate over every manifest is
     // the one value two concurrent PRs cannot both be right about: each adds a
-    // component, each writes the same N+1, git's three-way merge takes the
+    // layout, each writes the same N+1, git's three-way merge takes the
     // identical line from both sides WITHOUT a conflict, and the committed file
     // lands one short — which `build:check` then rejects INSIDE the merge queue,
     // on a `main` the PR never saw, silently clearing its auto-merge. Same shape
     // and same fix as the decision index's tally
     // (engineering/decisions/2026-08-10-decisions-index-merge-queue-race.md).
-    // `components.length` is the number, computed by the reader, always right.
+    // `layouts.length` is the number, computed by the reader, always right.
     // Pinned by test/unit/cli/docs-portal-merge-race.test.js, which replays the
     // merge rather than banning a field name.
-    components,
+    layouts,
   };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
 // ── LFM grammar projection ───────────────────────────────────────────────
-// The shared cross-component grammars. These mirror the canonical handlers in
+// The shared cross-layout grammars. These mirror the canonical handlers in
 // lib/integrations/markdown-it/plugins.js (stateClassesFor + the verdict-grid /
 // obligation-matrix / checklist / roadmap state plugins) and the plugin packages' fences
 // and the chart-family Mermaid registration. They are declared here — as
@@ -1182,7 +1186,7 @@ function renderPortalJson(manifests) {
 // The shared state-marker grammar (LFM-1.0 §3.2), DERIVED from the kernel that
 // renders it (lib/core/checks-registry.js) so grammar.json cannot disagree with the
 // engine: the semantic and shape classes are `stateClassesFor`'s, the answer is the
-// kernel's universal word. Each marker has ONE meaning in every component; only
+// kernel's universal word. Each marker has ONE meaning in every layout; only
 // `[x]` and `[ ]` are GitHub task-list syntax (§5.1).
 const { MARKERS, MARKER_LABELS, stateClassesFor } = require('../lib/core/checks-registry');
 const STATE_MARKERS = Object.fromEntries(MARKERS.map((m) => {
@@ -1192,20 +1196,20 @@ const STATE_MARKERS = Object.fromEntries(MARKERS.map((m) => {
     gfm: m === 'x' || m === ' ',
   }];
 }));
-const STATE_MARKERS_NOTE = 'One meaning per marker in every component; a component names the answers in its own words (label sets, narration) but never changes them. shape is the canonical state-token recipe (checklist/verdict-grid/obligation-matrix/pricing/state-cells/inline). The chart-family roadmap maps the same markers to its own shape classes (state-shipped/state-wip/state-missed/state-unknown/state-planned/state-skipped).';
+const STATE_MARKERS_NOTE = 'One meaning per marker in every layout; a layout names the answers in its own words (label sets, narration) but never changes them. shape is the canonical state-token recipe (checklist/verdict-grid/obligation-matrix/pricing/state-cells/inline). The chart-family roadmap maps the same markers to its own shape classes (state-shipped/state-wip/state-missed/state-unknown/state-planned/state-skipped).';
 
-// Components that read the shared state-marker grammar — the markdown-it state
+// Layouts that read the shared state-marker grammar — the markdown-it state
 // plugins keyed on these class names in lib/integrations/markdown-it/plugins.js
 // (verdict-grid + pricing share one plugin; checklist and obligation-matrix
 // each have their own), plus the chart-family `roadmap`, which reads the same
 // markers via its own transform.
-const STATE_MARKER_COMPONENTS = ['checklist', 'verdict-grid', 'obligation-matrix', 'pricing', 'roadmap'];
+const STATE_MARKER_LAYOUTS = ['checklist', 'verdict-grid', 'obligation-matrix', 'pricing', 'roadmap'];
 
 // Fenced sub-languages LFM recognizes (info string → degraded form). The fence
 // body is NOT Markdown — it is the config language of the library that renders
 // it, owned by that library, not by LFM. Each degrades to a plain code block in
 // an LFM-unaware renderer. DERIVED from the plugin packages (lib/plugins/) that
-// render them — `sublanguage` is the plugin, `usedBy` the components whose
+// render them — `sublanguage` is the plugin, `usedBy` the layouts whose
 // manifests declare it — so a new fence plugin reaches grammar.json without an
 // edit here. Mermaid's row is derived like the rest since plugin-system phase D.
 function renderFences(manifests) {
@@ -1231,8 +1235,8 @@ function renderFences(manifests) {
 }
 
 /**
- * The component's DATA SLOTS (LFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
- * `sits: "list-rows"`. An inline-code span on such a component's list rows is read by the slot,
+ * The layout's DATA SLOTS (LFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
+ * `sits: "list-rows"`. An inline-code span on such a layout's list rows is read by the slot,
  * never by the slide-wide pill / mark / spark pass. `rowDepth` (when declared) bounds the list
  * depth the slot reads, and a slot with it reads only the slide's first list. The engine reads
  * the same declarations through lib/core/resolve-inline-code.js, so the two cannot disagree.
@@ -1266,18 +1270,18 @@ function titledItemsOf(name) {
 }
 
 /**
- * Project the component manifests into dist/docs/grammar.json — the
- * machine-readable per-component grammar for LFM (Lattice-Flavored Markdown).
- * A third projection of the same manifest source that backs components.json
- * (catalog) and the linter vocabulary. For each component it records the
+ * Project the layout manifests into dist/docs/grammar.json — the
+ * machine-readable per-layout grammar for LFM (Lattice-Flavored Markdown).
+ * A third projection of the same manifest source that backs layouts.json
+ * (catalog) and the linter vocabulary. For each layout it records the
  * `_class` token, its slots (selector + required + description), which slots
  * are required, the modifier tokens it accepts, whether it reads the shared
  * state-marker / fence sub-grammars, and the data slots that own its list rows. Deterministic and idempotent.
  * See spec/LFM-1.0.md §4 and spec/diagnostics.md.
  */
 function renderGrammarJson(manifests) {
-  const stateSet = new Set(STATE_MARKER_COMPONENTS);
-  const components = manifests.map((m) => {
+  const stateSet = new Set(STATE_MARKER_LAYOUTS);
+  const layouts = manifests.map((m) => {
     const slots = m.slots || {};
     const requiredSlots = Object.entries(slots)
       .filter(([, s]) => s && s.required === true)
@@ -1286,7 +1290,7 @@ function renderGrammarJson(manifests) {
       name: m.name,
       classToken: m.name,
       bucket: manifestBucket(m),
-      substance: m.substance,
+      content: m.content,
       skeleton: m.skeleton,
       slots,
       requiredSlots,
@@ -1302,24 +1306,24 @@ function renderGrammarJson(manifests) {
       titledItems: titledItemsOf(m.name),
       beats: blocksFor(m.name),
       inlineReads: m.inlineReads || [],
-      // EXTENDING §3: the registry version that added the component.
+      // EXTENDING §3: the registry version that added the layout.
       since: m.since || '1.0',
     };
   });
   const doc = {
-    $comment: 'Generated by tools/build-docs-portal.js from the component manifests — do not edit by hand. The machine-readable per-component grammar for LFM (Lattice-Flavored Markdown). See spec/LFM-1.0.md and spec/diagnostics.md.',
+    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable per-layout grammar for LFM (Lattice-Flavored Markdown). See spec/LFM-1.0.md and spec/diagnostics.md.',
     spec: 'LFM 1.0',
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
     specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    // The slide record (LFM §2.3): how a slide names its component and modifiers.
+    // The slide record (LFM §2.3): how a slide names its layout and modifiers.
     slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
-    stateMarkerComponents: [...STATE_MARKER_COMPONENTS].sort(),
+    stateMarkerLayouts: [...STATE_MARKER_LAYOUTS].sort(),
     fences: renderFences(manifests),
     // No `count` here either — same reason as renderPortalJson above (#1594).
-    components,
+    layouts,
   };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
@@ -1327,10 +1331,10 @@ function renderGrammarJson(manifests) {
 const PURPOSE_CAP = 160;
 
 /**
- * A component's `plugins` block, as published: `{ plugins: { requires, optional } }` with only
+ * A layout's `plugins` block, as published: `{ plugins: { requires, optional } }` with only
  * the non-empty lists, or nothing at all when the manifest declares none
- * (engineering/decisions/2026-09-27-plugin-system.md §4.1 — a component names the plugins it is
- * designed around; a plugin never names a component).
+ * (engineering/decisions/2026-09-27-plugin-system.md §4.1 — a layout names the plugins it is
+ * designed around; a plugin never names a layout).
  */
 function pluginsEntry(m) {
   const requires = Array.isArray(m.plugins?.requires) ? m.plugins.requires : [];
@@ -1347,19 +1351,19 @@ function pluginsCell(m) {
 }
 
 /**
- * Project the manifests into dist/docs/components.pick.md — the PICK surface: one line
- * per component, the whole catalog in ~3.5k tokens.
+ * Project the manifests into dist/docs/layouts.pick.md — the PICK surface: one line
+ * per layout, the whole catalog in ~3.5k tokens.
  *
- * Why a fourth projection rather than a smaller components.json. AGENTS.md draws the
- * line itself — "components.json is for *picking*; each component's docs.md is for
+ * Why a fourth projection rather than a smaller layouts.json. AGENTS.md draws the
+ * line itself — "layouts.json is for *picking*; each layout's docs.md is for
  * *authoring inside* the one you picked" — but the file it pointed at carried the
  * authoring detail too, so picking cost 95k tokens. Worse, that file is 11,437 lines:
  * a default read surfaces the alphabetical front and stops, so the practical outcome
  * was a pick biased toward `actors`…`code` rather than an expensive-but-correct one.
  *
- * Nothing is dropped: components.json keeps every field (the Studio's SlidePicker,
+ * Nothing is dropped: layouts.json keeps every field (the Studio's SlidePicker,
  * deck-export, the playground bundle and the LFM spec all read it), and the authoring
- * detail is in the per-component docs.md that HARD RULE #6 already sends you to.
+ * detail is in the per-layout docs.md that HARD RULE #6 already sends you to.
  */
 function renderPickMd(manifests) {
   // EVERY cell is escaped, not just the prose one. `escalateTo`, tags and `related` are
@@ -1373,14 +1377,14 @@ function renderPickMd(manifests) {
       .replace(/\|/g, '\\|')
       .trim();
 
-  // The first sentence, capped; `firstSentence` (lib/components/catalog.js) says when a cut is marked.
+  // The first sentence, capped; `firstSentence` (lib/layouts/catalog.js) says when a cut is marked.
   const summarize = (full) => firstSentence(full, PURPOSE_CAP);
 
   const known = new Set(manifests.map((m) => m.name));
   const rows = manifests.map((m) => {
     const cap = capacityEntry(m).capacity;
     const escalate = cap && Array.isArray(cap.escalateTo) ? cap.escalateTo : [];
-    // A relation naming a component that does not exist would be laundered onto the
+    // A relation naming a layout that does not exist would be laundered onto the
     // primary pick surface, where it reads as a peer — `q-and-a` still points at a
     // long-gone `faq`, and following it earns an `unknown-class` lint error whose fix
     // text sends you to the very file this surface exists to avoid loading.
@@ -1390,52 +1394,52 @@ function renderPickMd(manifests) {
     return [
       cell(m.name),
       cell(manifestBucket(m)),
-      cell(`${m.form}/${m.function}/${m.substance}`),
+      cell(`${m.frame}/${m.purpose}/${m.content}`),
       cell(capacityCell(m)),
       cell(venuePickCell(m)),
       cell(escalate.join(', ')),
       cell((Array.isArray(m.tags) ? m.tags : []).join(' ')),
       cell(related.join(' ')),
       cell(pluginsCell(m)),
-      summarize(cell(m.purpose || m.description)),
+      summarize(cell(layoutLead(m) || m.description)),
     ];
   });
-  // Canonical bucket order — the narrative sequence CLAUDE.md, components.md and the
+  // Canonical bucket order — the narrative sequence CLAUDE.md, layouts.md and the
   // docs site all read in. Alphabetical would scramble the taxonomy on the one surface
   // an agent reads top to bottom.
   const bucketRank = new Map(BUCKETS.map((b, i) => [b, i]));
   rows.sort((a, b) => (bucketRank.get(a[1]) ?? 99) - (bucketRank.get(b[1]) ?? 99) || a[0].localeCompare(b[0], 'en'));
 
-  const head = ['component', 'bucket', 'form/function/substance', 'capacity', 'by venue', 'escalates to', 'tags', 'see also', 'plugins', 'purpose'];
+  const head = ['layout', 'bucket', 'frame/purpose/content', 'capacity', 'by venue', 'escalates to', 'tags', 'see also', 'plugins', 'lead'];
   const table = [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)];
 
-  return `# Component pick list
+  return `# Layout pick list
 
-Generated by \`tools/build-docs-portal.js\` from the component manifests — do not edit
-by hand. One line per component: enough to CHOOSE one, and nothing more.
+Generated by \`tools/build-docs-portal.js\` from the layout manifests — do not edit
+by hand. One line per layout: enough to CHOOSE one, and nothing more.
 
 **How to use this file.** Skim or \`grep\` it (\`grep -i comparison\`,
-\`grep 'item:.*/8/'\`), pick a component, then open its
-\`lib/components/<bucket>/<name>/<name>.docs.md\` for slots, skeleton, variants and
+\`grep 'item:.*/8/'\`), pick a layout, then open its
+\`lib/layouts/<bucket>/<name>/<name>.docs.md\` for slots, skeleton, variants and
 anti-patterns — HARD RULE #6 requires that before you write the slide. Tools that need
-the full machine record read \`components.json\`; this file is not a substitute for it.
+the full machine record read \`layouts.json\`; this file does not replace it.
 
-**Two components on one slide: \`columns\` or \`rows\`.** They are HOST components (bucket
-\`layout\`): their body is two other components. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
-by side) or \`<!-- @meta{rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
-heading level down; a pane with no marker is \`content\`. Pick each pane's component from
-this table; \`lib/base/base.docs.md\` § "Two components on one slide — pane layouts" is the
-contract, and \`components.json\` says which components go in a pane and at what share.
+**Two layouts on one slide: \`columns\` or \`rows\`.** They are HOSTS (bucket
+\`arrangement\`): their body is two other layouts. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
+by side) or \`<!-- @meta{rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<layout>} -->\` and a \`### title\` (a short label), as a slide one
+heading level down; a pane with no marker is \`content\`. Pick each pane's layout from
+this table; \`lib/base/base.docs.md\` § "Two layouts on one slide — pane layouts" is the
+contract, and \`layouts.json\` says which layouts go in a pane and at what share.
 
-**A zero-hit \`grep\` means read the ${rows.length} rows, not that no component fits.** Rows carry
-names, tags and a one-line purpose — not the full \`whenToUse\` prose — so a search for
-\`swot\`, \`screenshot\` or \`bullet\` can miss a component that handles it. Skimming the
+**A zero-hit \`grep\` means read the ${rows.length} rows, not that no layout fits.** Rows carry
+names, tags and a one-line lead — not the full \`whenToUse\` prose — so a search for
+\`swot\`, \`screenshot\` or \`bullet\` can miss a layout that handles it. Skimming the
 whole table is the fallback.
 
-**Every \`purpose\` here is the FIRST SENTENCE of the manifest’s.** Manifest prose is
+**Every \`lead\` here is the FIRST SENTENCE of the manifest’s lead line** (its untitled first \`whenToUse\` entry). Manifest prose is
 written head-first ("Use for X…") and tail-last ("…for Y, use \`Z\` instead"), so the
-half telling you when NOT to use a component is deliberately not on this surface — it
-is in the component’s \`.docs.md\`, which HARD RULE #6 requires you to open before
+half telling you when NOT to use a layout is deliberately not on this surface — it
+is in the layout’s \`.docs.md\`, which HARD RULE #6 requires you to open before
 writing the slide anyway. Check the \`see also\` column before committing. A \`…\` marks
 a first sentence long enough to be cut as well.
 
@@ -1445,31 +1449,31 @@ the render reports it — and \`optional x\` is one it uses when present. Empty 
 
 **\`capacity\`** is \`axis:sweet/soft/hard\` — the ideal count, the count past which it
 crowds, and the count past which it overflows. **Count your content before committing
-to a component**: if your count exceeds \`hard\`, pick something from *escalates to* or
+to a layout**: if your count exceeds \`hard\`, pick something from *escalates to* or
 split across slides. \`lattice lint\` flags it after the fact (\`capacity-crowd\`
 suggests, \`capacity-overflow\` warns); this column is how you avoid the rework.
 
 **A \`*\` means the budget VARIES BY DECK SIZE**, and the number shown is the wide
 (16:9) one. A \`mobile\`/\`strip\` deck holds fewer, a \`tall\` deck often more — \`list\` is
 5/6/6 wide but crowds at 5 on mobile. For any deck that is not wide, read the
-per-family numbers in the component's \`.docs.md\` before counting.
+per-family numbers in the layout's \`.docs.md\` before counting.
 
-A \`—\` capacity means **no count budget is published** for this component — not that it
+A \`—\` capacity means **no count budget is published** for this layout — not that it
 holds unlimited items. Where the budget is a prose length rather than a count (a title,
-a big number), the component's \`.docs.md\` is the record.
+a big number), the layout's \`.docs.md\` is the record.
 
-**\`by venue\`** is how many elements the component holds at each \`venue:\` —
+**\`by venue\`** is how many elements the layout holds at each \`venue:\` —
 \`laptop/huddle/conference/hall\`, at the words per element its \`density\` asks for, at a
 wide @size, never above the \`capacity\` max. **Pick for the room before you write**: a
 slide past its venue's number still renders at the venue's size and clips (a venue is a
 fixed size, never shrunk to fit), and \`lattice lint\`, the Studio and the export name it. A \`+\` means the rig tried that many and it
 still fit. A \`—\` means no count
-budget exists — the component's \`.docs.md\` says why (a chart scales to its box; a
+budget exists — the layout's \`.docs.md\` says why (a chart scales to its box; a
 title has nothing to count).
 
 **\`escalates to\`** is where to go when your count blows the budget; **\`see also\`** is
-where to go when the SHAPE is wrong — the components this one is most often confused
-with. Each relation's \`when\` clause is in this component's \`.docs.md\`.
+where to go when the SHAPE is wrong — the layouts this one is most often confused
+with. Each relation's \`when\` clause is in this layout's \`.docs.md\`.
 
 ${table.join('\n')}
 `;
@@ -1497,9 +1501,9 @@ function main(argv) {
   const { md, json, pick, grammar, count } = build();
   fs.mkdirSync(DOCS_DIR, { recursive: true });
   const targets = [
-    { file: MD_FILE, content: md, label: 'dist/docs/components.md' },
-    { file: JSON_FILE, content: json, label: 'dist/docs/components.json' },
-    { file: PICK_FILE, content: pick, label: 'dist/docs/components.pick.md' },
+    { file: MD_FILE, content: md, label: 'dist/docs/layouts.md' },
+    { file: JSON_FILE, content: json, label: 'dist/docs/layouts.json' },
+    { file: PICK_FILE, content: pick, label: 'dist/docs/layouts.pick.md' },
     { file: GRAMMAR_FILE, content: grammar, label: 'dist/docs/grammar.json' },
   ];
 
@@ -1524,7 +1528,7 @@ function main(argv) {
     }
   }
   if (!wrote) process.stdout.write('no changes (docs portal up to date).\n');
-  else process.stdout.write(`${count} components, ${listBasePalettes().length} palettes.\n`);
+  else process.stdout.write(`${count} layouts, ${listBasePalettes().length} palettes.\n`);
   return 0;
 }
 
@@ -1553,7 +1557,7 @@ module.exports = {
   build,
   MD_FILE,
   JSON_FILE,
-  COMPONENTS_JSON_SCHEMA_VERSION,
+  LAYOUTS_JSON_SCHEMA_VERSION,
   GRAMMAR_FILE,
   PICK_FILE,
 };

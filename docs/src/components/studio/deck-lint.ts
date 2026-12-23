@@ -45,13 +45,13 @@ export function loadLintCore(): Promise<LintCore> {
 }
 
 /**
- * The vocabulary the Studio lints against: the shipped lint vocab, plus the author's saved components,
+ * The vocabulary the Studio lints against: the shipped lint vocab, plus the author's saved layouts,
  * finishes and palettes, so none of those is flagged unknown. ONE builder for both editors' passes.
  */
 export function studioVocabSets(lintVocab: LintVocab, extra: { names?: readonly string[]; finishValues?: readonly string[]; palettes?: readonly string[] }): VocabSets | null {
 	if (!lintVocab?.names) return null;
 	const sets = buildVocabSets(lintVocab);
-	// Your saved local components are first-class names, not unknown ones. (Built-in `names` stays authoritative.)
+	// Your saved local layouts are first-class names, not unknown ones. (Built-in `names` stays authoritative.)
 	for (const n of extra.names ?? []) sets.names.add(n);
 	// The finish VALUE vocabulary (built-ins + saved, already prefixed), so `finish: <value>` is not flagged
 	// `unknown-finish`. The bare slug of a prefixed saved value (`finish-shu` → `shu`) is accepted too, so a deck
@@ -63,7 +63,7 @@ export function studioVocabSets(lintVocab: LintVocab, extra: { names?: readonly 
 	}
 	// A palette the author saved is a theme this deck can name; the lint vocab carries only the shipped ones.
 	const palettes = extra.palettes ?? [];
-	if (palettes.length) sets.themeNames = [...(sets.themeNames || []), ...palettes];
+	if (palettes.length) sets.paletteNames = [...(sets.paletteNames || []), ...palettes];
 	return sets;
 }
 

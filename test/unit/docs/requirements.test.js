@@ -187,7 +187,7 @@ test('fails when a value key does not resolve', () => {
 });
 
 test('fails when a count matches nothing', () => {
-  assert.match(problems({ req: { value: '{{count:themes/*.css}} palettes' } }), /matches nothing/);
+  assert.match(problems({ req: { value: '{{count:palettes/*.css}} palettes' } }), /matches nothing/);
 });
 
 test('fails when a Documented requirement does not say what is missing', () => {

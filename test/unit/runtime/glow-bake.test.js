@@ -105,7 +105,7 @@ test('parseCssColor: rgb(), rgba(), color(srgb …); a fully transparent color (
   assert.equal(m.parseCssColor('transparent'), null);
 });
 
-// A fake page for glow-apply.mjs: backdrops with a computed style, a box and a visibility, a window whose images decode
+// A fake page for glow-apply.mjs: finish layers with a computed style, a box and a visibility, a window whose images decode
 // when the test says so, and an IntersectionObserver the test drives.
 function fakePage() {
   const decodes = [];
@@ -124,9 +124,9 @@ function fakePage() {
     IntersectionObserver: class { constructor(cb) { ioCallbacks.push(cb); } observe(el) { observed.add(el); } unobserve(el) { observed.delete(el); } },
   };
   win.top = win;
-  const backdrops = [];
-  const doc = { defaultView: win, querySelectorAll: () => backdrops, querySelector: (sel) => (sel.includes('backdrop') ? backdrops[0] ?? null : null) };
-  const backdrop = (spec = 'nimbus') => {
+  const layers = [];
+  const doc = { defaultView: win, querySelectorAll: () => layers, querySelector: (sel) => (sel.includes('finish-layer') ? layers[0] ?? null : null) };
+  const layer = (spec = 'nimbus') => {
     const attrs = new Map();
     const style = new Map();
     const bd = {
@@ -138,7 +138,7 @@ function fakePage() {
       getBoundingClientRect: () => ({ width: 1280, height: 720, top: 0, left: 0, bottom: 720, right: 1280 }),
       baked: () => attrs.has('data-glow-baked'),
     };
-    backdrops.push(bd);
+    layers.push(bd);
     return bd;
   };
   // Resolve every pending decode and let its continuation run (a decode's then-callback starts a pass, which may start
@@ -160,13 +160,13 @@ function fakePage() {
     frame();
     frame();
   };
-  return { win, doc, backdrop, backdrops, decodeAll, leaveView, observed, paint, frame, ioCallbacks: () => ioCallbacks };
+  return { win, doc, layer, layers, decodeAll, leaveView, observed, paint, frame, ioCallbacks: () => ioCallbacks };
 }
 
 test('glow-apply: a slide is born with a ready picture; a slide already on screen keeps its glow until it leaves view', async () => {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const seen = page.backdrop(); // on screen, painted before the picture exists
+  const seen = page.layer(); // on screen, painted before the picture exists
   assert.deepEqual([...ga.applyReadyGlows(page.doc)].length, 1, 'nothing drawn yet: the key is missing');
   page.paint();
   const store = ga.glowStore(page.win);
@@ -179,7 +179,7 @@ test('glow-apply: a slide is born with a ready picture; a slide already on scree
   assert.equal(seen.baked(), false, 'an undecoded picture is never shown');
   await page.decodeAll();
   assert.equal(seen.baked(), false, 'a slide the audience is looking at does not change');
-  const next = page.backdrop(); // the next slide, created in this pass: not painted yet
+  const next = page.layer(); // the next slide, created in this pass: not painted yet
   ga.applyReadyGlows(page.doc);
   assert.equal(next.baked(), true, 'a new slide takes the decoded picture before its first paint');
   assert.equal(next.style.get('--fin-wash-baked'), 'url("blob:glow")');
@@ -188,7 +188,7 @@ test('glow-apply: a slide is born with a ready picture; a slide already on scree
   assert.equal(seen.baked(), true, 'off screen, it takes the picture');
 });
 
-// Put a picture for this backdrop's key in the shared store.
+// Put a picture for this finish layer's key in the shared store.
 function givePicture(ga, page, bd, glow = 'blob:g', edge = '') {
   const pic = Object.assign(new page.win.Object(), { glow, edge });
   ga.glowStore(page.win).pics.set(ga.glowKey(bd, page.win), pic);
@@ -201,7 +201,7 @@ async function hiddenPresent() {
   const page = fakePage();
   let shown = false;
   page.win.frameElement = { checkVisibility: () => shown };
-  const bd = page.backdrop(NIMBUS);
+  const bd = page.layer(NIMBUS);
   givePicture(ga, page, bd, 'blob:n', 'blob:e');
   return { ga, page, bd, reveal: () => { shown = true; } };
 }
@@ -210,7 +210,7 @@ async function hiddenPresent() {
 async function heldOnScreen() {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const bd = page.backdrop();
+  const bd = page.layer();
   ga.applyReadyGlows(page.doc);
   page.paint(); // painted with nothing drawn yet
   givePicture(ga, page, bd);
@@ -246,19 +246,19 @@ test('glow-apply: the observer decides off screen; a frame scrolled out of its p
 test('glowKey: no ink for a finish with no vignette, and one key for slides a rail trims by a few pixels', async () => {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const plain = page.backdrop('"w 120 90 100 0 13 60"');
-  const railed = page.backdrop('"w 120 90 100 0 13 60"');
+  const plain = page.layer('"w 120 90 100 0 13 60"');
+  const railed = page.layer('"w 120 90 100 0 13 60"');
   railed.offsetWidth = 1272; // a tone slide's 8 px rail
   railed.cs['--fin-bake-ink'] = 'rgb(9, 9, 9)'; // a different heading ink: unused without a vignette
   assert.equal(ga.glowKey(plain, page.win), ga.glowKey(railed, page.win));
-  assert.ok(ga.glowKey(page.backdrop(NIMBUS), page.win).includes('|rgb(4, 5, 6)|'), 'a vignette keeps its ink');
+  assert.ok(ga.glowKey(page.layer(NIMBUS), page.win).includes('|rgb(4, 5, 6)|'), 'a vignette keeps its ink');
 });
 
 test('glow-apply: a document lets go of decoded pictures it no longer asks for or warms', async () => {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
   const store = ga.glowStore(page.win);
-  const bd = page.backdrop();
+  const bd = page.layer();
   bd.onScreen = false;
   const pic = (u) => Object.assign(new page.win.Object(), { glow: u, edge: '' });
   store.pics.set(ga.glowKey(bd, page.win), pic('blob:dark'));
@@ -281,7 +281,7 @@ test('glow-apply: a slide edited in place keeps holding its glow; a step to the 
   for (const inPlace of [true, false]) {
     const page = fakePage();
     const store = ga.glowStore(page.win);
-    const old = page.backdrop();
+    const old = page.layer();
     const pic = Object.assign(new page.win.Object(), { glow: 'blob:g', edge: '' });
     store.pics.set(ga.glowKey(old, page.win), pic);
     ga.applyReadyGlows(page.doc);
@@ -289,9 +289,9 @@ test('glow-apply: a slide edited in place keeps holding its glow; a step to the 
     await page.decodeAll(); // held on screen, CSS glow
     assert.equal(old.baked(), false);
     old.isConnected = false; // the section is swapped out ...
-    page.backdrops.splice(0, 1);
-    const replacement = page.backdrop(); // ... for its re-render, on screen in the same place
-    // The runtime's order: the first-paint pass as the backdrop is created, then the bake's pass in the same task, both
+    page.layers.splice(0, 1);
+    const replacement = page.layer(); // ... for its re-render, on screen in the same place
+    // The runtime's order: the first-paint pass as the finish layer is created, then the bake's pass in the same task, both
     // told of the swap (the host's stamp is gone by then: a plugin pass clears it first).
     fp.applyAtFirstPaint(page.doc, inPlace);
     ga.applyReadyGlows(page.doc, inPlace);
@@ -307,17 +307,17 @@ test('bakeGlows: the store drops its least recently used picture, never one a pa
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
   page.win.performance = { now: () => 0 };
-  const shown = page.backdrop(NIMBUS);
+  const shown = page.layer(NIMBUS);
   shown.onScreen = false;
   await m.bakeGlows(page.doc, { longEdge: 24, tier: 'grain2' });
   const store = ga.glowStore(page.win);
   const keepKey = ga.glowKey(shown, page.win);
   const firstPic = store.pics.get(keepKey);
   for (let i = 0; i < m.STORE_PICTURE_CAP + 3; i++) {
-    const extra = page.backdrop(NIMBUS);
+    const extra = page.layer(NIMBUS);
     extra.cs['--fin-bake-accent'] = `rgb(${i}, 1, 1)`;
     await m.bakeGlows(page.doc, { longEdge: 24 });
-    page.backdrops.pop(); // that slide is gone again; the shown one stays and is met by every pass
+    page.layers.pop(); // that slide is gone again; the shown one stays and is met by every pass
   }
   assert.equal(store.pics.size, m.STORE_PICTURE_CAP);
   assert.equal(store.pics.get(keepKey), firstPic, 'the picture a slide still shows survives (never evicted, revoked and re-baked)');
@@ -326,7 +326,7 @@ test('bakeGlows: the store drops its least recently used picture, never one a pa
 test('glow-apply: a slide met by a pass before its picture is decoded still takes it, if no frame was drawn in between', async () => {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const bd = page.backdrop();
+  const bd = page.layer();
   givePicture(ga, page, bd);
   ga.applyReadyGlows(page.doc); // met, picture not decoded yet: CSS glow, nothing painted yet
   await page.decodeAll(); // a later pass, still before the first frame
@@ -339,16 +339,16 @@ test('glow-apply: a page hears about a picture another page drew, and a page tha
   const present = fakePage();
   present.win.top = preview.win; // both frames under the same top window: one store
   preview.win.performance = { now: () => 0 };
-  const shown = present.backdrop(NIMBUS);
+  const shown = present.layer(NIMBUS);
   ga.applyReadyGlows(present.doc); // Present's pass ran while the store was empty
   const gone = fakePage();
   gone.win.top = preview.win;
-  gone.backdrop(NIMBUS);
+  gone.layer(NIMBUS);
   ga.applyReadyGlows(gone.doc);
   gone.doc.defaultView = null; // that frame was torn down
   const store = ga.glowStore(preview.win);
   assert.equal(store.listeners.size, 2);
-  preview.backdrop(NIMBUS).onScreen = false;
+  preview.layer(NIMBUS).onScreen = false;
   await m.bakeGlows(preview.doc, { longEdge: 24, tier: 'grain2' }); // the preview draws the picture
   assert.equal(store.listeners.size, 2, 'the preview listens now; the page that is gone was dropped');
   await present.decodeAll();
@@ -359,7 +359,7 @@ test('glow-apply: a page hears about a picture another page drew, and a page tha
 test('glow-apply: a picture that lands after the slide\'s first frame waits until the slide leaves view', async () => {
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const bd = page.backdrop(NIMBUS);
+  const bd = page.layer(NIMBUS);
   const pic = Object.assign(new page.win.Object(), { glow: 'blob:n', edge: 'blob:e' });
   ga.glowStore(page.win).pics.set(ga.glowKey(bd, page.win), pic);
   ga.applyReadyGlows(page.doc); // met; its picture starts decoding
@@ -375,7 +375,7 @@ test('glow-apply: a frame nobody can see paints for no one; its slide takes the 
   await page.decodeAll();
   assert.equal(bd.baked(), true, 'decoded while hidden, so slide 1 shows the grain from its first visible frame');
   reveal();
-  const next = page.backdrop('"w 120 90 0 0 14 60"');
+  const next = page.layer('"w 120 90 0 0 14 60"');
   givePicture(ga, page, next, 'blob:l');
   ga.applyReadyGlows(page.doc); // starts decoding; the frame is visible now
   page.paint(); // the next slide is seen with the CSS glow
@@ -411,7 +411,7 @@ test('bakeGlows: draws in the worker when one starts, and on the page when the w
         });
       }
     };
-    page.backdrop(NIMBUS).onScreen = false;
+    page.layer(NIMBUS).onScreen = false;
     await m.bakeGlows(page.doc, { longEdge: 24, tier: 'grain2', workerSrc: 'https://x/lattice-glow-bake.js' });
     const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
     assert.equal(ga.glowStore(page.win).pics.size, 1, fails ? 'drawn on the page after the worker failed' : 'drawn in the worker');
@@ -434,7 +434,7 @@ test('glow-apply: a hidden page lets go of what it warmed when a page the audien
   const preview = fakePage();
   const present = fakePage();
   present.win.top = preview.win;
-  const shown = preview.backdrop(NIMBUS);
+  const shown = preview.layer(NIMBUS);
   shown.onScreen = false;
   const store = ga.glowStore(preview.win);
   givePicture(ga, preview, shown, 'blob:nimbus', 'blob:nimbus-edge');
@@ -444,7 +444,7 @@ test('glow-apply: a hidden page lets go of what it warmed when a page the audien
   await preview.decodeAll();
   assert.ok(preview.win.__latticeGlowLocal.decoded.has('blob:loom'), 'a visible page warms the other finish');
   preview.win.frameElement = { checkVisibility: () => false }; // Present opens over the preview
-  present.backdrop(NIMBUS);
+  present.layer(NIMBUS);
   ga.applyReadyGlows(present.doc); // a pass on the page the audience sees
   assert.deepEqual([...preview.win.__latticeGlowLocal.images.keys()].sort(), ['blob:nimbus', 'blob:nimbus-edge'], 'the hidden preview keeps only what its slide shows');
 });
@@ -477,40 +477,40 @@ test('glow-first-paint: a slide born with a decoded picture shows it at once; a 
   const fp = await import(path.join(__dirname, '../../../lib/runtime/glow-first-paint.mjs'));
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   const page = fakePage();
-  const seen = page.backdrop(NIMBUS);
-  assert.equal(fp.applyAtFirstPaint(page.doc), true, 'a backdrop asks for a picture');
+  const seen = page.layer(NIMBUS);
+  assert.equal(fp.applyAtFirstPaint(page.doc), true, 'a finish layer asks for a picture');
   page.paint(); // the first slide is on screen now
   givePicture(ga, page, seen, 'blob:n', 'blob:e');
   for (const u of ['blob:n', 'blob:e']) page.win.__latticeGlowLocal.decoded.add(u); // decoded by the idle pass
-  const next = page.backdrop(NIMBUS);
+  const next = page.layer(NIMBUS);
   fp.applyAtFirstPaint(page.doc);
   assert.equal(next.baked(), true, 'the new slide takes the decoded picture before its first paint');
   assert.equal(seen.baked(), false, 'the painted slide is left to the idle pass, which holds it');
-  const other = page.backdrop('"w 120 90 0 0 14 60"');
+  const other = page.layer('"w 120 90 0 0 14 60"');
   givePicture(ga, page, other, 'blob:loom');
   fp.applyAtFirstPaint(page.doc);
   assert.equal(other.baked(), false, 'not decoded here yet: nothing to show');
-  page.backdrops.splice(0);
-  page.backdrop('none');
+  page.layers.splice(0);
+  page.layer('none');
   assert.equal(fp.applyAtFirstPaint(page.doc), true, 'nothing asks, but the page holds decoded pictures: the bake runs to let them go');
   const bare = fakePage();
-  bare.backdrop('none');
+  bare.layer('none');
   assert.equal(fp.applyAtFirstPaint(bare.doc), false, 'nothing asks and nothing held: the runtime loads no bake');
 });
 
-test('glow-bake-lazy: before the bake loads, the first-paint pass meets backdrops and decodes; a painted one keeps its CSS glow, a hidden one takes the picture', async () => {
+test('glow-bake-lazy: before the bake loads, the first-paint pass meets layers and decodes; a painted one keeps its CSS glow, a hidden one takes the picture', async () => {
   const lazy = await import(path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs'));
   // A shown page: the first-paint pass meets slide 1, which paints; the picture decodes later.
   const page = fakePage();
   const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
-  const seen = page.backdrop(NIMBUS);
-  assert.equal(lazy.applyAtFirstPaint(page.doc), true, 'a backdrop asks, so the runtime loads the bake');
+  const seen = page.layer(NIMBUS);
+  assert.equal(lazy.applyAtFirstPaint(page.doc), true, 'a finish layer asks, so the runtime loads the bake');
   page.paint();
   givePicture(ga, page, seen, 'blob:n', 'blob:e');
   ga.applyReadyGlows(page.doc);
   await page.decodeAll();
   assert.equal(seen.baked(), false, 'met and painted, so the audience saw it: it holds its glow');
-  const next = page.backdrop(NIMBUS);
+  const next = page.layer(NIMBUS);
   ga.applyReadyGlows(page.doc);
   assert.equal(next.baked(), true, 'a slide born after the bake loaded takes the picture before its first paint');
   // Present before it is revealed: slide 1 takes its picture while hidden, with no bake file yet.
@@ -520,7 +520,7 @@ test('glow-bake-lazy: before the bake loads, the first-paint pass meets backdrop
   await hidden.decodeAll();
   assert.equal(bd.baked(), true, 'decoded and shown before the bake file arrives: nobody saw slide 1 yet');
   const bare = fakePage();
-  bare.backdrop('none');
+  bare.layer('none');
   assert.equal(lazy.applyAtFirstPaint(bare.doc), false, 'nothing asks: no bake to load');
 });
 
@@ -541,8 +541,8 @@ test('bakeGlows: draws each missing picture once into the shared store, at the c
   page.win.URL = { createObjectURL: (b) => { made.push(b); return `blob:${made.length}`; }, revokeObjectURL: (u) => revoked.push(u) };
   page.win.performance = { now: () => 0 };
   const spec = NIMBUS;
-  const a = page.backdrop(spec);
-  const b = page.backdrop(spec); // the same finish and colors: one picture
+  const a = page.layer(spec);
+  const b = page.layer(spec); // the same finish and colors: one picture
   a.onScreen = false;
   b.onScreen = false;
   const baking = m.bakeGlows(page.doc, { longEdge: 64, tier: 'grain' });
@@ -554,7 +554,7 @@ test('bakeGlows: draws each missing picture once into the shared store, at the c
   await page.decodeAll();
   assert.equal(a.baked() && b.baked(), true);
   for (let i = 0; i < m.STORE_PICTURE_CAP + 2; i++) {
-    const extra = page.backdrop(spec);
+    const extra = page.layer(spec);
     extra.cs['--fin-bake-accent'] = `rgb(${i}, 0, 0)`;
   }
   await m.bakeGlows(page.doc, { longEdge: 32 });
@@ -568,9 +568,9 @@ test('bakeGlows: starts decoding what is drawn at once, draws only once the page
   const idle = [];
   page.win.requestIdleCallback = (fn) => idle.push(fn);
   page.win.performance = { now: () => 0 };
-  const drawn = page.backdrop(NIMBUS); // its picture exists: Present's slide 1, hidden while Present gets ready
+  const drawn = page.layer(NIMBUS); // its picture exists: Present's slide 1, hidden while Present gets ready
   givePicture(ga, page, drawn, 'blob:n', 'blob:e');
-  const missing = page.backdrop('"w 120 90 0 0 14 60"'); // no picture yet
+  const missing = page.layer('"w 120 90 0 0 14 60"'); // no picture yet
   const first = m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain' });
   assert.equal(page.win.__latticeGlowLocal.images.size, 2, 'the drawn picture and its vignette decode before the page is idle');
   assert.equal(ga.glowStore(page.win).pics.size, 1, 'nothing is drawn before the page is idle');
@@ -587,7 +587,7 @@ test('bakeGlows: starts no worker when there is nothing to draw', async () => {
   for (const spec of ['none', NIMBUS]) {
     const page = fakePage();
     page.win.Worker = class { constructor() { workers++; } postMessage() {} };
-    const bd = page.backdrop(spec);
+    const bd = page.layer(spec);
     if (spec !== 'none') givePicture(ga, page, bd, 'blob:n', 'blob:e'); // every picture already drawn
     await m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain', workerSrc: 'https://site.test/lattice-glow-bake.js' });
   }
@@ -601,7 +601,7 @@ test('bakeGlows: also draws every other radial finish the stylesheets define, in
   const HALO = '"w 80 70 50 42 9 60;e 78 78 50 50 60 7"';
   const rule = (v) => ({ style: { getPropertyValue: (p) => (p === '--fin-bake' ? v : '') } });
   page.doc.styleSheets = [{ cssRules: [rule(NIMBUS), { cssRules: [rule(HALO), rule('none')] }, rule('')] }];
-  const shown = page.backdrop(NIMBUS);
+  const shown = page.layer(NIMBUS);
   await m.bakeGlows(page.doc, { longEdge: 48, tier: 'grain2' });
   const store = ga.glowStore(page.win);
   const keys = [...store.pics.keys()];
@@ -611,7 +611,7 @@ test('bakeGlows: also draws every other radial finish the stylesheets define, in
   assert.ok(keys.includes(own), 'the slide on screen');
   assert.ok(other.startsWith(HALO) && other.endsWith(own.slice(own.indexOf('|'))), 'the other finish in the same colors and aspect');
   await page.decodeAll();
-  const next = page.backdrop(HALO); // the next slide, another finish
+  const next = page.layer(HALO); // the next slide, another finish
   ga.applyReadyGlows(page.doc);
   assert.equal(next.baked(), true, 'decoded ahead, so it shows the grain from its first paint');
 });
@@ -623,17 +623,17 @@ test('glow-apply: a slide whose finish has no vignette still warms the next slid
   const ATRIUM = '"w 120 90 100 0 13 60"';
   const rule = (v) => ({ style: { getPropertyValue: (p) => (p === '--fin-bake' ? v : '') } });
   page.doc.styleSheets = [{ cssRules: [rule(ATRIUM), rule(NIMBUS)] }];
-  page.backdrop(ATRIUM); // the slide on screen: no vignette, so its key carries no ink
+  page.layer(ATRIUM); // the slide on screen: no vignette, so its key carries no ink
   await m.bakeGlows(page.doc, { longEdge: 48, tier: 'grain2' });
   await page.decodeAll();
-  const next = page.backdrop(NIMBUS); // the next slide: a vignette
+  const next = page.layer(NIMBUS); // the next slide: a vignette
   ga.applyReadyGlows(page.doc);
   assert.equal(next.baked(), true, 'its picture was drawn with the page ink and decoded ahead');
 });
 
 test('--fin-bake mirrors the CSS it stands in for, for every radial wash, strength, spread and position', () => {
   const gen = require('../../../lib/finishes/finish-generate.js');
-  const { layerPlan, ENGINE_TOKENS } = gen._presetInternals;
+  const { layerPlan, ENGINE_TOKENS } = gen._builtinInternals;
   const { bakeSpec } = require('../../../lib/finishes/finish-bake-spec.js');
   const num = String.raw`([\d.]+)`;
   const bloomRe = new RegExp(String.raw`radial-gradient\((?:ellipse )?${num}% ${num}% at ${num}% ${num}%, color-mix\(in srgb, [^)]*\) ${num}%, transparent\) 0%, (?:transparent|[^ ]+) ${num}%\)`);

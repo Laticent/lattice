@@ -1,7 +1,7 @@
 // OPENING A `.lattice` NEVER CHANGES YOUR LIBRARY (portable-packages §4; the adversarial trio
-// on PR #2336 found the opposite). A stranger's project carrying a theme named `brand` used to
-// REPLACE your saved `brand` in place, re-skinning every other deck of yours that said
-// `theme: brand` — with nothing but a toast after the fact.
+// on PR #2336 found the opposite). A stranger's project carrying a palette named `house` used to
+// REPLACE your saved `house` in place, re-skinning every other deck of yours that said
+// `palette: house` — with nothing but a toast after the fact.
 //
 // `importParsedBundle(…, { keepMine: true })` is the `.lattice` door: an identical item is
 // skipped, a different one is saved under a free name, and the opened deck is pointed at it
@@ -30,24 +30,24 @@ beforeEach(async () => {
 
 describe('importParsedBundle — keepMine (opening a .lattice)', () => {
 	it('keeps your saved theme when the file carries a DIFFERENT one of the same name, and points the deck at the new copy', async () => {
-		await saveStudioTheme({ name: 'brand', label: 'Brand', essentials: {}, css: css('brand', '#111111') });
-		const t = await importParsedBundle(bundle({ themes: [{ name: 'brand', label: 'Brand', essentials: null, css: css('brand', '#ff0000') }] }), { keepMine: true });
+		await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: css('house', '#111111') });
+		const t = await importParsedBundle(bundle({ themes: [{ name: 'house', label: 'House', essentials: null, css: css('house', '#ff0000') }] }), { keepMine: true });
 
 		const shelf = await listStudioThemes();
-		expect(shelf.find((x) => x.name === 'brand')?.css).toBe(css('brand', '#111111'));
-		expect(shelf.find((x) => x.name === 'brand-2')?.css).toMatch(/@theme brand-2/);
-		expect(shelf.find((x) => x.name === 'brand-2')?.css).toMatch(/#ff0000/);
-		expect(t.renames).toEqual([{ kind: 'theme', from: 'brand', to: 'brand-2', why: 'yours' }]);
-		expect(applyImportRenames('---\ntheme: brand\n---\n\n# Hi\n', t.renames)).toMatch(/^theme: brand-2$/m);
+		expect(shelf.find((x) => x.name === 'house')?.css).toBe(css('house', '#111111'));
+		expect(shelf.find((x) => x.name === 'house-2')?.css).toMatch(/@theme house-2/);
+		expect(shelf.find((x) => x.name === 'house-2')?.css).toMatch(/#ff0000/);
+		expect(t.renames).toEqual([{ kind: 'theme', from: 'house', to: 'house-2', why: 'yours' }]);
+		expect(applyImportRenames('---\npalette: house\n---\n\n# Hi\n', t.renames)).toMatch(/^palette: house-2$/m);
 	});
 
 	it('writes nothing when the carried item is identical to yours', async () => {
-		await saveStudioTheme({ name: 'brand', label: 'Brand', essentials: {}, css: css('brand', '#111111') });
-		const t = await importParsedBundle(bundle({ themes: [{ name: 'brand', label: 'Brand', essentials: null, css: css('brand', '#111111') }] }), { keepMine: true });
+		await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: css('house', '#111111') });
+		const t = await importParsedBundle(bundle({ themes: [{ name: 'house', label: 'House', essentials: null, css: css('house', '#111111') }] }), { keepMine: true });
 		expect(t.unchanged).toBe(1);
 		expect(t.themes).toBe(0);
 		expect(t.renames).toEqual([]);
-		expect((await listStudioThemes()).map((x) => x.name)).toEqual(['brand']);
+		expect((await listStudioThemes()).map((x) => x.name)).toEqual(['house']);
 	});
 
 	it('a component taking a shipped name is saved as <name>-custom and the deck follows it', async () => {
@@ -86,10 +86,10 @@ describe('importParsedBundle — keepMine (opening a .lattice)', () => {
 
 describe('importParsedBundle — the Library door still replaces (with history)', () => {
 	it('replaces a same-name theme, as a deliberate import always has', async () => {
-		await saveStudioTheme({ name: 'brand', label: 'Brand', essentials: {}, css: css('brand', '#111111') });
-		await importParsedBundle(bundle({ themes: [{ name: 'brand', label: 'Brand', essentials: null, css: css('brand', '#ff0000') }] }));
+		await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: css('house', '#111111') });
+		await importParsedBundle(bundle({ themes: [{ name: 'house', label: 'House', essentials: null, css: css('house', '#ff0000') }] }));
 		const shelf = await listStudioThemes();
-		expect(shelf.map((x) => x.name)).toEqual(['brand']);
+		expect(shelf.map((x) => x.name)).toEqual(['house']);
 		expect(shelf[0].css).toMatch(/#ff0000/);
 	});
 });

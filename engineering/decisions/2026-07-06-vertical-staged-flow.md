@@ -1,13 +1,13 @@
 ---
 status: shipped
-summary: Add three list-steps variants for a vertical staged-argument flow (chevron cascade, converge funnel, ghost editorial) chosen from a 5-track design bake-off; converge is renamed from "funnel" to avoid colliding with the chart-funnel component, and all three are wired into the shared slot-label-lift so nested authoring lifts the stage label to <strong>
+summary: Add three list-steps variants for a vertical staged-argument flow (chevron cascade, converge funnel, ghost editorial) chosen from a 5-track design bake-off; converge is renamed from "funnel" to avoid colliding with the chart-funnel layout, and all three are wired into the shared slot-label-lift so nested authoring lifts the stage label to <strong>
 ---
 
 # Vertical staged-flow variants for `list-steps` (chevron / converge / ghost)
 
 **Date:** 2026-07-06
 **Status:** shipped
-**Area:** `lib/components/progression/list-steps`
+**Area:** `lib/layouts/progression/list-steps`
 
 ## Context
 
@@ -18,10 +18,10 @@ liked the *concept*, not that particular execution, and asked for several
 polished takes to choose from.
 
 The concept is a **labelled sequence cascading down the frame**. In Lattice's
-grammar that is not a new component — it is `list-steps` (already the ordered
+grammar that is not a new layout — it is `list-steps` (already the ordered
 step-cards progression, already with a `vertical` stacking variant). Authoring
 stays `## title` + a numbered list; a variant only restyles the badge/row. So
-this shipped as **new variants**, not a new component (the user's stated
+this shipped as **new variants**, not a new layout (the user's stated
 preference).
 
 ## Process — a 5-track design bake-off
@@ -45,7 +45,7 @@ Ship three `list-steps` variants:
 - **`chevron`** — the reference, elevated. `li > strong` → an accent chevron tab
   via `clip-path`; `li > ul` → a `--surface` card with a solid accent left key.
 - **`converge`** — the funnel look. Renamed from "funnel" because
-  **`section.funnel` is already the chart-funnel component** — `list-steps funnel`
+  **`section.funnel` is already the chart-funnel layout** — `list-steps funnel`
   would collide on both the CSS class and the slot-label-lift trigger. `converge`
   is the qualitative sibling; the docs cross-reference the value-driven chart
   `funnel`. Geometry is authored for 4 bands (3–4 ideal); a 5th degrades to the
@@ -65,7 +65,7 @@ Ship three `list-steps` variants:
   variant in the regex) rather than registered as bare global tokens: unlike the
   other distinctive layout names in the lift set, these three are generic English
   words, so scoping keeps a future unrelated `.ghost`/`.chevron`/`.converge`
-  component from silently having its `<li>` leads lifted (maker-checker Risk 1).
+  layout from silently having its `<li>` leads lifted (maker-checker Risk 1).
 - **Self-contained.** Each variant establishes its own vertical column, so
   `<!-- _class: list-steps chevron -->` needs no companion `vertical`.
 - **Reflow exclusion.** The box-local `@container` reflow that auto-stacks the

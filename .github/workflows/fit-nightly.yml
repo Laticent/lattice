@@ -1,19 +1,19 @@
 name: Fit nightly (per-component split ratchet)
 
-# NIGHTLY, REPORT-ONLY guard on how every component's gallery splits at the boxes and venues
+# NIGHTLY, REPORT-ONLY guard on how every layout's gallery splits at the boxes and venues
 # its author did not write it for.
 #
-# `tools/fit-harness.js` renders each component gallery through the real CLI at the three
+# `tools/fit-harness.js` renders each layout gallery through the real CLI at the three
 # boxes that split (square, portrait, story) and three venues (laptop, hall, and phone, the default
 # for a deck read in a hand; owner, 2026-11-06), scores the split the engine SHIPS today (the
-# `structural` arm, which measures by default since the same day), and `--ratchet` compares each component's
+# `structural` arm, which measures by default since the same day), and `--ratchet` compares each layout's
 # clipped, unreadable and lost-content slides, per box and venue, against `test/fit/baseline.json`. A
-# count may only go down; a component the baseline does not name starts at zero, so a new
-# component that clips is named on its first night (`tools/lib/fit-harness/ratchet.js`).
+# count may only go down; a layout the baseline does not name starts at zero, so a new
+# layout that clips is named on its first night (`tools/lib/fit-harness/ratchet.js`).
 #
 # WHY IT EXISTS, and why it is not `overflow-nightly.yml`. That sweep renders every shipped
-# deck at the deck's OWN size and default venue. Component galleries are mostly 16:9 at
-# laptop, so a component that clips in a square feed post at `hall` never shows there. This
+# deck at the deck's OWN size and default venue. Layout galleries are mostly 16:9 at
+# laptop, so a layout that clips in a square feed post at `hall` never shows there. This
 # one adds the boxes and venues, and lost text (a split that drops an eyebrow or a legend),
 # which no other gate counts. Owner-approved on 2026-10-28 (#2953); the measurements behind
 # it are `engineering/decisions/2026-10-28-fit-everywhere-model.md` §7-§9.
@@ -307,7 +307,7 @@ jobs:
           fi
 
       # Comment on a clean night, never close: the ratchet is scored against a committed
-      # baseline that `--bless` rewrites, so a green night cannot tell a fixed component from a
+      # baseline that `--bless` rewrites, so a green night cannot tell a fixed layout from a
       # raised floor (overflow-nightly.yml's stand-down step explains the trap).
       - name: Report a clean sweep on the rolling issue
         if: always() && steps.sweep.outcome == 'success' && steps.sweep.outputs.failed == 'false' && github.ref == 'refs/heads/main'

@@ -4,18 +4,18 @@ summary: >-
   Panes put two components' body content on ONE slide — a list beside a table, an image beside
   prose, a chart over a stat row — while the slide keeps its one title, eyebrow, subtitle, Key
   Insight, below-note, header, footer and page number. The engine renders each pane as an
-  ordinary one-slide deck of its component, then embeds its body in a `<lat-pane>` Cell; a deck
+  ordinary one-slide deck of its layout, then embeds its body in a `<lat-pane>` Cell; a deck
   WITH panes assembles its stylesheet with a `section lat-pane` twin beside every rule arm that
-  reaches one of its panes (scoped to the components its panes hold: +18 KB, not +305), in the
-  same rule, so no component is edited and every other deck keeps its exact bytes. Each
-  component declares in its manifest whether it goes in a pane and how much one pane holds —
+  reaches one of its panes (scoped to the layouts its panes hold: +18 KB, not +305), in the
+  same rule, so no layout is edited and every other deck keeps its exact bytes. Each
+  layout declares in its manifest whether it goes in a pane and how much one pane holds —
   budgets measured where the export can find a ceiling, judged and explained where it cannot —
   and `lint:deck` checks every pane against it. A proof of concept ships with
   `examples/panes.md`; this note records the audit, the design, the measured costs and the gaps
   that stand between the proof and a v1.
 ---
 
-# Panes — two components, one slide
+# Panes — two layouts, one slide
 
 > **The authoring syntax moved on (2026-09-28).** A panes slide now names its layout in `_class`
 > (`columns` / `rows`), starts each pane with an optional `<!-- _pane: X -->` and an optional
@@ -23,9 +23,9 @@ summary: >-
 > `2026-09-28-generic-pane-layouts-authoring.md`. The `panes:` / `pane:` comments below still
 > render, as an alias. The engine this note describes is unchanged underneath.
 
-**Answer first.** Yes, Lattice can put content from two components on one slide without
-writing a new component for each pairing, and it can do it without touching a single
-component. The author writes a normal slide and marks where each component's body begins:
+**Answer first.** Yes, Lattice can put content from two layouts on one slide without
+writing a new layout for each pairing, and it can do it without touching a single
+layout. The author writes a normal slide and marks where each layout's body begins:
 
 ```markdown
 `Pipeline review · Q3`
@@ -53,7 +53,7 @@ to the slide exactly as they do today. Only the body splits. A proof of concept 
 (`tools/lib/pane-selectors.js`) and the demo deck `examples/panes.md`.
 
 This is the build the 2026-06-18 note deferred "until a real deck needs it"
-(`2026-06-18-frame-recursion-cells.md` §4): one flat split, depth one, a real component in each
+(`2026-06-18-frame-recursion-cells.md` §4): one flat split, depth one, a real layout in each
 cell. It is not the recursion that note rejected.
 
 ---
@@ -62,34 +62,34 @@ cell. It is not the recursion that note rejected.
 
 | Marker | Meaning |
 |---|---|
-| `<!-- pane: <component> -->` | Starts a pane. Two per slide in v1; everything before the first marker is the slide's own masthead. |
+| `<!-- pane: <layout> -->` | Starts a pane. Two per slide in v1; everything before the first marker is the slide's own masthead. |
 | `<!-- panes: 40/60 -->` | Optional split. 25–75 in 5% steps; default 50/50. |
 | `<!-- panes: stack 35/65 -->` | Stack the panes top-to-bottom instead of side by side. |
 | `<!-- panes: 50/50 no-rule -->` | Drop the spine between the panes (on by default). |
 
 **A spine marks the seam.** Between the panes the engine draws the chart family's diagram|key
-rule (`buildSpine` in `lib/components/chart/_chart-family/svg-legend.js`) in CSS: an accent fade,
+rule (`buildSpine` in `lib/layouts/chart/_chart-family/svg-legend.js`) in CSS: an accent fade,
 transparent at both ends, horizontal when the panes stack. It is placed from the ratio, never from
 the content, so it cannot move. **The gutter is proportional and sized so the spine never hugs a pane.** `--sp-2xl` side by side
 (64px at 1280: 32 either side of the spine, where the first cut's `--sp-lg` left 16 and the spine
 read as stuck to whichever pane had a hard edge) — the step compare-prose and kpi already use
 between side-by-side panels. A stacked pair spends height, which a 16:9 slide has least of, so it
-takes `--sp-xl` (48px, 24 either side). A component with no hard edge (a chart's own whitespace, a
+takes `--sp-xl` (48px, 24 either side). A layout with no hard edge (a chart's own whitespace, a
 centered number) sits further off; the gutter is the minimum. It is on by default because it is the family's existing answer to
 "two things share this box"; `no-rule` drops it where a pane's own edge already separates the two
 (a photo).
 
 **The trailing coda belongs to the slide.** After the second pane, the engine peels the trailing
 run of blockquotes (Key Insight), `— ` paragraphs (below-note) and comments back onto the host
-slide — unless the second pane's component claims that element for its own anatomy in its
+slide — unless the second pane's layout claims that element for its own anatomy in its
 manifest's `coda.claims` (a `quote`'s attribution, a chart's caption). Then it stays where the
-component alone would keep it, so a pane reads exactly as the component's own slide does.
+layout alone would keep it, so a pane reads exactly as the layout's own slide does.
 
 **One title.** A `#` or `##` written inside a pane, with an eyebrow or subtitle pill beside it, is
 lifted to the slide.
 
-**Each component declares how it behaves in a pane** — its manifest's `pane` field, required of
-every built-in component by a test so a new one has to decide:
+**Each layout declares how it behaves in a pane** — its manifest's `pane` field, required of
+every built-in layout by a test so a new one has to decide:
 
 ```json
 "pane": {
@@ -103,7 +103,7 @@ every built-in component by a test so a new one has to decide:
 }
 ```
 
-- **`side` and `stack`** are the least share a pane of the component reads at — side by side, and
+- **`side` and `stack`** are the least share a pane of the layout reads at — side by side, and
   as a stacked band's share of the stage height — or `false` when none does. They are MEASURED by
   `tools/measure-pane-fit.js` and then reviewed (§3); where the reviewed value is stricter than the
   measured one, `review` says why. `side: false, stack: false` is a whole-slide frame (a title, a
@@ -111,10 +111,10 @@ every built-in component by a test so a new one has to decide:
   renders through `content`).
 - **`budget`** is how many elements one pane holds, on the same axis `capacity` counts: `side` at
   the share `at` names (default 50%; 65% for the tables and grids first judged there), `stack` at
-  50/50. A smaller pane scales it down in proportion, never below the component's own `min` (a 2x2
+  50/50. A smaller pane scales it down in proportion, never below the layout's own `min` (a 2x2
   is always four); a larger one keeps it. `basis: measured` means `hard` is the ceiling
   `tools/calibrate-capacity.js --pane` found; `editorial` means judgment, with the reason in
-  `note`. A component with nothing to count — one number, one quotation — says so in `noBudget`.
+  `note`. A layout with nothing to count — one number, one quotation — says so in `noBudget`.
 - **A pairing that does not fit is never drawn** (the owner's ruling, after reviewing the jank a
   warn-only rule let through — a crushed KPI tile, a code pane clipping its lines, a waterfall
   flattened into a band). `arrangePanes` in `lib/core/pane-spec.js` decides, before the slides
@@ -127,7 +127,7 @@ every built-in component by a test so a new one has to decide:
 
   `lint:deck` says which (`pane-arrange`, a suggestion), reports a pane past its budget
   (`pane-overflow`, `pane-crowd`, counted against the layout that renders), and holds a pane that
-  splits to its component's slide capacity. The carve, the split rule, the linter and the
+  splits to its layout's slide capacity. The carve, the split rule, the linter and the
   source-side slide map (`lib/core/slide-class-spans.js`) all call the same `arrangePanes`, so they
   cannot disagree about where a slide ends. The export's overflow probe still marks a pane that
   clips for a reason the fits cannot see (content longer than the budget).
@@ -143,19 +143,19 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
 
 1. **Carve** (`installPanes`, a markdown-it core rule in `lib/core/panes.js`). It runs INSIDE the
    host's own parse, right after the engine has split slides (`---` and `split: headings`) and
-   applied directives, and BEFORE every component body rule. So where a slide ends, whether a
+   applied directives, and BEFORE every layout body rule. So where a slide ends, whether a
    marker sits inside a fence, and which directive a comment sets are the engine's own answers.
    The order matters: the body rules (glossary tables, checklist states, matrix cells, table row
    labels, badges) key on the slide's class, and while the carve ran after them a `_class:
    glossary` written on a panes slide put a letter-range pill on the slide's title and cut the
    pane's entries — and hid the pane's clip from the export's overflow probe. A second rule strips
-   any component class the deck-class rule hands back before the default-component rule runs. The rule keeps the masthead, any `#`/`##` heading written inside a pane, the
+   any layout class the deck-class rule hands back before the default-component rule runs. The rule keeps the masthead, any `#`/`##` heading written inside a pane, the
    trailing coda and the running header/footer tokens on the host; cuts each pane's blocks back
    out of the source by their line maps; replaces the pane region with one placeholder; and gives
-   the section the `lat-pane-host` class (which keeps `content`, and any component class, off it).
+   the section the `lat-pane-host` class (which keeps `content`, and any layout class, off it).
    A deck with no marker is untouched: the rule returns before it reads a token.
 2. **Render each pane as an ordinary slide**, after the host's transforms. The engine renders the
-   pane's markdown as a one-slide deck of its component (`renderPane` in `lib/engine/index.js`)
+   pane's markdown as a one-slide deck of its layout (`renderPane` in `lib/engine/index.js`)
    through a parser built for the PANE's box. Every transform — the chart kernels, the table
    row-label ruler, the list rulers — sees a normal whole section, so none of them changes. The
    pane's `data-family` and `data-orientation` describe the pane, not the slide. Its SVG ids are
@@ -174,8 +174,8 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    - each page repeats the masthead (eyebrow, title, subtitle) and the slide's spot directives,
      wherever on the slide the author wrote them (a `_footer` under the last pane is the slide's,
      as it is on a slide that does not split);
-   - each page's class is its pane's component, merged with the slide's `_class` minus any
-     component in it (a `_class: glossary` on the slide would otherwise run the glossary
+   - each page's class is its pane's layout, merged with the slide's `_class` minus any
+     layout in it (a `_class: glossary` on the slide would otherwise run the glossary
      transform on a list page, the bug the carve already guards against);
    - a third marker folds into the second page, as the carve folds it into the second pane;
    - a speaker note stays with the first page, and the coda — written after the last pane —
@@ -200,7 +200,7 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    one's text length (`chrome` on `env.latticePanes`) and the engine counts lines against a
    measured one-line capacity, at 90% of it, so the model errs short rather than tall.
    `test/unit/core/panes.test.js` pins the canvas shape against the Chromium measurements. What
-   it still does not see (a theme with a taller masthead, a font that sets wider) is gap 1 in §6.
+   it still does not see (a palette with a taller masthead, a font that sets wider) is gap 1 in §6.
 
    **Charts draw for the pane.** A chart slide draws on a fixed canvas (320x180 units landscape,
    320x300 portrait) that CSS scales to the stage, so a chart that drew that same canvas in a
@@ -247,26 +247,26 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    against the pane. Resolving it against the slide kept progress bars and timeline dots at
    slide thickness, but it grew every `cqi`-sized avatar and gap too, and a six-person
    team-profile at 65% (its comfortable budget) clipped its bottom row; the budgets were measured
-   with the pane as the container. The one component whose card ran past a narrow pane, the
+   with the pane as the container. The one layout whose card ran past a narrow pane, the
    quote, gets a pane-scoped `box-sizing: border-box` and `max-width: 100%` in `pane.css` (its
    64cqi reading measure is a slide's; in a pane it left a 45% quote at 64% of the pane and
-   clipped the attribution). The quote component's own sheet is unchanged, so no quote slide
+   clipped the attribution). The quote layout's own sheet is unchanged, so no quote slide
    moves. Progress bars and timeline dots thin with the pane; that is the cost of keeping the
    container the budgets were measured in.
 3. **Embed** (`panes.embed`). The pane section's body moves into
-   `<lat-pane class="<component classes>" data-family=…>` inside the host's stage. A pane
+   `<lat-pane class="<layout classes>" data-family=…>` inside the host's stage. A pane
    renders with no heading of its own (the host owns the only title): the chart family's wrap
    frames a pane's figure headless (`extractChartBody`, keyed on the pane canvas), so no
    stand-in heading is written, and any masthead a pane still grows is dropped. The placeholder carries a nonce
    hashed from the source, so author HTML shaped like one is never filled.
 
-### 2.1 Why the component CSS needs no copy — and the one thing it does need
+### 2.1 Why the layout CSS needs no copy — and the one thing it does need
 
-Component CSS reaches its content through the slide: `section.list > .cell-stage > ul`. Measured
-over all 70 component stylesheets, 2,850 selectors start at `section.<component>`, and about 91% of
+Layout CSS reaches its content through the slide: `section.list > .cell-stage > ul`. Measured
+over all 70 layout stylesheets, 2,850 selectors start at `section.<layout>`, and about 91% of
 them style body content; 97 set properties on the section itself, 95 style the stage box, 68 style
 the title, coda or footer. So the rules are already written for "the body of a list". The only
-problem is the first word: `section` asks "which component is this SLIDE?", and a slide with two
+problem is the first word: `section` asks "which layout is this SLIDE?", and a slide with two
 panes can only give one answer.
 
 **Why the selector has to name the pane.** A browser matches `section.list > …` only on an element
@@ -277,7 +277,7 @@ checked and fails:
   CHILD combinator), so a nested section matches nothing in the Studio, Playground or player; and
   everything that counts slides — pagination, page count, present mode, export, the overflow
   probe's `section[data-lattice-slide]` — would count the pane as a slide.
-- **Edit the component CSS at the source** (`:is(section, lat-pane).list`). That is the build-time
+- **Edit the layout CSS at the source** (`:is(section, lat-pane).list`). That is the build-time
   option of §2.2: it changes the bytes every deck ships and left 111 selectors Export-to-Marp
   cannot scope.
 - **An iframe or shadow root per pane.** Two style scopes per slide, and neither reaches the PDF
@@ -285,7 +285,7 @@ checked and fails:
 
 So the pane is named in the selector — and only in the selector: the DECLARATIONS are never
 duplicated, the rule count is unchanged (3,760 rules in Chromium's CSSOM with and without panes,
-measured), and only a deck with panes gets it, scoped to the components its panes hold.
+measured), and only a deck with panes gets it, scoped to the layouts its panes hold.
 
 Each rule arm that reaches one of the deck's panes gets a TWIN rooted at the pane, in the same rule
 (`lib/core/pane-css.js`):
@@ -310,16 +310,16 @@ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul { … 
   on its root compound is one of them, so a list-and-table deck gets no `kpi` twin and no
   `section.print` twin. On the demo that is 183 twins instead of 3,403 (−95%). Verified exact: every
   computed property of every element inside every pane is identical with scoped and full twins, on
-  the demo, the a11y theme and sketch mode (370 elements each; the same comparison between two
+  the demo, the a11y palette and sketch mode (370 elements each; the same comparison between two
   different decks reports 367 differing, so it can fail). The engine keeps at most 8 pane-scoped
   sheets, so an editing session that mints a new pairing per keystroke cannot grow its cache
   without bound. The shipped `dist/lattice.css` is never widened, so every other deck, and the
   Export-to-Marp bundle, gets exactly the bytes it had.
-- **Themes and base defaults are covered by the same pass.** An arm is twinned when it is rooted
-  at `section` and either names a component (or the chart family's `chart-frame`) in its first
-  compound — the component sheets, and theme rules such as the a11y texture channel — or reaches
+- **Palettes and base defaults are covered by the same pass.** An arm is twinned when it is rooted
+  at `section` and either names a layout (or the chart family's `chart-frame`) in its first
+  compound — the layout sheets, and palette rules such as the a11y texture channel — or reaches
   THROUGH `.cell-stage` — the base stage defaults every body gets (table rules, list rhythm, code).
-  A class inside `:not()` is an exclusion, not a component. Slide-level rules (padding, backdrop,
+  A class inside `:not()` is an exclusion, not a layout. Slide-level rules (padding, backdrop,
   pagination) never reach a pane. Coverage: 2,971 of the 3,042 component-sheet arms rooted at
   `section`; the 71 left are `section .functionplot` descendants (which already reach a pane) and
   the auto-split cover/points pages (slide-level).
@@ -336,7 +336,7 @@ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul { … 
   `class:`) reach the pane because the pane renders with the deck's front matter.
 
 **The invariant, tested:** strip the twins back out of a widened sheet and every rule is the rule it
-was — same arms, same order, same block — over the real bundle and all 33 themes
+was — same arms, same order, same block — over the real bundle and all 33 palettes
 (`test/unit/core/panes.test.js`). A kernel bug found while building this (a `;` inside a comment split
 a prelude and broke the rule that defines `--sketch-ink`, on every slide of a panes deck) fails it.
 
@@ -344,25 +344,25 @@ a prelude and broke the rule that defines `--sketch-ink`, on every slide of a pa
 
 | Option | Why not |
 |---|---|
-| **Nested `<section>` for a pane** | Component CSS would work untouched, but about 100 code sites query every `section` (lib, docs, tools) and 48 CSS counters count them. Any one of them could count a pane as a slide: an extra PDF page, a second page number, a present-mode stop. The risk lands on export, the surface every deck depends on. |
-| **Copy each component's rules for a pane `<div>`** | Correct, but it duplicates 2,938 selectors (+28% minified if always shipped) to express what one word already says. The owner's objection — "why copy anything?" — was right. |
-| **Hand-migrate component CSS off `section`** | The cleanest end state, but it touches all 70 components for no behavior the widening doesn't already give. |
-| **Widen the shipped bundle at build time** (this PR's first design) | Shipped first and reviewed by the adversarial trio. It broke Export-to-Marp for EVERY deck: the base pass left `:is(section,lat-pane)` in the second position of a selector list, which the Marp scoper reads as a slide descendant, so ~107 rules (every table's rules among them) could never match there. It never reached themes, which the CLI reads raw at render time, so a11y chart textures dropped out of panes. And it cost every deck +15.3% gzipped CSS (about 14 KB) and tipped the Playground's first-paint snapshot over its 240K-unit cap. |
+| **Nested `<section>` for a pane** | Layout CSS would work untouched, but about 100 code sites query every `section` (lib, docs, tools) and 48 CSS counters count them. Any one of them could count a pane as a slide: an extra PDF page, a second page number, a present-mode stop. The risk lands on export, the surface every deck depends on. |
+| **Copy each layout's rules for a pane `<div>`** | Correct, but it duplicates 2,938 selectors (+28% minified if always shipped) to express what one word already says. The owner's objection — "why copy anything?" — was right. |
+| **Hand-migrate layout CSS off `section`** | The cleanest end state, but it touches all 70 layouts for no behavior the widening doesn't already give. |
+| **Widen the shipped bundle at build time** (this PR's first design) | Shipped first and reviewed by the adversarial trio. It broke Export-to-Marp for EVERY deck: the base pass left `:is(section,lat-pane)` in the second position of a selector list, which the Marp scoper reads as a slide descendant, so ~107 rules (every table's rules among them) could never match there. It never reached palettes, which the CLI reads raw at render time, so a11y chart textures dropped out of panes. And it cost every deck +15.3% gzipped CSS (about 14 KB) and tipped the Playground's first-paint snapshot over its 240K-unit cap. |
 
 ---
 
 ## 3. The audit — what can go in a pane
 
-Each component's pane fit is MEASURED, then reviewed, and recorded in its manifest (§1).
-`tools/measure-pane-fit.js` renders every component in a pane through the real export at 16:9, with
+Each layout's pane fit is MEASURED, then reviewed, and recorded in its manifest (§1).
+`tools/measure-pane-fit.js` renders every layout in a pane through the real export at 16:9, with
 page numbers and a footer: side by side at 25, 35, 50 and 65%, stacked at 30, 40, 50 and 60%, with
-realistic content — the component's own gallery example, cut to its pane budget and, for prose, to
+realistic content — the layout's own gallery example, cut to its pane budget and, for prose, to
 half its words (a chart's data rows, a formula and a code listing stay as written). A share passes
 when the export neither clips the page (OVERFLOW, CONTENT CLIPPED) nor sets figure text under the
 type floor, AND a pass over the rendered page finds no text past the pane's edge and no two text
 runs overprinting. The least share that passes, with every larger one, is the measured value.
 
-Then a review deck holds every component at its measured minimum, and a reviewer looks at each
+Then a review deck holds every layout at its measured minimum, and a reviewer looks at each
 page, because the probes pass what still reads badly. Where the reviewed value is stricter, the
 manifest's `review` names why (marked * below). The rules the review found:
 
@@ -373,7 +373,7 @@ manifest's `review` names why (marked * below). The rules the review found:
   second tile crushed and stats' tiles too narrow for real values (the owner's own screenshots, at
   50%) — go to 65%.
 
-| Fits | Count | Component (least share side / stacked) |
+| Fits | Count | Layout (least share side / stacked) |
 |---|---|---|
 | **Both ways** | 45 | actors 25/60*, agenda 25/50, authority-chain 50/50*, bar 25/50*, big-number 25/60, bullet 25/50*, cards-grid 25/30, cards-stack 25/60, checklist 25/50*, citation-card 35/60, compare-prose 50/30, contact 25/30, content 25/30, decision 25/30, diagram 35/60, funnel 50/60, glossary 35/40, heatmap 25/50*, image 25/30, inventory 35/60, kanban 25/40, line 35/50*, list 25/60, list-steps 65/50*, list-tabular 25/30, logo-wall 25/50, map 25/50*, math 50/50, piechart 25/50*, policy-recommendation 50/60, progress 25/40, q-and-a 25/50, redline 50/50, regulatory-update 35/60, scatter 25/50*, slope 50/50*, stacked-bar 35/50*, state-chart 25/50, statute-stack 65/40, table 35/40, team-profile 50/60, timeline-list 35/60, verdict-grid 25/40, waterfall 50/50*, word-cloud 50/50* |
 | **Side by side only** | 14 | cycle 65*, gantt 35, journey 50, kpi 65*, matrix-2x2 50, matrix-grid 50, obligation-matrix 65, quadrant 35, quote 25, radar 35, roadmap 65, stats 65*, video 25, wifi 65 |
@@ -385,20 +385,20 @@ manifest's `review` names why (marked * below). The rules the review found:
 
 **What the measurement cannot see** is recorded rather than assumed: iOS Safari sets a code
 listing's mono face wider than the export's Chromium (the owner's Studio screenshot clipped a 60%
-code pane the PDF did not), and the sweep's content is each component's gallery example, not every
-author's. The review deck and the table above are the evidence; a component that moves is
+code pane the PDF did not), and the sweep's content is each layout's gallery example, not every
+author's. The review deck and the table above are the evidence; a layout that moves is
 re-measured with the tool, not edited by hand.
 
 ### 3.1 What was already in place
 
 - **Charts scale.** Every chart is an SVG with a `viewBox` and `preserveAspectRatio`, sized off a
   size-container `.chart-body`. Mermaid fills any flex box.
-- **Components already reflow by shape.** About 315 component rules key on the four shape families
+- **Layouts already reflow by shape.** About 315 layout rules key on the four shape families
   (wide, square, tall, strip, from `lib/adaptive/families.js`). `families.js` itself anticipated a
   nested cell stamping its own family. Capacity budgets in the manifests are already per family.
 - **Type is pinned to slide pixels.** The `--fs-*` and `--sp-*` tokens compute through
   `--_sec-1cqi`, which the engine writes as px, so both panes set type at the same size as the rest
-  of the deck. Only bare `cqi`/`cqh` in component CSS re-anchor to the pane (the pane is a size
+  of the deck. Only bare `cqi`/`cqh` in layout CSS re-anchor to the pane (the pane is a size
   container), which is the behavior a box-relative length wants.
 - **The overflow probe is cell-aware.** `CLIP_CELL_SELECTOR` in `lib/core/overflow-probe.js`
   matches `.cell-stage`, and each pane holds one, so a pane that overflows tags the slide. The
@@ -408,15 +408,15 @@ re-measured with the tool, not edited by hand.
 ### 3.2 The budgets, and how they were set
 
 **Measured where the rig can build content.** `tools/calibrate-capacity.js --pane side|stack`
-renders a graded run of panes slides — the component in the first pane at its basis share, one line
+renders a graded run of panes slides — the layout in the first pane at its basis share, one line
 of `content` in the second — and reads the export's own overflow probe, which already treats a
-pane's stage as a clipping cell. It holds each element at HALF the component's `density.soft`: a
+pane's stage as a clipping cell. It holds each element at HALF the layout's `density.soft`: a
 pane's content is written tighter than a whole slide's, and at full slide density a list pane
 clipped at its fourth 14-word item, which would have warned on every well-written deck. 23
-components have an element builder; each `hard` is the measured ceiling (capped at the slide's own
+layouts have an element builder; each `hard` is the measured ceiling (capped at the slide's own
 `capacity.hard`), and `sweet` sits one or two below.
 
-| Component (fit `half`, side 50%) | side | stack | | Component (fit `wide`, side 65%) | side | stack |
+| Layout (fit `half`, side 50%) | side | stack | | Layout (fit `wide`, side 65%) | side | stack |
 |---|---|---|---|---|---|---|
 | list | 6 | 4 | | cards-grid | 4 † | 2 |
 | checklist | 9 | 4 | | verdict-grid | 5 † | 2 |
@@ -441,13 +441,13 @@ scales rather than clipping, so the export has no ceiling to find: a 30-category
 its labels to "Region…" and overprints its values, and neither the overflow probe nor the TYPE
 FLOOR probe says a word (measured — see §6). The chart budgets (bar 8, line 12, piechart 6, …) are
 the readable limit by eye. *(Superseded for charts: every chart pane budget is measured now, and a
-name painted cut short reports as `truncate` on the export's `CHART LABELS DROPPED` line — §6 gap 2.)* Tables, gantt, kanban and the other wide components have no element
-builder yet, so theirs are judgment too. Ten components have nothing to count and say so in
+name painted cut short reports as `truncate` on the export's `CHART LABELS DROPPED` line — §6 gap 2.)* Tables, gantt, kanban and the other wide layouts have no element
+builder yet, so theirs are judgment too. Ten layouts have nothing to count and say so in
 `noBudget` (one number, one quotation, one picture, one Mermaid diagram).
 
 **The calibration found an engine bug.** Its first run put `glossary` at "fits 9+" — the rendered
-slide plainly clipped. The rig writes `<!-- _class: <component> -->` on each slide, and the
-component body rules ran on the whole panes slide before the carve (§2 step 1). Fixed in the carve;
+slide plainly clipped. The rig writes `<!-- _class: <layout> -->` on each slide, and the
+layout body rules ran on the whole panes slide before the carve (§2 step 1). Fixed in the carve;
 every number above is from the run after the fix.
 
 ---
@@ -456,20 +456,20 @@ every number above is from the run after the fix.
 
 | Claim | Surface | Evidence |
 |---|---|---|
-| Existing decks render the same markup | engine, every committed deck | 303 decks (every `examples/*.md`, component gallery and baseline deck; `panes.md` excluded): byte-identical HTML between `origin/main` (5a12c74) and this branch, each rendered from its own worktree — re-run after the carve moved ahead of the component body rules |
+| Existing decks render the same markup | engine, every committed deck | 303 decks (every `examples/*.md`, layout gallery and baseline deck; `panes.md` excluded): byte-identical HTML between `origin/main` (5a12c74) and this branch, each rendered from its own worktree — re-run after the carve moved ahead of the layout body rules |
 | Existing decks get the same stylesheet, plus only the pane cell's own rules | engine `render().css` | the same 303 decks: every composed sheet differs from `main` by exactly +3,011 bytes, all of it `lib/forms/cell/pane/pane.css` (keyed on `section.lat-pane-host` / `lat-pane`, which no normal slide carries); zero lines removed |
 | The data-viz showcase gallery is unchanged | CLI PDF, both modes | 23 pages light + 23 dark, 0 differing pixels vs `main`'s committed PDFs, built by `tools/build-showcase-galleries.js` on the rebased branch (an earlier build before the rebase differed on two state-chart pages; that was the older base, not this change) |
-| Scoped pane CSS equals the full widening | CLI export, computed styles in Chromium | every computed property of every element inside every pane identical, scoped vs full, on the demo, the a11y theme and sketch mode (370 elements each); the same comparison between two different decks reports 367 differing |
+| Scoped pane CSS equals the full widening | CLI export, computed styles in Chromium | every computed property of every element inside every pane identical, scoped vs full, on the demo, the a11y palette and sketch mode (370 elements each); the same comparison between two different decks reports 367 differing |
 | A clipped pane is reported | CLI export | an overfull list pane and an overfull 25-row table pane each print `OVERFLOW … page N` and draw the export's clip tag — the probe reads a pane's stage as a clipping cell |
-| A `_class` on a panes slide no longer runs that component on it | engine + CLI export | `<!-- _class: glossary -->` over a glossary pane: no range pill on the title, and the pane's clip reported (it was hidden before the carve moved) |
-| Each component's pane budget | CLI export, `tools/calibrate-capacity.js --pane side\|stack` | 23 components measured at half their slide density (§3.2); `kpi` and `pricing` clip one element in a stacked band |
+| A `_class` on a panes slide no longer runs that layout on it | engine + CLI export | `<!-- _class: glossary -->` over a glossary pane: no range pill on the title, and the pane's clip reported (it was hidden before the carve moved) |
+| Each layout's pane budget | CLI export, `tools/calibrate-capacity.js --pane side\|stack` | 23 layouts measured at half their slide density (§3.2); `kpi` and `pricing` clip one element in a stacked band |
 | The linter agrees with the carve | unit | `test/unit/core/pane-contract.test.js`: the carve and lint share the layout parser and fit rule; `splitPaneMarkdown` is a CommonMark block scanner (the seven HTML block types, list-item containers, lazy continuation, setext underlines, fences closed by their list item, tabs) and names the same panes as the carve on 37 edge cases and a seeded 400-slide fuzz (0 disagreements over 18,000 slides by hand before the test was pinned); `pane-layout`, `pane-arrange`, `pane-overflow`, `pane-crowd`, counted per pane and scaled with the share |
 | The Studio's live lint runs the pane rules | the real Studio, Playwright | `docs/e2e/pane-lint.spec.ts`: `pane: kpi` stacked and a crowded `pane: list` draw `.cm-lintRange-warning` marks in the editor. The Studio's vocab carries no manifests, so lint-core falls back to a table generated into the lint bundle (`lib/authoring/pane-lint.generated.js`, built by `tools/build-stage-catalog.js`). Mutation-checked: without the fallback the test fails |
 | A chart in a pane prints slide-size labels | CLI PDF export, light and dark | a 17-slide review deck (bar, line, waterfall, pie, map, radar, quadrant, heatmap, Mermaid, tables, lists, stats, quotes, images, 25/75 to 75/25, stacked) and `examples/panes.pdf`: bar values, axis ticks and pie and map keys print at the size of a chart slide's; the export's overflow probe flags one page, a stats pane 13px too wide for its content |
-| Existing decks render the same pixels | CLI PDF export | 81 pages vs a `main` build, 0 differing pixels: `examples/a11y.md`, `sketch.md`, `finish-backdrops.md`, the legal and progression galleries |
+| Existing decks render the same pixels | CLI PDF export | 81 pages vs a `main` build, 0 differing pixels: `examples/a11y.md`, `sketch.md`, `finish-showcase.md`, the legal and progression galleries |
 | Export-to-Marp is unchanged | `marpScopableCss` over the shipped `dist/lattice.min.css` | 4 selectors still start with `:is(` (as on `main`; the build-time design left 111), 0 twin arms (the only `lat-pane` selectors are the pane cell's own 14 in `pane.css`) |
-| Two components on one slide, chrome kept | CLI PDF export | `examples/panes.pdf` (light, committed) and a dark render reviewed alongside it, not committed — list+table 40/60, bar+list 55/45, image+text 50/50, table+big-number 70/30, stacked line over stats, piechart+list 45/55 |
-| Themes, sketch and finishes reach a pane correctly | CLI export, computed styles in Chromium | a11y-deuteranopia: a pie pane's wedge fills `url(#latt-a11y-chart-tex-1)` like a pie slide; `mode: sketch`: a cards pane's card computes the same 2px hand-drawn border as a cards slide; `class: dark` + `finish: atrium`: panes paint no background and no padding |
+| Two layouts on one slide, chrome kept | CLI PDF export | `examples/panes.pdf` (light, committed) and a dark render reviewed alongside it, not committed — list+table 40/60, bar+list 55/45, image+text 50/50, table+big-number 70/30, stacked line over stats, piechart+list 45/55 |
+| Palettes, sketch and finishes reach a pane correctly | CLI export, computed styles in Chromium | a11y-deuteranopia: a pie pane's wedge fills `url(#latt-a11y-chart-tex-1)` like a pie slide; `mode: sketch`: a cards pane's card computes the same 2px hand-drawn border as a cards slide; `class: dark` + `finish: atrium`: panes paint no background and no padding |
 | The Studio previews a panes slide | the real Studio (`/studio/`, docs dev server built from this branch), 1440px desktop | the demo deck typed into the editor: one host section, two `lat-pane` cells, list pills and table rules computed as on the CLI, no page errors. An earlier run found the preview's sanitizer **dropping** `<lat-pane>`; `lat-pane` joined `ADD_TAGS` in `lib/core/sanitize-slide-html.mjs` (which also covers the self-contained `.html` export) |
 | A pane is never a slide; slides around it survive | engine | `test/unit/core/panes.test.js`: one `<section>` and one `<h2>` per panes slide; `---` directly under a table, list or comment, and `split: headings`, keep every later slide |
 | Slide ids don't depend on later panes | engine | the same test: a piechart slide's ids are unchanged by a panes slide after it, and a panes slide's ids match between the deck render and a render alone at its offset |
@@ -494,7 +494,7 @@ slides, one engine, same machine, median of 15 warm renders (`panebench`, three 
 | warm render | 10.7–11.4 ms | 13.2–13.5 ms | +~2 ms: each pane is its own one-slide render |
 | first render (cold) | 167–209 ms | 264–275 ms | +~80 ms: the widening (~50 ms) and a second composed sheet, then memoized |
 | engine heap after render | 3.8 MB | 5.0 MB | +1.2 MB, most of it the second composed sheet |
-| Studio eager JS (route budget) | 730,862 B gz (`main` 1f21c66) | 734,973 B gz | **+4,111 B**, nearly all `authoring-core`: the pane lint rules, the block scanner, `arrangePanes` and the baked table of every component's measured fit, measured as a pair; budget 731,900 → 736,100 |
+| Studio eager JS (route budget) | 730,862 B gz (`main` 1f21c66) | 734,973 B gz | **+4,111 B**, nearly all `authoring-core`: the pane lint rules, the block scanner, `arrangePanes` and the baked table of every layout's measured fit, measured as a pair; budget 731,900 → 736,100 |
 | CLI `.html` export | 3,271,933 B | 3,275,887 B | +4 KB raw, +1.7 KB gzipped (0.1%) |
 | browser style recalc · layout | 8–10 ms · 117–146 ms | 4 ms · 106–109 ms | none; the rule count is unchanged (3,760), twins sit inside existing rules |
 
@@ -523,10 +523,10 @@ defects, all fixed and each pinned by a test in `test/unit/core/panes.test.js`:
   `<div>` could swallow a pane.** Pinned ids, a nonce, and a div matcher that skips comments.
 
 **The adversarial trio on the full PR** (owner's request before merge) found three blockers — the
-build-time widening's Marp regression and its theme blind spot (now §2.2's rejected row), and a
+build-time widening's Marp regression and its palette blind spot (now §2.2's rejected row), and a
 cubic-time `panes:` regex a 3 KB deck could hang on — and fixed-in-PR should-fixes: a pane's first
 code-only paragraph was deleted with the chart stand-in heading (the stand-in is now chart-only and
-hands a lifted pill back), a `_class` inside a pane replaced its component (a directive the engine
+hands a lifted pill back), a `_class` inside a pane replaced its layout (a directive the engine
 applied stays on the slide), a pane anywhere in the deck cost slide 1 its Playground snapshot,
 deck-wide classes never reached a pane, `lint:deck` read pane markers as narration, plus
 `Object.hasOwn` on the pane-form lookup and the id pin released in a `finally`. The design was upheld:
@@ -542,11 +542,11 @@ checker on `3118e15`** found no defect in shipped CSS and three walker edge case
 rules the new twins could outrank; all fixed with the budget work. **A third checker on the budget
 work** found no defect in the scoping (every dropped twin matches no element, across 11 deck
 classes) or the carve reorder (219 decks byte-identical), and three in the new data: 14 budgets
-whose comfortable count sat below the component's own minimum (a four-quadrant 2x2 pane was
+whose comfortable count sat below the layout's own minimum (a four-quadrant 2x2 pane was
 warned), a linter that found markers the carve does not (inside a nested fence, a list item, an
 HTML block), and doc claims that contradicted the manifests. All fixed and pinned by tests.
 
-**The owner then asked for components to opt out, for a pane budget, and for the memory and render
+**The owner then asked for layouts to opt out, for a pane budget, and for the memory and render
 cost to be justified** — "I question copying". That round added the `pane` manifest contract (§1),
 the measured budgets (§3.2), the scoped twins and the reason a selector twin cannot be avoided
 (§2.1), and the cost table (§5). Measuring the budgets found the `_class` carve-order bug (§2).
@@ -578,16 +578,16 @@ docs, and a lint warning.
 **The owner then tested a 22-slide deck in the real Studio on an iPhone** and found jank a
 warn-only rule let through (a stats row and a KPI tile crushed at 50%, a code pane clipping its
 lines at 60%, a waterfall flattened into a 40% band), and ruled that a pairing that does not fit is
-never drawn: re-orient, then split. That replaced `fit: half | wide | none` with each component's
+never drawn: re-orient, then split. That replaced `fit: half | wide | none` with each layout's
 MEASURED least share per direction (§1, §3), and it is where `tools/measure-pane-fit.js` and its
 review deck come from. The measuring found its own blind spots on the way: synthetic content passed
 what real content clips; the export's probes miss rows squeezed until they overprint and text run
-past a pane's side; and a review deck of each component at its measured minimum caught what all of
+past a pane's side; and a review deck of each layout at its measured minimum caught what all of
 that still passed.
 
 **A seventh checker, on re-orient-then-split,** found the split rebuilding each page's
 directives from the lead alone: a `_class` written under the last pane replaced the second page's
-component (a bar chart rendered as a plain list on a portrait deck), a component class on the slide
+layout (a bar chart rendered as a plain list on a portrait deck), a layout class on the slide
 ran on every page, and a third marker made three pages where the carve makes two panes. All three
 are fixed, and a seeded 120-pairing test now pins the engine, the source-side slide map
 (`slide-class-spans.js`) and lint (`paneSplitLine`) to one answer on when a slide splits and what
@@ -595,7 +595,7 @@ each page's class is. It also found the Studio's source slide index unaware of t
 
 **The owner then reviewed a 17-slide deck of common pairings** and asked for two things before
 merge: charts sized to their pane, not shrunk into it, and the pane lint in the Studio's live
-editor. Both landed (§2, §4). Rebasing onto `main` moved the CLI onto the engine's packed flat sheet (`lib/export/cli-deck-sheet.js`), where the post-hoc widening found no `section.<component>` to twin and a stats pane exported unstyled; the CLI now asks the engine for the pane twins before it packs (`cliDeckSheet({ panes })`), `tools/palette-sweep.js` reads the pane classes from the export so its identity check still holds, and `test/unit/export/cli-deck-sheet.test.js` pins it. The Studio's eager bundle grows by the baked lint table; the route
+editor. Both landed (§2, §4). Rebasing onto `main` moved the CLI onto the engine's packed flat sheet (`lib/export/cli-deck-sheet.js`), where the post-hoc widening found no `section.<layout>` to twin and a stats pane exported unstyled; the CLI now asks the engine for the pane twins before it packs (`cliDeckSheet({ panes })`), `tools/palette-sweep.js` reads the pane classes from the export so its identity check still holds, and `test/unit/export/cli-deck-sheet.test.js` pins it. The Studio's eager bundle grows by the baked lint table; the route
 budget was re-measured as a pair (§5).
 
 ---
@@ -615,12 +615,12 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
 
 1. **Measure the pane, don't estimate it** (`2376-p2-measure-…`). The engine sizes a pane from
    `stageBox`, a model measured per slide size and per piece of host chrome, with wrapped lines
-   counted from text length (§2). It does not see a theme with a taller masthead, a font that
+   counted from text length (§2). It does not see a palette with a taller masthead, a font that
    sets wider than the measured words, or an image that changes the coda. The runtime should
    re-stamp each pane from its laid-out box.
    **Measured (2026-09-27), and narrowed** (`2376-p3-chart-pane-canvas-…`). The family is never
    wrong: 0 of 86 panes, over four slide sizes, a stress deck of masthead and layout variants,
-   and nine themes, carry a `data-family` that differs from their measured box, so a runtime
+   and nine palettes, carry a `data-family` that differs from their measured box, so a runtime
    re-stamp would change nothing. The SIZE is off under a long headline: a chart pane's canvas
    comes out up to 20% wider than its box, because one-line headlines run to 76 characters and
    two-line ones start at 57, and no characters-per-line constant separates them. Fixing it means
@@ -684,18 +684,18 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    names (`examples/global-south.md`, five pages). It grows to its widest value and wraps past 13
    characters; keys whose values fit the old column are byte-identical.
 3. **Author and package CSS in a pane** — **closed** (the pane-follow-ups PR). Every sheet a
-   panes deck composes is widened now: the shipped sheet and the theme (`composeCss`), the CLI's
+   panes deck composes is widened now: the shipped sheet and the palette (`composeCss`), the CLI's
    front-matter `style:`, the `<style>` blocks in the rendered document (an installed package the
    CLI embeds, a block an author wrote: `widenStyleBlocks`, which re-sanitizes what it writes,
-   HARD RULE #22), and the Studio's `extraCss` (saved components, a saved finish: the engine
+   HARD RULE #22), and the Studio's `extraCss` (saved layouts, a saved finish: the engine
    bundle's `widenPaneCss`, before `styleElementText`). Two gaps closed with it: `pane-css.js`
-   knew only the components this repo ships, so a package's `section.my-card li` was never
-   twinned — each pane's own component (the first class of its `<lat-pane>`, `paneComponents`)
-   now counts; and a component used only in a pane was not "used", so its CSS never shipped
-   (`referencedComponents` and the Studio's saved-component set read pane markers now).
+   knew only the layouts this repo ships, so a package's `section.my-card li` was never
+   twinned — each pane's own layout (the first class of its `<lat-pane>`, `paneLayouts`)
+   now counts; and a layout used only in a pane was not "used", so its CSS never shipped
+   (`referencedLayouts` and the Studio's saved-component set read pane markers now).
 4. **Audit the runtime's section-keyed passes** — **closed** (the pane-follow-ups PR). Every pass
-   in `lib/runtime/index.js` and `fluid-view-policy.js` that keys on a slide's component was
-   checked against a rendered pane. The component mirrors (verdict-grid and pricing badges,
+   in `lib/runtime/index.js` and `fluid-view-policy.js` that keys on a slide's layout was
+   checked against a rendered pane. The layout mirrors (verdict-grid and pricing badges,
    obligation-matrix states, checklist states, slot labels, table row labels, inline pills, prose
    code, matrix-grid cells, glossary, the shared transformer registry) miss a pane and need not
    reach it: `renderPane` runs the same transforms at render time, confirmed in the output
@@ -707,9 +707,9 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
      handover rules (`base.sketch.css`, descendant `table`) took the pane table's fallback frame
      away: no frame and no rules at all. The structures gained pane twins (the overlay still
      lands on the host section) and the handover rules stop at a pane and key on the pane's own
-     component. `examples/panes-sketch.md`, CLI PDF and Studio.
-   - **Fix-Me drill-down** read the host's classes, found no component, and so could never pick an
-     item inside a pane; it reads the pane's component now. Not shown to change a tag on a real
+     layout. `examples/panes-sketch.md`, CLI PDF and Studio.
+   - **Fix-Me drill-down** read the host's classes, found no layout, and so could never pick an
+     item inside a pane; it reads the pane's layout now. Not shown to change a tag on a real
      surface: in the `--fluid --overflow-marker=author` viewer no list or table picked an item on
      an ordinary slide either, and that viewer tagged the WRONG pane of an overflowing panes slide.
      **Closed (PR #2420):** the fluid view held the host's stage to its content height, and a

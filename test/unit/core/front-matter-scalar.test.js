@@ -1,7 +1,7 @@
 /**
  * Unit: the ONE front-matter value rule (`frontMatterScalar`, lib/core/front-matter-key.js).
  *
- * The defect: a trailing YAML comment was kept as part of the value. `theme: cuoio  # brand`
+ * The defect: a trailing YAML comment was kept as part of the value. `palette: cuoio  # brand`
  * read as the literal `"cuoio  # brand"`, which matches no registered palette, so the deck
  * silently fell back to the default — while an Export-to-Marp of the same bytes (real YAML,
  * which strips the comment) kept `cuoio`. Two different decks from one source: the #1416
@@ -43,8 +43,8 @@ describe('frontMatterScalar — trailing comments', () => {
   });
 
   test('the engine parse agrees, which is the whole point', () => {
-    assert.deepEqual(viaEngine('theme: cuoio  # our brand palette'), { theme: 'cuoio' });
-    assert.deepEqual(viaEngine('theme: cuoio'), { theme: 'cuoio' });
+    assert.deepEqual(viaEngine('palette: cuoio  # our brand palette'), { palette: 'cuoio' });
+    assert.deepEqual(viaEngine('palette: cuoio'), { palette: 'cuoio' });
   });
 });
 
@@ -142,16 +142,16 @@ describe('frontMatterScalar — malformed input keeps the legacy strip', () => {
 });
 
 describe('both shared readers route through the one rule', () => {
-  const FM = ['theme: cuoio  # brand', 'class: dark # pinned', 'meta: "a · #7"'].join('\n');
+  const FM = ['palette: cuoio  # brand', 'class: dark # pinned', 'meta: "a · #7"'].join('\n');
 
   test('frontMatterValue strips the comment', () => {
-    assert.equal(frontMatterValue(FM, 'theme'), 'cuoio');
+    assert.equal(frontMatterValue(FM, 'palette'), 'cuoio');
     assert.equal(frontMatterValue(FM, 'class'), 'dark');
     assert.equal(frontMatterValue(FM, 'meta'), 'a · #7');
   });
 
   test('topLevelFrontMatterValue strips the comment', () => {
-    assert.equal(topLevelFrontMatterValue(FM, 'theme'), 'cuoio');
+    assert.equal(topLevelFrontMatterValue(FM, 'palette'), 'cuoio');
     assert.equal(topLevelFrontMatterValue(FM, 'class'), 'dark');
   });
 
@@ -166,7 +166,7 @@ describe('both shared readers route through the one rule', () => {
 // the same deck); the engine read `  card-lift: on` as the `lift` register, and `parseFrontMatter`
 // read a rule's `    color: #c00;` as the deck-wide `color` directive.
 describe('block scalars — the body is never a key', () => {
-  const DECK = '---\ntheme: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\n---\n\n# Hi\n';
+  const DECK = '---\npalette: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\n---\n\n# Hi\n';
   const FM = DECK.split('---\n')[1];
 
   test('frontMatterValue skips the body and still reads the header and the keys after it', () => {

@@ -12,21 +12,21 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createEngine } = require('../../../lib/engine');
 const { engineThemes } = require('../../../lib/engine/test-seams.js');
-const { applyBackdropToHtml } = require('../../../lib/integrations/markdown-it/plugins');
+const { applyFinishLayerToHtml } = require('../../../lib/integrations/markdown-it/plugins');
 const { composeCss, parseSizes, scaffold, orientationFor, orientationCss } = require('../../../lib/engine/css');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 // Stub themes keyed by @theme name — enough for the structural HTML contract
 // (real palettes @import 'lattice'; the page/bundler resolves that, not the
-// engine). One per palette so the `theme:` directive resolves in both engines.
-const THEME_NAMES = ['lattice', ...themeEntries(path.join(ROOT, 'themes'))
+// engine). One per palette so the `palette:` directive resolves in both engines.
+const THEME_NAMES = ['lattice', ...themeEntries(path.join(ROOT, 'palettes'))
   .filter((f) => f.endsWith('.css'))
   .map((f) => f.replace(/\.css$/, ''))];
 const THEME_CSS = THEME_NAMES.map((n) => `/* @theme ${n} */\nsection{}`);
@@ -74,9 +74,9 @@ describe('lattice-engine: contract', () => {
     // `form` is the CHROME-HOSTING Frame's CSS hook, so the `title` bookend — a
     // SOVEREIGN Frame, one Cell and no chrome Cells — does not carry it. That both
     // slides compose as Form is stated on `data-form` / `data-frame`, asserted in
-    // the arm below. Slide A names no component, so it takes the catch-all `content`
+    // the arm below. Slide A names no layout, so it takes the catch-all `content`
     // layout (#1292) — `compact` is a modifier, not a layout, and a slide is never
-    // layout-less. Slide B named `title`, a real component.
+    // layout-less. Slide B named `title`, a real layout.
     assert.equal(secs[0].cls, 'chart-finish-pigment color-intensity-muted compact content form');
     // The title's manifest drops the running header (`chrome.header: false`), stamped as the band's own
     // switch (lib/core/component-chrome.js).
@@ -210,8 +210,10 @@ describe('lattice-engine: contract', () => {
     eng.addThemes(['/* @theme indaco */\nsection{}']);
     assert.equal(eng.hasTheme('indaco'), true);
     // Unregistered theme is not applied as a section attr (marp-core parity).
-    const { html } = eng.render('<!-- @meta{theme=ghost, carry} -->\n\n# A\n', 'ghost');
-    assert.doesNotMatch(html, /--theme:ghost/);
+    const { html } = eng.render('---\npalette: ghost\n---\n\n# A\n', 'ghost');
+    assert.doesNotMatch(html, /data-theme|--theme:/);
+    // The failing arm: a registered palette is stamped, under marp-core's name.
+    assert.match(eng.render('---\npalette: indaco\n---\n\n# A\n').html, /data-theme="indaco"/);
   });
 
   test('cssFor is memoized per (theme, size) and re-registration invalidates it', () => {
@@ -423,7 +425,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
   // lib/engine/themes.js resolveThemeImports.
   test('every real *-dark theme resolves its base import to a full sheet', () => {
     const eng = createEngine();
-    const themeDir = path.join(ROOT, 'themes');
+    const themeDir = path.join(ROOT, 'palettes');
     const files = themeEntries(themeDir).filter((f) => f.endsWith('.css'));
     for (const f of files) eng.addThemes([fs.readFileSync(themePath(themeDir, f), 'utf8')]);
     eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8')]);
@@ -440,13 +442,13 @@ describe('lattice-engine: css emission (P1.1)', () => {
   });
 
   // Regression (marp purge, #363): the playground / Drawing Board fetch the
-  // MINIFIED dist palettes (dist/themes/<name>-min.css), whose base import has no
+  // MINIFIED dist palettes (dist/palettes-min/<name>-min.css), whose base import has no
   // space (`@import"lattice"`). When THEME_IMPORT_RE required `\s+`, every palette
   // collapsed to scaffold-only CSS (~7 KB) and slides rendered unstyled in every
   // browser surface. Sweep the real minified bytes so this can't regress.
   test('every minified dist palette inlines the base (the playground fetch path)', () => {
     const eng = createEngine();
-    const distThemeDir = path.join(ROOT, 'dist', 'themes');
+    const distThemeDir = path.join(ROOT, 'dist', 'palettes-min');
     const mins = fs.readdirSync(distThemeDir).filter((f) => f.endsWith('-min.css'));
     assert.ok(mins.length >= 20, `expected the full minified palette set, got ${mins.length}`);
     eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice-min.css'), 'utf8')]);
@@ -454,7 +456,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
     for (const f of mins) {
       const name = f.replace(/-min\.css$/, '');
       const css = eng.render('# A\n', name).css;
-      // The load-bearing proof: a real component rule from the base is present.
+      // The load-bearing proof: a real layout rule from the base is present.
       assert.match(css, /verdict-grid/, `${name}: base not inlined — collapsed to scaffold-only`);
       assert.ok(css.length > 100000, `${name}: sheet only ${css.length}B — collapsed`);
     }
@@ -523,7 +525,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
 // so the assertions stand on their own.)
 describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   const LATTICE = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
-  const PALETTE = fs.readFileSync(path.join(ROOT, 'themes/indaco/indaco.css'), 'utf8');
+  const PALETTE = fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8');
   const enginePack = composeCss({ themeCss: PALETTE, baseLatticeCss: LATTICE });
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
   // The selector block that declares the first match of `re` (e.g. a token).
@@ -635,50 +637,50 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   });
 });
 
-// The .backdrop wrapper (the backdrop layer that hosts the finish compositor).
+// The .finish-layer wrapper (the finish layer that hosts the finish compositor).
 // engineering/decisions/2026-07-01-finish-restraint-controls.md (#669).
-describe('backdrop layer', () => {
-  test('injects .backdrop as a direct child of a finish section', () => {
+describe('finish layer', () => {
+  test('injects .finish-layer as a direct child of a finish section', () => {
     const { html } = makeEngine().render('---\nfinish: atrium\n---\n\n# A\n', 'lattice');
-    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="backdrop"/);
+    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/);
   });
 
-  test('image + finish: .backdrop survives applyImageStructure as a sibling BEFORE .image-text (not buried in it)', () => {
-    // Finding 1 regression guard: applyBackdropToHtml must run AFTER
-    // applyImageStructure, else wrapImageText folds .backdrop into .image-text and
-    // `section.finish > .backdrop` stops matching → the finish drops in export.
+  test('image + finish: .finish-layer survives applyImageStructure as a sibling BEFORE .image-text (not buried in it)', () => {
+    // Finding 1 regression guard: applyFinishLayerToHtml must run AFTER
+    // applyImageStructure, else wrapImageText folds .finish-layer into .image-text and
+    // `section.finish > .finish-layer` stops matching → the finish drops in export.
     const md = '---\nfinish: atrium\n---\n\n<!-- @meta{layout=image} -->\n\n![alt](pic.png)\n\n## Caption text here\n';
     const { html } = makeEngine().render(md, 'lattice');
-    const bd = html.indexOf('class="backdrop"');
+    const bd = html.indexOf('class="finish-layer"');
     const it = html.indexOf('class="image-text"');
-    assert.ok(bd > -1, 'a .backdrop wrapper is injected on the image+finish slide');
-    assert.ok(it === -1 || bd < it, 'the .backdrop is a sibling BEFORE .image-text, not buried inside it');
+    assert.ok(bd > -1, 'a .finish-layer wrapper is injected on the image+finish slide');
+    assert.ok(it === -1 || bd < it, 'the .finish-layer is a sibling BEFORE .image-text, not buried inside it');
   });
 
-  test('backdrop restraint is BAKED into the finish CSS — the wrapper carries no deck-level stamp', () => {
+  test('finish restraint is BAKED into the finish CSS — the wrapper carries no deck-level stamp', () => {
     // Retired: a top-level `backdrop:` map (strength / clearance) no longer stamps an
-    // inline var or a `backdrop-clear` class. Backdrop is a baked finish layer now
-    // (--fin-backdrop-*), tuned by the deck through the Studio `finish-override:` map.
+    // inline var or a `finish-clear` class. Restraint is a baked finish layer now
+    // (--fin-*), tuned by the deck through the Studio `finish-override:` map.
     const html = makeEngine().render('---\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n# A\n', 'lattice').html;
-    assert.match(html, /<div class="backdrop" aria-hidden/, 'the wrapper is injected without an inline style');
-    assert.doesNotMatch(html, /--backdrop-strength/, 'no deck-level strength var is stamped');
-    assert.doesNotMatch(html, /\bbackdrop-clear\b/, 'no deck-level clearance class is stamped');
+    assert.match(html, /<div class="finish-layer" aria-hidden/, 'the wrapper is injected without an inline style');
+    assert.doesNotMatch(html, /--finish-strength/, 'no deck-level strength var is stamped');
+    assert.doesNotMatch(html, /\bfinish-clear\b/, 'no deck-level clearance class is stamped');
   });
 
-  test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .backdrop (no deck-wide finish:)', () => {
+  test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .finish-layer (no deck-wide finish:)', () => {
     // The reported gap: `<!-- @meta{layout=title, class=finish-atrium} -->` with NO deck-wide
-    // `finish:` must activate the backdrop on that slide by itself.
+    // `finish:` must activate the finish layer on that slide by itself.
     const { html } = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice');
     assert.match(html, /class="[^"]*\bfinish-atrium\b[^"]*"/, 'the variant class is present');
     assert.match(html, /class="[^"]*\bfinish\b[^"]*"/, 'the bare `finish` compositor class is implied');
-    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="backdrop"/, 'a .backdrop wrapper is injected');
+    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/, 'a .finish-layer wrapper is injected');
   });
 
-  test('applyBackdropToHtml is idempotent — re-processing rendered HTML (the emulator) does not double-inject', () => {
+  test('applyFinishLayerToHtml is idempotent — re-processing rendered HTML (the emulator) does not double-inject', () => {
     const once = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice').html;
-    const twice = applyBackdropToHtml(once, '');
-    const count = (s) => (s.match(/class="backdrop"/g) || []).length;
-    assert.equal(count(twice), count(once), 'no second .backdrop on re-processing');
+    const twice = applyFinishLayerToHtml(once, '');
+    const count = (s) => (s.match(/class="finish-layer"/g) || []).length;
+    assert.equal(count(twice), count(once), 'no second .finish-layer on re-processing');
     // the bare `finish` class isn't re-added — the section carries exactly one.
     const cls = twice.match(/<section\b[^>]*\sclass="([^"]*)"/)[1];
     assert.equal(cls.split(/\s+/).filter((t) => t === 'finish').length, 1, 'exactly one bare `finish` token');

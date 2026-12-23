@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: dark
 logo: sample:logo-acme-mark.svg bottom-center title
 meta: Export fidelity · Marp bundle
@@ -97,4 +97,4 @@ $$ \int_0^1 x^2 \, dx = \frac{1}{3} $$
 - What differs
   - The trailing period is added while the deck is parsed, which is earlier than any Marp tool lets a plugin in.
 - What does not
-  - Every component layout, the palette, the typography, and Mermaid all render the same.
+  - Every layout, the palette, the typography, and Mermaid all render the same.

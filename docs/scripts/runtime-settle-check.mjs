@@ -74,7 +74,7 @@ const SLIDES = {
 	// #1186 regression guard: `denseOverflow`/`borderline` above are a BARE list with no
 	// `_class`, so they overflow with NO identifiable clip-cell/density-outlier culprit —
 	// `drawFixMeTags([])` short-circuits at its `!targets.length` branch and never
-	// exercises the redraw path at all. A REAL component with a bounded `.cell-stage`
+	// exercises the redraw path at all. A REAL layout with a bounded `.cell-stage`
 	// (list-tabular) overflowing gives the overflow watcher an actual Fix-Me CULPRIT to
 	// highlight — the exact case that, pre-fix, redrew the highlight box+tab from scratch
 	// on every animation frame forever (confirmed via object-identity tracking: 0/19

@@ -15,7 +15,7 @@ const { isProse, applyToDom, PROSE_ATTR } = require('../../../lib/core/prose-cod
 const { render } = require('../../../lib/engine');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const deck = (body) => `---\ntheme: indaco\n---\n\n<!-- _class: content -->\n\n${body}\n`;
+const deck = (body) => `---\npalette: indaco\n---\n\n<!-- _class: content -->\n\n${body}\n`;
 const marked = (html) => {
   const doc = new JSDOM(html).window.document;
   return [...doc.querySelectorAll('section p, section li')].map((el) => [el.textContent.replace(/\s+/g, ' ').trim(), el.hasAttribute(PROSE_ATTR)]);

@@ -16,8 +16,8 @@ summary: Worked exemplar decks that show what good looks like, replacing placeho
 In the Drawing Board's **Drafting** mode you pick a presentation type (e.g.
 *Investor pitch*) and the Architect "builds the structure." What you actually
 get (`drawing-board-architect.js` → `assemble()`) is the archetype **spine** — an
-ordered list of slide *types* — with each slide filled by that component's
-catalog **`skeleton`**, which `lib/components/index.js:64` defines verbatim as
+ordered list of slide *types* — with each slide filled by that layout's
+catalog **`skeleton`**, which `lib/layouts/index.js:64` defines verbatim as
 *"a placeholder template."* The slides therefore each carry a *different
 imaginary topic*: a `kpi` about "$2.4B revenue," a `roadmap` about "H2 2026
 workstreams," a `big-number` about "92% of the audience." The result is a
@@ -33,7 +33,7 @@ multiple evidence slides, transitions, backup. The skeleton models none of it.
 
 Drafting only ever had a **structure** layer (the framework-grounded spines —
 genuinely good IP) and no **content** layer. `skeleton` is by-design a
-per-component stub with no notion of a shared subject, narrative, or the 10/10
+per-layout stub with no notion of a shared subject, narrative, or the 10/10
 boardroom bar. There is nothing in the product that shows an author *what good
 looks like* end-to-end.
 
@@ -172,11 +172,11 @@ rule.
 ## Maintenance / honest caveats
 
 - **45 decks is a standing surface to keep green.** Each must re-render and stay
-  gate-clean as components evolve. Mitigations: the decks use only shipped
-  components (no bespoke CSS); the per-deck **render gate**
+  gate-clean as layouts evolve. Mitigations: the decks use only shipped
+  layouts (no bespoke CSS); the per-deck **render gate**
   (`test/integration/exemplars/exemplar-render.test.js`) re-renders every deck in
   CI and asserts page count === source slide count, with the committed PDF gated
-  fresh against the same count — a component change that breaks a deck or drops a
+  fresh against the same count — a layout change that breaks a deck or drops a
   slide now fails CI (regenerate with `npm run build:exemplar-pdfs`; the
   pre-commit hook auto-rebuilds the PDF for an edited deck); and a single
   tier-filter means one code path, not three.

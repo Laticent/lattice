@@ -19,7 +19,7 @@ replaces all of that with one library, **Fluid** (`@laticent/fluido`). It works 
 1. **It runs after render, on the real thing.** The input is rendered slide HTML and a
    canvas, meaning the live box the slide is shown in. It reads no source, no markdown and no
    precomputed capacity map. The structure it needs travels in the rendered markup.
-2. **Structure decides; measurements and budgets are hints.** A component's seams decide
+2. **Structure decides; measurements and budgets are hints.** A layout's seams decide
    where a page may break, and the page count follows from them: a cover, one element per
    page, then a closing page (the 2026-09-01 rule, unchanged). The two hints are a real
    measured height and a manifest budget. A hint can do one thing: **rescue** a page whose
@@ -62,7 +62,7 @@ The audit read source, not docs, and the docs were often wrong (§2.4).
 In practice paths 1 and 2 disagree only on code, and path 5 disagrees with both.
 One case in path 2 is already a rescue in all but name. A code slide with a single block
 over budget is cut by line-run (`carousel.js:1272`), because that one block is what clips.
-It cuts on a manifest number, not a measured height, and no other component gets the
+It cuts on a manifest number, not a measured height, and no other layout gets the
 equivalent. Fluid's rescue move (§3) generalizes it.
 Path 1 is put together twice: the CLI composes `splitDoc` and `railRun` inline, while every
 browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
@@ -89,7 +89,7 @@ browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
   HTML export too, not in the PDF, and it is already tracked
   (`followups.d/2898-p1-every-pane-prints-its-own-page-number.md`).
 - Fluid is opt-in (`--fluid` or `fluid: true`). The Studio and the Playground never use it.
-  Three components decide the slide box separately: the fluid CSS, the player and Present
+  Three layouts decide the slide box separately: the fluid CSS, the player and Present
   letterbox (`present-transport.mjs:32`), and the docs filmstrip.
   `2026-07-20-adaptive-viewport-fill.md` §9 lists converging them (P2), fill as the default
   (P3) and live portrait split (P4). None of the three is built.
@@ -125,7 +125,7 @@ browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
 ### 2.5 Open defects this design must close
 
 #506 (live split on every surface), #2054 (the last body page shifts because the forward
-pointer's space is not reserved), #501, #1838, plus four components that clip silently past
+pointer's space is not reserved), #501, #1838, plus four layouts that clip silently past
 the page edge (`logo-wall`, `matrix-grid`, `state-chart`, `obligation-matrix`; from the
 2026-09-06 note). `engineering/jank.md:231-235` adds one more: the jank sweep renders with
 `--no-split`, so at non-wide sizes it measures pages the real render never emits. It also has
@@ -229,7 +229,7 @@ and bless it (HARD RULE #19).
   watch(root, opts)              canvas observer + buckets + hysteresis + anchors (§4.4, §4.5)
 
 lib/core/fluid-lattice.js  the Lattice connector (not published)
-  seam vocabulary for the 79 components (37 enrolled today), the page builders, the size
+  seam vocabulary for the 79 layouts (37 enrolled today), the page builders, the size
   gate policy, the ring hand-off to overflow-probe.js
 ```
 
@@ -242,7 +242,7 @@ that a `<tr>` re-parsed outside its table loses its structure.
 
 ### 5.2 The input: a flow read from the rendered markup
 
-The engine already knows each component's seam from its manifest. At render time it writes
+The engine already knows each layout's seam from its manifest. At render time it writes
 that seam into the markup as `data-fluid-*` attributes:
 
 - the masthead
@@ -402,8 +402,8 @@ second, on one surface, before the catalog migrates.
 |---|---|---|---|
 | **P0** | Cleanup and guard rails. The CLI calls `structuralSplit` (one assembly). Delete `split-slides.js`, with its `affected-tests` row, the comments that name it, and `engineering/architecture.md`'s two references. Fix the nine stale claims in §2.4: issue #506's body is shared state, so that edit goes to the owner. Create the parity golden (§7). Add `checkPaginationOwners`. Strip author-written `data-fluid-*`/`data-split-*`. Create `engineering/fluid.md` as the canonical doc, with a glossary separating **the fluid view** (the box) from **Fluid** (the plan). Mark 06-25 and 07-20 §9 P2–P4 as absorbed. | none | parity golden green; gate arms fail on a planted second paginator |
 | **P1** | The `@laticent/fluido` core: `plan()` (structural, plus budget rescue for `lines`, which generalizes `carousel.js:1272`), with `families.js` moved in whole. `splitDoc` becomes a connector over it. Benchmark scenario, plus bless. | none | parity golden; bench |
-| **P2** | **The vertical slice on the Playground** (revised 2026-10-28 to fit first, §13). `/dom` `read`/`apply`/`unapply`/`watch`, structural plan only, enrolled components only, today's seams. Host-side page building. The identity rig. The jank canvas axis. The inventory of render-time family reads (§5.6). Closes #506 for the Playground. | a 16:9 deck paginates in a narrow Playground frame | identity ≥ 96.8%; jank canvas axis; three-width screenshots |
-| **P3** | **The catalog.** A seam census sorts every strategy into seam or presentation and extends `Seam` first. Then components migrate to `data-fluid-*` one at a time, behind a ratchet (an enrolled-via-markup count that only rises). The baked capacity map and the `splitCapacityFrom` whitelist retire when the count reaches 37. `perPage` gives way to budgets, and code keeps its line cut through the P1 budget rescue, so no slide regresses. Each of the four silent clips (`logo-wall`, `matrix-grid`, `state-chart`, `obligation-matrix`) gets a seam or an explicit ring-by-rule. | gallery page counts change only where a census entry says so | **owner check:** the gallery page-count diff |
+| **P2** | **The vertical slice on the Playground** (revised 2026-10-28 to fit first, §13). `/dom` `read`/`apply`/`unapply`/`watch`, structural plan only, enrolled layouts only, today's seams. Host-side page building. The identity rig. The jank canvas axis. The inventory of render-time family reads (§5.6). Closes #506 for the Playground. | a 16:9 deck paginates in a narrow Playground frame | identity ≥ 96.8%; jank canvas axis; three-width screenshots |
+| **P3** | **The catalog.** A seam census sorts every strategy into seam or presentation and extends `Seam` first. Then layouts migrate to `data-fluid-*` one at a time, behind a ratchet (an enrolled-via-markup count that only rises). The baked capacity map and the `splitCapacityFrom` whitelist retire when the count reaches 37. `perPage` gives way to budgets, and code keeps its line cut through the P1 budget rescue, so no slide regresses. Each of the four silent clips (`logo-wall`, `matrix-grid`, `state-chart`, `obligation-matrix`) gets a seam or an explicit ring-by-rule. | gallery page counts change only where a census entry says so | **owner check:** the gallery page-count diff |
 | **P4** | **Live everywhere else.** The HTML viewer and the player (baked authored plan, plus a `<template>` re-plan when JS runs), and the Studio (authored size plus the device toggle). Anchor transport for Present, the player, narration and comments. Panes become seams on these surfaces, with dotted numbering. | a 16:9 deck paginates on a phone; panes split in the fluid view; panes decks keep their authored count | **export sign-off** (the HTML bytes change); **owner check:** numbering |
 | **P5** | **The measured rescue** on live surfaces: the probe pass, rescue hysteresis, the frame-budget kill criterion. `splitSlideInHalf` reads the plan instead of its own halving rule. | rings become rescued pages on live screens | rescue census; **owner check** |
 | **P6** | **Files on one path.** PDF and PPTX run the connector on the slide box with budget rescue. The Node string path, the token-level `installPaneSplit` and their `SANCTIONED_PAGINATORS` entries are deleted. One box selector (the fluid CSS, the Present `fitScale`, the filmstrip). | export bytes change where budget rescue fires | **export sign-off** (dark and light); reproducibility arm |
@@ -563,7 +563,7 @@ changed the note.
   `square`, `portrait` and `mobile` (1,206 renders) against the commit before P1 found 0 diffs.
 - **One deliberate behavior change.** A run of more than 64 pages now stays whole and rings, however
   it was built: `splitDoc` checks the run it actually built with Fluido's `fitsCap`, after the
-  envelope, the partition or a component's recipe. The longest run in the 402 decks is 41 pages.
+  envelope, the partition or a layout's recipe. The longest run in the 402 decks is 41 pages.
   The first version estimated the count inside `planSlide`, assumed every run had a cover and a
   closing page, and never saw recipe-built runs (a 70-block code slide still became 70 pages). The
   P1 checker caught both, and a unit test now pins the exact edge: 64 built pages ship, 65 ring.
@@ -587,7 +587,7 @@ changed the note.
 ## 13. Spike: fit first, then cut the rendered flow (2026-10-28)
 
 The owner asked whether P2 should measure at all, given that a measurement step is easy for the next
-component to forget, and suggested the problem is really fitting rendered output into a box and
+layout to forget, and suggested the problem is really fitting rendered output into a box and
 cutting it like a tall poster. A throwaway spike tested that on six galleries (inventory,
 comparison, evidence, progression, statement, chart) at `square`, `story` and `mobile`. Scripts are
 in `.scratch/spike/` (not committed). It changes nothing that ships.
@@ -618,11 +618,11 @@ one small running-head line instead of the full heading.
    the page, and two runs on one machine gave identical plans.
 3. **The members must be declared, not guessed.** The spike's guess (the element with the most
    children) picked the wrong level on nested layouts such as the roadmap's phases. Cutting needs the
-   component to mark its unbreakable pieces in the markup, which is the seam declaration §8 P3
+   layout to mark its unbreakable pieces in the markup, which is the seam declaration §8 P3
    already plans.
-4. **Not every component is responsive.** The pricing comparison at `story` squeezes three tiers
-   into one narrow column, one word a line, and clips. No cut fixes that: the component has to
-   stack its tiers on a tall box. That is a component defect a catalog-wide fit check would catch.
+4. **Not every layout is responsive.** The pricing comparison at `story` squeezes three tiers
+   into one narrow column, one word a line, and clips. No cut fixes that: the layout has to
+   stack its tiers on a tall box. That is a layout defect a catalog-wide fit check would catch.
 5. **A catalog fit check is affordable.** One gallery renders at one size in about 3.4 s, so all 94
    galleries at three sizes take about 16 minutes on one core, or about 4 on four.
 
@@ -641,7 +641,7 @@ The visual design of continuation pages.
 - **Cut boundaries are inferred, not declared.** The host reads the rendered markup for the pieces
   that must stay whole. The spike's one-level guess failed on nested layouts, so P2 has to infer
   better: try each candidate level and keep the one whose cut lines cross no box, with the
-  manifest's `capacity.axis` as a hint where it exists. No per-component markup work.
+  manifest's `capacity.axis` as a hint where it exists. No per-layout markup work.
 - **Continuation pages follow carousel practice.** Page 1 carries the full heading. A later page
   carries one small running line (the heading at eyebrow size) beside the k/N rail. When a page
   holds one member, that member's own title is the page's headline. The section keeps the full
@@ -731,11 +731,11 @@ computed from A and B: B when its cut is clean, otherwise A's pages.
 measured direction is: keep today's builders (the envelope, the recipes, the legend and note
 handling, which the golden already pins), and change two things in them: split only when the slide
 overflows at its venue's size, and replace `perPage: 1` with a measured count (add members to a page
-while it still fits). The generic DOM cut stays a fallback for a component with no recipe, and a
+while it still fits). The generic DOM cut stays a fallback for a layout with no recipe, and a
 cut that leaves clipped pages is not taken (the slide stays whole and rings).
 
 **Owner decision (2026-10-28): the hybrid.** P2 keeps today's page builders and changes two things
 in them: a slide splits only when it overflows at its venue's size, and each page holds as many
-members as fit, measured, instead of one. The generic DOM cut is only a fallback for a component
+members as fit, measured, instead of one. The generic DOM cut is only a fallback for a layout
 with no recipe, and a cut that leaves clipped pages is not taken. This replaces the "cut boundaries
-are inferred" decision above for every component that has a builder today.
+are inferred" decision above for every layout that has a builder today.

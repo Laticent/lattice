@@ -33,7 +33,7 @@ const { ESM_OPTIONS } = require(path.join(ROOT, 'tools', 'build-playground.js'))
 // The modules only a split needs. `split-envelope.js` is not here: relationship.js reads it at render time.
 const SPLITTER = ['lib/core/auto-split.js', 'lib/core/carousel.js', 'lib/engine/structural-split.js'];
 // The capacity table is a define inlined as a JSON string, so no metafile input names it: find it by its text, the code
-// component's recipe and its intro, which only the table carries, in any form the build can emit: JSON (quoted plainly
+// layout's recipe and its intro, which only the table carries, in any form the build can emit: JSON (quoted plainly
 // or escaped, whichever quote the minifier chose) or the object literal an object-valued define minifies to.
 const CAPACITY_TEXT = /strategy\\?"?:\\?"code-cards\\?"?,\\?"?axis\\?"?:\\?"line/;
 // The in-page measure: the preview runtime runs it, and the engine reads one list from it (headed-groups.js now),
@@ -98,7 +98,7 @@ describe('the engine loads its splitter on demand', () => {
 	});
 
 	test('CONTRACT: pending before splitReady, split after it; 16:9 never needs the splitter', () => {
-		const deck = ['---', 'theme: indaco', 'size: portrait', '---', '', '<!-- @meta{class=checklist} -->', '', '# Launch checklist', '', '- Book the venue', '- Send the invites', '- Print the badges', '- Brief the speakers', ''].join('\n');
+		const deck = ['---', 'palette: indaco', 'size: portrait', '---', '', '<!-- @meta{class=checklist} -->', '', '# Launch checklist', '', '- Book the venue', '- Send the invites', '- Print the badges', '- Brief the speakers', ''].join('\n');
 		const wide = deck.replace('size: portrait', 'size: 16:9');
 		const probe = `
 			globalThis.window = globalThis;
@@ -144,7 +144,7 @@ describe('the engine loads its splitter on demand', () => {
 			const chunk = Object.keys(meta.outputs).find((k) => Object.keys(meta.outputs[k].inputs).some((n) => n.endsWith('lib/core/carousel.js')));
 			assert.ok(chunk, 'the build has a chunk carrying the splitter');
 			fs.rmSync(path.join(broken, path.basename(chunk)));
-			const deck = ['---', 'theme: indaco', 'size: portrait', '---', '', '<!-- @meta{class=checklist} -->', '', '# Launch checklist', '', '- Book the venue', '- Send the invites', '- Print the badges', ''].join('\n');
+			const deck = ['---', 'palette: indaco', 'size: portrait', '---', '', '<!-- @meta{class=checklist} -->', '', '# Launch checklist', '', '- Book the venue', '- Send the invites', '- Print the badges', ''].join('\n');
 			const probe = `
 				globalThis.window = globalThis;
 				globalThis.self = globalThis;

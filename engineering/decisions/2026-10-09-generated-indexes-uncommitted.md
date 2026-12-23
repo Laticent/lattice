@@ -104,7 +104,7 @@ and changing it would buy nothing.
 ## 5. What it costs
 
 - **A fresh clone has no index until `npm install`.** Every other `dist/` artifact already
-  works this way, and CLAUDE.md already routes agents to `dist/docs/components.pick.md`.
+  works this way, and CLAUDE.md already routes agents to `dist/docs/layouts.pick.md`.
 - **github.com shows the index on `dist-kits`, not next to its source**, and up to a day late.
 - **Install time:** the three generators take 0.7s together, measured on 2026-10-09.
 
@@ -124,5 +124,5 @@ The same shape exists elsewhere, and each is a follow-up rather than part of thi
   question that deferral turns on is concrete: the desktop app's build must run the engine's
   `npm run build` first.
 - **`derive-cat-ink.js` and `derive-chart-cat-ink.js` write generated values into the
-  hand-written `themes/*.css`.** A file with two writers invites conflicts; the fix is to give
+  hand-written `palettes/*.css`.** A file with two writers invites conflicts; the fix is to give
   the generated values their own file.

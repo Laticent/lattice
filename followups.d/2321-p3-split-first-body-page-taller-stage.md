@@ -14,4 +14,4 @@ why now   — a lone row centers in its stage, so a taller stage on the first bo
 where     — the split envelope's first body page versus its `(cont.)` pages; likely the masthead (heading without the `(cont.)` suffix, or a different eyebrow/rule block) claiming a different height. Shared split chrome, not inventory CSS.
 done when — every body page of a split run has the same `.cell-stage` height at square, portrait and mobile, so a lone row sits at one height across the whole run.
 evidence  — `sed 's/^size: portrait/size: square/' examples/inventory-split-portrait.md > /tmp/sq.md && node lattice.js /tmp/sq.md /tmp/sq.html`, then measure `.cell-stage` height per `section.lat-split-native`.
-verify    — the same measurement across the split demo decks (auto-split, split-structure, split-envelope) — a shared-chrome fix moves every atomized component.
+verify    — the same measurement across the split demo decks (auto-split, split-structure, split-envelope) — a shared-chrome fix moves every atomized layout.
