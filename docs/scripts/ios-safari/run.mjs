@@ -2504,11 +2504,12 @@ async function linkTapStudio(k, where, base) {
 	if (where === 'present') await k.d.call('ltStudioPresent()');
 	const target = await k.d.call(`ltStudioTarget('${where}')`);
 	const tabs = (await k.handles()).length;
+	await k.d.call('ltStudioWatch()');
 	await k.press(target.x, target.y, 1500, `6-studio-${where}-hold`);
 	const st = await k.d.call(`ltStudioState('${where}')`);
 	const after = (await k.handles()).length;
 	k.add(`studio ${where}: a hold shows the link's address in the bubble`, st.tip === 'https://example.com/docs', `bubble: ${st.tip}; slide scale ${target.scale}; 6-studio-${where}-hold.png`);
-	k.add(`studio ${where}: no text is selected, and the slide box refuses selection`, !st.selected && st.userSelect === 'none', `selected "${st.selected}", user-select ${st.userSelect}`);
+	k.add(`studio ${where}: no text is selected, and the slide box refuses selection`, !st.selected && st.userSelect === 'none', `selected "${st.selected}"${st.selectedIn ? ` in ${st.selectedIn}` : ''}, user-select ${st.userSelect}`);
 	k.add(`studio ${where}: the hold opens nothing`, after === tabs && st.top === base.top, `tabs ${tabs} → ${after}, page ${st.top}`);
 }
 

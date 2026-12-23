@@ -212,6 +212,21 @@ function ltStudioTarget(where) {
 	return { x: Math.round(fr.left + (r.left + Math.min(r.width / 2, 40)) * S), y: Math.round(fr.top + (r.top + r.height / 2) * S), scale: Math.round(S * 100) / 100, title: a.getAttribute('title') };
 }
 
+/**
+ * Latch the Studio bubble the moment it is added: WebDriver's round trips after the lift can outlast its 4 s, so a read
+ * after the press would miss a bubble that showed (harness run 51337143524, job 2). ltStudioState reports the latch.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltStudioWatch() {
+	window.__ltTipObs?.disconnect();
+	window.__ltTipSeen = null;
+	window.__ltTipObs = new MutationObserver((recs) => {
+		for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.hasAttribute('data-lat-link-tip') && window.__ltTipSeen === null) window.__ltTipSeen = n.textContent;
+	});
+	window.__ltTipObs.observe(document.body, { childList: true });
+	return true;
+}
+
 /** What the page shows after a hold: the bubble's text, any text selection, and the slide box's selection rule. */
 // biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
 function ltStudioState(where) {
@@ -222,5 +237,10 @@ function ltStudioState(where) {
 	try {
 		frameSel = f?.contentWindow?.getSelection()?.toString() ?? '';
 	} catch {}
-	return { tip: document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
+	window.__ltTipObs?.disconnect();
+	// Where a page selection sits: run 51337143524 found Present's hold selecting the preview caption behind it.
+	const n = getSelection()?.anchorNode;
+	const at = n && (n.nodeType === 1 ? n : n.parentElement);
+	const selectedIn = String(getSelection() ?? '') && at ? `${at.tagName.toLowerCase()}.${String(at.className).split(' ', 3).join('.')}` : frameSel ? 'the slide frame' : '';
+	return { tip: window.__ltTipSeen ?? document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, selectedIn, userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
 }

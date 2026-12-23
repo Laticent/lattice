@@ -249,6 +249,14 @@ test.describe('deck links', () => {
 				return cs.webkitUserSelect || cs.userSelect;
 			});
 			expect(box).toBe('none');
+			// Nor does the Studio behind Present: on the iOS Simulator a hold there selected the preview caption underneath.
+			if (where === 'Present') {
+				const behind = await page.locator('[data-studio-root]').evaluate((el) => {
+					const cs = getComputedStyle(el);
+					return cs.webkitUserSelect || cs.userSelect;
+				});
+				expect(behind, 'the Studio behind Present takes a text selection').toBe('none');
+			}
 			// The link's center, in the page's coordinates, through the frame's scale.
 			const at = await frameEl.evaluate((f: HTMLIFrameElement, href: string) => {
 				const fr = f.getBoundingClientRect();
