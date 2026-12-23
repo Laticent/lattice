@@ -6,7 +6,8 @@ import { expect, type Page, test } from '@playwright/test';
 //      graph's top row of nodes sat under that chrome on a phone.
 //   2. The hero's Explode slider switched to a manual mode that ignored scrolling, so after one nudge the graph
 //      never came back: scrolling up did nothing.
-//   3. Both stages set touch-action: none, so a finger on either one could not scroll the page.
+//   3. Both stages set touch-action: none, so a finger on either one could not scroll the page. With pan-y, the
+//      moves sent before the browser takes the scroll (pointercancel) must not tilt the graph either.
 //   4. The graphs' auto-orbit turned the node cards past 90 degrees, and a reader saw their backs, mirrored. The
 //      cards now turn to face the reader, about their graph point, so they stay on their edges' ends.
 
@@ -90,12 +91,37 @@ test('@crosswidth scrolling after the Explode slider brings the walkthrough grap
 	await expect(cw.locator('[data-cap]')).toContainText('the concept lattice');
 });
 
-test('@crosswidth a vertical swipe on either graph scrolls the page', async ({ page }) => {
-	await page.goto('/model/concepts/');
-	// pan-y: the browser takes vertical pans (the page scrolls) and hands sideways drags to the orbit handler.
-	for (const stage of ['[data-cw] [data-stage]', '.cg-stage']) {
-		await expect(page.locator(stage)).toHaveCSS('touch-action', 'pan-y');
-	}
+test.describe('on a touch screen', () => {
+	test.use({ hasTouch: true });
+
+	test('@crosswidth a vertical swipe on either graph scrolls the page and leaves the graph level', async ({ page, context }) => {
+		await page.goto('/model/concepts/');
+		await expect(page.locator('[data-cw] .cw-gnode')).toHaveCount(8);
+		const cdp = await context.newCDPSession(page);
+		const swipe = async (x: number, y0: number, y1: number) => {
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+			for (let i = 1; i <= 10; i++) {
+				await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / 10 }] });
+			}
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		};
+		const tilt = (graph: string) =>
+			page.evaluate((g) => /rotateX\(([-\d.]+)deg\)/.exec(document.querySelector<HTMLElement>(g)!.style.transform)![1], graph);
+		for (const [stage, graph] of [
+			['[data-cw] [data-stage]', '[data-cw] [data-graph]'],
+			['.cg-stage', '.cg-graph[data-graph]'],
+		]) {
+			// The hero's stage is sticky: park inside its pinned run; the explorable graph: center it.
+			await page.locator(stage).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+			const box = (await page.locator(stage).boundingBox())!;
+			const level = await tilt(graph);
+			const y = await page.evaluate(() => scrollY);
+			// Three upward swipes of 160px, starting on the drawing.
+			for (let i = 0; i < 3; i++) await swipe(box.x + box.width / 2, box.y + box.height / 2 + 80, box.y + box.height / 2 - 80);
+			await expect.poll(() => page.evaluate(() => scrollY), { message: `${stage}: the page scrolled` }).toBeGreaterThan(y + 100);
+			await expect.poll(() => tilt(graph), { message: `${stage}: the graph kept its tilt` }).toBe(level);
+		}
+	});
 });
 
 test('@crosswidth the graphs face every node card to the reader, on its point, as they turn', async ({ page }) => {
@@ -113,12 +139,15 @@ test('@crosswidth the graphs face every node card to the reader, on its point, a
 		await page.mouse.down();
 		await page.mouse.move(cx + 50, cy, { steps: 4 });
 		await page.mouse.up();
-		expect(await mirroredLabels(page, '.cg-graph', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
-		expect(await offTheirPoint(page, '.cg-graph', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
+		expect(await mirroredLabels(page, '.cg-graph[data-graph]', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
+		expect(await offTheirPoint(page, '.cg-graph[data-graph]', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
 	}
 	// The hero turns the same way: drag its stage while the graph is on screen at the top of the page.
 	await page.evaluate(() => scrollTo(0, 0));
 	const hero = (await page.locator('[data-cw] [data-stage]').boundingBox())!;
+	const heroTurn = () =>
+		page.evaluate(() => Number(/rotateY\(([-\d.]+)deg\)/.exec(document.querySelector<HTMLElement>('[data-cw] [data-graph]')!.style.transform)![1]));
+	const turn0 = await heroTurn();
 	for (let turn = 0; turn < 5; turn++) {
 		await page.mouse.move(hero.x + hero.width / 2 - 50, hero.y + hero.height / 2);
 		await page.mouse.down();
@@ -127,4 +156,6 @@ test('@crosswidth the graphs face every node card to the reader, on its point, a
 		expect(await mirroredLabels(page, '[data-cw] [data-graph]', '[data-cw] .cw-gnode'), `hero graph, turn ${turn}`).toEqual([]);
 		expect(await offTheirPoint(page, '[data-cw] [data-graph]', '[data-cw] .cw-gnode'), `hero graph, turn ${turn}`).toEqual([]);
 	}
+	// The drags landed: the hero turned well past side-on (the idle turn alone adds a few degrees).
+	expect((await heroTurn()) - turn0, 'the drags turned the hero graph').toBeGreaterThan(150);
 });

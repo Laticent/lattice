@@ -321,10 +321,14 @@
 
     // drag to orbit — both acts share the offsets
     let down = false, lx = 0, ly = 0;
-    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; stage.setPointerCapture(e.pointerId); });
+    // pointercancel means the browser took the touch as a page scroll (touch-action: pan-y): undo the few moves it
+    // sent first, or every scroll swipe over the stage would tilt the graph a little more.
+    let yaw0 = 0, pitch0 = 0;
+    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; yaw0 = yaw; pitch0 = pitch; stage.setPointerCapture(e.pointerId); });
     stage.addEventListener('pointermove', (e: PointerEvent) => { if (!down) return; yaw += (e.clientX - lx) * 0.4; pitch += (e.clientY - ly) * 0.4; lx = e.clientX; ly = e.clientY; schedule(); });
     const up = () => { down = false; };
-    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', () => { up(); yaw = yaw0; pitch = pitch0; schedule(); });
 
     render();
   }

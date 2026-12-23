@@ -219,10 +219,13 @@ import ConceptLattice from './ConceptLattice.astro';
     addEventListener('resize', () => { measure(); render(); recenter(); }, { passive: true });
 
     // drag to orbit; on touch only a sideways drag orbits (pan-y gives vertical swipes to the page)
-    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; stage.setPointerCapture(e.pointerId); });
+    // pointercancel means the browser took the touch as a page scroll: undo the few moves it sent first.
+    let rx0 = rx, ry0 = ry;
+    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; rx0 = rx; ry0 = ry; stage.setPointerCapture(e.pointerId); });
     stage.addEventListener('pointermove', (e: PointerEvent) => { if (!down) return; ry += (e.clientX - lx) * 0.4; rx += (e.clientY - ly) * 0.4; lx = e.clientX; ly = e.clientY; render(); });
     const up = () => { down = false; };
-    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', () => { up(); rx = rx0; ry = ry0; render(); });
 
     drill.addEventListener('input', () => { p = +drill.value / 100; render(); });
     orbitBtn.addEventListener('click', () => { auto = !auto; orbitBtn.textContent = (auto ? '⏸' : '▶') + ' Orbit'; orbitBtn.setAttribute('aria-pressed', String(auto)); });
