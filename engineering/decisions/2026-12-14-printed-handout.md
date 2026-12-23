@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The printed handout prints @handout notes and nothing else, set on one 12-column print grid in the deck's own faces and theme colors, so a printout reads as Lattice without a name or a logo. 1-up in both orientations ships in #4180; 2-up and 4-up with notes follow in their own PR, 4-up in portrait only.
+summary: The printed handout prints @handout notes and nothing else, set on one 12-column print grid in the deck's own faces and palette colors, so a printout reads as Lattice without a name or a logo. 1-up in both orientations ships in #4180; 2-up and 4-up with notes follow in their own PR, 4-up in portrait only.
 ---
 
 # The printed handout (#4180)
@@ -40,7 +40,7 @@ summary: The printed handout prints @handout notes and nothing else, set on one 
 4. **One measure.** Notes are capped at 30 em, about 55 to 68 characters a line in every layout, on sheets and
    continued pages alike.
 5. **The signature, with no name.** Mono caps labels like the slide eyebrows ("Slide 02" in the accent), hairline
-   rules, the heading face over the body face, one accent, all from the deck's own light-mode theme tokens.
+   rules, the heading face over the body face, one accent, all from the deck's own light-mode palette tokens.
 6. **Long notes continue.** Words that do not fit go to a "Slide 02 · continued" page, marked "Continued after this
    page". The sheet ends on a full line, and a break keeps at least 2 lines on each side. Nothing is cut.
 7. **4-up with notes is portrait only** (owner, 2026-12-14): in landscape the notes column would hold about 28

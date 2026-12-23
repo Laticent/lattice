@@ -19,7 +19,7 @@
  *   3. each signal ring is the status color at the OPPOSITE lightness to its fill, and clears 3:1 against the neighbor
  *      opposite it in lightness and SIGNAL_DARK_FILL against the other: a deep fill on a light slide takes a bright
  *      ring 3:1 off the fill; a mid-tone fill on a dark slide a bright ring 3:1 off the slide; a bright fill (a
- *      colorblind palette's dark face) a deep ring 3:1 off the fill (lib/theme/chart-solids.js);
+ *      colorblind palette's dark face) a deep ring 3:1 off the fill (lib/palette/chart-solids.js);
  *   4. the rings and marks are wired: only the exceptions ring, the ring outranks every finish's edge, and every
  *      status the marks kernel names has its mask.
  *
@@ -33,7 +33,7 @@ const path = require('node:path');
 const { baseThemeNames } = require('../../helpers/palette');
 const { loadThemeChain, resolve, contrast } = require('../../helpers/chart-color');
 const { hexToOklch } = require('../../../lib/core/color.js');
-const { SIGNAL_DARK_FILL } = require('../../../lib/theme/chart-solids.js');
+const { SIGNAL_DARK_FILL } = require('../../../lib/palette/chart-solids.js');
 const { STATUS_MARK } = require('../../../lib/core/status-marks.js');
 
 const FAMILY = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'plugins', 'chart-family', 'chart-family.styles.css'), 'utf8');

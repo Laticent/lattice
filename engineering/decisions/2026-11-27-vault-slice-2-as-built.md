@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Slice 2 of local-first storage, as built. Where OPFS is refused the browser vault keeps its bytes in IndexedDB lattice-vault-blobs (decision D1, option B), and records which blob store it chose so a passing OPFS refusal never opens a vault on empty blobs. Library photos and videos are the vault's first caller - new saves write their bytes to Library/Images or Library/Videos as <id>.<ext> and keep only metadata in the Workbench row - and photos saved before slice 2 move once at the first idle moment after boot, behind one automatic workspace backup that Privacy & Data shows with a download and a delete. The adversarial trio removed a startup sweep that would have deleted synced files, made the move check the bytes it reads back, and added a crash-loop guard and a size cap. 50 photos (48.7 MB) move in 4.6 s off the boot path; boot is unchanged, opening the Library and Download backup cost 30 to 80 ms more. Reference PDFs, themes and narration audio stay where they are (followups.d/3148-p2).
+summary: Slice 2 of local-first storage, as built. Where OPFS is refused the browser vault keeps its bytes in IndexedDB lattice-vault-blobs (decision D1, option B), and records which blob store it chose so a passing OPFS refusal never opens a vault on empty blobs. Library photos and videos are the vault's first caller - new saves write their bytes to Library/Images or Library/Videos as <id>.<ext> and keep only metadata in the Workbench row - and photos saved before slice 2 move once at the first idle moment after boot, behind one automatic workspace backup that Privacy & Data shows with a download and a delete. The adversarial trio removed a startup sweep that would have deleted synced files, made the move check the bytes it reads back, and added a crash-loop guard and a size cap. 50 photos (48.7 MB) move in 4.6 s off the boot path; boot is unchanged, opening the Library and Download backup cost 30 to 80 ms more. Reference PDFs, palettes and narration audio stay where they are (followups.d/3148-p2).
 ---
 
 # Vault, slice 2: as built
@@ -184,7 +184,7 @@ in-tab lock stands in.
       ignores the direction.
 - **iOS eviction** with photos in the vault on a real, full device: UNVERIFIED. No runner here can reach it; it is the
   devices desk's (`followups.d/3148-p2`).
-- **Reference PDFs, themes and other asset kinds, and narration audio** into the vault: `followups.d/3148-p2`,
+- **Reference PDFs, palettes and other asset kinds, and narration audio** into the vault: `followups.d/3148-p2`,
   `deferred: large`. Each has its own store, its own writers and its own move. Together they would have taken
   this PR past the 1.5k lines the command center set.
 - **Human file names** for media, when sync makes the folder visible (slice 6). Deck-scoped photos move

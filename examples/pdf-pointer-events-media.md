@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Media that opts out of clicks"
 ---

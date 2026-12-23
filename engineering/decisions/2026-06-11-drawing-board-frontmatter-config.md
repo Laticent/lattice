@@ -18,7 +18,7 @@ real fork worth fixing for future work.
 
 It didn't — Drawing Board decks carried **no YAML front matter at all**.
 
-- New decks start from the starter scaffold (a component `sample`, e.g.
+- New decks start from the starter scaffold (a layout `sample`, e.g.
   `verdict-grid`'s) or the Architect's onboarding scaffold — both bare
   Markdown (a `<!-- _class -->` comment + content), no `---` block.
 - The deck **source is the single persisted + exported channel**: stored
@@ -52,7 +52,7 @@ store**: the author never types YAML, and we re-emit a **minimal** block —
 only non-default keys, always led by `marp: true`, and removed entirely
 when nothing is configured (back to a pristine deck).
 
-## Decision 2 — theme IS a control here, synced three ways (revised)
+## Decision 2 — palette IS a control here, synced three ways (revised)
 
 > **Revised 2026-06-11.** The first cut excluded theme (the picker "owned"
 > it and `withTheme()` overrode any source `theme:`, so a control looked
@@ -64,21 +64,21 @@ The deck's `theme:` front matter is **the** value. Three controls are
 synced views of it:
 
 - the **top-bar palette picker** (writes `theme:` on change),
-- the **Deck setup drawer's theme select** (same), and
+- the **Deck setup drawer's palette select** (same), and
 - the **editor** (a valid `theme:` edit drives the picker + page chrome).
 
-Switching decks adopts each deck's declared theme. The win: transparent
+Switching decks adopts each deck's declared palette. The win: transparent
 (you see what's applied), portable (an exported `.md` finally carries the
-theme), and no silent override.
+palette), and no silent override.
 
-**The guard the prompt insisted on — only propagate a *valid* theme.** A
+**The guard the prompt insisted on — only propagate a *valid* palette.** A
 name is valid iff it's one of the registered base palettes (the picker's
 vocabulary; light/dark stays the separate mode toggle, so the `-dark`
-variants aren't offered). A typo / unknown theme is **left in the author's
+variants aren't offered). A typo / unknown palette is **left in the author's
 source** (we never scrub it) but is **never applied** — the chrome + render
 keep the last valid palette, so the deck can't go unstyled, and the drawer
 shows a caution note. `withTheme()` is unchanged: the controller keeps
-`data-palette` in lock-step with the deck's valid theme, so what `withTheme`
+`data-palette` in lock-step with the deck's valid palette, so what `withTheme`
 injects already equals the source value (plus `-dark` for mode).
 
 Cost accepted (the picker now mutates the deck): every deck gains a
@@ -121,4 +121,4 @@ work.
   section keyed to the active filmstrip slide is a future extension.
 - Dark mode is still the top-bar toggle (a docs-site concept), not captured
   in the deck — so an exported `.md` carries the base `theme:` but not the
-  light/dark choice. (The deck's theme itself now exports, per Decision 2.)
+  light/dark choice. (The deck's palette itself now exports, per Decision 2.)

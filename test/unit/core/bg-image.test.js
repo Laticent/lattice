@@ -207,9 +207,9 @@ describe('bg-image — liftImageBgImages carries a class run to later slides', (
     assert.match(out, /!\[bg\]\(d\.svg\)/, 'a class run without `image` ends it');
   });
   test('front-matter `class:` seeds the run only with what the engine admits', () => {
-    // The deck-class register refuses a component name, so the engine renders these slides
+    // The deck-class register refuses a layout name, so the engine renders these slides
     // `content form`, and a lifted `![bg]` would draw an empty panel there.
-    const out = lifted('---\ntheme: indaco\nclass: image\n---\n\n![bg left](a.svg)\n\n---\n\n![bg right](b.svg)\n');
+    const out = lifted('---\npalette: indaco\nclass: image\n---\n\n![bg left](a.svg)\n\n---\n\n![bg right](b.svg)\n');
     assert.equal((out.match(/lattice-bg /g) || []).length, 0);
   });
   test('front matter that never closes seeds nothing', () => {

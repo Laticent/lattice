@@ -33,22 +33,22 @@
  * the other side.
  *
  * SCOPE HONESTLY STATED. This reads the declared token values, so it judges the
- * boundary the palette SHIPS, not the one a given component composes. A component
+ * boundary the palette SHIPS, not the one a given layout composes. A layout
  * that paints its own edge from a categorical token (`kanban`'s lane, `journey`'s
- * stage) is outside this gate and belongs to its own; a component that tints
+ * stage) is outside this gate and belongs to its own; a layout that tints
  * `--border` down with `color-mix` renders below what this reports. Like the diagram
  * non-text gate, this never reports a failure that is not real, and it can miss one.
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(REPO, 'themes');
+const THEMES_DIR = path.join(REPO, 'palettes');
 const LAYOUT_CSS = fs.readFileSync(path.join(REPO, 'dist', 'lattice.css'), 'utf8');
 const THEMES = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css') && !f.includes('audit'))

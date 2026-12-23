@@ -13,7 +13,7 @@
  * that degrades quietly. `.filter((el) => getComputedStyle(el).visibility !==
  * 'hidden')` is one edit away from `.filter(() => false)`, and from then on the
  * gate reports "every chart fits its stage" for the same reason an unplugged smoke
- * alarm reports no fire — on the one component whose SVG is `overflow: visible`,
+ * alarm reports no fire — on the one layout whose SVG is `overflow: visible`,
  * where this arm is the only channel that can see a clip at all.
  * `jank-sweep.test.js` names this gate as lacking such an arm; this is it.
  *

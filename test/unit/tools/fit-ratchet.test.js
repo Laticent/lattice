@@ -22,7 +22,7 @@ test('compare names a count that rose, and a count that fell as a win', () => {
   assert.deepEqual(r.wins, [{ src: 'a.md', cell: 'story@hall', metric: 'lost', was: 1, now: 0 }]);
 });
 
-test('a source or cell the baseline lacks starts at zero, so a new component that clips fails', () => {
+test('a source or cell the baseline lacks starts at zero, so a new layout that clips fails', () => {
   const r = compare({}, { 'new.md': { 'square@laptop': { clip: 1, lost: 0 } } });
   assert.equal(r.regressions.length, 1);
   assert.equal(compare({}, { 'new.md': { 'square@laptop': { clip: 0, lost: 0 } } }).regressions.length, 0);
@@ -78,7 +78,7 @@ test('an unreadable page (crammed prose, no cut) is counted apart from clips', (
 });
 
 test('a baseline source this run never walked is NOT SCORED, never silently absent', () => {
-  // The chart kinds moved out of lib/components and the source walk lost them: their baseline
+  // The chart kinds moved out of lib/layouts and the source walk lost them: their baseline
   // entries produced no cells, and a compare over the run's own cells read "no count rose".
   const base = { 'a.md': { 'story@hall': { clip: 0, lost: 0 } }, 'gone.md': { 'story@hall': { clip: 1, lost: 0 } } };
   const r = compare(base, { 'a.md': { 'story@hall': { clip: 0, lost: 0 } } });

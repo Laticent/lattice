@@ -145,7 +145,7 @@ Today's ledger rows already have this shape (`plugin`/`package`/`topic`, `what`,
 `note`). New:
 
 - **`covers`** replaces three ad-hoc keys with one typed key, so the harness can enumerate the source of
-  truth (plugins, packages, components, registers) and find features with no row and rows with no
+  truth (plugins, packages, layouts, registers) and find features with no row and rows with no
   feature.
 - **`probe`** names a fixture under `lib/bridges/<id>/probes/` that the harness renders. It is a fixture
   id, not an example deck.
@@ -218,7 +218,7 @@ the conformance harness (`2026-10-15-conformance-harness.md` §6.2, phase 3) spe
 it reuses that note's rules against gaming (§6.3): debt keyed to the commit that seeded it, a fixture
 that fails for the right reason with a passing twin, a stated minimum instance count per clause, and
 "every clause names what it catches". One owner for the check "every construct has a ledger row": the
-bridge's T1, which the component harness reads.
+bridge's T1, which the layout harness reads.
 
 | Tier | What it checks | Cost (measured) | When |
 |---|---|---|---|
@@ -321,7 +321,7 @@ What the numbers show:
   per-slide baselines and not a shared threshold.
 - **Cost.** About 17 seconds per deck for both bridges (stages: reference 3–8 s, Marp 3–5 s, Calco 4–7 s,
   LibreOffice 2–3 s). 283 example decks serial is about 80 minutes. T3 therefore belongs in the nightly
-  tier and on a changed bridge, as the component render tier does.
+  tier and on a changed bridge, as the layout render tier does.
 - **Limits of the sketch.** CLI host only: the Studio camera is not measured. One page size, 30 dpi,
   one reference renderer. Pages pair by index. No per-row exemption, no probes, no VS Code preview. Six
   decks do not set a band; they show where the checks have signal. The band comes from a full nightly
@@ -333,7 +333,7 @@ What the numbers show:
 through every format", "Marp-ledger completeness") and a nightly step that runs report-only
 (`CONFORMANCE_RENDER=1`, ruled yes on 2026-10-16, §13.3). This harness is that kind for bridges, with
 the extra a bridge needs: a declaration. It reuses the host, the gaming rules and the report-only
-posture. It adds one thing the component harness has no counterpart for: a CI step. **Adding a step to
+posture. It adds one thing the layout harness has no counterpart for: a CI step. **Adding a step to
 the nightly or to `ci.yml` is the owner's call** (CLAUDE.md, second filter, row 2), so it is open
 decision B2, not a default.
 
@@ -479,7 +479,7 @@ One round. My recommendation is first in each.
 | # | Decision | Options |
 |---|---|---|
 | **B1** | Where do declarations live? | **(a) `lib/bridges/<id>/<id>.bridge.json`**, a new folder holding bridge code, declaration, probes and baselines, as `lib/plugins/<name>/` does for plugins; it costs a move of two files. (b) Keep `lib/core/marp-fidelity.js` as the Marp declaration and put Calco's in `lib/export/`; two conventions |
-| **B2** | CI step for T3 | **(a) Nightly, report-only, as the component render tier is ruled (§13.3 of the conformance note), plus a sampled run on a changed bridge.** (b) Gate every PR on a sampled five-deck set (about 90 s); its flake rate is unmeasured. Either adds a CI step, which is yours to decide |
+| **B2** | CI step for T3 | **(a) Nightly, report-only, as the layout render tier is ruled (§13.3 of the conformance note), plus a sampled run on a changed bridge.** (b) Gate every PR on a sampled five-deck set (about 90 s); its flake rate is unmeasured. Either adds a CI step, which is yours to decide |
 | **B3** | `render.figureClasses` | **(a) Keep it** (§9). (b) Derive it and add a test that the derivation equals the committed list |
 | **B4** | Stale-gap rule posture | **(a) Report-only for one release, then a failure.** It will find stale notes the first day. (b) A failure at once |
 

@@ -27,7 +27,7 @@ of our render-time plugins) rather than the owned engine, no section ever carrie
 
 - the **marp-vscode preview**, and
 - the **export-to-Marp bundle's** HTML opened in a browser
-  (`lib/core/marp-bundle.js` ships `lattice.css` + the runtime + a theme; the
+  (`lib/core/marp-bundle.js` ships `lattice.css` + the runtime + a palette; the
   bundle is deliberately engine-less),
 
 — the entire Form chrome layer was dead:

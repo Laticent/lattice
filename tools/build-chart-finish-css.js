@@ -12,7 +12,7 @@
  * WHAT A RULE REACHES. Only a mark that carries the mark contract (slot-contract.md):
  * `data-hue` names the category, `data-encodes` the encoding, `data-paint` the property.
  * A mark with no `data-paint` is not a finish's to touch — the line's stroke-painted series
- * path is the case that proves it. Which marks carry TEXT (and so take the quieter backdrop
+ * path is the case that proves it. Which marks carry TEXT (and so take the quieter text fill
  * level) is read from each manifest's `kernel.marks[].bears`, never inferred: every inference
  * of it was wrong on the render (mark-declaration.md). Status marks carry no `data-hue`, so
  * the few that take paint are listed in STATUS_MARKS with the member's own hue/ink channel.
@@ -108,10 +108,10 @@ const ETCH_BODY_INK_D = 78;
 const F = {
   // Pigment IS the solids (chart-family.styles.css § THE SOLID TIER): every body, with text on it or not, is the
   // concept's curated solid at full strength, and its text is `--chart-on-mark` at 7:1.
-  pigment: { body: [100, 100], backdrop: [100, 100], layered: 0.22, edge: 1, edgeBackdrop: 1, border: 1 },
+  pigment: { body: [100, 100], text: [100, 100], layered: 0.22, edge: 1, edgeText: 1, border: 1 },
   // Etch's dark body is the category INK at 78%, not the hue at 40% (ETCH_BODY_INK_D, below).
-  etch: { body: [30, ETCH_BODY_INK_D], backdrop: [14, 19], layered: 0.1, edge: 2.6, edgeBackdrop: 3, border: 0 },
-  tone: { edge: 1, edgeBackdrop: 2.5, border: 0 },
+  etch: { body: [30, ETCH_BODY_INK_D], text: [14, 19], layered: 0.1, edge: 2.6, edgeText: 3, border: 0 },
+  tone: { edge: 1, edgeText: 2.5, border: 0 },
 };
 
 /**
@@ -350,7 +350,7 @@ const ring = (k) => `calc(var(--state-signal-w) * ${k})`;
 
 /** Every member that paints a RAMP, with its ramp classes: plain (a map region) and text-bearing (a heatmap cell). */
 function rampMembers() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const out = [];
   for (const m of loadAll()) {
     // A mark the status table paints (progress-fill: its manifest calls its LENGTH a ramp,
@@ -395,7 +395,7 @@ const bearSel = (c) => (c.includes(' ') ? c : `.${c}`);
 
 /** The text-bearing mark classes, from every chart manifest's `kernel.marks`. */
 function bearingClasses() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const out = { fill: new Set(), bg: new Set() };
   for (const m of loadAll()) {
     for (const r of m.kernel?.marks || []) {
@@ -423,7 +423,7 @@ function bearingClasses() {
 
 /** How a key swatch takes paint, from the manifests (an HTML swatch is `bg`, an SVG one `fill`). */
 function swatchPaint(cls) {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   for (const m of loadAll()) for (const r of m.kernel?.marks || []) if (r.class === cls) return r.paint;
   throw new Error(`KEY_FOLLOWS names ${cls}, which no manifest declares`);
 }
@@ -472,7 +472,7 @@ const SC_FIG = '.state-chart-figure:not([data-cats])';
 
 /** Every mark class a stroke member declares, for tone to leave alone. */
 function strokeMemberClasses() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   return loadAll().filter((m) => STROKE_MEMBERS.includes(m.name))
     .flatMap((m) => (m.kernel?.marks || []).map((r) => r.class))
     .filter((c) => !SHARED_CLASSES.has(c)).sort();
@@ -517,7 +517,7 @@ function finishTokens(name) {
     `${T.statusK}: ${name === 'etch' ? '100%' : '0%'}`,
     `${T.statusKD}: ${name === 'etch' ? '100%' : '0%'}`,
     `${T.edge}: ${num(f.edge)}`,
-    `${T.edgeText}: ${num(f.edgeBackdrop)}`,
+    `${T.edgeText}: ${num(f.edgeText)}`,
     // 1 keeps a pill's, bar's and key tile's border; 0 drops it, so an ink edge drawn as an inset ring has no halo outside it.
     `--finish-border: ${f.border}`,
   ];
@@ -527,7 +527,7 @@ function finishTokens(name) {
     // The color a DARK body mixes toward the canvas: the hue, except under etch, whose dark body is the ink (ETCH_BODY_INK_D).
     d.push(`${T.hueD(n)}: ${tone ? ONE : name === 'etch' ? inkOf(n) : hueOf(n)}`);
     d.push(`${T.body(n)}: ${tone ? TONE[i] : f.body[0]}%`, `${T.bodyD(n)}: ${tone ? TONE_D[i] : f.body[1]}%`);
-    d.push(`${T.text(n)}: ${tone ? TONE[i] : f.backdrop[0]}%`, `${T.textD(n)}: ${tone ? TONE_D[i] : f.backdrop[1]}%`);
+    d.push(`${T.text(n)}: ${tone ? TONE[i] : f.text[0]}%`, `${T.textD(n)}: ${tone ? TONE_D[i] : f.text[1]}%`);
     // Tone's alpha runs 0.32 (the strongest slot) down to 0.104. It used to run 0.6 down to 0.24, and three
     // translucent polygons at that strength stack to a mid-tone center that no ink can read a scale tick on
     // (near-black on concrete's overlap measured 3.73:1, the unfinished paint 4.67:1). tools/chart-finish-reach.mjs
@@ -543,8 +543,8 @@ function finishTokens(name) {
   // marks share one strength: a progress bar has no text on it, but nothing about it earns a louder status than a gantt
   // bar that does, so the plain level IS the text level (owner's rule on #2908: stronger only for an evidenced reason with
   // no alternative). Pigment's two levels were already one (100%).
-  d.push(`${T.status}: ${tone ? TONE_STATUS[0] : f.backdrop[0]}%`, `${T.statusD}: ${tone ? TONE_STATUS[1] : f.backdrop[1]}%`);
-  d.push(`${T.statusText}: ${tone ? TONE_STATUS[0] : f.backdrop[0]}%`, `${T.statusTextD}: ${tone ? TONE_STATUS[1] : f.backdrop[1]}%`);
+  d.push(`${T.status}: ${tone ? TONE_STATUS[0] : f.text[0]}%`, `${T.statusD}: ${tone ? TONE_STATUS[1] : f.text[1]}%`);
+  d.push(`${T.statusText}: ${tone ? TONE_STATUS[0] : f.text[0]}%`, `${T.statusTextD}: ${tone ? TONE_STATUS[1] : f.text[1]}%`);
   // The values name the chart family's own variables (`--chart-cat-N-hue`, `--chart-on-mark`), and a custom property
   // resolves where it is DECLARED. Those variables live on the chart's own frame (`section.chart-frame`, `.chart-frame`),
   // which is the slide in a plain chart slide and a nested element in a pane, where the slide is a `lat-pane-host` that
@@ -753,7 +753,7 @@ function build({ mergeGuards = true } = {}) {
       `--state-fill: ${tld('var(--state-color)', T.statusText, T.statusTextD, T.statusBase)}`,
     ])));
     // The glyph takes the finish ink only where the disc is a pale wash: etch. Tone paints a status at its curated fill
-    // (TONE_STATUS), so its glyph keeps the component's own curated ink (`--state-X-on-ink`), as under pigment; the
+    // (TONE_STATUS), so its glyph keeps the layout's own curated ink (`--state-X-on-ink`), as under pigment; the
     // heading ink there drew a near-black check on a deep fill (1.46-3.56:1, 2026-11-16 maker-checker review).
     w(supports(rule('etch', stated, [`--state-glyph-mark: ${tv(T.ink)}`])));
   }
@@ -829,7 +829,7 @@ function build({ mergeGuards = true } = {}) {
 
   // ── THE DIVERGING MARKS follow their shape's fill (lib/plugins/chart-family/shared/diverging-marks.js). A finish
   // repaints step N as step M, so a mark keyed to N sits on M's fill and draws in M's ink, the one measured on M (2:1,
-  // spec/THEME-1.0.md §4.3 Rule 2). No table moves a marked step onto the middle, which has no ink.
+  // spec/PALETTE-1.0.md §4.3 Rule 2). No table moves a marked step onto the middle, which has no ink.
   w('\n/* DIVERGING MARKS — the ink of the step the finish paints. */');
   for (const name of ALL) {
     DIV_STEP_TABLE[name].forEach((to, i) => {
@@ -1104,7 +1104,7 @@ function build({ mergeGuards = true } = {}) {
       // Etch's Plan / Actual anchors: the same pale wash and edge every other etch body wears, in the first hue.
       // The columns take the wash and the edge of the status bars beside them (the status level, the etch edge), not the category body
       // and the member's 1x hairline: a hairline column beside 2.6x delta bars read as a second chart.
-      w(rule(name, '.waterfall-bar[data-s="total"]', [`fill: ${pair(ONE, f.backdrop)}`, `stroke: ${inkOf(1)}`, `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke']));
+      w(rule(name, '.waterfall-bar[data-s="total"]', [`fill: ${pair(ONE, f.text)}`, `stroke: ${inkOf(1)}`, `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke']));
     }
 
     // ── RISK BANDS — a severity ramp whose hue is the meaning ───────────────
@@ -1153,7 +1153,7 @@ function build({ mergeGuards = true } = {}) {
       // A card carries inline code on its own ground, so on a LIGHT slide its wash is capped at KANBAN_CODE_CAP: past 8% the
       // code fell under 4.5:1 (12% read 4.19:1 on carbone, 14% 4.07:1 on carbone, cuoio, indaco and laguna; tint sweep in
       // engineering/decisions/2026-10-28-finish-invariant.md §4). The dark faces clear at the finish's own level.
-      const [washL, washD] = name === 'tone' ? [12, 12] : f.backdrop;
+      const [washL, washD] = name === 'tone' ? [12, 12] : f.text;
       const tint = `light-dark(color-mix(in oklab, ${ONE} ${Math.min(washL, KANBAN_CODE_CAP)}%, var(--bg)), color-mix(in oklab, ${ONE} ${washD}%, var(--bg)))`;
       // Pigment is the default finish and its card keeps the shipped surface: a tint under the inline code a card carries
       // measured 4.19:1 on carbone (palette-sweep), so pigment takes the accent edge and the lane rule only. The accent is a
@@ -1174,8 +1174,8 @@ function build({ mergeGuards = true } = {}) {
     // pigment's solid look and tone's one ink, so those two keep it. Etch is the pale one with the 2px edge:
     // left alone, a whole etched chart read as pigment with two recolored nodes.
     if (name === 'etch') {
-      const body = pair(ONE, f.backdrop);
-      const grey = ld(mix('var(--hs-neutral-ink)', `${f.backdrop[0]}%`), mix('var(--hs-neutral-ink)', `${f.backdrop[1]}%`));
+      const body = pair(ONE, f.text);
+      const grey = ld(mix('var(--hs-neutral-ink)', `${f.text[0]}%`), mix('var(--hs-neutral-ink)', `${f.text[1]}%`));
       w(ruleIf(name, HS_PLAIN, ':is(.hub-spoke-node, .hub-spoke-leaf):not([data-s]):not([data-hue])', [
         `fill: ${body}`, `stroke: ${ONE_INK}`, `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke',
       ]));
@@ -1183,7 +1183,7 @@ function build({ mergeGuards = true } = {}) {
         `fill: ${grey}`, 'stroke: var(--hs-neutral-ink)', `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke',
       ]));
       w(supports(rule(name, '.hub-spoke-icon:not([data-s]):not([data-hue])', [
-        `--hs-icon-ink: ${ld(inkOn(mix('var(--text-body)', `${f.backdrop[0]}%`)), inkOn(mix('var(--text-body)', `${f.backdrop[1]}%`)))}`,
+        `--hs-icon-ink: ${ld(inkOn(mix('var(--text-body)', `${f.text[0]}%`)), inkOn(mix('var(--text-body)', `${f.text[1]}%`)))}`,
       ])));
     }
     // The HUB is the one mark with no category and no status, and the member makes it the page's heading ink, solid. Under
@@ -1191,8 +1191,8 @@ function build({ mergeGuards = true } = {}) {
     // at-risk discs it exists to be read beside. It takes the neutral satellite's whisper and 2x edge, its name in the heading
     // ink. Tone keeps the member's solid hub: tone's claim is depth, and the largest mark is its deepest step.
     if (name === 'etch') {
-      const body = pair(ONE, f.backdrop);
-      const grey = ld(mix('var(--hs-neutral-ink)', `${f.backdrop[0]}%`), mix('var(--hs-neutral-ink)', `${f.backdrop[1]}%`));
+      const body = pair(ONE, f.text);
+      const grey = ld(mix('var(--hs-neutral-ink)', `${f.text[0]}%`), mix('var(--hs-neutral-ink)', `${f.text[1]}%`));
       w(ruleIf(name, HS_PLAIN, '.hub-spoke-hub', [`fill: ${body}`, `stroke: ${ONE_INK}`, `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke']));
       w(ruleIf(name, HS_GROUPED, '.hub-spoke-hub', [`fill: ${grey}`, 'stroke: var(--hs-neutral-ink)', `stroke-width: ${edge(f.edge)}`, 'vector-effect: non-scaling-stroke']));
       w(rule(name, ':is(.hub-spoke-hub-name, .hub-spoke-hub-value)', ['fill: var(--text-heading)']));
@@ -1222,7 +1222,7 @@ function build({ mergeGuards = true } = {}) {
     }
     if (name === 'etch') {
       w(rule(name, ':is(.journey-stage, .journey-vstage-name)', [
-        `background: ${pair(ONE, f.backdrop)}`,
+        `background: ${pair(ONE, f.text)}`,
         `box-shadow: inset 0 0 0 ${edge(f.edge)} ${ONE_INK}`,
         '--section-accent: var(--chart-cat-1-ink)',
       ]));
@@ -1331,7 +1331,7 @@ function build({ mergeGuards = true } = {}) {
       // Pigment's zones are the neutral ground (REGIONS, above): the dots carry the category color.
       // Tone's zones on a dark slide stay quiet (30 down to 15% of the hue): at the dark ladder's own steps they were as bright as
       // the dots on them, and a dot on its zone fell under 1.5:1 (the tone audit).
-      const body = tone ? ld(`color-mix(in oklab, ${ONE} ${TONE[c]}%, var(--finish-base))`, `color-mix(in oklab, ${ONE} ${[30, 25, 20, 15][c]}%, var(--bg))`) : name === 'pigment' ? 'var(--bg-alt)' : pair(hueOf(c + 1), f.backdrop);
+      const body = tone ? ld(`color-mix(in oklab, ${ONE} ${TONE[c]}%, var(--finish-base))`, `color-mix(in oklab, ${ONE} ${[30, 25, 20, 15][c]}%, var(--bg))`) : name === 'pigment' ? 'var(--bg-alt)' : pair(hueOf(c + 1), f.text);
       // The zone names are printed on these tints, so they wait with the text (TEXT WAITS).
       w(supports(rule(name, `.quadrant-tint[data-cell="${c}"]`, [`fill: ${body}`, `fill-opacity: ${tone ? '0.38' : name === 'pigment' ? '1' : '0.5'}`])));
     }

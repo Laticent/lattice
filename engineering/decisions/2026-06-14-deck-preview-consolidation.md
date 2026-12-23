@@ -22,14 +22,14 @@ times. *No broken windows* — done surgically, behaviour-preserving, verified.
 | filmstrip controller | `src/playground/deck-preview.js` | **superset** multi-slide renderer (patch/rewrite, FIT/SYNC agents, content-visibility). Used by playground, drawing-board, both workbench studios — already shared (keep) |
 | playground bridge | `src/lib/playground-engine.ts` | React bridge → deck-preview |
 | landing bridge | `src/lib/landing-engine.ts` | single-slide srcdoc renderer for landing islands |
-| specimen bridge | `src/playground/live-render.js` | single-slide srcdoc renderer for component pages |
+| specimen bridge | `src/playground/live-render.js` | single-slide srcdoc renderer for layout pages |
 | drawing-board controller | `src/pages/drawing-board.astro` (is:inline) | render loop → deck-preview (+ token-flip, cursor-sync) |
 | practice / focus | `src/playground/drawing-board-{practice,focus}.js` | own single-slide srcdoc builders |
-| studios | `src/playground/{theme,component}-studio.js` | render → deck-preview |
+| studios | `src/playground/{palette,layout}-studio.js` | render → deck-preview |
 
 ## The two duplication classes
 
-1. **Theme fetch + `addThemes` (the "ensureThemes" pattern)** — copied across
+1. **Palette fetch + `addThemes` (the "ensureThemes" pattern)** — copied across
    **8 modules**: playground-engine, landing-engine, live-render, drawing-board
    (inline), drawing-board-focus, drawing-board-practice, theme-studio,
    component-studio. Drawing-board adds a token-flip variant.
@@ -37,7 +37,7 @@ times. *No broken windows* — done surgically, behaviour-preserving, verified.
    are ~150-line **byte-for-byte equivalent** modules (theme-fetch → srcdoc →
    iframe-scale). The ONLY real difference: `live-render` lazy-imports the
    font-embed CSS; `landing-engine` does not (a latent landing font bug). These
-   back **3 landing islands + 53 component specimen pages = 56 render sites**.
+   back **3 landing islands + 53 layout specimen pages = 56 render sites**.
 
 `deck-preview.js` (filmstrip) is the already-consolidated multi-slide superset —
 leave it; it is not the duplication.
@@ -82,7 +82,7 @@ leave it; it is not the duplication.
    `.astro` is:inline controller is replaced by a thin module-`<script>` bootstrap
    that imports + calls it. The controller is order-independent (event/global
    wiring + a PG/DP polling guard), so the deferred-module move preserves the prior
-   is:inline behaviour. Theme fetch/cache delegates to the shared `theme-fetch.ts`;
+   is:inline behaviour. Palette fetch/cache delegates to the shared `theme-fetch.ts`;
    the DB-specific universal token-flip wrapper (`variantize`, suffixed
    `lattice-u`/`<pal>-u` registration) stays in the controller.
 5. ~~Point practice + focus at the shared `buildSrcdoc`.~~ **Deferred — kept
@@ -98,7 +98,7 @@ leave it; it is not the duplication.
    left for a dedicated change so this higher-risk tier stays behaviour-preserving.
 
    **Residual (noted, not done in Tier 2):** practice + focus still inline-copy the
-   *raw theme fetch/cache* in their own `ensureTheme(name)` (practice 68-77, focus
+   *raw palette fetch/cache* in their own `ensureTheme(name)` (practice 68-77, focus
    42-51) — duplication class #1, the "8 → 1" goal — so that count is really
    "6 → 1 + 2 copies." Migrating them onto `createThemeFetcher` is the low-risk
    *half* of goal #5, BUT it is not a no-op: their raw `fetch().then(r=>r.text())`
@@ -112,8 +112,8 @@ leave it; it is not the duplication.
 ## Verification (every PR)
 - `npm run lint`, `npx vitest run`, `astro build`, `npm run check:overflow` — green.
 - **Visual (the bar):** screenshot the landing previews + a representative
-  component specimen page (and for PR2: drawing-board render, cursor-sync,
+  layout specimen page (and for PR2: drawing-board render, cursor-sync,
   practice, focus, a real export) at desktop/tablet/mobile; pixel-compare
   before/after — **byte-identical render output is the goal** (behaviour-preserving).
 - Maker-checker (inspection + assessment) on each non-trivial diff.
-- No `lib/`, `themes/`, `dist/` change (engine untouched).
+- No `lib/`, `palettes/`, `dist/` change (engine untouched).

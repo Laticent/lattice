@@ -60,7 +60,7 @@ const CORPUS_PAGE = path.join(TMP, 'corpus.html');
 /** A deck with one slide that overflows on prose (trimmable) and one that fits. */
 const DECK_SRC = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 fit: trim
 header: "Adapter probe"

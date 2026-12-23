@@ -176,7 +176,7 @@ describe('focus — DOM kernel (applyToDom) agrees with the HTML kernel', () => 
   // The strict `.cell-stage`-only fallback silently found nothing, the same
   // failure mode the 2026-07-09 fix addressed for a different cell class —
   // caught this time by test/unit/runtime/axis-dom-catalog.test.js, which
-  // renders every density-axis component's real sample. Fixed by deriving the
+  // renders every density-axis layout's real sample. Fixed by deriving the
   // fallback clauses from CLIP_CELL_SELECTOR (lib/core/overflow-probe.js)
   // instead of a hand-maintained single-class list.
   test('tags items when the list is wrapped in .panel-right (a sovereign split Frame)', () => {

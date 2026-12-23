@@ -17,7 +17,7 @@ test.describe.configure({ timeout: 120_000 });
 const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
 
 const DECK =
-	'---\ntheme: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## The shore\n\n![A figure on a green shore](sample:photo-square.jpg)\n\n`@callout{[{Facilities, for=B2}, {First aid, for=G7}]}`\n';
+	'---\npalette: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## The shore\n\n![A figure on a green shore](sample:photo-square.jpg)\n\n`@callout{[{Facilities, for=B2}, {First aid, for=G7}]}`\n';
 
 /** Evidence only: wait until every live preview has finished re-rendering for the screen size (its `pending` flag). */
 async function previewSettled(page: import('@playwright/test').Page) {

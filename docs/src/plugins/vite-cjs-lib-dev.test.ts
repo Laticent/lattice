@@ -86,7 +86,7 @@ describe('docs/src imports CommonJS lib/ files by default import only', () => {
 
 /**
  * Third arm (PR #3621): the ESM files under `lib/` that docs/src REACHES. The two scans above read
- * only `docs/src`, but a browser module that imports `lib/theme/chain.mjs` loads chain.mjs's own
+ * only `docs/src`, but a browser module that imports `lib/palette/chain.mjs` loads chain.mjs's own
  * imports too, through the same dev-server shim. chain.mjs took `{ cssImports }` off CommonJS
  * `css-tokens.js`, and every live slide on the home page rendered blank under `npm run dev`; six
  * more lib/ modules (slide-camera, inline-url-media, css-rules, read-slide, prose-projection,

@@ -148,7 +148,7 @@ jobs:
           # diagrams hands both a thinner deck and would otherwise read clean. Measured
           # 2026-09-24: chart 256, diagram 91; the floors leave room for gallery edits and
           # trip on a lost diagram family or a lost chart page.
-          for ENTRY in lib/components/chart/chart.gallery.md:200 lib/components/diagram/diagram.gallery.md:70; do
+          for ENTRY in lib/layouts/chart/chart.gallery.md:200 lib/layouts/diagram/diagram.gallery.md:70; do
             DECK="${ENTRY%%:*}"
             FLOOR="${ENTRY##*:}"
             echo "=== $DECK" | tee -a "$REPORT"

@@ -16,9 +16,9 @@ const ROWS = {
 	pageNumbers: 'Page numbers Number every slide. pagination paginate',
 	hidePageNumber: 'Hide page number This slide’s page number.',
 	cardLift: 'Card lift A soft shadow under card surfaces. shadow elevation struck',
-	headlineAlign: 'Headline alignment Auto — Component Auto, or pin left / center / right.',
+	headlineAlign: 'Headline alignment Auto — Layout Auto, or pin left / center / right.',
 	typeScale: 'Type scale M L XL 2XL Sizes all the text on this slide together.',
-	slideFinish: 'Finish None The backdrop behind this slide.',
+	slideFinish: 'Finish None The finish behind this slide.',
 	speakerNote: 'Speaker notes for you, while you present Shown beside the slide in Present and exported to the PDF and PPTX notes field. Never read aloud, never in the captions.',
 	caption: 'Say voice and captions The exact words this slide speaks. caption',
 	claim: 'Claim Framed How much frame content sits inside.',
@@ -122,7 +122,7 @@ describe('settingsMatch — vocabulary', () => {
 	it('keeps a multi-word expansion a PHRASE — `font` is not `type`', () => {
 		// `font: 'type'` would drag in every row that says "as you type"; the entry names the
 		// row actually called Type scale.
-		expect(settingsMatch('font', 'Inline validation Flag unknown components as you type.')).toBe(false);
+		expect(settingsMatch('font', 'Inline validation Flag unknown layouts as you type.')).toBe(false);
 	});
 
 	it('every entry still reaches a row, and none of them opens the panel', () => {

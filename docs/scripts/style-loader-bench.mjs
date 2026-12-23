@@ -71,7 +71,7 @@ if (cpu !== 1 && engineName !== 'chromium') {
 }
 const base = opt('--base', 'http://localhost:4321').replace(/\/$/, '');
 const SOURCE_KEY = 'lattice-docs-pg-source';
-const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|themes\/lattice\.css)/;
+const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/lattice\.css)/;
 
 const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
@@ -94,7 +94,7 @@ async function oracleIds(md) {
   const built = buildLatticeIndex({ verified: false });
   engine.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') },
-    { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/themes/indaco-min.css'), 'utf8') },
+    { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
   ]);
   const html = engine.render(md, 'indaco').html;
   const flags = neededModules(built.index, scanDocument(new JSDOM(html).window.document.documentElement), undefined, runtimeTokensFor(built.index));

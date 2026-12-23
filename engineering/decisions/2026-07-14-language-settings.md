@@ -45,7 +45,7 @@ workspace default (General tab, settings.language)
 - **Per-deck DOCUMENT override → `lang:` front matter, set from the Inspector.** A
   flagged shadcn dropdown in the deck Inspector's "Look" group writes/clears the
   `lang:` directive. Its first row, **"Automatic — <workspace default>"**, clears the
-  key so the deck inherits again. This mirrors the Theme control's "Automatic — match
+  key so the deck inherits again. This mirrors the Palette control's "Automatic — match
   site" affordance. `lang:` alone is what the exports stamp as `<html lang>`.
 - **Per-deck AI-OUTPUT override → `ai-lang:` front matter (data model, unified UI).**
   The AI writes a deck's prose in `deckOutputLang(source)` = `ai-lang:` ?? `lang:` ??
@@ -98,7 +98,7 @@ set fits a flag-bearing dropdown better than a single entry would.
 
 ## What stays out of scope (deliberately)
 
-- **Theme / component generation stays canonical English** — unchanged from the
+- **Palette / layout generation stays canonical English** — unchanged from the
   `2026-06-30` doc. That output is a structural contract (slugs, CSS, manifest
   keys, `_class` invokes) gated on ASCII/English. Localizing it is a bug.
 - **No new engine work.** `lang:` already renders end-to-end; this change is the

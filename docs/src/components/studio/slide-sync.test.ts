@@ -37,7 +37,7 @@ describe('slideEditableOffset — where the caret lands on a slide jump', () => 
 	});
 
 	it('respects front matter — slide 0 is the first slide, not the YAML', () => {
-		const src = '---\ntheme: cuoio\n---\n\n<!-- @meta{layout=title} -->\n\n# One\n';
+		const src = '---\npalette: cuoio\n---\n\n<!-- @meta{layout=title} -->\n\n# One\n';
 		expect(at(src, 0)).toBe('# One');
 	});
 

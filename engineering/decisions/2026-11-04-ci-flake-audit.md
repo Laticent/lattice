@@ -40,7 +40,7 @@ Failure lines from every red nightly (run id → suite → line):
 | **A. No session.** safaridriver never reaches Safari in the simulator, so no probe code runs | 40307494617 studio · 40485085426 studio · 40674748940 jpeg · 41301950082 focus-sync | `The session timed out while connecting to a Safari instance` / `The host application never became ready` |
 | **B. The probe read a parked preview** | 41829424180 photo (iPhone) | `the probe deck did not stay (the editor holds it; the preview shows "Everything you need to ship, already designed.")` |
 | **C. A fixed deadline overrun on a slow iPhone simulator** | 41044755916 photo · 41447813149 photo · 41301950082 studio | `timed out after 30000 ms waiting for the Coach photo finding on slide 2` · `90000 ms waiting for the Studio editor` · `15000 ms waiting for a visible Deck source editor` |
-| (D. Undo `no beforeinput`, iPad) | 41193239222 · 41301950082, both at `089fd23` | Recurred on the iPhone at `6ebacaa` (dispatch 41964538891; the iPad and the Mac passed). WebKit's undo stays disabled after a typed word that Filo did record. A control on unchanged `main` (dispatch 41972682339) failed the same step on the iPad (undo enabled, no `historyUndo`), so it is not this PR's. **Continuation PR #3040 split it in two.** (1) Undo enabled but no `historyUndo`: the deck editor was rebuilt under the typed word when the component list arrived (`Editor.tsx` rebuilt on `known`). Fixed; the iPad rebuild went from 3 of 5 runs to 0 of 10. (2) Undo disabled: iOS WebKit empties its own undo stack on any frame navigation in the page, and the live preview builds its frame and rewrites its `srcdoc`. Fixed by the undo doorbell; see §3. Closed, with `followups.d/3034-p8` |
+| (D. Undo `no beforeinput`, iPad) | 41193239222 · 41301950082, both at `089fd23` | Recurred on the iPhone at `6ebacaa` (dispatch 41964538891; the iPad and the Mac passed). WebKit's undo stays disabled after a typed word that Filo did record. A control on unchanged `main` (dispatch 41972682339) failed the same step on the iPad (undo enabled, no `historyUndo`), so it is not this PR's. **Continuation PR #3040 split it in two.** (1) Undo enabled but no `historyUndo`: the deck editor was rebuilt under the typed word when the layout list arrived (`Editor.tsx` rebuilt on `known`). Fixed; the iPad rebuild went from 3 of 5 runs to 0 of 10. (2) Undo disabled: iOS WebKit empties its own undo stack on any frame navigation in the page, and the live preview builds its frame and rewrites its `srcdoc`. Fixed by the undo doorbell; see §3. Closed, with `followups.d/3034-p8` |
 
 **Cause A is outside our code.** Apple's safaridriver pairs with Safari inside the simulator over Web Inspector. It
 exposes no "ready" signal: the only way to learn it is ready is to ask for a session, and safaridriver waits about
@@ -79,7 +79,7 @@ Each one waited on a clock, or read state once, where the thing it needed could 
 | `confine-cli` / `mermaid-worker-confine` (Windows) | `null !== 0` at 120 s, empty stderr (41877087984; re-run passed in 5.4 s) | the spawn's 120 s kill fired before anything spoke | the CLI's own render watchdog now fires first (60 s), and the assertion names the signal and output | Linux 4/4; **the hang itself is not explained** (UNVERIFIED cause) |
 
 **Fixed later, by the continuation PR: `e2e/library-reopen-generate.spec.ts` Save after a generate.** studio-smoke
-41951781635 clicked an enabled Save about 90 ms after a component generate landed, and `Saved .pricing-trio` never
+41951781635 clicked an enabled Save about 90 ms after a layout generate landed, and `Saved .pricing-trio` never
 showed. The trace answers it, and the cause is not the Save button. The previous notice, `Saved .quarter-callout`,
 reached the end of its 2.6 s dwell just as `Generated .pricing-trio` was raised. That raise reused the live pill's id,
 but Sonner publishes a toast one macrotask late, so the old pill's close fired first. The trace shows the generate's text
@@ -91,7 +91,7 @@ The spec also gains a case that clicks Save inside the same task that commits th
 continuation PR.
 
 **Fixed later, by the continuation PR: `ios-safari-undo` "WebKit undo command raised historyUndo" (row D).** Two
-faults. (1) The deck editor rebuilt its CodeMirror view when the component list arrived, a moment after the Studio
+faults. (1) The deck editor rebuilt its CodeMirror view when the layout list arrived, a moment after the Studio
 painted, so WebKit's undo step pointed at the removed DOM: `Editor.tsx` now updates the lint in place, and the iPad
 rebuild went from 3 of 5 runs to 0 of 10. (2) WebKit's undo turned off 0.4 to 0.9 s after a typed word, in 7 of 312
 recorded iOS cycles. A frame tracker in `undo-probe.js` tied it to the live preview: every wipe it caught came with the preview

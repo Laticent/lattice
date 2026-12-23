@@ -19,20 +19,20 @@ summary: >
   isolates a small defect side — at landscape `decision` (9 cards, 52-55% of the card empty
   below top-pinned content), `matrix-2x2` (12 cards, 36-43%) and one `list-tabular` card at 63%.
   Swept at portrait and square as well, and that corrects the unit twice over. The defect is a
-  component x FAMILY cell, not a component: `decision` is defective at wide and composed at the
+  layout x FAMILY cell, not a layout: `decision` is defective at wide and composed at the
   other two, while `stats` is nearly the reverse, 61 of 64 tight at landscape and 28 of 36
   trailing at portrait. And a BUG in the classifier was found by inspecting one card in the DOM
   -- it counted `decision`'s absolutely positioned corner tag as flow content, which invented a
   square defect that does not exist and under-reported the wide one. Corrected, `decision` at
   wide reads lead 1px against trail 257px and at square lead 249px against trail 251px: the
-  same component, the same content, top-pinned exactly where the existing `safe center` rule is
+  same layout, the same content, top-pinned exactly where the existing `safe center` rule is
   not stamped. The classes stay component-clean within every family through both corrections,
   which is the property that was load-bearing. The sharpest instance found anywhere is a
   portrait `stats` page autosplit produced -- no author wrote it, and half the tinted card is
   empty. `decision` is confirmed three independent ways: two instruments sharing no
   machinery agree to the point, the render confirms it by eye, and its own CSS carries
   `justify-content: safe center` for the square, tall and strip families and nothing for wide.
-  The author is not at fault — the component's docs ask for "one sentence of rationale" per
+  The author is not at fault — the layout's docs ask for "one sentence of rationale" per
   card, which is exactly what all three decks wrote. Recommends: the engine measures mechanism
   void and never composition void, which also settles card (3) — a style judge is text-only by
   DESIGN, with the composition axis owned by the fit layer instead of by a judge.
@@ -77,7 +77,7 @@ answer as the first — objective, geometric, no genre in it — and it has neve
 **There is already a precedent in the tree, and it is exact.** `check-chart-fit.js` ships
 three assertions; two ask whether the chart is too big for its box, and the third (#1598,
 the INSET check) asks *"whether its box is needlessly too SMALL"*. Its docblock describes
-the failure mode this note is about, one component over: *"That failure is silent in the
+the failure mode this note is about, one layout over: *"That failure is silent in the
 other direction: nothing clips, nothing overflows, the chart is simply 64px narrower per
 side than it should be, on every chart, forever."* Mechanism void is that same defect
 class on the vertical axis, generalized past charts.
@@ -128,9 +128,9 @@ padding subtracted so deliberate padding never reads as void:
 **Population:** 9 exemplars across all five families, rendered through the real emulator
 and measured in real Chromium at 1920×1080 — 107 slides, 148 cards.
 
-**Slack class by component, and it separates almost perfectly by component rather than by deck:**
+**Slack class by layout, and it separates almost perfectly by layout rather than by deck:**
 
-| component | tight | centered | trailing | leading | worst trailing slack |
+| layout | tight | centered | trailing | leading | worst trailing slack |
 |---|---|---|---|---|---|
 | `stats` | 64 | | | | |
 | `kpi` | 2 | 28 | | | |
@@ -143,11 +143,11 @@ and measured in real Chromium at 1920×1080 — 107 slides, 148 cards.
 | **`matrix-2x2`** | | | **12** | | **43%** |
 | **`list-tabular`** | 3 | | **1** | | **63%** |
 
-**25 of 148 landscape cards, in 5 of the 9 decks, and four components.** Nothing that
+**25 of 148 landscape cards, in 5 of the 9 decks, and four layouts.** Nothing that
 composes deliberately lands on the defect side — no false positives at all. That cleanliness
-is the argument: a taste threshold would smear across components, and this does not. It is
+is the argument: a taste threshold would smear across layouts, and this does not. It is
 picking out a mechanical distinction. (The counts here are the corrected ones from §4b; the
-first pass of this section read 22 and three components.)
+first pass of this section read 22 and three layouts.)
 
 **The `decision` case is confirmed three independent ways**, which matters because the
 durable lesson of the last two records is that a single instrument certifies itself:
@@ -163,16 +163,16 @@ durable lesson of the last two records is that a single instrument certifies its
    figures were also read off a differently scaled render, so percentages are what this claim
    can carry.*
 2. **The render says so.** Rasterized from the committed PDFs and looked at.
-3. **The component's own CSS says so.**
+3. **The layout's own CSS says so.**
    `decision.styles.css:106` gives `li` `justify-content: safe center` at the `square`,
    `tall` and `strip` families and nothing at `wide`, so the landscape card inherits
    `flex-start` from line 42. §4b measures that rule working exactly where it is stamped —
-   the same component, the same content, centered at square (lead 249px, trail 251px) and
+   the same layout, the same content, centered at square (lead 249px, trail 251px) and
    top-pinned at wide (lead 1px, trail 257px).
 
 **The author is not at fault, and this is the part that makes it an engine defect rather
 than an authoring one.** `decision.docs.md` says *"Each card is one sentence of rationale"*
-per card and warns against paragraphs. All three decks wrote exactly that. The component's
+per card and warns against paragraphs. All three decks wrote exactly that. The layout's
 documented density guarantees the void its layout then leaves.
 
 **One number in this note's own first pass was wrong, in the instructive direction.** Card
@@ -206,7 +206,7 @@ read as if it did. Corrected by filtering `position: absolute` and `fixed` child
 
 Everything else held. The corrected sweep:
 
-| component | landscape (148 cards, 9 decks) | portrait (76 cards, 5 decks) | square (83 cards, 5 decks) |
+| layout | landscape (148 cards, 9 decks) | portrait (76 cards, 5 decks) | square (83 cards, 5 decks) |
 |---|---|---|---|
 | `decision` | **trailing** ×9, worst 66% | tight ×3, centered ×1 | centered ×7 |
 | `matrix-2x2` | **trailing** ×12, worst 43% | tight ×8 | **trailing** ×8, worst 52% |
@@ -216,19 +216,19 @@ Everything else held. The corrected sweep:
 
 **Three things survive, and one claim does not.**
 
-**The discriminator still does not smear.** At every size, no component lands on both the
+**The discriminator still does not smear.** At every size, no layout lands on both the
 composed and the defect side. That was the load-bearing property, it survived the family
 sweep, and it survived the instrument correction. Both were harder tests of it, not easier ones.
 
-**The unit is a component × FAMILY cell, not a component.** `decision` is defective at wide
+**The unit is a layout × FAMILY cell, not a layout.** `decision` is defective at wide
 and composed at the other two; `stats` is nearly the reverse — 61 of 64 tight at landscape, 28
 of 36 trailing at portrait. Nothing about the corpus changed between those runs. Only the box
 shape did, which is precisely what makes it a mechanism fact rather than a taste one. It also
-names the right shape for any gate under Option A: per (component × `@size`), which is the
+names the right shape for any gate under Option A: per (layout × `@size`), which is the
 shape `tools/check-family-conformance.js` already uses for a neighboring question.
 
 **`decision` at wide and at square is now the cleanest single demonstration in this note.**
-The same component, the same content, two box shapes, measured the same way:
+The same layout, the same content, two box shapes, measured the same way:
 
 ```
 wide     lead   1px  ·  trail 257px  of a 393px card   →  top-pinned
@@ -260,15 +260,15 @@ any further than the cards they were checked against by eye.
 cells did it contaminate? Answered by inspecting every card's children across all three
 families — 424 cards.
 
-**20 of 424 cards have an out-of-flow child, and all 20 are `decision`.** No other component
+**20 of 424 cards have an out-of-flow child, and all 20 are `decision`.** No other layout
 puts a `position: absolute` child in a card, so no other cell's numbers were affected. The bug
-reached exactly one component, and the corrected table in §4b is otherwise the same table.
+reached exactly one layout, and the corrected table in §4b is otherwise the same table.
 
 **The same inspection produced a cross-check worth more than the bug hunt.** Reading each
 card's computed `justify-content` predicts the classifier's verdict, everywhere, with no
 shared machinery — one is a computed style, the other is measured geometry:
 
-| computed `justify-content` on the card | components | classifier verdict |
+| computed `justify-content` on the card | layouts | classifier verdict |
 |---|---|---|
 | `center` | `kpi`, `list-criteria` | centered |
 | `space-between` | `cards-grid` | centered |
@@ -336,10 +336,10 @@ about *when the question gets asked*, not about how:
 | `tools/check-overflow-corpus.js` (`npm run overflow:check`) | renders the whole shipped corpus and ratchets per-deck clipped pages | **the closest match.** It is already the corpus-wide fit ratchet, already on-demand for the same cost reason (HARD RULE #19), and a trailing-slack arm rides renders it is already paying for |
 
 The likely shape is a sibling arm on the corpus ratchet, not a new pipeline stage. **Whatever
-the site, §4b fixes the UNIT: the assertion is per (component × `@size`), not per component.**
-A gate written per component would have called `stats` clean on 61 of 64 landscape cards while
+the site, §4b fixes the UNIT: the assertion is per (layout × `@size`), not per layout.**
+A gate written per layout would have called `stats` clean on 61 of 64 landscape cards while
 it was trailing on 28 of 36 portrait ones. `tools/check-family-conformance.js` already freezes a
-per-(component × `@size`) oracle for a neighboring question, so the shape has a precedent as
+per-(layout × `@size`) oracle for a neighboring question, so the shape has a precedent as
 well as a reason. Deciding the site is build work, not this note's; §5 is the fork that has to
 close first.
 
@@ -349,12 +349,12 @@ close first.
   split, and the classes come out component-clean at those numbers. That is not the same as
   having calibrated them. A gate needs a floor derived from the population it will run on.
 - **The corpus figure.** 9 decks of 45 at landscape, 5 of those at portrait and square, one
-  theme. The cells named are real and confirmed; "these are the only cells" is not claimed,
+  palette. The cells named are real and confirmed; "these are the only cells" is not claimed,
   and `list-tabular` in particular is one card in four.
 - **Whether the named cells should be fixed here.** They should not — this note changes no
   render (HARD RULE #18: found, not caused, and off the path of a decision doc). They want an
   issue each. `decision` at wide does look like a one-line-shaped fix — §4b measures the
-  existing `safe center` rule composing the same component correctly at square, so extending
+  existing `safe center` rule composing the same layout correctly at square, so extending
   where it is stamped is the obvious move rather than a guess. It still regenerates committed
   exemplar PDFs and owes visual review.
 - **Anything about non-card void.** The whole of §3-§4 measures `li` cards. Trailing void in
@@ -372,8 +372,8 @@ close first.
   below two lines). **`list-tabular` is the one that has never been looked at** — one card in
   four at wide and one in four at square, resting on measurement plus the `justify-content`
   cross-check. It is filed at `priority:low` for exactly that reason (#1982).
-- **The other 32 themes.** Everything here is `indaco`. Type metrics differ across themes, so
-  the slack numbers will move; whether any component crosses a class boundary is unasked.
+- **The other 32 palettes.** Everything here is `indaco`. Type metrics differ across palettes, so
+  the slack numbers will move; whether any layout crosses a class boundary is unasked.
 
 ## 8 · How to re-derive
 

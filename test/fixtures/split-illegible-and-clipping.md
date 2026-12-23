@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 footer: "illegible AND clipping — two axes, not one"
 ---

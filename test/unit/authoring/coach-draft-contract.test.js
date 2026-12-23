@@ -27,7 +27,7 @@ const assert = require('node:assert');
 const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const { reviewText } = require('../../../lib/authoring/review-core');
 const { scoreDeck } = require('../../../lib/authoring/scorecard');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const comps = loadAll();
 const bucketOf = (n) => comps.find((c) => c.name === n)?.bucket ?? null;

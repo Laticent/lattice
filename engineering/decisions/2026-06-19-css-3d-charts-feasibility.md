@@ -3,8 +3,8 @@ status: shipped
 summary: CSS-3D can't replace SVG for the chart family (PDF zoom rasterizes CSS, vector SVG stays crisp; preserve-3d is inert inside SVG). Decision — SVG stays canonical; CSS 3D is a present-mode-only tilt of the whole SVG. Shipped — piechart per-slice detail as an inert data-slice/<template> payload (byte-identical chart pixels) + a dispatch depth-aware fix, AND a parent-hosted present/practice interaction layer (hover/tap/number-key reveal, autoplay-pause) keeping the iframe a pure paint surface. Print fallback shipped (#452.1) as the speaker-notes channel (detail → slide note → PDF annotation, chart pixels byte-identical).
 last-updated: 2026-06-20
 companion:
-  - ../../lib/components/chart/piechart/piechart.docs.md
-  - ../../lib/components/chart/_chart-family/chart-family.docs.md
+  - ../../lib/layouts/chart/piechart/piechart.docs.md
+  - ../../lib/layouts/chart/_chart-family/chart-family.docs.md
 ---
 
 # CSS-3D charts — feasibility, and the per-slice-detail slice it produced
@@ -82,7 +82,7 @@ survive contact with present/practice.
 It is **not** legacy cruft. Two documented reasons
 (`2026-06-13-shared-deck-preview.md`, `2026-06-10-drawing-board-huge-deck-preview-perf.md`):
 
-1. **Cascade isolation = the screen===PDF promise.** The deck theme CSS uses global
+1. **Cascade isolation = the screen===PDF promise.** The deck palette CSS uses global
    selectors (`section`, headings, `:root` tokens); sharing a document with the app
    chrome collides both ways, and the chrome's `position:fixed` can't share a cascade
    with the slide's `transform:scale`. The iframe is a real document (own `@page`,

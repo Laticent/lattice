@@ -1,0 +1,847 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "split-panel",
+  "align": {
+    "default": "spread",
+    "byClass": {
+      "capstone": "fill",
+      "proof": "fill"
+    },
+    "withCoda": "fill"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "priority": [
+      "heading",
+      "lede",
+      "points",
+      "eyebrow"
+    ]
+  },
+  "split": {
+    "strategy": "feature-cover",
+    "family": "narrative",
+    "perPage": 1,
+    "roles": [
+      "cover",
+      "points"
+    ],
+    "note": "Read-across (asymmetric): an overflowing feature+points panel is re-authored as a feature cover followed by the supporting points flowed onto clean pages, rather than clipped. lib/core/carousel.js.",
+    "intro": "The supporting detail"
+  },
+  "purpose": "statement",
+  "frame": "panel",
+  "coda": {
+    "dock": "row",
+    "claims": [],
+    "variants": {
+      "pullquote": { "anatomy": ["blockquote", "trailing-paragraph"] }
+    }
+  },
+  "content": "structure",
+  "density": {
+    "axis": "item",
+    "soft": 16,
+    "hard": 24,
+    "note": "one finding per row, a sentence"
+  },
+  "bucket": "statement",
+  "tags": [
+    "summary",
+    "board-deck",
+    "hero-number",
+    "pull-quote",
+    "takeaway"
+  ],
+  "searchTerms": ["text and image", "side by side", "split", "two halves"],
+  "description": "Featured left panel + supporting right zone — one prominent claim beside the points that substantiate it.",
+  "variantSlots": {
+    "pullquote": {
+      "heading": {
+        "required": false
+      },
+      "quote": {
+        "selector": "blockquote",
+        "match": {
+          "kind": "blockquote"
+        },
+        "required": true,
+        "description": "The quotation that fills the left panel."
+      }
+    },
+    "steps": {
+      "points": {
+        "selector": "ol > li, ul > li",
+        "match": {
+          "kind": "list",
+          "depth": 1,
+          "marker": "any"
+        },
+        "description": "The moves. A `1.` list numbers the steps on the rail; a `-` list leaves them unnumbered (the list contract, R2)."
+      }
+    },
+    "watermark": {
+      "points": {
+        "match": {
+          "kind": "list",
+          "depth": 1,
+          "marker": "any"
+        }
+      }
+    }
+  },
+  "variants": [
+    "metric",
+    "pullquote",
+    "steps",
+    "watermark",
+    "proof",
+    "capstone",
+    "mirror",
+    "qr",
+    "cat-1",
+    "cat-2",
+    "cat-3",
+    "cat-4",
+    "cat-5",
+    "cat-6",
+    "cat-7",
+    "cat-8",
+    "panel-narrow",
+    "panel-wide"
+  ],
+  "variantAxes": [
+    {
+      "label": "Panel",
+      "exclusive": true,
+      "members": [
+        "metric",
+        "pullquote",
+        "steps",
+        "watermark",
+        "proof"
+      ]
+    },
+    {
+      "label": "Tint",
+      "exclusive": true,
+      "members": [
+        "cat-1",
+        "cat-2",
+        "cat-3",
+        "cat-4",
+        "cat-5",
+        "cat-6",
+        "cat-7",
+        "cat-8"
+      ]
+    },
+    {
+      "label": "Width",
+      "exclusive": true,
+      "members": [
+        "panel-narrow",
+        "panel-wide"
+      ]
+    }
+  ],
+  "lists": "neutral",
+  "variantLists": { "steps": "numbered-tags", "watermark": "numbered-tags" },
+  "slots": {
+    "eyebrow": {
+      "selector": "p:first-of-type > code",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "Optional inline-code label above the feature (the phase number under `steps`, the unit under `metric`)."
+    },
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "The featured element in the left panel — a heading by default; a hero number under `metric`; the phase name under `steps`. (Under `pullquote`, use a blockquote instead — see the variant.)"
+    },
+    "lede": {
+      "selector": "p",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "One-sentence framing paragraph under the feature. The eyebrow, heading and lede form the panel's masthead, which centers in the panel between the running header and footer; a longer masthead grows from the top and uses the whole panel."
+    },
+    "points": {
+      "selector": "ul > li",
+      "match": { "kind": "list", "depth": 1, "marker": "bullet" },
+      "required": true,
+      "description": "Right-side supporting points. Each li's lead is the point title — it renders bold automatically (no `**…**`); follow it with a nested `- body` line. Under `proof` there are exactly THREE items and the FIRST is the scenario signal (its lead is the label, e.g. \"You know you're here when\"); the other two render as the paired proof cards."
+    },
+    "body": {
+      "selector": "li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": false,
+      "description": "Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`)."
+    }
+  },
+  "skeleton": "<!-- @meta{split-panel} -->\n\n`Eyebrow context`\n\n## Headline that anchors the panel.\n\nOne-sentence framing paragraph explaining what the points cover.\n\n- First point\n  - Supporting detail explaining the first point.\n- Second point\n  - Supporting detail explaining the second point.\n- Third point\n  - Supporting detail explaining the third point.\n",
+  "anatomyBlock": "split-panel",
+  "sample": "<!-- @meta{split-panel} -->\n\n`statement · split-panel`\n\n## The featured panel makes the claim; this side supports it.\n\nA dark left panel carries the headline, and the bright right column holds up to three supporting items.\n\n- Two zones, one argument\n  - The split is hierarchy, not decoration — the panel claims, the column proves.\n- Three items is the comfort zone\n  - A short title and one supporting line each, like this.\n- Prose stays on a budget\n  - Sixteen words per item keeps the column scannable.\n",
+  "whenToUse": [
+    {
+      "body": "Use when one prominent element (a heading, a hero number, a pull-quote, a phase) deserves a dedicated panel and the right side carries the supporting points. The default anchors a heading; variants reshape what the panel features: `metric` (hero number, light-left), `pullquote` (pull-quote), `steps` (numbered step-timeline), `watermark` (accent panel + letterform + meta footer), `proof` (a scenario signal + two paired proof cards, for a claim that must be demonstrated, not just supported). Add `capstone` on top of `proof` for that sequence's climactic entry: the signal becomes a quoted card, the checkpoints become plain top-rule pillars. For a binary decision with a verdict, reach for `split-compare`. A run of `proof` slides is a SEQUENCE, so the engine tints each one from the theme's categorical palette by its position in the deck — authors write `split-panel proof` and nothing else. `capstone` implies `proof`, so the sequence's final slide is just `split-panel capstone`. An explicit `cat-1`…`cat-8` overrides the assignment for one slide."
+    },
+    {
+      "title": "One feature, supporting points",
+      "body": "When a single prominent element — a thesis heading, a hero number, a quote — deserves its own panel and the right side substantiates it. The panel is the anchor; the right is the evidence."
+    },
+    {
+      "title": "Pick the variant by what the panel features",
+      "body": "Heading (default), hero number (`metric`), pull-quote (`pullquote`), phase + numbered steps (`steps`), an accent panel with a letterform watermark and a metadata footer (`watermark`), or a scenario + two proof cards (`proof`)."
+    },
+    {
+      "title": "A claim that must be demonstrated, not just supported",
+      "body": "`proof` pairs the panel's claim with one scenario paragraph (\"you know you're here when…\") and two named proof cards. Use it when the audience needs evidence the claim actually holds, not just a list of reasons to believe it."
+    },
+    {
+      "title": "Points carry a title + body",
+      "body": "Each right-side item leads with a bold title (lifted automatically) and a nested one-line body. Three or four points read best; more crowds the panel."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A binary decision with a verdict",
+      "body": "If the slide weighs two options and lands a recommendation, use `split-compare` — its right zone is a 2-option grid + a verdict card, which `split-panel` does not provide."
+    },
+    {
+      "title": "Co-equal halves",
+      "body": "split-panel is asymmetric — a featured panel beside supporting detail. For two co-equal options side by side, use `compare-prose`."
+    },
+    {
+      "title": "A list with no feature",
+      "body": "If there's no prominent left-panel element, a plain `list` or `cards-stack` serves better — the panel earns its place only when one element leads."
+    }
+  ],
+  "related": [
+    {
+      "name": "split-compare",
+      "when": "a binary decision with a recommendation card"
+    },
+    {
+      "name": "compare-prose",
+      "when": "two co-equal options side by side"
+    },
+    {
+      "name": "big-number",
+      "when": "the hero number is the whole slide, with no supporting list"
+    },
+    {
+      "name": "list-steps",
+      "when": "an ordered process without a left anchor panel"
+    }
+  ],
+  "variantDocs": {
+    "metric": {
+      "label": "metric",
+      "summary": "Light panel behind one hero number.",
+      "sample": "<!-- @meta{split-panel, class=metric} -->\n\n`split-panel metric`\n\n## 16<em>wpi</em>\n\nWords per item — the budget this layout holds its supporting column to.\n\n- The panel flips light\n  - metric flips the panel light behind one hero number.\n- The number claims\n  - Keep support brief — two items beside a figure.\n"
+    },
+    "pullquote": {
+      "label": "pullquote",
+      "summary": "Half the slide to one quotation.",
+      "sample": "<!-- @meta{split-panel, class=pullquote, title=\"split-panel pullquote · the layout, quoted\"} -->\n\n> pullquote gives half the slide to one voice, and the other half to what it means.\n\n`split-panel pullquote · the layout, quoted`\n\n- The quote claims\n  - Display italic on the dark panel; keep it under twenty-five words.\n- The column interprets\n  - Two items that say why the words matter, not who said them again.\n"
+    },
+    "steps": {
+      "label": "steps",
+      "summary": "The panel anchors a numbered phase.",
+      "sample": "<!-- @meta{split-panel, class=steps} -->\n\n`02`\n\n## steps\n\nThe left panel anchors a phase; the column numbers its moves.\n\n1. Watermark the phase\n   - The inline-code number becomes the panel's watermark.\n2. Number the column\n   - An ordered list reads as sequence — three steps fit.\n3. Keep steps parallel\n   - Verb-first titles, one supporting line each.\n"
+    },
+    "watermark": {
+      "label": "watermark",
+      "summary": "Accent panel, letterform, h3 rubric.",
+      "sample": "<!-- @meta{split-panel, class=watermark} -->\n\n## Watermark\n\n### The heading's first letter becomes the panel\n\n- The accent panel decorates\n  - A large letterform behind the heading — presence without a photo.\n- The h3 subtitles\n  - One line naming what the slide surveys.\n- The column carries the content\n  - Same three-item budget as the default split.\n"
+    },
+    "mirror": {
+      "label": "mirror",
+      "summary": "Featured panel moves right.",
+      "sample": "<!-- @meta{split-panel, class=mirror} -->\n\n`split-panel mirror`\n\n## mirror puts the featured panel on the right.\n\nSame anatomy, flipped — for when the deck's rhythm wants the claim to land late.\n\n- Reading order still works\n  - The eye crosses support first, then lands on the panel's claim.\n- Use it sparingly\n  - One mirror per section keeps the flip meaningful.\n"
+    },
+    "qr": {
+      "label": "qr",
+      "summary": "Payload bullet becomes a code.",
+      "sample": "<!-- @meta{split-panel, class=qr} -->\n\n`split-panel qr`\n\n## The payload bullet becomes a code on the panel.\n\nA bare URL auto-resolves; the caption line labels the scan.\n\n- https://laticent.io/components/split-panel `qr`\n- Scan for this layout's docs `caption`\n"
+    },
+    "proof": {
+      "label": "proof",
+      "summary": "Scenario signal + two paired proof cards, filling the column top to bottom. Narrows the claim panel to 31% and steps the claim heading to the h2 tier — the evidence side carries three stacked regions where the base carries one list.",
+      "sample": "<!-- @meta{split-panel, class=proof} -->\n\n`Level 1 · Remembering`\n\n## Execute with accuracy.\n\n*How is this done?* You recall syntax, patterns, and standards — the path is known, and the job is to follow it without error.\n\n- You know you're here when\n  - You ship on an existing API and rework is rare.\n- Follows examples well\n  - Compiles, runs, and tests locally with confidence.\n- Works from brief tickets\n  - Consistent quality without hand-holding.\n"
+    },
+    "capstone": {
+      "label": "capstone",
+      "summary": "Composes with `proof`: the signal reads as a quoted card, the two proof points read as plain top-rule pillars — the sequence's climactic, most-earned entry.",
+      "sample": "<!-- @meta{split-panel, class=capstone} -->\n\n`Level 6 · Creating`\n\n## Build what didn't exist before.\n\n*What should exist?* You synthesize new frameworks, platforms and operating models — what you produce becomes the standard.\n\n- The signal\n  - Teams across the enterprise adopt your framework as their foundation.\n- Reference architecture\n  - The implementation exists and is validated.\n- Organization-wide adoption\n  - Measurable outcomes follow.\n"
+    },
+    "cat-1": {
+      "label": "cat-1",
+      "summary": "Override: pins this slide to the theme's categorical slot #1 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-1} -->\n\n`Stage 1 of 8`\n\n## Discover the real problem.\n\n- Talk to the people living with it\n  - Five conversations beat one survey.\n- Write down what surprised you\n  - The surprise is usually the actual problem.\n"
+    },
+    "cat-2": {
+      "label": "cat-2",
+      "summary": "Override: pins this slide to the theme's categorical slot #2 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-2} -->\n\n`Stage 2 of 8`\n\n## Define what \"done\" means.\n\n- One sentence, not a document\n  - If it needs a meeting to explain, it isn't defined yet.\n- Name what's explicitly out of scope\n  - The edges matter more than the center.\n"
+    },
+    "cat-3": {
+      "label": "cat-3",
+      "summary": "Override: pins this slide to the theme's categorical slot #3 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-3} -->\n\n`Stage 3 of 8`\n\n## Design the smallest real version.\n\n- Cut until it's uncomfortable\n  - Comfortable scope is usually still too big.\n- Sketch before you spec\n  - A rough picture surfaces disagreement a document hides.\n"
+    },
+    "cat-4": {
+      "label": "cat-4",
+      "summary": "Override: pins this slide to the theme's categorical slot #4 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-4} -->\n\n`Stage 4 of 8`\n\n## Build the thing you designed.\n\n- Ship the ugly path first\n  - It finds the real risk; the happy path is easy.\n- Keep a running list of shortcuts taken\n  - Nothing is forgotten faster than a deliberate shortcut.\n"
+    },
+    "cat-5": {
+      "label": "cat-5",
+      "summary": "Override: pins this slide to the theme's categorical slot #5 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-5} -->\n\n`Stage 5 of 8`\n\n## Validate with the people it's for.\n\n- Watch, don't narrate\n  - What they do matters more than what they say they'd do.\n- One real user beats five imagined ones\n  - A single honest session outweighs a week of speculation.\n"
+    },
+    "cat-6": {
+      "label": "cat-6",
+      "summary": "Override: pins this slide to the theme's categorical slot #6 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-6} -->\n\n`Stage 6 of 8`\n\n## Launch to a small, real audience.\n\n- Small enough to fix fast\n  - A limited launch turns mistakes into hours, not weeks.\n- Tell people it's early\n  - Set the expectation and the feedback gets more honest.\n"
+    },
+    "cat-7": {
+      "label": "cat-7",
+      "summary": "Override: pins this slide to the theme's categorical slot #7 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-7} -->\n\n`Stage 7 of 8`\n\n## Scale what actually worked.\n\n- Scale the mechanism, not the guess\n  - Confirm why it worked before you multiply it.\n- Expect the edges to break first\n  - Scale finds every assumption that only held at small size.\n"
+    },
+    "cat-8": {
+      "label": "cat-8",
+      "summary": "Override: pins this slide to the theme's categorical slot #8 — the claim panel's fill, and under `proof` the checkpoint labels' ink. Normally unnecessary — `proof` slides are tinted automatically by deck order.",
+      "sample": "<!-- @meta{split-panel, class=cat-8} -->\n\n`Stage 8 of 8`\n\n## Sustain it without you in the loop.\n\n- Write down what only you know\n  - If it lives in your head, it isn't sustained yet.\n- Hand off the decision, not just the task\n  - Ownership transfers when someone else can say no.\n"
+    },
+    "panel-narrow": {
+      "label": "panel-narrow",
+      "summary": "Narrows the panel to 0.8 of the variant's width; the supporting column takes the room.",
+      "sample": "<!-- @meta{split-panel, class=panel-narrow} -->\n\n`split-panel panel-narrow`\n\n## A narrower panel gives the support more room.\n\nThe panel still carries the claim; the column carries the detail.\n\n- Four points fit\n  - The supporting column widens as the panel narrows.\n- The claim stays short\n  - A narrow panel wraps a long heading early.\n"
+    },
+    "panel-wide": {
+      "label": "panel-wide",
+      "summary": "Widens the panel to 1.3 of the variant's width (at most 62%); for a claim that is the argument.",
+      "sample": "<!-- @meta{split-panel, class=panel-wide} -->\n\n`split-panel panel-wide`\n\n## A wider panel lets the claim breathe.\n\nUse it when the heading is the argument and the support is brief.\n\n- Two points at most\n  - The supporting column narrows as the panel widens.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Using a `## heading` in the left panel under `pullquote` instead of a `>` blockquote.",
+      "fix": "Under `pullquote` the transform builds the left panel from ONLY the blockquote and its citation — an `h2` never lands in the left panel at all; it gets swept into the right column above the supporting points instead, leaving the featured panel blank."
+    },
+    {
+      "mistake": "Adding a third line to `watermark`'s trailing metadata footer, expecting a third labeled row.",
+      "fix": "The footer's \"Audience ·\" / \"Intent ·\" prefixes are hard-coded to the first two list items only — a third item renders with no label prefix at all."
+    },
+    {
+      "mistake": "Under `proof`, omitting the lede paragraph between the heading and the `### signal` label.",
+      "fix": "Always write a lede under `proof` — omitting it lets the extractor mistake the signal paragraph for the lede, hoisting it into the left panel and leaving the right zone's label empty."
+    },
+    {
+      "mistake": "Under `proof`, authoring more or fewer than exactly two checkpoint items.",
+      "fix": "The two-column card grid assumes a pair. One item leaves an empty column; three crowds a third card half-width."
+    },
+    {
+      "mistake": "Applying the same `cat-N` to every slide in a sequence, or picking numbers out of order (`cat-1`, `cat-4`, `cat-2`).",
+      "fix": "The point of `cat-1`…`cat-8` is that each slide in the SET reads as its own step — assign them in order, one number per slide, not the same number repeated or shuffled."
+    },
+    {
+      "mistake": "Setting a long deck-level `header:` or `footer:` on a deck that uses this layout.",
+      "fix": "The running header and footer stay on the field they start on — the panel, or the supporting zone under `mirror`. Each holds one line; past that it ends in an ellipsis and the export reports it as a chrome cut (author-only, no reader pill). Measured at 16:9, the default panel holds about 46 characters of header and 49 of footer; `steps` about 37 and 39, `pullquote` about 61 and 65, and `mirror`'s supporting zone about 63 and 67. The width modifiers scale the panel, and its chrome with it: `panel-narrow` holds about 39 of each (a 54-character confidentiality line loses its date), `panel-wide` about 63 and 64. Shorten it, or set a shorter one on these slides with `<!-- @meta{header=\"…\"} -->` / `<!-- @meta{footer=\"…\"} -->`. On a portrait deck the panels stack: the header takes the top field's ink and the footer the bottom field's, so each stays legible whichever field it lands on. The portrait footer spans the page and still holds one line: about 48 characters at the `portrait` size, and fewer on a page split into a run, where it stops before the k-of-N pills (about 41 beside a three-page rail)."
+    },
+    {
+      "mistake": "Expecting a split-panel slide to drop the deck's `finish:`, or to show it on one side only.",
+      "fix": "The finish covers both sides. The supporting side has no fill, so the slide's finish shows under its content, as on any other slide. The feature panel is finished like an anchor slide: it keeps its solid field (dark, accent or category color) and the finish is painted on it, mixed for that field, in screen and PDF alike. On `metric` the finished field is the dark right-hand panel. The `clear` mask (`finish: atrium clear`) clears behind the content on both sides and leaves the finish in their margins (a `pullquote` panel keeps its finish, since its opening quote holds that layer). The finish's corner mark is left off, since a split slide has no frame margin for it. A finish whose CSS a deck wrote itself before this change shows on the supporting side and leaves the panel plain. `no-finish` keeps both sides plain."
+    }
+  ],
+  "stressDoc": {
+    "summary": "Three items at full budget.",
+    "sample": "<!-- @meta{split-panel} -->\n\n`split-panel · stress`\n\n## Three full items is this column's ceiling.\n\nThe framing paragraph can run two lines when every item below uses its whole budget, but nothing here may run longer.\n\n- First item at full width\n  - Sixteen words of support is the budget, and this line is written to land exactly on it, deliberately.\n- Second item, same weight\n  - Parallel structure keeps a maxed column readable; vary the openings and the scan collapses.\n- Third item closes the set\n  - A fourth would push past the footer — split the slide instead.\n"
+  },
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A thesis heading deserves the panel and the right column substantiates it with prose points — the plain briefing look."
+    },
+    {
+      "variant": "metric",
+      "useWhen": "A hero number is the featured element — the panel flips light and the number becomes the display type."
+    },
+    {
+      "variant": "pullquote",
+      "useWhen": "The featured element is a verbatim quotation — author a blockquote in the left panel instead of a heading. The panel takes the first top-level blockquote, whole; one inside a raw `<div>`, a table or a list item stays on the right."
+    },
+    {
+      "variant": "steps",
+      "useWhen": "The panel anchors a numbered phase rather than a heading, and the right column is a numbered sequence rather than loose points."
+    },
+    {
+      "variant": "watermark",
+      "useWhen": "You want a decorative accent panel — an oversized letterform behind the heading — plus an optional two-line Audience/Intent metadata footer after the points."
+    },
+    {
+      "variant": "mirror",
+      "useWhen": "Same anatomy, but the deck's reading rhythm wants the featured panel to land on the right instead of the left. On a portrait deck the panels stack, and `mirror` puts the featured panel at the bottom instead of the top."
+    },
+    {
+      "variant": "qr",
+      "useWhen": "A URL to scan supplements the panel — a bullet tagged `qr` (or a bare URL) auto-resolves into a QR figure appended to the RIGHT (supporting) column; the left panel keeps its normal required heading/lede, it doesn't become the QR."
+    },
+    {
+      "variant": "cat-1",
+      "useWhen": "Rarely — the tint is ASSIGNED automatically from the slide's position in the run of `proof` slides, so you normally write nothing. Reach for an explicit `cat-N` only to pin one slide to a specific hue (or to repeat a hue deliberately). A pinned slide still counts in the sequence, so it does not shift the slides after it."
+    },
+    {
+      "variant": "capstone",
+      "useWhen": "This is the SEQUENCE's last, most-earned entry — the claim is proven, not just illustrated. Write `split-panel capstone`: it implies `proof` (same three-item shape) and joins the same automatic tint sequence. Swaps the signal callout for a quoted card and the checkpoint cards for top-rule pillars."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 8,
+        "huddle": 7,
+        "conference": 6,
+        "hall": 6
+      },
+      "16": {
+        "laptop": 5,
+        "huddle": 5,
+        "conference": 4,
+        "hall": 3
+      }
+    },
+    "panel": {
+      "lines": {
+        "bare": {
+          "eyebrow": {"laptop": [43.9,71.9], "huddle": [38.2,82.7], "conference": [29.4,107.5], "hall": [22.5,140.2]},
+          "heading": {"laptop": [16.8,230.4], "huddle": [14.6,265], "conference": [12.9,299.5], "hall": [11.2,345.6]},
+          "lede": {"laptop": [40.2,126], "huddle": [35,144.9], "conference": [30.9,163.8], "hall": [26.8,189]},
+          "budget": {"laptop": 1764, "huddle": 1765, "conference": 1764, "hall": 1764}
+        },
+        "proof": {
+          "eyebrow": {"laptop": [35.8,71.9], "huddle": [31.1,82.7], "conference": [23.9,107.5], "hall": [18.4,140.2]},
+          "heading": {"laptop": [23.4,134.4], "huddle": [20.4,154.6], "conference": [18,174.7], "hall": [15.6,201.6]},
+          "question": {"laptop": [33.8,126], "huddle": [29.4,144.9], "conference": [26,163.8], "hall": [22.5,189]},
+          "lede": {"laptop": [43,96.2], "huddle": [37.4,110.6], "conference": [33,125.1], "hall": [28.6,144.3]},
+          "budget": {"laptop": 1741, "huddle": 1739, "conference": 1742, "hall": 1741}
+        },
+        "capstone": {
+          "eyebrow": {"laptop": [35.8,71.9], "huddle": [31.1,82.7], "conference": [23.9,107.5], "hall": [18.4,140.2]},
+          "heading": {"laptop": [23.4,134.4], "huddle": [20.4,154.6], "conference": [18,174.7], "hall": [15.6,201.6]},
+          "question": {"laptop": [25.3,134.4], "huddle": [22,154.6], "conference": [19.5,174.7], "hall": [16.9,201.6]},
+          "lede": {"laptop": [43,96.2], "huddle": [37.4,110.6], "conference": [33,125.1], "hall": [28.6,144.3]},
+          "budget": {"laptop": 1740, "huddle": 1740, "conference": 1742, "hall": 1741}
+        }
+      },
+      "not": ["metric", "pullquote", "steps", "watermark", "qr"]
+    },
+    "points": {
+      "bare": {
+        "title": {
+          "laptop": [65.2, 96.2],
+          "huddle": [56.7, 110.6],
+          "conference": [50.2, 125.1],
+          "hall": [43.5, 144.3]
+        },
+        "body": {
+          "laptop": [67.7, 109],
+          "huddle": [58.8, 125.4],
+          "conference": [52, 141.7],
+          "hall": [45.1, 163.5]
+        },
+        "row": {
+          "laptop": 15,
+          "huddle": 15,
+          "conference": 15,
+          "hall": 15
+        },
+        "budget": {
+          "laptop": 1932,
+          "huddle": 1932,
+          "conference": 1932,
+          "hall": 1932
+        },
+        "ul": 1
+      },
+      "metric": {
+        "title": {
+          "laptop": [57.2, 96.2],
+          "huddle": [49.7, 110.6],
+          "conference": [44, 125.1],
+          "hall": [38.1, 144.3]
+        },
+        "body": {
+          "laptop": [59.3, 109],
+          "huddle": [51.6, 125.4],
+          "conference": [45.6, 141.7],
+          "hall": [39.5, 163.5]
+        },
+        "row": {
+          "laptop": 15,
+          "huddle": 15,
+          "conference": 15,
+          "hall": 15
+        },
+        "budget": {
+          "laptop": 1932,
+          "huddle": 1932,
+          "conference": 1932,
+          "hall": 1932
+        },
+        "ul": 1
+      },
+      "steps": {
+        "title": {
+          "laptop": [71.8, 120],
+          "huddle": [62.4, 120],
+          "conference": [55.2, 120],
+          "hall": [47.9, 120]
+        },
+        "body": {
+          "laptop": [74.5, 109],
+          "huddle": [64.8, 125.4],
+          "conference": [57.3, 141.7],
+          "hall": [49.6, 163.5]
+        },
+        "row": {
+          "laptop": 89,
+          "huddle": 89,
+          "conference": 89,
+          "hall": 89
+        },
+        "budget": {
+          "laptop": 2100,
+          "huddle": 2100,
+          "conference": 2100,
+          "hall": 2099
+        },
+        "ordered": {
+          "title": {
+            "laptop": [71.8, 120],
+            "huddle": [62.4, 120],
+            "conference": [55.2, 120],
+            "hall": [47.9, 120]
+          },
+          "body": {
+            "laptop": [74.5, 109],
+            "huddle": [64.8, 125.4],
+            "conference": [57.3, 141.7],
+            "hall": [49.6, 163.5]
+          },
+          "row": {
+            "laptop": 74,
+            "huddle": 74,
+            "conference": 74,
+            "hall": 74
+          },
+          "budget": {
+            "laptop": 2100,
+            "huddle": 2100,
+            "conference": 2100,
+            "hall": 2099
+          }
+        }
+      },
+      "watermark": {
+        "title": {
+          "laptop": [69.3, 96.2],
+          "huddle": [60.3, 110.6],
+          "conference": [53.3, 125.1],
+          "hall": [46.2, 144.3]
+        },
+        "body": {
+          "laptop": [71.9, 96.2],
+          "huddle": [62.5, 110.6],
+          "conference": [55.3, 125.1],
+          "hall": [47.9, 144.3]
+        },
+        "sub": {
+          "laptop": [106.2, 53.9],
+          "huddle": [92.3, 62],
+          "conference": [71, 80.6],
+          "hall": [54.4, 105.1]
+        },
+        "para": {
+          "laptop": [75.9, 109],
+          "huddle": [66, 125.4],
+          "conference": [58.4, 141.7],
+          "hall": [50.6, 163.5]
+        },
+        "row": {
+          "laptop": 161,
+          "huddle": 161,
+          "conference": 160,
+          "hall": 161
+        },
+        "budget": {
+          "laptop": 2076,
+          "huddle": 2075,
+          "conference": 2076,
+          "hall": 2076
+        },
+        "subAt": {
+          "laptop": 12,
+          "huddle": 12,
+          "conference": 12,
+          "hall": 12
+        },
+        "paraAt": {
+          "laptop": 72,
+          "huddle": 72,
+          "conference": 72,
+          "hall": 72
+        },
+        "ordered": {
+          "title": {
+            "laptop": [64, 96.2],
+            "huddle": [55.6, 110.6],
+            "conference": [49.2, 125.1],
+            "hall": [42.6, 144.3]
+          },
+          "body": {
+            "laptop": [66.4, 96.2],
+            "huddle": [57.7, 110.6],
+            "conference": [51, 125.1],
+            "hall": [44.2, 144.3]
+          },
+          "sub": {
+            "laptop": [106.2, 53.9],
+            "huddle": [92.3, 62],
+            "conference": [71, 80.6],
+            "hall": [54.4, 105.1]
+          },
+          "para": {
+            "laptop": [75.9, 109],
+            "huddle": [66, 125.4],
+            "conference": [58.4, 141.7],
+            "hall": [50.6, 163.5]
+          },
+          "row": {
+            "laptop": 96,
+            "huddle": 96,
+            "conference": 95,
+            "hall": 96
+          },
+          "budget": {
+            "laptop": 2075,
+            "huddle": 2075,
+            "conference": 2076,
+            "hall": 2075
+          },
+          "subAt": {
+            "laptop": 12,
+            "huddle": 12,
+            "conference": 12,
+            "hall": 12
+          },
+          "paraAt": {
+            "laptop": 72,
+            "huddle": 72,
+            "conference": 72,
+            "hall": 72
+          }
+        }
+      },
+      "proof": {
+        "title0": {
+          "laptop": [67.9, 67.4],
+          "huddle": [59, 77.5],
+          "conference": [45.4, 100.8],
+          "hall": [34.8, 131.4]
+        },
+        "body0": {
+          "laptop": [74.8, 109],
+          "huddle": [65, 125.4],
+          "conference": [57.5, 141.7],
+          "hall": [49.9, 163.5]
+        },
+        "title": {
+          "laptop": [30.4, 67.4],
+          "huddle": [26.4, 77.5],
+          "conference": [20.3, 100.8],
+          "hall": [15.6, 131.4]
+        },
+        "body": {
+          "laptop": [39.9, 86],
+          "huddle": [34.7, 98.9],
+          "conference": [26.7, 128.6],
+          "hall": [23.3, 147.1]
+        },
+        "faces": {
+          "title0": "f",
+          "title": "f"
+        },
+        "row": {
+          "laptop": 0,
+          "huddle": 0,
+          "conference": 0,
+          "hall": 0
+        },
+        "budget": {
+          "laptop": 958,
+          "huddle": 959,
+          "conference": 960,
+          "hall": 960
+        },
+        "grid": 1,
+        "eq": 1,
+        "ul": 1
+      },
+      "mirror": {
+        "title": {
+          "laptop": [65.2, 96.2],
+          "huddle": [56.7, 110.6],
+          "conference": [50.2, 125.1],
+          "hall": [43.5, 144.3]
+        },
+        "body": {
+          "laptop": [67.7, 109],
+          "huddle": [58.8, 125.4],
+          "conference": [52, 141.7],
+          "hall": [45.1, 163.5]
+        },
+        "row": {
+          "laptop": 15,
+          "huddle": 15,
+          "conference": 15,
+          "hall": 15
+        },
+        "budget": {
+          "laptop": 1932,
+          "huddle": 1932,
+          "conference": 1932,
+          "hall": 1932
+        },
+        "ul": 1
+      },
+      "watermark mirror": {
+        "title": {
+          "laptop": [69.3, 96.2],
+          "huddle": [60.3, 110.6],
+          "conference": [53.3, 125.1],
+          "hall": [46.2, 144.3]
+        },
+        "body": {
+          "laptop": [71.9, 96.2],
+          "huddle": [62.5, 110.6],
+          "conference": [55.3, 125.1],
+          "hall": [47.9, 144.3]
+        },
+        "sub": {
+          "laptop": [106.2, 53.9],
+          "huddle": [92.3, 62],
+          "conference": [71, 80.6],
+          "hall": [54.4, 105.1]
+        },
+        "para": {
+          "laptop": [75.9, 109],
+          "huddle": [66, 125.4],
+          "conference": [58.4, 141.7],
+          "hall": [50.6, 163.5]
+        },
+        "row": {
+          "laptop": 161,
+          "huddle": 161,
+          "conference": 160,
+          "hall": 161
+        },
+        "budget": {
+          "laptop": 2076,
+          "huddle": 2075,
+          "conference": 2076,
+          "hall": 2076
+        },
+        "subAt": {
+          "laptop": 12,
+          "huddle": 12,
+          "conference": 12,
+          "hall": 12
+        },
+        "paraAt": {
+          "laptop": 72,
+          "huddle": 72,
+          "conference": 72,
+          "hall": 72
+        },
+        "ordered": {
+          "title": {
+            "laptop": [64, 96.2],
+            "huddle": [55.6, 110.6],
+            "conference": [49.2, 125.1],
+            "hall": [42.6, 144.3]
+          },
+          "body": {
+            "laptop": [66.4, 96.2],
+            "huddle": [57.7, 110.6],
+            "conference": [51, 125.1],
+            "hall": [44.2, 144.3]
+          },
+          "sub": {
+            "laptop": [106.2, 53.9],
+            "huddle": [92.3, 62],
+            "conference": [71, 80.6],
+            "hall": [54.4, 105.1]
+          },
+          "para": {
+            "laptop": [75.9, 109],
+            "huddle": [66, 125.4],
+            "conference": [58.4, 141.7],
+            "hall": [50.6, 163.5]
+          },
+          "row": {
+            "laptop": 96,
+            "huddle": 96,
+            "conference": 95,
+            "hall": 96
+          },
+          "budget": {
+            "laptop": 2075,
+            "huddle": 2075,
+            "conference": 2076,
+            "hall": 2075
+          },
+          "subAt": {
+            "laptop": 12,
+            "huddle": 12,
+            "conference": 12,
+            "hall": 12
+          },
+          "paraAt": {
+            "laptop": 72,
+            "huddle": 72,
+            "conference": 72,
+            "hall": 72
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "compare"
+  },
+  "inlineReads": [
+    {
+      "selector": "h2 > em",
+      "variant": "metric",
+      "effect": "meaning",
+      "reads": "The hero number's unit, set upright beside the number."
+    },
+    {
+      "selector": "p > em:first-child",
+      "variant": "proof",
+      "effect": "meaning",
+      "reads": "A display label over the proof in the left panel."
+    }
+  ]
+}

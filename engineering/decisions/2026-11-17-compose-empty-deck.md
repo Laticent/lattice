@@ -19,7 +19,7 @@ under it **"Start your deck"**: a hint, four starting slides and **"Browse all N
 picker. Nothing opens on its own.
 
 - **Four starting slides**, in this order: `title` (a deck opens on its title slide), `content`, `cards-grid`,
-  `big-number`. They are the picker's own `Tile`, with live previews of the deck's theme (HARD RULE #15: no second
+  `big-number`. They are the picker's own `Tile`, with live previews of the deck's palette (HARD RULE #15: no second
   picker). No Blank tile: typing makes that slide.
 - **Typing starts a `content` slide.** Only a key that writes text does: arrows, Escape, Shift, ⌘B and ⌘I leave the deck
   empty. One Undo takes back the slide and the text together, back to an empty file.
@@ -58,7 +58,7 @@ typing 20%, showing what the product makes 15%, phone fit 15%, cost 10%, simplic
 ("A hides the product: on a phone the first screen is a button and gray space") and named C's risks as memory and the
 typing path getting lost. Its fixes are in the build: title first, no Blank tile, the hint at body size, 44pt tiles, a
 grid that scrolls rather than shrinks. One fix was declined by the owner: static thumbnails instead of live previews. A
-static image cannot show the deck's own theme, and the frames are bounded and measured (§4).
+static image cannot show the deck's own palette, and the frames are bounded and measured (§4).
 
 ## 3. What "empty" means
 
@@ -102,7 +102,7 @@ Compose reads the rule from the text it emits, so the first keystroke clears the
   this PR ships in a surface it created, which #18 does not allow to wait. Each is fixed, with a unit test a mutation turns
   red:
   - *"Browse all 0 layouts"* while the catalog loads: the link names no count until there is one (`browseLabel`).
-  - *A saved local component named `title` or `content`* took a starting tile, since local entries come first in the
+  - *A saved local layout named `title` or `content`* took a starting tile, since local entries come first in the
     insert list: the grid picks from the catalog only (`startPicks`).
   - *The empty flag followed the `source` prop*, so an outside change parked while the author typed (or held for an IME
     composition in a live session) flipped the grid before the editor showed it, and nothing corrected it when the change
@@ -177,8 +177,8 @@ through `<img>` runs no script, unlike the SVG data URIs the kind still refuses.
 
 ## 5. The default layout's name: `content`
 
-Compose named the default component `text` on the layout button, the layout menu, its Undo notice, the pane chip and the
-pane notice. No component is named `text`; Source and the docs say `content`. The owner chose `content` everywhere (this
+Compose named the default layout `text` on the layout button, the layout menu, its Undo notice, the pane chip and the
+pane notice. No layout is named `text`; Source and the docs say `content`. The owner chose `content` everywhere (this
 round's second decision), and the five aliases are gone. `compose-panes.spec.ts` finds the pane chip by its new name.
 
 ## 6. Verification

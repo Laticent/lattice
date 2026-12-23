@@ -128,7 +128,7 @@ test.describe('compose pill editor', () => {
 		// Adding a word, then taking one away: the other pills and the quoted label are untouched.
 		await editor(page).getByRole('radio', { name: 'Shape: Diamond' }).click();
 		await editor(page).getByRole('radio', { name: 'Size: Large' }).click();
-		await editor(page).getByRole('radio', { name: 'Color: theme default' }).click();
+		await editor(page).getByRole('radio', { name: 'Color: palette default' }).click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('`{SHIPPED, c2}`', '`{SHIPPED, diamond, lg}`'));
 	});
 

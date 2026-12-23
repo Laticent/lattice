@@ -1,6 +1,6 @@
 ---
 title: Build your first finish
-description: Add a package, write the preset, personalize the mark — a complete finish from scratch.
+description: Add a package, write the finish block, personalize the mark — a complete finish from scratch.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -35,7 +35,7 @@ allows.
 The register is deliberately open: adding a finish is adding a folder, never a
 change to the engine.
 
-## 2. Write the preset
+## 2. Write the finish block
 
 In `lib/base/base.finish.css`:
 
@@ -45,7 +45,7 @@ section.finish-quarry {
 }
 ```
 
-Two disciplines make the difference between a preset that works and one
+Two disciplines make the difference between a finish that works and one
 that mostly works.
 
 **Declare all four slot families**, even the ones you do not use. A finish is
@@ -65,7 +65,7 @@ explains why; doing it in the same edit is how you avoid discovering it
 after export.
 
 <CraftLab
-	label="A two-layer preset"
+	label="A two-layer finish"
 	kind="css"
 	css={CSS_FINISH_TWO_LAYERS}
 	markdown={SLIDE_FINISH}
@@ -130,7 +130,7 @@ putting the class on the slide directly:
 ```
 
 The engine treats any `finish-*` class as a finish and wires up the
-backdrop for it. That is exactly what the labs on these pages do — every
+finish layer for it. That is exactly what the labs on these pages do — every
 one of them is an unregistered finish on one slide.
 
 ## Next

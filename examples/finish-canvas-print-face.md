@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: print
 finish: atrium
 pagination: true

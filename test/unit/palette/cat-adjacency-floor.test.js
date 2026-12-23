@@ -89,10 +89,10 @@ const path = require('node:path');
 const { oklabDistance, hexToOklch } = require('../../../lib/core/color.js');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
 const { mergedVars, listAllThemes } = require('../../../tools/composed-contrast.js');
-const { themeChain } = require('../../../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../../../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../../../lib/palette/edges.generated.mjs');
 
-const THEMES_DIR = path.join(__dirname, '../../../themes');
+const THEMES_DIR = path.join(__dirname, '../../../palettes');
 /** chart-family's own categorical N. §5: past ~6, perceptual distinction collapses anyway. */
 const N = 6;
 /** §5's named references. Both floors are what THEY reach, so they move only when the references do. */

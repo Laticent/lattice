@@ -14,7 +14,7 @@
  *     pass every other test in the tree);
  *   · two runs seconds apart write identical PDF bytes, and SOURCE_DATE_EPOCH sets the
  *     payload's zip dates and `generatedAt` (pinned like every other PDF date);
- *   · an installed component the deck uses rides along as a package folder;
+ *   · an installed layout the deck uses rides along as a package folder;
  *   · a format with no home for it warns rather than dropping the flag silently;
  *   · `-p` warns when the deck re-opens in another theme, and is silent when it names that one.
  *
@@ -169,7 +169,7 @@ describe('--reopenable (CLI)', () => {
     assert.ok(!source.includes(NOTE) && !source.includes('private narration 7c2a'), source);
   });
 
-  test('an installed component the deck uses rides along as a package folder', { timeout: TIMEOUT }, async () => {
+  test('an installed layout the deck uses rides along as a package folder', { timeout: TIMEOUT }, async () => {
     const home = tmp();
     const dir = path.join(home, 'packages', 'component', 'probe-box');
     fs.mkdirSync(dir, { recursive: true });
@@ -191,12 +191,12 @@ describe('--reopenable (CLI)', () => {
   // arms run: a warning that fired on every `-p` would pass the first and fail the second.
   test('-p on a deck that names another theme warns, naming both themes and the fix', { timeout: TIMEOUT }, () => {
     const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'indaco']);
-    assert.match(r.stderr, /--reopenable: this export is themed indaco by -p indaco, but the embedded deck re-opens in the default theme, cuoio/);
-    assert.match(r.stderr, /put `theme: indaco` in the deck's front matter/);
+    assert.match(r.stderr, /--reopenable: this export is in indaco by -p indaco, but the embedded deck re-opens in the default palette, cuoio/);
+    assert.match(r.stderr, /put `palette: indaco` in the deck's front matter/);
   });
 
   test('-p is silent when the deck already names that theme', { timeout: TIMEOUT }, () => {
-    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\ntheme: indaco');
+    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\npalette: indaco');
     const r = exportDeck(path.join(tmp(), 'deck.pptx'), ['-q', '-p', 'indaco'], {}, deck);
     assert.doesNotMatch(r.stderr, /--reopenable:/);
   });

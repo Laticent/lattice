@@ -304,7 +304,7 @@ Note the editorial cleanups: `bg-asterisk-scatter` → `mark-asterisks`, `bg-sla
    viewBox, placement via CSS insets).
 2. `tools/build-css.js` updated to use the new filename.
 3. `examples/*.md` swept for `bg-*` → new names (sed + manual review).
-4. `lib/components/**/*.docs.md` and `lib/base/base.docs.md` updated.
+4. `lib/layouts/**/*.docs.md` and `lib/base/base.docs.md` updated.
 5. `engineering/treatments.md` (new file, replaces `backgrounds.md`).
 6. `design/skill.md`, `design/design-system.md` swept.
 7. Validator entry that flags `tint-corner` / `tint-edge` without an

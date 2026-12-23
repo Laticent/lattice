@@ -55,7 +55,7 @@ price of a question and of an edit, the session against its cap, and the same mo
 dropdown first opens.
 
 **Figures.** A reply's `mermaid`, `math`, `functionplot` and `lattice` fences are drawn in the bubble
-by a pool of frames the chat owns, in the open deck's theme, with a Source toggle. The strategy and its
+by a pool of frames the chat owns, in the open deck's palette, with a Source toggle. The strategy and its
 numbers are in `2026-10-12-chat-figures-bakeoff.md`. `PreviewPool` gained a `baseSlots` floor (default
 unchanged).
 
@@ -322,4 +322,4 @@ runtime in a browser (traced in code; the e2e spec was not run in this pass), an
   and it moves only after a real model has accepted a larger body; until then the refusal says so in words and does not
   promise "about 15 seconds" (`chat-photo-parts.ts`).
 - Dropping a photo onto the composer (paste and the picker are in; drag is not).
-- Math arm, checked 2026-10-13 on 4b0eef0 in the sandbox: `check:family-conformance` ran to the end without a Chrome drop. The `math` row fires at portrait, story and mobile and is not among the 39 differences from `test/oracle/family-conformance.json`, which are all other components. `overflow:check` found four decks that clip more than the baseline, none with a math slide (follow-up filed). Not confirmed: a nightly run after the merge.
+- Math arm, checked 2026-10-13 on 4b0eef0 in the sandbox: `check:family-conformance` ran to the end without a Chrome drop. The `math` row fires at portrait, story and mobile and is not among the 39 differences from `test/oracle/family-conformance.json`, which are all other layouts. `overflow:check` found four decks that clip more than the baseline, none with a math slide (follow-up filed). Not confirmed: a nightly run after the merge.

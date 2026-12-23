@@ -1,10 +1,10 @@
 ---
-title: Build your first component
+title: Build your first layout
 description: Scaffold, describe, style, preview — a new layout end to end.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_COMPONENT_STUB, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_LAYOUT_STUB, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
 We will build `takeaway`: a recommendation stated as a sentence, with the
 reasons under it. It does not ship, and nothing in the catalog quite does
@@ -28,8 +28,8 @@ deliberately, not one to arrive at by accident.
 ## 2. Scaffold
 
 ```bash
-npm run new:component -- takeaway --bucket statement \
-  --function statement --form canvas --substance structure
+npm run new:layout -- takeaway --bucket statement \
+  --purpose statement --frame canvas --content structure
 ```
 
 The `--` matters. Without it npm swallows the flags and the tool has
@@ -38,7 +38,7 @@ nothing to work with.
 You get two files:
 
 ```text
-lib/components/statement/takeaway/
+lib/layouts/statement/takeaway/
   takeaway.manifest.json    ← the contract, with TODOs
   takeaway.styles.css       ← a header comment and one empty rule
 ```
@@ -52,10 +52,11 @@ generated from it.
 ```jsonc
 {
   "name": "takeaway",
-  "function": "statement",
-  "form": "canvas",
-  "substance": "structure",
+  "purpose": "statement",
+  "frame": "canvas",
+  "content": "structure",
   "description": "A recommendation stated as a sentence, with its reasons beneath.",
+  "whenToUse": [{ "body": "Use when the audience needs to leave holding one position and knowing why." }],
   "tags": ["recommendation", "positioning", "board-deck"],
   "capacity": { "axis": "item", "sweet": 3, "soft": 4, "hard": 5,
                 "escalateTo": ["list-tabular"],
@@ -78,8 +79,8 @@ Three things here fail the build, and each one is the build refusing to
 generate documentation nobody wrote.
 
 **`tags` come from a fixed vocabulary.** Three to five terms, each drawn from
-`TAG_GROUPS` in `lib/components/index.js` — sixty terms in four groups —
-and each has to be one at least one other component also uses. Invented
+`TAG_GROUPS` in `lib/layouts/index.js` — sixty terms in four groups —
+and each has to be one at least one other layout also uses. Invented
 words are rejected, and so is a term that says what the axes already said:
 `["statement", "canvas"]` just repeats them.
 
@@ -103,15 +104,15 @@ and it is rule 3 of the next page doing real work rather than being asserted.
 <CraftLab
 	label="takeaway.styles.css — build it"
 	kind="css"
-	css={CSS_COMPONENT_STUB}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_LAYOUT_STUB}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Five steps, one at a time. 1) Change the selector to section.takeaway > .cell-stage — nothing moves yet, but every rule after this one lands on your content instead of the whole page. 2) Add display: flex; flex-direction: column; justify-content: center; — the reasons move to the middle. 3) padding: var(--sp-lg); background: var(--accent-soft); border-radius: var(--radius-md); — the panel appears. 4) A second rule for the list: section.takeaway.takeaway > .cell-stage > ul { display: flex; flex-direction: column; gap: var(--sp-sm); list-style: none; padding: 0; } — the bullets go and the reasons separate. Note the class twice, or the engine wins. 5) A third for the ticks: section.takeaway.takeaway > .cell-stage > ul > li { padding-left: var(--sp-md); border-left: 4px solid var(--accent); }"
 />
 
-That is the whole component: about twenty lines, no JavaScript. Most
-components are about this size. The ones that are not are usually charts,
+That is the whole layout: about twenty lines, no JavaScript. Most
+layouts are about this size. The ones that are not are usually charts,
 which build an SVG and are a different kind of job.
 
 ## 5. Preview it while you work
@@ -126,7 +127,7 @@ npm run lint:deck -- examples/takeaway.md # check the deck against the catalog
 ## 6. Ship a demo deck
 
 Six to ten slides in `examples/takeaway.md`, with a rendered PDF beside it.
-It is the only artifact that shows the component under real content rather
+It is the only artifact that shows the layout under real content rather
 than placeholder text, and it is where you find out that four reasons fit
 and six do not.
 
@@ -139,7 +140,7 @@ npm test              # the unit suite
 ```
 
 **Some of those tests are meant to fail, and the scaffold told you which.**
-A new component is a deliberate change to the catalog, so a few tests
+A new layout is a deliberate change to the catalog, so a few tests
 enumerate what ships and fail until you say the new layout belongs. The one
 you will always hit is `test/unit/forms/stage-catalog.test.js` — add
 `takeaway` to the list matching your manifest's `stage`. Run `npm test` on a

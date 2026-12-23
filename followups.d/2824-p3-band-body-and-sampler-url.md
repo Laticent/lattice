@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-10-21
 area: imagery
 severity: low
-swimlane: lib/components/imagery/image/image.docs.md
+swimlane: lib/layouts/imagery/image/image.docs.md
 source: https://github.com/Laticent/lattice/pull/2824
 ---
 
@@ -18,5 +18,5 @@ source: https://github.com/Laticent/lattice/pull/2824
                    `firstCssUrl`, which is CommonJS, so it needs an .mjs kernel first.
        done when — the body centers against the heading, and the sampler shares one URL reader.
        evidence  — a rendered band slide with a three-paragraph body; the unit test for the reader.
-       verify    — tier 0 gates, because the change is local to one component and one helper.
+       verify    — tier 0 gates, because the change is local to one layout and one helper.
 ```

@@ -139,7 +139,7 @@ test('@crosswidth @webkit-phone @gecko the notice has no axe findings in either 
 
 test('@crosswidth @webkit-phone @gecko every kind of page carries the check: the apps and the docs show the same notice', async ({ page }) => {
 	await withoutHas(page);
-	for (const route of ['/studio/', '/playground/', '/getting-started/', '/components/']) {
+	for (const route of ['/studio/', '/playground/', '/getting-started/', '/layouts/']) {
 		await page.goto(route, { waitUntil: 'domcontentloaded' });
 		const notice = page.locator(NOTICE);
 		await expect(notice, route).toBeVisible();

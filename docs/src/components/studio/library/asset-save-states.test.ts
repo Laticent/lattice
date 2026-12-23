@@ -32,7 +32,7 @@
 //   7. id nothing holds, name held           → REFUSED
 //
 // `kind` is a THIRD axis only at row 8: `putAsset` branches on kind in exactly one place
-// (`VERSIONED_KINDS.has(...)`), and theme/component/finish are all in that set — so the
+// (`VERSIONED_KINDS.has(...)`), and palette/component/finish are all in that set — so the
 // three `describe.each` passes run identical code and are a regression net, not new
 // coverage. The `scene` block below is the one place the kind axis discriminates. Read
 // the count honestly: 23 tests over 7 distinct store states plus 2 properties.
@@ -52,7 +52,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteAsset, getAsset, listAssets, putAsset } from './asset-store.js';
 
-const KINDS = ['theme', 'component', 'finish'] as const;
+const KINDS = ['palette', 'component', 'finish'] as const;
 type Kind = (typeof KINDS)[number];
 
 async function emptyShelf() {
@@ -142,10 +142,10 @@ describe('putAsset — the invariant is per-kind, not global', () => {
 	beforeEach(emptyShelf);
 
 	it('a theme and a component may share a name', async () => {
-		const t = await putAsset({ kind: 'theme', name: 'shared', label: 'Shared', text: 'T' });
+		const t = await putAsset({ kind: 'palette', name: 'shared', label: 'Shared', text: 'T' });
 		await putAsset({ kind: 'component', name: 'shared', label: 'Shared', text: 'C' });
 		// …and pinning one onto that name does not see the other kind's record.
-		await expect(putAsset({ kind: 'theme', id: t.id, name: 'shared', label: 'Shared', text: 'T2' })).resolves.toBeTruthy();
+		await expect(putAsset({ kind: 'palette', id: t.id, name: 'shared', label: 'Shared', text: 'T2' })).resolves.toBeTruthy();
 		expect((await listAssets()).filter((r: { name: string }) => r.name === 'shared')).toHaveLength(2);
 	});
 });

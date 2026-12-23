@@ -1,6 +1,6 @@
 // The consent strip for code packages (contract note §9; docs/src/lib/code-packages/door.ts).
 //
-// A code package is a component whose `transform.js` someone else wrote. Its slides render as the
+// A code package is a layout whose `transform.js` someone else wrote. Its slides render as the
 // engine drew them, with a note, until the user approves the code here. The strip names each
 // package the deck uses that is not approved in this browser, says what the code is (its size and
 // SHA-256) and what contains it, and offers the one choice. The approval is for these exact bytes:
@@ -35,7 +35,7 @@ export function CodePackagesNotice({ source, stamp, onApproved, onWrite }: { sou
 	const fromSource = React.useMemo(() => unapprovedIn(source), [source, stamp]);
 	// A package the preview's render found claiming a slide counts too, so a spelling the source scan
 	// misses still gets a way to approve it rather than a note pointing nowhere (the checker).
-	// Keyed by kind and name: a component and a plugin may share a name, and each needs its own yes.
+	// Keyed by kind and name: a layout and a plugin may share a name, and each needs its own yes.
 	const unapproved = React.useMemo(() => [...new Map([...fromSource, ...rendered.unapproved].map((p) => [`${isPlugin(p) ? 'plugin' : 'component'}/${p.name}`, p])).values()], [fromSource, rendered.unapproved]);
 	// An installed plugin whose fence the deck writes and its `plugins:` list does not name: a placeholder stands in
 	// the preview, and the strip offers to approve it (decision 11).
@@ -53,7 +53,7 @@ export function CodePackagesNotice({ source, stamp, onApproved, onWrite }: { sou
 			<div role="status" data-slot="code-packages" data-state="unapproved" className={`${row} flex-wrap bg-[var(--accent-soft)] text-[var(--text-heading)]`}>
 				<Code2 className="size-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
 				<span className="min-w-0 flex-1">
-					<span className="font-semibold">This deck uses code from the {plugin ? 'plugin' : 'component'} {what}, which has not run.</span>{' '}
+					<span className="font-semibold">This deck uses code from the {plugin ? 'plugin' : 'layout'} {what}, which has not run.</span>{' '}
 					<button type="button" className="underline underline-offset-2" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
 						{open ? 'Hide details' : 'What it is'}
 					</button>

@@ -101,7 +101,7 @@ test('the scanner finds each old form (the failing arm)', () => {
   assert.equal(oldForms('<!-- reader: later -->').length, 1);
   assert.equal(oldForms('<!-- note: mine -->').length, 1);
   assert.equal(oldForms('<!-- {layout=cards, note="x"} -->').length, 1);
-  assert.equal(oldForms('---\ntheme: indaco\nsay:\n  3: Hello.\n---\n\n# A\n').length, 1);
-  assert.equal(oldForms('const DECK = `---\ntheme: indaco\nsay:\n  1: Alpha.\n---\n`;').length, 1, 'a deck inside a template string');
+  assert.equal(oldForms('---\npalette: indaco\nsay:\n  3: Hello.\n---\n\n# A\n').length, 1);
+  assert.equal(oldForms('const DECK = `---\npalette: indaco\nsay:\n  1: Alpha.\n---\n`;').length, 1, 'a deck inside a template string');
   assert.deepEqual(oldForms('<!-- @say{hello} -->\n<!-- Say: a private note -->\n<!-- {layout=cards} -->\n---\nsay:\n'), []);
 });

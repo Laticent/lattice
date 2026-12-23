@@ -87,8 +87,8 @@ test('the handheld default skips a chart section', () => {
 // One list: a rule that left out the marker would give a code slide the phone step on that one surface.
 test('every handheld rule that skips a chart also skips a code or math slide', () => {
   const files = ['lib/base/base.modifiers.css', 'lib/forms/cell/stage/stage.css', 'lib/forms/cell/masthead/masthead.css',
-    'lib/components/comparison/decision/decision.styles.css', 'lib/components/comparison/compare-prose/compare-prose.styles.css',
-    'lib/components/inventory/team-profile/team-profile.styles.css'];
+    'lib/layouts/comparison/decision/decision.styles.css', 'lib/layouts/comparison/compare-prose/compare-prose.styles.css',
+    'lib/layouts/inventory/team-profile/team-profile.styles.css'];
   let n = 0;
   for (const f of files) {
     const text = fs.readFileSync(path.join(__dirname, '../../..', f), 'utf8');
@@ -172,17 +172,17 @@ test('the handheld chrome rule covers phone and tablet and excludes the rest of 
   const type = css.match(/section:where\(\[data-family="square"\]\):not\(([^)]*)\)\s*\{/)[1].split(',').map((t) => t.trim()).filter((t) => t !== '.venue-tablet').sort();
   assert.deepEqual(chrome, type);
   // The decision cover's handheld title size (decision.styles.css, §25) keys on the same sections.
-  const dec = fs.readFileSync(path.join(__dirname, '../../../lib/components/comparison/decision/decision.styles.css'), 'utf8');
+  const dec = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/comparison/decision/decision.styles.css'), 'utf8');
   const d = dec.match(/section:where\(\[data-family="square"\], \[data-family="tall"\], \[data-family="strip"\]\):not\(([^)]*)\)\.decision-cover \.split-feat-h \{ font-size: var\(--fs-h1\); \}/);
   assert.ok(d, 'no handheld decision-cover rule in decision.styles.css');
   assert.deepEqual(d[1].split(',').map((t) => t.trim()).sort(), type);
   // So does compare-prose's split points body size (compare-prose.styles.css, §25).
-  const cp = fs.readFileSync(path.join(__dirname, '../../../lib/components/comparison/compare-prose/compare-prose.styles.css'), 'utf8');
+  const cp = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/comparison/compare-prose/compare-prose.styles.css'), 'utf8');
   const c = cp.match(/section:where\(\[data-family="square"\], \[data-family="tall"\], \[data-family="strip"\]\):not\(([^)]*)\)\.compare-split-points \.split-pt-b \{ font-size: var\(--fs-body\);/);
   assert.ok(c, 'no handheld compare-split-points rule in compare-prose.styles.css');
   assert.deepEqual(c[1].split(',').map((t) => t.trim()).sort(), type);
   // And team-profile sides' square portrait (team-profile.styles.css, §25): square only, since tall and strip stack.
-  const tp = fs.readFileSync(path.join(__dirname, '../../../lib/components/inventory/team-profile/team-profile.styles.css'), 'utf8');
+  const tp = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/inventory/team-profile/team-profile.styles.css'), 'utf8');
   const t = tp.match(/section:where\(\[data-family="square"\]\):not\(([^)]*)\)\.team-profile\.sides > \.cell-stage \{ --person-size: 10cqi; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}/);
   assert.ok(t, 'no handheld team-profile sides rule in team-profile.styles.css');
   assert.deepEqual(t[1].split(',').map((x) => x.trim()).sort(), type);

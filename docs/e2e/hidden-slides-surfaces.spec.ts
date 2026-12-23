@@ -13,7 +13,7 @@ import { expect, gotoStudio, shareExport, test, typeDeck } from './studio-fixtur
 test.describe.configure({ timeout: 300_000 });
 
 const DECK = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

@@ -1,14 +1,14 @@
 /**
- * Unit: lib/components/index.js — manifest schema, validator, loader.
+ * Unit: lib/layouts/index.js — manifest schema, validator, loader.
  *
  * Covers:
  *   1. validate() rejects bad/missing fields with clear messages
  *   2. loadOne() reads and validates a single manifest file
  *   3. loadAll() returns every manifest in the directory, name-sorted,
  *      and rejects duplicates
- *   4. groupByFunction() partitions the catalog by family for the
+ *   4. groupByPurpose() partitions the catalog by family for the
  *      scaffolder --list output
- *   5. Every shipped manifest in lib/components/ passes validation
+ *   5. Every shipped manifest in lib/layouts/ passes validation
  *      (the "every committed manifest is well-formed" gate)
  */
 
@@ -20,11 +20,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
-  FUNCTIONS,
+  PURPOSES,
   BUCKETS,
-  FORMS,
-  SUBSTANCES,
-  MIXED_SUBSTANCE,
+  FRAMES,
+  CONTENTS,
+  MIXED_CONTENT,
   UNIVERSAL_GROUPS,
   UNIVERSAL_VARIANTS,
   SEMI_UNIVERSAL_VARIANTS,
@@ -41,16 +41,16 @@ const {
   findBoldOrderedStatement,
   loadOne,
   loadAll,
-  groupByFunction,
+  groupByPurpose,
   groupByBucket,
   manifestBucket,
-} = require('../../../lib/components');
+} = require('../../../lib/layouts');
 
 const GOOD = Object.freeze({
   name: 'cards-grid',
-  function: 'inventory',
-  form: 'grid',
-  substance: 'structure',
+  purpose: 'inventory',
+  frame: 'grid',
+  content: 'structure',
   tags: ['overview', 'showcase', 'summary'],
   description: 'Cards in a grid.',
   skeleton: '<!-- @meta{layout=cards-grid} -->\n\n## Heading.\n',
@@ -102,10 +102,18 @@ describe('component-manifest', () => {
       assert.ok(validate({ ...GOOD, specimenVoice: 'yes' }).some((e) => /specimenVoice/.test(e)));
     });
 
+    test('whenToUse: only the first entry, the lead line, may leave out its title', () => {
+      assert.deepEqual(validate({ ...GOOD, whenToUse: [{ body: 'Use when the slide is a list.' }] }), []);
+      assert.deepEqual(validate({ ...GOOD, whenToUse: [{ body: 'Lead.' }, { title: 'A', body: 'B.' }] }), []);
+      const errors = validate({ ...GOOD, whenToUse: [{ title: 'A', body: 'B.' }, { body: 'No title.' }] });
+      assert.deepEqual(errors, ['whenToUse[1].title must be a non-empty string']);
+      assert.ok(validate({ ...GOOD, whenToUse: [{ title: '', body: 'Empty title.' }] }).some((e) => /whenToUse\[0\]\.title/.test(e)));
+    });
+
     test('accepts optional fields when present and well-formed', () => {
       const m = {
         ...GOOD,
-        purpose: 'Use for parallel options.',
+        whenToUse: [{ body: 'Use for parallel options.' }, { title: 'Parallel options', body: 'Two to four.' }],
         variants: ['mirror', 'four', 'three'],
         variantDocs: docsFor('mirror', 'four', 'three'),
         excludes: ['accent'],
@@ -253,29 +261,29 @@ describe('component-manifest', () => {
       assert.match(validate({ ...GOOD, name: '1cards' })[0], /kebab/);
     });
 
-    test('rejects unknown function', () => {
-      const errors = validate({ ...GOOD, function: 'nonsense' });
-      assert.match(errors[0], /function must be one of/);
+    test('rejects unknown purpose', () => {
+      const errors = validate({ ...GOOD, purpose: 'nonsense' });
+      assert.match(errors[0], /purpose must be one of/);
     });
 
-    test('rejects unknown form', () => {
-      const errors = validate({ ...GOOD, form: 'spiral' });
-      assert.match(errors[0], /form must be one of/);
+    test('rejects unknown frame', () => {
+      const errors = validate({ ...GOOD, frame: 'spiral' });
+      assert.match(errors[0], /frame must be one of/);
     });
 
-    test('rejects unknown substance', () => {
-      const errors = validate({ ...GOOD, substance: 'magic' });
-      assert.match(errors[0], /substance must be one of/);
+    test('rejects unknown content', () => {
+      const errors = validate({ ...GOOD, content: 'magic' });
+      assert.match(errors[0], /content must be one of/);
     });
 
-    test('accepts substance "mixed" on panel-form components', () => {
-      const errors = validate({ ...GOOD, form: 'panel', substance: 'mixed' });
+    test('accepts content "mixed" on panel-frame layouts', () => {
+      const errors = validate({ ...GOOD, frame: 'panel', content: 'mixed' });
       assert.deepEqual(errors, []);
     });
 
-    test('rejects substance "mixed" on non-panel forms', () => {
-      const errors = validate({ ...GOOD, form: 'grid', substance: 'mixed' });
-      assert.match(errors[0], /substance "mixed" is only allowed when form is "panel"/);
+    test('rejects content "mixed" on non-panel frames', () => {
+      const errors = validate({ ...GOOD, frame: 'grid', content: 'mixed' });
+      assert.match(errors[0], /content "mixed" is only allowed when frame is "panel"/);
     });
 
     test('rejects missing description and skeleton', () => {
@@ -458,8 +466,8 @@ describe('component-manifest', () => {
     });
 
     test('prefixes error messages with source path when provided', () => {
-      const errors = validate({ ...GOOD, name: '' }, 'lib/components/x.json');
-      assert.match(errors[0], /^lib\/components\/x\.json:/);
+      const errors = validate({ ...GOOD, name: '' }, 'lib/layouts/x.json');
+      assert.match(errors[0], /^lib\/layouts\/x\.json:/);
     });
 
     test('card-style layouts reject inline `- **Title.** body` format in sample', () => {
@@ -581,8 +589,8 @@ describe('component-manifest', () => {
       assert.match(errors.find((e) => /made-up-tag/.test(e)), /not in the controlled vocabulary/);
     });
 
-    test('rejects an in-vocabulary tag that duplicates the component name (complementary rule)', () => {
-      // 'metric' IS a vocabulary tag; here it also equals the component name,
+    test('rejects an in-vocabulary tag that duplicates the layout name (complementary rule)', () => {
+      // 'metric' IS a vocabulary tag; here it also equals the layout name,
       // so only the complementary rule should fire (not the vocabulary rule).
       const errors = validate({ ...GOOD, name: 'metric', tags: ['metric', 'overview', 'summary'] });
       assert.ok(errors.some((e) => /complementary/.test(e)), JSON.stringify(errors));
@@ -592,7 +600,7 @@ describe('component-manifest', () => {
     test('rejects a tag that duplicates the explicit bucket', () => {
       // 'chart' is a bucket value (not in the vocabulary), so both rules fire;
       // assert the complementary error is among them.
-      const m = { ...GOOD, function: 'evidence', bucket: 'chart', tags: ['chart', 'metric', 'dashboard'] };
+      const m = { ...GOOD, purpose: 'evidence', bucket: 'chart', tags: ['chart', 'metric', 'dashboard'] };
       assert.ok(validate(m).some((e) => /'chart'/.test(e) && /complementary/.test(e)));
     });
   });
@@ -640,7 +648,7 @@ describe('component-manifest', () => {
       for (const m of loadAll()) {
         assert.ok(Array.isArray(m.tags), `${m.name} has no tags`);
         assert.ok(m.tags.length >= TAGS_MIN && m.tags.length <= TAGS_MAX, `${m.name} has ${m.tags.length} tags`);
-        const own = new Set([m.name, m.function, m.form, m.substance, manifestBucket(m)]);
+        const own = new Set([m.name, m.purpose, m.frame, m.content, manifestBucket(m)]);
         for (const t of m.tags) {
           assert.ok(vocab.has(t), `${m.name}: tag "${t}" not in vocabulary`);
           assert.ok(!own.has(t), `${m.name}: tag "${t}" duplicates an axis value`);
@@ -675,7 +683,7 @@ describe('component-manifest', () => {
     });
 
     test('reports multiple errors at once', () => {
-      const errors = validate({ name: '', function: 'x', form: 'y', substance: 'z' });
+      const errors = validate({ name: '', purpose: 'x', frame: 'y', content: 'z' });
       // 4 explicit field errors + missing description + missing skeleton = 6
       assert.ok(errors.length >= 5, `expected ≥5 errors, got ${errors.length}`);
     });
@@ -684,9 +692,9 @@ describe('component-manifest', () => {
   describe('loadOne', () => {
     test('loads and validates a real manifest file', () => {
       // Bucket-nested layout (Phase 3+).
-      const m = loadOne(path.join(__dirname, '..', '..', '..', 'lib', 'components', 'inventory', 'cards-grid', 'cards-grid.manifest.json'));
+      const m = loadOne(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'inventory', 'cards-grid', 'cards-grid.manifest.json'));
       assert.equal(m.name, 'cards-grid');
-      assert.equal(m.function, 'inventory');
+      assert.equal(m.purpose, 'inventory');
     });
 
     test('throws on invalid JSON', () => {
@@ -701,9 +709,9 @@ describe('component-manifest', () => {
 
     test('throws on validation failure with file path in the message', () => {
       const tmp = path.join(os.tmpdir(), `manifest-${process.pid}.json`);
-      fs.writeFileSync(tmp, JSON.stringify({ name: 'x', function: 'nope' }));
+      fs.writeFileSync(tmp, JSON.stringify({ name: 'x', purpose: 'nope' }));
       try {
-        assert.throws(() => loadOne(tmp), /function must be one of/);
+        assert.throws(() => loadOne(tmp), /purpose must be one of/);
       } finally {
         fs.unlinkSync(tmp);
       }
@@ -711,7 +719,7 @@ describe('component-manifest', () => {
   });
 
   describe('loadAll', () => {
-    test('reads the shipped lib/components directory', () => {
+    test('reads the shipped lib/layouts directory', () => {
       const manifests = loadAll();
       assert.ok(manifests.length > 0, 'expected at least one manifest');
       // Every entry has a name
@@ -824,22 +832,22 @@ describe('component-manifest', () => {
     });
   });
 
-  describe('groupByFunction', () => {
+  describe('groupByPurpose', () => {
     test('partitions manifests by function family', () => {
       const ms = [
-        { ...GOOD, name: 'a', function: 'inventory' },
-        { ...GOOD, name: 'b', function: 'inventory' },
-        { ...GOOD, name: 'c', function: 'comparison' },
+        { ...GOOD, name: 'a', purpose: 'inventory' },
+        { ...GOOD, name: 'b', purpose: 'inventory' },
+        { ...GOOD, name: 'c', purpose: 'comparison' },
       ];
-      const g = groupByFunction(ms);
+      const g = groupByPurpose(ms);
       assert.equal(g.inventory.length, 2);
       assert.equal(g.comparison.length, 1);
       assert.equal(g.evidence.length, 0);
     });
 
     test('returns every function family even when empty', () => {
-      const g = groupByFunction([]);
-      for (const fn of FUNCTIONS) {
+      const g = groupByPurpose([]);
+      for (const fn of PURPOSES) {
         assert.ok(Array.isArray(g[fn]), `${fn} should be an array`);
       }
     });
@@ -863,13 +871,13 @@ describe('component-manifest', () => {
       assert.deepEqual(validate(m), []);
     });
 
-    test('BUCKETS is FUNCTIONS plus chart, diagram, math, code, legal, and connect', () => {
-      // `layout` is both a function and its bucket: the pane hosts (columns, rows).
+    test('BUCKETS is PURPOSES plus chart, diagram, math, code, legal, and connect', () => {
+      // `arrangement` is both a function and its bucket: the pane hosts (columns, rows).
       assert.deepEqual([...BUCKETS].sort(), [
-        'anchor', 'chart', 'code', 'comparison', 'connect', 'diagram', 'evidence',
-        'imagery', 'inventory', 'layout', 'legal', 'math', 'progression', 'statement',
+        'anchor', 'arrangement', 'chart', 'code', 'comparison', 'connect', 'diagram', 'evidence',
+        'imagery', 'inventory', 'legal', 'math', 'progression', 'statement',
       ]);
-      for (const fn of FUNCTIONS) assert.ok(BUCKETS.includes(fn));
+      for (const fn of PURPOSES) assert.ok(BUCKETS.includes(fn));
     });
 
     test('BUCKETS is frozen', () => {
@@ -879,15 +887,15 @@ describe('component-manifest', () => {
 
   describe('manifestBucket', () => {
     test('returns the explicit bucket when present', () => {
-      assert.equal(manifestBucket({ function: 'evidence', bucket: 'chart' }), 'chart');
+      assert.equal(manifestBucket({ purpose: 'evidence', bucket: 'chart' }), 'chart');
     });
 
     test('falls back to function when bucket is absent', () => {
-      assert.equal(manifestBucket({ function: 'evidence' }), 'evidence');
+      assert.equal(manifestBucket({ purpose: 'evidence' }), 'evidence');
     });
 
     test('falls back to function when bucket is empty string', () => {
-      assert.equal(manifestBucket({ function: 'evidence', bucket: '' }), 'evidence');
+      assert.equal(manifestBucket({ purpose: 'evidence', bucket: '' }), 'evidence');
     });
 
     test('returns undefined when neither is present', () => {
@@ -899,9 +907,9 @@ describe('component-manifest', () => {
   describe('groupByBucket', () => {
     test('partitions manifests by disk bucket, honoring the explicit field', () => {
       const ms = [
-        { ...GOOD, name: 'a', function: 'evidence' },                        // bucket=evidence
-        { ...GOOD, name: 'b', function: 'evidence', bucket: 'chart' },       // overrides
-        { ...GOOD, name: 'c', function: 'evidence', bucket: 'diagram' },     // overrides
+        { ...GOOD, name: 'a', purpose: 'evidence' },                        // bucket=evidence
+        { ...GOOD, name: 'b', purpose: 'evidence', bucket: 'chart' },       // overrides
+        { ...GOOD, name: 'c', purpose: 'evidence', bucket: 'diagram' },     // overrides
       ];
       const g = groupByBucket(ms);
       assert.equal(g.evidence.length, 1);
@@ -919,7 +927,7 @@ describe('component-manifest', () => {
       }
     });
 
-    test('shipped manifests partition the 25 known bucket-divergent components correctly', () => {
+    test('shipped manifests partition the 25 known bucket-divergent layouts correctly', () => {
       const ms = loadAll();
       const g = groupByBucket(ms);
       // chart = 24. The seven Cartesian members (bar, bullet, line, scatter,
@@ -950,7 +958,7 @@ describe('component-manifest', () => {
       );
     });
 
-    test('the 25 bucket-divergent components keep their function field unchanged', () => {
+    test('the 25 bucket-divergent layouts keep their function field unchanged', () => {
       const ms = loadAll();
       const byName = Object.fromEntries(ms.map((m) => [m.name, m]));
       // Substance divergence — chart + diagram + math + code buckets,
@@ -961,28 +969,28 @@ describe('component-manifest', () => {
         'diagram', 'math', 'code',
       ];
       for (const n of evidenceSubstanceBuckets) {
-        assert.equal(byName[n].function, 'evidence', `${n}.function stays "evidence"`);
+        assert.equal(byName[n].purpose, 'evidence', `${n}.purpose stays "evidence"`);
       }
-      assert.equal(byName.gantt.function, 'progression');
-      assert.equal(byName.kanban.function, 'progression');
-      assert.equal(byName['state-chart'].function, 'progression',
+      assert.equal(byName.gantt.purpose, 'progression');
+      assert.equal(byName.kanban.purpose, 'progression');
+      assert.equal(byName['state-chart'].purpose, 'progression',
         'state-chart keeps progression function despite living in chart bucket');
-      assert.equal(byName.journey.function, 'progression',
+      assert.equal(byName.journey.purpose, 'progression',
         'journey keeps progression function despite living in chart bucket');
-      assert.equal(byName.roadmap.function, 'progression',
+      assert.equal(byName.roadmap.purpose, 'progression',
         'roadmap keeps progression function despite living in chart bucket');
-      assert.equal(byName['compare-code'].function, 'comparison',
+      assert.equal(byName['compare-code'].purpose, 'comparison',
         'compare-code keeps comparison function despite living in code bucket');
-      assert.equal(byName['matrix-grid'].function, 'comparison',
+      assert.equal(byName['matrix-grid'].purpose, 'comparison',
         'matrix-grid keeps comparison function despite living in chart bucket');
-      // Domain divergence (legal bucket — components span 4 different
+      // Domain divergence (legal bucket — layouts span 4 different
       // function families, all kept):
-      assert.equal(byName['statute-stack'].function, 'inventory');
-      assert.equal(byName['regulatory-update'].function, 'progression');
-      assert.equal(byName['authority-chain'].function, 'progression');
-      assert.equal(byName['citation-card'].function, 'evidence');
-      assert.equal(byName['obligation-matrix'].function, 'comparison');
-      assert.equal(byName['policy-recommendation'].function, 'statement');
+      assert.equal(byName['statute-stack'].purpose, 'inventory');
+      assert.equal(byName['regulatory-update'].purpose, 'progression');
+      assert.equal(byName['authority-chain'].purpose, 'progression');
+      assert.equal(byName['citation-card'].purpose, 'evidence');
+      assert.equal(byName['obligation-matrix'].purpose, 'comparison');
+      assert.equal(byName['policy-recommendation'].purpose, 'statement');
     });
   });
 
@@ -1010,7 +1018,7 @@ describe('component-manifest', () => {
 
     test('mixed flat + nested layouts coexist (migration tolerance)', () => {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'manifests-'));
-      // One flat component, one bucket-nested
+      // One flat layout, one bucket-nested
       const flatDir = path.join(tmpDir, 'flat-comp');
       fs.mkdirSync(flatDir);
       fs.writeFileSync(
@@ -1040,7 +1048,7 @@ describe('component-manifest', () => {
   });
 
   describe('shipped manifests are all valid', () => {
-    test('every file in lib/components/ passes validation', () => {
+    test('every file in lib/layouts/ passes validation', () => {
       // This is the gate that prevents a malformed manifest from
       // being committed without the test catching it.
       assert.doesNotThrow(() => loadAll());
@@ -1048,31 +1056,31 @@ describe('component-manifest', () => {
   });
 
   describe('vocabulary', () => {
-    test('FUNCTIONS, FORMS, SUBSTANCES are non-empty frozen arrays', () => {
-      for (const arr of [FUNCTIONS, FORMS, SUBSTANCES]) {
+    test('PURPOSES, FRAMES, CONTENTS are non-empty frozen arrays', () => {
+      for (const arr of [PURPOSES, FRAMES, CONTENTS]) {
         assert.ok(arr.length > 0);
         assert.ok(Object.isFrozen(arr));
       }
     });
 
-    test('FUNCTIONS has the 7 audience families documented in design-system.md §3, plus layout', () => {
-      assert.deepEqual([...FUNCTIONS].sort(), [
-        'anchor', 'comparison', 'evidence', 'imagery', 'inventory', 'layout', 'progression', 'statement',
+    test('PURPOSES has the 7 audience families documented in design-system.md §3, plus arrangement', () => {
+      assert.deepEqual([...PURPOSES].sort(), [
+        'anchor', 'arrangement', 'comparison', 'evidence', 'imagery', 'inventory', 'progression', 'statement',
       ]);
     });
 
-    test('substance "mixed" is allowed on a panel form or a pane host, and nowhere else', () => {
-      assert.match(validate({ ...GOOD, form: 'split', substance: 'mixed' }).join('\n'), /only allowed when form is "panel" or the component hosts panes/);
-      assert.deepEqual(validate({ ...GOOD, function: 'layout', form: 'split', substance: 'mixed', hosts: 'panes' }).filter((e) => /mixed/.test(e)), []);
+    test('content "mixed" is allowed on a panel frame or a pane host, and nowhere else', () => {
+      assert.match(validate({ ...GOOD, frame: 'split', content: 'mixed' }).join('\n'), /only allowed when frame is "panel" or the layout hosts panes/);
+      assert.deepEqual(validate({ ...GOOD, purpose: 'arrangement', frame: 'split', content: 'mixed', hosts: 'panes' }).filter((e) => /mixed/.test(e)), []);
     });
 
-    test('SUBSTANCES has exactly the 4 plugin contracts documented in design-system.md §5', () => {
-      assert.deepEqual([...SUBSTANCES].sort(), ['graph', 'prose', 'series', 'structure']);
+    test('CONTENTS has exactly the 4 plugin contracts documented in design-system.md §5', () => {
+      assert.deepEqual([...CONTENTS].sort(), ['graph', 'prose', 'series', 'structure']);
     });
 
-    test('MIXED_SUBSTANCE is "mixed" and is NOT a member of SUBSTANCES (it is a composition declaration, not a 5th plugin)', () => {
-      assert.equal(MIXED_SUBSTANCE, 'mixed');
-      assert.ok(!SUBSTANCES.includes(MIXED_SUBSTANCE));
+    test('MIXED_CONTENT is "mixed" and is NOT a member of CONTENTS (it is a composition declaration, not a 5th plugin)', () => {
+      assert.equal(MIXED_CONTENT, 'mixed');
+      assert.ok(!CONTENTS.includes(MIXED_CONTENT));
     });
 
     test('UNIVERSAL_GROUPS has the eleven documented categories', () => {
@@ -1139,20 +1147,20 @@ describe('component-manifest', () => {
     test('familyModifiersFor scopes by manifest `families` (per-layout) + bucket', () => {
       const checks = ['checks-ringed', 'checks-knockout', 'checks-bold', 'checks-outline', 'checks-tonal', 'heat'];
       // state-markers membership is declared per-layout via `families`
-      assert.deepEqual(familyModifiersFor({ name: 'checklist', function: 'inventory', families: ['state-markers'] }), checks);
-      assert.deepEqual(familyModifiersFor({ name: 'verdict-grid', function: 'comparison', families: ['state-markers'] }), checks);
-      // chart components get `canvas` by BUCKET (no manifest opt-in needed)
-      assert.deepEqual(familyModifiersFor({ name: 'piechart', function: 'evidence', bucket: 'chart' }), ['canvas']);
+      assert.deepEqual(familyModifiersFor({ name: 'checklist', purpose: 'inventory', families: ['state-markers'] }), checks);
+      assert.deepEqual(familyModifiersFor({ name: 'verdict-grid', purpose: 'comparison', families: ['state-markers'] }), checks);
+      // chart layouts get `canvas` by BUCKET (no manifest opt-in needed)
+      assert.deepEqual(familyModifiersFor({ name: 'piechart', purpose: 'evidence', bucket: 'chart' }), ['canvas']);
       // roadmap is BOTH: declares state-markers AND is in the chart bucket
-      assert.deepEqual(familyModifiersFor({ name: 'roadmap', function: 'progression', bucket: 'chart', families: ['state-markers'] }), [...checks, 'canvas']);
+      assert.deepEqual(familyModifiersFor({ name: 'roadmap', purpose: 'progression', bucket: 'chart', families: ['state-markers'] }), [...checks, 'canvas']);
       // a layout that declares no family and isn't bucket-scoped gets nothing —
       // even if its name once matched the retired by-name list
-      assert.deepEqual(familyModifiersFor({ name: 'checklist', function: 'inventory' }), []);
-      assert.deepEqual(familyModifiersFor({ name: 'title', function: 'anchor' }), []);
+      assert.deepEqual(familyModifiersFor({ name: 'checklist', purpose: 'inventory' }), []);
+      assert.deepEqual(familyModifiersFor({ name: 'title', purpose: 'anchor' }), []);
     });
 
     test('every shipped manifest with family modifiers is in scope (no orphans)', () => {
-      // Each component the build tags with familyModifiers must resolve cleanly.
+      // Each layout the build tags with familyModifiers must resolve cleanly.
       for (const m of loadAll()) {
         const fams = familyModifiersFor(m);
         for (const f of fams) assert.ok(FAMILY_MODIFIER_TOKENS.includes(f), `${m.name}: ${f} not a family token`);

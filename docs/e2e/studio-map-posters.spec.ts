@@ -249,7 +249,7 @@ const CHARTS = [
 ];
 const CHART_TITLES = ['Revenue has beaten plan', 'Expansion added more ARR', 'Activation is where trials leak'];
 const FILLED = [false, true, true];
-const chartDeck = (mode: 'light' | 'dark') => `---\ntheme: ardesia\ncolor-mode: ${mode}\n---\n\n${CHARTS.join('\n\n---\n\n')}`;
+const chartDeck = (mode: 'light' | 'dark') => `---\npalette: ardesia\ncolor-mode: ${mode}\n---\n\n${CHARTS.join('\n\n---\n\n')}`;
 /** The cells grid and how far apart (summed over RGB) a cell may be; how colored a pixel must be (max minus min channel). */
 const CHECK = { w: 24, h: 14, levels: 80, chroma: 30 };
 /** The share of cells a poster may have off: midway between the camera's worst (0.048) and html-to-image's best in light
@@ -337,7 +337,7 @@ test('@webkit-phone on WebKit, chart posters look like their slide, in dark', as
 const PROSE_TITLES = ['The window for differentiation is narrowing', 'Switching costs are rising in every segment', 'Release cycles have halved since 2024'];
 const proseSlide = (title: string) =>
 	`<!-- @meta{layout=content} -->\n\n\`Context · Competitive Dynamics\`\n\n## ${title}.\n\nThree converging forces have reduced the average durable advantage window from 36 months to under 14. Teams that cannot split signal from noise inside that window miss the timing.`;
-const proseDeck = (mode: 'light' | 'dark') => `---\ntheme: mustard\ncolor-mode: ${mode}\n---\n\n${PROSE_TITLES.map(proseSlide).join('\n\n---\n\n')}`;
+const proseDeck = (mode: 'light' | 'dark') => `---\npalette: mustard\ncolor-mode: ${mode}\n---\n\n${PROSE_TITLES.map(proseSlide).join('\n\n---\n\n')}`;
 
 async function layoutPostersKeepTheirPaper(page: Page, mode: 'light' | 'dark') {
 	test.setTimeout(120_000);

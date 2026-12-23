@@ -65,7 +65,7 @@ second look.
      to see the capacity finding.
    - Empty half: pick a layout that matches the content count
      (`npx @laticent/lattice layouts`).
-   - Unreadable in dark mode: a color the author set by hand. Remove it, so the theme's
+   - Unreadable in dark mode: a color the author set by hand. Remove it, so the palette's
      tokens apply.
 5. **Render again and look again**, at every slide you changed and the slides next to
    it. Stop when every slide scores 9 or above, or after three rounds. Then report what
@@ -114,6 +114,6 @@ second look.
 ## Canonical sources
 
 - `engineering/visual-review.md`: the maker, checker and lead loop, and the tools.
-- `engineering/decisions/2026-06-06-layout-audit/`: the axes and the 10 systemic themes.
+- `engineering/decisions/2026-06-06-layout-audit/`: the axes and the 10 systemic palettes.
 - `npm run look -- deck.md`: inside this repo, every slide light and dark as PNGs at most 1920px wide (`engineering/visual-review.md`).
 <!-- /repo-only -->

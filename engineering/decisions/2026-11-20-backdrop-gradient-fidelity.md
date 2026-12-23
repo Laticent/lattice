@@ -24,7 +24,7 @@ slide's top edge (`readSectionEdges`) and for SVG chart gradients (`write-pdf.mj
 |---|---|---|---|
 | Studio, docs site, HTML player (Chromium) | live CSS | smooth: about 60 one-level steps across a 13% glow, almost no dither noise (0.09 mean deviation from a blur) | synthetic page, Chromium, 2026-11-20 |
 | Same, Safari / iOS (WebKit) | live CSS | **UNVERIFIED.** The sandbox's network policy refused the WebKit download (`cdn.playwright.dev`) | — |
-| CLI PDF and Studio PDF (shared writer) | in the slide's photo, **1x**, PNG if flat, else JPEG q90 4:2:0 | 8×8 blocks, cyan and lavender patches in a blue glow, soft texture lines | `finish-backdrops.md`: 15 photos, 9 of them JPEG, **407 KB of the 502 KB file** |
+| CLI PDF and Studio PDF (shared writer) | in the slide's photo, **1x**, PNG if flat, else JPEG q90 4:2:0 | 8×8 blocks, cyan and lavender patches in a blue glow, soft texture lines | `finish-showcase.md`: 15 photos, 9 of them JPEG, **407 KB of the 502 KB file** |
 | `--chrome-pdf` (fallback) | Skia's vector shading | smooth; one-level steps where the viewer does not dither, sharp texture lines | same deck: **291 KB** |
 | `.pptx` / `.odp`, picture mode | whole slide as one 2560×1440 picture | sharp, heavy | same deck: 3.1 MB, 15 pictures of 108–423 KB |
 | `.pptx` / `.odp`, `--editable` | a shared layout background, 2560×1440 PNG or JPEG | sharp, heavy | same deck: 2.2 MB, 12 backgrounds of 19–487 KB |
@@ -91,7 +91,7 @@ The owner chose option A with the rich face included, and asked that viewer perf
 because Chrome's vector PDFs had opened slowly before. That memory was right, and measured: Chrome's
 print writes a repeating gradient (a finish texture) as a PostScript-function shading inside a tiling
 pattern, which a viewer evaluates per pixel. Chrome's own PDF engine (PDFium) took 12.8 s to draw the
-15-slide `finish-backdrops` deck and 20.8 s for an 11-slide dark `loom` deck; today's writer took 0.56
+15-slide `finish-showcase` deck and 20.8 s for an 11-slide dark `loom` deck; today's writer took 0.56
 and 0.37 s.
 
 So the build is shaped by draw cost as much as by looks. Measured per full page at 150 dpi:
@@ -103,7 +103,7 @@ So the build is shaped by draw cost as much as by looks. Measured per full page 
 | 1x1 color over a quarter-resolution opacity map | 0.025 s | 0.077 s | 0.050 s | 0.058 s |
 | soft-mask group (poppler rasterizes a page-sized bitmap each) | — | ~0.22 s | — | — |
 
-What the writer does now (`lib/core/pdf-compose/backdrop.mjs`, `read-slide.mjs` `readBackdrop`,
+What the writer does now (`lib/core/pdf-compose/finish-layer.mjs`, `read-slide.mjs` `readBackdrop`,
 `engineering/pipeline.md` §4a0):
 
 - **Glows under the first texture: one opaque picture**, blended onto the slide color in JS from the
@@ -123,8 +123,8 @@ Measured, old writer against new (PDFium draw time, whole deck, 150 dpi):
 
 | Deck | Size | PDFium | Closer to the screen (mean error) |
 |---|---|---|---|
-| `finish-backdrops` (15 slides) | 502 → 368 KB | 0.61 → 0.57 s | every finish slide; 4.1 → 2.9 at worst |
-| `backdrop-vector-export` demo (8) | 259 → 158 KB | — | all 8; 3.4 → 1.2 on dark `nimbus` |
+| `finish-showcase` (15 slides) | 502 → 368 KB | 0.61 → 0.57 s | every finish slide; 4.1 → 2.9 at worst |
+| `finish-vector-export` demo (8) | 259 → 158 KB | — | all 8; 3.4 → 1.2 on dark `nimbus` |
 | owner deck, dark `loom` + strength 40 (11) | 455 → 193 KB | 0.39 → 0.48 s | 1.9 → 1.35 |
 | owner deck, dark `nimbus`, photographs (5) | 4.4 → 4.4 MB | 0.42 → 0.51 s | 5.3 → 1.1 |
 | owner deck, `meridian` + `clear`, 51 slides | 5.4 → 5.4 MB | 1.88 → 3.43 s | 2.6 → 1.3 |
@@ -184,7 +184,7 @@ glow picture; the clear-panel deck's draw-time cost.
   most 4.2 levels further than the photo; with the fade's soft mask dropped, 11 to 22 (slides 4 to 6
   fail). The raw distance from the screen stays in the log. It does not gate on blockiness: a glow changes by under a level every 4 px, so a viewer ignoring
   `/Interpolate` would draw stairs of a level at most, which no gate can tell from rounding.
-- **The Studio's PDF download** is driven for real by `docs/e2e/studio-pdf-backdrop.spec.ts` (Chromium,
+- **The Studio's PDF download** is driven for real by `docs/e2e/studio-pdf-finish.spec.ts` (Chromium,
   10 runs alone and 5 under load, green). Driving it found the Studio's dark slide drawn as opacity maps
   (its hairline reached the drawing as a section strip); a section strip now goes above the glow picture.
   The same spec later ran on every project its tags target (Chromium desktop, WebKit tablet, Firefox:

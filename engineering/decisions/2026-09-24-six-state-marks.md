@@ -135,7 +135,7 @@ Two rows move an existing meaning, and each needs a call in §8:
 
 - three in `lib/integrations/markdown-it/plugins.js`
 - three in `lib/runtime/index.js`
-- one in `lib/components/chart/roadmap/roadmap.transform.js`
+- one in `lib/layouts/chart/roadmap/roadmap.transform.js`
 - one in `lib/core/table-row-label.js`
 
 `lib/core/inline-pills.js` also has its own `RESERVED_MARKERS`. `state-marks.js` owns the
@@ -267,7 +267,7 @@ found these, and each is fixed on the branch with a test that fails without it:
   universal words (`yes` `partly` `no` `unknown` `open` `does not apply`).
 - **obligation-matrix `[!]` is "Not required"**, not "Does not apply". "Does not apply" is
   `[/]`'s universal meaning, so the key printed one answer's name on another's mark, on
-  the one component where `[/]` also sits beside it (as "Exempt").
+  the one layout where `[/]` also sits beside it (as "Exempt").
 - **The engine inserted a badge or cell label as raw HTML.** The label is decoded text by
   then, so a typed `&lt;` became a live tag on the export path while the runtime showed
   the literal text. Both paths escape now.
@@ -323,7 +323,7 @@ tests; the heat remaps were verified on a rendered page, light and dark:
 - `heat` never reached roadmap's `horizons` cards (their defaults outrank base's heat
   block), nor the roadmap and obligation-matrix KEYS. The obligation-matrix gallery's own
   heat slide keyed "Applies" in green under red cells, the same key-versus-cells
-  contradiction this whole change began with. The remaps now live in each component's
+  contradiction this whole change began with. The remaps now live in each layout's
   stylesheet at a specificity that wins.
 - The `--fix` findings in §10.2 above: comments, encoding, naming, and a first guard that
   withheld the rewrite only when `split: headings` was spelled out. A second checker

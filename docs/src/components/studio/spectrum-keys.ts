@@ -5,8 +5,8 @@
 //   trim-spectrum: <style>                   the accent on tables, timelines and rules
 //
 // One line per key, up to one word per axis (axis-line.ts), the way `logo:` and `progress-track:`
-// work. A preset fills only the axes the deck leaves empty, exactly as the engine's `mergedValue` does,
-// so a deck that moves the stripe on a `preset: brand` deck keeps the preset's solid style. No key follows another:
+// work. A theme fills only the axes the deck leaves empty, exactly as the engine's `mergedValue` does,
+// so a deck that moves the stripe on a `theme: brand` deck keeps the theme's solid style. No key follows another:
 // a `card-spectrum:` line that names an edge or a weight but no style turns the stripe on in rainbow, as the engine does.
 // This MIRRORS the kernel, which the docs build cannot import by name; spectrum-keys.test.ts pins every
 // word, its order and each class to the engine's registers, so the two cannot drift.
@@ -46,7 +46,7 @@ export const parseSpectrum = (key: SpectrumKey, value: string) => parseAxisLine(
 
 /**
  * The value a deck renders for `key`: the deck's own words, with each axis it leaves empty taken from the
- * preset's value (`recommended`). Words in axis order; '' when neither says anything.
+ * theme's value (`recommended`). Words in axis order; '' when neither says anything.
  */
 export function mergeSpectrum(key: SpectrumKey, own: string | undefined, recommended: string | undefined | null): string {
 	const mine = parseSpectrum(key, own ?? '');
@@ -65,7 +65,7 @@ export const spectrumRenders = (key: SpectrumKey, value: string): string => axis
 
 /**
  * The deck's OWN line after setting `axis` to `word` (null clears the axis), with every word the deck does not
- * need left out: a word equal to what the preset already gives on that axis, or, where the preset says nothing,
+ * need left out: a word equal to what the theme already gives on that axis, or, where the theme says nothing,
  * the axis default. '' means the key goes.
  */
 export function writeSpectrumWord(key: SpectrumKey, own: string | undefined, recommended: string | undefined | null, axis: SpectrumAxis, word: string | null): string {

@@ -53,7 +53,7 @@ const SOURCES = Object.freeze({
   'Noto Sans Symbols': { url: 'https://fonts.gstatic.com/s/notosanssymbols/v47/rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8gag.ttf', sha256: '11096421f41ef548175a671cd2a29f1150fcc59845e82ab211d82fa3ec2e3482' },
 });
 
-// The blocks decks use (measured over examples/, exemplars/, design/, themes/ and the galleries, 2026-11-29), taken
+// The blocks decks use (measured over examples/, exemplars/, design/, palettes/ and the galleries, 2026-11-29), taken
 // whole so a neighbor (↗ beside →) is covered too.
 const MU = [0xb5, 0xb5];
 const GREEK = [0x370, 0x3ff];

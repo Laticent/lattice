@@ -77,7 +77,7 @@ export interface SyncPorts {
 	 *  moves it (Explore's walk). The offset is how the sync tells a pick still in flight from one that has stopped. */
 	show(page: number, opts: { instant: boolean }): boolean | number;
 	/** The Edit view is showing: the editor's text IS the deck. In Explore the preview can show something the
-	 *  editor does not hold (a component's gallery, a plan step), so the render is the text of record. */
+	 *  editor does not hold (a layout's gallery, a plan step), so the render is the text of record. */
 	editing(): boolean;
 	/** The Edit view with its preview on screen: the only time a click on a slide is a pick. */
 	active(): boolean;

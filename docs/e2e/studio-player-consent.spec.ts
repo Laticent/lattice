@@ -47,7 +47,7 @@ for (const tag of [' @gecko', ' @webkit-tablet @webkit-phone']) {
 		const host = `127.0.0.1:${port}`;
 		try {
 			await gotoStudio(page);
-			await writeDeck(page, `---\ntheme: indaco\n---\n\n# Consent\n\n![a picture from elsewhere](http://${host}/p.png)\n`);
+			await writeDeck(page, `---\npalette: indaco\n---\n\n# Consent\n\n![a picture from elsewhere](http://${host}/p.png)\n`);
 			await expect.poll(() => persistedSource(page)).toContain('# Consent');
 			await page.getByRole('button', { name: 'Share', exact: true }).click();
 			const dialog = page.getByRole('dialog');

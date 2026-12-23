@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  A design for reliably getting boardroom-quality artifacts (themes, components,
+  A design for reliably getting boardroom-quality artifacts (palettes, layouts,
   finishes, decks) on first delivery — including from TOOL-LESS API models in the
   BYOK Studio Playground — via a generate → gate → correct loop, with correctness
   living in machine gates rather than skill prose. An adversarial trio (red team,
@@ -50,7 +50,7 @@ it, and the corrected conclusion.
 5. **Effort is a product-level dial** for BYOK (model choice, loop count, a
    vision-judge pass) and a reasoning-tier dial for the agent. No reliable
    one-shot; the goal is a reliable first HUMAN-VISIBLE delivery.
-6. **Many error classes are deterministically fixable**, including theme contrast
+6. **Many error classes are deterministically fixable**, including palette contrast
    (a "darken the fill until it passes" search).
 
 ## How it was reviewed
@@ -101,8 +101,8 @@ gap stays a human (or a calibrated judge) gate.**
 ## The two contradictions, reconciled
 
 **Contrast repair (claim 6).** Red team: unsound (naive "darken" is backwards for a
-dark-ink theme, and the constraint system is coupled). Checker: sound and shipping —
-`ensureContrast` (`lib/theme/color.js`) is a real OKLCH lightness search with
+dark-ink palette, and the constraint system is coupled). Checker: sound and shipping —
+`ensureContrast` (`lib/palette/color.js`) is a real OKLCH lightness search with
 per-canvas direction, repairing both modes. **Munger broke the tie:** the mechanism
 exists but (a) is wired to the ink ramp, **not** the categorical fills (no
 `cat-*-fill` is passed to it), (b) a naive per-slot repair across 12 hues
@@ -114,8 +114,8 @@ set-aware, currently-unbuilt problem — not the easy win claimed.
 
 **Does the loop exist (claims 2/4).** Red team: the *deck-authoring* Studio flow is
 human-click-Apply (true — and a deliberate honesty contract: the model never owns
-correctness). Checker: the *theme* and *component* generation pipelines
-(`lib/theme/ai.js`, `lib/layout/ai.js`, `tools/component-gen-eval.mjs`) are already
+correctness). Checker: the *palette* and *layout* generation pipelines
+(`lib/palette/ai.js`, `lib/layout/ai.js`, `tools/component-gen-eval.mjs`) are already
 automated propose→gate→repair loops (also true). → **The pattern is proven twice;
 automating the deck-fix loop is net-new, and must keep model rewrites human-Apply**
 (auto-applying *mechanical* fixes is fine; auto-applying *model* rewrites breaks the
@@ -123,7 +123,7 @@ shipped contract).
 
 ## Sub-claims that failed verification
 
-- **A mechanism was mis-named:** `validate()` (`lib/components/index.js`) is **not**
+- **A mechanism was mis-named:** `validate()` (`lib/layouts/index.js`) is **not**
   browser-safe (`require('node:fs')`). The fs-free browser module is
   `lintTextWith` (`lib/authoring/lint-core.js`), which is *deliberately approximate*
   (`countPrimaryCollection` returns 0 when it can't see a collection). The gates that
@@ -139,7 +139,7 @@ shipped contract).
 - **The convergence signal is buggy:** "stop when finding count stops dropping"
   false-aborts legitimate multi-step fixes (fixing A routinely exposes B → net-zero
   delta). Use "target finding cleared + oscillation detection," not a raw count delta.
-- **The injected context is largely ungated:** `components.json` has **no** freshness
+- **The injected context is largely ungated:** `layouts.json` has **no** freshness
   gate; the Studio `SYSTEM` prompt (`architect.ts`) is hand-written prose paraphrasing
   lint rules with nothing tying it to them. Stale facts ship silently to every BYOK
   user — the one consumer that cannot cross-check.
@@ -171,7 +171,7 @@ Killed / deferred, with reason:
   ever built, it MUST be able to *fail a structurally-perfect deck*, anchored on
   reference good/bad decks — otherwise it is worse than none.
 - **The "skill → two-target compiler" abstraction** — deferred. Two bespoke pipelines
-  (theme, component) already prove the pattern; formalizing them into one compiler
+  (palette, layout) already prove the pattern; formalizing them into one compiler
   before a third consumer needs it is speculative abstraction.
 - **Categorical contrast auto-fix (claim 6)** — deferred. A coupled multi-objective,
   set-aware repair; unbuilt for `cat-*-fill` today. `checkCatContrast` stays
@@ -185,7 +185,7 @@ Killed / deferred, with reason:
    until they merge.
 2. **Close the deck autofix loop** in the Studio around what already exists; inject
    the already-synthesized skill canon as the truthful context pack; **add a freshness
-   gate for `components.json` and the `SYSTEM` prompt** to plug the silent-drift hole
+   gate for `layouts.json` and the `SYSTEM` prompt** to plug the silent-drift hole
    at the BYOK consumer.
 3. **Own the ceiling gap explicitly.** The automated loop raises the floor; "killer"
    stays a human gate (or a genuinely calibrated judge). Stop promising the loop
@@ -195,9 +195,9 @@ Killed / deferred, with reason:
 
 `lib/authoring/scorecard.js` · `lib/authoring/review-core.js` ·
 `lib/authoring/lint-core.js` (autofixes 301/320/336, `applyAllFixes` 408) ·
-`lib/components/index.js` (fs-bound `validate()`) ·
+`lib/layouts/index.js` (fs-bound `validate()`) ·
 `tools/check-ownership.js` (`checkCatContrast` ~2002, `checkSkillFreshness` ~2065) ·
-`lib/theme/ai.js` · `lib/theme/derive.js` · `lib/theme/color.js` (`ensureContrast` ~247) ·
+`lib/palette/ai.js` · `lib/palette/derive.js` · `lib/palette/color.js` (`ensureContrast` ~247) ·
 `lib/layout/ai.js` · `lib/layout/gate.js` · `tools/component-gen-eval.mjs` ·
 `docs/src/playground/architect-model.js` (BYOK OAuth) ·
 `docs/src/components/studio/architect.ts` (the `SYSTEM` prompt, the per-finding fix flow).

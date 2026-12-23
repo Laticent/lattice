@@ -25,7 +25,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const base = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const HTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
 
 beforeEach(() => {

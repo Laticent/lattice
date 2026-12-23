@@ -36,7 +36,7 @@ describe('authoring-core-bundle', () => {
 
   test('parity: bundled functions match the source modules (not stale)', async () => {
     const m = await import(pathToFileURL(BUNDLE).href);
-    const deck = '---\nmarp: true\ntheme: cuoio\n---\n\n# Title\n\n- a\n- b\n';
+    const deck = '---\nmarp: true\npalette: cuoio\n---\n\n# Title\n\n- a\n- b\n';
     // lint
     const lintBundle = m.lintCore.lintTextWith(deck, {});
     const lintSrc = srcLint.lintTextWith(deck, {});

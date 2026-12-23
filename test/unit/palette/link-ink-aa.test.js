@@ -3,7 +3,7 @@
  * engineering/decisions/2026-06-08-inline-code-contrast.md, addendum 2026-12-18; the owner's events 76de4e43 and 21b4db0f).
  *
  * `section a` reads `--link`, and `--link-visited` once visited (lib/base/base.elements.css). Every shipped palette curates
- * both for light and dark (themes/<name>/<name>.css). This file holds them to the owner's bar:
+ * both for light and dark (palettes/<name>/<name>.css). This file holds them to the owner's bar:
  *   1. AA. In every theme, light and dark, each color clears 4.5:1 on the canvas, the card (`--bg-alt`) and the
  *      accent-soft panel, and on the dark side also on `--bg-inverse`, the dark bookend panel (title, divider, closing),
  *      which flips to the dark scheme.
@@ -142,7 +142,7 @@ test('a link reads the link roles, and every rule that rebinds the chip ink on a
   assert.match(css, /\.lat-split-cover\):not\(\.print\) :is\(code, a\)/, 'the accent-cover island must skip print');
 });
 
-test('a component that inks prose on an accent fill or a status tint hands links that ink too', () => {
+test('a layout that inks prose on an accent fill or a status tint hands links that ink too', () => {
   // The island rules above cover the six accent covers and split-panel's watermark rail. Any other block that sets
   // `color: var(--on-accent)` on an element sits on an `--accent` fill (inventory's takeaway band, list-steps' chevron),
   // so a link or chip there in the canvas color would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
@@ -174,7 +174,7 @@ test('a component that inks prose on an accent fill or a status tint hands links
       }
     }
   };
-  walk(path.join(ROOT, 'lib/components'));
+  walk(path.join(ROOT, 'lib/layouts'));
   assert.deepEqual(missing, [], 'these leave the chip or links on the canvas ink over a colored field');
 });
 

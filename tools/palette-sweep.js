@@ -112,7 +112,7 @@ const PROBE_ID = '__palette_sweep_probe__';
 
 const ROOT = path.join(__dirname, '..');
 
-/** Every palette the engine ships, from `themes/` — the same list every analytic gate uses. */
+/** Every palette the engine ships, from `palettes/` — the same list every analytic gate uses. */
 function listSweepThemes() {
   return listAllThemes();
 }
@@ -128,7 +128,7 @@ function sweepStore() {
   // The bytes lattice.js composes from (`shippedSheetText`): the minified builds, else the sources.
   _store = cliThemeStore(
     shippedSheetText(ROOT, 'layout') ?? read(path.join(ROOT, 'dist', 'lattice.css')),
-    listAllThemes().map((name) => ({ name, css: shippedSheetText(ROOT, 'palette', name) ?? read(path.join(ROOT, 'themes', name, `${name}.css`)) })),
+    listAllThemes().map((name) => ({ name, css: shippedSheetText(ROOT, 'palette', name) ?? read(path.join(ROOT, 'palettes', name, `${name}.css`)) })),
   );
   return _store;
 }
@@ -266,7 +266,7 @@ async function foreignPaintedAt(page, before) {
   await page.evaluate(SET_FOREIGN_SHEETS, false);
 
   // Paints are collected PER KEY AS A LIST, in DOM order, not as one value per key.
-  // `runKey` is not unique — a component may repeat the same text in the same tag on one
+  // `runKey` is not unique — a layout may repeat the same text in the same tag on one
   // slide — and keeping only the last paint per key hid a real detection: the Mermaid edge
   // label `5|p|diagram|monthly retrospective` shares its key with a sibling that our own
   // CSS paints, so a last-write-wins compare found "no change" and let a baked run through
@@ -296,7 +296,7 @@ async function foreignPaintedAt(page, before) {
  * Probe one already-rendered page across many palettes.
  *
  * @param {import('puppeteer').Page} page  a page already navigated to the rendered deck
- * @param {string[]} themes                palette names present in themes/
+ * @param {string[]} themes                palette names present in palettes/
  * @param {string[]|null} [panes]         the classes the deck's panes carry, read from the
  *                                         rendered file (`paneClasses`), so each swapped sheet
  *                                         carries the pane twins the CLI shipped
@@ -353,7 +353,7 @@ async function sweep(page, themes, panes = null) {
 
   // AMBIGUOUS KEYS. `runKey` is position + element + text, and that is NOT unique: on
   // `gallery.md` 1,541 rows collapse to 1,391 keys — 70 keys covering 220 rows — because a
-  // component can legitimately repeat the same text in the same tag on the same slide
+  // layout can legitimately repeat the same text in the same tag on the same slide
   // (`journey` stage spans, `pricing` row labels). Where the colliding members paint
   // DIFFERENTLY inside a single palette, a per-key verdict describes neither of them, so
   // the key is dropped. Strictly conservative: it can only remove a run from scoring, never
@@ -409,7 +409,7 @@ if (require.main === module) {
     const puppeteer = require('puppeteer');
     const themes = only ? only.split(',') : listSweepThemes();
     if (!themes.length) {
-      console.error('no palettes found in themes/ — run `npm run build` first');
+      console.error('no palettes found in palettes/ — run `npm run build` first');
       process.exit(2);
     }
 

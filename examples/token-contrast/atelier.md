@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: atelier
+palette: atelier
 pagination: true
 footer: "Atelier · secondary + label tiers, light & dark"
 ---

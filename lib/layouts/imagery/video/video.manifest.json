@@ -1,0 +1,199 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "video",
+  "adapt": {
+    "mode": "reflow",
+    "priority": [
+      "heading",
+      "video",
+      "body"
+    ]
+  },
+  "purpose": "imagery",
+  "frame": "canvas",
+  "content": "prose",
+  "projection": {
+    "figure": "bare"
+  },
+  "stage": "canvas",
+  "coda": { "caption": true },
+  "conformance": "strict",
+  "orientation": [
+    "landscape",
+    "portrait"
+  ],
+  "tags": [
+    "visual",
+    "showcase",
+    "pitch"
+  ],
+  "searchTerms": ["video", "movie", "film", "clip", "recording", "footage"],
+  "description": "A video as a static, PDF-safe embed: a poster that links to the clip, a play badge, the provider's name, and a scannable QR to the same URL — never a live iframe.",
+  "variants": [
+    "companion",
+    "gallery",
+    "qr"
+  ],
+  "variantAxes": [
+    {
+      "label": "Composition",
+      "exclusive": true,
+      "members": [
+        "companion",
+        "gallery"
+      ]
+    }
+  ],
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": false,
+      "description": "Optional heading — the so-what of the clip, not 'Video'."
+    },
+    "video": {
+      "selector": ".video-embed",
+      "match": { "kind": "code-line", "prefix": "@video" },
+      "required": true,
+      "description": "The clip, written as a `@video{\"https://…\"}` record on a line of its own. The video plugin draws the poster, play badge and provider label from that record; the layout adds the QR on a `qr` slide."
+    },
+    "caption": {
+      "selector": ".video-embed figcaption",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "Optional: the record's `title=\"…\"`, shown under the poster."
+    }
+  },
+  "skeleton": "<!-- @meta{video, class=companion} -->\n\n## Watch the 90-second product tour.\n\nOne screen, one story — the fastest way to see the product work.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"A guided walkthrough\"}`\n",
+  "sample": "<!-- @meta{video, class=companion} -->\n\n## The video card plays beside its context.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\"}`\n",
+  "whenToUse": [
+    {
+      "body": "Use to put a YouTube / Vimeo / TikTok / Instagram video on a slide. Because the deck renders to a static PDF (and the engine bars iframes), a `video` slide shows a POSTER with a play badge + provider label — the poster is a clickable link in the HTML/PDF — and, when you add the `qr` modifier, a scannable code the room can scan to watch. Two compositions: `companion` (a claim leads on the left, the clip proves it on the right) and `gallery` (a contained, matted exhibit). Author the clip as one `@video{\"https://…\", title=\"…\", poster=…}` record on a line of its own (the video plugin draws it); the provider is auto-detected."
+    },
+    {
+      "title": "A clip makes the point better than a screenshot",
+      "body": "A product walkthrough, a customer testimonial, a demo reel — anywhere motion carries the argument. The slide shows a clean poster; the room scans the QR (or clicks it in the HTML/PDF) to watch."
+    },
+    {
+      "title": "The URL is all you have to write",
+      "body": "Write the YouTube / Vimeo / TikTok / Instagram link in one `@video{…}` record; the provider is detected and the QR is generated for you. Add `poster=…` only when you want a specific still (required for Instagram, whose thumbnails aren't fetchable)."
+    },
+    {
+      "title": "Closing / hand-off slides",
+      "body": "A 'watch the full demo' or 'see the launch film' send-off pairs a poster with a scannable code the audience takes with them — the same pattern as the QR closing/divider variants."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Expecting it to autoplay in the PDF",
+      "body": "A PDF is paper — it can't play video, and the engine bars iframes for security. `video` is a poster + scannable link by design. If you need in-app playback, that's a separate interactive surface, not a boardroom deck."
+    },
+    {
+      "title": "A wall of caption",
+      "body": "The caption is one line — 'Scan to watch', a title, a runtime. If you're writing a paragraph about the video, put it in a `content` slide and drop the clip in as a supporting `video`."
+    },
+    {
+      "title": "A key insight AND a caption on qr, gallery or companion qr",
+      "body": "The poster shrinks to make room for a caption, so on `video` and `companion` both beats fit. The QR column and the gallery placard cannot give: with both beats `qr` fits under `claim-quiet`, `gallery` under `claim-hero`, and `companion qr` does not fit at all. The export says so and names the claim. Keep one beat there."
+    },
+    {
+      "title": "Instagram with no poster",
+      "body": "Instagram's public thumbnails aren't fetchable, so an Instagram `video` with no `poster=` word falls back to a plain placeholder tile. Author a `poster` for a real still."
+    }
+  ],
+  "related": [
+    {
+      "name": "image",
+      "when": "the visual is a still photo or screenshot, not a video"
+    },
+    {
+      "name": "closing",
+      "when": "the send-off is a call to action with a QR, not a specific clip"
+    },
+    {
+      "name": "diagram",
+      "when": "the motion you want is an animated process — a Mermaid diagram may say it statically"
+    }
+  ],
+  "variantDocs": {
+    "companion": {
+      "label": "companion",
+      "summary": "The player beside the claim it proves.",
+      "sample": "<!-- @meta{video, class=companion} -->\n\n## companion seats the player beside its pitch.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\", poster=\"sample:video-poster.svg\"}`\n"
+    },
+    "gallery": {
+      "label": "gallery",
+      "summary": "A contained, matted exhibit.",
+      "sample": "<!-- @meta{video, class=gallery} -->\n\n## gallery mats the player like an exhibit.\n\n`@video{\"https://vimeo.com/1084537\", title=\"The reference onboarding walkthrough, contained on its matte.\", poster=\"sample:video-poster.svg\"}`\n"
+    },
+    "qr": {
+      "label": "qr",
+      "summary": "Adds a scannable code; combines with any look.",
+      "sample": "<!-- @meta{video, class=companion qr} -->\n\n## qr hands the video to the room’s phones.\n\nThe full 90-second tour — scan to open it on your phone.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Scan to watch\", poster=\"sample:video-poster.svg\"}`\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "The clip is still a bare bullet, with `caption` and `poster` bullets beside it.",
+      "fix": "The bullet form is gone: the address comes only from your own `@video{…}` record, never from slide text. `lattice lint --fix` rewrites the bullets into the record (`video-bullet`)."
+    },
+    {
+      "mistake": "Writing a second `@video{…}` expecting a second clip or a contact-sheet grid.",
+      "fix": "The layout seats one clip; the first record on the slide is the one it lays out, and the second is drawn below it and runs off the slide. `lattice lint` says so (`video-extra-record`); give each clip its own slide."
+    },
+    {
+      "mistake": "Reaching for the `video` slide just to show a clip inside other content.",
+      "fix": "A `@video{…}` record draws its poster on any slide, with the same frames, finishes and sizes as a picture. Use the `video` slide when the clip IS the slide: it seats the clip beside its heading and adds the `qr` code."
+    },
+    {
+      "mistake": "The address holds `=` or `,` unquoted (`@video{https://youtu.be/x?t=90}`).",
+      "fix": "Quote it: `@video{\"https://youtu.be/x?t=90\"}`. Segno names the fix."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A standalone video callout with no strong claim beside it — poster plus meta column, the simplest look."
+    },
+    {
+      "variant": "companion",
+      "useWhen": "A specific claim leads the slide and the clip proves it — text and poster split left/right."
+    },
+    {
+      "variant": "gallery",
+      "useWhen": "The video is more exhibit than pitch — contained on a matte the way a diagram or screenshot would be. The provider's badge sits on the matte's lower edge, so it stays with the frame when the poster is portrait or square (TikTok and Instagram thumbnails usually are)."
+    },
+    {
+      "variant": "qr",
+      "useWhen": "The room should be able to open the clip on their own phones — combines with any other variant to add a scannable code beside the poster."
+    }
+  ],
+  "showcase": {
+    "featured": false
+  },
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": false,
+    "noBudget": "one clip"
+  },
+  "venueCapacity": {
+    "none": "The poster fills its box and scales, so no element count marks where it stops fitting."
+  },
+  "gesture": {
+    "archetype": "media"
+  },
+  "plugins": {
+    "requires": [
+      "video"
+    ]
+  },
+  "media": {
+    "places": "flow",
+    "kinds": [
+      "video"
+    ],
+    "show": "title",
+    "describe": "The `video` slide seats one clip beside its heading (`companion`), under it (the default) or on a matte (`gallery`), and on a `qr` slide adds a code of the watch address beside it. The clip keeps its own size, frame, finish and tone."
+  }
+}

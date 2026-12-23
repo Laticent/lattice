@@ -118,13 +118,13 @@ export async function refuseImportedPluginStyles(css: string, name: string): Pro
 }
 
 /**
- * Refuse an imported COMPONENT on the same terms — its CSS and its sample slide.
+ * Refuse an imported LAYOUT on the same terms — its CSS and its sample slide.
  *
  * The component arm of the same `.zip` was ungated while the theme arm was not, which
- * is the same hole in the same file: hostile component CSS reaches the same
+ * is the same hole in the same file: hostile layout CSS reaches the same
  * same-origin preview `<style>` (`single-slide-render.ts`) and every export, and the
  * intended workflow — import, then insert the skeleton — is what fires it. `gateCss`
- * already runs on component CSS in Foundry for live findings, so this is the same
+ * already runs on layout CSS in Foundry for live findings, so this is the same
  * "guards a preview, not the library" gap, closed on the same path.
  *
  * The skeleton (`gallery.md`) is the other half of that workflow: Insert makes it the

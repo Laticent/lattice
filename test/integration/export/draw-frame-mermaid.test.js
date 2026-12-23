@@ -29,7 +29,7 @@ const TIMEOUT = 600000;
 const VENDOR_ESM = path.join(ROOT, 'lib/plugins/mermaid/vendor/esm');
 
 const fences = (file) => [...fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/^```mermaid\n([\s\S]*?)^```/gm)].map((m) => m[1]);
-const CORPUS = [...fences('examples/system-design-foundations.md'), ...fences('lib/plugins/mermaid/mermaid.fixtures.md'), ...fences('lib/components/diagram/diagram.gallery.md')];
+const CORPUS = [...fences('examples/system-design-foundations.md'), ...fences('lib/plugins/mermaid/mermaid.fixtures.md'), ...fences('lib/layouts/diagram/diagram.gallery.md')];
 
 const sanitizerBundle = () =>
   esbuild.buildSync({ entryPoints: [path.join(ROOT, 'lib/core/sanitize-diagram-svg.mjs')], bundle: true, format: 'iife', globalName: 'DiagramSan', write: false }).outputFiles[0].text;

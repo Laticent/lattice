@@ -4,7 +4,7 @@
  * logo wall comes on screen in the editing preview, the wall is never painted as the unpacked grid and then re-laid out.
  *
  * The runtime (lib/transformers/logo-marks.js, on lib/core/measure-kit.js) stamps the wall's list `measuring` and then
- * `packed`; the component's CSS hides a `measuring` list. Before the runtime gets to the list it carries no stamp, and the
+ * `packed`; the layout's CSS hides a `measuring` list. Before the runtime gets to the list it carries no stamp, and the
  * preview's frame stylesheet (docs/src/playground/single-slide-render.ts `frameStyleContent`) holds that unstamped list back
  * too, releasing it on its own after 4.5 s if the runtime never comes. So every state the wall shows before `packed` must be
  * hidden.

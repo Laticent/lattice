@@ -169,7 +169,7 @@ readout:
 Going into the code, the shared-node "reframe the wrapper to fullscreen for Present" version proved
 much larger than the sketch: Present holds no iframe of its own — its chrome layers over a slide slot
 the shared host was *positioned into* — so keeping ONE node meant restructuring PresentOverlay's whole
-slot + sizing model to layer its chrome over a reframed editor box. That is a deep, cross-component
+slot + sizing model to layer its chrome over a reframed editor box. That is a deep, cross-layout
 rewrite of the most-scarred code, unverifiable on iOS here — high risk of a Present/desktop regression.
 
 So the **decoupled** variant (direction D) was implemented instead: the editor preview is in-flow in its
@@ -210,9 +210,9 @@ confirmation of zero drift is still required (#23).
   `DeckPreview`, so Vite folds it into a shared chunk (`resolve-captions`, in `single-slide-render`'s
   graph) that every DeckPreview host — including landing's `HeroPreview` — pulls, and Astro's
   `inlineStylesheets: 'auto'` then inlines that small chunk into all ~13 pages. It's screen-only and
-  fully scoped to `.nacre-loader*` (no visual/global leak), and moving the import between components
+  fully scoped to `.nacre-loader*` (no visual/global leak), and moving the import between layouts
   does NOT change the chunking. Detaching it (an async CSS chunk, or splitting the loader into a
-  lazily-imported component) is a bundling task worth a follow-up if the payload ever matters — not an
+  lazily-imported layout) is a bundling task worth a follow-up if the payload ever matters — not an
   import-site move, and off the path of the drift fix.
 
 ## Files (for the implementation that follows this decision)

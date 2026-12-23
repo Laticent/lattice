@@ -51,7 +51,7 @@ simulated LCP is 87% render delay: the graph makes it wait for everything that s
 ## 3. The change: no runtime prefetch on the home page
 
 `RuntimeWarm.astro` warms the preview runtime (`lattice-runtime.js`, 461 KB on the wire) for pages that render a slide on
-load. It was on home (for the hero) and on every component page (for the specimen), as a static `<link rel="prefetch">` in
+load. It was on home (for the hero) and on every layout page (for the specimen), as a static `<link rel="prefetch">` in
 the head, so the browser started the download during HTML parse, beside the fonts and the render-blocking stylesheet.
 Deleting the tag from the built home page moved LCP from 4.73-4.88 s to 2.63-2.79 s (first pass).
 
@@ -68,7 +68,7 @@ The hero asks for the runtime only after the engine (`lattice-playground.js`) ha
 started any earlier shares the link with that download, so it delays the engine more than it saves on the runtime. The
 deferred form was the first fix in this branch; the maker-checker pass flagged that its "the hero does not move" claim came
 from the deletion variant, the measurement above refuted it, and it was replaced. The home page now has no `RuntimeWarm`, and
-`RuntimeWarm.test.ts` pins that. The component pages keep it unchanged: their specimen was not measured in this pass.
+`RuntimeWarm.test.ts` pins that. The layout pages keep it unchanged: their specimen was not measured in this pass.
 
 ## 4. Why Studio and Playground were not changed here
 
@@ -101,7 +101,7 @@ Home's LCP ranges do not overlap: the change is the whole gap. Studio and Playgr
 unchanged within their spread, as expected. TBT is the noisiest metric on this sandbox and is now home's largest remaining
 weight. None of the three pages reaches 90. Screenshots of all three pages at 1440, 820 and 390 px are pixel-identical
 between base and head.
-**UNVERIFIED:** the deployed site, any real phone, and the component pages' specimen timing.
+**UNVERIFIED:** the deployed site, any real phone, and the layout pages' specimen timing.
 
 ## 6. The deployed preview (Cloudflare Pages), head only
 
@@ -147,10 +147,10 @@ local win, because the simulation depends on when requests start in the real tra
 
 ## 8. The Playground walk caption goes into the HTML (followup 2868-p1)
 
-`playground.astro` now reads the default component's first caption from the same `galleryPlan` that stages `plans/<name>.json`
+`playground.astro` now reads the default layout's first caption from the same `galleryPlan` that stages `plans/<name>.json`
 and passes it to the island as `bakeCaption`. The Walk bar renders it (`data-baked`) while no walk exists, so the server HTML
 holds the text that used to arrive after hydration and the plan fetch. A visitor who is not the newcomer the bake was built
-for (a remembered component, `?c=`, `?s=`, a hand-off, a slow connection, Edit first) must not see another slide's words, so
+for (a remembered layout, `?c=`, `?s=`, a hand-off, a slow connection, Edit first) must not see another slide's words, so
 the head script marks `data-pg-newcomer` only in the branch that starts the bake, and `playground.css` hides `[data-baked]`
 without it (`visibility: hidden`, so the box holds its height and a hidden element is not an LCP candidate). Checked in
 Chromium with a remembered `kpi` and a 3 s plan delay: the baked caption is hidden, then replaced by the KPI caption.

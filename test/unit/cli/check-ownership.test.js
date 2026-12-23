@@ -4,7 +4,7 @@
  * Covers:
  *   1. The pure selector parser is paren-aware (commas inside :is()/[attr]
  *      don't split; @keyframes bodies are not treated as selectors).
- *   2. classTokens / isScopedTo recognize a component's own class and its
+ *   2. classTokens / isScopedTo recognize a layout's own class and its
  *      `<name>-*` BEM namespace, token-exact (image != imagery).
  *   3. The live tree passes the guard (the CI-gate invariant).
  *   4. Each check fires on a synthetic collision — proving the guard
@@ -136,7 +136,7 @@ const {
   SANCTIONED_CLASS_ATTR_READS,
   checkFontMetricsPin,
 } = require('../../../tools/check-ownership');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -552,7 +552,7 @@ describe('check-ownership', () => {
       assert.deepEqual(layerBlocksIn('@layer components { section.x { color: red } }'), ['@layer components {']);
       assert.deepEqual(layerBlocksIn('@layer { section.x { color: red } }'), ['@layer {']);
       // case-insensitive (CSS at-keywords are)
-      assert.deepEqual(layerBlocksIn('@LAYER Components { a{} }'), ['@LAYER Components {']);
+      assert.deepEqual(layerBlocksIn('@LAYER Layouts { a{} }'), ['@LAYER Layouts {']);
       // nested inside @media still counts
       assert.deepEqual(layerBlocksIn('@media print { @layer x { a{} } }'), ['@layer x {']);
       // @import layer() / bare layer keyword (string values blanked to "" in the report)
@@ -614,7 +614,7 @@ describe('check-ownership', () => {
         'the decorative planes sink below the content flow');
       assert.equal(v['--z-content'], 0, 'content rests where an unstyled element already paints');
       // Above content, the gap to chrome is 30 rather than 1 because the LOCAL BAND 0-9 is
-      // the content plane's interior — a component's internals live there and must stay
+      // the content plane's interior — a layout's internals live there and must stay
       // below chrome without any isolation to hold them.
       assert.ok(v['--z-chrome'] >= 10, 'the local 0-9 band fits between content and chrome');
       // MARK OVER ALARM. This pair was briefly inverted, on the reasoning that an authoring
@@ -638,7 +638,7 @@ describe('check-ownership', () => {
       assert.ok(viewer && viewer.value > slide.at(-1).value * 1000, 'viewer chrome sits off the slide scale entirely');
     });
 
-    test('the local band is what a component keeps, and the engine stays inside it', () => {
+    test('the local band is what a layout keeps, and the engine stays inside it', () => {
       // The band exists because an occupant's root isolates, so its internals never meet the
       // slide's planes. This asserts the split is real: every bare integer left in engine CSS
       // is inside 0-9, and every value beyond it goes through a token.
@@ -770,10 +770,10 @@ describe('check-ownership', () => {
   describe('related targets', () => {
     const of = (name, related) => ({ name, related });
 
-    test('flags a related entry naming a component that does not exist', () => {
+    test('flags a related entry naming a layout that does not exist', () => {
       const errors = [];
       checkRelatedTargets([of('q-and-a', [{ name: 'faq', when: 'x' }]), of('glossary', [])], errors);
-      assert.ok(errors.some((e) => /"faq" is not a component/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /"faq" is not a layout/.test(e)), errors.join('\n'));
     });
 
     test('accepts a relation that resolves, including across buckets', () => {
@@ -788,8 +788,8 @@ describe('check-ownership', () => {
       assert.deepEqual(errors, []);
     });
 
-    // Per-component and order-independent, so two concurrent PRs each adding a
-    // component both pass after a mechanical merge (#1547).
+    // Per-layout and order-independent, so two concurrent PRs each adding a
+    // layout both pass after a mechanical merge (#1547).
     test('is a pure per-element filter — order cannot change the verdict', () => {
       const set = [of('a', [{ name: 'b', when: 'x' }]), of('b', [{ name: 'a', when: 'x' }])];
       const forward = [];
@@ -812,7 +812,7 @@ describe('check-ownership', () => {
       const errors = [];
       // 'overview' appears once here and is not in SINGLETON_TAGS.
       checkTagClustering([{ name: 'a', tags: ['overview', 'metric'] }, { name: 'b', tags: ['metric'] }], errors);
-      assert.ok(errors.some((e) => /exactly one component/.test(e) && /overview/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /exactly one layout/.test(e) && /overview/.test(e)), errors.join('\n'));
     });
 
     test('does not flag a singleton that is allow-listed', () => {
@@ -823,10 +823,10 @@ describe('check-ownership', () => {
       assert.ok(!errors.some((e) => new RegExp(`exactly one[^]*\\b${sole}\\b`).test(e)), errors.join('\n'));
     });
 
-    test('flags dead vocabulary (a term no component uses)', () => {
+    test('flags dead vocabulary (a term no layout uses)', () => {
       const errors = [];
       checkTagClustering([{ name: 'a', tags: ['metric', 'percentage'] }, { name: 'b', tags: ['metric', 'percentage'] }], errors);
-      assert.ok(errors.some((e) => /used by no component/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /used by no layout/.test(e)), errors.join('\n'));
     });
 
     test('the live tree clusters cleanly', () => {
@@ -837,7 +837,7 @@ describe('check-ownership', () => {
 
   // ── HARD-RULE-adjacent: the universal table treatment's deny guard ──────────
   // base.elements.css § UNIVERSAL TABLE gives every slide a default <table>
-  // treatment; the deny guard withholds it from components that style their own.
+  // treatment; the deny guard withholds it from layouts that style their own.
   // Fixture trees, so every assertion drives the REAL gate and reads its ACTUAL
   // errors — a test that re-implements the gate stays green when the gate is
   // deleted (the #1187 lesson, see the model-pinning block below).
@@ -847,14 +847,14 @@ describe('check-ownership', () => {
     const GUARD = (denies) =>
       `section:where(${denies.map((d) => `:not(.${d})`).join('')}) > table td { color:red; }`;
 
-    const withFixture = (guardCss, componentCss, assertions) => {
+    const withFixture = (guardCss, layoutCss, assertions) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-utable-'));
       try {
         const lib = path.join(dir, 'lib');
         fs.mkdirSync(lib, { recursive: true });
         const guardPath = path.join(lib, 'base.elements.css');
         fs.writeFileSync(guardPath, guardCss);
-        for (const [rel, body] of Object.entries(componentCss)) {
+        for (const [rel, body] of Object.entries(layoutCss)) {
           const abs = path.join(lib, rel);
           fs.mkdirSync(path.dirname(abs), { recursive: true });
           fs.writeFileSync(abs, body);
@@ -896,7 +896,7 @@ describe('check-ownership', () => {
       );
     });
 
-    test('a component styling a table with no deny entry fails', () => {
+    test('a layout styling a table with no deny entry fails', () => {
       withFixture(GUARD(['math.derivation']), {
         'c/table.styles.css': 'section.table td { padding:1px; }',
       }, (errors) => {
@@ -997,7 +997,7 @@ describe('check-ownership', () => {
 
     test('base SUPPORT rules written with :is() are not claims', () => {
       // The dark-bookend ink rebind rebinds color for the UNIVERSAL treatment;
-      // it must not read as those components owning <table>.
+      // it must not read as those layouts owning <table>.
       withFixture(GUARD(['table']), {
         'c/table.styles.css': 'section.table td { padding:1px; }',
         'base.modifiers.css': 'section:is(.kpi, .math) > table td { color:white; }',
@@ -1079,7 +1079,7 @@ describe('check-ownership', () => {
     const CATEGORICAL_CONCEPT_MARKERS = ['--cat-N-texture', 'three-layer', 'checkCatContrast'];
 
     test('theme.md teaches the current categorical concept markers', () => {
-      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'theme.md'), 'utf8');
+      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'palette.md'), 'utf8');
       for (const needle of CATEGORICAL_CONCEPT_MARKERS) {
         assert.ok(src.includes(needle), `theme.md must teach the categorical concept "${needle}"`);
       }
@@ -1088,7 +1088,7 @@ describe('check-ownership', () => {
     test('the gate bites: dropping a categorical concept marker is flagged', () => {
       // Mirror the gate's substring check in-memory (house pattern — no FS mutation):
       // removing any one marker must make the concept-drift detector see it missing.
-      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'theme.md'), 'utf8');
+      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'palette.md'), 'utf8');
       for (const needle of CATEGORICAL_CONCEPT_MARKERS) {
         const stripped = src.split(needle).join('REDACTED');
         const dropped = CATEGORICAL_CONCEPT_MARKERS.filter((c) => !stripped.includes(c));
@@ -1096,30 +1096,30 @@ describe('check-ownership', () => {
       }
     });
 
-    // Both CSS-authoring skills (component + chart) must stay unlayered — a chart is a
-    // component and every shipped chart CSS is unlayered (engineering/cascade.md).
-    const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
+    // Both CSS-authoring skills (layout + chart) must stay unlayered — a chart is a
+    // layout and every shipped chart CSS is unlayered (engineering/cascade.md).
+    const CSS_AUTHORING_SKILLS = ['layout.md', 'chart-kind.md'];
 
     test('the CSS-authoring skills carry no `@layer components {` wrapper and teach "unlayered"', () => {
       for (const skill of CSS_AUTHORING_SKILLS) {
         const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', skill), 'utf8');
-        assert.ok(!/@layer\s+components\s*\{/.test(src), `${skill} must not show an \`@layer components {\` wrapper`);
+        assert.ok(!/@layer\s+layouts\s*\{/.test(src), `${skill} must not show an \`@layer components {\` wrapper`);
         assert.ok(/unlayered/i.test(src), `${skill} must teach the unlayered CSS convention`);
       }
     });
 
     test('the gate bites: an `@layer … {` wrapper in a CSS-authoring skill is flagged', () => {
       // Drive the REAL gate, not just its regex, on a COPY of design/skills: poison the copy's
-      // chart-component.md and confirm checkSkillFreshness flags it. Poisoning the real file
+      // chart-kind.md and confirm checkSkillFreshness flags it. Poisoning the real file
       // raced every test process that reads the skills (writeFileSync truncates first, so a
-      // concurrent reader saw an empty file: "chart-component.md: no front matter", #32).
+      // concurrent reader saw an empty file: "chart-kind.md: no front matter", #32).
       const real = path.join(ROOT, 'design', 'skills');
-      const realFile = path.join(real, 'chart-component.md');
+      const realFile = path.join(real, 'chart-kind.md');
       const before = { bytes: fs.readFileSync(realFile), mtime: fs.statSync(realFile).mtimeMs };
       const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
       try {
         fs.cpSync(real, copy, { recursive: true });
-        const target = path.join(copy, 'chart-component.md');
+        const target = path.join(copy, 'chart-kind.md');
         const original = fs.readFileSync(target, 'utf8');
         const clean = [];
         checkSkillFreshness(clean, copy);
@@ -1129,16 +1129,16 @@ describe('check-ownership', () => {
           const errors = [];
           checkSkillFreshness(errors, copy);
           assert.ok(
-            errors.some((e) => e.includes('chart-component.md') && /@layer/.test(e)),
-            `poisoning chart-component.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
+            errors.some((e) => e.includes('chart-kind.md') && /@layer/.test(e)),
+            `poisoning chart-kind.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
           );
         }
       } finally {
         fs.rmSync(copy, { recursive: true, force: true });
       }
       // The real skill was never written: same bytes, same modification time.
-      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-component.md changed');
-      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-component.md was rewritten');
+      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-kind.md changed');
+      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-kind.md was rewritten');
     });
   });
 
@@ -1877,7 +1877,7 @@ describe('check-ownership', () => {
   describe('density coverage (2026-06-30 — every prose layout budgeted or exempt)', () => {
     const manifests = loadAll();
 
-    test('the live tree is clean — every component has density or an exempt entry', () => {
+    test('the live tree is clean — every layout has density or an exempt entry', () => {
       const errors = [];
       checkDensityCoverage(manifests, errors);
       assert.deepEqual(errors, [], errors.join('\n'));
@@ -3082,7 +3082,7 @@ describe('check-ownership: checkCommittedPdfs (#1279)', () => {
     // nothing would ever write it. Nine of the ten rules certified files like these as
     // owned, with a named producer, until round 3 (only the lib/base arm had been fixed).
     const phantoms = [
-      'lib/components/anchor/_bogus/bogus.gallery.light.pdf',
+      'lib/layouts/anchor/_bogus/bogus.gallery.light.pdf',
       'examples/hand-dropped-orphan.pdf',
       'exemplars/fake/fake.pdf',
       'design/bogus.gallery.pdf',
@@ -3143,7 +3143,7 @@ describe('check-ownership: checkCommittedPdfs (#1279)', () => {
 describe('theme manifest gates', () => {
   const fixture = (files) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-manifest-'));
-    // One folder per theme, as themes/ is laid out (themes/<name>/<name>.css).
+    // One folder per theme, as palettes/ is laid out (palettes/<name>/<name>.css).
     for (const [name, body] of Object.entries(files)) {
       const folder = path.join(dir, name.replace(/\.(?:manifest\.json|css)$/, ''));
       fs.mkdirSync(folder, { recursive: true });
@@ -3165,7 +3165,7 @@ describe('theme manifest gates', () => {
       checkThemeManifestCoverage(errors, dir);
       assert.equal(errors.length, 2);
       assert.ok(errors.some((e) => /probe\.css has no manifest/.test(e)));
-      assert.ok(errors.some((e) => /ghost\.manifest\.json has no themes\/ghost\/ghost\.css/.test(e)));
+      assert.ok(errors.some((e) => /ghost\.manifest\.json has no palettes\/ghost\/ghost\.css/.test(e)));
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -3260,7 +3260,7 @@ describe('theme manifest gates', () => {
     try {
       const errors = [];
       checkThemeModes(errors, phantom);
-      assert.ok(errors.some((e) => /themes\/probe-dark\/probe-dark\.css does not exist/.test(e)));
+      assert.ok(errors.some((e) => /palettes\/probe-dark\/probe-dark\.css does not exist/.test(e)));
     } finally { fs.rmSync(phantom, { recursive: true, force: true }); }
   });
 
@@ -4272,7 +4272,7 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
   test('a token declared ONLY above plain `:root` is the #1797 defect and is REPORTED', () => {
     // An earlier cut of this test asserted `errors.length === 0` on an array nothing wrote
     // to, under a name claiming the error path was covered. It exercised the parser and
-    // certified the gate. `checkPackedRootReach` reads themes/ on disk, so the error path
+    // certified the gate. `checkPackedRootReach` reads palettes/ on disk, so the error path
     // is driven here by pointing ROOT's themes dir at a fixture.
     const dir = fixture({ 'probe.css': ':root:root { --panel-edge-mark: red }' });
     try {
@@ -4338,7 +4338,7 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
     // pin is gone and must not come back unannounced.
     const { overSpecific } = rootDeclSites(':root:root { color-scheme: light; }');
     assert.deepEqual([...overSpecific.keys()], [], 'the gate must not judge color-scheme');
-    const src = fsx.readFileSync(pathx.join(__dirname, '..', '..', '..', 'themes', 'a11y-base', 'a11y-base.css'), 'utf8');
+    const src = fsx.readFileSync(pathx.join(__dirname, '..', '..', '..', 'palettes', 'a11y-base', 'a11y-base.css'), 'utf8');
     assert.doesNotMatch(src, /^:root(?::root)? \{ color-scheme: light; \}$/m,
       'a11y-base has a dark side now; a scheme pin would freeze it light again');
   });
@@ -4381,7 +4381,7 @@ describe('listRepoTextFiles skips transient render sources', () => {
   // The gallery builders write `*.gallery.<theme>.tmp.md` beside a deck and delete it
   // when the render ends. The pre-commit `pdf-rebuild` job runs them in parallel with
   // the tests, so a walk that lists the file can read it after it is gone (ENOENT).
-  // The probe lives in its own temp folder, never in lib/components: a file written into the
+  // The probe lives in its own temp folder, never in lib/layouts: a file written into the
   // real tree is seen by every other test that walks the decks, and one of them read it after
   // this test deleted it (ENOENT in slide-boundaries.test.js, #3231's CI, 2026-11-16).
   test('a *.tmp.md file is never listed', () => {

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 delivery: expressive
 header: "Lattice · the Guide at any size"

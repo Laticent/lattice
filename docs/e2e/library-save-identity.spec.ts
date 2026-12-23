@@ -9,7 +9,7 @@ import { CHROME, countNotices, expect, expectNotice, gotoStudio, test } from './
 // faculty is holding an id — and it was holding one in two situations where the author
 // had not said which record they meant.
 
-async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Component' | 'Finish') {
+async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Layout' | 'Finish') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: faculty, exact: true }).click();
@@ -21,11 +21,11 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 	await page.keyboard.type(text);
 }
 
-/** Fill a component draft's three gate-coupled fields. */
-async function draftComponent(page: Parameters<typeof gotoStudio>[0], name: string) {
-	await page.getByRole('textbox', { name: 'Component name' }).fill(name);
-	await retype(page, 'Component skeleton', `<!-- @meta{class=${name}} -->\n\n## ${name}\n\nBody.`);
-	await retype(page, 'Component CSS', `section.${name} { display: grid; }\nsection.${name} h2 { color: var(--accent); }`);
+/** Fill a layout draft's three gate-coupled fields. */
+async function draftLayout(page: Parameters<typeof gotoStudio>[0], name: string) {
+	await page.getByRole('textbox', { name: 'Layout name' }).fill(name);
+	await retype(page, 'Layout skeleton', `<!-- @meta{class=${name}} -->\n\n## ${name}\n\nBody.`);
+	await retype(page, 'Layout CSS', `section.${name} { display: grid; }\nsection.${name} h2 { color: var(--accent); }`);
 }
 
 const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -42,17 +42,17 @@ const savedTimes = (page: Parameters<typeof gotoStudio>[0], saved: RegExp, times
 // ordinary flow either faculty has, and worse than the fork it replaced, because a fork
 // at least left both records standing.
 
-test('@smoke saving two components in one sitting keeps both', async ({ page }) => {
+test('@smoke saving two layouts in one sitting keeps both', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFoundry(page, 'Component');
+	await openFoundry(page, 'Layout');
 
-	await draftComponent(page, 'alpha-card');
+	await draftLayout(page, 'alpha-card');
 	await save(page);
 	await expectNotice(page, /Saved .*alpha-card/);
 
-	// Same session, no reopen — a second, different component.
-	await draftComponent(page, 'beta-card');
+	// Same session, no reopen — a second, different layout.
+	await draftLayout(page, 'beta-card');
 	await save(page);
 	await expectNotice(page, /Saved .*beta-card/);
 
@@ -61,7 +61,7 @@ test('@smoke saving two components in one sitting keeps both', async ({ page }) 
 	await expect(page.getByRole('button', { name: 'Edit .beta-card' })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: 'Edit .alpha-card' }),
-		'the first component must survive naming a second one',
+		'the first layout must survive naming a second one',
 	).toBeVisible();
 });
 
@@ -166,16 +166,16 @@ test('@smoke reopening a reserved-name finish keeps its display name through a r
 // saves, which is the one path the guard always allowed. That is why this needs its own
 // test rather than an extra assertion in those.
 
-test('@smoke a component can be saved, edited and saved again', async ({ page }) => {
+test('@smoke a layout can be saved, edited and saved again', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFoundry(page, 'Component');
-	await draftComponent(page, 'twice-card');
+	await openFoundry(page, 'Layout');
+	await draftLayout(page, 'twice-card');
 	await save(page);
 	await expectNotice(page, /Saved .*twice-card/);
 
-	// Keep tuning the SAME component — no rename — and save again.
-	await retype(page, 'Component CSS', 'section.twice-card { display: grid; gap: 2rem; }\nsection.twice-card h2 { color: var(--accent); }');
+	// Keep tuning the SAME layout — no rename — and save again.
+	await retype(page, 'Layout CSS', 'section.twice-card { display: grid; gap: 2rem; }\nsection.twice-card h2 { color: var(--accent); }');
 	await expect(
 		page.getByRole('button', { name: 'Save', exact: true }),
 		'Save must stay reachable for a second save of the same component',
@@ -216,20 +216,20 @@ test('@smoke a finish can be saved, edited and saved again', async ({ page }) =>
 // `alpha`, save. `putAsset` resolves `(kind, 'alpha')` onto the original and updates it —
 // there is no duplicate to prevent — but a guard that fires on every save refused it, and
 // the only escape (leaving to reopen from the Library) discards the unsaved draft.
-test('@smoke a component can be renamed back to a name used earlier in the session', async ({ page }) => {
+test('@smoke a layout can be renamed back to a name used earlier in the session', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFoundry(page, 'Component');
-	await draftComponent(page, 'roundtrip-card');
+	await openFoundry(page, 'Layout');
+	await draftLayout(page, 'roundtrip-card');
 	await save(page);
 	await expectNotice(page, /Saved .*roundtrip-card/);
 
-	await draftComponent(page, 'roundtrip-other');
+	await draftLayout(page, 'roundtrip-other');
 	await save(page);
 	await expectNotice(page, /Saved .*roundtrip-other/);
 
 	// …and back. This must be an update of the first record, not a refusal.
-	await draftComponent(page, 'roundtrip-card');
+	await draftLayout(page, 'roundtrip-card');
 	await expect(
 		page.getByRole('button', { name: 'Save', exact: true }),
 		'renaming back to a name this session already used must not be refused — the save has no id, so it updates that record',

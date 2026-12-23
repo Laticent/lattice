@@ -11,7 +11,7 @@ import { currentSlide, expect, expectNotice, gotoStudio, openCoach, railButtons,
 // config timeout also pays for the authoring steps — give the goal chain room.
 test.describe.configure({ timeout: 120_000 });
 
-// A quarterly update authored to the shipped component contracts (HARD RULE #6):
+// A quarterly update authored to the shipped layout contracts (HARD RULE #6):
 // title / agenda / kpi / quote / stats / closing — the same shapes the seeded
 // "Q3 Board Review" proves in-studio.
 const DECK = [
@@ -58,7 +58,7 @@ test('an exec drafts a quarterly deck, the Coach scores it board-ready, and it e
 	const readiness = page.getByText('Deck read').locator('..');
 	const grades = async () => (await readiness.locator('div.items-baseline').allInnerTexts()).join(' | ');
 
-	// A deck authored to the shipped component contracts should reach A on BOTH halves:
+	// A deck authored to the shipped layout contracts should reach A on BOTH halves:
 	// it opens with a title, carries an agenda, names its ask in the closing, and every
 	// slide sits inside the default profile's prose budget. If a scorer re-tune drops
 	// either below the `A` threshold (93, lib/authoring/scorecard.js), the persona no

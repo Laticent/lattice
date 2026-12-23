@@ -13,9 +13,9 @@ Maker overall: 4 → Checker overall: 4/10 — REWORK — CONFIRM at this score
 
 Pages viewed: light p1-p7 (+dark p1-p5 in detail)
 
-- **Styling — CONFIRM.** The h2 selector (`closing.styles.css:13`) is dead against the h1 gallery content. What the dead rule misses: `text-align:center`, `max-width:54.6875cqi`, `margin:0 auto var(--sp-sm)`, and `font-size:var(--fs-h2)`. The base rule `base.elements.css:29` (`section h1 { color:var(--text-display); font-size:var(--fs-h1); }`) still applies, so the h1 IS white (color is not lost) — but the maker's "color never applies" claim is **PARTIALLY WRONG**: color comes through via the base rule, not the dead component rule. The functional losses are: alignment (left instead of centered), max-width cap (none, so long headings fill the full slide width and wrap), and font-size is `--fs-h1` (48pt) rather than the intended `--fs-h2` (28pt). Light p2 and p4 clearly show the heading left-aligned and wrapping to two lines. The "Take this away." case on p3 reads as approximately centered visually because the text block is narrow enough to float near center within the left-aligned flow — but it IS left-aligned, not centered. CONFIRM on spectrum top-border bleed: closing light p5 (accent variant) and all dark gallery pages show the spectrum bar, but the light silent slides (p1, p2, p3, p4) do NOT show the bar. This contradicts the maker's statement that "p5 light" shows the bleed — that page uses `closing silent accent`, and it still bleeds, which is odd since `section.closing { border-top:none; }` should hold. Light p5 is indeed `closing silent accent` and shows the bar.
+- **Styling — CONFIRM.** The h2 selector (`closing.styles.css:13`) is dead against the h1 gallery content. What the dead rule misses: `text-align:center`, `max-width:54.6875cqi`, `margin:0 auto var(--sp-sm)`, and `font-size:var(--fs-h2)`. The base rule `base.elements.css:29` (`section h1 { color:var(--text-display); font-size:var(--fs-h1); }`) still applies, so the h1 IS white (color is not lost) — but the maker's "color never applies" claim is **PARTIALLY WRONG**: color comes through via the base rule, not the dead layout rule. The functional losses are: alignment (left instead of centered), max-width cap (none, so long headings fill the full slide width and wrap), and font-size is `--fs-h1` (48pt) rather than the intended `--fs-h2` (28pt). Light p2 and p4 clearly show the heading left-aligned and wrapping to two lines. The "Take this away." case on p3 reads as approximately centered visually because the text block is narrow enough to float near center within the left-aligned flow — but it IS left-aligned, not centered. CONFIRM on spectrum top-border bleed: closing light p5 (accent variant) and all dark gallery pages show the spectrum bar, but the light silent slides (p1, p2, p3, p4) do NOT show the bar. This contradicts the maker's statement that "p5 light" shows the bleed — that page uses `closing silent accent`, and it still bleeds, which is odd since `section.closing { border-top:none; }` should hold. Light p5 is indeed `closing silent accent` and shows the bar.
 
-  **MISSED (critical):** The dark gallery shows the spectrum bar on ALL 7 pages — including slides with `section.title.silent` and `section.closing.silent` (confirmed via top-region detail crop of dark p1). The light gallery suppresses the bar correctly on closing/title/silent slides. This is a theme-specific dark-cascade bug: the `border-top:none` component rule fires in `indaco` but is defeated in `indaco-dark`. Root cause is not yet known (could be Marp re-injecting the `border-image` post-theme in the dark theme pipeline, or a specificity collision with dark-palette section rules). This is a WIDER issue than the maker identified — it affects ALL dark gallery renders for title, closing, and divider, not just "non-silent slides."
+  **MISSED (critical):** The dark gallery shows the spectrum bar on ALL 7 pages — including slides with `section.title.silent` and `section.closing.silent` (confirmed via top-region detail crop of dark p1). The light gallery suppresses the bar correctly on closing/title/silent slides. This is a theme-specific dark-cascade bug: the `border-top:none` layout rule fires in `indaco` but is defeated in `indaco-dark`. Root cause is not yet known (could be Marp re-injecting the `border-image` post-theme in the dark palette pipeline, or a specificity collision with dark-palette section rules). This is a WIDER issue than the maker identified — it affects ALL dark gallery renders for title, closing, and divider, not just "non-silent slides."
 
 - **Aesthetics — CONFIRM (REVISE upward slightly).** The left-aligned large heading is visually incoherent as a closing bookend. However, the maker overlooked that the subtitle/eyebrow paragraph IS styled correctly by `section.closing p { text-align:center; }` — so it renders centered below the left-aligned h1, creating an intentionally broken composition. The numbered variant (p3) is tolerable visually since short text looks roughly centered. The design intent (centered dark bookend mirroring title) is completely unrendered.
 
@@ -38,9 +38,9 @@ Pages viewed: light p1-p7 (+dark p1-p5 in detail)
 **Re-score:** Maker 4/10 REWORK confirmed. The h2→h1 CSS fix is a one-line change that restores centering and max-width. But the FULL fix requires two additional changes: adding the eyebrow `order:-1` reorder (matching title's pattern) and updating `base.modifiers.css` h2→h1 consistency. The dark-cascade bleed is a cross-cutting issue, not closingspecific.
 
 Final top fixes:
-  1. `lib/components/anchor/closing/closing.styles.css:13`: change `section.closing h2` → `section.closing h1` (restores text-align:center, max-width, margin:0 auto). Verify intent on font-size: the h2 rule used `--fs-h2` (28pt) while base h1 uses `--fs-h1` (48pt) — decide which is correct for the bookend; if parity with title is intended, drop the font-size override entirely and let base h1 rule stand at 48pt.
-  2. `lib/components/anchor/closing/closing.styles.css`: add `section.closing h1 + p:has(> code:only-child) { order:-1; margin:0 0 0.3125cqi 0; }` with matching `> code` eyebrow style (tracked uppercase, `--fs-meta`, `font-style:normal`) — matching the title pattern exactly.
-  3. `lib/components/anchor/closing/closing.docs.md` (Anatomy): correct the anatomy to show eyebrow above h1 (it will be visually above after fix 2), and remove or clarify the `── accent ──` line.
+  1. `lib/layouts/anchor/closing/closing.styles.css:13`: change `section.closing h2` → `section.closing h1` (restores text-align:center, max-width, margin:0 auto). Verify intent on font-size: the h2 rule used `--fs-h2` (28pt) while base h1 uses `--fs-h1` (48pt) — decide which is correct for the bookend; if parity with title is intended, drop the font-size override entirely and let base h1 rule stand at 48pt.
+  2. `lib/layouts/anchor/closing/closing.styles.css`: add `section.closing h1 + p:has(> code:only-child) { order:-1; margin:0 0 0.3125cqi 0; }` with matching `> code` eyebrow style (tracked uppercase, `--fs-meta`, `font-style:normal`) — matching the title pattern exactly.
+  3. `lib/layouts/anchor/closing/closing.docs.md` (Anatomy): correct the anatomy to show eyebrow above h1 (it will be visually above after fix 2), and remove or clarify the `── accent ──` line.
   4. `lib/base/base.modifiers.css:77-78` + `145-146`: audit all `section.closing h2 + p` / `section.closing p:has(> code:only-child):has(+ h2)` rules to ensure they're covered for h1 consistently (most already are, but confirm after CSS fix).
 
 ---
@@ -50,7 +50,7 @@ Maker overall: 8 → Checker overall: 7/10 — POLISH — REVISE DOWN
 
 Pages viewed: light p1-p6 (+dark p1-p4 in detail)
 
-- **Styling — CONFIRM on non-silent bleed; REVISE on dark bleed severity.** Light gallery: slides using `silent` (all gallery slides use `title silent`) correctly suppress the spectrum bar — confirmed by top-region crop of light p1 showing clean top edge. The spectrum bar appears on a non-closing slide p5 (list / anti-patterns slide — `section.list` not `section.title`). The dark gallery is a different story: the spectrum bar appears on ALL dark gallery slides including those using `title silent` (confirmed by top-region crop of dark p1). This is worse than the maker described. The maker said "the base modifier for `silent` suppresses it but the component-level rule should too" — but the light gallery shows the component `border-top:none` IS working for light. The dark gallery shows it does NOT work in the dark theme regardless of `silent`. This is a dark-theme cascade bug distinct from the non-silent question.
+- **Styling — CONFIRM on non-silent bleed; REVISE on dark bleed severity.** Light gallery: slides using `silent` (all gallery slides use `title silent`) correctly suppress the spectrum bar — confirmed by top-region crop of light p1 showing clean top edge. The spectrum bar appears on a non-closing slide p5 (list / anti-patterns slide — `section.list` not `section.title`). The dark gallery is a different story: the spectrum bar appears on ALL dark gallery slides including those using `title silent` (confirmed by top-region crop of dark p1). This is worse than the maker described. The maker said "the base modifier for `silent` suppresses it but the layout-level rule should too" — but the light gallery shows the layout `border-top:none` IS working for light. The dark gallery shows it does NOT work in the dark palette regardless of `silent`. This is a dark-theme cascade bug distinct from the non-silent question.
 
 - **Aesthetics — CONFIRM.** Clean centered composition. Slightly below true vertical center is confirmed on light p2, p3, p4. The cluster occupies ~55-65% vertical range. This is a common optical compensation but could be 3-5% higher.
 
@@ -62,14 +62,14 @@ Pages viewed: light p1-p6 (+dark p1-p4 in detail)
 
 - **Consistency — CONFIRM.** Title and closing share dark-canvas dark background. The spectrum bleed affects both identically in dark gallery.
 
-- **MISSED:** The dark gallery spectrum bleed is NOT just "non-silent slides" — it affects ALL slides in any dark-theme gallery render, including `title silent`. This is a separate and more severe issue than described. It means every boardroom deck that ships using `indaco-dark` or `cuoio-dark` will show the spectrum bar on title and closing slides even when `silent` is used. This is a medium-high severity visual defect in the dark theme pipeline.
+- **MISSED:** The dark gallery spectrum bleed is NOT just "non-silent slides" — it affects ALL slides in any dark-theme gallery render, including `title silent`. This is a separate and more severe issue than described. It means every boardroom deck that ships using `indaco-dark` or `cuoio-dark` will show the spectrum bar on title and closing slides even when `silent` is used. This is a medium-high severity visual defect in the dark palette pipeline.
 
 **Re-score rationale (7 vs maker's 8):** The dark-theme spectrum bleed on `silent` slides specifically is a shipping defect not just a "minor styling" — it degrades the dark canvas bookend which is a key design element. Dropping 1 point is appropriate.
 
 Final top fixes:
   1. Investigate why `section.title { border-top:none; }` fails to suppress the spectrum border in `indaco-dark` / `cuoio-dark` rendered galleries (cascade race between Marp's own scaffold injecting a `border-image` post-theme in dark mode, or `color-scheme:dark` at `:root` triggering a re-evaluation path). File in `engineering/gotchas.md` once root cause is confirmed.
-  2. `lib/components/anchor/title/title.docs.md` (Anatomy): remove `── accent ──` line or add an `<hr>` example slide to the gallery that demonstrates the feature.
-  3. `lib/components/anchor/title/title.manifest.json` (skeleton): replace the three explicit suppression directives with `<!-- _class: title silent -->` to align with the sample and the recommended authoring pattern.
+  2. `lib/layouts/anchor/title/title.docs.md` (Anatomy): remove `── accent ──` line or add an `<hr>` example slide to the gallery that demonstrates the feature.
+  3. `lib/layouts/anchor/title/title.manifest.json` (skeleton): replace the three explicit suppression directives with `<!-- _class: title silent -->` to align with the sample and the recommended authoring pattern.
 
 ---
 
@@ -94,8 +94,8 @@ Pages viewed: light p1-p7 (+ dark p2, p5 from earlier rasterize)
 
 Final top fixes:
   1. (Shared) Investigate dark-theme spectrum top-border bleed — same fix needed as title.
-  2. `lib/components/anchor/divider/divider.docs.md` (Anatomy): remove the `── accent ──` line — no `<hr>` is ever authored on divider slides, and the CSS provides no accent-rule override (would render as spectrum-colored via base rule, not accent-colored as the `──` implies).
-  3. `lib/components/anchor/divider/divider.docs.md` (Slots): optionally document that `h2` is also styled at `--fs-h2` scale (or remove the h2 rule if it was unintentional).
+  2. `lib/layouts/anchor/divider/divider.docs.md` (Anatomy): remove the `── accent ──` line — no `<hr>` is ever authored on divider slides, and the CSS provides no accent-rule override (would render as spectrum-colored via base rule, not accent-colored as the `──` implies).
+  3. `lib/layouts/anchor/divider/divider.docs.md` (Slots): optionally document that `h2` is also styled at `--fs-h2` scale (or remove the h2 rule if it was unintentional).
 
 ---
 
@@ -126,8 +126,8 @@ Pages viewed: light p1-p8 (+dark p4 spot-check)
 - **MISSED:** The `section.subtopic p` CSS rule (line 11) also creates an issue with the "See also" last gallery slide (p7/p8): that slide uses a list element under a closing slide, so subtopic p rule would not affect it. But any plain paragraph authored on a subtopic slide (e.g. a link, a note) would render at `--fs-message` (21pt) which may be unexpectedly large. Minor.
 
 Final top fixes:
-  1. `lib/components/anchor/subtopic/subtopic.docs.md` (Anatomy) and `subtopic.manifest.json` (slots): either add a `subtitle` slot entry for `p` (selector, description "one-line orientation"), or remove the "One-line orientation" line from the anatomy diagram. If adding the slot, add a gallery slide demonstrating it.
-  2. `lib/components/anchor/subtopic/subtopic.styles.css`: investigate whether a small `padding-top` reduction or `margin-top: auto` on the content group can pull the cluster ~5% toward true optical center (currently occupies 45-55% vertical range, ideally 40-50%).
+  1. `lib/layouts/anchor/subtopic/subtopic.docs.md` (Anatomy) and `subtopic.manifest.json` (slots): either add a `subtitle` slot entry for `p` (selector, description "one-line orientation"), or remove the "One-line orientation" line from the anatomy diagram. If adding the slot, add a gallery slide demonstrating it.
+  2. `lib/layouts/anchor/subtopic/subtopic.styles.css`: investigate whether a small `padding-top` reduction or `margin-top: auto` on the content group can pull the cluster ~5% toward true optical center (currently occupies 45-55% vertical range, ideally 40-50%).
 
 ---
 
@@ -151,7 +151,7 @@ Final top fixes:
 
 ### Important issues not in the maker report (MISSED findings)
 
-A. **Dark-theme cascade: spectrum bleed on ALL anchor slides in dark gallery** — the `border-top:none` rules for title, closing, and divider are defeated in the dark theme render (`indaco-dark` / `cuoio-dark`). Every slide in every dark gallery for these three components shows the spectrum bar — even `silent` slides. Severity: MEDIUM-HIGH (ships broken dark-canvas bookends). Root cause requires cascade investigation.
+A. **Dark-theme cascade: spectrum bleed on ALL anchor slides in dark gallery** — the `border-top:none` rules for title, closing, and divider are defeated in the dark palette render (`indaco-dark` / `cuoio-dark`). Every slide in every dark gallery for these three layouts shows the spectrum bar — even `silent` slides. Severity: MEDIUM-HIGH (ships broken dark-canvas bookends). Root cause requires cascade investigation.
 
 B. **Divider h2 support is real but undocumented** — `section.divider h2 { ... }` exists in the CSS, styled at `--fs-h2`. Not in slots, not in anatomy. Low severity.
 
@@ -166,8 +166,8 @@ C. **Closing eyebrow authoring contract conflict** — the sample authoring patt
 
 ### Cut or merge recommendations
 
-None. All four components earn their place. The anchor bucket is correctly scoped and the four layouts form a coherent hierarchy: title (deck open), divider (section open), subtopic (sub-section open), closing (deck close). The critical fix is closing's h2→h1 CSS selector — a one-line change that with the eyebrow reorder addition fully restores the intended centered bookend.
+None. All four layouts earn their place. The anchor bucket is correctly scoped and the four layouts form a coherent hierarchy: title (deck open), divider (section open), subtopic (sub-section open), closing (deck close). The critical fix is closing's h2→h1 CSS selector — a one-line change that with the eyebrow reorder addition fully restores the intended centered bookend.
 
 ### Bucket-wide cross-cutting priority
 
-The dark-theme spectrum bleed on anchor slides (title, closing, divider) is the most important infra-level finding. It is not a per-component fix — it requires a cascade investigation that likely affects other dark-gallery renders beyond the anchor bucket. This should be root-caused before other polish work proceeds.
+The dark-theme spectrum bleed on anchor slides (title, closing, divider) is the most important infra-level finding. It is not a per-layout fix — it requires a cascade investigation that likely affects other dark-gallery renders beyond the anchor bucket. This should be root-caused before other polish work proceeds.

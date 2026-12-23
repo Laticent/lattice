@@ -84,7 +84,7 @@ for (const d of datasets) {
 
 // Register themes so the Lattice tier renders the full path (CSS resolution).
 // A missing file stops the run: a silent skip would time an unthemed render.
-for (const rel of ['dist/lattice.css', 'themes/crepuscolo/crepuscolo.css']) {
+for (const rel of ['dist/lattice.css', 'palettes/crepuscolo/crepuscolo.css']) {
   if (!existsSync(join(ROOT, rel))) throw new Error(`${rel} is missing. Run \`npm run build\` first.`);
   api.addThemes([readFileSync(join(ROOT, rel), 'utf8')]);
 }

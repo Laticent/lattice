@@ -14,7 +14,7 @@
 //     saved under a FREE name. The caller rewrites the opened deck to that name
 //     (`renames`), so the deck renders what its author sent and every other deck keeps
 //     rendering yours. Before this, a stranger's `.lattice` carrying `brand` silently
-//     re-skinned every deck of yours that said `theme: brand`.
+//     re-skinned every deck of yours that said `palette: brand`.
 
 import type { ParsedBundle } from '../asset-bundle';
 import { type ImportRename, renameAssetInSource } from '../asset-rename';
@@ -32,11 +32,11 @@ import { type ImportRefusal, refuseImportedComponent, refuseImportedTheme } from
 import { listStudioPlugins, saveStudioPlugin } from '../plugin-library';
 import { saveStudioScene } from '../scene-library';
 import { listStudioThemes, loadThemeCore, saveStudioTheme } from '../theme-library';
-import { unreservedComponentName } from './reserved-classes';
+import { unreservedLayoutName } from './reserved-classes';
 
 const reservedClassNames: string[] = (reservedClasses as { names: string[] }).names;
 
-import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
+import { RESERVED_LAYOUT_NAMES, RESERVED_PALETTE_NAMES, renameLayoutSelectors, unreservedName } from './reserved-names';
 
 
 export type ImportTally = {
@@ -78,14 +78,14 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 	// the one thing between a stranger's file and your own work. keepMine never gets there.
 	const history = { historyLabel: 'Before import' };
 
-	const usedThemeNames = new Set([...RESERVED_THEME_NAMES, ...mineThemes.map((x) => x.name)]);
+	const usedThemeNames = new Set([...RESERVED_PALETTE_NAMES, ...mineThemes.map((x) => x.name)]);
 	for (const th of parsed.themes) {
 		const no = await refuseImportedTheme(th.css, th.label || th.name);
 		if (no) {
 			t.refused.push(no);
 			continue;
 		}
-		let name = unreservedName(RESERVED_THEME_NAMES, th.name);
+		let name = unreservedName(RESERVED_PALETTE_NAMES, th.name);
 		let why: ImportRename['why'] = 'shipped';
 		const core = keepMine ? await loadThemeCore() : null;
 		if (core) {
@@ -103,57 +103,57 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 		}
 		const css = core && name !== th.name ? core.renameThemeDirective(th.css, name) : th.css;
 		const st = await saveStudioTheme({ name, label: th.label, essentials: th.essentials ?? {}, css, ...(th.overrides ? { overrides: th.overrides } : {}), ...(th.rampStrategy ? { rampStrategy: th.rampStrategy } : {}), ...(th.pkg && name === th.name ? { pkg: th.pkg } : {}), origin: 'imported' }, keepMine ? undefined : history);
-		if (st.name !== th.name) rename({ kind: 'theme', from: th.name, to: st.name, why: st.name === unreservedName(RESERVED_THEME_NAMES, th.name) ? 'shipped' : why });
+		if (st.name !== th.name) rename({ kind: 'theme', from: th.name, to: st.name, why: st.name === unreservedName(RESERVED_PALETTE_NAMES, th.name) ? 'shipped' : why });
 		t.themes++;
 	}
 
-	const usedComponentNames = new Set([...RESERVED_COMPONENT_NAMES, ...mineComps.map((x) => x.name)]);
+	const usedLayoutNames = new Set([...RESERVED_LAYOUT_NAMES, ...mineComps.map((x) => x.name)]);
 	for (const c of parsed.components) {
 		const no = await refuseImportedComponent(c.css, c.name, c.skeleton);
 		if (no) {
 			t.refused.push(no);
 			continue;
 		}
-		let name = unreservedComponentName(c.name);
+		let name = unreservedLayoutName(c.name);
 		let why: ImportRename['why'] = 'shipped';
 		if (keepMine) {
 			const mine = mineComps.find((x) => x.name === name);
 			// Unchanged means the same code too: a package whose transform changed is a new import, and so
 			// is one whose declared slide-facts version changed (the only way to fix a record saved
 			// before the declaration existed).
-			if (mine && mine.css === renameComponentSelectors(c.css, c.name, name) && (mine.pkg?.files?.['transform.js'] ?? null) === (c.pkg?.files?.['transform.js'] ?? null) && (mine.pkg?.manifest?.facts ?? null) === (c.pkg?.manifest?.facts ?? null)) {
+			if (mine && mine.css === renameLayoutSelectors(c.css, c.name, name) && (mine.pkg?.files?.['transform.js'] ?? null) === (c.pkg?.files?.['transform.js'] ?? null) && (mine.pkg?.manifest?.facts ?? null) === (c.pkg?.manifest?.facts ?? null)) {
 				t.unchanged++;
 				if (name !== c.name) rename({ kind: 'component', from: c.name, to: name, why });
 				continue;
 			}
 			if (mine) {
-				name = freeName(name, usedComponentNames);
+				name = freeName(name, usedLayoutNames);
 				why = 'yours';
 			}
-			usedComponentNames.add(name);
+			usedLayoutNames.add(name);
 		}
 		const moved = name !== c.name;
 		// A code package is never renamed: its transform finds its slides by its own name, so
 		// renamed it would match nothing (the inversion lens on step 2). Refused instead, as the
 		// CLI refuses it (lib/cli/packages.js prepare).
 		if (c.pkg?.files?.['transform.js'] != null) {
-			const clash = codeNameRefusal(c.name, [...reservedClassNames, ...RESERVED_COMPONENT_NAMES]);
+			const clash = codeNameRefusal(c.name, [...reservedClassNames, ...RESERVED_LAYOUT_NAMES]);
 			if (clash) {
 				t.refused.push({ name: c.name, why: clash });
 				continue;
 			}
 		}
 		if (moved && c.pkg?.files?.['transform.js'] != null) {
-			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your components already has' : 'Lattice uses'}, and a code package can't be renamed (its transform knows its own name)` });
+			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your layouts already has' : 'Lattice uses'}, and a code package can't be renamed (its transform knows its own name)` });
 			continue;
 		}
 		// A package carries the full manifest, so a component imported from one keeps its
-		// function/form/substance/description and can be re-saved; a legacy zip carried only
+		// purpose/frame/content/description and can be re-saved; a legacy zip carried only
 		// the bucket.
 		const sc = await saveStudioComponent(
 			{
 				name,
-				css: moved ? renameComponentSelectors(c.css, c.name, name) : c.css,
+				css: moved ? renameLayoutSelectors(c.css, c.name, name) : c.css,
 				skeleton: moved ? renameAssetInSource(c.skeleton, 'component', c.name, name).source : c.skeleton,
 				meta: c.manifest ? toMeta(c.manifest) : { bucket: c.bucket || undefined },
 				...(c.pkg && !moved ? { pkg: c.pkg } : {}),
@@ -161,7 +161,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 			},
 			keepMine ? undefined : history,
 		);
-		if (sc.name !== c.name) rename({ kind: 'component', from: c.name, to: sc.name, why: sc.name === unreservedComponentName(c.name) ? 'shipped' : why });
+		if (sc.name !== c.name) rename({ kind: 'component', from: c.name, to: sc.name, why: sc.name === unreservedLayoutName(c.name) ? 'shipped' : why });
 		t.components++;
 	}
 
@@ -238,14 +238,14 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
  * The renames a workspace BACKUP's saved assets will take on restore, for the backed-up decks
  * to follow. A backup made before shipped names and engine classes were reserved can hold a
  * saved `indaco` or `finish`; the save stores it as `<name>-custom`, and a deck still saying
- * `theme: indaco` would quietly render the shipped theme instead. Lives here, loaded by
+ * `palette: indaco` would quietly render the shipped theme instead. Lives here, loaded by
  * `import()`, because the restore is rare and the Studio's eager bundle has a byte budget.
  */
 export async function backupRenames(parsed: ParsedBundle): Promise<ImportRename[]> {
-	const { unreservedComponentName } = await import('./reserved-classes');
+	const { unreservedLayoutName } = await import('./reserved-classes');
 	return [
-		...parsed.themes.filter((t) => RESERVED_THEME_NAMES.has(t.name)).map((t) => ({ kind: 'theme' as const, from: t.name, to: unreservedName(RESERVED_THEME_NAMES, t.name), why: 'shipped' as const })),
-		...parsed.components.filter((c) => unreservedComponentName(c.name) !== c.name).map((c) => ({ kind: 'component' as const, from: c.name, to: unreservedComponentName(c.name), why: 'shipped' as const })),
+		...parsed.themes.filter((t) => RESERVED_PALETTE_NAMES.has(t.name)).map((t) => ({ kind: 'theme' as const, from: t.name, to: unreservedName(RESERVED_PALETTE_NAMES, t.name), why: 'shipped' as const })),
+		...parsed.components.filter((c) => unreservedLayoutName(c.name) !== c.name).map((c) => ({ kind: 'component' as const, from: c.name, to: unreservedLayoutName(c.name), why: 'shipped' as const })),
 		...parsed.finishes.filter((f) => safeSaveSlug(f.name) !== f.name).map((f) => ({ kind: 'finish' as const, from: f.name, to: safeSaveSlug(f.name), why: 'shipped' as const })),
 	];
 }

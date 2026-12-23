@@ -147,7 +147,7 @@ the bare 120ms.
     exhaust its rounds with the LAST look quiet and then announce "still animating" about a
     page that was not. The honest test is whether the window ever closed (`quiet < 2`);
 - the old sleep is **kept, after all of that**, as a floor for work this cannot see (a
-  JS-driven layout, a deferred component bake). It is a margin now, not the mechanism.
+  JS-driven layout, a deferred layout bake). It is a margin now, not the mechanism.
 
 ## 4. What it is worth
 
@@ -183,7 +183,7 @@ a real rect, which is a different change.
 ## 5. What this does NOT do
 
 - **The baseline is not re-blessed here.** That is the point of the ratchet: blessing records
-  ratios, ratios move with every theme change, and this branch changes theme values (the status
+  ratios, ratios move with every palette change, and this branch changes palette values (the status
   pill's light arm). A ~55-minute sweep blessed on a branch is stale before the branch merges —
   the tool's own header says so. The re-bless is a `main` operation, and it is now safe to
   perform.

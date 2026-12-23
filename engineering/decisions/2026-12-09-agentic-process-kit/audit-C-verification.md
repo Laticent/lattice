@@ -245,7 +245,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 - **What:** rebuild and look (rasterize PDFs, screenshots at 1440/820/390); large sweeps split by whole content unit
   (deck/bucket/breakpoint), never tiling a slide; maker pass → independent checker pass (CONFIRM/REFUTE/REVISE)
   → lead re-renders the highest-severity claims first-hand ("pixels, not summaries").
-- **Evidence:** 2026-06-06 layout audit (58 components, 11 makers + 11 checkers): checkers overturned several maker
+- **Evidence:** 2026-06-06 layout audit (58 layouts, 11 makers + 11 checkers): checkers overturned several maker
   claims (hallucinated manifest values; a wrong DS-violation call; a false "rescues itself"). Also documents limits
   honestly: a still render can't show the room (`check:glance`) or jank (`check:jank`).
 - **Verdict: GREAT** for the protocol (split by whole unit; checker re-renders; lead spot-verifies). **GENERIC-WITH-
@@ -253,7 +253,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 
 ### 23. 10/10 boardroom rubric (layout audit)
 - Six/seven axes (styling, aesthetics, readability, docs↔render, DS compliance, consistency, redundancy), ✓/⚠/✗ per
-  axis + /10, keep/polish/rework verdicts, systemic themes table.
+  axis + /10, keep/polish/rework verdicts, systemic palettes table.
 - **Verdict: GOOD for Lattice; LATTICE-ONLY content.** The generic pattern (per-axis tri-state + systemic-themes
   roll-up + "checker-adjudicated scores are authoritative") is portable; the axes are not. The "10/10 or it isn't done"
   framing is aspirational and the audit itself shows median 7 — the bar is used as a direction, not a gate.
@@ -347,11 +347,11 @@ a generic "find the project's map/index first" line or a project adapter slot.
 | `red-team` | Nearly verbatim. | "#22 / #616 untrusted deck markdown" and "#1181 shared tokens/cascade" examples → project threat-model slot. |
 | `inversion` | **Verbatim** except name. The "steelman, then say what you actually believe" honesty clause is excellent. | "for Lattice". |
 | `fact-checker` | **Verbatim.** | Footer only. |
-| `scout` | Mostly. | Step 1 (CLAUDE.md index, codemap, component buckets list) → generic "start from the project's index doc". |
+| `scout` | Mostly. | Step 1 (CLAUDE.md index, codemap, layout buckets list) → generic "start from the project's index doc". |
 | `inventory` | **Verbatim.** | Footer. |
 | `ci-triage` | Mostly. Only roster agent with Edit/Write. | HARD RULE #14/#18/#2 numbers → principles; gate names (`build:check`, `npm run lint`) → adapter. "Never add to an allowlist / loosen a budget / skip a test" is generic gold. |
 | `seam-census` / `blast-radius` / `contradictions` | Yes, with edits. | Lattice examples (transform→CSS, `lint:deck:all --strict` pilot story, `design/skills/lens.md`). Keep the two failure-mode sections, generalized. |
-| `docs-auditor` | **No** as-is (1,427 words, ~60% Lattice inventory: components, themes, manifests, render paths). | Keep the two-sided model (sources of truth vs doc surfaces; build both, diff), "never settle", `[unverified]`. Replace the enumeration block with an adapter. |
+| `docs-auditor` | **No** as-is (1,427 words, ~60% Lattice inventory: layouts, palettes, manifests, render paths). | Keep the two-sided model (sources of truth vs doc surfaces; build both, diff), "never settle", `[unverified]`. Replace the enumeration block with an adapter. |
 | `prose-checker` | **Verbatim.** Fully generic AI-tell / read-aloud editor. | Nothing. |
 
 Missing from the roster for a generic plugin: a **security reviewer**, a **spec/acceptance verifier** (does the change

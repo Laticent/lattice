@@ -2,7 +2,7 @@
 
 > A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbered marker and a key that lists them worst first.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The grid, the markers, the arrows and the key are one `<svg>`. A risk is placed by two whole numbers, so the grid is drawn in one coordinate system and the key reads its numbers off the same markers.
 
@@ -72,13 +72,13 @@ Use for a risk register a board or risk committee reviews: enterprise risk, a pr
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`heatmap`](../heatmap/heatmap.docs.md) — a grid of numbers shaded by value, not a register of named risks
 - [`quadrant`](../quadrant/quadrant.docs.md) — items placed on two continuous axes with four named zones
-- [`table`](../../../../components/comparison/table/table.docs.md) — the full register, with owners, controls and dates
+- [`table`](../../../../layouts/comparison/table/table.docs.md) — the full register, with owners, controls and dates
 
 ## Demo deck
 

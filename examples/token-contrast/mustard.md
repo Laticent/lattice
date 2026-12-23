@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: mustard
+palette: mustard
 pagination: true
 footer: "Mustard · secondary + label tiers, light & dark"
 ---

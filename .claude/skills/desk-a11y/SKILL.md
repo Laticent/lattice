@@ -8,7 +8,7 @@ description: >
   per pass, and drive each gap to a fix with evidence from the real surface. Use when this
   session is told to be the accessibility desk, or the owner asks who a deck or the
   Studio leaves out.
-argument-hint: "[decks | themes | studio | site | followups]"
+argument-hint: "[decks | palettes | studio | site | followups]"
 ---
 
 # ♿ Accessibility Desk
@@ -27,7 +27,7 @@ Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
 **The question this desk owns:** who does this leave out? A pass checks what the author
-ships (decks, themes, charts) and what the author uses (the Studio, the docs site).
+ships (decks, palettes, charts) and what the author uses (the Studio, the docs site).
 
 ## The pass
 
@@ -35,14 +35,14 @@ ships (decks, themes, charts) and what the author uses (the Studio, the docs sit
    (`grep -liE 'a11y|accessib|contrast|alt text|screen reader|keyboard|focus' followups.d/*.md`
    is the start; read each), the open issues that mention them, `claim:` tags on live
    sessions, and `grep -rn -iE 'a11y|contrast|focus' engineering/gotchas/`.
-2. **Check one surface per pass**, in this order unless the owner names one: the themes in
+2. **Check one surface per pass**, in this order unless the owner names one: the palettes in
    both modes (`npm run contrast:player`, `npm run contrast:palette-native`), the gallery and
    example decks against the `lattice-accessibility-review` checklist, the Studio by keyboard
    and screen reader, the docs site. Keyboard, focus and screen-reader claims come from the
    real surface (HARD RULE #23): drive it in Playwright Chromium and WebKit, and mark what no
    runner here can reach, such as VoiceOver on a real iPhone, UNVERIFIED.
 3. **Rank** by who is blocked, then by reach: a deck that cannot be read at all before one
-   that is harder to read; the default theme and the gallery before an edge modifier.
+   that is harder to read; the default palette and the gallery before an edge modifier.
    Keep the top three.
 4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:a11y`,
    `origin:desk-a11y`, a `claim:`). Its brief carries the failing check as the baseline and

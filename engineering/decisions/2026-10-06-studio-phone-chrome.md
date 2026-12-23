@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The phone Studio hides search two taps deep and has no button for Theme, Fix all, Reshape or notes, so four lessons say "not on this screen". Plan — the ☰ button opens search (its rows become the palette's empty state), each pane gets an action row, every control reaches 44px.
+summary: The phone Studio hides search two taps deep and has no button for Palette, Fix all, Reshape or notes, so four lessons say "not on this screen". Plan — the ☰ button opens search (its rows become the palette's empty state), each pane gets an action row, every control reaches 44px.
 ---
 
 # The Studio on a phone — search one tap away, and every lesson's control on screen (2026-10-06)
@@ -23,7 +23,7 @@ The **header** is full: Lattice home (36px), workspace launcher (24px), deck nam
 The **pane bar** is full: eight 48px buttons across the 390px width (Source, Compose, Preview, Coach,
 Chat, Settings, Present, Share).
 
-The **☰ menu** holds Search / commands, Library, Reader views, Version history, Themes, Show me and
+The **☰ menu** holds Search / commands, Library, Reader views, Version history, Palettes, Show me and
 Send feedback. **Search is two taps away**: ☰, then Search / commands. Search is how every command
 and every lesson is found (`2026-10-05-studio-lessons.md`), so on a phone the Studio's whole help
 system sits behind a menu row.
@@ -35,7 +35,7 @@ and slide chips at 32px tall.
 
 | Control | Desktop | Phone today | Lesson on a phone |
 |---|---|---|---|
-| Theme | header palette button | ☰ → Themes | "Change the theme" says "themes are in the menu" and switches for you |
+| Palette | header palette button | ☰ → Palettes | "Change the theme" says "themes are in the menu" and switches for you |
 | Fix all | edit bar | none | "Fix every issue" says "open your text" and stops |
 | Reshape | edit bar | none | "Change a slide's layout" says "on a wider screen" and stops |
 | Slide settings / notes | edit bar | pane bar "Settings" (a different label) | "Speaker notes" misses it and does the step for you |
@@ -57,7 +57,7 @@ wrong instruction.
 ### 1. The ☰ button opens search (Reach; costs no pixels)
 
 Tapping ☰ opens the command palette full-screen with the field focused. With an empty query, the
-palette shows what the menu shows today (Library, Reader views, Version history, Themes, Show me,
+palette shows what the menu shows today (Library, Reader views, Version history, Palettes, Show me,
 Send feedback) as its first group, then **Learn**: the lessons for the pane on screen. Typing
 filters all of it, as on desktop.
 
@@ -75,7 +75,7 @@ Each pane gets one 44px-tall row holding the actions that apply there, named exa
 a lesson's selector matches at every width:
 
 - **Source:** Add slide · Fix all · Reshape · Slide settings.
-- **Preview:** Theme · Reshape · Add slide, beside the slide strip.
+- **Preview:** Palette · Reshape · Add slide, beside the slide strip.
 
 The Preview row replaces the strip's 28px Add/Duplicate/Move/Delete cluster. Duplicate, Move and
 Delete move to a long-press on a slide chip and into the palette, where they already are as commands.
@@ -93,7 +93,7 @@ Exit (an invisible hit area around a drawn shape), so nothing visible grows.
 ### 4. Lessons solidified on a phone (Parity)
 
 - Every lesson gets a phone path that lets the learner do the step, with no "on a wider screen" stop.
-  Fix all, Reshape and Theme point at their action-row buttons.
+  Fix all, Reshape and Palette point at their action-row buttons.
 - "Write a slide" says "Tap Source" on a phone.
 - A lesson that needs another pane first switches to it as a "your turn" beat ("Tap Source"), with
   the usual do-it-for-you fallback.

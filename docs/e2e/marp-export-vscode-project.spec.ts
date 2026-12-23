@@ -11,7 +11,7 @@ import { expect, gotoStudio, setEditorContent, shareExport, test } from './studi
 // the same files through its own zip and could drop one without the unit tier noticing.
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # Quarterly review

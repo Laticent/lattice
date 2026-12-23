@@ -179,7 +179,7 @@ motion.
 
 **Whole-slide guardrail.** "Turn a slide into an animation" is the gimmick cliff — one step from the
 everything-flies-in builder-deck aesthetic the thesis refuses. If ever built, it is bounded to "reveal
-the components in reading order, once," never per-element choreography of a whole slide.
+the layouts in reading order, once," never per-element choreography of a whole slide.
 
 ---
 
@@ -447,7 +447,7 @@ on evidence — not up front on faith.
   your own style" means compose from that closed set + timing — the style system is *ours*, not
   Vivus's (Vivus is only the draw-on primitive; §0.75).
 - **Not animating a whole slide element-by-element.** The gimmick cliff — bounded to "reveal
-  components in reading order, once," if built at all (§0.75 guardrail).
+  layouts in reading order, once," if built at all (§0.75 guardrail).
 - **Not character animation / "limitless."** Out of scope, as before.
 - **Not building the Three tier now.** Dropped from the plan; re-openable as a caps-gated backend if
   real 3-D demand appears (§3).
@@ -457,7 +457,7 @@ on evidence — not up front on faith.
 
 - **AI-SVG house style** — how the generator keeps output on-brand (palette-token strokes, consistent
   stroke weights, label typography, the isometric option). This is the `SCENE_CANON`-for-SVG
-  make-or-break, the analog of the component generator's knowledge file. *(This is the proof-gate
+  make-or-break, the analog of the layout generator's knowledge file. *(This is the proof-gate
   risk, §5.2.)*
 - The exact **svg motion-role set** — validate draw/trace/reveal/sequence/highlight/slide/fill
   against real boardroom scenes as the faculty lands; add only against the §2 admission test.

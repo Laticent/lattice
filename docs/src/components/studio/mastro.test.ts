@@ -4,7 +4,7 @@ import { deckCanon } from '@/playground/authoring-core.generated.js';
 import { selectChat } from '../../lib/model-selection.js';
 import { saveOpenRouterKey } from './api-key';
 import { suggestFor } from './Editor';
-import { AUTH_RESULT_EVENT, agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, connectOpenRouter, deckSystem, estimateUsd, estTokens, generateComponent, generateFinish, generateTheme, loadChatAgent, loadMastroAuthoring, mastroModel, mastroSpend, normalizeGeneration, refineComponent, refineSelection, requestFindingFix, resumePendingAuth, runMastro, setBudget, withStudioVoice } from './mastro';
+import { AUTH_RESULT_EVENT, agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, connectOpenRouter, deckSystem, estimateUsd, estTokens, generateFinish, generateLayout, generateTheme, loadChatAgent, loadMastroAuthoring, mastroModel, mastroSpend, normalizeGeneration, refineLayout, refineSelection, requestFindingFix, resumePendingAuth, runMastro, setBudget, withStudioVoice } from './mastro';
 import { saveInstructions, saveOnDeviceInstructions, saveSettings } from './studio-store';
 
 afterEach(() => {
@@ -388,15 +388,15 @@ describe('generateTheme — honest "describe a look"', () => {
 	});
 });
 
-describe('generateComponent — honest "describe a component"', () => {
+describe('generateLayout — honest "describe a component"', () => {
 	it('returns `nochange` for an empty prompt without touching the model', async () => {
-		expect((await generateComponent('')).status).toBe('nochange');
-		expect((await generateComponent('   ')).status).toBe('nochange');
+		expect((await generateLayout('')).status).toBe('nochange');
+		expect((await generateLayout('   ')).status).toBe('nochange');
 	});
 	it('returns `offline` with no model connected — never a fabricated component', async () => {
 		// Same honesty contract as generateTheme: no model → no component, just a
 		// signal the UI can act on (point at Workspace), not a faked draft.
-		const out = await generateComponent('a grid of capability cards', []);
+		const out = await generateLayout('a grid of capability cards', []);
 		expect(out.status).toBe('offline');
 	});
 });
@@ -406,10 +406,10 @@ describe('generateComponent — honest "describe a component"', () => {
 // it (2026-07-19-component-gate-autofix.md). Driven here with an injected backend
 // that returns a scripted sequence of drafts, so the loop is exercised end-to-end
 // without a real model.
-describe('generateComponent — silent gate-repair', () => {
+describe('generateLayout — silent gate-repair', () => {
 	const draft = (css: string) => ({
-		name: 'neon-console', description: 'A neon terminal panel.', function: 'inventory', form: 'panel',
-		substance: 'structure', bucket: 'inventory', tags: ['neon', 'terminal', 'status'], adapt: { mode: 'native' },
+		name: 'neon-console', description: 'A neon terminal panel.', purpose: 'inventory', frame: 'panel',
+		content: 'structure', bucket: 'inventory', tags: ['neon', 'terminal', 'status'], adapt: { mode: 'native' },
 		capacity: { sweet: 1, soft: 1, hard: 1 }, css, skeleton: '<!-- @meta{class=neon-console} -->\n\n## Status\n\n- Core `OK`',
 	});
 	// The dirty draft trips two gate errors (hex + margin); the clean one is token-only.
@@ -430,7 +430,7 @@ describe('generateComponent — silent gate-repair', () => {
 	it('silently repairs a gate-failing draft to clean before the user sees it', async () => {
 		await withBackend([DIRTY, CLEAN], async () => {
 			const statuses: string[] = [];
-			const out = await generateComponent('a neon terminal console', [], undefined, { onStatus: (s) => statuses.push(s.phase) });
+			const out = await generateLayout('a neon terminal console', [], undefined, { onStatus: (s) => statuses.push(s.phase) });
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.refined).toBe(1); // one repair pass ran and was accepted
@@ -445,7 +445,7 @@ describe('generateComponent — silent gate-repair', () => {
 		// The model never fixes it (always returns the same dirty draft) — the loop must
 		// stop (no improvement), keep the draft, and surface the errors rather than hide them.
 		await withBackend([DIRTY, DIRTY, DIRTY], async () => {
-			const out = await generateComponent('a neon terminal console', []);
+			const out = await generateLayout('a neon terminal console', []);
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.refined).toBe(0); // no pass improved it
@@ -458,7 +458,7 @@ describe('generateComponent — silent gate-repair', () => {
 		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { calls++; return CLEAN; }, async embed() { return null; } });
 		try {
-			const out = await generateComponent('a clean panel', []);
+			const out = await generateLayout('a clean panel', []);
 			expect(out.status).toBe('ok');
 			if (out.status === 'ok') expect(out.refined).toBe(0);
 			expect(calls).toBe(1); // exactly one call — the generation, no repair pass
@@ -471,9 +471,9 @@ describe('generateComponent — silent gate-repair', () => {
 // The effort dial: after generation, run N design self-refine rounds (low/medium/high/
 // maximum → 0/1/2/3), each returning an improved, self-rated draft; keep the highest-
 // rated compliant one (2026-07-19-component-effort-dial.md).
-describe('generateComponent — effort dial (design self-refine)', () => {
+describe('generateLayout — effort dial (design self-refine)', () => {
 	const draft = (css: string, rating?: number) => ({
-		name: 'kpi-trio', description: 'Three KPIs.', function: 'statement', form: 'canvas', substance: 'structure',
+		name: 'kpi-trio', description: 'Three KPIs.', purpose: 'statement', frame: 'canvas', content: 'structure',
 		bucket: 'statement', tags: ['kpi', 'stat', 'metric'], adapt: { mode: 'native' }, capacity: { sweet: 3, soft: 3, hard: 3 },
 		css: `section.kpi-trio > .cell-stage { ${css} }`, skeleton: '<!-- @meta{class=kpi-trio} -->\n\n## Numbers\n\n- 100\n- 200',
 		...(rating == null ? {} : { rating }),
@@ -497,7 +497,7 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { calls++; return GEN; }, async embed() { return null; } });
 		try {
-			const out = await generateComponent('three kpis', [], undefined, { effort: 'low' });
+			const out = await generateLayout('three kpis', [], undefined, { effort: 'low' });
 			expect(out.status).toBe('ok');
 			if (out.status === 'ok') expect(out.improved).toBe(0);
 			expect(calls).toBe(1);
@@ -509,7 +509,7 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 	it('high effort keeps the highest-rated refinement and rejects a regression', async () => {
 		await withBackend([GEN, ROUND1, ROUND2], async () => {
 			const statuses: string[] = [];
-			const out = await generateComponent('three kpis', [], undefined, { effort: 'high', onStatus: (s) => statuses.push(s.phase) });
+			const out = await generateLayout('three kpis', [], undefined, { effort: 'high', onStatus: (s) => statuses.push(s.phase) });
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.improved).toBe(1); // round 1 accepted (rating 8); round 2 rejected (6 < 8)
@@ -521,7 +521,7 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 
 	it('reports gate-repair (refined) and design rounds (improved) independently', async () => {
 		await withBackend([GEN, ROUND1], async () => {
-			const out = await generateComponent('three kpis', [], undefined, { effort: 'medium' });
+			const out = await generateLayout('three kpis', [], undefined, { effort: 'medium' });
 			if (out.status === 'ok') {
 				expect(out.refined).toBe(0); // clean gen → no gate-repair
 				expect(out.improved).toBe(1); // one accepted design round
@@ -535,7 +535,7 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 		// even though 7 would beat the old ungraded bar (-1).
 		const WORSE = { ...draft('color:var(--accent);', 7), baselineRating: 9 };
 		await withBackend([GEN, WORSE], async () => {
-			const out = await generateComponent('three kpis', [], undefined, { effort: 'medium' });
+			const out = await generateLayout('three kpis', [], undefined, { effort: 'medium' });
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.improved).toBe(0); // nothing cleared the baseline → no improvement counted
@@ -548,7 +548,7 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 		// Same baseline (7) but the round rates its output an 8 → a genuine improvement, kept.
 		const BETTER = { ...draft('color:var(--accent);', 8), baselineRating: 7 };
 		await withBackend([GEN, BETTER], async () => {
-			const out = await generateComponent('three kpis', [], undefined, { effort: 'medium' });
+			const out = await generateLayout('three kpis', [], undefined, { effort: 'medium' });
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.improved).toBe(1);
@@ -558,33 +558,33 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 });
 
 // The manual refine (the Motion faculty's shape): the author gives a directed nudge
-// and refineComponent applies it to the CURRENT draft, then gate-repairs it — no dedup,
+// and refineLayout applies it to the CURRENT draft, then gate-repairs it — no dedup,
 // no effort loop (2026-07-19-component-refine.md).
-describe('refineComponent — author-directed nudge', () => {
+describe('refineLayout — author-directed nudge', () => {
 	const current = {
-		name: 'kpi-trio', description: 'Three KPIs.', function: 'statement', form: 'canvas', substance: 'structure',
+		name: 'kpi-trio', description: 'Three KPIs.', purpose: 'statement', frame: 'canvas', content: 'structure',
 		bucket: 'statement', tags: ['kpi', 'stat', 'metric'], adapt: { mode: 'native' }, capacity: { sweet: 3, soft: 3, hard: 3 },
 		density: null, css: 'section.kpi-trio > .cell-stage { color:var(--text-body); }', skeleton: '<!-- @meta{class=kpi-trio} -->\n\n## Numbers\n\n- 100\n- 200',
-	} as unknown as Parameters<typeof refineComponent>[1];
+	} as unknown as Parameters<typeof refineLayout>[1];
 
 	it('returns `nochange` for an empty instruction without touching the model', async () => {
-		expect((await refineComponent('', current)).status).toBe('nochange');
-		expect((await refineComponent('   ', current)).status).toBe('nochange');
+		expect((await refineLayout('', current)).status).toBe('nochange');
+		expect((await refineLayout('   ', current)).status).toBe('nochange');
 	});
 
 	it('returns `offline` with no model connected — never a fabricated refinement', async () => {
-		expect((await refineComponent('make it bolder', current)).status).toBe('offline');
+		expect((await refineLayout('make it bolder', current)).status).toBe('offline');
 	});
 
 	it('applies the nudge and gate-repairs the result (no dedup, no effort loop)', async () => {
-		// The model returns the nudged draft (a bolder accent); refineComponent coerces +
+		// The model returns the nudged draft (a bolder accent); refineLayout coerces +
 		// gate-repairs it and hands back the ok outcome.
 		const bolder = { ...current, css: 'section.kpi-trio > .cell-stage { color:var(--accent); font-size:var(--fs-hero); }' };
 		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		let calls = 0;
 		m.__setBackend({ name: 'mock', async complete() { calls++; return bolder; }, async embed() { return null; } });
 		try {
-			const out = await refineComponent('make the numbers bigger and bolder', current);
+			const out = await refineLayout('make the numbers bigger and bolder', current);
 			expect(out.status).toBe('ok');
 			if (out.status !== 'ok') return;
 			expect(out.draft.css).toContain('var(--accent)'); // the nudge landed
@@ -597,12 +597,12 @@ describe('refineComponent — author-directed nudge', () => {
 	});
 
 	it('returns `nochange` when the model echoes the draft unchanged (no-op guard)', async () => {
-		// The model applied nothing and handed the same component back — refineComponent must
+		// The model applied nothing and handed the same component back — refineLayout must
 		// not claim a refine that didn't happen; the author's draft already stands.
 		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { return current; }, async embed() { return null; } });
 		try {
-			const out = await refineComponent('make it bolder', current);
+			const out = await refineLayout('make it bolder', current);
 			expect(out.status).toBe('nochange');
 		} finally {
 			m.__setBackend(null);
@@ -860,15 +860,15 @@ describe('theme + component AI — a failed model call names its cause', () => {
 		['offline', 'TypeError: Failed to fetch', /never reached OpenRouter/],
 	];
 	const current = {
-		name: 'card', description: 'A card.', function: 'inventory', form: 'panel', substance: 'structure', bucket: 'inventory',
+		name: 'card', description: 'A card.', purpose: 'inventory', frame: 'panel', content: 'structure', bucket: 'inventory',
 		tags: [], adapt: { mode: 'native' }, capacity: null, density: null, css: 'section.card {}', skeleton: '<!-- @meta{class=card} -->',
 	};
 	for (const [label, message, expected] of CASES) {
-		it(`a ${label} reaches generateTheme, generateComponent and refineComponent as its own sentence`, async () => {
+		it(`a ${label} reaches generateTheme, generateLayout and refineLayout as its own sentence`, async () => {
 			await withThrow(message, async () => {
 				const theme = await generateTheme({}, 'deep navy');
-				const comp = await generateComponent('a grid of cards', []);
-				const refine = await refineComponent('bolder', current as never);
+				const comp = await generateLayout('a grid of cards', []);
+				const refine = await refineLayout('bolder', current as never);
 				for (const out of [theme, comp, refine]) {
 					expect(out.status).toBe('failed');
 					if (out.status !== 'failed') return;

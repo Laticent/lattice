@@ -164,9 +164,9 @@ test('@mobile @webkit-phone iOS, the tap still counts: an export opens the share
 	await page.context().close();
 });
 
-// The direct path with several files: Foundry's component Export saves three in one loop, and the
+// The direct path with several files: Foundry's layout Export saves three in one loop, and the
 // owner's friction case was exactly this one. Every file of the tap opens in ONE sheet.
-test('@mobile @webkit-phone iOS, the tap still counts: a Foundry component export opens its three files in one share sheet', async ({ browser }) => {
+test('@mobile @webkit-phone iOS, the tap still counts: a Foundry layout export opens its three files in one share sheet', async ({ browser }) => {
 	test.setTimeout(240_000);
 	const page = await iosPage(browser, IOS_AGENTS.firefox, true);
 	const downloads: string[] = [];
@@ -174,7 +174,7 @@ test('@mobile @webkit-phone iOS, the tap still counts: a Foundry component expor
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 	// Icon-only at phone width: its name comes from aria-label (it had none before this test).
 	await page.getByRole('button', { name: 'Export', exact: true }).click();
 	await expect

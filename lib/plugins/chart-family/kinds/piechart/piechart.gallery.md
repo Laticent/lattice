@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · piechart"
 ---
@@ -149,7 +149,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — comparable parts but precise differences matter
 - `stats` — the values are independent metrics, not a partition

@@ -8,10 +8,10 @@ swimlane: engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.
 source: https://github.com/Laticent/lattice/pull/2415
 ---
 
-# Scenes for the components the narrator does not bind yet
+# Scenes for the layouts the narrator does not bind yet
 
 why now   — engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.md §6 lists a scene
-            for every chart and diagram. #2415 binds the 22 chart components whose narrators exist
+            for every chart and diagram. #2415 binds the 22 chart layouts whose narrators exist
             (the gate is test/unit/core/scene-binding.test.js). These still reach the Guide only by
             their words (the old text path), so each delivery's style reaches them only partly:
             - flowchart: no narrator at all; its edges carry an index but no data-from / data-to.
@@ -25,9 +25,9 @@ why now   — engineering/decisions/2026-09-27-delivery-styles-and-component-sce
               would bind them.
             - gantt lanes: a lane is its label only; stamp data-lane on its tasks so `enter lane`
               focuses the lane's bars.
-where     — lib/core/chart-narration.js (narrators), lib/components/<bucket>/<name>/*.manifest.json
+where     — lib/core/chart-narration.js (narrators), lib/layouts/<bucket>/<name>/*.manifest.json
             (`scene`), the renderers named above for the stamps.
-done when — each listed component has a scene, its gallery passes scene-binding.test.js, and its
+done when — each listed layout has a scene, its gallery passes scene-binding.test.js, and its
             score is blessed in test/fixtures/delivery-scores/.
-evidence  — the gate and the goldens; a filmstrip of one slide per component under each delivery.
+evidence  — the gate and the goldens; a filmstrip of one slide per layout under each delivery.
 verify    — tier 0 gates plus a Studio filmstrip.

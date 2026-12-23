@@ -1,13 +1,13 @@
 ---
 status: in-progress
-summary: Can a `guards: strict` register prevent overflow by ellipsizing the text that does not fit? Measured on the real engine in Chromium, Firefox and WebKit — yes for prose in an HTML text block, no for anything else, and the hard part is not the trimming. An adaptive pure-CSS clamp exists in WebKit alone, so the CSS-only route is a portability trap; a measured pass fits every clipping slide in the corpus at 1-9ms per deck. But the note's original strongest claim was wrong: the existing `probeContentClipped` sees a CLAMP (the lines still lay out) and is blind to a DROP (`display: none` generates no client rects), so a TRIM must emit its own signal instead of inheriting the alarm. Stressed across the whole component gallery, the prototype that fixed the most slides did it by silently deleting 82 elements and left 13 slides losing content with no mark and no alarm. Three of the author's own detectors reported the flattering answer before an independent pass caught them. The ruling stands — TRIM as a fifth Fit-Ladder move, selective, default-off, measured, carried by a `guards:` front-matter register — but the alarm and the decline path are open problems, not details.
+summary: Can a `guards: strict` register prevent overflow by ellipsizing the text that does not fit? Measured on the real engine in Chromium, Firefox and WebKit — yes for prose in an HTML text block, no for anything else, and the hard part is not the trimming. An adaptive pure-CSS clamp exists in WebKit alone, so the CSS-only route is a portability trap; a measured pass fits every clipping slide in the corpus at 1-9ms per deck. But the note's original strongest claim was wrong: the existing `probeContentClipped` sees a CLAMP (the lines still lay out) and is blind to a DROP (`display: none` generates no client rects), so a TRIM must emit its own signal instead of inheriting the alarm. Stressed across the whole layout gallery, the prototype that fixed the most slides did it by silently deleting 82 elements and left 13 slides losing content with no mark and no alarm. Three of the author's own detectors reported the flattering answer before an independent pass caught them. The ruling stands — TRIM as a fifth Fit-Ladder move, selective, default-off, measured, carried by a `guards:` front-matter register — but the alarm and the decline path are open problems, not details.
 ---
 
 # Guards — can an ellipsis prevent overflow?
 
 **The proposal.** A deck-level `guards:` register. At `strict`, text that
 overflows renders with an ellipsis instead of spilling or being cut mid-line, so
-the component keeps its shape and an export carries a clean "…" rather than a
+the layout keeps its shape and an export carries a clean "…" rather than a
 sheared paragraph. At `loose`, nothing changes. **The original framing said the ring, the "Content
 clipped" tag and the type-floor warning all stay on either way, so the guard
 protects the look without hiding the problem. That is false, and it is this note's
@@ -210,13 +210,13 @@ section 4. Under the ruled guard, five of six are that half.
 
 ---
 
-## 2b. Stressed across the whole component gallery
+## 2b. Stressed across the whole layout gallery
 
 Four decks is a small sample, and the corpus is curated clean, so the guard was
-run against the full component gallery with every slide's prose inflated until it
+run against the full layout gallery with every slide's prose inflated until it
 overflowed. 116 slides: 29 carry no prose leaf to trim, 6 would not overflow even
 at 6 doublings, leaving **81 slides stressed into genuine overflow across the
-component catalog**.
+layout catalog**.
 
 Two prototype versions were run over the same 81 slides. **The second was built to
 fix the first's worst defect and made it worse**, which is the most useful thing in
@@ -257,13 +257,13 @@ this section told the reader 4a was "the only rule here that survived contact"
 without mentioning that another rule is broken on every list item the guard
 touches.
 
-**The 4a rule holds.** Across 81 stressed slides and every component in the
+**The 4a rule holds.** Across 81 stressed slides and every layout in the
 catalog, neither version turned a grid or flex layout into a `-webkit-box`. The
 "only trim a text block" rule does its job, and it is the only rule here that
 survived contact.
 
 **v2's defect: the mark exists and nobody can see it.** Failure mode 4d occurs on
-**19 of 81** slides, across 17 components. The guard clamps an element sitting
+**19 of 81** slides, across 17 layouts. The guard clamps an element sitting
 wholly below the visible box: content cut, ellipsis in the DOM, nothing on screen.
 
 **v3's defect is worse, and it is the one I introduced.** The reach-back rule —
@@ -272,7 +272,7 @@ cut that one, and hide what follows — takes the off-screen-ellipsis count from
 to 2 and raises the fix rate to 65%. It does that by setting `display: none` on
 **82 elements** across the gallery, and on **13 slides** the result is content
 removed with no ellipsis anywhere and, per §3, no alarm either. Among them
-`statute-stack` (8 elements) and `authority-chain` — the legal components whose
+`statute-stack` (8 elements) and `authority-chain` — the legal layouts whose
 text §6 classes `never`.
 
 **Three of my own detectors were wrong, each in the direction that flattered the
@@ -417,9 +417,9 @@ it.
 
 ## 5. Coverage — what a text guard can never reach
 
-From a full census of all 69 components (`lib/components/*/*/*.styles.css`):
+From a full census of all 69 layouts (`lib/layouts/*/*/*.styles.css`):
 
-- **14 chart components carry their labels in SVG `<text>`** — bar, bullet,
+- **14 chart layouts carry their labels in SVG `<text>`** — bar, bullet,
   funnel, gantt, line, map, piechart, quadrant, radar, scatter, slope,
   stacked-bar, waterfall, word-cloud. CSS `text-overflow` and `line-clamp` do
   not apply to SVG text, so no CLAMP can reach a chart's own labels. **A DROP
@@ -433,7 +433,7 @@ From a full census of all 69 components (`lib/components/*/*/*.styles.css`):
   only defect tests are invisible-clamp, layout-break and drop-without-mark, and a
   slide whose chart was deleted still carries a visible ellipsis on its prose, so
   it scored clean. Those
-  components fit by their own scaling and their type floor, which is the right
+  layouts fit by their own scaling and their type floor, which is the right
   answer for a chart.
   **This is a claim about labels, not about chart slides.** A chart slide still
   has HTML around the figure — a heading, a lede, a caption, a narration block —
@@ -443,15 +443,15 @@ From a full census of all 69 components (`lib/components/*/*/*.styles.css`):
   implementation has to encode rather than assume.
 - **51 of 69 carry at least one multi-line prose slot** — so the single-line
   `text-overflow: ellipsis` idiom would be the wrong tool for nearly all of them.
-- **One component is single-line labels only** — `contact`. The first draft said
+- **One layout is single-line labels only** — `contact`. The first draft said
   four, adding `logo-wall`, `obligation-matrix` and `progress`; all three in fact
   carry a multi-line prose slot (`progress` has a subtitle and its own stylesheet
   reasons about "two-line rows", `obligation-matrix` a trailing legend paragraph,
   `logo-wall` an optional caption). The doc contradicted itself on this: two of
-  those three appear in §2b's list of components where the guard trimmed a block
-  sitting wholly below the frame edge, which cannot happen to a component that is
+  those three appear in §2b's list of layouts where the guard trimmed a block
+  sitting wholly below the frame edge, which cannot happen to a layout that is
   single-line labels only.
-- **30 components already give their children determinate heights** (a flex
+- **30 layouts already give their children determinate heights** (a flex
   child with `flex: 1` and `min-height: 0` in the bounded stage, or a chart
   figure pinned to 100%), 11 do so only in named variants, and 28 size to
   content. **These three and the 51 above come from one reading of 69
@@ -463,12 +463,12 @@ From a full census of all 69 components (`lib/components/*/*/*.styles.css`):
   cleanly, the 11 partly, and the 28 not at all.
 
 So the honest coverage claim is: **a trim guard reaches HTML prose in about 55
-components and nothing else.** It is not universal and should not be described
+layouts and nothing else.** It is not universal and should not be described
 as universal.
 
 ---
 
-## 6. Selective by role, not by component — and the default is never-trim
+## 6. Selective by role, not by layout — and the default is never-trim
 
 This is the half of the design that matters more than the mechanism.
 
@@ -506,13 +506,13 @@ the asymmetry below already commits us to.
 classified is one bad default away from putting a wrong number on a slide, and
 the failure is silent by construction — the deck looks better than the truth.
 The cost of that default is that `guards: strict` does less on day one and
-earns coverage component by component, which is the correct direction of travel.
+earns coverage layout by layout, which is the correct direction of travel.
 
 The three headline questions, answered directly:
 
 - **Can it be universal?** No. Universal over prose; a no-op over SVG charts;
   refused over numbers, law, code and math; powerless against box overflow.
-- **Does it survive on all components?** Not yet demonstrated, and this answer
+- **Does it survive on all layouts?** Not yet demonstrated, and this answer
   has been wrong twice. The 65% figure an earlier draft quoted here belongs to
   the prototype §2b and §4d **disavow** — the one that deletes charts, bullets and
   footer bands. The rule-abiding rate is the §2a corpus number, **1 of 6**, and
@@ -590,10 +590,10 @@ answers are defensible; they cannot both be the house rule.
    - *Measured* (what was tested): one pass after fonts settle, adaptive, cuts
      exactly at the frame, ~6ms per deck. Costs a measure pass on every render
      path, and it is invisible to export-to-Marp, which has no such pass.
-   - *Declared*: `line-clamp: N` per component slot in the component's own CSS,
+   - *Declared*: `line-clamp: N` per layout slot in the layout's own CSS,
      N chosen for the box at design time. Pure CSS, deterministic, works on every
      path with no measurement — but only engages where the box height does not
-     grow with its content, which the census puts at 30 components cleanly and 11
+     grow with its content, which the census puts at 30 layouts cleanly and 11
      partly. Note the *adaptive* variant of this (§1 row c) is not on the table at
      all: it renders an ellipsis in Safari and a hard clip in Chrome and Firefox.
    - *Both*: declared budgets carry the fixed-geometry cases; the measured pass
@@ -627,7 +627,7 @@ session does not re-open them.
 | Fork | Ruling |
 |---|---|
 | Is TRIM admitted? | **Yes — selective, default-off.** A fifth Fit-Ladder move between SPLIT and FLOOR. It fires only on slots declared trimmable; an undeclared slot never trims. |
-| Where does the line budget come from? | **A measured pass**, the one tested here. Declared per-slot CSS budgets were considered and not taken: the census puts their reach at 30 components cleanly and 28 not at all. |
+| Where does the line budget come from? | **A measured pass**, the one tested here. Declared per-slot CSS budgets were considered and not taken: the census puts their reach at 30 layouts cleanly and 28 not at all. |
 | Deck register or export setting? | **A deck front-matter register**, `guards:`. This overrides the 2026-07-30 ruling that overflow presentation belongs to the render target, for this key. That note needs amending in the change that ships `guards:`, not working around. |
 
 **What the ruling commits us to, beyond the register itself.** Five canonical

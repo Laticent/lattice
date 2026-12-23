@@ -19,7 +19,7 @@ import { exportMarkdown, exportMarp, importedThemeNames } from './deck-export.js
 //      theme from the site's shipped-theme folder, found nothing, and retried with
 //      `indaco` without a word. It now writes the saved theme's own CSS, and a theme
 //      it can't find fails the export with the theme's name.
-//   2. A saved component's CSS never reached the bundle, so its slides arrived
+//   2. A saved layout's CSS never reached the bundle, so its slides arrived
 //      unstyled. It now rides as the same `<style>` block the Markdown export uses.
 //
 // The engine half (`window.LatticePlayground.marp`) is stubbed down to identity
@@ -121,15 +121,15 @@ async function bundle(): Promise<JSZip> {
 	return JSZip.loadAsync(await arrayBuffer(blobs[0]));
 }
 
-const BASE = 'https://site/playground/v/abc/themes/';
+const BASE = 'https://site/playground/v/abc/palettes/';
 const SAVED = { name: 'brand', css: "/* @theme brand */\n@import 'lattice';\n:root{--accent:#123456}" };
 
 describe('exportMarp — the bundle carries a saved theme', () => {
 	it('writes the saved theme’s own CSS instead of falling back to indaco', async () => {
 		await exportMarp('---\ntheme: brand\n---\n\n# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
-		expect(await zip.file('deck/themes/brand.css')?.async('string')).toContain('--accent:#123456');
-		expect(zip.file('deck/themes/indaco.css')).toBeNull();
+		expect(await zip.file('deck/palettes/brand.css')?.async('string')).toContain('--accent:#123456');
+		expect(zip.file('deck/palettes/indaco.css')).toBeNull();
 		expect(await zip.file('deck/README.md')?.async('string')).toBe('palette: brand');
 	});
 
@@ -137,14 +137,14 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 		const child = { name: 'brand', css: "/* @theme brand */\n@import 'indaco';\n:root{--accent:#123456}" };
 		await exportMarp('# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: child });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/brand.css')).not.toBeNull();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/brand.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
 	});
 
 	it('guards the saved theme against a `</style>` break-out (#22)', async () => {
 		const hostile = { name: 'brand', css: "/* @theme brand */\n:root{--x:'</style><img src=x>'}" };
 		await exportMarp('# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: hostile });
-		const css = await (await bundle()).file('deck/themes/brand.css')?.async('string');
+		const css = await (await bundle()).file('deck/palettes/brand.css')?.async('string');
 		expect(css).not.toMatch(/<\/style/i);
 	});
 
@@ -154,7 +154,7 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 		await exportMarp('---\ntheme: brand\n---\n\n# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
 		const settings = JSON.parse((await zip.file('deck/.vscode/settings.json')?.async('string')) ?? '{}');
-		expect(settings.themes).toEqual(['lattice.css', 'themes/brand.css']);
+		expect(settings.themes).toEqual(['lattice.css', 'palettes/brand.css']);
 		expect(await zip.file('deck/deck.md')?.async('string')).not.toContain('lattice-vscode.css');
 		expect(zip.file('deck/lattice-vscode.css')).toBeNull();
 		expect(zip.file('deck/.vscode/themes/lattice.css')).toBeNull(); // the engine's built stub is not shipped either
@@ -163,8 +163,8 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 	it('still fetches a shipped theme, with its dark companion', async () => {
 		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
-		expect(zip.file('deck/themes/indaco-dark.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco-dark.css')).not.toBeNull();
 	});
 
 	it('fails with the theme’s name when it can’t bundle it, and downloads nothing', async () => {
@@ -187,18 +187,18 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 	it('ignores a saved theme whose name isn’t the palette being exported', async () => {
 		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/brand.css')).toBeNull();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/brand.css')).toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
 	});
 });
 
-describe('exportMarp — the bundle carries the saved components the deck uses', () => {
-	it('embeds each component’s CSS in the deck markdown', async () => {
-		const src = '---\ntheme: indaco\n---\n\n<!-- _class: mybox -->\n\n# Boxed';
+describe('exportMarp — the bundle carries the saved layouts the deck uses', () => {
+	it('embeds each layout’s CSS in the deck markdown', async () => {
+		const src = '---\npalette: indaco\n---\n\n<!-- _class: mybox -->\n\n# Boxed';
 		await exportMarp(src, 'deck', 'indaco', BASE, { includeAgent: false, components: [{ name: 'mybox', css: 'section.mybox{padding:1rem}' }] });
 		const md = await (await bundle()).file('deck/deck.md')?.async('string');
 		expect(md).toContain('section.mybox{padding:1rem}');
-		expect(md).toMatch(/^---\ntheme: indaco\n---\n/);
+		expect(md).toMatch(/^---\npalette: indaco\n---\n/);
 	});
 });
 
@@ -250,7 +250,7 @@ describe('exportMarp — the bundle carries the deck\'s `sample:` pictures', () 
 	const MISSING = ['portrait', 'missing.svg'].join('-');
 	const DECK = [
 		'---',
-		'theme: indaco',
+		'palette: indaco',
 		'logo: sample:logo-acme-mark.svg',
 		'---',
 		'',
@@ -359,7 +359,7 @@ describe('Markdown and Marp exports carry the photos the deck names', () => {
 	// 2026-11-16-markdown-export-is-the-source.md: the `.md` is the deck, byte for byte. It used to carry a 10 KB
 	// `<style>` theme dump even for a built-in theme.
 	it('Markdown is the deck source byte for byte: no style, no CSS, no comment added', async () => {
-		const deck = '---\ntheme: indaco\npagination: true\n---\n\n<!-- _class: title -->\n\n# Kickoff\n\n---\n\n## Plan\n\n- One\n';
+		const deck = '---\npalette: indaco\npagination: true\n---\n\n<!-- _class: title -->\n\n# Kickoff\n\n---\n\n## Plan\n\n- One\n';
 		await exportMarkdown(deck, 'deck');
 		expect(new TextDecoder().decode(await arrayBuffer(blobs[0]))).toBe(deck);
 	});

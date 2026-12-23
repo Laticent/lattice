@@ -26,16 +26,16 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { themeChain, edgesFromManifests } = require('../../../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
+const { themeChain, edgesFromManifests } = require('../../../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../../../lib/palette/edges.generated.mjs');
 const { listBasePalettes } = require('../../../tools/build-docs-portal');
 
-const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
-const themeNames = themeEntries(THEMES_DIR)
+const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
+const paletteNames = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css'))
   .map((f) => f.replace(/\.css$/, ''))
   .sort();
@@ -45,8 +45,8 @@ const isRoot = (name, edges) => themeChain(name, edges).length === 1;
 
 describe('base-palette predicate', () => {
   test('every theme has a manifest, and both edge encodings exist', () => {
-    assert.ok(themeNames.length >= 32, `expected the full palette set, saw ${themeNames.length}`);
-    for (const n of themeNames) {
+    assert.ok(paletteNames.length >= 32, `expected the full palette set, saw ${paletteNames.length}`);
+    for (const n of paletteNames) {
       assert.ok(
         fs.existsSync(path.join(THEMES_DIR, n, `${n}.manifest.json`)),
         `${n}.css has no manifest — the edge map cannot see it`,
@@ -58,7 +58,7 @@ describe('base-palette predicate', () => {
     // The CSS side is deliberately re-derived here rather than imported: this is a
     // CROSS-ENCODING check, the same shape as `checkThemeRoles`, and it is only
     // worth anything if the two sides are computed independently.
-    for (const n of themeNames) {
+    for (const n of paletteNames) {
       const css = fs.readFileSync(path.join(THEMES_DIR, n, `${n}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const importsLattice = /@import\s*['"]lattice['"]/.test(css);
       assert.equal(
@@ -73,18 +73,18 @@ describe('base-palette predicate', () => {
     // `edgesFromManifests` keeps root keys with an undefined value; the generated
     // map omits them. Same answer, or the docs picker is a coin flip on which
     // module happened to build the map.
-    const manifests = themeNames.map((n) =>
+    const manifests = paletteNames.map((n) =>
       JSON.parse(fs.readFileSync(path.join(THEMES_DIR, n, `${n}.manifest.json`), 'utf8')),
     );
     const built = edgesFromManifests(manifests);
 
-    const rootKeys = themeNames.filter((n) => Object.hasOwn(built, n) && built[n] === undefined);
+    const rootKeys = paletteNames.filter((n) => Object.hasOwn(built, n) && built[n] === undefined);
     assert.ok(rootKeys.length > 0, 'expected edgesFromManifests to carry root keys with an undefined value');
     for (const n of rootKeys) {
       assert.ok(!Object.hasOwn(THEME_EDGES, n), `${n}: the generated map should omit root keys, not carry them`);
     }
 
-    for (const n of themeNames) {
+    for (const n of paletteNames) {
       assert.equal(isRoot(n, built), isRoot(n, THEME_EDGES), `${n}: the two edge encodings disagree on root-ness`);
     }
 
@@ -96,7 +96,7 @@ describe('base-palette predicate', () => {
   });
 
   test('listBasePalettes returns exactly the roots plus the selectable a11y palettes', () => {
-    const expected = themeNames.filter((n) => {
+    const expected = paletteNames.filter((n) => {
       const a11ySelectable = n.startsWith('a11y-') && n !== 'a11y-base' && !n.endsWith('-dark');
       return isRoot(n, THEME_EDGES) || a11ySelectable;
     });

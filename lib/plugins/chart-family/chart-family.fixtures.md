@@ -3,7 +3,7 @@
 The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case below: the
 ` ```markdown ` fence is the input, rendered by the engine, and each bullet an assertion about the
 render (`renders`, `omits`, `detect true|false`). The family has no syntax and no fence, so its
-use probe never fires (`detect false`): a chart slide loads the family through the component
+use probe never fires (`detect false`): a chart slide loads the family through the layout
 route instead — every member of the chart bucket fills the family's `kernel` slot, which is a
 requirement by that act.
 

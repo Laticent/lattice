@@ -64,7 +64,7 @@ const SILENT = SLIDES.length + 2;
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Lattice · a running header long enough to reach well past any panel seam"
 footer: "Confidential · Laticent · a running footer long enough to run past any panel seam on any variant"
 pagination: true
@@ -156,7 +156,7 @@ const PORTRAIT_DECK = `---
 marp: true
 size: portrait
 fit: heal
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

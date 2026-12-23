@@ -37,7 +37,7 @@ function writePlugin(dir, name, { fence = 'gantt', manifest = {}, extra = {} } =
     fs.writeFileSync(path.join(dir, f), body);
   }
 }
-const deck = (listed) => `---\ntheme: indaco\n${listed ? 'plugins: [gantt-plugin]\n' : ''}---\n\n## Plan\n\n\`\`\`gantt\nDesign 1 < 2\nBuild 3\n\`\`\`\n`;
+const deck = (listed) => `---\npalette: indaco\n${listed ? 'plugins: [gantt-plugin]\n' : ''}---\n\n## Plan\n\n\`\`\`gantt\nDesign 1 < 2\nBuild 3\n\`\`\`\n`;
 
 before(() => {
   writePlugin(path.join(work, 'gantt-plugin'), 'gantt-plugin', { extra: { 'shared/helper.js': 'export const x = 1;\n' } });
@@ -128,7 +128,7 @@ describe('a zip plugin of inline kinds through the CLI', () => {
     fs.writeFileSync(path.join(dir, `${name}.fixtures.md`), '- `@tag-chip{x}`\n');
     fs.writeFileSync(path.join(dir, `${name}.render.js`), CHIP);
   }
-  const chipDeck = (listed) => `---\ntheme: indaco\n${listed ? 'plugins: [chip-plugin]\n' : ''}---\n\n## Launch\n\n- Status \`@tag-chip{Launch, hot}\` and \`@bad-chip{x}\`, with \`\\@tag-chip{kept}\`\n`;
+  const chipDeck = (listed) => `---\npalette: indaco\n${listed ? 'plugins: [chip-plugin]\n' : ''}---\n\n## Launch\n\n- Status \`@tag-chip{Launch, hot}\` and \`@bad-chip{x}\`, with \`\\@tag-chip{kept}\`\n`;
 
   before(() => {
     writeChip(path.join(work, 'chip-plugin'), 'chip-plugin', inline);

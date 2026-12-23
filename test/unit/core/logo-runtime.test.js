@@ -28,7 +28,7 @@ function runtime(deckSource, markup) {
 }
 
 const sec = (n, cls = '') => `<section data-lattice-slide="${n}" class="${cls}"><h2>Slide ${n}</h2></section>`;
-const DECK = (words) => `---\ntheme: indaco\nlogo: lattice ${words}\n---\n\n## x\n`;
+const DECK = (words) => `---\npalette: indaco\nlogo: lattice ${words}\n---\n\n## x\n`;
 
 test('runtime: the title scope, `no-logo`, a tint and a per-slide color override reach the engine\'s answer', async () => {
   const markup = [sec(1, 'title'), sec(2), sec(3, 'title no-logo'), sec(4, 'title logo-ink')].join('');

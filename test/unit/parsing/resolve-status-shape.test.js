@@ -65,7 +65,7 @@ describe('resolve-status-shape', () => {
   test('readFrontMatterStatusShape accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterStatusShape('---\nstatus-shape: "glow"\n---\n'), 'glow');
     assert.equal(readFrontMatterStatusShape("---\nstatus-shape: 'stripe'\n---\n"), 'stripe');
-    assert.equal(readFrontMatterStatusShape('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterStatusShape('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterStatusShape(''), null);
   });
 

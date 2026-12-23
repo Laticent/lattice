@@ -33,7 +33,7 @@ const require = createRequire(path.join(ROOT, 'package.json'));
 // generated (`npm run build`, and by `prepare` on install), the same undeclared
 // prerequisite the fidelity test and three parity specs already carry.
 const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
-const SHEETS = [path.join(ROOT, 'dist', 'lattice.css'), path.join(ROOT, 'themes', 'indaco', 'indaco.css')];
+const SHEETS = [path.join(ROOT, 'dist', 'lattice.css'), path.join(ROOT, 'palettes', 'indaco', 'indaco.css')];
 
 const BODY = [
 	'## Pills',
@@ -54,7 +54,7 @@ const BODY = [
 	'   - `\\{LIVE}` and `\\[x]` and `\\[a-z]` and `\\d+`',
 ].join('\n');
 
-const DECK = ['---', 'theme: indaco', '---', '', '<!-- @meta{class=list-tabular} -->', '', BODY].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '<!-- @meta{class=list-tabular} -->', '', BODY].join('\n');
 
 /**
  * Both sides are projected by THIS function, evaluated in the page — so a difference

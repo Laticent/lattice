@@ -2,7 +2,7 @@
 # featured · image · diagram · math · code · compare-code
 
 Checker: independent rasterize + read, 2026-06-06
-Light + dark galleries independently rasterized for all six components.
+Light + dark galleries independently rasterized for all six layouts.
 
 ---
 
@@ -19,7 +19,7 @@ Pages viewed: dark p1-p10 (overview + detail crops p4, p5, p8); light p1-p12
 - **Readability (CONFIRM):** Sequence diagram dark mode is effectively unreadable — signals invisible, one label truncated with wrong background. CONFIRMED critical failure.
 - **Doc-align (CONFIRM):** Solid, `galleryAuthored: true` flag respected.
 - **DS (CONFIRM + NOTE):** The maker is right that `%%{init}%%` themeVariables don't cover all surfaces. The maker's fix target (`lib/integrations/mermaid/`) is correct — that's where the dark-mode variable injection happens.
-- **Redundancy (CONFIRM):** Mermaid pie vs. piechart component, Mermaid gantt vs. chart-bucket gantt — real overlap noted. KEEP with docs guidance.
+- **Redundancy (CONFIRM):** Mermaid pie vs. piechart layout, Mermaid gantt vs. chart-bucket gantt — real overlap noted. KEEP with docs guidance.
 - **Grouping (CONFIRM):** Correct bucket.
 
 **MISSED by maker:**
@@ -45,7 +45,7 @@ Pages viewed: light p1-p11; dark p2-p6; detail crops p3 (bottom) + dark p3
 - **Doc-align (CONFIRM):** Anatomy block shows `[image area]` centered with ambiguous text placement. The actual default is text LEFT, image RIGHT. The anatomy is misleading — it shows the image in the center of the slide area, not split right, and doesn't distinguish default vs. mirror. The maker's "anatomy doesn't distinguish default vs. mirror" is correct. Exact anatomy quote from `image.docs.md` lines 46-57 shows `[image area]` center-framed; render (p2) shows text LEFT, image RIGHT (hair border between).
 - **DS (CONFIRM + PRECISION):** `.left` alias for `.mirror` confirmed at `image.styles.css:56,90,103,131,132`. Not listed in `image.manifest.json` variants array. The gallery (p6 light, p8) shows `mirror` variant; no `.left` variant slide exists. Undocumented alias is a real authoring-confusion risk.
 - **Styling additional (MISSED by maker):** Dark gallery p3 (image full dark) — same caption clipping persists on dark background, confirming it's not theme-specific. The full-bleed caption is equally cut on dark (expected, since it's the same CSS). Not a new bug but worth noting.
-- **Aesthetics (CONFIRM):** Full-bleed variants are cinematic. Museum (p5) placard proportions are well-calibrated. Half-canvas 6px left accent border (p2) is indeed heavier than the 1px hairlines used in the component elsewhere.
+- **Aesthetics (CONFIRM):** Full-bleed variants are cinematic. Museum (p5) placard proportions are well-calibrated. Half-canvas 6px left accent border (p2) is indeed heavier than the 1px hairlines used in the layout elsewhere.
 - **Consistency (CONFIRM):** Matches siblings. Header/footer suppression on full-bleed modes correct.
 - **Redundancy (CONFIRM):** No direct overlap. KEEP.
 
@@ -63,9 +63,9 @@ Maker overall: 7 → Checker overall: 7/10 — POLISH (score confirmed)
 Pages viewed: light p1-p12; dark p3, p5; detail crop p3 right
 
 - **Styling (CONFIRM + EXTEND):**
-  - Legend column squeeze (p3, `math feature`): CONFIRMED. Detail crop of p3 right half shows each legend item fragmented to 2-3 words per line: "ℓ — log-\nlikelihood,\nconcave in β", "σ — logistic\nlink, σ(z) =\n1/(1+e^{-z})", etc. The right column is pinned to approximately 130px effective width by the flex grid when the equation spans the full left 3fr. Real readability failure for the component's primary use case (complex equations need the legend most).
+  - Legend column squeeze (p3, `math feature`): CONFIRMED. Detail crop of p3 right half shows each legend item fragmented to 2-3 words per line: "ℓ — log-\nlikelihood,\nconcave in β", "σ — logistic\nlink, σ(z) =\n1/(1+e^{-z})", etc. The right column is pinned to approximately 130px effective width by the flex grid when the equation spans the full left 3fr. Real readability failure for the layout's primary use case (complex equations need the legend most).
   - Theorem variant (p5) header/h2 overlap: CONFIRMED in light. "LATTICE · MATH" header and "Intermediate Value Theorem." h2 share the top-left zone with zero separation. In light mode the header appears at 11px in muted color and the h2 is large bold — they are visually adjacent but the h2 overwhelms the header rather than colliding catastrophically. In dark mode (d-p5) the header fades into the background more but still occupies the same spatial zone. The maker's "crashes" is slightly strong — it's tight crowding, not pixel overlap, but the vertical gap is ~0px and a VP of Design would call it out.
-  - MISSED by maker: On p2 (default/feature), "LATTICE · MATH" header appears mid-left at line 3 of the slide, well below the top chrome zone — the header is inside the content grid rather than fixed top-left. This is the same CSS grid confinement issue the maker's bucket summary mentions. It appears in both light and dark. It's not a catastrophic layout break (the header text is small and unobtrusive), but it violates the chrome placement contract: every other component shows "LATTICE · X" at the very top left. On the math feature variant, it appears approximately 35% down the slide, between the eyebrow and the equation area.
+  - MISSED by maker: On p2 (default/feature), "LATTICE · MATH" header appears mid-left at line 3 of the slide, well below the top chrome zone — the header is inside the content grid rather than fixed top-left. This is the same CSS grid confinement issue the maker's bucket summary mentions. It appears in both light and dark. It's not a catastrophic layout break (the header text is small and unobtrusive), but it violates the chrome placement contract: every other layout shows "LATTICE · X" at the very top left. On the math feature variant, it appears approximately 35% down the slide, between the eyebrow and the equation area.
 - **Aesthetics (CONFIRM):** stats variant (p9) is standout. Default (p2) is clean when equation fits the 3fr column.
 - **Doc-align (CONFIRM):** Anatomy at `math.docs.md` lines 51-63 shows a single centered equation with flat legend BELOW ("E = energy (joules)" / "m = mass (kilograms)" / "c = speed of light") as a full-width list. The actual default layout is a 3fr/2fr two-column grid with equation LEFT and legend RIGHT with a vertical divider bar. This is a significant anatomy mismatch — the anatomy shows a completely different layout shape than what renders. CONFIRMED.
 - **DS (CONFIRM):** Palette-blind. `decompose` modifier not in manifest `variants` array — confirmed in docs.md variant list (not present as a first-class entry). The `math stats` variant shows a 2.6em accent-colored estimate number — the CSS comment should document this as a sanctioned off-token size (per `engineering/typography.md` allowance for stats layouts).
@@ -93,7 +93,7 @@ Pages viewed: light p1-p8; dark p2-p5
 - **Grouping (CONFIRM):** imagery bucket is debatable — no actual image in this layout. The maker's "closer to comparison/recommendation" observation is valid. The `IMAGERY · PANEL · MIXED` metadata visible on the gallery title slide confirms the current classification. For discoverability this is a genuine friction point. However, this is a taxonomy question, not a render bug.
 - **Redundancy (CONFIRM):** Earns its place via winner/asymmetry. KEEP.
 
-**MISSED by maker:** Dark gallery (d-p2) shows the `featured dark` variant has an orange-red accent border on the outer slide frame (the Cuoio theme's `--accent` is a warm orange). This is not a bug — it's the theme contract — but it's worth noting that the hero card border is also accent-colored in dark, which may read too heavy against the dark background in some palette contexts. Low priority.
+**MISSED by maker:** Dark gallery (d-p2) shows the `featured dark` variant has an orange-red accent border on the outer slide frame (the Cuoio palette's `--accent` is a warm orange). This is not a bug — it's the palette contract — but it's worth noting that the hero card border is also accent-colored in dark, which may read too heavy against the dark background in some palette contexts. Low priority.
 
 Score confirmed at 8/10.
 
@@ -116,7 +116,7 @@ Pages viewed: light p1-p7; dark p2-p4
 - **DS (CONFIRM):** Palette-blind. Substance `prose` is slightly approximate but defensible.
 - **Redundancy:** No overlap. KEEP.
 
-Score revision: Maker gave 9/10. Checker revises to **8/10** — the undocumented spectrum stripe (minor) plus the dark-mode label color loss (moderate, affects visual hierarchy) together keep it just below KEEP quality, though it remains a strong component. The density concern on short snippets is a real authoring UX issue.
+Score revision: Maker gave 9/10. Checker revises to **8/10** — the undocumented spectrum stripe (minor) plus the dark-mode label color loss (moderate, affects visual hierarchy) together keep it just below KEEP quality, though it remains a strong layout. The density concern on short snippets is a real authoring UX issue.
 
 Final top fixes:
   1. `code.docs.md` and `compare-code.docs.md`: document the spectrum gradient bar as an intentional design feature.
@@ -137,7 +137,7 @@ Pages viewed: light p1-p8; dark p2-p5
 - **Grouping (CONFIRM):** Discovery friction from living in `code` bucket vs. `comparison` function is a real author-UX issue. Cross-reference pointer in comparison docs would mitigate.
 - **Redundancy:** No overlap within bucket. KEEP.
 
-Score revision: Maker gave 9/10. Checker revises to **8/10** — same reasoning as `code`: dark-mode label color loss. The two components share this issue (likely same CSS class) and should be fixed together.
+Score revision: Maker gave 9/10. Checker revises to **8/10** — same reasoning as `code`: dark-mode label color loss. The two layouts share this issue (likely same CSS class) and should be fixed together.
 
 Final top fixes:
   1. `compare-code.styles.css`: ensure column label color token resolves with sufficient contrast in dark composition.
@@ -167,7 +167,7 @@ Final top fixes:
 ### Most important real issues (ranked)
 
 1. **diagram dark-mode failures (5 diagram types affected, not 2)** — flowchart edge-labels, sequence signals+messages, state transition labels, ER relationship labels, journey section fills all broken in dark. The `%%{init}%%` themeVariables injection is missing `edgeLabelBackground`, `signalColor`, `messageFontColor`, `activationBorderColor`, and `fillType0..7` dark-palette equivalents. Single fix location but must cover all variable classes.
-2. **math header misplacement (MISSED by maker)** — on the feature/base variant, the Marp-injected `<header>` falls inside the content grid, appearing ~35% down the slide rather than pinned top-left. Every other component pins header to the chrome zone; math is the exception. Grid layout swallows the header.
+2. **math header misplacement (MISSED by maker)** — on the feature/base variant, the Marp-injected `<header>` falls inside the content grid, appearing ~35% down the slide rather than pinned top-left. Every other layout pins header to the chrome zone; math is the exception. Grid layout swallows the header.
 3. **image caption clipping** — `max-height: 4.6875cqi` + `overflow: hidden` on full and contain variants truncates any two-line caption. Confirmed in CSS source at line 264. One-line fix.
 4. **math legend column narrowing** — 3fr/2fr grid with wide equations collapses the legend to ~130px, breaking the `WHERE` readability contract.
 5. **code/compare-code dark label color loss** — column label accent color is lost in dark composition, flattening visual hierarchy.
@@ -181,7 +181,7 @@ Final top fixes:
 
 ### Ranked worst → best (checker's adjudicated scores)
 
-| Rank | Component | Checker Overall | Verdict |
+| Rank | Layout | Checker Overall | Verdict |
 |------|-----------|-----------------|---------|
 | 1 (worst) | diagram | 5/10 | REWORK |
 | 2 | image | 7/10 | POLISH |
@@ -190,12 +190,12 @@ Final top fixes:
 | 5 | code | 8/10 | KEEP |
 | 6 | compare-code | 8/10 | KEEP |
 
-### Components to cut or merge
+### Layouts to cut or merge
 
 None. All six serve distinct authoring purposes. No cuts or merges recommended.
 
 ### Key maker errors to flag
 
 - The maker understated the scope of diagram dark-mode failures by checking only flowchart and sequence. The edge-label white-box bug affects at minimum four diagram types (flowchart, state, ER + likely any type with labeled edges). This matters for the fix: it cannot be a targeted flowchart-only patch; the fix must address the complete themeVariables injection matrix.
-- The maker missed the math header-in-grid placement bug (header floating mid-slide on feature variant), which is arguably the second-most visible styling issue in the math component after the legend squeeze.
+- The maker missed the math header-in-grid placement bug (header floating mid-slide on feature variant), which is arguably the second-most visible styling issue in the math layout after the legend squeeze.
 - The maker over-scored code and compare-code at 9/10 without checking dark gallery for both. Dark label color loss is a real quality gap — confirmed visually.

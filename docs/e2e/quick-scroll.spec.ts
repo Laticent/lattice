@@ -466,7 +466,7 @@ test('@webkit-phone @crosswidth a late callback for a box that changed before th
 
 type Mode = 'source' | 'compose';
 const SLIDES = 14;
-const DECK = `---\ntheme: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, i) => {
+const DECK = `---\npalette: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, i) => {
 	const n = i + 1;
 	return `## Heading ${n}\n\nSlide ${n} opens with a sentence long enough to wrap on a phone, so the pane runs well past two screens.\n\n- First point on slide ${n}\n- Second point on slide ${n}\n- Third point on slide ${n}\n\nA closing line for slide ${n}.`;
 }).join('\n\n---\n\n')}\n`;

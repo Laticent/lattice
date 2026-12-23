@@ -1,12 +1,14 @@
 import frontMatterKey from '../../../lib/core/front-matter-key.js';
 import { paginateOn } from '../../../lib/core/meta-keys.mjs';
+import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
+import finishAxes from '../../../lib/finishes/finish-axes.js';
 
-// What `key` resolves to under the deck's `preset:` when the deck does not write it — the
-// engine's own table (lib/core/front-matter-key.js), so a preset's backdrop or card lift reads
-// as the deck's current value here, and picking the engine default under a preset that
+// What `key` resolves to under the deck's `theme:` when the deck does not write it — the
+// engine's own table (lib/core/front-matter-key.js), so a theme's finish layer or card lift reads
+// as the deck's current value here, and picking the engine default under a theme that
 // changes it WRITES the override instead of deleting the key (which would hand control back
-// to the preset). engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
-export const lookBaseline = (preset, key) => frontMatterKey.presetEffective(String(preset || '').split(/[ \t]#/)[0].trim().toLowerCase(), key);
+// to the theme). engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
+export const lookBaseline = (theme, key) => frontMatterKey.themeEffective(String(theme || '').split(/[ \t]#/)[0].trim().toLowerCase(), key);
 
 // Deck setup — the front-matter layer behind the Playground's Deck settings sheet.
 //
@@ -32,18 +34,18 @@ export const lookBaseline = (preset, key) => frontMatterKey.presetEffective(Stri
 // The managed fields and their "default" (omitted) value. A field at its default
 // is dropped from the block, so a pristine deck carries no front matter at all.
 const FIELD_DEFAULTS = {
-  // `theme` is the deck's palette — the one value the top-bar picker, the
-  // sheet's Theme row, and the editor all reflect (full three-way sync). It's
+  // `palette` is the deck's palette — the one value the top-bar picker, the
+  // sheet's Palette row, and the editor all reflect (full three-way sync). It's
   // written explicitly into the deck (transparent, portable) rather than forced
   // on at render time. Validity is enforced where it's PROPAGATED (the
   // controller only syncs a registered palette), not here — writeFrontMatter
   // never scrubs a hand-typed value out of the author's source.
-  theme: '',
+  palette: '',
   // (Accessibility / color-vision-deficiency is no longer a separate front-matter
-  // key — the a11y-* palettes are plain themes now, written through `theme:` like
+  // key — the a11y-* palettes are plain themes now, written through `palette:` like
   // any other. There is no `accessibility:` axis.)
-  // `finish` is the deck-wide BACKDROP register (lib/core/resolve-finish.js):
-  // '' / 'none' is the baseline (omitted), 'atrium' … 'gallery' opt in a backdrop.
+  // `finish` is the deck-wide FINISH LAYER register (lib/core/resolve-finish.js):
+  // '' / 'none' is the baseline (omitted), 'atrium' … 'gallery' opt in a finish layer.
   finish: '',
   // `drawing` is the deck-wide DRAWING register (lib/core/resolve-drawing.js):
   // '' / 'clean' is the baseline (omitted), 'sketch' / 'sketch-headings' opt in.
@@ -90,12 +92,12 @@ const FIELD_DEFAULTS = {
   // that already carries one keeps it verbatim through the `preserved` path — retiring a
   // control must not delete an author's line.)
   lang: '',
-  // THE LOOK — `preset:` and the family registers a preset sets (lib/core/front-matter-key.js
-  // PRESETS). Each is '' at rest: the value the deck resolves to is the preset's, and only a
-  // choice that DIFFERS from the preset is written (see normalize). The Studio surfaces these
+  // THE LOOK — `theme:` and the family registers a theme sets (lib/core/front-matter-key.js
+  // DECK_THEMES). Each is '' at rest: the value the deck resolves to is the theme's, and only a
+  // choice that DIFFERS from the theme is written (see normalize). The Studio surfaces these
   // as first-class settings; the Playground had none of them, so a deck's headline alignment,
   // heading rule, eyebrow and corners could only be changed by knowing the key names.
-  preset: '',
+  theme: '',
   'headline-align': '',
   'heading-rule': '',
   eyebrow: '',
@@ -107,21 +109,21 @@ const FIELD_DEFAULTS = {
 };
 const MANAGED = Object.keys(FIELD_DEFAULTS);
 
-// The preset-family registers this module manages. Values are the engine's own
+// The theme-family registers this module manages. Values are the engine's own
 // (lib/core/resolve-{headline,rule,eyebrow,corners}.js); the Playground's panel takes their
 // options and labels from the Studio's catalogs (DeckConfigPanel.tsx).
 const LOOK_KEYS = ['headline-align', 'heading-rule', 'eyebrow', 'slide-corners'];
 
-// The preset picker's rows: each preset's name, label and the finish it sets, so the row's
-// chip can show that backdrop. From the engine's own table, in its order.
-export const PRESET_OPTIONS = frontMatterKey.PRESET_NAMES.map((name) => ({
+// The theme picker's rows: each theme's name, label and the finish it sets, so the row's
+// chip can show that finish layer. From the engine's own table, in its order.
+export const THEME_OPTIONS = frontMatterKey.THEME_NAMES.map((name) => ({
   name,
-  label: frontMatterKey.PRESETS[name].label,
-  finish: frontMatterKey.presetEffective(name, 'finish') || 'none',
+  label: frontMatterKey.DECK_THEMES[name].label,
+  finish: frontMatterKey.themeEffective(name, 'finish') || 'none',
 }));
 // Emit order for known keys; any unmanaged keys we preserved trail in their
 // original order. `marp` leads (it's what tells marp-cli to render the deck).
-const EMIT_ORDER = ['marp', 'theme', 'preset', 'drawing', 'color-mode', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'split', 'glossary', 'card-lift', 'size', 'venue', 'pagination', 'header', 'footer', 'class', 'validate', 'lang'];
+const EMIT_ORDER = ['marp', 'palette', 'theme', 'drawing', 'color-mode', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'split', 'glossary', 'card-lift', 'size', 'venue', 'pagination', 'header', 'footer', 'class', 'validate', 'lang'];
 
 const TRUEY = /^(true|yes|on|1)$/i;
 const FALSEY = /^(false|no|off|0)$/i;
@@ -150,7 +152,7 @@ function splitFrontMatter(source) {
     // A NESTED block: a bare `key:` header (column 0, no value) whose following lines are
     // indented — e.g. `finish-override:`. Capture its raw child lines verbatim as one
     // entry `[key, { block: [...] }]`, so a flat Deck-setup edit re-emits the block
-    // untouched instead of flattening it into stray scalars. (The retired `backdrop:`
+    // untouched instead of flattening it into stray scalars. (The retired `backdrop:` (rename-vocabulary: keep, the old key)
     // block, if any leftover, rides the same preserve path.)
     const head = /^([A-Za-z_][\w-]*):[ \t]*$/.exec(line);
     if (head && i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) {
@@ -178,32 +180,34 @@ function splitFrontMatter(source) {
 // controls ("some of which are filled in"). pagination is surfaced as a boolean;
 // everything else as a trimmed string with sensible defaults.
 export function readFrontMatter(source) {
-  const { entries, present } = splitFrontMatter(source);
+  // A Marp bundle's palette is Marp's `theme:` and its other keys sit in a settings block: read it folded, as the engine does.
+  const { entries, present } = splitFrontMatter(settingsBlockFold.foldSettingsBlock(source));
   const map = {};
   // Nested-block entries (`{ block: [...] }`, e.g. finish-override:) are preserved
   // verbatim, not form-managed — keep them out of the scalar map's stringly view.
   for (const [k, v] of entries) if (!(v?.block)) map[k] = stripQuotes(v);
   return {
-    // Theme, color mode and class read as the ENGINE reads them (`scalarOf`): a comment is not a value.
-    theme: scalarOf(entries, 'theme'),
-    // A preset may RECOMMEND a hand (engineering/decisions/2026-11-20-deck-preset-study.md §5 D1); like every
+    // Palette, color mode and class read as the ENGINE reads them (`scalarOf`): a comment is not a value.
+    palette: scalarOf(entries, 'palette'),
+    // A theme may RECOMMEND a hand (engineering/decisions/2026-11-20-deck-preset-study.md §5 D1); like every
     // look row, the row shows what renders.
-    drawing: map.drawing || (lookBaseline(map.preset, 'drawing') === 'clean' ? '' : lookBaseline(map.preset, 'drawing')),
+    drawing: map.drawing || (lookBaseline(map.theme, 'drawing') === 'clean' ? '' : lookBaseline(map.theme, 'drawing')),
     'color-mode': scalarOf(entries, 'color-mode'),
-    // What the preset RECOMMENDS for the two author keys the deck leaves unset, or ''. Auto FOLLOWS the preset,
+    // What the theme RECOMMENDS for the two author keys the deck leaves unset, or ''. Auto FOLLOWS the theme,
     // so the sheet's Auto choice names this value rather than hiding what renders. The color mode yields to a
-    // scheme the deck pins with a `-dark` theme, as lib/core/resolve-color-mode.js does.
+    // scheme the deck pins with a `-dark` palette, as lib/core/resolve-color-mode.js does.
     // Read through the engine's scalar rule (`scalarOf`), not `map`: `map` keeps a trailing comment and reads a
     // comment-only value as written, and the label must agree with what the engine renders.
-    presetTheme: scalarOf(entries, 'theme') ? '' : presetRecommends(scalarOf(entries, 'preset'), 'theme'),
-    presetColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : presetRecommends(scalarOf(entries, 'preset'), 'color-mode'),
-    // A preset's backdrop reads as the current value; `none` stays the empty baseline.
-    finish: map.finish || (lookBaseline(map.preset, 'finish') === 'none' ? '' : lookBaseline(map.preset, 'finish')),
+    themePalette: scalarOf(entries, 'palette') ? '' : themeRecommends(scalarOf(entries, 'theme'), 'palette'),
+    themeColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : themeRecommends(scalarOf(entries, 'theme'), 'color-mode'),
+    // A theme's finish layer reads as the current value; `none` stays the empty baseline.
+    // The NAME the deck renders: its own, else its theme's (an axis-only line keeps the theme's name, as the engine does).
+    finish: finishNameOf(map.finish) || (lookBaseline(map.theme, 'finish') === 'none' ? '' : lookBaseline(map.theme, 'finish')),
     split: (map.split || 'headings').trim().toLowerCase() === 'rule' ? 'rule' : 'headings',
     // `glossary` is binary — on when the deck opts in with `glossary: auto`.
     glossary: (map.glossary || '').trim().toLowerCase() === 'auto',
     // `lift` is binary — on when the deck opts in with `card-lift: on`.
-    'card-lift': map['card-lift'] ? TRUEY.test(map['card-lift']) : lookBaseline(map.preset, 'card-lift') === 'on',
+    'card-lift': map['card-lift'] ? TRUEY.test(map['card-lift']) : lookBaseline(map.theme, 'card-lift') === 'on',
     size: map.size || 'hd',
     pagination: paginateOn(map.pagination),
     header: map.header || '',
@@ -213,26 +217,26 @@ export function readFrontMatter(source) {
     // the switch. On unless the deck explicitly opts out with a falsey value.
     validate: !FALSEY.test((map.validate || '').trim()),
     lang: map.lang || '',
-    preset: frontMatterKey.isKnownPreset(map.preset || '') ? String(map.preset).trim().toLowerCase() : '',
-    // What each look register resolves to: the deck's own value, else its preset's.
-    'headline-align': (map['headline-align'] || lookBaseline(map.preset, 'headline-align')).trim().toLowerCase(),
-    'heading-rule': (map['heading-rule'] || lookBaseline(map.preset, 'heading-rule')).trim().toLowerCase(),
-    eyebrow: (map.eyebrow || lookBaseline(map.preset, 'eyebrow')).trim().toLowerCase(),
-    'slide-corners': (map['slide-corners'] || lookBaseline(map.preset, 'slide-corners')).trim().toLowerCase(),
+    theme: frontMatterKey.isDeckTheme(map.theme || '') ? String(map.theme).trim().toLowerCase() : '',
+    // What each look register resolves to: the deck's own value, else its theme's.
+    'headline-align': (map['headline-align'] || lookBaseline(map.theme, 'headline-align')).trim().toLowerCase(),
+    'heading-rule': (map['heading-rule'] || lookBaseline(map.theme, 'heading-rule')).trim().toLowerCase(),
+    eyebrow: (map.eyebrow || lookBaseline(map.theme, 'eyebrow')).trim().toLowerCase(),
+    'slide-corners': (map['slide-corners'] || lookBaseline(map.theme, 'slide-corners')).trim().toLowerCase(),
     venue: (map.venue || '').trim().toLowerCase(),
-    // Whether the deck carries any NON-THEME managed front matter — drives the
-    // trigger's "configured" cue. `theme` is excluded: with full sync nearly
+    // Whether the deck carries any NON-PALETTE managed front matter — drives the
+    // trigger's "configured" cue. `palette` is excluded: with full sync nearly
     // every deck has one, so it isn't a signal of bespoke setup.
     configured: present &&
-      MANAGED.some((k) => k !== 'theme' && map[k] != null && map[k] !== '' && !isDefault(k, map[k])),
+      MANAGED.some((k) => k !== 'palette' && map[k] != null && map[k] !== '' && !isDefault(k, map[k])),
   };
 }
 
-// The deck pins its scheme with a `-dark` theme, which a preset's recommended color mode never overrides
+// The deck pins its scheme with a `-dark` palette, which a theme's recommended color mode never overrides
 // (lib/core/resolve-color-mode.js `deckColorModeValue`). A color word in the deck-wide `class:` is the pre-1.0 form
 // and pins nothing: the engine ignores it.
 function darkThemePin(entries) {
-  return /-dark$/.test(scalarOf(entries, 'theme'));
+  return /-dark$/.test(scalarOf(entries, 'palette'));
 }
 
 // A flat key's value as the ENGINE reads it (lib/core/front-matter-key.js `frontMatterScalar`): quotes and a
@@ -244,9 +248,10 @@ function scalarOf(entries, key) {
   return raw.startsWith('#') ? '' : frontMatterKey.frontMatterScalar(raw).trim();
 }
 
-// What preset `name` recommends for `key`, or '' (no preset, an unknown one, or one that leaves the key alone).
-function presetRecommends(name, key) {
-  return frontMatterKey.presetValue(String(name || '').trim().toLowerCase(), key) || '';
+// What theme `name` recommends for `key`, or '' (no theme, an unknown one, or one that leaves the key alone). A theme's
+// house-default palette leaves the palette to the site, as the preview renders it (lib/deck-theme.ts).
+function themeRecommends(name, key) {
+  return frontMatterKey.themeValueOverSite(String(name || '').trim().toLowerCase(), key) || '';
 }
 
 function isDefault(key, value) {
@@ -259,7 +264,7 @@ function isDefault(key, value) {
   // `validate` is binary, default ON — so on (any non-falsey) is the omitted
   // default; only an explicit `validate: off` is written into the block.
   if (key === 'validate') return !FALSEY.test(String(value).trim());
-  // 'none' is the named backdrop baseline — the same no-class result as omitting
+  // 'none' is the named finish layer baseline — the same no-class result as omitting
   // finish, so it's treated as the default and dropped from the block.
   if (key === 'finish') { const f = (value == null ? '' : String(value)).trim().toLowerCase(); return f === '' || f === 'none'; }
   // 'clean' is the named drawing baseline — dropped from the block.
@@ -267,40 +272,65 @@ function isDefault(key, value) {
   // 'headings' is the default — same render as omitting split, so it's dropped
   // from the block; only the explicit 'rule' opt-out is written.
   if (key === 'split') { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === '' || s === 'headings'; }
-  // The look registers: the engine's own default reads as unset (the preset's is a choice).
-  if (LOOK_KEYS.includes(key)) { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === '' || s === frontMatterKey.PRESET_DEFAULTS[key]; }
-  if (key === 'preset') { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === '' || s === 'classic'; }
+  // The look registers: the engine's own default reads as unset (the theme's is a choice).
+  if (LOOK_KEYS.includes(key)) { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === '' || s === frontMatterKey.THEME_DEFAULTS[key]; }
+  if (key === 'theme') { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === '' || s === 'classic'; }
   if (key === 'venue') { const s = (value == null ? '' : String(value)).trim().toLowerCase(); return s === ''; }
   return (value == null ? '' : String(value)) === FIELD_DEFAULTS[key];
 }
 
+// The `finish:` line holds a name, then a strength and a mask (`finish: atrium 40 clear`; lib/core/resolve-finish.js).
+// The panel's one Finish select picks the NAME; the strength and mask words the author typed ride along unchanged.
+// Both read the value as the engine does: the scalar rule (a trailing comment and the quotes off; a comment-only value
+// says nothing), then the engine's own split (lib/finishes/finish-axes.js `splitFinishValue`: commas, a flow list's brackets, a `%`).
+const finishAxesOf = (value) => {
+  const scalar = frontMatterKey.frontMatterScalar(value == null ? '' : String(value));
+  return finishAxes.splitFinishValue(scalar.startsWith('#') ? '' : scalar);
+};
+/** The NAME word of a `finish:` value ('' when it names none). */
+export function finishNameOf(value) {
+  return finishAxesOf(value).name;
+}
+/** The strength and mask words of a `finish:` value, in that order, each at most once. */
+const finishAxisWordsOf = (value) => {
+  const { strength, mask } = finishAxesOf(value);
+  return [strength, mask].filter(Boolean);
+};
+
 // Coerce a control's value into the canonical front-matter string, or null when
 // it's at its default (and should be omitted). `value` is a boolean for
 // pagination, a string otherwise.
-function normalize(key, value, preset) {
+function normalize(key, value, theme) {
   if (key === 'pagination') return value === false || !paginateOn(value) ? 'false' : null;
   // engine reads on/true/yes — we always emit `on` (matches the example decks).
   // `glossary` writes the canonical `auto` when enabled; off omits the key. The switch
   // passes a boolean; a hand-typed `auto` is honored too.
   if (key === 'glossary') return value === true || (value != null && String(value).trim().toLowerCase() === 'auto') ? 'auto' : null;
   // `lift` writes the canonical `on` when enabled; off omits the key.
-  // Under a preset that turns lift on, off is the override that gets written.
-  if (key === 'card-lift') { const want = value === true || TRUEY.test(value || '') ? 'on' : 'off'; return want === lookBaseline(preset, 'card-lift') ? null : want; }
+  // Under a theme that turns lift on, off is the override that gets written.
+  if (key === 'card-lift') { const want = value === true || TRUEY.test(value || '') ? 'on' : 'off'; return want === lookBaseline(theme, 'card-lift') ? null : want; }
   // `validate` is default ON, so on omits the key; only an opt-OUT is written, as
   // the canonical `off`. The switch passes a boolean (checked = validation on).
   if (key === 'validate') return value === false || FALSEY.test(String(value).trim()) ? 'off' : null;
   const v = (value == null ? '' : String(value)).trim();
-  // none = backdrop baseline → omit (same no-class render as no key at all).
-  // Under a preset with a backdrop, `none` is the override that gets written.
-  if (key === 'finish') { const f = v.toLowerCase(); return f === '' || f === lookBaseline(preset, 'finish') ? null : f; }
-  // clean = drawing baseline → omit. Under a preset that recommends another hand, the preset's
+  // none = finish layer baseline → omit (same no-class render as no key at all).
+  // Under a theme with a finish layer, `none` is the override that gets written.
+  if (key === 'finish') {
+    const name = finishNameOf(v);
+    const axes = finishAxisWordsOf(v);
+    // The theme's own name is left out (it falls back per axis); `none` is written only to turn a theme's finish off.
+    const keepName = name && name !== lookBaseline(theme, 'finish') && !(name === 'none' && lookBaseline(theme, 'finish') === 'none');
+    const f = [keepName ? name : '', ...axes].filter(Boolean).join(' ');
+    return f || null;
+  }
+  // clean = drawing baseline → omit. Under a theme that recommends another hand, the theme's
   // hand is the baseline and `clean` is the override that gets written — the rule the look rows follow.
-  if (key === 'drawing') { const s = v.toLowerCase(); return s === '' || s === lookBaseline(preset, 'drawing') ? null : s; }
+  if (key === 'drawing') { const s = v.toLowerCase(); return s === '' || s === lookBaseline(theme, 'drawing') ? null : s; }
   if (key === 'split') { return v.toLowerCase() === 'rule' ? 'rule' : null; }
-  // A look register at the value the deck's preset already gives it is omitted; any other
+  // A look register at the value the deck's theme already gives it is omitted; any other
   // value is the override, written — the same rule `finish` and `lift` follow above.
-  if (LOOK_KEYS.includes(key)) { const s = v.toLowerCase(); return s === '' || s === lookBaseline(preset, key) ? null : s; }
-  if (key === 'preset') { const s = v.toLowerCase(); return s === '' || s === 'classic' ? null : s; }
+  if (LOOK_KEYS.includes(key)) { const s = v.toLowerCase(); return s === '' || s === lookBaseline(theme, key) ? null : s; }
+  if (key === 'theme') { const s = v.toLowerCase(); return s === '' || s === 'classic' ? null : s; }
   if (key === 'venue') { const s = v.toLowerCase(); return s === '' ? null : s; }
   if (v === '' || v === FIELD_DEFAULTS[key]) return null;
   return v;
@@ -341,26 +371,28 @@ export function writeFrontMatter(source, key, value) {
   // everything else → preserved verbatim in original order. `marp` is re-derived.
   const managed = new Map();
   const preserved = []; // [k, rawScalar] OR [k, { block: [...] }] — emitted verbatim
-  // The deck's preset decides which value of a family key is the omitted baseline.
-  const presetEntry = entries.find(([k, v]) => k === 'preset' && !v?.block);
-  // When the change IS the preset, the deck's other keys are read against the NEW one. Read
+  // The deck's theme decides which value of a family key is the omitted baseline.
+  const themeEntry = entries.find(([k, v]) => k === 'theme' && !v?.block);
+  // When the change IS the theme, the deck's other keys are read against the NEW one. Read
   // against the old, an author's own `headline-align: left` under Editorial (whose baseline is left)
-  // counted as "at the preset" and was deleted — and under Brand the deck then centered.
-  const preset = key === 'preset' ? String(value ?? '').trim().toLowerCase() : presetEntry ? stripQuotes(presetEntry[1]) : '';
+  // counted as "at the theme" and was deleted — and under Brand the deck then centered.
+  const theme = key === 'theme' ? String(value ?? '').trim().toLowerCase() : themeEntry ? stripQuotes(themeEntry[1]) : '';
   for (const [k, raw] of entries) {
     if (k === 'marp') continue;
     if (raw?.block) {
       preserved.push([k, raw]); // a nested block (finish-override:, …) — never form-managed
     } else if (MANAGED.includes(k)) {
-      const n = normalize(k, k === 'pagination' ? raw : stripQuotes(raw), preset);
+      const n = normalize(k, k === 'pagination' ? raw : stripQuotes(raw), theme);
       if (n != null) managed.set(k, n);
     } else {
       preserved.push([k, raw]);
     }
   }
 
-  // Apply the incoming change (null = clear → at default). Every managed field is flat.
-  const norm = normalize(key, value, preset);
+  // Apply the incoming change (null = clear → at default). Every managed field is flat. The Finish select sets
+  // the name only, so the strength and mask words already on the line are kept.
+  const incoming = key === 'finish' ? [finishNameOf(value), ...finishAxisWordsOf(managed.get('finish'))].filter(Boolean).join(' ') : value;
+  const norm = normalize(key, incoming, theme);
   if (norm == null) managed.delete(key);
   else managed.set(key, norm);
 

@@ -9,7 +9,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 beforeAll(loadStudioPanels);
 
-// P2b wiring: the Coach's assessment and the component catalog have to actually REACH
+// P2b wiring: the Coach's assessment and the layout catalog have to actually REACH
 // `chatComplete`. `chat-grounding.test.ts` pins what the prompt looks like once the
 // grounding arrives; this pins that it arrives at all. Without it, a mis-wired prop
 // would send an ungrounded prompt forever and every other test would still pass —
@@ -66,7 +66,7 @@ vi.mock('./mastro', () => ({
 }));
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
-const COMPONENTS = [{ name: 'headline', bucket: 'anchor', description: 'A cover statement.', skeleton: '<!-- @meta{class=headline} -->\n\n# Title' }];
+const LAYOUTS = [{ name: 'headline', bucket: 'anchor', description: 'A cover statement.', skeleton: '<!-- @meta{class=headline} -->\n\n# Title' }];
 
 beforeEach(() => {
 	localStorage.clear();
@@ -83,9 +83,9 @@ afterEach(() => {
 });
 
 describe('Studio — the chat is grounded in what the Coach knows', () => {
-	it('hands chatComplete the live scorecard, findings, and component catalog', async () => {
+	it('hands chatComplete the live scorecard, findings, and layout catalog', async () => {
 		const user = userEvent.setup();
-		render(<StudioShell options={options} components={COMPONENTS} />);
+		render(<StudioShell options={options} components={LAYOUTS} />);
 
 		// WAIT for the Coach's assessment to actually land before sending anything.
 		// StudioShell debounces `assessDeck` behind a 400 ms REAL timer, so a run that
@@ -112,6 +112,6 @@ describe('Studio — the chat is grounded in what the Coach knows', () => {
 		expect(opts?.grounding, 'chatComplete was called with no grounding — the prop is not wired through').toBeTruthy();
 		expect(opts.grounding?.scorecard).toEqual(SCORECARD);
 		expect(opts.grounding?.findings).toEqual([FINDING]);
-		expect(opts.grounding?.catalog).toEqual(COMPONENTS);
+		expect(opts.grounding?.catalog).toEqual(LAYOUTS);
 	});
 });

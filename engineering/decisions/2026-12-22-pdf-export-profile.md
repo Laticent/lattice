@@ -12,7 +12,7 @@ summary: Profiles the CLI's vector PDF export by phase on a 9-slide and a 125-pa
 
 ## 1. Bottom line
 
-- **On the large deck, 73% of the export is fit grace, not the PDF.** `lib/components/legal/legal.gallery.md --size
+- **On the large deck, 73% of the export is fit grace, not the PDF.** `lib/layouts/legal/legal.gallery.md --size
   square` now renders 125 pages from 40 slides. Its export takes 174 s warm. 127 s of that is 31 trial renders by fit
   grace (`lib/cli/fit-grace.js`), each a fresh `lattice.js` process with its own browser. 29 of them re-check, one at
   a time, a slide the engine split. All 31 produce one line of advice: "slide 32 still clips under every claim".
@@ -59,7 +59,7 @@ Seconds, median.
 | large, 125 pages | warm | 174.09 | 127.4 | 128.54 | 0.46 | 3.29 | 0.34 | **37.58** | 0.46 | 0.11 |
 | large, grace off | warm | 47.15 | 0 | 5.56 | 0.40 | 3.49 | 0.34 | **36.59** | 0.41 | 0.09 |
 
-Small is `examples/read-along-captions.md`; large is `lib/components/legal/legal.gallery.md --size square`. Spread:
+Small is `examples/read-along-captions.md`; large is `lib/layouts/legal/legal.gallery.md --size square`. Spread:
 small warm 5.39 s to 6.43 s, large warm 166 s to 179 s. The grace column for the cold rows was not timed per run; it
 is the warm run's figure, and the difference sits in "before compose".
 
@@ -132,9 +132,9 @@ both need the owner's sign-off on renders. A and B together take the large deck 
 ```sh
 npm run build
 node tools/pdf-profile.mjs examples/read-along-captions.md --cold 3 --runs 5
-node tools/pdf-profile.mjs lib/components/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
-LATTICE_FIT_GRACE=off node tools/pdf-profile.mjs lib/components/legal/legal.gallery.md --runs 3 -- --size square
-node tools/pdf-profile.mjs lib/components/legal/legal.gallery.md --runs 1 --cpu .scratch/large.cpuprofile --names -- --size square
+node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
+LATTICE_FIT_GRACE=off node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --runs 3 -- --size square
+node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --runs 1 --cpu .scratch/large.cpuprofile --names -- --size square
 ```
 
 Cold runs need root to write `/proc/sys/vm/drop_caches`; without it the tool skips them and says so.

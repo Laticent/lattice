@@ -20,7 +20,7 @@
 // surface. Two guards: (1) it is framed as reference DATA, never instructions
 // (`DOC_PREAMBLE`), and control characters are stripped from text; (2) it never
 // reaches a preview frame directly — only the model's OUTPUT does, and that still
-// crosses `gateComponent` + `sanitizeSlideHtml` on every preview builder. See the
+// crosses `gateLayout` + `sanitizeSlideHtml` on every preview builder. See the
 // injection test in reference-doc.test.ts.
 
 /** An OpenRouter chat content-part: text, an inlined file for the parser plugin, or an image. */

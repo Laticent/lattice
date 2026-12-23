@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The spectrum settings had up to four names for one thing (front-matter key, deck-settings label, value and class) and five keys for two stripes. The owner settled them as three keys, read as plain English with the thing first, and no key follows another. `spectrum:` (style, edge, weight) is the stripe on the slide edge, `card-spectrum:` (style, edge, weight) is the stripe on each card, and `trim-spectrum:` is the accent on tables, timelines and rules. A new weight axis (`hairline`, `regular`, `band`) is what deck presets need for a heavy edge. Old names are removed, not aliased; lint flags each as an error and fixes it, and the same PR migrates every repo deck.
+summary: The spectrum settings had up to four names for one thing (front-matter key, deck-settings label, value and class) and five keys for two stripes. The owner settled them as three keys, read as plain English with the thing first, and no key follows another. `spectrum:` (style, edge, weight) is the stripe on the slide edge, `card-spectrum:` (style, edge, weight) is the stripe on each card, and `trim-spectrum:` is the accent on tables, timelines and rules. A new weight axis (`hairline`, `regular`, `band`) is what deck themes need for a heavy edge. Old names are removed, not aliased; lint flags each as an error and fixes it, and the same PR migrates every repo deck.
 companion:
   - ./2026-07-03-spectrum-register-white-label.md
   - ./2026-07-15-accent-finish-consolidation.md
@@ -55,7 +55,7 @@ with bar charts. The owner: *"we need to standardize before GA."*
 | S5 | The deck-settings label equals the key; each word means one thing everywhere | Keeping "Brand bar" and "Card rail" |
 | S6 | `_class:` names follow the keys, within the switch rule (§3) | Keeping the old class names |
 | S7 | **Old names are removed, not aliased.** The owner: *"old names don't stay, they go. we have the linter flag them and suggest fixes and fix them."* The engine carries no translation. A deck with an old spelling renders the default until fixed, and lint reports it as an error | Rendering old names as aliases |
-| S8 | Preset styling lives in per-preset stylesheets (`lib/presets/<name>/`); no script writes CSS. Recorded here because it was settled in the same session; it ships with the preset wave, not this change | A generated `section.preset-<name>` rule from a JavaScript table |
+| S8 | Theme styling lives in per-preset stylesheets (`lib/presets/<name>/`); no script writes CSS. Recorded here because it was settled in the same session; it ships with the theme wave, not this change | A generated `section.preset-<name>` rule from a JavaScript table |
 | S9 | **No key follows another** (2026-11-22). Each key has its own default (the slide edge `rainbow`, the cards `off`, the trim `quiet`) and each style word names its own fill. The owner: *"no more inheritance. spectrum and card-spectrum and trim-spectrum get their own sensible default. rainbow should be the default"*, then, asked which default the cards and the trim take, the two shown: off and quiet, so no existing deck changes. `match` (cards copying the slide edge) and `full` (trim copying it) are gone; trim's words become the same styles as the stripes, with `restrained` as `mono`. It also closes the one gap the rename left: "no edge stripe, keep the brand style on the cards" is `spectrum: off` plus `card-spectrum: solid` | Cards and trim that follow the slide edge (`match`, `full`); a rainbow default on the cards and the trim, which would have restyled every deck with cards, tables or rules |
 
 ## 3. The vocabulary
@@ -83,14 +83,14 @@ with bar charts. The owner: *"we need to standardize before GA."*
 `trim-spectrum-rainbow`, `trim-spectrum-solid`, `trim-spectrum-duo`, `trim-spectrum-mono`. None is an off,
 so trim is no longer a switch.
 
-**No key follows another (S9).** Each style reads the theme's own fill (`--sp-fill-<style>-h|-v`), never the
+**No key follows another (S9).** Each style reads the palette's own fill (`--sp-fill-<style>-h|-v`), never the
 slide edge's `--spectrum-bar`. A `card-spectrum:` line that names an edge or a weight and no style turns the
 stripe on in rainbow, so `card-spectrum: top band` draws a stripe rather than nothing.
 
 A deck value that is the default stamps nothing. On a slide, the default's class is the restore token:
 it returns one slide to the default inside a deck that set something else.
 
-**Weights.** `regular` is today's width on both stripes. `band` is the heavy edge the presets use,
+**Weights.** `regular` is today's width on both stripes. `band` is the heavy edge the themes use,
 and `hairline` is the quiet one. The widths live in CSS (`lib/base/base.accent-finish.css` and
 `base.elements.css`), keyed on the class, and the bar keeps taking its room out of the slide margin, so
 `npm run check:edge-shift` still holds content and chrome in place under every weight.
@@ -136,7 +136,7 @@ and earlier decision notes keep the old names: they record what was true then.
 
 ## 6. What follows
 
-- The deck-preset wave 1 waits for this change: Strategy House and Earnings write
+- The deck-theme wave 1 waits for this change: Strategy House and Earnings write
   `spectrum: solid left band`.
 - The command center was asked for a plain-English inventory of every other author-facing key under
   the same rules (S2, S5, S7), as proposals for the owner to decide in one round.

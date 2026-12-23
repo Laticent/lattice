@@ -37,7 +37,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
  * builder exists anywhere in the repo, and an inaccurate entry costs the whole
  * ledger its credibility.
  */
-// Both `lib/base/_logo/logo.gallery.md` and `themes/palette-audit.md` used to sit
+// Both `lib/base/_logo/logo.gallery.md` and `palettes/palette-audit.md` used to sit
 // here, each with a comment saying in so many words "NO builder exists for it …
 // editing its markdown DOES leave the PDF stale. A real gap, logged." They are
 // classified now (#1279): the logo gallery through build-bucket-galleries'

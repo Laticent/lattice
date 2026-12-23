@@ -1,12 +1,12 @@
 ---
 status: shipped
-summary: OPT-IN (`lift: on` deck front-matter key, or per-slide `_class: lifted`/`flat`; off by default, no existing deck changes). Card surfaces carry a "Struck" elevation — a single shared `--elevation-card` box-shadow token (base.tokens.css) whose per-layer colours flip via CSS `light-dark()`: on a light canvas the dark contact layers cast a crisp offset shadow (a lit card on paper), on a dark canvas a 1px white rim-light catches the top edge (Material's "elevation is light from above", expressed as an EDGE highlight so the card FILL never changes). Every layer is ZERO BLUR, so it exports to PDF as pure vector — no soft-mask grey-box in Apple PDFKit / Skia (the trap already documented for blurred shadows at image.styles.css:43 and the base.tokens.css --state-* note). One palette-neutral definition serves every theme. Applied to cards-grid, cards-stack, pricing tiers, quote (retiring a raw rgba(0,0,0,.07) literal — a HARD RULE #3 + #18 win), kpi.ops + kpi.trajectory tiles, and stats (which were also given a real card surface — bg-alt + hairline + radius — since the manifest always called them "tiles"). A companion `--elevation-berth` padding token insets each card grid from the stage's `overflow:clip` so the outer / second-row shadows aren't sheared; it is PADDING, never margin (HARD RULE #20 — margin margin-collapses and is invisible to the Fit Spine's height math). The berth rule must mirror each container's highest-specificity base selector: cards-grid's native path sets `padding:0` via `:not(:has(.cards-grid-inner))` at (0,3,2), which silently beat a naive (0,2,2) berth rule until the selector was mirrored. Degrades safe: on a pre-Chromium-123 engine that can't parse light-dark(), the box-shadow declaration is dropped and the card simply renders flat (a decorative lift, not content — no fallback warranted, unlike the chart-colour case).
+summary: OPT-IN (`lift: on` deck front-matter key, or per-slide `_class: lifted`/`flat`; off by default, no existing deck changes). Card surfaces carry a "Struck" elevation — a single shared `--elevation-card` box-shadow token (base.tokens.css) whose per-layer colours flip via CSS `light-dark()`: on a light canvas the dark contact layers cast a crisp offset shadow (a lit card on paper), on a dark canvas a 1px white rim-light catches the top edge (Material's "elevation is light from above", expressed as an EDGE highlight so the card FILL never changes). Every layer is ZERO BLUR, so it exports to PDF as pure vector — no soft-mask grey-box in Apple PDFKit / Skia (the trap already documented for blurred shadows at image.styles.css:43 and the base.tokens.css --state-* note). One palette-neutral definition serves every palette. Applied to cards-grid, cards-stack, pricing tiers, quote (retiring a raw rgba(0,0,0,.07) literal — a HARD RULE #3 + #18 win), kpi.ops + kpi.trajectory tiles, and stats (which were also given a real card surface — bg-alt + hairline + radius — since the manifest always called them "tiles"). A companion `--elevation-berth` padding token insets each card grid from the stage's `overflow:clip` so the outer / second-row shadows aren't sheared; it is PADDING, never margin (HARD RULE #20 — margin margin-collapses and is invisible to the Fit Spine's height math). The berth rule must mirror each container's highest-specificity base selector: cards-grid's native path sets `padding:0` via `:not(:has(.cards-grid-inner))` at (0,3,2), which silently beat a naive (0,2,2) berth rule until the selector was mirrored. Degrades safe: on a pre-Chromium-123 engine that can't parse light-dark(), the box-shadow declaration is dropped and the card simply renders flat (a decorative lift, not content — no fallback warranted, unlike the chart-colour case).
 ---
 
 # Struck card elevation — one `light-dark()` token, zero blur, PDF-safe
 
 **Date:** 2026-07-12
-**Area:** theming / components / base tokens
+**Area:** theming / layouts / base tokens
 
 ## Problem
 
@@ -21,7 +21,7 @@ can't re-tint), so Material's canonical dark-mode answer — lighten the whole
 surface as it rises — was off the table. And whatever we ship must survive the
 **vector PDF export**, where a *blurred* box-shadow is exported as a soft-mask
 image that Apple PDFKit / Skia render as an opaque grey box (already documented
-at `lib/components/imagery/image/image.styles.css:43` and the `--state-*` note in
+at `lib/layouts/imagery/image/image.styles.css:43` and the `--state-*` note in
 `base.tokens.css`).
 
 ## Decision
@@ -47,11 +47,11 @@ Why this shape:
 - **`light-dark()` per colour, not per list** — `light-dark()` takes two args, so
   it can only wrap an individual colour, never the whole comma-separated shadow
   list. Wrapping each layer's colour keeps one geometry and flips correctly with
-  the deck's `color-scheme` (the same mechanism the `-dark` theme wrappers use).
+  the deck's `color-scheme` (the same mechanism the `-dark` palette wrappers use).
 - **Palette-neutral** (white / black only) → one definition in the shared token
-  file serves every theme; not a per-palette token.
+  file serves every palette; not a per-palette token.
 
-Applied across the **whole card family** — every component whose surface is a
+Applied across the **whole card family** — every layout whose surface is a
 `bg-alt` tile with a hairline. First cut: `cards-grid`, `cards-stack`, `pricing`
 tiers (composed *under* the featured tier's accent ring), `quote` (replacing a
 raw `rgba(0,0,0,.07)` literal — clears a HARD RULE #3 hex-in-layout smell and a
@@ -83,7 +83,7 @@ key maps `on` → the `lifted` class token, stamped on every section by the shar
 deck-wide value the same way `finish`/`mode`/`spectrum` do. (`lift` is the author-facing
 switch; `elevation` stays the token namespace / design concept it activates.)
 
-The gate is a **CSS custom-property swap**, so the 23 component rules never learn about
+The gate is a **CSS custom-property swap**, so the 23 layout rules never learn about
 the setting. The consumed tokens default OFF —
 
     --elevation-card: 0 0 transparent;   --elevation-berth: 0;
@@ -117,7 +117,7 @@ sets `padding:0` via `section.cards-grid:not(:has(.cards-grid-inner)) > .cell-st
 .cell-stage > ul` is only **(0,2,2)** and *loses* — the berth silently doesn't
 apply on that path and the shadow clips (this shipped in an intermediate build and
 was caught in PDF review). The berth rule now mirrors the `:not(:has())` selector
-so it wins on every emit path. The other components (cards-stack, pricing, kpi,
+so it wins on every emit path. The other layouts (cards-stack, pricing, kpi,
 stats) edit their container rule in place or have no higher-specificity competitor,
 so they apply directly.
 
@@ -129,10 +129,10 @@ so they apply directly.
 - PDF-safety confirmed by rasterizing the actual exported PDF — crisp, no grey-box.
 - Full 115-slide gallery re-rendered in light **and** dark: **zero `.overflow`**
   class (the berth padding and the enlarged stat tiles pushed nothing into
-  overflow), and real cards-grid / cards-stack slides checked by eye in both themes.
+  overflow), and real cards-grid / cards-stack slides checked by eye in both palettes.
 - `npm test` (3479 pass), `lint`, `build:check`, `check:ownership` all clean.
 - Maker-checker: an independent pass confirmed no specificity defeat on the other
-  components and caught a real **horizontal**-overflow risk the Fit Spine can't see
+  layouts and caught a real **horizontal**-overflow risk the Fit Spine can't see
   — it measures vertical height only. Card-ifying `stats` had grown each tile's
   horizontal chrome enough that a dense 5-stat landscape row overflowed and the
   outer tiles were sheared by the stage clip (invisible to the gallery
@@ -156,12 +156,12 @@ so they apply directly.
 Two things this record left implicit, both surfaced by the css:values gate (#1317).
 
 **`flat` does not mean "no shadows on this slide."** The register governs the ~23
-components that consume `var(--elevation-card)`, and nothing else. A component whose
+layouts that consume `var(--elevation-card)`, and nothing else. A layout whose
 own visual language *includes* separation carries its own `box-shadow` and is
 untouched by `lift`/`flat` — kanban's cards on a board, image/scene's lift+hairline
 pair. `_class: kanban flat` therefore still renders card shadows, and that is
 correct rather than a bug: the register defaults to OFF, so routing an intrinsic
-shadow through it would strip the component's identity on every deck that never
+shadow through it would strip the layout's identity on every deck that never
 opts in. The switch turns *optional* elevation on and off; it is not a global
 shadow suppressor. Recorded here because reading `--elevation-card: none` and
 finding a shadow anyway looks exactly like a defect.

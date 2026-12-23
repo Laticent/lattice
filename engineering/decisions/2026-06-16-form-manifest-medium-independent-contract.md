@@ -28,7 +28,7 @@ The #356 self-containment work made each Form noun own its folder, in slices:
   `lib/forms/cell/<id>/<id>.css` (`stage` · `masthead` · `masthead-lede` ·
   `masthead-bay` · `footer`).
 - **masthead Cell transform** (#372, in flight) — the kernel co-located beside its
-  Cell, mirroring the component kernel→adapter split.
+  Cell, mirroring the layout kernel→adapter split.
 
 That left one honest gap the implementation ADR flagged: the `lib/forms/`
 **manifest is ~90% descriptive**. Only `id` + `exemptFromChrome` are read at render
@@ -125,9 +125,9 @@ slices used (`tools/pixel-check.js` / rasterize-diff = 0 changed pixels).
 
 - **In the 2D renderer a Frame is CSS-less by nature** — it is realized by composing
   Cells (whose CSS is co-located) plus, for sovereign frames, an existing
-  **component** (`divider`, `title`, `split-panel`, … each owning its own CSS in its
-  component folder). A `lib/forms/frame/<id>/<id>.css` in 2D would be empty, or — worse
-  — would force component CSS out of its rightful home. So we do **not** add 2D Frame
+  **layout** (`divider`, `title`, `split-panel`, … each owning its own CSS in its
+  layout folder). A `lib/forms/frame/<id>/<id>.css` in 2D would be empty, or — worse
+  — would force layout CSS out of its rightful home. So we do **not** add 2D Frame
   stylesheets.
 - **A spatial renderer is the case that grants a Frame CSS** — topology/transform
   context, per-Cell-region placement, the `z`-plane→depth mapping. That stylesheet

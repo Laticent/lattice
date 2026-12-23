@@ -14,7 +14,7 @@ deferred: off-path — a chart-kernel legend change; #3389 adds the corpus that 
 On the preset corpus's stacked-bar slide (slide 17), the legend's period label ("FY2026") sits on
 top of the first series name ("Online retail"), and the series labels sit off their leader lines.
 Judge B of the second §8 round named it the worst flip-row slide of Classic, and saw it in every
-preset.
+theme.
 
 done when — on the corpus stacked-bar slide, in classic light and dark, the period label and the
 first series name do not overlap, measured on the rendered boxes.

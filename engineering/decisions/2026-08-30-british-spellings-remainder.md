@@ -105,10 +105,10 @@ map region and a tautological test — all three caught by review, none by a gat
 | `tools/check-ownership.js` | 3 | Quotes third-party language keywords by name — Mercury's `initialise`/`finalise`, pgsql's `analyse` — in the comment explaining why the hljs grammars are skipped |
 | `tools/intent-bakeoff/queries-adversarial.json` | 3 | A pre-registered benchmark fixture. `organisation chart`, `prioritising`, `summarise` are the British inputs the adversarial set exists to probe |
 | `docs/src/lib/intent-search.ts` | 2 | `organisation: 'organization'` is a synonym KEY an author might type. The second hit is the comment recording that an earlier sweep rewrote this key and made it unreachable |
-| `lib/components/chart/map/map.basemap.world*.json` | 2 | Generated basemaps carrying the OECD alias |
+| `lib/layouts/chart/map/map.basemap.world*.json` | 2 | Generated basemaps carrying the OECD alias |
 | `tools/build-basemap.world.js` | 1 | The OECD's real legal name, `organisation for economic co-operation and development` |
-| `design/theming.md`, `lib/base/base.docs.md`, `lib/theme/cvd.js` | 3 | All cite the dated filename `engineering/decisions/2026-06-16-colour-blindness-accessibility.md` |
-| `docs/src/lib/intent-search.test.ts` | 1 | Asserts that `prioritising` and `prioritizing` rank the same components |
+| `design/theming.md`, `lib/base/base.docs.md`, `lib/palette/cvd.js` | 3 | All cite the dated filename `engineering/decisions/2026-06-16-colour-blindness-accessibility.md` |
+| `docs/src/lib/intent-search.test.ts` | 1 | Asserts that `prioritising` and `prioritizing` rank the same layouts |
 | `test/unit/parsing/resolve-headline.test.js` | 1 | A deliberate mention: "This used to be the British `centre`" |
 | `test/unit/export/html-player.test.js` | 1 | A deliberate mention: a one-word prose fix, `analogue` → its US form, moves the built artifact |
 | `tools/intent-bakeoff/pick-surface-briefs.json` | 1 | `favour` in the fixture's own `_design` note. Editing it cannot change a score, but the file's whole claim is that it is unchanged since pre-registration, so it is left alone |
@@ -154,11 +154,11 @@ the whole tree eventually reads the writing about itself.
 
 ## `quote.docs.md` is generated, and the build said so
 
-`lib/components/statement/quote/quote.docs.md` held `the centre of the slide."` inside an
+`lib/layouts/statement/quote/quote.docs.md` held `the centre of the slide."` inside an
 ASCII anatomy box. Editing it worked, and the next `npm run build` put `centre` back — because
 every `<name>.docs.md` is generated from its manifest by `tools/build-component-docs.js`, and
 the anatomy block comes from `tools/ascii-preview.py` through `tools/anatomy-catalog.js` so
-that the reference page, `dist/docs/components.md` and the docs site all render one source
+that the reference page, `dist/docs/layouts.md` and the docs site all render one source
 (#1, #2). The fix is one line in the Python catalog; the three generated copies follow.
 
 This is worth recording because the *symptom* pointed at the wrong file. A sweep that greps

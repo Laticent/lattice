@@ -67,7 +67,7 @@ export function MotionReceipt({ receipt, onReplace }: { receipt: IntakeReceipt; 
 							<p className="pb-0.5 font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">Kept as-is</p>
 							<ul>
 								<Line>
-									{r.kept.fixedColors} fixed color{r.kept.fixedColors === 1 ? '' : 's'} — this drawing will not recolor with the deck's theme. <strong className="text-[var(--text-heading)]">Match the theme</strong> rewrites them.
+									{r.kept.fixedColors} fixed color{r.kept.fixedColors === 1 ? '' : 's'} — this drawing will not recolor with the deck's palette. <strong className="text-[var(--text-heading)]">Match the palette</strong> rewrites them.
 								</Line>
 							</ul>
 						</div>

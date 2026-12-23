@@ -26,8 +26,8 @@ describe('mixed-spelling', () => {
 
   test('--fix rewrites the minority spans to the house form, and nothing else', () => {
     const { buildVocab } = require('../../../lib/authoring/lint.js');
-    const { loadAll } = require('../../../lib/components');
-    const fixed = lintCore.applyAllFixes(FIXTURE, buildVocab(loadAll(path.join(__dirname, '../../../lib/components'))));
+    const { loadAll } = require('../../../lib/layouts');
+    const fixed = lintCore.applyAllFixes(FIXTURE, buildVocab(loadAll(path.join(__dirname, '../../../lib/layouts'))));
     assert.equal(mixed(fixed).length, 0);
     assert.match(fixed, /`\^\{database, lg\}` for the archive/);
     assert.match(fixed, /- Q3 margin `12\.9` `total`/);
@@ -82,8 +82,8 @@ describe('mixed-spelling', () => {
   // Each of these once made --fix edit the wrong text or stop (HARD RULE #25 checker).
   const vocab = () => {
     const { buildVocab } = require('../../../lib/authoring/lint.js');
-    const { loadAll } = require('../../../lib/components');
-    return buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
+    const { loadAll } = require('../../../lib/layouts');
+    return buildVocab(loadAll(path.join(__dirname, '../../../lib/layouts')));
   };
   test('--fix leaves a fenced example of the same line alone', () => {
     const src = deck('- `^{database}` one\n- `^{database}` two\n\n---\n\n## B\n\n```md\n- `^{db}` store\n```\n\n- `^{db}` store');

@@ -17,7 +17,7 @@ const FENCE = '```gantt\nDesign 2\nBuild 4\n```';
 // No `plugins:` line: the plugin is installed and not listed, so a placeholder stands where each fence is.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'<!-- @meta{layout=cards-grid} -->',
@@ -212,7 +212,7 @@ test('a listed, unapproved plugin reads as a sentence that says what is missing,
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(BARS_RENDERER, 'gantt-plugin', undefined, { placement: 'figure' }) });
 	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
-	await setEditorContent(page, DECK.replace('theme: indaco', 'theme: indaco\nplugins: [gantt-plugin]'));
+	await setEditorContent(page, DECK.replace('palette: indaco', 'palette: indaco\nplugins: [gantt-plugin]'));
 	await expect(livePreview(page).locator('[data-lattice-plugin-off="gantt-plugin"][data-reason="unapproved"]')).toHaveCount(1, { timeout: 30_000 });
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).first().click();
 	await page.setViewportSize({ width: 390, height: 844 });

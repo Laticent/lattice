@@ -14,8 +14,8 @@ pure-CSS 70/30 rail (`2026-06-11-chart-legend-system.md`).
 box-fit and demoted the legend to an honest **fixed** `--fs-body-compact` after
 proving that `cqh` in `font-size` does **not** track a container the way it does
 in layout properties (the key stayed put while the diagram scaled).
-**Files in scope (spike):** `lib/components/chart/_chart-family/chart-family.js`
-(pie legend emit), `lib/components/chart/_chart-family/chart-family.css` (retire
+**Files in scope (spike):** `lib/layouts/chart/_chart-family/chart-family.js`
+(pie legend emit), `lib/layouts/chart/_chart-family/chart-family.css` (retire
 the 70/30 grid + spine `::before` + legend flex *for piechart*), the two sibling
 render paths (`lattice-emulator.js` inline chart-family block,
 `dist/lattice-runtime.js` mirror) per HARD RULE 1.
@@ -245,12 +245,12 @@ The model ported mechanically to the three kernels via the shared builder
 (`composeFigure` in radar; direct in map/quadrant) — each: build diagram inner →
 compute rows → `buildSvgLegend` → wrap diagram in `<g transform="translate(0
 dy)">` for vertical centring → one `<svg>`. The **non-obvious cost was figure
-sizing**, not the kernels: each component's grid-era CSS pinned the svg with a
+sizing**, not the kernels: each layout's grid-era CSS pinned the svg with a
 square `aspect-ratio` (radar `1/1`) or a `max-height`/`aspect-ratio:420/320`
 (quadrant) that **letterboxed the now-wider unit tiny**. Fix: a shared
 SVG-native sizing rule (height-bound `100cqh`, width follows the viewBox aspect)
-+ scoping each component's old cap to its non-rail variants. Lesson for any
-future SVG-native conversion: **audit the component's existing `aspect-ratio` /
++ scoping each layout's old cap to its non-rail variants. Lesson for any
+future SVG-native conversion: **audit the layout's existing `aspect-ratio` /
 `max-height` first** — the kernel is the easy part.
 
 **Leftover token ownership.** The `--chart-spine` / `--chart-spine-w` /

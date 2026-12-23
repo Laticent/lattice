@@ -83,7 +83,7 @@ test('@crosswidth @webkit-phone @gecko typing starts a content slide, and one Un
 	await page.keyboard.type('W');
 	await expect.poll(() => deckSource(page)).toBe('W');
 	await expect(start(page)).toBeHidden();
-	// The slide is real now, and its layout button names the default component by its class.
+	// The slide is real now, and its layout button names the default layout by its class.
 	await expect(page.locator('.cs-slide-active .cs-sb-pill .cs-sb-layout .cs-lb-name')).toHaveText('content');
 	// …and so does the slide strip under the preview, where it is on screen (a wide window shows both panes).
 	if ((page.viewportSize()?.width ?? 1440) >= 768) await expect(page.locator('[data-strip="pills"]')).toContainText('content');
@@ -160,7 +160,7 @@ test('@smoke @crosswidth a whole deck pasted into an empty one arrives as its ow
 	await openEmptyDeck(page);
 	await caretOnEmptyLine(page);
 	// A whole deck, settings included: its front matter becomes the deck's, its breaks become slides.
-	const deck = '---\ntheme: cuoio\npagination: true\n---\n\n# One\n\nFirst point.\n\n---\n\n<!-- @meta{layout=big-number} -->\n\n# 93%';
+	const deck = '---\npalette: cuoio\npagination: true\n---\n\n# One\n\nFirst point.\n\n---\n\n<!-- @meta{layout=big-number} -->\n\n# 93%';
 	const lineTop = await topOf(page, '.cs-host .cs-slide-content > *');
 	if (browserName === 'firefox') {
 		await page.evaluate((t) => navigator.clipboard.writeText(t), deck);
@@ -176,7 +176,7 @@ test('@smoke @crosswidth a whole deck pasted into an empty one arrives as its ow
 	// The save is debounced: wait for the pasted deck to be the deck, then check nothing blank sits before it.
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=big-number} -->');
 	const src = await deckSource(page);
-	expect(src.startsWith('---\ntheme: cuoio\npagination: true\n---\n'), `the pasted settings did not become the deck's: ${JSON.stringify(src)}`).toBe(true);
+	expect(src.startsWith('---\npalette: cuoio\npagination: true\n---\n'), `the pasted settings did not become the deck's: ${JSON.stringify(src)}`).toBe(true);
 	expect(src.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().startsWith('# One'), `a blank slide was left before the pasted deck: ${JSON.stringify(src)}`).toBe(true);
 	await expect(start(page)).toBeHidden();
 	// The first pasted line lands where the empty line was: the reserved bar means nothing above it moves.

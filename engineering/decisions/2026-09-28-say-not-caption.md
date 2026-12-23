@@ -26,7 +26,7 @@ everywhere else (TV captions, HTML `<figcaption>` and `<caption>`, print). The e
 settled on **narration** for 1 and 2 internally (the narration precedence chain, `narrateGantt`,
 `narrateRadar`), so only the author-facing key was out of step.
 
-This is the second time the overload cost a rename: in #918 (2026-07-11) the component field
+This is the second time the overload cost a rename: in #918 (2026-07-11) the layout field
 `caption` became `summary` because "the read-as caption channel took that word"
 (`design/editorial.md`).
 

@@ -7,7 +7,7 @@
  * their field — and those covers only started carrying a finish when the splitter learned to
  * keep the deck's surface registers (lib/core/surface-registers.js). Measured before the token
  * existed: atrium on an indaco `lat-split-cover` changed 0.06% of the page's pixels, all of them
- * in the spectrum bar. The backdrop was in the DOM and painted nothing a reader could see.
+ * in the spectrum bar. The finish layer was in the DOM and painted nothing a reader could see.
  *
  * The assertion is a contrast floor between the two resolved tokens, on every theme, for every
  * accent-field cover (stamped and unstamped, every `cat-N` tint split-panel knows) under every
@@ -17,7 +17,7 @@
  * the author asked for and cannot see.
  */
 const { test, describe, before, after } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -37,7 +37,7 @@ const COVERS = [
 ];
 const CONTROLS = ['content', 'title', 'closing', 'divider'];
 const CATS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `cat-${n}`);
-const THEMES = themeEntries(path.join(ROOT, 'themes'))
+const THEMES = themeEntries(path.join(ROOT, 'palettes'))
   .filter((f) => f.endsWith('.css') && f !== 'a11y-base.css')
   .map((f) => f.replace(/\.css$/, ''));
 
@@ -62,7 +62,7 @@ function cases() {
 function themeSheet(name, seen = new Set()) {
   if (seen.has(name)) return '';
   seen.add(name);
-  const css = fs.readFileSync(path.join(ROOT, 'themes', name, `${name}.css`), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'palettes', name, `${name}.css`), 'utf8');
   return css.replace(/@import\s+['"]([\w-]+)['"]\s*;/g, (_, dep) => (dep === 'lattice' ? '' : themeSheet(dep, seen)));
 }
 
@@ -90,7 +90,7 @@ describe('--field-accent reads against --fin-canvas on every accent-field cover,
       const html =
         `<style>${css}\n${bundle}</style><article class="lattice">` +
         all.map(({ cls, attrs }, i) =>
-          `<section id="s${i}" class="${cls} finish finish-atrium"${attrs}><div class="backdrop"></div>` +
+          `<section id="s${i}" class="${cls} finish finish-atrium"${attrs}><div class="finish-layer"></div>` +
           `<span id="c${i}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span>` +
           `<span id="k${i}" style="background-color:var(--field-accent);display:block;width:4px;height:4px"></span>` +
           `<span id="b${i}" style="background-image:var(--sp-fill-solid-h);display:block;width:4px;height:4px"></span></section>`,

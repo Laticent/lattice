@@ -3,11 +3,11 @@ status: shipped
 summary: >
   `contact` and `wifi` lost their QR code, phone and URL at huddle and above, and nothing warned,
   because their manifests said `venueCapacity: none` ("a fixed card, nothing to count") and the only
-  venue check was a count budget. `npm run check:venue-conformance` now renders every component at
+  venue check was a count budget. `npm run check:venue-conformance` now renders every layout at
   every venue and canvas and looks. It found 719 failing rows in 175 component/register pairs; after
   this change the whole catalog is at 53 rows, all named in the tool with a reason. The fixes follow
   one rule, "type scales with the venue, geometry does not", plus a per-venue words budget for
-  one-block prose components (`venueCapacity.prose`, lint rule `venue-prose`). Remaining decisions
+  one-block prose layouts (`venueCapacity.prose`, lint rule `venue-prose`). Remaining decisions
   are the owner's (§8).
 builds-on: 2026-09-29-one-reading-size-per-venue.md
 ---
@@ -15,12 +15,12 @@ builds-on: 2026-09-29-one-reading-size-per-venue.md
 # Venue conformance: render it, don't count it
 
 **Status:** shipped 2026-10-22 · **Owner:** Sharmarke · **Code:** `tools/check-venue-conformance.js`
-(the harness); the card and component fixes in §4
+(the harness); the card and layout fixes in §4
 
 ## 1 · What was reported
 
 The `contact` card does not suit a hall or a conference room, it needs to support a telephone, and
-the other components should be checked for the same problem with a harness that stops it recurring.
+the other layouts should be checked for the same problem with a harness that stops it recurring.
 
 ## 2 · What the audit found
 
@@ -32,18 +32,18 @@ clipped from huddle, and `wifi` failed the same way. On a portrait canvas both f
 `wifi` had opted out with `venueCapacity.none`, a free-text sentence nothing verified. A card has
 nothing to count and still clips, because the size of its parts is not a count.
 
-**The same hole, catalog-wide.** The harness renders each component's sample, bare and per register, at
+**The same hole, catalog-wide.** The harness renders each layout's sample, bare and per register, at
 four venues and four canvas families (a 3-minute run) and checks: V1 the engine did not mark the slide
 clipped; V2 nothing visible is outside the slide or its clipping ancestor; V3 a QR code is at least a
 venue-set share of the slide width.
 
 | | Failing rows | Component/register pairs |
 |---|---|---|
-| First run (the 13 components in scope plus the rest) | 719 | 175 |
+| First run (the 13 layouts in scope plus the rest) | 719 | 175 |
 | After the probe fixes in §5 (false positives removed) | 643 | |
 | After the fixes in §4 | **53** | 19 |
 
-45 of 79 components had exempted themselves with `none`; 15 of those failed at some venue. The 13
+45 of 79 layouts had exempted themselves with `none`; 15 of those failed at some venue. The 13
 named in the request (`big-number`, `citation-card`, `collage`, `columns`, `gantt`, `image`,
 `journey`, `logo-wall`, `math`, `matrix-grid`, `progress`, `redline`, `rows`) plus `contact` and `wifi`
 now pass at every venue on the wide canvas, and `contact` and `wifi` pass on all four canvases.
@@ -62,9 +62,9 @@ the smaller of its role and what fits, but never below about its laptop size. Pa
 overflows and the engine flags it, instead of text quietly set too small to read. This is the
 contract, because a `venue:` is a fixed setting the engine does not shrink content to meet (owner
 ruling 2026-09-27). The two are consistent: a card's text fits its own box within a legible range; a
-slide that holds more than its component holds still clips, loudly, and `lint:deck` says so first.
+slide that holds more than its layout holds still clips, loudly, and `lint:deck` says so first.
 
-**Count-bound and prose-bound components declare a budget, and a probe.** Measured on the real
+**Count-bound and prose-bound layouts declare a budget, and a probe.** Measured on the real
 slide shape (a heading, its eyebrow, then N items), not a synthetic one.
 
 ## 4 · What shipped
@@ -106,9 +106,9 @@ skipped; a register uses its own sample (`variantDocs`); a host that the engine 
 the engine's own clip detector both missed `matrix-grid`'s cut axis title; a person found it from the
 demo deck. Anything drawn only by a pseudo-element needs a look.
 
-**The contract per kind of component.** A component with a count or prose budget is judged on its
+**The contract per kind of layout.** A layout with a count or prose budget is judged on its
 `venueProbe` at the **wide** canvas, because its budget is measured there; its laptop-size sample is
-over budget at hall by design and `lint:deck` says so. A component with none is judged on sample and
+over budget at hall by design and `lint:deck` says so. A layout with none is judged on sample and
 probe on all four canvases.
 
 ## 6 · Open, named in the tool (`KNOWN`)
@@ -124,13 +124,13 @@ probe on all four canvases.
   laptop, so that edit was backed out; it needs its own layout.
 - **`pricing` at laptop:** a footnote clipped by its list item; predates venues.
 - **Not yet contracted:** a count budget (`byWords`, `lines`) is measured at the wide canvas only. The
-  same components clip at hall on portrait canvases, and lint cannot say so, because the budget has no
-  per-canvas row. The five one-block prose components are done (§9).
+  same layouts clip at hall on portrait canvases, and lint cannot say so, because the budget has no
+  per-canvas row. The five one-block prose layouts are done (§9).
 
 ## 7 · Cost, measured
 
 The harness takes about 3 minutes for the whole catalog on a 6-way pool and about 4 seconds for one
-component. The hook suite for this change ran to about 400 seconds because it touches the manifest
+layout. The hook suite for this change ran to about 400 seconds because it touches the manifest
 schema and a generated table.
 
 **Bytes.** The `venue-prose` rule and its slot readers cost about 485 bytes gzipped in the Studio's live-lint
@@ -145,7 +145,7 @@ bundle, which had 203 bytes of headroom under its hard ceiling. After two rounds
    strict run over the square canvas found one unnamed row, `contact` at hall (clip mark only, no
    item out of frame), now named, so the baseline is 54 rows, not 53; fix tracked in
    `followups.d/2862-p7-contact-square-hall-clip.md`.
-2. **`venueCapacity.none`.** Recommended: the manifest schema requires a `none` component to carry a
+2. **`venueCapacity.none`.** Recommended: the manifest schema requires a `none` layout to carry a
    `venueProbe`, so the sentence is verified instead of trusted. Today it is convention.
 3. **The code floors** (10 / 12 / 16 / 22%) are my estimate from "a phone reads a code from about ten
    times its width"; they are the first thing to measure on a real projector.
@@ -157,7 +157,7 @@ bundle, which had 203 bytes of headroom under its hard ceiling. After two rounds
 `venueCapacity.prose.families` carries a row for `square`, `tall` and `strip` beside the wide row, for
 `big-number`, `citation-card`, `collage`, `image` and `redline`, and for each register that has its own
 wide row. `tools/calibrate-venue-prose.js` measures them the way the wide row was measured: it writes N
-words into the slot of the component's `venueProbe` at each venue and takes the largest N before the
+words into the slot of the layout's `venueProbe` at each venue and takes the largest N before the
 page clips (V1/V2). The build bakes them into `venue-capacity.generated.js`, and the `venue-prose` rule
 reads the row for the deck's canvas, so lint now speaks for a portrait deck at a venue. A canvas with no
 row stays silent.

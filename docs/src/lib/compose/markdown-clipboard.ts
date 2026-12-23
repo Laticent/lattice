@@ -162,7 +162,7 @@ export function isSettingsBlock(inner: string): boolean {
  *
  * FRONT MATTER IS RESPECTED (the owner's ruling, 2026-11-16): a pasted deck's settings are applied to the open
  * deck, key by key (`mergeFrontMatterBlocks`), in the same transaction as its slides, so one undo takes back both.
- * The block is recognized as settings, never read as a slide break, a `theme: x` heading and a second break.
+ * The block is recognized as settings, never read as a slide break, a `palette: x` heading and a second break.
  */
 export function markdownToSlice(md: string): MarkdownPaste {
 	let text = normalizeSourceText(md);

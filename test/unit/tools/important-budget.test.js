@@ -22,7 +22,7 @@ describe('the !important ratchet (HARD RULE #36)', () => {
 	});
 
 	it('budgets the themes too: an accessibility palette is a layer', () => {
-		assert.ok('themes/a11y-base/a11y-base.css' in IMPORTANT_BUDGET);
+		assert.ok('palettes/a11y-base/a11y-base.css' in IMPORTANT_BUDGET);
 	});
 
 	it('holds the committed tree exactly on budget', () => {

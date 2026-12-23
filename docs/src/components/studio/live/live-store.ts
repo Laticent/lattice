@@ -45,7 +45,7 @@ export type LiveFinish = { name: string; label: string; recipe: unknown };
 export type LiveRecords = { themes: LiveTheme[]; finishes: LiveFinish[]; components: string[] };
 export const NO_RECORDS: LiveRecords = { themes: [], finishes: [], components: [] };
 
-/** The look every member's preview gives a deck that names no `theme:`. The host freezes it when the
+/** The look every member's preview gives a deck that names no `palette:`. The host freezes it when the
  *  session starts and it does not change after that, through a host drop or a takeover
  *  (engineering/decisions/2026-10-20-live-uniform-experience.md §5.1). `palette` is a built-in name, or
  *  null when the host's own palette is a saved theme, which is not shared: members then use the default. */

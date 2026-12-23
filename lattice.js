@@ -36,7 +36,7 @@
  */
 
 const fs            = require('fs');
-const { themeEntries } = require('./lib/theme/files.js');
+const { themeEntries } = require('./lib/palette/files.js');
 const path          = require('path');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const { pkgRootFrom, engineManifestPath } = require('./lib/core/pkg-root');
@@ -78,7 +78,7 @@ function inlineLogoMarkSvg(html, baseFileUrl, confine) {
   });
 }
 
-// Package root for sibling-asset lookups (themes/, dist/lattice.css, dist/fonts/,
+// Package root for sibling-asset lookups (palettes/, dist/lattice.css, dist/fonts/,
 // the Mermaid render worker). This file runs from two locations: as repo-root
 // source (tests, `node lattice.js`) where __dirname IS the root,
 // and as the bundled dist/lattice.js (the published `bin`) where
@@ -87,7 +87,7 @@ function inlineLogoMarkSvg(html, baseFileUrl, confine) {
 // walk up to the nearest package.json instead, which lands on the root in
 // both layouts (and on the installed package dir for npm consumers).
 // The walk itself is SHARED (lib/core/pkg-root.js), not repeated here:
-// lib/components/index.js resolves the manifest schema through the same helper,
+// lib/layouts/index.js resolves the manifest schema through the same helper,
 // and the two must agree or the contract and the manifests this file hands
 // `loadAll()` come from different trees.
 const PKG_ROOT = pkgRootFrom(__dirname);
@@ -130,11 +130,11 @@ const { DEFAULT_PALETTE } = require('./lib/core/default-palette');
 
 function listAvailablePalettes() {
   try {
-    return themeEntries(path.join(PKG_ROOT, 'themes'))
+    return themeEntries(path.join(PKG_ROOT, 'palettes'))
       .filter(f => f.endsWith('.css'))
       .map(f => f.replace('.css', ''))
       .join(', ');
-  } catch (_e) { return '(themes/ not readable)'; }
+  } catch (_e) { return '(palettes/ not readable)'; }
 }
 
 // The export log's "approximated" clause: what an editable export drew as the nearest thing an
@@ -265,7 +265,7 @@ OPTIONS
       --default-plugins N Narrow the default plugin set for this run, comma-separated,
                           or 'none' (default: every shipped plugin). A plugin outside
                           it loads only when the deck lists it in 'plugins:' or a
-                          component it uses requires it; an unloaded plugin's figures
+                          layout it uses requires it; an unloaded plugin's figures
                           export as source on every output, --fluid and --player too.
       --narrate           Voice the --player with Kokoro, the Studio's on-device
                           voice: every narrated sentence (the --captions narration)
@@ -439,15 +439,15 @@ SPEAKER NOTES
 PALETTE RESOLUTION (highest precedence first)
   1. CLI palette positional argument
   2. LATTICE_PALETTE environment variable
-  3. Deck front-matter \`theme:\` directive
+  3. Deck front-matter \`palette:\` directive
   4. Default '${DEFAULT_PALETTE}'
 
   Available palettes: ${listAvailablePalettes()}
 
 PACKAGES
-  Themes, components, finishes and motion made in the Studio are packages. Install one
+  Palettes, layouts, finishes and motion made in the Studio are packages. Install one
   once and every deck can name it:
-    lattice packages list   [--type theme|component|finish|motion]
+    lattice packages list   [--type palette|layout|finish|motion]
     lattice packages add    <file.zip | folder> [--replace] [--trust]
     lattice packages check  <file.zip | folder>
     lattice packages export <type>/<name> [-o file.zip]
@@ -459,7 +459,7 @@ PACKAGES
   The store is $LATTICE_HOME/packages (default ~/.lattice/packages); --packages <dir>
   overrides it for one run, for renders too. A deck whose theme is neither shipped nor
   installed fails with the theme's name and the command that installs it.
-  A component that carries code (a transform.js) runs only after you approve its code,
+  A layout that carries code (a transform.js) runs only after you approve its code,
   in a browser with no network; changed code asks again. A deck that uses one you have
   not approved fails with its name and the trust command.
 
@@ -481,8 +481,8 @@ LINT
                      Exit 1 when an error is left (a warning too, under --strict).
 
 LAYOUTS
-  lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
-                     Every layout, grouped by function: its capacity (how many items
+  lattice layouts [list] [--purpose <p>] [--charts | --no-charts] [--json]
+                     Every layout, grouped by purpose: its capacity (how many items
                      fit) and what it is for. --charts lists only the chart kinds.
   lattice layouts skeleton <name>
                      The slide to paste into a deck for one layout, and nothing else.
@@ -558,7 +558,7 @@ COMMON OPTIONS
   -v, --version        Show the version
 
 MORE
-  lattice packages …   Install and manage themes, components, finishes and motion
+  lattice packages …   Install and manage palettes, layouts, finishes and motion
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
   lattice layouts …    List the layouts; print one's slide skeleton or docs
@@ -606,7 +606,7 @@ const CHILD_COMMANDS = {
   // renames, engineering/decisions/2026-11-21-plain-english-key-renames.md).
   lint: 'lib/cli/lint-deck.js',
   // `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
-  // repository (it shares lib/components/catalog.js with `npm run new:slide`; the portable-skills plan, #3832, slice S3).
+  // repository (it shares lib/layouts/catalog.js with `npm run new:slide`; the portable-skills plan, #3832, slice S3).
   layouts: 'lib/cli/layouts.js',
   // `lattice facts <deck.md> [--json]` — every fact Lente knows about a deck, under its catalog version
   // (engineering/decisions/2026-12-12-lente-deck-facts.md §3 rule 7).
@@ -1403,7 +1403,7 @@ if (EXPORT_CANVAS.cost4k && !flags.quiet) {
 // being forced onto a canvas it was never tuned for, and applyImageModePalette warns.
 function hasDarkCompanion(name) {
   const base = String(name).replace(/-dark$/, '');
-  return fs.existsSync(path.join(PKG_ROOT, 'themes', `${base}-dark`, `${base}-dark.css`));
+  return fs.existsSync(path.join(PKG_ROOT, 'palettes', `${base}-dark`, `${base}-dark.css`));
 }
 function forcedColorMode() {
   if (WANT_PRINT) return 'print';
@@ -1429,20 +1429,17 @@ require('./lib/core/boundary-parser.mjs').setBoundaryPluginsOff(PLUGIN_ADMISSION
 
 // A REFUSED deck-wide `class:` token says so HERE, not only in `lint:deck`.
 //
-// The register drops a component name outright, and a color token superseded by
+// The register drops a layout name outright, and a color token superseded by
 // `color-mode:` — both silently, at the boundary, by design. That is the right
 // place for the FILTER and the wrong place for the only notice: the person whose
 // deck changed shape is rendering it, not linting it, and a deck that used to
 // carry `class: kpi` on every slide now renders as prose with a successful exit
 // code. One line on stderr is the difference between a breaking change and a
-// mysterious one. The linter says the same thing with a fix (`deck-wide-component`).
+// mysterious one. The linter says the same thing with a fix (`deck-wide-layout`).
 const { deckClassRefusalsFromFrontMatter } = require('./lib/core/deck-class-register');
+const { deckClassRefusalWarning } = require('./lib/cli/deck-class-warning');
 const { frontMatterBody: deckFrontMatterBody } = require('./lib/core/resolve-color-mode');
-for (const { token, reason } of deckClassRefusalsFromFrontMatter(deckFrontMatterBody(md))) {
-  console.error(reason === 'component'
-    ? `warning: deck-wide \`class: ${token}\` names a COMPONENT — it is ignored (every slide would be a ${token} slide). Name it per slide with <!-- @meta{${token}} -->, or once for a run with <!-- @meta{${token}, carry} -->.`
-    : `warning: deck-wide \`class: ${token}\` is superseded by \`color-mode:\` — it is dropped, not merged. Remove it from the class list.`);
-}
+for (const refusal of deckClassRefusalsFromFrontMatter(deckFrontMatterBody(md))) console.error(deckClassRefusalWarning(refusal));
 
 // THE RETIRED FORM SHAPES THAT SUPPRESSED CHROME, for the same reason and on the
 // same channel. Form stopped being configurable (2026-09-20), so a deck still
@@ -1508,8 +1505,8 @@ if (v1Slides.length) {
 // be unit-tested in isolation; see test/unit/palette-resolution.test.js.
 const { resolvePalette, readFrontMatterTheme } = require('./lib/core/resolve-palette');
 // THE theme graph, from the manifests — never re-derived from the stylesheets.
-const { themeChain, flattenCssImports } = require('./lib/theme/chain.mjs');
-const { THEME_EDGES } = require('./lib/theme/edges.generated.mjs');
+const { themeChain, flattenCssImports } = require('./lib/palette/chain.mjs');
+const { THEME_EDGES } = require('./lib/palette/edges.generated.mjs');
 // Whether the palette carries the texture channel — one of the export services the plugin bakes
 // read (`bakeServices` below). The diagram band, look and walk themselves moved with Mermaid's
 // bake into lib/plugins/mermaid/mermaid.bake.js (plugin-system phase D).
@@ -1601,7 +1598,7 @@ function applyImageModePalette(name) {
   if (IMAGE_SET_OPTS.mode === 'dark') {
     const dark = `${base}-dark`;
     if (hasDarkCompanion(base)) return dark;
-    console.warn(`  ⚠ --image-mode dark: no dark companion 'themes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
+    console.warn(`  ⚠ --image-mode dark: no dark companion 'palettes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
     return base;
   }
   return name;
@@ -1623,19 +1620,19 @@ try {
   console.error(`error: ${e?.message ?? e}`);
   process.exit(1);
 }
-// The a11y-* palettes are first-class themes (pick `theme: a11y-deuteranopia`
+// The a11y-* palettes are first-class themes (pick `palette: a11y-deuteranopia`
 // like any theme). Their categorical fills reference texture <pattern> <defs>
 // — SVG markup CSS can't hold — so the engine emits those <defs> per page.
 // WHICH sets it emits is decided once the document's CSS exists, down at the
 // <body> assembly; see the injection site.
 const { texturePatternDefs, texturePrefixesReferencedIn } = require('./lib/core/accessibility-textures');
-const THEMES_DIR   = path.join(PKG_ROOT, 'themes');
+const THEMES_DIR   = path.join(PKG_ROOT, 'palettes');
 let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
-// An INSTALLED theme package (`lattice packages add`) is the second place a theme name
-// resolves — after the shipped themes, never instead of them, so an installed package can
+// An INSTALLED palette package (`lattice packages add`) is the second place a palette name
+// resolves — after the shipped palettes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
-// A name found nowhere is never silent. Named by the deck (`theme:`), it renders in the default theme with a
-// warning that names the install command (THEME-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
+// A name found nowhere is never silent. Named by the deck (`palette:`), it renders in the default palette with a
+// warning that names the install command (PALETTE-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
 // with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
 // (`--palette`, the positional argument, LATTICE_PALETTE), it fails with the name and that command, as before.
 const packagesHome = require('./lib/packages/home.js');
@@ -1643,11 +1640,11 @@ const PACKAGES_ROOT = packagesHome.packagesRoot({ flag: flags.packages });
 // Where packages are looked up, in order: a `.lattice` input's own packages first (used for this render only, never
 // installed; lib/export/lattice-input.js), then the user's store.
 const PACKAGES_ROOTS = [...(LATTICE_INPUT ? [LATTICE_INPUT.store] : []), PACKAGES_ROOT];
-const themeHit = fs.existsSync(palettePath) ? null : packagesHome.findInstalledIn(PACKAGES_ROOTS, 'theme', paletteName);
+const themeHit = fs.existsSync(palettePath) ? null : packagesHome.findInstalledIn(PACKAGES_ROOTS, 'palette', paletteName);
 // A `.lattice`'s own theme that does not read is refused WITH its reason. It never falls back to an installed theme of
 // the same name: the deck names the author's copy, and the user's different one would misrepresent it.
 if (themeHit && !themeHit.ok && themeHit.root === LATTICE_INPUT?.store) {
-  console.error(`error: the .lattice's theme ${paletteName} cannot be read: ${themeHit.errors.join('; ')}`);
+  console.error(`error: the .lattice's palette ${paletteName} cannot be read: ${themeHit.errors.join('; ')}`);
   process.exit(1);
 }
 const installedTheme = themeHit?.ok ? themeHit : null;
@@ -1658,18 +1655,18 @@ function noteFileWins(type, name) {
   console.error(require('./lib/cli/package-gate.js').printableLine(`note: the .lattice carries the ${type} ${name}, so its copy is used instead of the installed one`));
 }
 if (!fs.existsSync(palettePath) && !installedTheme && paletteSource === 'front-matter') {
-  console.error(`warning: theme not found: ${paletteName}; rendering with the default theme, ${DEFAULT_PALETTE}`);
-  console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
-  console.error(`         to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
+  console.error(`warning: palette not found: ${paletteName}; rendering with the default palette, ${DEFAULT_PALETTE}`);
+  console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'palette', paletteName)})`);
+  console.error(`         to install a palette made in the Studio: lattice packages add ${paletteName}.lattice-palette.zip`);
   paletteName = applyImageModePalette(DEFAULT_PALETTE);
   palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 }
 if (!fs.existsSync(palettePath) && !installedTheme) {
   console.error(`error: palette not found: ${paletteName}`);
   console.error(`       (looked in ${palettePath}`);
-  console.error(`        and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
+  console.error(`        and in the package store ${path.join(PACKAGES_ROOT, 'palette', paletteName)})`);
   console.error(`available palettes: ${listAvailablePalettes()}`);
-  console.error(`to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
+  console.error(`to install a palette made in the Studio: lattice packages add ${paletteName}.lattice-palette.zip`);
   process.exit(1);
 }
 // The store is a plain folder: a package unzipped into it by hand, or a `--packages` folder,
@@ -1679,21 +1676,21 @@ if (!fs.existsSync(palettePath) && !installedTheme) {
 // package the user installed under it before. That must not be silent: the deck would render
 // a different theme from the one it rendered yesterday (followups.d/2336 item 1).
 if (fs.existsSync(palettePath) && !flags.quiet) {
-  const hidden = packagesHome.findInstalledIn(PACKAGES_ROOTS, 'theme', paletteName);
+  const hidden = packagesHome.findInstalledIn(PACKAGES_ROOTS, 'palette', paletteName);
   if (hidden?.ok) {
-    console.error(`warning: "${paletteName}" is a theme Lattice ships, so the installed package of that name is not used`);
+    console.error(`warning: "${paletteName}" is a palette Lattice ships, so the installed package of that name is not used`);
     console.error(`         (${hidden.dir}). To use yours, re-add it: it installs as "${paletteName}-custom".`);
   }
 }
 if (installedTheme) {
   const refused = require('./lib/cli/package-gate.js').refusePackage(installedTheme.pkg);
   if (refused) {
-    console.error(`error: the ${FROM_FILE(installedTheme) ? ".lattice's" : 'installed'} theme ${paletteName} is refused: ${refused}`);
+    console.error(`error: the ${FROM_FILE(installedTheme) ? ".lattice's" : 'installed'} palette ${paletteName} is refused: ${refused}`);
     console.error(`       (${installedTheme.dir})`);
     process.exit(1);
   }
 }
-// THE theme chain, from the manifest. `themes/<name>/<name>.manifest.json` declares the
+// THE theme chain, from the manifest. `palettes/<name>/<name>.manifest.json` declares the
 // parent as `extends`; the CSS also says `@import 'parent'`, but that copy is
 // MARP's — Lattice reads the manifest and never parses the stylesheet for it.
 //
@@ -1711,8 +1708,8 @@ const themeChainFor = (name) => themeChain(name, THEME_EDGES);
 const paletteChain = installedTheme ? [paletteName] : themeChainFor(paletteName);
 // Parallel to paletteChain (the engine registers them pairwise): shipped files, then the installed leaf.
 const paletteFiles = paletteChain.map((n) => (installedTheme && n === paletteName ? path.join(installedTheme.dir, `${n}.css`) : path.join(THEMES_DIR, n, `${n}.css`)));
-if (installedTheme && !flags.quiet) console.log(FROM_FILE(installedTheme) ? `  theme: ${paletteName} (from the .lattice)` : `  theme: ${paletteName} (installed package, ${installedTheme.dir})`);
-if (FROM_FILE(installedTheme)) noteFileWins('theme', paletteName);
+if (installedTheme && !flags.quiet) console.log(FROM_FILE(installedTheme) ? `  palette: ${paletteName} (from the .lattice)` : `  palette: ${paletteName} (installed package, ${installedTheme.dir})`);
+if (FROM_FILE(installedTheme)) noteFileWins('palette', paletteName);
 
 const paletteCSS = paletteFiles.map((f) => readFileOrDie(f, `palette '${path.basename(f, '.css')}'`)).join('\n');
 // Does this deck's palette carry its categories by PATTERN rather than hue?
@@ -1780,7 +1777,7 @@ const KATEX_FAMILIES = katexFamilies(katexCssAbsPath);
 // (Second HARD RULE #25 checker; see the PR's ## Performance section.)
 // ONLY THE FACES THIS DECK CAN DRAW. The `typography:` sets' faces (Newsreader, Fraunces, Barlow
 // Condensed, Inter; lib/core/resolve-typography.js) are about 0.55 MB of base64 that a deck naming no
-// set never uses, so they join the block only when the deck's set (a preset's included) or a
+// set never uses, so they join the block only when the deck's set (a theme's included) or a
 // slide's own `typography-*` class asks for them. Every other face is inlined as before.
 const DECK_FONT_FAMILIES = (() => {
   const typo = require('./lib/core/resolve-typography.js');
@@ -1870,7 +1867,7 @@ const CLI_THEMES = cliThemeStore(deckSheetLayout, paletteChain.map((n, i) => ({
 //     front matter that the marpit engine parses fine — so the engine stamped `data-family="tall"`
 //     for `size: story` while this file saw NO front matter at all, defaulted to `hd`, and
 //     rendered tall-family CSS into a 1280x720 landscape page with the content clipped. Every
-//     other directive (`theme:`, `color-mode:`, `style:`, `fluid:`) was silently dropped with it.
+//     other directive (`palette:`, `color-mode:`, `style:`, `fluid:`) was silently dropped with it.
 //   · A trailing YAML comment. `size: story # phone` is legal YAML and the value is `story`, but
 //     a `$`-anchored value pattern rejects the whole line and falls back to `hd`, while lint's
 //     prefix-matching copy accepted it — so lint promised a split the engine would not perform.
@@ -1949,7 +1946,7 @@ try {
 // The map names which Mermaid theme variable corresponds to which CSS custom
 // property in the active palette. The CSS variables hold the actual hex values;
 // the map is structural and unchanging across palettes, so adding a palette
-// means declaring the same custom properties in themes/<n>.css — never editing
+// means declaring the same custom properties in palettes/<n>.css — never editing
 // the map.
 //
 // The `%%{init}%%` reconciliation kernel (#1311) — how the engine palette and an
@@ -2149,27 +2146,27 @@ if (!CHROME_EXEC && OUT_FORMAT !== 'lattice') {
 // (geometry/orientation helpers — used for the bake's orientation AND the page-geometry block
 // below; required up here because the bake runs before that block.)
 const { resolveSize, orientationFor } = require('./lib/engine/css');
-const { widenForPanes, paneClasses, paneComponents } = require('./lib/core/pane-css');
+const { widenForPanes, paneClasses, paneLayouts } = require('./lib/core/pane-css');
 
 
 // Auto-glossary (#920): when the deck opts in with front-matter `glossary: auto`, append a
 // reference-appendix slide built from the acronym registry's `definition` fields (reusing the
-// `glossary` component). A source transform, so the generated slide flows through render / notes /
+// `glossary` layout). A source transform, so the generated slide flows through render / notes /
 // captions / the manifest source like any authored slide; it's idempotent (strips its own trigger),
 // so a `.html` round-trip renders it once and never regenerates. No-op unless `glossary: auto` +
 // ≥1 defined term. Shared with the docs render path (render-engine.ts) — HARD RULE #1.
 const { appendAutoGlossary, autoGlossarySections, glossaryEntries, resolveGlossaryMode } = require('./lib/core/glossary-auto.mjs');
-// INSTALLED COMPONENT PACKAGES the deck names ride in as embedded `<style>` blocks — the
+// INSTALLED LAYOUT PACKAGES the deck names ride in as embedded `<style>` blocks — the
 // SAME bridge the Studio's Markdown and Marp exports use (lib/layout/bridge.js), so a deck
-// renders a user component identically whether its CSS came from the store or from an
+// renders a user layout identically whether its CSS came from the store or from an
 // export (HARD RULE #1). A name the engine ships is never taken from the store.
-// Every installed code package (a component with a transform.js) the gate accepts; filled by
-// withInstalledComponents. All of them take part in routing, approved or not, so a slide an
+// Every installed code package (a layout with a transform.js) the gate accepts; filled by
+// withInstalledLayouts. All of them take part in routing, approved or not, so a slide an
 // unapproved package claims is refused rather than handed to the next package in line.
 let DECK_CODE_PACKAGES = [];
 // The installed zip plugins this deck LISTS under `plugins:` (plugin-system §9 decision 11), each with its code
 // as the bytes the user approved: the door runs these on their fences. An installed plugin the deck does not list
-// is only offered, and its fence stays the code block it is. Filled by withInstalledComponents.
+// is only offered, and its fence stays the code block it is. Filled by withInstalledLayouts.
 let DECK_PLUGINS = [];
 // The stylesheets of the installed plugins that DREW something in this render, scoped to each plugin's own root (code-door-fence.mjs
 // `scopePluginCss`). Filled where the door runs; written into the export's one deck `<style>` through `sanitizeStyleText` (HARD RULE #22).
@@ -2263,37 +2260,37 @@ function withNpmPlugins(source, installed, approvals, shippedNames) {
     return !why;
   });
 }
-// The installed component packages this render USES — `--reopenable` carries them in the
+// The installed layout packages this render USES — `--reopenable` carries them in the
 // `.lattice`, so the deck opens styled for a recipient who never installed them. Filled by
-// `withInstalledComponents`, which is where "used" is decided.
-let REOPENABLE_COMPONENTS = [];
-function withInstalledComponents(source) {
-  const { embedInstalledComponents, classTokens } = require('./lib/cli/package-render.js');
+// `withInstalledLayouts`, which is where "used" is decided.
+let REOPENABLE_LAYOUTS = [];
+function withInstalledLayouts(source) {
+  const { embedInstalledLayouts, classTokens } = require('./lib/cli/package-render.js');
   const { refusePackage } = require('./lib/cli/package-gate.js');
-  const { embeddedComponentNames } = require('./lib/layout/bridge.js');
-  const { COMPONENT_NAMES } = require('./lib/core/resolve-component.js');
+  const { embeddedLayoutNames } = require('./lib/layout/bridge.js');
+  const { LAYOUT_NAMES } = require('./lib/core/resolve-component.js');
   // The store is a plain folder, so every package is gated again here (lib/cli/package-gate.js):
-  // a refused component is left out and named, never embedded.
+  // a refused layout is left out and named, never embedded.
   const installed = [];
   const { printableLine } = require('./lib/cli/package-gate.js');
   for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'component')) {
-    // A `.lattice`'s own component that does not read hides an installed one of its name (the deck named the
+    // A `.lattice`'s own layout that does not read hides an installed one of its name (the deck named the
     // author's copy, and the user's different one would misrepresent it), so it is refused with its reason.
     if (!p.ok) {
-      if (FROM_FILE(p)) console.error(printableLine(`warning: the .lattice's component ${p.name} cannot be read and is not used: ${p.errors.join('; ')}`));
+      if (FROM_FILE(p)) console.error(printableLine(`warning: the .lattice's layout ${p.name} cannot be read and is not used: ${p.errors.join('; ')}`));
       continue;
     }
     const why = refusePackage(p.pkg, { forRender: true });
-    if (why) console.error(printableLine(`warning: the ${FROM_FILE(p) ? ".lattice's" : 'installed'} component ${p.name} is refused and not used: ${why}`));
+    if (why) console.error(printableLine(`warning: the ${FROM_FILE(p) ? ".lattice's" : 'installed'} layout ${p.name} is refused and not used: ${why}`));
     else installed.push(p);
   }
-  const r = installed.length ? embedInstalledComponents(source, installed.map((p) => ({ name: p.name, css: p.pkg.files[p.pkg.roles['styles.css']] })), COMPONENT_NAMES) : { source, used: [] };
-  // The component half of the shipped-name warning above: an installed component the deck
+  const r = installed.length ? embedInstalledLayouts(source, installed.map((p) => ({ name: p.name, css: p.pkg.files[p.pkg.roles['styles.css']] })), LAYOUT_NAMES) : { source, used: [] };
+  // The layout half of the shipped-name warning above: an installed layout the deck
   // names that a release has since started shipping is not the one that renders.
-  const shippedComponents = new Set(COMPONENT_NAMES);
+  const shippedLayouts = new Set(LAYOUT_NAMES);
   const named = new Set(classTokens(source));
-  for (const p of flags.quiet ? [] : installed.filter((x) => shippedComponents.has(x.name) && named.has(x.name))) {
-    console.error(`warning: "${p.name}" is a component Lattice ships, so the installed package of that name is not used`);
+  for (const p of flags.quiet ? [] : installed.filter((x) => shippedLayouts.has(x.name) && named.has(x.name))) {
+    console.error(`warning: "${p.name}" is a layout Lattice ships, so the installed package of that name is not used`);
     console.error(`         (${p.dir}). To use yours, re-add it: it installs as "${p.name}-custom".`);
   }
   if (r.used.length && !flags.quiet) {
@@ -2301,12 +2298,12 @@ function withInstalledComponents(source) {
     const fromFile = new Set(installed.filter((p) => p.root === LATTICE_INPUT?.store).map((p) => p.name));
     const own = r.used.filter((n) => fromFile.has(n));
     const inst = r.used.filter((n) => !fromFile.has(n));
-    if (inst.length) console.log(`  components: ${inst.join(', ')} (installed packages)`);
-    if (own.length) console.log(`  components: ${own.join(', ')} (from the .lattice)`);
+    if (inst.length) console.log(`  layouts: ${inst.join(', ')} (installed packages)`);
+    if (own.length) console.log(`  layouts: ${own.join(', ')} (from the .lattice)`);
   }
   for (const p of installed.filter((x) => FROM_FILE(x) && (r.used.includes(x.name) || (x.pkg.code && classTokens(source).includes(x.name))))) noteFileWins('component', p.name);
 
-  // CODE PACKAGES (contract note §9): an installed component with a `transform.js` runs only
+  // CODE PACKAGES (contract note §9): an installed layout with a `transform.js` runs only
   // with the user's consent at exactly these bytes (lib/packages/trust.js). One the deck names
   // without that consent fails the render with its name, before anything renders — never a silent
   // render without its transform (portable-packages §3.5 point 1). The door checks again against
@@ -2318,8 +2315,8 @@ function withInstalledComponents(source) {
   const reservedNames = require('./lib/packages/index.js').createRegistry(require('./lib/packages/packages.generated.json'));
   const approvals = readTrust();
   const { codeNameRefusal } = require('./lib/core/code-door-core.mjs');
-  const knownClasses = [...require('./lib/packages/reserved-classes.generated.js').names, ...COMPONENT_NAMES];
-  const installedCode = installed.filter((p) => p.pkg.code && !shippedComponents.has(p.name)).filter((p) => {
+  const knownClasses = [...require('./lib/packages/reserved-classes.generated.js').names, ...LAYOUT_NAMES];
+  const installedCode = installed.filter((p) => p.pkg.code && !shippedLayouts.has(p.name)).filter((p) => {
     if (reservedNames.unreservedName('component', p.name) === p.name && !codeNameRefusal(p.name, knownClasses)) return true;
     console.error(`warning: the installed code package ${p.name} has a name Lattice reserves, so it is not used`);
     return false;
@@ -2327,18 +2324,18 @@ function withInstalledComponents(source) {
   DECK_CODE_PACKAGES = installedCode.map((p) => ({ name: p.name, sha256: codeDigest(p.pkg), layer: trustOf(approvals, 'component', p.name, codeDigest(p.pkg))?.layer ?? null, code: String(p.pkg.files[p.pkg.roles['transform.js']]), facts: p.pkg.manifest?.facts }));
   refuseUnapprovedCode(DECK_CODE_PACKAGES.filter((p) => named.has(p.name)));
   DECK_PLUGINS = withInstalledPlugins(source);
-  // `--reopenable` carries what this render used: the components the CSS pass embedded, and the
+  // `--reopenable` carries what this render used: the layouts the CSS pass embedded, and the
   // code packages the deck names that passed the name gate above (never one the render refused).
   const usedNames = new Set(r.used);
-  REOPENABLE_COMPONENTS = [...installed.filter((p) => usedNames.has(p.name)), ...installedCode.filter((p) => named.has(p.name) && !usedNames.has(p.name))];
+  REOPENABLE_LAYOUTS = [...installed.filter((p) => usedNames.has(p.name)), ...installedCode.filter((p) => named.has(p.name) && !usedNames.has(p.name))];
   // A class the deck names that is not shipped, embedded or installed renders its slides
   // UNSTYLED — silently, unlike a missing theme. Say so, with the command that fixes it
   // (portable-packages §6). The deck linter decides what counts as known; it is loaded only
-  // when some class is not a shipped component or an engine class, which is most decks never.
+  // when some class is not a shipped layout or an engine class, which is most decks never.
   const reserved = require('./lib/packages/reserved-classes.generated.js');
   // A RETIRED switch spelling (`motion-off`, `finish-none`, `no-rule`, …; the 2026-11-04 hard rename) does
   // nothing now. Say so first, by name, with its replacement: four of them sit under a reserved prefix and
-  // were silent, and the rest drew the "no component … install a package" text below, which is wrong for a
+  // were silent, and the rest drew the "no layout … install a package" text below, which is wrong for a
   // switch (found by the inversion pass).
   const { retiredSwitch } = require('./lib/authoring/switches-retired.mjs');
   const retiredCandidates = [...new Set(classTokens(r.source).filter((t) => retiredSwitch(t)))];
@@ -2350,7 +2347,7 @@ function withInstalledComponents(source) {
   for (const t of retired) {
     console.error(`warning: "${t}" was renamed to "${retiredSwitch(t)}", and the old name now does nothing. \`lattice lint\` names each one and fixes it.`);
   }
-  const cheapKnown = new Set([...COMPONENT_NAMES, ...reserved.names, ...embeddedComponentNames(r.source), ...r.used, ...retiredCandidates]);
+  const cheapKnown = new Set([...LAYOUT_NAMES, ...reserved.names, ...embeddedLayoutNames(r.source), ...r.used, ...retiredCandidates]);
   const doubtful = classTokens(r.source).filter((t) => !cheapKnown.has(t) && !reserved.prefixes.some((pre) => t === pre || t.startsWith(pre.endsWith('-') ? pre : `${pre}-`)));
   if (doubtful.length) {
     const findings = require('./lib/authoring/lint.js').lintText(r.source).filter((f) => f.rule === 'unknown-class');
@@ -2362,7 +2359,7 @@ function withInstalledComponents(source) {
       console.error(`warning: "${t}" was renamed to "${renamed.get(t)}", and the old name now does nothing. \`lattice lint\` names each one and fixes it.`);
     }
     for (const t of doubtful.filter((x) => unknown.has(x) && !renamed.has(x))) {
-      console.error(`warning: no component "${t}" — it is not shipped, embedded in the deck, or installed, so its slides render unstyled.`);
+      console.error(`warning: no layout "${t}" — it is not shipped, embedded in the deck, or installed, so its slides render unstyled.`);
       console.error(`         to install one made in the Studio: lattice packages add ${t}.lattice-component.zip`);
     }
   }
@@ -2409,7 +2406,7 @@ function latticeStrippedSource(src) {
 // package code (a code package rides in the file as its files, never executed, so it needs no approval to be
 // carried). The one render it may run is the engine's, for the note scrub (`latticeStrippedSource`). The writer is the Studio's (lib/core/reopenable.js), run in a child (lib/export/lattice-input.js
 // `writeSync`). It carries the deck as written (scrubbed under `--strip-notes` / `--strip-say`), the installed theme and
-// components the deck names (each through the render-time gate), every package a `.lattice` input held, the photos
+// layouts the deck names (each through the render-time gate), every package a `.lattice` input held, the photos
 // `photosToCarry` allows, and, from a `.lattice` input, its title and (unless stripping) its review comments. It runs
 // here, before the code packages are filled and before any HTML or browser, so the only render it may need, the
 // engine's for the note scrub, runs no package code.
@@ -2421,8 +2418,8 @@ if (OUT_FORMAT === 'lattice') {
   const limits = require('./lib/packages/limits.js');
   const named = new Set(classTokens(mdRaw));
   // A copy keeps every package: from a `.lattice`, EVERY package the input held goes back out as its exact files
-  // (finishes, plugins, scenes, a component the deck does not name), whether or not this deck uses it. Then, as for a
-  // `.md`, the installed theme and components the deck uses that the file did not already carry. (Photos are carried
+  // (finishes, plugins, scenes, a layout the deck does not name), whether or not this deck uses it. Then, as for a
+  // `.md`, the installed theme and layouts the deck uses that the file did not already carry. (Photos are carried
   // only when the deck names them, as the Studio's own export does: `photosToCarry`.)
   const packages = (LATTICE_INPUT?.packages ?? []).map((p) => ({ type: p.type, name: p.name, dir: path.join(LATTICE_INPUT.store, p.type, p.name) }));
   const carried = new Set(packages.map((p) => `${p.type}/${p.name}`));
@@ -2431,14 +2428,14 @@ if (OUT_FORMAT === 'lattice') {
     carried.add(`${type}/${name}`);
     packages.push({ type, name, dir });
   };
-  if (installedTheme) add('theme', paletteName, installedTheme.dir);
+  if (installedTheme) add('palette', paletteName, installedTheme.dir);
   for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'component' && x.ok && named.has(x.name))) {
     if (carried.has(`component/${p.name}`)) continue;
     const why = refusePackage(p.pkg, { forRender: true });
-    if (why) console.error(`warning: the component ${p.name} is refused and not carried: ${why}`);
+    if (why) console.error(`warning: the layout ${p.name} is refused and not carried: ${why}`);
     else add('component', p.name, p.dir);
   }
-  // The installed finishes the deck uses (LATTICE-FILE-1.0 §4), gated like a component.
+  // The installed finishes the deck uses (LATTICE-FILE-1.0 §4), gated like a layout.
   const finishes = require('./lib/cli/package-render.js').usedFinishNames(mdRaw);
   for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'finish' && x.ok && finishes.has(x.name))) {
     if (carried.has(`finish/${p.name}`)) continue;
@@ -2483,7 +2480,7 @@ if (OUT_FORMAT === 'lattice') {
   process.exit(0);
 }
 
-const mdForBake = withInstalledComponents(md);
+const mdForBake = withInstalledLayouts(md);
 const bakeServices = {
   pkgRoot: PKG_ROOT,
   quiet: QUIET,
@@ -2576,11 +2573,11 @@ function warnThemeDoesNotTravel(what) {
   const declared = readFrontMatterTheme(md);
   if ((declared ?? DEFAULT_PALETTE) === paletteName) return;
   const how = paletteSource === 'cli' ? `-p ${paletteName}` : `LATTICE_PALETTE=${paletteName}`;
-  const reopensIn = declared ? `its own theme, ${declared}` : `the default theme, ${DEFAULT_PALETTE}, because the deck names none`;
+  const reopensIn = declared ? `its own palette, ${declared}` : `the default palette, ${DEFAULT_PALETTE}, because the deck names none`;
   // A `.lattice` output is not themed at all (it renders nothing), and a shipped theme is never carried in one, so the
   // warning says only what is true either way: the flag does not change the deck the file carries.
-  const themed = what === '.lattice' ? `${how} does not change the deck this .lattice carries, which` : `this export is themed ${paletteName} by ${how}, but the embedded deck`;
-  console.warn(`  ⚠ ${what}: ${themed} re-opens in ${reopensIn}. To make ${paletteName} travel, put \`theme: ${paletteName}\` in the deck's front matter.`);
+  const themed = what === '.lattice' ? `${how} does not change the deck this .lattice carries, which` : `this export is in ${paletteName} by ${how}, but the embedded deck`;
+  console.warn(`  ⚠ ${what}: ${themed} re-opens in ${reopensIn}. To make ${paletteName} travel, put \`palette: ${paletteName}\` in the deck's front matter.`);
 }
 // Self-contained HTML PLAYER (2026-07-07-html-lattice-player.md): rewrite the .html
 // sidecar into a portable, offline, three-view player (Present · Read·Slides ·
@@ -2675,11 +2672,11 @@ const SPLIT_CAP = (() => {
   // package-root walk lands on the real manifests in both worlds.
   // The projection itself is shared with the browser bundle (lib/engine/structural-split.js
   // `splitCapacityFrom`), so the CLI and the live preview read the same map.
-  const map = require('./lib/engine/structural-split').splitCapacityFrom(require('./lib/components').loadAll(path.join(PKG_ROOT, 'lib', 'components')));
+  const map = require('./lib/engine/structural-split').splitCapacityFrom(require('./lib/layouts').loadAll(path.join(PKG_ROOT, 'lib', 'layouts')));
   // An empty registry with autosplit requested means the manifests were not
   // found — the exact silent failure this resolver fix closes. Never quiet.
   if (!Object.keys(map).length) {
-    console.warn('autosplit: on — but no component manifests were found under ' + path.join(PKG_ROOT, 'lib', 'components') + '; autosplit will not run.');
+    console.warn('autosplit: on — but no layout manifests were found under ' + path.join(PKG_ROOT, 'lib', 'layouts') + '; autosplit will not run.');
   }
   return map;
 })();
@@ -2718,7 +2715,7 @@ const slideH         = parseFloat(_geom.height);
 // for — `square`, `portrait`, `story`, `mobile` — where the same content meets a box it was
 // never fitted to and the choice is paginate or clip.
 //
-// One classifier, the same one the components read off `data-family` (lib/adaptive/families.js):
+// One classifier, the same one the layouts read off `data-family` (lib/adaptive/families.js):
 // square → square, portrait|story → tall, mobile → strip, hd|4K|16:9|standard → wide. Naming the
 // FAMILY rather than listing @size names means a geometry registered by a custom `@size` in theme
 // or layout CSS is classified by its shape rather than by whether someone remembered to add its
@@ -2828,7 +2825,7 @@ function engineSlides(deckSource = rawMd) {
   // was the only path that lost it. See the semantic-html ADR §17.11.
   const engine = latticeEngine.createEngine({ mathOutput: 'htmlAndMathml', plugins: { disabled: [...PLUGIN_HOST.disabled], ...(PLUGIN_HOST.defaults ? { defaults: [...PLUGIN_HOST.defaults] } : {}) } });
   // Both names are passed wherever they are known. The PALETTE's always is
-  // (`palettePath` is `themes/<paletteName>.css`). The LAYOUT CSS's is known on the
+  // (`palettePath` is `palettes/<paletteName>.css`). The LAYOUT CSS's is known on the
   // DEFAULT path — it is `dist/lattice.css`, which is `lattice`, the name every
   // palette's `@import 'lattice'` resolves against — and only genuinely unknown when
   // `--css` / a positional `.css` substitutes a caller's own engine stylesheet. The
@@ -2842,7 +2839,7 @@ function engineSlides(deckSource = rawMd) {
   // unnoticed because this file discards `rendered.css` and inlines its own
   // `paletteCSS` — but any caller using the engine's composed output from a
   // CLI-shaped setup got an unstyled deck. The chain comes from the manifests
-  // (lib/theme/chain.mjs); no stylesheet is parsed to find it.
+  // (lib/palette/chain.mjs); no stylesheet is parsed to find it.
   registerCliThemes(engine);
   // The engine draws a slide's placed photo as the lattice-bg panel (CSS background) and resolves deck-relative URLs
   // against `baseUrl` below.
@@ -2972,14 +2969,14 @@ function engineSlides(deckSource = rawMd) {
 const slidesAsAuthored = engineSlides();
 // A deck with PANES inlines the pane-widened sheet: every rule arm that reaches one of its
 // panes' bodies gains a `section lat-pane…` twin (lib/core/pane-css.js), scoped to the
-// components its panes actually hold. Every other deck inlines exactly the stylesheet it
+// layouts its panes actually hold. Every other deck inlines exactly the stylesheet it
 // always did, so its bytes do not move.
 const DECK_PANE_CLASSES = paneClasses(slidesAsAuthored.join('\n'));
-// Each pane's component, so a front-matter `style:` rule keyed to a component the engine does
+// Each pane's layout, so a front-matter `style:` rule keyed to a layout the engine does
 // not ship (an installed package) reaches its pane too.
-const DECK_PANE_COMPONENTS = paneComponents(slidesAsAuthored.join('\n'));
+const DECK_PANE_LAYOUTS = paneLayouts(slidesAsAuthored.join('\n'));
 const DECK_HAS_PANES = DECK_PANE_CLASSES.length > 0;
-const widenDeckCss = (css) => (DECK_HAS_PANES ? widenForPanes(css, DECK_PANE_CLASSES, DECK_PANE_COMPONENTS) : css);
+const widenDeckCss = (css) => (DECK_HAS_PANES ? widenForPanes(css, DECK_PANE_CLASSES, DECK_PANE_LAYOUTS) : css);
 
 // ── Speaker notes ──────────────────────────────────────────────────────────
 // A non-directive HTML comment on a slide is that slide's speaker note
@@ -3383,7 +3380,7 @@ const highlightedSlides = slidesWithNotes.map(s => applyHighlighting(s));
 // the injector dead on the canonical render path, so `logo:` produced nothing in the
 // Studio, the playground and every live preview. The engine's pass selects slides with
 // the shared section walker now, so it does the work inside engine.render — and this
-// second pass became a DUPLICATE. It was not a harmless one: `applyBackdropToHtml` puts
+// second pass became a DUPLICATE. It was not a harmless one: `applyFinishLayerToHtml` puts
 // the finish wrapper ahead of the mark, so the re-run's first-child guard missed and
 // stacked a second logo on every finish slide of a logo deck.
 //
@@ -3396,7 +3393,7 @@ const slidesWithMeta2 = packInlineStyles(highlightedSlides.join('\n'));
 // acceptance test #1332 set for the inversion above: "a correct fix should let us
 // DELETE the reconciliation devices, not accumulate more."
 //
-// What it did: the texture polarity pins in themes/{onyx,concrete,a11y-base}.css are
+// What it did: the texture polarity pins in palettes/{onyx,concrete,a11y-base}.css are
 // valid exactly where a diagram's ink is baked PER SLIDE, and this attribute was what
 // said so. It had to exist because the two render paths disagreed about granularity —
 // this one baked per slide, the runtime baked ONCE from the first section — so the
@@ -3469,7 +3466,7 @@ const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // The shipped sheet draws a few symbols itself (✓ ✗ ◆ before a status chip under an a11y theme or a print slide): only the
 // rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
 // The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
-const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
+const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneLayouts: DECK_PANE_LAYOUTS });
 // The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
 // sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
 // One function for both hosts: the Studio's Webpage export builds the same text (lib/fonts/symbol-faces.js `exportSymbolText`).
@@ -3575,7 +3572,7 @@ let stateChartScript = '';
 if (hasStateChart) {
   try {
     const { browserJs: stateChartBrowserJs, htmlHasCallouts: stateChartHasCallouts } = require('./lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js');
-    // GATED ON THE MACHINE, NOT ON THE COMPONENT. Trama's kernel lays a CHAIN out on its
+    // GATED ON THE MACHINE, NOT ON THE LAYOUT. Trama's kernel lays a CHAIN out on its
     // reading-order grid with no dagre at all, and most shipped machines are chains, so
     // the engine ships only when `htmlNeedsDagre` finds a machine that is not one. It asks
     // Trama's own `isChain` of each figure's model, as the adapter builds it, and answers
@@ -3679,10 +3676,10 @@ const deckAuthor = require('./lib/core/deck-author').normalizeAuthor(deckFm.auth
 // `deckSizeName` (composeCss appends both), so this string does not emit them a second
 // time. The sentinels around it bracket the region `tools/palette-sweep.js` overwrites to
 // re-theme the export in place (lib/core/export-shell-marks.js).
-// A panes deck's sheet carries pane twins for the components its panes hold. The engine
+// A panes deck's sheet carries pane twins for the layouts its panes hold. The engine
 // composes them before it packs the sheet, so they take the same flat shape as every other
-// rule; widening the packed sheet afterwards would find no `section.<component>` to twin.
-const deckSheet = cliDeckSheet(CLI_THEMES, { theme: paletteName, sizeName: deckSizeName, covered: COVERED_FAMILIES, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
+// rule; widening the packed sheet afterwards would find no `section.<layout>` to twin.
+const deckSheet = cliDeckSheet(CLI_THEMES, { theme: paletteName, sizeName: deckSizeName, covered: COVERED_FAMILIES, panes: DECK_PANE_CLASSES, paneLayouts: DECK_PANE_LAYOUTS });
 if (deckSheet.refused && !QUIET) {
   console.warn(`  ⚠ ${deckSheet.refused} @font-face rule(s) in the deck sheet could not be`
     + ' verified as whole rules and were left in place. They will fail to load; the export is'
@@ -5377,7 +5374,7 @@ async function renderBody(browser, g, closeBrowser) {
   //     `--player` was silently equal to `off` at every level, a second export path
   //     that ignored the setting. That is precisely the failure the settings block
   //     exists to prevent (lib/core/export-settings.js).
-  //   · DYNAMIC COMPONENTS. `state-chart` and `function-plot` (inline scripts) draw their SVGs in the BROWSER at load, so the player ships
+  //   · DYNAMIC LAYOUTS. `state-chart` and `function-plot` (inline scripts) draw their SVGs in the BROWSER at load, so the player ships
   //     baked static SVG (§A2b) rather than a dead script it would strip, leaving the
   //     diagram blank. This used to be its own earlier capture; taking it here instead
   //     also makes it survive an autosplit re-render.
@@ -5711,7 +5708,7 @@ async function renderBody(browser, g, closeBrowser) {
         if (lookMode !== 'print') {
           const base = paletteName.replace(/-dark$/, '');
           const targetName = lookMode === 'dark' ? `${base}-dark` : base;
-          const targetPath = path.join(PKG_ROOT, 'themes', targetName, `${targetName}.css`);
+          const targetPath = path.join(PKG_ROOT, 'palettes', targetName, `${targetName}.css`);
           if (fs.existsSync(targetPath)) {
             lookPaletteCss = themeChainFor(targetName)
               .map((n) => readFileOrDie(path.join(THEMES_DIR, n, `${n}.css`), 'svg-look palette'))
@@ -5726,7 +5723,7 @@ async function renderBody(browser, g, closeBrowser) {
             // Can't honor the look (no companion theme) — coerce to `inherit` so the baked canvas
             // + manifest describe what actually renders (the slide look), not a lie. Warn even
             // under --quiet: the artifact differs from what was asked for. (Mirrors the Studio.)
-            console.warn(`  ⚠ --svg-background ${lookMode}: no 'themes/${targetName}/${targetName}.css' — exporting SVGs in the slide look ('inherit').`);
+            console.warn(`  ⚠ --svg-background ${lookMode}: no 'palettes/${targetName}/${targetName}.css' — exporting SVGs in the slide look ('inherit').`);
             effectiveSvgBackground = 'inherit';
             lookApplied = false;
           }
@@ -6305,8 +6302,8 @@ async function renderBody(browser, g, closeBrowser) {
           if (unoffered.length) console.warn(`  note: ${new Set(unoffered.map((b) => b.url)).size} web background(s) or media from ${[...new Set(unoffered.map((b) => b.origin))].join(', ')} stay placeholders: --player-consent offers pictures placed with ![](…) only.`);
           if (!/id="lp-consent"/.test(finalPlayerHtml)) console.warn(`  note: --player-consent named ${PLAYER_CONSENT.join(', ')}, but no picture in the deck comes from there, so the player has no consent banner.`);
         }
-        if (inflatedDocHtml && (hasStateChart || hasHydratedPlugins || hasFlowchart)) console.log('  baked dynamic components (state-chart / flowchart / plugin figures) to static SVG');
-        else if (report.strippedScripts.length) console.warn(`  note: ${report.strippedScripts.length} runtime component(s) could not be baked — they will be blank in the player`);
+        if (inflatedDocHtml && (hasStateChart || hasHydratedPlugins || hasFlowchart)) console.log('  baked dynamic layouts (state-chart / flowchart / plugin figures) to static SVG');
+        else if (report.strippedScripts.length) console.warn(`  note: ${report.strippedScripts.length} runtime layout(s) could not be baked — they will be blank in the player`);
         for (const n of pruneNotes) console.log(n);
       }
       // Say so rather than let the level go quietly missing: without the baked DOM the
@@ -6948,7 +6945,7 @@ function attachableSource(src) {
 //     key is never a note's block boundary.
 //   · COMMENTS — none. Review comments never ride in a PDF or PPTX (reopenable-exports §3.5),
 //     and the CLI has none to give.
-//   · PACKAGES — the installed theme and components this render used, as package folders, so
+//   · PACKAGES — the installed theme and layouts this render used, as package folders, so
 //     the deck opens styled on a machine that never ran `lattice packages add`. The Studio's
 //     import gates them exactly as it gates a `.lattice` from the Studio.
 //   · CLOCK — pinned like every PDF date (SOURCE_DATE_EPOCH, else the epoch), so a re-render of
@@ -6972,8 +6969,8 @@ function reopenableDate() {
 function reopenableLattice() {
   if (reopenableMemo) return reopenableMemo;
   const packages = [];
-  if (installedTheme) packages.push({ type: 'theme', name: paletteName, files: packagesHome.readFolder(installedTheme.dir) });
-  for (const p of REOPENABLE_COMPONENTS) packages.push({ type: 'component', name: p.name, files: packagesHome.readFolder(p.dir) });
+  if (installedTheme) packages.push({ type: 'palette', name: paletteName, files: packagesHome.readFolder(installedTheme.dir) });
+  for (const p of REOPENABLE_LAYOUTS) packages.push({ type: 'component', name: p.name, files: packagesHome.readFolder(p.dir) });
   // The installed finishes the deck uses, as the `.lattice` output carries them (LATTICE-FILE-1.0 §4).
   const { refusePackage } = require('./lib/cli/package-gate.js');
   const finishes = require('./lib/cli/package-render.js').usedFinishNames(mdRaw);
@@ -7091,7 +7088,7 @@ function writeNotesSidecar(outPath, notes) {
 // shared projection emits, so the markup is one thing across every host that shows it.
 // Deliberately plain — the job here is legibility, not a second design language. The
 // deck's own stylesheet still rides in the head, so palette tokens, web fonts and every
-// component rule a re-hosted chart or table depends on resolve exactly as on a slide.
+// layout rule a re-hosted chart or table depends on resolve exactly as on a slide.
 const READING_ARTICLE_CSS = `
 html,body{background:var(--bg,#fff)}
 #lat-read{--lat-prose:68ch;box-sizing:border-box;display:grid;
@@ -7371,7 +7368,7 @@ async function buildReadingArticleDocument(docHtml, deckScheme) {
 }
 
 /**
- * Component-aware DOM speech projection for the export (2026-07-11-manifest-speech
+ * Layout-aware DOM speech projection for the export (2026-07-11-manifest-speech
  * -contract §6 Phase 2). Parses the sanitized-render HTML, sanitizes each slide
  * section (HARD RULE #22 — the caller-sanitizes contract prose-projection requires),
  * and projects each to natural narration DISPLAY text. Returns [] on a projection
@@ -7699,7 +7696,7 @@ async function resolveReadAlong(slideCount, sayLines = [], script = []) {
 // estimate tracks via the shared root producer, then derives one deck-level .vtt
 // (continuous, deck-absolute timeline) plus per-slide <base>.NN.vtt parts. Pure +
 // offline — no audio, no TTS key. See 2026-07-08-read-along-export-manifest.md.
-// EXPORT NARRATION SOURCE: the slide's own CONTENT, narrated by the component-aware
+// EXPORT NARRATION SOURCE: the slide's own CONTENT, narrated by the layout-aware
 // DOM speech projection, unless the author overrode it — a `<!-- @say{…} -->` replaces
 // the generated line entirely. A speaker
 // note is NOT a source: it is the author's, and nothing here reads it. (It was the top

@@ -61,7 +61,7 @@ others lost are §4.
 
 **The category lives in the FILENAME, not in front matter.** This is the part
 worth arguing, because front matter is this repo's idiom everywhere else
-(decision notes, theme manifests). The release bump is derived from the
+(decision notes, palette manifests). The release bump is derived from the
 category, so the derivation is the thing that must not break:
 
 - from a filename, deriving the bump is a **directory listing**. No parser, no

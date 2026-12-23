@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  Why the chart finishes kept see-sawing on #2908. Measured over 32 themes x 2 modes x 3 finishes, text contrast does
+  Why the chart finishes kept see-sawing on #2908. Measured over 32 palettes x 2 modes x 3 finishes, text contrast does
   not hold any chart under 9: on those charts the worst text run is the same in all three finishes. What binds is
   CHANNELS: a single-ink mark (a word, a line) has one color channel, and etch's trait needs two (a wash and an ink
   edge). AA binds in one place, text on its own ground inside a body: a kanban card's inline code caps the card wash
@@ -45,15 +45,15 @@ charts moved scores without settling them.
 ## 2. How it was measured
 
 - **Every text run, every chart.** `tools/chart-finish-reach.mjs` renders the chart gallery
-  (`lib/components/chart/chart.gallery.md`, one or more slides per chart) per theme and mode and measures every text run with the
+  (`lib/layouts/chart/chart.gallery.md`, one or more slides per chart) per palette and mode and measures every text run with the
   repo's contrast probe (`tools/check-slide-contrast.js` `PROBE`) under no finish and under each finish. A scratch copy
-  wrote every run to JSONL instead of only the regressions: 175,360 runs over 32 themes (every shipped palette but
+  wrote every run to JSONL instead of only the regressions: 175,360 runs over 32 palettes (every shipped palette but
   `a11y-base`) x light and dark x {none, pigment, etch, tone}. The shipped tool, in `--check` mode on the same tree
   with `print` added, reported **0 regressions** in all three finishes.
 - **Status solids.** OKLab lightness and chroma of `--pass-mark` / `--fail-mark` (muted) and the `-vivid-` pair, read
-  from each brand theme's `light-dark()` declarations (14 brand themes; the a11y themes and `*-dark` aliases declare
-  these elsewhere or inherit them), and each one's WCAG contrast against the theme's own slide.
-- **Kanban card tint.** One kanban slide with inline code on plain cards, rendered per theme and mode, the card
+  from each brand palette's `light-dark()` declarations (14 brand palettes; the a11y palettes and `*-dark` aliases declare
+  these elsewhere or inherit them), and each one's WCAG contrast against the palette's own slide.
+- **Kanban card tint.** One kanban slide with inline code on plain cards, rendered per palette and mode, the card
   background swept from 0% to 30% of the first hue over the slide, then measured again under each shipped finish;
   every `<code>` run read with the same probe.
 - **Scores** are #2908's blind scorers' (r15, mean of 2, on cdf3de6). They are the reason a chart is on this list, not
@@ -61,14 +61,14 @@ charts moved scores without settling them.
 
 ## 3. Per chart class: which constraints bind
 
-Worst text run per chart over all 64 theme x mode pairs (ratio : 1, need 4.5):
+Worst text run per chart over all 64 palette x mode pairs (ratio : 1, need 4.5):
 
 | chart | none | pigment | etch | tone | what sets the floor |
 |---|---|---|---|---|---|
 | kanban | 4.58 | 4.58 | 4.58 | 4.58 | a column title on concrete dark: the member's ink, not the finish |
 | word-cloud | 4.65 | 4.65 | 4.66 | 4.66 | a word on concrete light |
-| slope | 4.67 | 4.67 | 4.67 | 4.67 | the axis year, the theme's muted ink |
-| bullet | 4.67 | 4.67 | 4.67 | 4.67 | the target label, the theme's muted ink |
+| slope | 4.67 | 4.67 | 4.67 | 4.67 | the axis year, the palette's muted ink |
+| bullet | 4.67 | 4.67 | 4.67 | 4.67 | the target label, the palette's muted ink |
 | risk-matrix | 4.60 | 4.64 | 4.67 | 4.67 | a risk number on a11y-deuteranopia dark |
 | flowchart | 4.67 | 4.60 | 4.67 | 4.67 | a node name, the per-body ink pick (pigment) |
 | progress | 4.60 | 4.60 | 4.67 | 4.67 | the status word beside the bar |
@@ -77,7 +77,7 @@ Worst text run per chart over all 64 theme x mode pairs (ratio : 1, need 4.5):
 
 Two numbers recur. **4.58** is the floor of `inkOn` (`tools/build-marks-css.js`): a mark that picks black or white
 from its own body clears at least 4.582:1 by construction, so wherever a finish moves a body under text, the text
-cannot fail and cannot do much better than that on a mid-tone body either. **4.67** is the theme's own muted ink on
+cannot fail and cannot do much better than that on a mid-tone body either. **4.67** is the palette's own muted ink on
 concrete light, which no finish touches. The finish is not the binding term on any row.
 
 By class:
@@ -104,7 +104,7 @@ By class:
 
 ## 4. The measured ranges
 
-**Kanban card tint under pigment** (the highest tint that keeps inline code at 4.5:1 on every theme):
+**Kanban card tint under pigment** (the highest tint that keeps inline code at 4.5:1 on every palette):
 
 | card tint (first hue over the slide) | 0% (shipped) | 4% | 6% | 8% | 10% | 12% | 14% | 16% | 20% | 24% | 30% |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -126,7 +126,7 @@ The gallery sweep in §3 missed it because the gallery's kanban puts its inline 
 (a status card or a `keyline`/`tinted` board), so its code runs read the same in every finish. A defect #2908
 shipped; fixed in PR #2960 by capping the light-slide card wash at 8% under every finish.
 
-**Status solids, fail minus pass** (OKLab; contrast is against the theme's own slide; 14 brand themes):
+**Status solids, fail minus pass** (OKLab; contrast is against the palette's own slide; 14 brand palettes):
 
 | set | face | lightness | chroma | contrast off the slide | fail louder on both counts |
 |---|---|---|---|---|---|
@@ -135,9 +135,9 @@ shipped; fixed in PR #2960 by capping the light-slide card wash at 8% under ever
 | vivid | light | +0.072 (0.068 to 0.072) | +0.077 (0.062 to 0.099) | -1.44 (-1.56 to -0.79) | 0 of 14 |
 | vivid | dark | +0.066 (0.053 to 0.075) | +0.085 (0.066 to 0.121) | +0.40 (+0.28 to +0.58) | 14 of 14 |
 
-The solver (`STATUS_BAR` / `DARK_SPREAD` in `lib/theme/chart-solids.js`) puts done deepest so that "a settled status
+The solver (`STATUS_BAR` / `DARK_SPREAD` in `lib/palette/chart-solids.js`) puts done deepest so that "a settled status
 is the quietest mark on the slide". On a dark slide, deepest IS quietest, and the exceptions stand 0.4 further off the
-slide with more chroma: the red is louder on purpose, in every brand theme. On a light slide the same order runs the
+slide with more chroma: the red is louder on purpose, in every brand palette. On a light slide the same order runs the
 other way (deepest is the most contrast against white), and the chroma gap is what keeps red from reading quieter.
 So the reviewers' "reds louder than greens in pigment dark" is the intended hierarchy, and what is uneven is the
 light face, where done stands 1.4 further off the slide than fail.
@@ -160,10 +160,10 @@ and the line chart was already at 2.6; the word cloud takes (a); item 2 as the 8
 2. **Fix the kanban card under etch and tone, then name the exception.** No finish can wash a card that carries
    inline code past 8% on a light slide (§4), and etch and tone do today. Options: cap the light-slide card wash at 8%
    under every finish (a one-line generator change; etch and tone cards read quieter), or re-solve the code chip's
-   own ground so it stops depending on the card (a member change and a contrast re-solve on every theme).
+   own ground so it stops depending on the card (a member change and a contrast re-solve on every palette).
    **Recommendation: the cap, now, in its own PR**; pigment keeps its accent bar and no tint, recorded as the exception.
 3. **Leave the dark status hierarchy as it is**, and record in `chart-styling.md` §3 that red reading louder than
    green on a dark slide is the solver's order, not a defect. If the owner wants the light face to match ("exceptions
-   louder" on both), that is a solver change in `lib/theme/chart-solids.js`, its own PR with the CVD floor re-run.
+   louder" on both), that is a solver change in `lib/palette/chart-solids.js`, its own PR with the CVD floor re-run.
 4. **Settle the remaining sub-9 text-bearing charts by level, not by rule** (tone flowchart and progress 8.5, risk-matrix
    7.5, bullet 8). §3 shows nothing structural blocks them; a level change is a taste call the blind scorers can grade.

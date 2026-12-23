@@ -109,7 +109,7 @@ Most are the November–December initiatives, epics and handoffs. Each also need
 | #3527 | L | medium | Custode: a storage and sync library with bring-your-own connectors |
 | #3528 | K | medium | Lente: the deck state machine — outline, sections, slides, panes, pages and views |
 | #3529 | N | low | Audit and optimize the fit-everywhere work (#2988) after it lands, without weakening fit |
-| #3530 | K | low | Audit and optimize the base and component CSS without changing how any slide looks |
+| #3530 | K | low | Audit and optimize the base and layout CSS without changing how any slide looks |
 | #3531 | O | low | [Initiative] Lattice agent-native authoring and design intelligence |
 | #3533 | O | low | [Epic] Agent-native authoring E1 — Inference economics and performance |
 | #3534 | O | low | [Epic] Agent-native authoring E3 — Capability foundations |
@@ -201,7 +201,7 @@ state, never close by hand).
 3. **#2060** — overflow ratchet above baseline: a shipped slide clips.
 4. **#4020** — Studio and CLI player files differ: one export path ships different bytes.
 5. **#2035** — Studio E2E nightly red on main.
-6. **#2989** — fit nightly: a component splits worse than baseline (content clipped or lost).
+6. **#2989** — fit nightly: a layout splits worse than baseline (content clipped or lost).
 7. **#3346** — SkillSpector: an agent skill carries an unexcused security finding.
 8. **#3072** — Firefox live-session spec red on main.
 9. **#3654** — an armed PR still merges after the owner says `hold` or `auto off`: unapproved merges to main.
@@ -211,8 +211,8 @@ state, never close by hand).
 13. **#3011** — the exported player crushes a 4K deck to 1280×720; its own check is red on clean main.
 14. **#1754** — the #22 stylesheet sink has reopened four times; one chokepoint ends the class.
 15. **#1513** — narration silently skips most of a slide on the on-device rung.
-16. **#1865** — every Studio/AI/Fabricate theme silently loses categorical texture.
-17. **#1861** — `--cat-N-fill` overrides are silently inert on nine textured themes.
+16. **#1865** — every Studio/AI/Fabricate palette silently loses categorical texture.
+17. **#1861** — `--cat-N-fill` overrides are silently inert on nine textured palettes.
 18. **#1605** — quadrant silently deletes item names that do not fit.
 19. **#1901** — two trailing paragraphs abort the coda: the Key Insight prints as body text.
 20. **#1075** — cards-stack clips a card's text with no overflow signal.
@@ -244,7 +244,7 @@ state, never close by hand).
 | #2035 | A | high | high | Studio E2E nightly red on main (live alarm) |
 | #2285 | A | high | high | three on-demand gates red on main incl. 1.00:1 invisible text (Oct; re-run needed) |
 | #2912 | A | high | high | Studio sandbox security specs red on main: treat as possible leak |
-| #2989 | A | high | high | fit-nightly: a component splits worse than baseline on main |
+| #2989 | A | high | high | fit-nightly: a layout splits worse than baseline on main |
 | #3011 | A | medium | high | player shows 4K deck at 1280x720; verify-player-input red on clean main |
 | #3072 | A | high | high | Firefox live-session spec red on main (live alarm) |
 | #3121 | A | high | high | perf-nightly docs regression (live alarm) |
@@ -266,8 +266,8 @@ state, never close by hand).
 | #1513 | C | high | high | narration silently skips most of a slide on on-device rung |
 | #1605 | C | high | high | quadrant silently deletes names that don't fit |
 | #1678 | C | medium | high | imported motion scenes silently discarded |
-| #1861 | C | high | high | --cat-N-fill overrides silently inert on 9 textured themes |
-| #1865 | C | high | high | derive.js emits no texture: every generated theme silently loses channel |
+| #1861 | C | high | high | --cat-N-fill overrides silently inert on 9 textured palettes |
+| #1865 | C | high | high | derive.js emits no texture: every generated palette silently loses channel |
 | #1901 | C | high | high | two trailing paragraphs abort coda harvest: Key Insight unstyled |
 | #2171 | C | medium | high | author's dropped chart label still silent |
 | #2286 | C | medium | high | word-cloud silently drops a word on two shipped slides |
@@ -278,7 +278,7 @@ state, never close by hand).
 | #1838 | C | high | medium | caption may bind wrong page across autosplit; unconfirmed |
 | #1932 | C | medium | medium | headline: silent no-op on split-panel/compare |
 | #1953 | C | medium | medium | validateEssentials accepts dark bg for light slots |
-| #1994 | C | medium | medium | Studio theme named like a built-in replaces it; memo keys on name |
+| #1994 | C | medium | medium | Studio palette named like a built-in replaces it; memo keys on name |
 | #2087 | C | low | medium | Inspector shows wrong toggle state on trailing YAML comment |
 | #3694 | C | — | medium | undeclared-face text unselectable in PDF, looks fine |
 | #1925 | C | low | low | print band pole pin inert on export path; latent |
@@ -304,9 +304,9 @@ state, never close by hand).
 | #1615 | D | medium | medium | per-slide dark class collapses a11y categorical ramp |
 | #1640 | D | medium | medium | export-path cascade fix prerequisites + three off-path defects |
 | #1685 | D | medium | medium | a11y --diagram-critical flat on dark slide |
-| #1736 | D | medium | medium | color-mode: dark reaches light-only a11y themes |
+| #1736 | D | medium | medium | color-mode: dark reaches light-only a11y palettes |
 | #1905 | D | medium | medium | state inks never scored as ink: latent sub-AA in 6 palettes |
-| #1929 | D | medium | medium | theme picker unreachable at 820px |
+| #1929 | D | medium | medium | palette picker unreachable at 820px |
 | #1933 | D | medium | medium | toolbar dial wrong ARIA pattern; touch targets under floor |
 | #1954 | D | medium | medium | reduced-motion viewer sees empty stage |
 | #1975 | D | medium | medium | disabled Save explains itself to pointer only |
@@ -332,9 +332,9 @@ state, never close by hand).
 | #1308 | F | medium | medium | slice/deck sweep doesn't measure what ships |
 | #1405 | F | medium | medium | matrix-grid ::after labels never inspected for clip |
 | #1442 | F | high | medium | equivalence harness for fast preview; label high, but no live defect cited beyond a typing regression |
-| #1459 | F | medium | medium | theme token contract hand-kept in 4 places, drifted 95 vs 91, carta unchecked |
+| #1459 | F | medium | medium | palette token contract hand-kept in 4 places, drifted 95 vs 91, carta unchecked |
 | #1550 | F | medium | medium | coverWindow fix unguarded: revert passes 5773 tests |
-| #1623 | F | medium | medium | theme color change stales artifacts 3 hops deep, no per-PR gate |
+| #1623 | F | medium | medium | palette color change stales artifacts 3 hops deep, no per-PR gate |
 | #1791 | F | high | medium | AI faculties tested only against fake replies; eval matrix (paid calls) |
 | #1855 | F | medium | medium | bench:check never sets won for browser tiers: wins reported as variance |
 | #1871 | F | medium | medium | no gate reads the PDF tag tree |
@@ -403,7 +403,7 @@ state, never close by hand).
 | #1241 | I | medium | low | dropdown-menu portal misses lx-ui scope |
 | #1267 | I | low | low | free-form panel inputs under keyboard + gate |
 | #1284 | I | medium | low | autocomplete not context-aware; owner idea, feature-sized |
-| #1995 | I | low | low | invalid theme name disables Save silently |
+| #1995 | I | low | low | invalid palette name disables Save silently |
 | #1558 | I | medium | retire | first half fixed by #1580 (merged 2026-08-11); zoom half carried by #1578 |
 | #1633 | J | medium | high | state-chart deck never settles: transform pipeline loops forever on idle page |
 | #2190 | J | medium | medium | cold paste paints raw Mermaid source 13-27 frames |
@@ -438,8 +438,8 @@ state, never close by hand).
 | #1395 | K | low | low | line-ending spike, no demonstrated defect |
 | #1494 | K | medium | low | shell CSS in template literals; build trap |
 | #1502 | K | low | low | two buildReadAlong exports; naming hazard |
-| #1522 | K | medium | low | classify variantAxes for 36 components |
-| #1534 | K | medium | low | skeletons hand-mirror components; spike |
+| #1522 | K | medium | low | classify variantAxes for 36 layouts |
+| #1534 | K | medium | low | skeletons hand-mirror layouts; spike |
 | #1542 | K | medium | low | blankCode regex approximation on preview path |
 | #1603 | K | low | low | player sizing rules may be redundant |
 | #1764 | K | medium | low | fold deck-config.js onto Studio rows |
@@ -480,7 +480,7 @@ state, never close by hand).
 | #648 | L | medium | low | render-in-the-loop for Studio-AI; spike |
 | #964 | L | low | low | lens suggestions via NLP; spike |
 | #982 | L | low | low | AI voice-rewrite behind diff gate |
-| #1061 | L | low | low | anima component design spike |
+| #1061 | L | low | low | anima layout design spike |
 | #1138 | L | low | low | fluid viewer edge-cap follow-ups, non-blocking |
 | #1461 | L | medium | low | measure LLM fit judge before recommender UI |
 | #1468 | L | medium | low | code-block surface outside .code slides; design question |
@@ -488,9 +488,9 @@ state, never close by hand).
 | #1578 | L | medium | low | exported player has no zoom (inert pinch now) |
 | #1713 | L | low | low | PPTX rounded corners via background |
 | #1765 | L | low | low | UI for narrative grammar directives |
-| #1841 | L | medium | low | hand-edit theme CSS / finish recipe |
+| #1841 | L | medium | low | hand-edit palette CSS / finish recipe |
 | #1854 | L | medium | low | player carries no lenses |
-| #1892 | L | medium | low | let a component decline the coda |
+| #1892 | L | medium | low | let a layout decline the coda |
 | #1935 | L | low | low | shared deck has no voice |
 | #1938 | L | medium | low | backup carries no asset history; format change |
 | #1951 | L | medium | low | three Coach/Chat follow-ups |
@@ -501,8 +501,8 @@ state, never close by hand).
 | #3208 | L | — | low | Architect chat tools (feedback idea) |
 | #3925 | L | medium | low | five backdrop controls |
 | #3992 | L | medium | low | soft-panel edges follow card-spectrum |
-| #1784 | M | medium | medium | capacity absent from 40 of 61 components while AGENTS.md leads with it |
-| #1945 | M | medium | medium | 54 of 59 components lack agent-contract fields |
+| #1784 | M | medium | medium | capacity absent from 40 of 61 layouts while AGENTS.md leads with it |
+| #1945 | M | medium | medium | 54 of 59 layouts lack agent-contract fields |
 | #279 | M | low | low | README says 25 Mermaid types (still true on main), gallery 26 |
 | #294 | M | low | low | document pixel-check + hook decision |
 | #305 | M | medium | low | two doc-index tables drift; docs hygiene |
@@ -535,7 +535,7 @@ state, never close by hand).
 | #1749 | N | low | low | move 3 integration tests to unit |
 | #1899 | N | medium | low | gotchas taxonomy rot guard |
 | #1922 | N | low | low | 252 stale claude/* branches (was 112); absorb #970, #3423 |
-| #2086 | N | low | low | four cuts of component prose in agent kit |
+| #2086 | N | low | low | four cuts of layout prose in agent kit |
 | #2213 | N | low | low | standing DoR sweep of grandfathered cards (owns audit:queue gaps) |
 | #2301 | N | low | low | context-cost leftovers: n=1 re-measure, build.js wording |
 | #2337 | N | low | low | axis handoff: P1-P3 followups still live |

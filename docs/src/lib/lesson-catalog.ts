@@ -19,7 +19,7 @@ export const LESSONS: readonly LessonMeta[] = [
 	{ id: 'new-deck', question: 'How do I start a new deck?', keywords: ['new', 'create', 'blank', 'start', 'deck'], track: 'basics' },
 	{ id: 'write-slide', question: 'How do I write a slide?', keywords: ['markdown', 'heading', 'text', 'type', 'edit', 'write'], track: 'basics' },
 	{ id: 'add-slide', question: 'How do I add a slide?', keywords: ['insert', 'new slide', 'layout', 'component', 'chart', 'gallery'], track: 'basics' },
-	{ id: 'change-theme', question: 'How do I change the theme?', keywords: ['theme', 'colors', 'palette', 'look', 'style', 'font'], track: 'basics' },
+	{ id: 'change-theme', question: 'How do I change the palette?', keywords: ['theme', 'colors', 'palette', 'look', 'style'], track: 'basics' },
 	{ id: 'present', question: 'How do I present?', keywords: ['present', 'slideshow', 'full screen', 'play', 'show'], track: 'basics' },
 	{ id: 'export-pdf', question: 'How do I export a PDF?', keywords: ['pdf', 'export', 'download', 'save', 'print', 'share', 'send'], track: 'basics' },
 	{ id: 'add-chart', question: 'How do I add a chart?', keywords: ['chart', 'graph', 'bar', 'plot', 'data', 'numbers'], track: 'building' },

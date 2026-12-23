@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Auto-split — structure decides"
 ---
@@ -78,10 +78,10 @@ _A chart splits when the splitter can reach its seam. On a tall deck journey sta
 
 ## Enrollment across the catalog
 
-- **Enrolled** — 37 of 80 components split
+- **Enrolled** — 37 of 80 layouts split
 - **Whole** — the other 43 ring on overflow, each for a reason recorded in the kernel
-- **Packed** — none, at any count, on any component
-- **Pointed** — every run carries a forward pointer; four components did before
+- **Packed** — none, at any count, on any layout
+- **Pointed** — every run carries a forward pointer; four layouts did before
 
 _A bold lead becomes the next page's pointer — unless it is a FIGURE, which yields to the name beneath it._
 

@@ -86,7 +86,7 @@ the card should show its verdict for the slides it touched).
 
 A **preview** button on each row and in the card header. Pressing it:
 
-- shows the **proposed deck** in the Studio's preview pane (the real renderer, the deck's theme), with
+- shows the **proposed deck** in the Studio's preview pane (the real renderer, the deck's palette), with
   that row's slide in view;
 - marks the pane plainly as a preview: a band reading "Previewing the AI's changes · not applied",
   with **Apply** and **Back** in it;

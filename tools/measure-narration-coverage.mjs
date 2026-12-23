@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Measure how much of each component's slide actually reaches the voice.
+ * Measure how much of each layout's slide actually reaches the voice.
  *
  * The audit at engineering/decisions/2026-09-20-narration-audit.md says "every number below is
  * reproducible from a clean checkout". This is what reproduces them — it was a scratch script
@@ -15,7 +15,7 @@
  *
  * THE RATIO IS CRUDE ON PURPOSE. It is not a quality score — a narrator that computes a fact the
  * slide only draws can exceed 1.0 (funnel does, at 1.81). It is a COVERAGE signal, and its whole
- * job is that it separates the two populations with nothing in between: a component that keeps
+ * job is that it separates the two populations with nothing in between: a layout that keeps
  * its substance in HTML lands at 0.80-1.07, one that keeps it in an SVG at 0.09-0.28.
  *
  * Needs CHROME_PATH (the SessionStart hook exports it) and a built `dist/`.
@@ -30,21 +30,21 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'narration-coverage-'));
 
-// Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), in
+// Every layout (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), in
 // manifest-path order.
-const { loadAll, componentDir } = createRequire(import.meta.url)('../lib/components');
-const manifests = loadAll().sort((a, b) => componentDir(a).localeCompare(componentDir(b)));
+const { loadAll, layoutDir } = createRequire(import.meta.url)('../lib/layouts');
+const manifests = loadAll().sort((a, b) => layoutDir(a).localeCompare(layoutDir(b)));
 
 const slides = [];
 for (const m of manifests) {
 	const sample = m.sample || m.skeleton;
 	if (!sample) continue;
-	slides.push({ bucket: m.bucket || m.function, name: m.name, source: sample.trim() });
+	slides.push({ bucket: m.bucket || m.purpose, name: m.name, source: sample.trim() });
 }
 
 const deckPath = path.join(out, 'all-components.md');
-fs.writeFileSync(deckPath, ['---\ntheme: indaco\n---\n', ...slides.map((s) => `${s.source}\n`)].join('\n---\n\n'));
-process.stdout.write(`${slides.length} components -> ${deckPath}\n`);
+fs.writeFileSync(deckPath, ['---\npalette: indaco\n---\n', ...slides.map((s) => `${s.source}\n`)].join('\n---\n\n'));
+process.stdout.write(`${slides.length} layouts -> ${deckPath}\n`);
 if (process.argv.includes('--deck-only')) process.exit(0);
 
 execFileSync('node', [path.join(ROOT, 'dist/lattice.js'), deckPath, '-o', path.join(out, 'deck.pdf'), '--captions'], {
@@ -73,4 +73,4 @@ for (const r of rows) {
 	process.stdout.write(`${`${r.bucket}/${r.name}`.padEnd(26)}${String(r.src).padStart(6)}${String(r.spoken).padStart(8)}${r.ratio.toFixed(2).padStart(8)}\n`);
 }
 const mean = rows.reduce((a, r) => a + r.ratio, 0) / rows.length;
-process.stdout.write(`\nmean ratio ${mean.toFixed(3)} across ${rows.length} components\nartifacts in ${out}\n`);
+process.stdout.write(`\nmean ratio ${mean.toFixed(3)} across ${rows.length} layouts\nartifacts in ${out}\n`);

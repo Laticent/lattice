@@ -21,7 +21,7 @@ summary: >
 **2026-08-24 · branch `claude/palette-cascade-followup-7dzvik`**
 
 **Area:** the committed golden corpus (`examples/**.pdf`, `exemplars/**.pdf`,
-`design/*.gallery.pdf`, `themes/palette-audit.pdf`, `test/integration/baseline-decks/`),
+`design/*.gallery.pdf`, `palettes/palette-audit.pdf`, `test/integration/baseline-decks/`),
 `tools/regression-gate.mjs`
 
 ## 1. The reading #1803 asked for
@@ -69,7 +69,7 @@ cross-host rasterization effect would not agree on *which* artifacts it touches.
 
 **The 7-vs-5 page count is the band showing up at the margin, and it is worth stating rather
 than smoothing over:** two of the seven pages the runner scored over `FAIL_FRACTION` fell
-under it here. Those two are the cross-host component. Five are not, and one deck of 196 is
+under it here. Those two are the cross-host layout. Five are not, and one deck of 196 is
 one sample — the claim this table supports is "cross-host noise is not the CAUSE", not "the
 per-page counts are host-independent".
 
@@ -110,7 +110,7 @@ session telling them so. The last three blesses all took that default:
 | #1804 (2026-08-24) | galleries | default (its one deck PDF is a new demo, not a re-bless) |
 
 Deck goldens were last re-blessed on **2026-08-18**. Between that and `fd3176e` sit twelve
-commits touching `lib/`, `themes/` or `lattice-emulator.js`. 184 of 199 is what six days of
+commits touching `lib/`, `palettes/` or `lattice-emulator.js`. 184 of 199 is what six days of
 that costs.
 
 **#1789 is not the sole cause, and the correction matters.** It is the loudest — eighteen
@@ -145,7 +145,7 @@ not off a token table.
 
 Two contracts landed on one token. `checklist.styles.css:93–99` sets the todo ring from
 `--text-label` under a docblock that calls the state "a NEUTRAL state, not a failure"; #1801
-(`themes/cuoio.css:114`) re-pointed `--text-label` at `--brand-accent`, and
+(`palettes/cuoio.css:114`) re-pointed `--text-label` at `--brand-accent`, and
 `2026-08-23-measurement-primitives-reach-the-reader.md:357` states the contract outright —
 "`--text-label` is accent-hued EMPHASIS, not a de-emphasis tier." Both edits are right on their
 own. Ten palettes declare `--text-label` from the accent, so ten render it this way.
@@ -220,7 +220,7 @@ green in 59 seconds on a PR touching 183 golden PDFs and posted no before/after 
 right to. `tools/golden-diff.mjs` excludes deck goldens **twice over** — the pathspec at :85 is
 `git diff --name-only <base> -- lib`, and `GOLDEN_RE` at :69 is `/\.gallery\.(light|dark)\.pdf$/`.
 Neither matches `examples/**.pdf`, `exemplars/**.pdf`, `design/*.gallery.pdf` or
-`themes/palette-audit.pdf`.
+`palettes/palette-audit.pdf`.
 
 So the corpus has three surfaces and they do not agree on what the corpus IS:
 

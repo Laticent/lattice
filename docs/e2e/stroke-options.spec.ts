@@ -4,7 +4,7 @@ import { CHROME, gotoStudio, openDeckSettingsAt, openSection, persistedSource, s
 // Renames Q2: `bar` split by meaning, so the eyebrow mark and the stamp shape are `stroke`. Studio → Accent writes
 // the new word for each. The engine and lint side is test/unit/core/q2-key-renames.test.js.
 
-const DECK = '---\nmarp: true\ntheme: indaco\n---\n\n# Stroke options\n\n---\n\n<!-- @meta{class=draft} -->\n\n## A slide\n\nBody\n';
+const DECK = '---\nmarp: true\npalette: indaco\n---\n\n# Stroke options\n\n---\n\n<!-- @meta{class=draft} -->\n\n## A slide\n\nBody\n';
 
 for (const [label, width, height] of [
 	['desktop', 1440, 900],

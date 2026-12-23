@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-10-22-venue-conformance.md §6
 source: https://github.com/Laticent/lattice/pull/2862
 ---
 
-# Decide what a venue means on a portrait canvas: display components clip at hall on tall
+# Decide what a venue means on a portrait canvas: display layouts clip at hall on tall
 
 why now   — title, quote, content, topic fact, closing, scene, video and others clip at tall/hall because type scales twice (canvas, then venue). The harness records them as known. Either portrait ignores the venue lift, or the venue contract is documented as landscape-only.
 where     — engineering/typography.md §7; lib/base/base.modifiers.css venue block.

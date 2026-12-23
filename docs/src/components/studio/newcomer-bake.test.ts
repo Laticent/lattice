@@ -7,12 +7,12 @@ import { __resetPreviewSheets, preparePreviewCss } from '@/lib/preview-sheet';
 import { materializeThemeFontUrls } from '@/lib/theme-font-urls.mjs';
 import type { NewcomerBake } from '@/playground/single-slide-render';
 
-const THEME_BASE = '/playground/v/abc/themes/';
+const THEME_BASE = '/playground/v/abc/palettes/';
 const SHEET_URL = `${THEME_BASE}cuoio.preview-default.css`;
 // A prepared template names its fonts under the build's prefix; the sheet puts this theme base in its place.
-const TEMPLATE = "@font-face{src:url('/__lattice_theme_font_build__/themes/fonts/a.woff2')}";
+const TEMPLATE = "@font-face{src:url('/__lattice_theme_font_build__/palettes/fonts/a.woff2')}";
 const SHEET = materializeThemeFontUrls(TEMPLATE, THEME_BASE);
-const NETWORK = "@font-face{src:url('/__lattice_theme_font_build__/themes/fonts/net.woff2')}";
+const NETWORK = "@font-face{src:url('/__lattice_theme_font_build__/palettes/fonts/net.woff2')}";
 
 const bake = (extra: Partial<NewcomerBake> = {}): NewcomerBake =>
 	({

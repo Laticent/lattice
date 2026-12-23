@@ -135,7 +135,7 @@ rename work". #4403 renames the product's words; its contract is `engineering/de
 
 | Old | New |
 |---|---|
-| component (the per-slide pick) | **layout** |
+| component (the per-slide pick) | **layout** | <!-- rename-vocabulary: keep (the term map names the old word) -->
 | deck key `preset:` | **`theme:`**, the whole look |
 | deck key `theme:` (the colors) | **`palette:`** |
 | `backdrop:` | **`finish: <name> <strength> <mask>`** |

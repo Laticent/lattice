@@ -3,7 +3,7 @@ status: shipped
 summary: Decision-aid deck rendering each redundancy cluster's members with parallel content to show keep / merge / drop calls
 marp: true
 size: 4K
-theme: atelier
+palette: atelier
 paginate: true
 header: "Lattice · Layout redundancy clusters — keep / merge / drop"
 ---
@@ -22,7 +22,7 @@ Each section renders every member of a cluster with parallel content. Near-ident
 
 ## How to read this deck
 
-- **[KEEP]** — survives as the base component.
+- **[KEEP]** — survives as the base layout.
 - **[MERGE → x]** — folds into the survivor as a variant.
 - **[DROP → x]** — retired entirely; authors use the survivor.
 
@@ -287,4 +287,4 @@ Keep **divider**. Merge **subtopic** as the light variant — identical slots (e
 - Cluster 4: 2 → 1 (−1)
 - Cluster 5: 2 → 1 (−1)
 
-**58 → ~50 components.** The confusing `split-` selection space is cut roughly in half.
+**58 → ~50 layouts.** The confusing `split-` selection space is cut roughly in half.

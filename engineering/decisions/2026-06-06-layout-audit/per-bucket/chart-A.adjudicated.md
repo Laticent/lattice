@@ -1,5 +1,5 @@
 # Chart bucket — Part A — Adjudicated checker report
-## Components: gantt · kanban · piechart · progress
+## Layouts: gantt · kanban · piechart · progress
 
 ---
 
@@ -46,7 +46,7 @@ Pages viewed: light p1-p8, dark p4; detail crop p2
 
 - **Doc-align — CONFIRM.** Anatomy matches render precisely. The footer abbreviation note is correct but extremely minor. One additional observation: the docs say "A column titled Done / Completed / Shipped / Closed dims its cards" — render confirms this works correctly (DONE header goes green, cards go 0.52 opacity).
 
-- **DS — CONFIRM with addition.** Palette-blind in kanban.styles.css — confirmed no hex literals in component rules. The Mermaid `cluster.section-N` rules block (lines 214-259) does make the component CSS file 70+ lines longer than its actual component rules. Maker's suggestion to move it is valid.
+- **DS — CONFIRM with addition.** Palette-blind in kanban.styles.css — confirmed no hex literals in layout rules. The Mermaid `cluster.section-N` rules block (lines 214-259) does make the layout CSS file 70+ lines longer than its actual layout rules. Maker's suggestion to move it is valid.
 
 - **Consistency — CONFIRM.** Eyebrow, column header monospace uppercase, status pills — all match gantt and progress exactly.
 
@@ -59,7 +59,7 @@ Pages viewed: light p1-p8, dark p4; detail crop p2
 Final top fixes:
   1. `kanban transform` — Add a `min-height` to `.kanban-card` so single-line and two-line cards have the same visual weight within a column, reducing the height-variance rhythm break.
   2. `kanban.manifest.json` and `kanban.docs.md` — Add an explanatory note on why `form: "timeline"` is used for a snapshot layout; the contradiction between manifest form and docs anti-pattern text will confuse authors.
-  3. `kanban.styles.css` — Move the Mermaid `.cluster.section-N` rules block to `_chart-family.css` or a dedicated `kanban.mermaid.css` to keep component CSS focused.
+  3. `kanban.styles.css` — Move the Mermaid `.cluster.section-N` rules block to `_chart-family.css` or a dedicated `kanban.mermaid.css` to keep layout CSS focused.
 
 ---
 
@@ -82,9 +82,9 @@ Pages viewed: light p1-p10, dark p2-p4; detail crops p2 (center), p4 (overview)
 
 - **Readability — CONFIRM.** Legend at --fs-meta (11.25pt) is marginal at desk distance. Swatch size 1.09375cqi is too small for quick color identification.
 
-- **Doc-align — REVISE (more severe than maker reported).** The anatomy block does NOT match the render orientation: the anatomy shows the disc centered with legend to the right, but the render (p2, detail crop) shows the disc pushed LEFT of center with the legend to its right — the disc+legend pair is centered but the disc itself is left of center within the pair. This is CSS-confirmed: `.piechart-figure` is `justify-content: center` on the row, the `.piechart-svg` has fixed 25cqi width, and the legend has `min-width: 21.875cqi max-width: 29.6875cqi`. So the disc takes 25cqi and the legend takes 22-30cqi of the flex row, making the disc consistently ~40-45% of the total figure width — centered-within-pair but disc-left-in-pair. Beyond that: `variantDocs.cover.caption` says "the donut + legend fill the slide" — the render proves this is false. The donut/legend manifestly do not fill the slide in any measured dimension. This is the most significant doc drift in the four components.
+- **Doc-align — REVISE (more severe than maker reported).** The anatomy block does NOT match the render orientation: the anatomy shows the disc centered with legend to the right, but the render (p2, detail crop) shows the disc pushed LEFT of center with the legend to its right — the disc+legend pair is centered but the disc itself is left of center within the pair. This is CSS-confirmed: `.piechart-figure` is `justify-content: center` on the row, the `.piechart-svg` has fixed 25cqi width, and the legend has `min-width: 21.875cqi max-width: 29.6875cqi`. So the disc takes 25cqi and the legend takes 22-30cqi of the flex row, making the disc consistently ~40-45% of the total figure width — centered-within-pair but disc-left-in-pair. Beyond that: `variantDocs.cover.caption` says "the donut + legend fill the slide" — the render proves this is false. The donut/legend manifestly do not fill the slide in any measured dimension. This is the most significant doc drift in the four layouts.
 
-- **DS — CONFIRM.** Palette-blind in component CSS. Chart-family hex fallback issue acknowledged.
+- **DS — CONFIRM.** Palette-blind in layout CSS. Chart-family hex fallback issue acknowledged.
 
 - **Consistency — CONFIRM.** The disc-to-slide ratio is markedly smaller than how progress, gantt, and kanban fill their canvas. The piechart's chart body fills the canvas but the SVG within it does not scale.
 
@@ -161,9 +161,9 @@ Final top fixes:
 
 1. **piechart — 5/10 — REWORK:** disc undersized (25cqi confirmed); cover does NOT rescue it (critical refutation); donut has no total readout despite CSS comment claiming one; variantDocs cover description is factually wrong; legend legibility marginal.
 2. **gantt — 7/10 — POLISH:** unstyled bars inherit info-blue making no-status tasks semantically colored; chart underoccupies canvas at 3 lanes; no column boundary hairlines.
-3. **kanban — 8/10 — POLISH:** intra-column card height variance from wrapping titles; form:timeline declaration contradicts docs; Mermaid rules inflate component CSS.
+3. **kanban — 8/10 — POLISH:** intra-column card height variance from wrapping titles; form:timeline declaration contradicts docs; Mermaid rules inflate layout CSS.
 4. **progress — 8/10 — POLISH:** docs anatomy percent-placement mismatch confirmed; label column too narrow at 18.75cqi (25% wrap rate at 8 rows); otherwise excellent.
 
 ### Redundancy and grouping
 
-No changes to maker's calls. All four components occupy distinct slots. No merge or cut warranted. The gantt+kanban sibling relationship (both progression-function, chart-bucket, timeline-form, series-substance) is the closest overlap; their shared status vocabulary and chart-family chrome is a feature, not a redundancy.
+No changes to maker's calls. All four layouts occupy distinct slots. No merge or cut warranted. The gantt+kanban sibling relationship (both progression-function, chart-bucket, timeline-form, series-substance) is the closest overlap; their shared status vocabulary and chart-family chrome is a feature, not a redundancy.

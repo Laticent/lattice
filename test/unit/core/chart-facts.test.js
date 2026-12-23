@@ -341,7 +341,7 @@ test('word-cloud — the head is THREE WORDS, not three tiers', () => {
 });
 
 test('word-cloud — a non-finite weight is held OUT of the arithmetic, and named', () => {
-  // The component's documented hazard: a typo is silently sized to the middle of
+  // The layout's documented hazard: a typo is silently sized to the middle of
   // the scale rather than erroring. Folding it into a share would make narration
   // state a proportion the slide does not show.
   const f = cloud.summarizeCloud([w('a', 4), w('typo', Number.NaN), w('b', 1)]);

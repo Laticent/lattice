@@ -158,7 +158,7 @@ describe('decodeJpeg refuses with a typed code', () => {
     expect(refusal(third)).toBe('unsupported');
   });
 
-  test('impossible frames: zero width, zero sampling, no components, a duplicate id, a bad length', () => {
+  test('impossible frames: zero width, zero sampling, no layouts, a duplicate id, a bad length', () => {
     const sof = seg(base, 0xc0);
     const noWidth = base.slice();
     noWidth.set([0, 0], sof.start + 7);
@@ -223,7 +223,7 @@ describe('decodeJpeg refuses with a typed code', () => {
     expect(refusal(concat(base.subarray(0, 2), Uint8Array.from([0xff, 0x02, 0, 2]), base.subarray(2)))).toBe('bad-marker');
   });
 
-  test('scan headers: a component not in the frame, the wrong length, an MCU over 10 blocks', () => {
+  test('scan headers: a layout not in the frame, the wrong length, an MCU over 10 blocks', () => {
     const sos = seg(base, 0xda);
     expect(refusal(poke(base, sos.start + 5, 99))).toBe('corrupt');
     expect(refusal(poke(base, sos.start + 3, 13))).toBe('bad-marker');
@@ -231,7 +231,7 @@ describe('decodeJpeg refuses with a typed code', () => {
     expect(refusal(poke(base, sof.start + 11, 0x43))).toBe('corrupt'); // 12 luma blocks + 2 chroma in one MCU
   });
 
-  test('a component in two sequential scans', () => {
+  test('a layout in two sequential scans', () => {
     const sos = seg(base, 0xda);
     const eoi = base.length - 2;
     const twice = concat(base.subarray(0, eoi), base.subarray(sos.start, eoi), base.subarray(eoi));
@@ -518,10 +518,10 @@ describe('decodeJpeg on files of many tiny segments, and scans under every other
     expect(message).toContain('coefficients decoded per block');
   });
 
-  test('the components share the budget: four components of 32 one-coefficient scans each decode, a 129th scan is refused', () => {
-    // red team R4-1: four components x 125 one-coefficient scans stayed under a per-block cap (1000 of 1024
-    // a block) and ran 18.8 s at 100 MP, four times the one-component worst case. The cap is per block of
-    // the frame over its components, so four 2048 x 2048 components share what one would get.
+  test('the layouts share the budget: four layouts of 32 one-coefficient scans each decode, a 129th scan is refused', () => {
+    // red team R4-1: four layouts x 125 one-coefficient scans stayed under a per-block cap (1000 of 1024
+    // a block) and ran 18.8 s at 100 MP, four times the one-layout worst case. The cap is per block of
+    // the frame over its layouts, so four 2048 x 2048 layouts share what one would get.
     const w = 2048;
     const data = new Uint8Array((w / 8) ** 2 / 8); // zero bits: an EOB0 per block
     const comps: [number, number, number][] = [1, 2, 3, 4].map((id) => [id, 0x11, 0]);

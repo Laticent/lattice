@@ -20,4 +20,4 @@ done when — the overlay comes down after a cancelled drag. `deck-drop.ts` › 
             one-second dead-man timer on `dragover`.
 evidence  — an e2e arm that opens the Library, sends a native drag in, cancels it, and asserts
             the overlay is hidden (`docs/e2e/deck-drop-import.spec.ts` › `nativeDrag` drives it).
-verify    — tier 0. One component's overlay state.
+verify    — tier 0. One layout's overlay state.

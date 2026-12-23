@@ -65,7 +65,7 @@ transform owns what rows mean together (waterfall's running total, radar's share
 | 4 | **Position decides meaning.** A paragraph above the content holds the axes or kicker; a paragraph below holds the key, caption or legend. Unchanged. |
 | 5 | **Descriptions: one form per container.** In a list, a `>` blockquote indented under the item, which is meant to keep rich Markdown (bold, links, several paragraphs). Flowchart and state-chart already use this form, but today they flatten it to escaped plain text on one line (`lib/core/flowchart-grammar.js` reads the quote from source and the transforms escape it), so keeping Markdown is new work. In a table, `` `{> text}` ``: after a cell's value it describes the cell, in a header cell the column, and a column whose header is `` `{>}` `` holds one plain-text description per row. There is one form per position; a lint refuses `{> …}` in a list row and a blockquote that is not indented under its item. Descriptions are hidden detail: hover and tap on screen, the speaker note in print, never the slide face. A list-to-table reshape that would flatten a rich description warns first. |
 | 6 | **Inside `{> …}` the text is prose** to the first unescaped `}`; commas do not split it; `\}` and `\\` are the escapes. |
-| 7 | **Retired:** a nested bullet as detail on every chart that uses the shared detail substrate (`lib/components/chart/_chart-family/mark-detail.js`), and heatmap's ``note=…`` span (Segno migration row 20). Progress's visible nested note is not detail: it becomes a named visible field, so no slide loses content it shows today. |
+| 7 | **Retired:** a nested bullet as detail on every chart that uses the shared detail substrate (`lib/layouts/chart/_chart-family/mark-detail.js`), and heatmap's ``note=…`` span (Segno migration row 20). Progress's visible nested note is not detail: it becomes a named visible field, so no slide loses content it shows today. |
 | 8 | **Reshaping is a projection between schemas.** One data column to many adds columns in the grid; many to one asks which to keep; a required field that is missing (pie to bullet needs a target) or a type that would change meaning (an unsigned bar value is a level in waterfall) is refused by name, never guessed. |
 | 9 | **The container is `` `{…}` `` inside inline code**, not plain backticks and not bare braces (§4). Compose's custom editors and the editor's autocomplete carry the typing cost. |
 | 10 | **Numbers are ISO in, locale out.** See §5. |
@@ -230,7 +230,7 @@ The adversarial trio (red team, inversion, checker) reviewed the first draft. Wh
    structure, not as rewritten source). The record form is linted, not drawn: `chart-row-record-unread` warns on a
    data row written as one record and names the old spans, because today that row loses its value; it has no
    machine fix, so a bulk fix never pushes decks away from the form phase 4 writes. A schema the chart does not draw
-   yet does not count as the component reading a span (`componentReads`), so the pill lint still judges it. Names
+   yet does not count as the layout reading a span (`componentReads`), so the pill lint still judges it. Names
    decided by the schema: waterfall's marker is `kind` (`total` / `step`), progress's `status` is the shared status
    vocabulary (`lib/core/chart-status.js`) and its visible note is `note`, and stacked-bar's authored group total is
    dropped (no group row in the corpus carries a span, census note §4). Left out until a reader reads it: quadrant's

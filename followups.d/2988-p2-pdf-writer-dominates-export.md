@@ -17,7 +17,7 @@ under 1 s.
 
 ```text
   P2 · make the CLI's vector PDF export faster on large decks
-       why now   — Owner, 2026-11-17: "we want this to be performant". On lib/components/legal/legal.gallery.md
+       why now   — Owner, 2026-11-17: "we want this to be performant". On lib/layouts/legal/legal.gallery.md
                    at --size square (125 pages from 40 slides) the export takes 174 s warm: 127 s is fit grace's
                    31 trial renders (each a fresh lattice.js and browser), 37.6 s is capture (the slide camera,
                    290 ms a slide), and writing the PDF is 0.46 s. examples/read-along-captions.md: 6.2 s, 3.3 s

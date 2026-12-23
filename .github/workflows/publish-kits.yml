@@ -50,7 +50,7 @@ on:
       # was written because this comment already claimed the list was verified
       # while CLAUDE.md and build-bucket-galleries.js were both missing from it.
       - 'lib/**'
-      - 'themes/**'
+      - 'palettes/**'
       - 'assets/fonts/**'
       - 'kit/**'
       - 'LICENSE'
@@ -69,7 +69,7 @@ on:
       # ABOUT the ontology and is read by no generator — listing it would fire a
       # full npm ci + build + publish for no output change.
       - 'tools/build-docs-portal.js'
-      - 'tools/build-component-docs.js'
+      - 'tools/build-layout-docs.js'
       - 'tools/build-forms.js'
       - 'tools/build-concepts.js'
       - 'tools/build-bucket-galleries.js'
@@ -82,7 +82,7 @@ on:
       # wording until someone next happens to touch another input.
       - 'CLAUDE.md'
       # The kit ships design/skills/ VERBATIM. DECK_CANON (lib/authoring),
-      # THEME_CANON (lib/theme) and COMPONENT_CANON (lib/layout) ride on lib/**
+      # THEME_CANON (lib/palette) and COMPONENT_CANON (lib/layout) ride on lib/**
       # above; design/skills/ does not, and without it editing a skill would not
       # republish the kit. mastro.ts is deliberately NOT listed — the kit stopped
       # reading it when FINISH_SYSTEM was dropped, so listing it would republish for
@@ -91,7 +91,7 @@ on:
       # The design kit (Laticent/skills plugins/design): its sources, its committed assembled skills, and
       # the generator. A canonical doc a skill includes needs no entry of its own: build:check
       # fails until design/kit/skills/ is regenerated, so that change lands under design/kit/**
-      # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
+      # in the same PR. The starter tokens.css reads palettes/** and lib/** (above).
       - 'design/kit/**'
       - 'tools/build-design-kit.mjs'
       # The command-center kit (Laticent/cabina, gated by CABINA_PUBLISHED): its source tree and

@@ -49,7 +49,7 @@ const DIAGRAM = '```mermaid\nflowchart LR\n  A["Alpha node"] --> B["Beta node"]\
 function deck(frontMatterExtra, slideClasses) {
   const slides = slideClasses.map((cls) =>
     `${cls ? `<!-- @meta{class=diagram ${cls}} -->\n\n` : ''}## Slide\n\n${DIAGRAM}`);
-  return `---\nmarp: true\ntheme: indaco\n${frontMatterExtra}\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+  return `---\nmarp: true\npalette: indaco\n${frontMatterExtra}\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 
 /** Render a deck and report, per slide, the baked face and the cascade's `--font-body`. */
@@ -173,7 +173,7 @@ describe('the per-diagram font keys cover every one mermaid ships', () => {
   });
 
   test('a pinned Mermaid theme stands the font keys down too', () => {
-    // The stand-down is all-or-nothing. A `theme:` pin opts out of the deck's PALETTE,
+    // The stand-down is all-or-nothing. A `palette:` pin opts out of the deck's PALETTE,
     // and the font is part of that palette — it rides `themeVariables.fontFamily` for
     // every other family. Sending the per-diagram font keys while standing
     // `themeVariables` down gave a pinned diagram stock colors wearing the deck's type,

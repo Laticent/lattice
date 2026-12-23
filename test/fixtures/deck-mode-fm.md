@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carta
+palette: carta
 drawing: sketch
 finish: atrium
 pagination: true

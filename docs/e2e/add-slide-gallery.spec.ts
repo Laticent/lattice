@@ -1,11 +1,11 @@
 import { addedNote, CHROME, expect, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
 
-// The add-slide gallery over the component catalog: open, search, insert → a new
-// slide carrying that component's skeleton (rail count +1). The gallery replaced
+// The add-slide gallery over the layout catalog: open, search, insert → a new
+// slide carrying that layout's skeleton (rail count +1). The gallery replaced
 // the old cmdk text list — tiles are live-preview buttons named "Insert <name>"
-// (the tile action names the component; the DOOR says "New slide").
+// (the tile action names the layout; the DOOR says "New slide").
 
-test('inserting a component adds a slide from the catalog @journey-6', async ({ page }) => {
+test('inserting a layout adds a slide from the catalog @journey-6', async ({ page }) => {
 	await gotoStudio(page);
 	const n = await slideCount(page);
 
@@ -14,7 +14,7 @@ test('inserting a component adds a slide from the catalog @journey-6', async ({ 
 	// One door, one name: the launcher says "New slide" and what opens is titled
 	// "New slide" too. Asserted HERE, on the real built Studio, and not only in jsdom —
 	// the launcher/panel disagreement this fixes is exactly the class of defect a
-	// component test can miss because it never renders the shipped chrome together.
+	// React component test can miss because it never renders the shipped chrome together.
 	await expect(page.getByRole('dialog', { name: CHROME.addSlideDialog })).toBeVisible();
 
 	const search = page.getByPlaceholder(/Search \d+ slides/);
@@ -28,7 +28,7 @@ test('inserting a component adds a slide from the catalog @journey-6', async ({ 
 	await expect(railButtons(page)).toHaveCount(n + 1);
 });
 
-// A re-ranked result list never shows one component's preview on another's tile (followup 3507-p2). The gallery's
+// A re-ranked result list never shows one layout's preview on another's tile (followup 3507-p2). The gallery's
 // previews come from a pool of frames that move between tiles; a moved frame used to keep the last tile's picture
 // until its patch painted, so `movie` then `science` put the video slide's poster on the `math` tile for a beat.
 // The check runs on EVERY animation frame from the second query until every tile has painted, so a single frame of

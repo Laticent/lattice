@@ -1,6 +1,6 @@
 name: Component matrix after merge
 
-# The component matrix (tools/conformance-render.js --profiles), run once per squash commit on main,
+# The layout matrix (tools/conformance-render.js --profiles), run once per squash commit on main,
 # AFTER the merge. engineering/decisions/2026-11-29-check-the-seam.md §6 C3, option D: the owner's
 # pick on 2026-12-01 (command center event c5090ba1), with a typed OK for this file.
 #
@@ -14,7 +14,7 @@ name: Component matrix after merge
 #
 # WHAT IT RUNS. tools/matrix-scope.js reads the range's diff:
 #   · none    no path can move a cell: the job stops after the checkout;
-#   · local   only component folders changed: those components, on every profile and size;
+#   · local   only layout folders changed: those layouts, on every profile and size;
 #   · shared  anything else: the reference profile and every gallery, at every size.
 # It renders the push and the commit before it the same way and posts only the cells the push made
 # fail (`--delta`), as a comment on the merged PRs. A failure that was already on main is not

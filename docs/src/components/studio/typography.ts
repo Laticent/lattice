@@ -2,13 +2,13 @@
 //
 // The set list is read from the engine (lib/core/resolve-typography.js), not copied (HARD RULE
 // #15). It comes through a DEFAULT import because the module is CommonJS outside the docs root
-// (the same reason deck-preset.ts imports front-matter-key.js that way). A preset carries a set,
-// so the value shown and the line written go through deck-preset.ts's `registerValue` /
-// `writeRegister`: picking the set the preset already gives removes the line rather than
+// (the same reason theme-register.ts imports front-matter-key.js that way). A theme carries a set,
+// so the value shown and the line written go through theme-register.ts's `registerValue` /
+// `writeRegister`: picking the set the theme already gives removes the line rather than
 // restating it. Rot-guard: typography.test.ts.
 
 import typographyCore from '../../../../lib/core/resolve-typography.js';
-import { registerValue, writeRegister } from './deck-preset';
+import { registerValue, writeRegister } from './theme-register';
 
 type TypographySet = { label: string; desc: string; display: string; body: string; cls: string };
 const ENGINE = typographyCore as unknown as {
@@ -25,13 +25,13 @@ export const TYPOGRAPHY_OPTIONS: readonly TypographyOption[] = ENGINE.TYPOGRAPHY
 	return { value: name, label: set.label, faces: `${set.display} + ${set.body}`, desc: set.desc };
 });
 
-/** The set a deck renders in: its own `typography:`, else its preset's, else classic. */
+/** The set a deck renders in: its own `typography:`, else its theme's, else classic. */
 export function deckTypography(source: string): string {
 	const v = registerValue(source, 'typography').toLowerCase();
 	return ENGINE.TYPOGRAPHY_NAMES.includes(v) ? v : ENGINE.TYPOGRAPHY_DEFAULT;
 }
 
-/** Write the deck's set; the line is dropped when it equals what the preset already gives. */
+/** Write the deck's set; the line is dropped when it equals what the theme already gives. */
 export function withTypography(source: string, value: string): string {
 	return writeRegister(source, 'typography', value);
 }

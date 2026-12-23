@@ -198,7 +198,7 @@ Real surfaces, per HARD RULE #23:
   painted size does not change the character budget — it makes each character
   wider, so the label OVERRUNS; only the headroom between the estimated advance
   and the real one absorbs it, which runs out around a 20% increase. (Lowering
-  the size wraps early, which is harmless.) A theme that wants materially larger
+  the size wraps early, which is harmless.) A palette that wants materially larger
   chart labels should take ownership of the size in the kernel instead.
 - Wrapping is ESTIMATED, not measured, for the baked charts. The advances are
   calibrated against the shipped faces (0.46 mixed-case body, 0.62–0.65
@@ -468,14 +468,14 @@ name is not lost from the artifact: it rides `data-label`, the popover and the
 speaker note. Measured: zero labels are hidden on any shipped deck, and the
 red team's 5-item repro goes from two overprinting pairs to none.
 
-**The quadrant names were illegible in five themes.** `--chart-cat-N-ink` is a
+**The quadrant names were illegible in five palettes.** `--chart-cat-N-ink` is a
 GRAPHICAL ink, designed and gated at the 3:1 WCAG 1.4.11 floor for dots and
-strokes. Making it carry text put 12 of 216 theme × mode × cell combinations
+strokes. Making it carry text put 12 of 216 palette × mode × cell combinations
 below AA — `concrete` light measured **3.04:1**, down from 10.56:1 when the name
 was maximum-contrast black inside the tint. Two independent measurements agreed
 to the hundredth. The ink is mixed 65% toward `--text-heading` now (the largest
 hue share that clears AA everywhere), and `check-viz-render.js` gained a
-canvas-text contrast floor plus `concrete` in its theme matrix, so it cannot
+canvas-text contrast floor plus `concrete` in its palette matrix, so it cannot
 regress silently.
 
 **The cqi calibration was measured at the wrong viewport.** §11 above said 960px

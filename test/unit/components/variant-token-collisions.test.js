@@ -1,21 +1,21 @@
 /**
- * TWO COMPONENTS CANNOT BOTH OWN A CLASS TOKEN.
+ * TWO LAYOUTS CANNOT BOTH OWN A CLASS TOKEN.
  *
- * A component is selected by its id as a class (`_class: stats` → `section.stats`),
- * and a component VARIANT is a second bare token on the same attribute
+ * A layout is selected by its id as a class (`_class: stats` → `section.stats`),
+ * and a layout VARIANT is a second bare token on the same attribute
  * (`_class: math stats` → `section.math.stats`). Nothing in the naming scheme keeps
- * those two namespaces apart, so a variant token can collide with a component id and
- * pull that component's whole stylesheet onto a slide it was never written for.
+ * those two namespaces apart, so a variant token can collide with a layout id and
+ * pull that layout's whole stylesheet onto a slide it was never written for.
  *
  * FOUR SUCH COLLISIONS EXIST. This file is their ledger: all four are now GUARDED, and a
  * fifth fails the first test below. Three of them were recorded here as pre-existing when
  * `stats` was fixed, and closed by #2132; each was measured before and after against the
  * BUILT bundle, and all six affected slides (the three variant samples and the three
- * component samples) render pixel-identical at 150 DPI across the change — so no leaked
+ * layout samples) render pixel-identical at 150 DPI across the change — so no leaked
  * rule was load-bearing, and the guard costs no specificity.
  *
  * The FIRST one guarded was `stats`, claimed by both `evidence/stats` and the `math`
- * component's variant, and it was INVISIBLE until math moved onto the Form frame. `evidence/stats` scopes almost everything to `> .cell-stage`, and a sovereign
+ * layout's variant, and it was INVISIBLE until math moved onto the Form frame. `evidence/stats` scopes almost everything to `> .cell-stage`, and a sovereign
  * math slide had no stage, so only two loose rules (`section.stats h2`,
  * `section.stats h3`) ever reached one, and math declared the same title centering
  * itself. The wrap gave every math slide a stage and a `.form` class, and the sheet
@@ -32,12 +32,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../../..');
-const COMPONENTS = path.join(ROOT, 'lib/components');
-// The charts plugin's kinds are components too (lib/plugins/chart-family/kinds/<name>/).
+const LAYOUTS = path.join(ROOT, 'lib/layouts');
+// The charts plugin's kinds are layouts too (lib/plugins/chart-family/kinds/<name>/).
 const KINDS = path.join(ROOT, 'lib/plugins/chart-family/kinds');
 
-/** Every component id in the tree — a directory holding `<id>.manifest.json`. */
-function componentIds() {
+/** Every layout id in the tree — a directory holding `<id>.manifest.json`. */
+function layoutIds() {
   const ids = new Set();
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -47,12 +47,12 @@ function componentIds() {
       walk(d);
     }
   };
-  walk(COMPONENTS);
+  walk(LAYOUTS);
   walk(KINDS);
   return ids;
 }
 
-/** `{ '<component>:<variant>': true }` for every variant token any component declares. */
+/** `{ '<layout>:<variant>': true }` for every variant token any layout declares. */
 function variantTokens() {
   const out = new Map();
   const walk = (dir) => {
@@ -70,7 +70,7 @@ function variantTokens() {
       walk(d);
     }
   };
-  walk(COMPONENTS);
+  walk(LAYOUTS);
   walk(KINDS);
   return out;
 }
@@ -82,7 +82,7 @@ function variantTokens() {
  * observe.
  *
  * How much each actually leaked was MEASURED, not reasoned about: render the variant's own
- * committed sample, extract every selector naming the colliding component out of the built
+ * committed sample, extract every selector naming the colliding layout out of the built
  * bundle, and ask the browser which of them match an element on that slide. `leakedBefore`
  * is that measurement, taken with the guard stashed.
  *
@@ -94,9 +94,9 @@ function variantTokens() {
 const KNOWN_COLLISIONS = {
   stats: {
     variantOwner: 'math',
-    componentOwner: 'stats',
+    layoutOwner: 'stats',
     status: 'guarded',
-    guardedFile: 'lib/components/evidence/stats/stats.styles.css',
+    guardedFile: 'lib/layouts/evidence/stats/stats.styles.css',
     guard: ':where(:not(.math))',
     // How many selectors the guard check must see. A filter that starts matching FEWER
     // is the failure this number exists to catch; see the two bugs recorded at the check.
@@ -109,7 +109,7 @@ const KNOWN_COLLISIONS = {
   },
   bullet: {
     variantOwner: 'list',
-    componentOwner: 'bullet',
+    layoutOwner: 'bullet',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/bullet/bullet.styles.css',
     guard: ':where(:not(.list))',
@@ -122,9 +122,9 @@ const KNOWN_COLLISIONS = {
   },
   decision: {
     variantOwner: 'compare-prose',
-    componentOwner: 'decision',
+    layoutOwner: 'decision',
     status: 'guarded',
-    guardedFile: 'lib/components/comparison/decision/decision.styles.css',
+    guardedFile: 'lib/layouts/comparison/decision/decision.styles.css',
     guard: ':where(:not(.compare-prose))',
     selectorsChecked: 25,
     // Measured against the BUILT bundle, the way this ledger's counts always are: 16 of 53
@@ -137,13 +137,13 @@ const KNOWN_COLLISIONS = {
     // `section.decision` DELIBERATELY, beside `section.compare-prose`, in one rule list: its
     // own comment says "decision and compare-prose lift the leading text of each top-level
     // <li> into a flush top-left corner tag — same recipe". A shared recipe authored in the
-    // variant owner's own sheet is not a component's stylesheet reaching a slide it was never
+    // variant owner's own sheet is not a layout's stylesheet reaching a slide it was never
     // written for, which is what this file is about.
     leakedBefore: 16,
   },
   heatmap: {
     variantOwner: 'journey',
-    componentOwner: 'heatmap',
+    layoutOwner: 'heatmap',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css',
     guard: ':where(:not(.journey))',
@@ -169,14 +169,14 @@ const KNOWN_COLLISIONS = {
     // math moved onto the Form frame and every math slide gained a `.cell-stage`.
     //
     // Both names are the right name for their own thing, which is why neither is
-    // renamed: journey's `heatmap` shades its stages by score, and the component
+    // renamed: journey's `heatmap` shades its stages by score, and the layout
     // is a numeric matrix. The collision is the catalog telling the truth about
     // an encoding two members share.
     leakedBefore: 1,
   },
   quadrant: {
     variantOwner: 'radar',
-    componentOwner: 'quadrant',
+    layoutOwner: 'quadrant',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/quadrant/quadrant.styles.css',
     guard: ':where(:not(.radar))',
@@ -192,7 +192,7 @@ const KNOWN_COLLISIONS = {
 };
 
 test('every component-id / variant-token collision is known and accounted for', () => {
-  const ids = componentIds();
+  const ids = layoutIds();
   const variants = variantTokens();
   const found = [];
   for (const [token, owners] of variants) {
@@ -203,10 +203,10 @@ test('every component-id / variant-token collision is known and accounted for', 
     assert.ok(
       known,
       `NEW COLLISION: the variant token \`${f.token}\` (declared by ${f.variantOwners.join(', ')}) `
-      + `is also the component id \`${f.token}\`. A slide authored \`_class: ${f.variantOwners[0]} ${f.token}\` `
-      + 'picks up every rule in that component\'s stylesheet its structure happens to match. '
-      + 'Measure the leak, then either rename the variant, guard the component sheet the way '
-      + 'lib/components/evidence/stats/stats.styles.css does, or record it here with its count.',
+      + `is also the layout id \`${f.token}\`. A slide authored \`_class: ${f.variantOwners[0]} ${f.token}\` `
+      + 'picks up every rule in that layout\'s stylesheet its structure happens to match. '
+      + 'Measure the leak, then either rename the variant, guard the layout sheet the way '
+      + 'lib/layouts/evidence/stats/stats.styles.css does, or record it here with its count.',
     );
     assert.ok(
       f.variantOwners.includes(known.variantOwner),
@@ -217,13 +217,13 @@ test('every component-id / variant-token collision is known and accounted for', 
   for (const token of Object.keys(KNOWN_COLLISIONS)) {
     assert.ok(
       found.some((f) => f.token === token),
-      `${token} is listed as a known collision but is no longer both a component id and a variant token — `
+      `${token} is listed as a known collision but is no longer both a layout id and a variant token — `
       + 'delete the entry, and the guard it names if it has one.',
     );
   }
 });
 
-test('the guarded component sheet carries its guard on EVERY section selector', () => {
+test('the guarded layout sheet carries its guard on EVERY section selector', () => {
   // A guard on some selectors and not others is worse than none: it makes the leak
   // intermittent and structure-dependent, which is exactly how this one hid.
   for (const [token, k] of Object.entries(KNOWN_COLLISIONS)) {
@@ -235,7 +235,7 @@ test('the guarded component sheet carries its guard on EVERY section selector', 
     // unguarded rule. Found by an inversion pass, not by the gate.
     //
     //   · `startsWith('section.stats')` misses `section.form.stats …`, because the
-    //     component token does not have to come first. Measured against the sheet this
+    //     layout token does not have to come first. Measured against the sheet this
     //     gate exists for, the old filter checked 24 of 25 top-level selectors, and the
     //     ONE it never saw was
     //     `section.form.stats:where(:not(.math)) .cell-masthead .masthead-lede` — one of
@@ -266,13 +266,13 @@ test('the guarded component sheet carries its guard on EVERY section selector', 
     // filter saw 7 of quadrant's 37 owning selectors and NONE of bullet's 11, which would have
     // certified either sheet as guarded while reading almost none of it. `(` and `,` join the
     // boundary set, and the compound body admits the `,` and whitespace an `:is()` list carries.
-    const owns = new RegExp(`(^|[\\s>+~(,])section[\\w.:()\\[\\]="'^~$*|,\\s-]*?\\.${k.componentOwner}(?![\\w-])`);
+    const owns = new RegExp(`(^|[\\s>+~(,])section[\\w.:()\\[\\]="'^~$*|,\\s-]*?\\.${k.layoutOwner}(?![\\w-])`);
     const selectors = code.split('}')
       .map((b) => (b.includes('{') ? b.slice(0, b.indexOf('{')) : ''))
       .flatMap(splitTop)
       .map((s) => s.trim())
       .filter((s) => owns.test(s));
-    assert.ok(selectors.length > 0, `${k.guardedFile}: found no section selectors owning .${k.componentOwner} to check`);
+    assert.ok(selectors.length > 0, `${k.guardedFile}: found no section selectors owning .${k.layoutOwner} to check`);
     // The count is pinned so a future refactor that stops MATCHING is as loud as one
     // that stops guarding — the failure mode above was a filter quietly matching less.
     assert.ok(

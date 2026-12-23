@@ -106,7 +106,7 @@ test('a Marp `![bg]` keeps a lone picture beside it out of the panel, so an unsw
 // A panes slide on a deck that cannot lay panes side by side (9:16) is split into one page per pane, and the image pane's page
 // is an ordinary `image` slide by the time the engine places pictures, so its lone picture is the panel (followups.d/2739-p13).
 test('a split image pane places its photo on a 9:16 deck', () => {
-  const deck = `---\ntheme: indaco\nsize: story\n---\n\n<!-- @meta{layout=columns} -->\n\n## The site\n\n<!-- @meta{pane=image} -->\n![The site](photo.jpg)\n\n<!-- @meta{pane=list} -->\n### What changes\n\n- The hall opens in May\n`;
+  const deck = `---\npalette: indaco\nsize: story\n---\n\n<!-- @meta{layout=columns} -->\n\n## The site\n\n<!-- @meta{pane=image} -->\n![The site](photo.jpg)\n\n<!-- @meta{pane=list} -->\n### What changes\n\n- The hall opens in May\n`;
   assert.equal(panels(render(deck, {}).html), 'image,plain panel');
 });
 

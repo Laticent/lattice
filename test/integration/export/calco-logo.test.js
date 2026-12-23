@@ -1,8 +1,8 @@
 /**
  * Integration: the deck logo is its own picture on every slide, the same way every time
  * (docs/src/lib/calco/capture.ts `addLogo`). Never baked into the shared background, never into another
- * picture (a photo panel it sits over), never into the whole-slide picture of a slide that reads its
- * backdrop, and a logo with a transparent background keeps its transparency.
+ * picture (a photo panel it sits over), never into the whole-slide picture of a slide that reads the
+ * paint behind it, and a logo with a transparent background keeps its transparency.
  *
  * Slow tier: one Chromium launch, no CLI.
  */
@@ -32,7 +32,7 @@ const PANEL = (() => {
 })();
 
 const slide = (extra = '') => `<section data-lattice-slide="1" class="finish">
-  <div class="backdrop"><div class="backdrop-mask"></div></div>
+  <div class="finish-layer"><div class="finish-layer-mask"></div></div>
   <img class="deck-logo" src="${LOGO}" alt="">
   <img class="panel" src="${PANEL}" alt="a panel">
   <p>Body</p>${extra}
@@ -40,9 +40,9 @@ const slide = (extra = '') => `<section data-lattice-slide="1" class="finish">
 const page = (body) => `<!doctype html><html><head><style>
 body{margin:0;font-family:sans-serif}
 section{width:1280px;height:720px;position:relative;background:#fff;color:#123;isolation:isolate;overflow:hidden}
-.backdrop{position:absolute;inset:0;z-index:-2;background:linear-gradient(120deg,#cde,#fed)}
-.backdrop::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(0,0,0,.08),transparent 60%)}
-.backdrop-mask{position:absolute;inset:17px;border:1px solid rgba(0,0,0,.1)}
+.finish-layer{position:absolute;inset:0;z-index:-2;background:linear-gradient(120deg,#cde,#fed)}
+.finish-layer::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(0,0,0,.08),transparent 60%)}
+.finish-layer-mask{position:absolute;inset:17px;border:1px solid rgba(0,0,0,.1)}
 img.deck-logo{position:absolute;z-index:0;top:24px;right:30px;width:80px;height:50px;object-fit:contain}
 img.panel{position:absolute;right:0;top:0;width:525px;height:720px;z-index:0}
 p{position:absolute;left:60px;top:300px;font-size:30px;margin:0}

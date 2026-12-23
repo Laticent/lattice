@@ -19,7 +19,7 @@ Three layers:
 
 1. **Carries over unchanged (core):** role names and their order, hierarchy rules (one reading size,
    1.25× steps, two axes of difference), measure in characters, contrast floors, paired inks, token
-   roles, palette-blind components, the spacing scale's proportions, depth as named planes, the voice.
+   roles, palette-blind layouts, the spacing scale's proportions, depth as named planes, the voice.
 2. **Same intent, translated per medium (adapters):** the unit (rem, pt, a fraction of the frame), how
    the scale adapts to the frame (web: `clamp()` between a phone and a desktop width; print: fixed),
    light and dark (web: `light-dark()` + `color-scheme`).
@@ -195,7 +195,7 @@ publish them from CI after #3779 merged, not by hand, and push with an org-owned
 
 - **Laticent/skills** is a Claude Code plugin marketplace named `laticent`. `plugins/design` is this kit
   (Apache-2.0). `plugins/lattice` is held back (owner, 2026-12-05): the deck skills cite `npm run`
-  scripts and `lib/components/`, and lattice-decks points at files the plugin lacks, so they work only
+  scripts and `lib/layouts/`, and lattice-decks points at files the plugin lacks, so they work only
   inside this repository. The portable-skills plan on #3832 makes them work with the npm CLI, then
   turns `LATTICE_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/lattice` is
   `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,

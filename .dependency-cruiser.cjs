@@ -17,9 +17,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const COMPONENTS_DIR = path.join(__dirname, 'lib', 'components');
+const LAYOUTS_DIR = path.join(__dirname, 'lib', 'layouts');
 const BUCKETS = fs
-  .readdirSync(COMPONENTS_DIR, { withFileTypes: true })
+  .readdirSync(LAYOUTS_DIR, { withFileTypes: true })
   .filter((e) => e.isDirectory())
   .map((e) => e.name);
 
@@ -39,38 +39,38 @@ module.exports = {
       name: 'component-no-cross-bucket-reach',
       severity: 'error',
       comment:
-        "A component may reach its OWN bucket's underscore-prefixed shared kernel " +
+        "A layout may reach its OWN bucket's underscore-prefixed shared kernel " +
         '(e.g. `_qr-card`, `_chart-family` — sanctioned shared infra colocated with the ' +
         'bucket it serves, see design/design-system.md), lib/core primitives, or ' +
-        "lib/transformers — never another bucket's NAMED component directly. " +
+        "lib/transformers — never another bucket's NAMED layout directly. " +
         '(Underscore-prefixed targets are exempt from this rule in either direction, ' +
         'same-bucket or cross-bucket, since they are the sanctioned shared-kernel escape hatch.)',
-      from: { path: `^lib/components/${bucketGroup}/(?!_)[^/]+/` },
+      from: { path: `^lib/layouts/${bucketGroup}/(?!_)[^/]+/` },
       to: {
-        path: `^lib/components/${bucketGroup}/(?!_)[^/]+/`,
-        pathNot: '^lib/components/$1/',
+        path: `^lib/layouts/${bucketGroup}/(?!_)[^/]+/`,
+        pathNot: '^lib/layouts/$1/',
       },
     },
     {
       name: 'core-no-component-imports',
       severity: 'error',
       comment:
-        'lib/core holds structural primitives that any component opts into (split-panels, ' +
-        'resolve-palette, …) — component-agnostic by design (engineering/architecture.md). ' +
-        'A core module importing FROM lib/components would invert that direction and couple ' +
-        'a primitive to one component.',
+        'lib/core holds structural primitives that any layout opts into (split-panels, ' +
+        'resolve-palette, …) — layout-agnostic by design (engineering/architecture.md). ' +
+        'A core module importing FROM lib/layouts would invert that direction and couple ' +
+        'a primitive to one layout.',
       from: { path: '^lib/core/' },
-      to: { path: '^lib/components/' },
+      to: { path: '^lib/layouts/' },
     },
     {
       name: 'kernel-no-transformer-imports',
       severity: 'warn',
       comment:
         'lib/transformers/ is the registry/adapter layer that wires kernels into the render ' +
-        'paths (engineering/architecture.md: "kernel co-located with its component or in ' +
-        'lib/core/; adapter in lib/transformers/"). A kernel (lib/core or lib/components) ' +
+        'paths (engineering/architecture.md: "kernel co-located with its layout or in ' +
+        'lib/core/; adapter in lib/transformers/"). A kernel (lib/core or lib/layouts) ' +
         'importing FROM lib/transformers would invert that wiring.',
-      from: { path: '^lib/(core|components)/' },
+      from: { path: '^lib/(core|layouts)/' },
       to: { path: '^lib/transformers/' },
     },
     {
@@ -79,11 +79,11 @@ module.exports = {
       comment:
         'lib/base, lib/tokens, and lib/helpers are foundational/leaf modules meant to be ' +
         'imported broadly (design/design-system.md "Shared infrastructure"), not to import ' +
-        'upward from lib/engine, lib/transformers, or lib/components. Flagged as a warning, ' +
+        'upward from lib/engine, lib/transformers, or lib/layouts. Flagged as a warning, ' +
         'not an error, because this direction is synthesized from doc context rather than a ' +
         'single stated rule — triage each hit rather than treating it as an automatic defect.',
       from: { path: '^lib/(base|tokens|helpers)/' },
-      to: { path: '^lib/(engine|transformers|components)/' },
+      to: { path: '^lib/(engine|transformers|layouts)/' },
     },
   ],
   options: {

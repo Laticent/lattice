@@ -2,7 +2,7 @@
 
 > An XY plot with real units on both axes — one dot per entity, showing how two measures relate.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Grid, both tick ladders, the two axis captions, every dot, every point name and the bubble size key are one `<svg>`. The label engine tries eight positions around each dot against the marks, the plot bounds and the labels already placed, and draws a leader when a name still cannot sit against its dot — none of that works unless all of it shares one coordinate system.
 
@@ -91,7 +91,7 @@ Use when the argument is that two measures move together (or against each other)
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `bubble` — bubble
 
@@ -135,15 +135,15 @@ A least-squares line through the cloud.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quadrant`](../quadrant/quadrant.docs.md) — the axes are unitless scores and the read is which of four named zones
-- [`matrix-2x2`](../../../../components/comparison/matrix-2x2/matrix-2x2.docs.md) — items are placed by category, not by coordinate
+- [`matrix-2x2`](../../../../layouts/comparison/matrix-2x2/matrix-2x2.docs.md) — items are placed by category, not by coordinate
 - [`radar`](../radar/radar.docs.md) — each entity is rated on more than two measures
 - [`progress`](../progress/progress.docs.md) — one measure per entity, compared as lengths
-- [`list-tabular`](../../../../components/inventory/list-tabular/list-tabular.docs.md) — the exact numbers matter more than the shape of the relationship
+- [`list-tabular`](../../../../layouts/inventory/list-tabular/list-tabular.docs.md) — the exact numbers matter more than the shape of the relationship
 
 ## Demo deck
 

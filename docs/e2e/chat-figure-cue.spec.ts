@@ -11,7 +11,7 @@ import { expect, gotoStudio, openChatAtWidth, setEditorContent, test } from './s
 // THE MODEL IS MOCKED, NOT SPENT (HARD RULE #24). The seeded key is a throwaway string and every
 // openrouter.ai request is fulfilled here.
 
-const DECK = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=title} -->', '# Figures', '', '---', '', '<!-- @meta{layout=content} -->', '## Market', '', '- GDP $5T', '- ARR $5B', '', '---', '', '<!-- @meta{layout=content} -->', '## Cost', '', '- Run rate $5bn'].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=title} -->', '# Figures', '', '---', '', '<!-- @meta{layout=content} -->', '## Market', '', '- GDP $5T', '- ARR $5B', '', '---', '', '<!-- @meta{layout=content} -->', '## Cost', '', '- Run rate $5bn'].join('\n');
 
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
 

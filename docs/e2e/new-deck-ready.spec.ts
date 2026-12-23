@@ -180,7 +180,7 @@ test('@webkit-phone New deck from the command palette leaves the focus in Compos
 	await expect.poll(() => persistedSource(page)).toContain(WORDS);
 });
 
-// And on a desktop, where the palette opens on Ctrl/⌘+K as a different component (a `CommandDialog`, not the phone's
+// And on a desktop, where the palette opens on Ctrl/⌘+K as a different layout (a `CommandDialog`, not the phone's
 // sheet) that also hands the focus back as it closes (the card's grader on #3887). No on-screen keyboard here, but a
 // focus taken back would drop the author's first keystrokes all the same.
 test('@gecko New deck from the Ctrl/⌘+K command palette leaves the focus in Compose\'s line, and typing lands in slide 1', async ({ page }) => {

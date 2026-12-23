@@ -187,7 +187,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 	const e = createEngine();
 	e.addThemes([
 		fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8'),
-		fs.readFileSync(path.join(ROOT, 'themes/indaco/indaco.css'), 'utf8'),
+		fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8'),
 	]);
 	// THE SQUAT IS HARVESTED FROM A REAL RENDER, NOT HARD-CODED. A previous version wrote
 	// `pie-wedge-2-1` with the comment "the chart lives on slide 2 of this deck" — so adding ONE slide
@@ -196,7 +196,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 	// defect this test was rewritten to fix, reintroduced with a SHORTER fuse: the old fixture rotted
 	// when the id shape changed (rare); that one rotted when anyone edited the deck (routine).
 	// Render once with no squat, take the ids the engine actually minted, squat exactly those.
-	const probeDeck = `---\ntheme: indaco\n---\n\n# Shared deck\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Revenue mix.\n\n- Onboarding \`34\`\n- Pricing \`26\`\n- Support \`22\`\n- Integrations \`18\`\n`;
+	const probeDeck = `---\npalette: indaco\n---\n\n# Shared deck\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Revenue mix.\n\n- Onboarding \`34\`\n- Pricing \`26\`\n- Support \`22\`\n- Integrations \`18\`\n`;
 	const minted = [...e.render(probeDeck, 'indaco').html.matchAll(/\sid="((?:lat-)?[a-z][\w-]*-\d+(?:-\d+)?)"/g)].map((m) => m[1]);
 	assert.ok(minted.length >= 2, `fixture broken: the probe render minted ${minted.length} ids`);
 	// ESCAPED, and asserted quote-free first. The harvest pattern above cannot yield a `"` — but that
@@ -209,7 +209,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 	const squat = minted
 		.map((id) => `<radialGradient id="${attr(id)}"><stop offset="0%" stop-color="#ff0000"/></radialGradient>`)
 		.join('');
-	const deck = `---\ntheme: indaco\n---\n\n# Shared deck\n\n<svg width="1" height="1" aria-hidden="true"><defs>${squat}</defs></svg>\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Revenue mix.\n\n- Onboarding \`34\`\n- Pricing \`26\`\n- Support \`22\`\n- Integrations \`18\`\n`;
+	const deck = `---\npalette: indaco\n---\n\n# Shared deck\n\n<svg width="1" height="1" aria-hidden="true"><defs>${squat}</defs></svg>\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Revenue mix.\n\n- Onboarding \`34\`\n- Pricing \`26\`\n- Support \`22\`\n- Integrations \`18\`\n`;
 
 	let previous = null;
 	for (let render = 1; render <= 4; render += 1) {

@@ -36,7 +36,7 @@ describe('record registers', () => {
 
   test('a register field and the class words it writes render the same section', () => {
     const engine = createEngine();
-    const head = '---\ntheme: indaco\nfinish: ledger\n---\n\n';
+    const head = '---\npalette: indaco\nfinish: ledger\n---\n\n';
     const body = '\n\n# Title\n\n- A\n  - a\n- B\n  - b\n';
     for (const r of recordRegisters()) {
       for (const [name, words] of Object.entries(r.values)) {

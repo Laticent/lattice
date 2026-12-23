@@ -49,7 +49,7 @@ carried no information and is exactly what gantt removed from its unstated bars
   drifting. The legend chip is a tiny node, not the retired pill disc.
 - **Status tiles use the pill's stops (18/30 light, 42/54 dark), not the family's
   bar ramp.** Measured with `tools/composed-contrast.js`: the bar ramp (up to 64%
-  hue into black) put the state name sub-AA on forty dark theme pairs. The pill
+  hue into black) put the state name sub-AA on forty dark palette pairs. The pill
   stops are the family's AA-vetted recipe for text on a status tint. The tool now
   scores the name and ordinal on each status tile, pinned to the CSS.
 - The ordinal is a quiet numeral on every node, taking the name's ink on a status
@@ -78,7 +78,7 @@ Self-loops keep the column router's corner hook, in a lane the grid reserves.
 
 **Every chain is drawn from the grid, one line included.** The column router drew
 chain labels ON the line under a halo while dagre drew them BESIDE it, so the
-component had three label styles and switched between two at an arbitrary state
+layout had three label styles and switched between two at an arbitrary state
 count. The column router now draws only self-loop hooks and the unmeasurable-node
 fallback.
 

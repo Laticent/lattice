@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · connected members"
 footer: "split relationship signal"

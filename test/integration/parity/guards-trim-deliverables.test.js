@@ -100,7 +100,7 @@ async function trimStateOf(file) {
 const BR_DECK = path.join(TMP, 'br.md');
 const BR_SRC = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 fit: trim
 ---

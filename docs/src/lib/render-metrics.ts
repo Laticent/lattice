@@ -47,7 +47,7 @@ export type RenderStats = {
 };
 
 export type RenderSample = {
-	/** PG.render() — markdown parse + component transforms + geometry. */
+	/** PG.render() — markdown parse + layout transforms + geometry. */
 	engineMs: number;
 	/** sanitizeSlideHtml() / DOMPurify pass. */
 	sanitizeMs: number;

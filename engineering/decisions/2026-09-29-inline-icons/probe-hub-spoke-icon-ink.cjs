@@ -28,7 +28,7 @@ const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.key
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });
   for (const v of wanted) {
     const src = path.join(tmp, `${v}.md`);
-    fs.writeFileSync(src, VARIANTS[v] ? deck.replace(/^theme: indaco$/m, `theme: indaco\n${VARIANTS[v]}`) : deck);
+    fs.writeFileSync(src, VARIANTS[v] ? deck.replace(/^theme: indaco$/m, `palette: indaco\n${VARIANTS[v]}`) : deck);
     const worst = {};
     for (const pal of PALETTES.flatMap((p) => [p, `${p}-dark`])) {
       const html = path.join(tmp, `${v}-${pal}.html`);

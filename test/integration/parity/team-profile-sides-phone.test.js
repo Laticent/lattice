@@ -26,7 +26,7 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const deck = (venue) => `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ${venue ? `venue: ${venue}\n` : ''}---
 

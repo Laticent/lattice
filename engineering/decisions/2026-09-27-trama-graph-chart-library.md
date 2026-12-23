@@ -18,7 +18,7 @@ Two charts in Lattice lay out a graph, and they share nothing.
 
 | | Flowchart (#2385) | State chart (v1) |
 |---|---|---|
-| Places boxes | dagre, through `graphLayoutKernel()` in `lib/components/chart/_chart-family/graph-layout.js` | its own `dagrePositions` in `state-chart.transform.js:2241-2463`, only when the machine branches; otherwise its grid or a CSS column |
+| Places boxes | dagre, through `graphLayoutKernel()` in `lib/layouts/chart/_chart-family/graph-layout.js` | its own `dagrePositions` in `state-chart.transform.js:2241-2463`, only when the machine branches; otherwise its grid or a CSS column |
 | Draws lines | `solveRoutes`, one cost over every line | dagre's own polylines, curved, or its column router |
 | While typing | layout cache, one draw per keystroke, a worker in the Studio | no cache, no worker |
 | Checks its model | `sanitizeModel` (HARD RULE #22) | none (v2 closed that followup, `2385-p2-state-chart-pass-census`: its adapter has its own `sanitizeModel`) |
@@ -50,7 +50,7 @@ standard than a folder of scripts.
 
 **Trama knows nothing of Markdown, Lattice's grammar, tokens or CSS classes.**
 The flowchart grammar (`lib/core/flowchart-grammar.js`) stays in Lattice. So do
-the component's harness markup, its styles and its sanitizer. A chart is an
+the layout's harness markup, its styles and its sanitizer. A chart is an
 **adapter**: a function that returns
 
 ```ts
@@ -92,12 +92,12 @@ The shape Cadenza settled (`2026-07-08-library-shape-cadenza-vetrina.md`):
   inside the folder. Trama has no dependencies; dagre arrives as an argument.
 - `README.md` with a 60-second start, like Cadenza's.
 - Engine callers `require('@laticent/trama')`: `lib/runtime/index.js`, the
-  emulator's bootstrap, both chart components, and the bench.
+  emulator's bootstrap, both chart layouts, and the bench.
 
 **What moves and what stays.** `graph-layout.js` moves into Trama and is deleted
 from `_chart-family`. The generic half of `flowchart.layout.js` moves; the
 flowchart adapter (harness selectors, `sanitizeModel`, notes as extra nodes,
-spacing presets, paint markup) stays in `lib/components/chart/flowchart/`. The
+spacing presets, paint markup) stays in `lib/layouts/chart/flowchart/`. The
 state chart's `state-chart.transform.js` loses its browser pass and becomes a
 build-time transform plus an adapter.
 
@@ -188,7 +188,7 @@ The owner settled the open questions on 2026-09-27.
   the picture and the voice read one machine (HARD RULE #1). The narrator's own Markdown
   port of the v1 grammar is deleted. The grammar now folds a status word's case, the chart
   family's rule, for both charts.
-- **The adapter.** `lib/components/chart/state-chart/state-chart.layout.js`: sanitize the
+- **The adapter.** `lib/layouts/chart/state-chart/state-chart.layout.js`: sanitize the
   model, add the markers (an entry dot before the first state with a line to the start
   state; one end ring after the last, with a line from every end state), measure the
   harness (tiles with their badges, labels, composite titles) and paint the tiles in the
@@ -224,7 +224,7 @@ The owner settled the open questions on 2026-09-27.
   - *A wrapped line holds two real states.* A three-state chain with its markers wrapped
     into a second line of one state and the ring.
 - **The key is shared.** Both charts build their key with
-  `lib/components/chart/_chart-family/graph-key.js`, and words that paint the same tone
+  `lib/layouts/chart/_chart-family/graph-key.js`, and words that paint the same tone
   share one entry (the state chart's v1 legend rule, now the flowchart's too).
 - **Codemod.** 62 slides in 18 decks migrated mechanically (432 transitions), each verified
   by re-parsing the result with the real grammar (same states, statuses, roles, transitions

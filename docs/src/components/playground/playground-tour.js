@@ -29,7 +29,7 @@ export const STEPS = [
 	{ element: '#editor-host', mode: 'edit', say: L.edit },
 	{ element: '#pg-galleries-trigger', mode: 'read', say: L.galleries },
 	{ element: '#pg-setup-trigger', say: L.setup },
-	{ element: 'button[aria-label="Theme"]', say: L.palette },
+	{ element: 'button[aria-label="Palette"]', say: L.palette },
 	{ say: L.close },
 ];
 

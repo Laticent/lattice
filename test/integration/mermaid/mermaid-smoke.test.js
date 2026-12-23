@@ -85,7 +85,7 @@ describe('mermaid-smoke', () => {
   // The deck sheet is the engine's composed flat sheet, which strips comments — the palette's
   // own `/* @theme <name>` banner included. The sheet's start mark names the palette it was
   // composed for (lib/core/export-shell-marks.js), so that is what these read.
-  test('mermaid: deck declared theme:indaco is honored (palette in HTML)', { timeout: TIMEOUT }, () => {
+  test('mermaid: deck declared palette: indaco is honored (palette in HTML)', { timeout: TIMEOUT }, () => {
     const html = render();
     assert.equal(readStartMark(html)?.theme, 'indaco');
   });

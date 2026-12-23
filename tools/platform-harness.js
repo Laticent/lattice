@@ -163,7 +163,7 @@ function canWrite(answer) {
 
 /**
  * Paths no build reads: the iOS probes (run.sh and run.mjs load them from source at run time) and the two note folders.
- * Everything else rebuilds, because almost everything feeds a build: `.md` files feed the docs site and the component
+ * Everything else rebuilds, because almost everything feeds a build: `.md` files feed the docs site and the layout
  * docs, `test/integration/baseline-decks` feeds the portal, and `docs/scripts/*.mjs` run inside `build:e2e`.
  */
 const INERT = ['docs/scripts/ios-safari/', 'followups.d/', 'changelog.d/'];

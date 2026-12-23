@@ -12,7 +12,7 @@ swimlane: engineering/decisions/2026-09-27-plugin-system.md
 why now   — phase F's inversion lens: `chart-family.manifest.json` lists 104 tokens because the
             resolver requires `tokens` to equal EVERY `var(--…)` read in the stylesheet
             (`lib/plugins/resolve.js`, STYLES and TOKENS). 53 of them are custom properties the
-            sheet declares itself (`--chart-cat-N-*` and the like); only 51 are host or theme
+            sheet declares itself (`--chart-cat-N-*` and the like); only 51 are host or palette
             tokens. So every edit to the sheet needs a manifest edit, and the list does not say
             what a host must supply. The token-vocabulary check §4.9 of the plugin-system note
             promises does not exist yet; when it does, the self-declared half would fail it.

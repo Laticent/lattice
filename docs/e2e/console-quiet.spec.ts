@@ -38,7 +38,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 const MERMAID_WAIT_MS = 10_000;
 
 const PROSE_DECK = `---
-theme: cuoio
+palette: cuoio
 ---
 
 # A deck with no diagram

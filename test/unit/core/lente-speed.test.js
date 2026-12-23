@@ -203,5 +203,7 @@ describe('lente speed: reading the lens on every key keeps no old revision alive
   });
 });
 
-const PINNED_BRIEF = 'sha256v2:844f024e788b52ec306301603935aee6d96d14dc9a946f335d6440aa6959a872';
-const PINNED_FULL = 'sha256v2:4d9a6b03d66e49ab81971c82bb33beb2211a4342e109a3733c147562fad6b8c8';
+// Re-pinned 2026-12-22 (#4403, the vocabulary rename): the gallery deck these hash says `palette: mustard` where it
+// used the retired key. Main's code (62a965d3) on the same renamed deck gives these same two hashes, so no code moved.
+const PINNED_BRIEF = 'sha256v2:84f8fb61ddadc3871e3f43a0c331d6a41497ef2df232f79ac81b76379f2fe860';
+const PINNED_FULL = 'sha256v2:b3998b9cf9f6a1b64106952265a4d2dcbc3dd1b10c86f3a4c5ac24f9e17b67ec';

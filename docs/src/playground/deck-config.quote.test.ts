@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { frontMatterScalar } from '../../../lib/core/front-matter-key.js';
 import { readFrontMatter, writeFrontMatter } from './deck-config.js';
 
-const SRC = '---\ntheme: indaco\n---\n\n# Deck\n';
+const SRC = '---\npalette: indaco\n---\n\n# Deck\n';
 const written = (v: string) => /^header: (.*)$/m.exec(writeFrontMatter(SRC, 'header', v))?.[1] ?? '';
 
 describe('front-matter quoting round-trips a value through both readers', () => {

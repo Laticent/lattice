@@ -2,7 +2,7 @@
 // Post a PR comment + before/after montage of the slides whose committed golden moved vs the base branch.
 //
 // SCOPE IS THE WHOLE CORPUS — both the 150 gallery goldens under `lib/` and the 201
-// deck goldens under `examples/`, `exemplars/`, `design/`, `themes/` and the CI
+// deck goldens under `examples/`, `exemplars/`, `design/`, `palettes/` and the CI
 // baseline. It covered only the gallery half until #1843, which is the §6a seam of
 // `2026-08-24-golden-corpus-re-bless.md`: the gate watched all 351, the reviewer's
 // before/after watched 150, and nothing said so. What counts as a golden now comes from
@@ -139,7 +139,7 @@ function changedGoldens(base) {
     // covered all of it — `2026-08-24-golden-corpus-re-bless.md` §6a, found on a PR that
     // moved 183 goldens and got no montage at all. An earlier narrowing had already
     // caused the same class of miss one level down: the pathspec stopped at
-    // `lib/components`, so `lib/base/_logo/logo.gallery.{light,dark}.pdf` moved silently
+    // `lib/layouts`, so `lib/base/_logo/logo.gallery.{light,dark}.pdf` moved silently
     // (#1275 regenerated both and this reported 4 gallery-moods rather than 6, #1279).
     //
     // Twice is enough. The scope is now the whole diff, and what counts as a golden is
@@ -362,10 +362,10 @@ function main() {
       // so CI can push it to the image branch and embed a deterministic raw URL.
       // The basename derives from the full relPath (which is unique), NOT from
       // `name` — gallery leaf names repeat across buckets (diagram, code, math all
-      // exist at both bucket and component level), so a name-based file would let
+      // exist at both bucket and layout level), so a name-based file would let
       // cpSync silently overwrite one montage with another. `name`/`mood` stay for
       // the human caption/table; only the file is path-keyed.
-      const slug = relPath.replace(/^lib\/components\//, '').replace(/\.pdf$/, '').replace(/[^a-z0-9]+/gi, '_');
+      const slug = relPath.replace(/^lib\/layouts\//, '').replace(/\.pdf$/, '').replace(/[^a-z0-9]+/gi, '_');
       const file = `${slug}_s${String(d.page).padStart(3, '0')}.png`;
       const dest = join(MONTAGE_DIR, file);
       cpSync(made, dest);
@@ -432,7 +432,7 @@ function main() {
         const m = join(r.diff.tmpDir, `gd-${slugName}-${String(d.page).padStart(3, '0')}.png`);
         const made = montageTriptych(d, m, { title: `${name} · ${mood} · slide ${d.page} (${why})` });
         if (!made) { noteMontageError(item.relPath); continue; }
-        const slug = item.relPath.replace(/^lib\/components\//, '').replace(/\.pdf$/, '').replace(/[^a-z0-9]+/gi, '_');
+        const slug = item.relPath.replace(/^lib\/layouts\//, '').replace(/\.pdf$/, '').replace(/[^a-z0-9]+/gi, '_');
         const file = `${slug}_s${String(d.page).padStart(3, '0')}.png`;
         const dest = join(MONTAGE_DIR, file);
         cpSync(made, dest);

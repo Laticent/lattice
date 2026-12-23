@@ -2,7 +2,7 @@
 // slide's HTML, return only the CSS rules that slide can actually use.
 //
 // WHY. The engine emits the WHOLE component-library sheet (~563KB) for any deck,
-// regardless of which components a slide uses. Inlining that into the build-time
+// regardless of which layouts a slide uses. Inlining that into the build-time
 // SSG first-slide shell (studio.astro) would bloat the HTML and defeat the LCP
 // win it exists to deliver. This prunes it to the rules whose selectors match the
 // slide's real DOM — typically ~20% of the sheet, ~15KB gzipped for a title

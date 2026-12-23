@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 footer: "split veto — hoist-aware headroom"
 ---

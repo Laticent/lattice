@@ -3,7 +3,7 @@
  * actually authors, plus a seeded fuzz and an adversarial scaling set.
  *
  *   real     every inline-code span in the shipped decks (examples/, the baseline deck) and
- *            the component docs, as markdown-it tokenizes them — so a candidate is tested on
+ *            the layout docs, as markdown-it tokenizes them — so a candidate is tested on
  *            what the dispatcher really sees, including the 99%+ of spans it must REJECT;
  *            plus every string literal in the kernels' own unit tests, which is where the
  *            adversarial reviews pinned the cases that broke earlier versions.
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const MarkdownIt = require('markdown-it');
 const { outlineFromMarkdown } = require('../../lib/core/flowchart-grammar.js');
-const { componentCorpusRoots } = require('../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../lib/packages/fs.js');
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const md = new MarkdownIt({ html: true });
@@ -92,14 +92,14 @@ function literals(src) {
   return out;
 }
 
-/** Every deck and component doc the corpus reads: the decks we ship, then the docs. */
+/** Every deck and layout doc the corpus reads: the decks we ship, then the docs. */
 export function deckFiles() {
-  return [...decks(), ...componentDocs()];
+  return [...decks(), ...layoutDocs()];
 }
 
-/** Every component doc, the plugins' kinds (the chart kinds) included. */
-function componentDocs() {
-  return componentCorpusRoots().flatMap((r) => walk(r, (p) => p.endsWith('.docs.md')));
+/** Every layout doc, the plugins' kinds (the chart kinds) included. */
+function layoutDocs() {
+  return layoutCorpusRoots().flatMap((r) => walk(r, (p) => p.endsWith('.docs.md')));
 }
 
 /** String literals in the named test files (paths from the repo root), up to 200 characters. */
@@ -119,7 +119,7 @@ function decks() {
 }
 
 export function realCorpus() {
-  const files = [...decks(), ...componentDocs()];
+  const files = [...decks(), ...layoutDocs()];
   const spans = [];
   for (const f of files) spans.push(...codeSpans(readFileSync(f, 'utf8')));
   const lits = [];

@@ -4,12 +4,12 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { setHiddenAt, withHidden } from './deck-apply';
 import { isHiddenAt } from './deck-ops';
 
-const deck = '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\nBody.\n\n---\n\n# Three\n';
+const deck = '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\nBody.\n\n---\n\n# Three\n';
 
 describe('hide / show a slide (2026-11-06-hidden-slides.md)', () => {
 	it('Hide writes `<!-- @meta{hide} -->` on the slide and touches nothing else', () => {
 		const r = setHiddenAt(deck, { unit: 1, part: 0 }, true);
-		expect(r.source).toBe('---\ntheme: indaco\n---\n\n# One\n\n---\n\n<!-- @meta{hide} -->\n# Two\n\nBody.\n\n---\n\n# Three\n');
+		expect(r.source).toBe('---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- @meta{hide} -->\n# Two\n\nBody.\n\n---\n\n# Three\n');
 		expect(isHiddenAt(r.source, { unit: 1, part: 0 })).toBe(true);
 		expect(isHiddenAt(r.source, { unit: 0, part: 0 })).toBe(false);
 		expect(r.active).toBe(1);

@@ -13,7 +13,7 @@ test('the last split: line wins, as the engine reads it', () => {
   assert.equal(splitsOnHeadings(deck('split: rule\nsplit: headings')), true, 'a later `headings` wins over an earlier `rule`');
   assert.equal(splitsOnHeadings(deck('split: headings\nsplit: rule')), false);
   assert.equal(splitsOnHeadings(deck('split: rule # one slide per rule')), false);
-  assert.equal(splitsOnHeadings(deck('theme: indaco')), true, 'the default is headings');
+  assert.equal(splitsOnHeadings(deck('palette: indaco')), true, 'the default is headings');
   assert.equal(splitsOnHeadings('## One\n\n## Two\n'), true, 'no front matter: the default');
 });
 

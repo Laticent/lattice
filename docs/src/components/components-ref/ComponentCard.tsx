@@ -5,8 +5,8 @@ import type { CatalogItem } from '@/lib/component-search';
 const tc = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /**
- * One catalog card for the index grid. A whole-card link to the component page;
- * the Function · Form · Substance triad reads as outline badges, the tags as
+ * One catalog card for the index grid. A whole-card link to the layout page;
+ * the Purpose · Frame · Content triad reads as outline badges, the tags as
  * muted ghost badges. Used by both the SSR pass and the live filtered grid so
  * markup never drifts.
  */
@@ -18,9 +18,9 @@ export function ComponentCard({ item, href }: { item: CatalogItem; href: string 
 					<h3 className="m-0 font-mono text-base text-[var(--text-heading)]">{item.name}</h3>
 					<div className="flex shrink-0 flex-wrap gap-1">
 						{([
-							['Function', item.function],
-							['Form', item.form],
-							['Substance', item.substance],
+							['Purpose', item.purpose],
+							['Frame', item.frame],
+							['Content', item.content],
 						] as const).map(([label, v]) => (
 							<Badge
 								key={label}

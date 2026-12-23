@@ -25,10 +25,10 @@ test("else slide 1's title: any ATX level or setext, as plain text, with the raw
   const md = '# **Q4** [Board](u) pack ##\n\nx';
   assert.equal(deckTitle(md).text, 'Q4 Board pack');
   assert.equal(span(md), '**Q4** [Board](u) pack', 'the closing run stays outside the span');
-  const setext = '---\ntheme: a\n---\n\n<!-- @meta{layout=title} -->\n\nBig\nTitle\n===\n';
+  const setext = '---\npalette: a\n---\n\n<!-- @meta{layout=title} -->\n\nBig\nTitle\n===\n';
   assert.equal(deckTitle(setext).text, 'Big Title');
   assert.equal(span(setext), 'Big\nTitle');
-  const crlf = '---\r\ntheme: a\r\n---\r\n\r\n## CRLF title\r\n\r\nx';
+  const crlf = '---\r\npalette: a\r\n---\r\n\r\n## CRLF title\r\n\r\nx';
   assert.equal(span(crlf), 'CRLF title');
 });
 

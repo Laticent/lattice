@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generate dist/docs/forms.json — the machine-readable catalog of Lattice's
- * Form composition model (Frame + Cell + Tile), beside dist/docs/components.json.
+ * Form composition model (Frame + Cell + Tile), beside dist/docs/layouts.json.
  * Also runs the **manifest↔CSS consistency gate** (the "light" coupling of
  * engineering/decisions/2026-06-16-form-manifest-medium-independent-contract.md
  * §4.2): every Cell geometry/gap CSS-token ref must be defined in lib CSS, else
@@ -12,7 +12,7 @@
  * into one flat deterministic document, and gate freshness with --check. The
  * source of truth is lib/forms/{frame,tile,cell}/**; this file is generated, so
  * never hand-edit dist/docs/forms.json. Wired into tools/build.js after the
- * component doc portal.
+ * layout doc portal.
  *
  * Usage:
  *   node tools/build-forms.js            # regenerate dist/docs/forms.json
@@ -153,7 +153,7 @@ function collectZPlaneZIndex({ cells, tiles }) {
 // §4). Runs all four checks: §4.2 geometry/gap token-refs resolve · §4.1 Cell-CSS
 // presence · §4.4 suppresses integrity · §4.3 z-plane↔z-index monotonicity. Throws
 // with every drift listed; called before generate AND --check so a broken contract
-// fails loud, like the component ownership guard.
+// fails loud, like the layout ownership guard.
 function assertManifestCssConsistency({ cells, frames, tiles }) {
   const errors = [
     ...checkManifestCssRefs(cells, collectDefinedCssTokens()),

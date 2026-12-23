@@ -31,7 +31,7 @@ const { virtualClock } = require('../../helpers/runtime-boot');
 
 const RUNTIME_SRC = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'), 'utf8');
 
-const deckSource = (extra) => ['---', 'theme: indaco', ...extra, '---', '', '## Title', '', 'Body.', ''].join('\n');
+const deckSource = (extra) => ['---', 'palette: indaco', ...extra, '---', '', '## Title', '', 'Body.', ''].join('\n');
 const section = (cls = '') => `<section${cls ? ` class="${cls}"` : ''}><h2>Title</h2><p>Body.</p></section>`;
 const finishes = (el) => [...el.classList].filter((c) => /^chart-finish-(pigment|etch|tone)$/.test(c));
 

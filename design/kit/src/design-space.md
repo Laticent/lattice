@@ -20,7 +20,7 @@ description: Use when laying out anything on any medium: one 8-unit spacing scal
 | 2xl | 64 | breathing room around a hero |
 
 - **The container owns the space.** A parent sets the gap between its children and the padding at its
-  edges. A child never pushes its neighbors away, so a component dropped anywhere keeps its spacing.
+  edges. A child never pushes its neighbors away, so a layout dropped anywhere keeps its spacing.
 - **Related things sit closer than unrelated things.** Space shows grouping before any line or box.
 - **Cards:** a corner of 10–16 units (on the radius scale: 12 by default, 14 for a large card;
   the 8-unit step is for smaller elements), a `--border`

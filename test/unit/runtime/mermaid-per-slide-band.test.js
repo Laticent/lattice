@@ -100,7 +100,7 @@ function liftPreviewBuild(tokensBySection, fallbackSection, captured = {}) {
     `(function (document, ctx, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme) {\n${blockSrc}\n  return { diagramThemePorts, closeSectionReaders };\n})`,
   )(fakeDocument,
     // The runtime's `ctx.voice` (#3666 S5): the REAL host voice over the fake window, so the reader that runs is the
-    // one the browser runs (lib/theme/voice-reader.js), moved out of the plugin.
+    // one the browser runs (lib/palette/voice-reader.js), moved out of the plugin.
     { voice: (el) => require('../../../lib/plugins/host-voice.js').browserVoice({ document: fakeDocument, getComputedStyle: fakeGetComputedStyle }, el) },
     diagramScopeKey,
     require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').textValueTokens(),

@@ -83,7 +83,7 @@ describe('the render wrapper', () => {
 		expect(out.html).toContain('its code has not been approved in this browser');
 	});
 
-	it('a component package draws by the stamp in the CSS it paints with too: approved live, an older stamp still draws it unapproved (#3292)', async () => {
+	it('a layout package draws by the stamp in the CSS it paints with too: approved live, an older stamp still draws it unapproved (#3292)', async () => {
 		const before = codePackagesStamp();
 		approveCodePackage({ name: 'tally', sha256: await codeDigest(CODE) });
 		const old = await renderWithCodePackages<{ html: string }>(PG, 'tally', 'indaco', { codeApproval: before });

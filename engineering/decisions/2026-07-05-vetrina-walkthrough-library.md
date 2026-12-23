@@ -437,14 +437,14 @@ interface Theme {
 - **No exfiltration sink:** any value containing `url(` / `image(` / control chars is **rejected**.
 
 **Light/dark: the host's CSS cascade owns it — no mode-switch mechanism in the engine (§14-2/F8, D).**
-Because every color resolves through `--vt-*`, a host that themes for dark just redefines those tokens
+Because every color resolves through `--vt-*`, a host that palettes for dark just redefines those tokens
 under its own dark selector (`[data-theme="dark"]`, `prefers-color-scheme`, whatever it already uses).
 When the host flips mode mid-run (the Studio's `toggleMode` beat — the flagship migration does exactly
 this), the cascade re-resolves the tokens **automatically and atomically** — no `data-vt-mode` signal to
 wire, no observer, no value-set swap, no flip race. (The JS per-mode `light`/`dark` value sets that
 *reintroduced* that race are **cut**.) Beneath it sits the **mode-agnostic legibility floor**: the
 default `--vt-*-halo` co-strokes + dark caption scrim keep the theater readable on either ground even if
-a host themes neither mode (proven by the Studio demo flipping light↔dark mid-run). The **host owns the
+a host palettes neither mode (proven by the Studio demo flipping light↔dark mid-run). The **host owns the
 app's palette**; Vetrina only reads what the cascade resolves.
 
 **Security (I4, corrected — §14-2/F3).** `setProperty('--vt-*', v)` prevents CSS *rule/selector* escape,

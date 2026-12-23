@@ -13,8 +13,8 @@ source: https://github.com/Laticent/lattice/pull/2727
 why now   — A contact or Wi-Fi code with an accented name or SSID decodes garbled in a standards-following reader,
             and two smaller gaps sit beside it. (The fourth, the 4-module quiet zone, shipped in #4242.) The QR plugin (2026-10-16-qr-plugin.md §4, slice 1b) moves this code
             and owes the fixes.
-where     — `lib/components/connect/_qr-card/qr-card.js` (no ECI), `lib/engine/qr.js` (the encoder
-            call), `lib/components/connect/wifi/wifi.transform.js:22-41` (Wi-Fi URI), `lib/components/connect/contact/contact.transform.js:26-45` (vCard).
+where     — `lib/layouts/connect/_qr-card/qr-card.js` (no ECI), `lib/engine/qr.js` (the encoder
+            call), `lib/layouts/connect/wifi/wifi.transform.js:22-41` (Wi-Fi URI), `lib/layouts/connect/contact/contact.transform.js:26-45` (vCard).
 done when — (1) a payload with a non-ASCII character carries ECI 26
             (UTF-8), after a scan check on an iPhone and an Android camera; (2) the Wi-Fi payload follows the WPA3
             specification §7 grammar where phones accept it, with a `hidden` field, and the WPA3 `T:` value chosen

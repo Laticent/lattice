@@ -33,7 +33,7 @@ dangerous. The self-hosting was real but *optional*, and the option's default wa
 
 Three patterns were already correct and are untouched here:
 
-- **Build-time fetch, vendored output.** `lib/components/chart/map/map.basemap.json` is a
+- **Build-time fetch, vendored output.** `lib/layouts/chart/map/map.basemap.json` is a
   committed 21KB file carrying its `sourceUrl` as PROVENANCE metadata and
   `generator: tools/build-basemap.js`. `tools/fetch-emoji-font.js` did the same for the
   emoji font (retired 2026-10-26: the font ships as slices, `2026-10-26-fonts-policy.md`). Fetching a CDN at build time and committing the result is the *wanted* shape.
@@ -191,7 +191,7 @@ runtime dependency of ours:
   reference in one of its output paths. Logged, not fixed here.
 - **`fonts.gstatic.com` / `fonts.googleapis.com` in `sw.js`** — `cacheFirst` /
   `staleWhileRevalidate` *hostname branches*, i.e. the service worker reacting to such a
-  request, not making one. **Verified vestigial**: nothing under `themes/`, `lib/`,
+  request, not making one. **Verified vestigial**: nothing under `palettes/`, `lib/`,
   `docs/public/playground/` or any built HTML references Google Fonts, because
   the emoji font was vendored at build time (`fetch-emoji-font.js`, since retired). Dead code, pre-existing and off the path of
   this change, so logged rather than pulled into the diff (HARD RULE #18).

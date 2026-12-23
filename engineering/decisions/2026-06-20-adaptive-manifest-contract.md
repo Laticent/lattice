@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Make adaptivity a REQUIRED, deterministic manifest declaration — `adapt.mode` ∈ {reflow, native, single-orientation} on every one of the 52 components — backed by a CI gate (check-ownership checkAdaptDeclarations) that cross-checks the declaration against reality, so it can never silently drift. Fixes the prior jank: 10 components declared adaptivity, 25 actually adapt, and nothing caught the gap. Backfilled all 52 (25 reflow / 25 native / 2 single-orientation). Reflow IMPLEMENTATION for components that still need it stays a tracked follow-up; the end-state goal is zero "unhandled" components.
+summary: Make adaptivity a REQUIRED, deterministic manifest declaration — `adapt.mode` ∈ {reflow, native, single-orientation} on every one of the 52 layouts — backed by a CI gate (check-ownership checkAdaptDeclarations) that cross-checks the declaration against reality, so it can never silently drift. Fixes the prior jank: 10 layouts declared adaptivity, 25 actually adapt, and nothing caught the gap. Backfilled all 52 (25 reflow / 25 native / 2 single-orientation). Reflow IMPLEMENTATION for layouts that still need it stays a tracked follow-up; the end-state goal is zero "unhandled" layouts.
 version: 1
 supersedes: none
 builds-on: 2026-06-18-component-adaptive-sizing.md
@@ -14,9 +14,9 @@ builds-on: 2026-06-18-component-adaptive-sizing.md
 ## The problem
 
 "Adaptive" had drifted into a non-deterministic mess: you could not trust the
-manifest to tell you what a component does.
+manifest to tell you what a layout does.
 
-- **10** components declared `adapt.families`.
+- **10** layouts declared `adapt.families`.
 - **25** actually adapt to the box/orientation: 16 via their own `@container …
   aspect-ratio` CSS, 3 (`map`, `piechart`, `word-cloud`) via the SHARED
   chart-frame `@container` rule alone, and 6 via a `*.transform.js` / image
@@ -36,13 +36,13 @@ were conflated.
 
 - **Type adaptivity (orientation fonts)** — after the typography-categories work
   this is **universal and automatic** for all 52 (the `--fs-*` tokens are
-  orientation-aware system-wide). It is *not* per-component and is *not* declared.
-- **Layout adaptivity (box reflow)** — per-component, and the thing this contract
+  orientation-aware system-wide). It is *not* per-layout and is *not* declared.
+- **Layout adaptivity (box reflow)** — per-layout, and the thing this contract
   governs.
 
 ## The decision (confirmed via AskUserQuestion)
 
-1. **Declare it with a mode enum.** Every component carries a required
+1. **Declare it with a mode enum.** Every layout carries a required
    `adapt.mode`:
    - `reflow` — ships DISTINCT per-family structural layouts (the box is
      restructured): `@container lattice (aspect-ratio …)` CSS, a `*.transform.js`
@@ -55,13 +55,13 @@ were conflated.
 2. **Gate it with a static cross-check** (`tools/check-ownership.js`
    `checkAdaptDeclarations`, run by `build:check` + pre-commit; mirrored by
    `test/unit/components/adapt-contract.test.js`). Deterministic, no rendering.
-   Four rules: COMPLETE (every component has a valid mode) · ANTI-DRIFT
+   Four rules: COMPLETE (every layout has a valid mode) · ANTI-DRIFT
    (`@container … aspect-ratio` in CSS ⟹ `reflow`) · CONSISTENT
    (`single-orientation` ⟺ one orientation; `native` ⟹ both) · SANE (native
    carries no `@container` aspect rule).
 3. **Backfill honestly now; implement reflow later.** All 52 declared this PR
    (25 reflow / 25 native / 2 single-orientation). Authoring box-local reflow for
-   components that would benefit but are `native` today is a tracked follow-up —
+   layouts that would benefit but are `native` today is a tracked follow-up —
    not blocked on this contract.
 
 ## The determinism boundary (deliberate)
@@ -69,8 +69,8 @@ were conflated.
 The gate **enforces** the one mechanism it can read unambiguously: a CSS
 `@container … aspect-ratio` rule ⟹ `reflow`. That is precise, has no false
 positives, and catches the exact class of drift we found (and any future CSS
-mislabel). It reads each component's own `<name>.styles.css` AND — for
-chart-bucket components — the shared `_chart-family/chart-family.css`, whose
+mislabel). It reads each layout's own `<name>.styles.css` AND — for
+chart-bucket layouts — the shared `_chart-family/chart-family.css`, whose
 box-local `@container` rule restructures every chart-frame member's `.chart-body`
 on tall boxes. (Missing that shared file was a real false-negative the
 maker-checker caught: `map` / `piechart` / `word-cloud` reflow *only* through it,
@@ -87,15 +87,15 @@ the decision doc + code review back.
 
 ## End state
 
-"Every component adaptable" is now an **enforced, visible** target rather than a
+"Every layout adaptable" is now an **enforced, visible** target rather than a
 vibe: every manifest declares, the catalog reports `reflow` / `native` /
-`single-orientation` counts, and the gate keeps each honest. Moving a component
+`single-orientation` counts, and the gate keeps each honest. Moving a layout
 from `native` to `reflow` is a deliberate, render-verified change that flips one
 field and adds the `@container`/transform layouts — never a silent drift again.
 
 ## Coverage at adoption
 
-| mode | count | components |
+| mode | count | layouts |
 |---|---|---|
 | `reflow` | 25 | cards-grid, cards-stack, content, diagram, funnel, gantt, image, journey, kanban, kpi, list, map, matrix-2x2, piechart, pricing, progress, quadrant, radar, roadmap, split-compare, state-chart, stats, timeline-list, verdict-grid, word-cloud |
 | `native` | 25 | actors, agenda, authority-chain, big-number, checklist, citation-card, closing, code, compare-prose, compare-table, decision, divider, glossary, list-criteria, list-steps, list-tabular, logo-wall, math, obligation-matrix, q-and-a, quote, regulatory-update, split-panel, statute-stack, title |

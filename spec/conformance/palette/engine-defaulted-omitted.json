@@ -1,0 +1,13 @@
+{
+  "title": "Omitting a \u2020 token is a warning, not an error",
+  "spec": "PALETTE-1.0",
+  "section": "4.1",
+  "expect": {
+    "ok": true,
+    "blocked": false,
+    "errors": [],
+    "warnings": [
+      "token-default"
+    ]
+  }
+}

@@ -102,7 +102,7 @@ candidate from `shared.mjs`. A divergence therefore means the grammar read the s
 differently, never that the tables were retyped.
 
 **Inputs a migration would actually meet.** `corpus.mjs` takes every inline-code span in
-`examples/`, the baseline deck and the component docs as markdown-it tokenizes them (10,129
+`examples/`, the baseline deck and the layout docs as markdown-it tokenizes them (10,129
 spans, 3,982 distinct) — so each candidate faces the 99% of spans it must reject, not only the ones it accepts — plus
 every string literal in the kernels' own unit tests, which is where earlier adversarial
 reviews pinned the inputs that broke previous versions. The fuzz mutates those strings over

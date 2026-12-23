@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: laguna
+palette: laguna
 pagination: true
 footer: "Laguna · secondary + label tiers, light & dark"
 ---

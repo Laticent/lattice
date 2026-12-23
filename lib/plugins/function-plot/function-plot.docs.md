@@ -103,6 +103,6 @@ is drawn at that size, unscaled.
 
 ## See also
 
-- `lib/components/math/math/math.docs.md` — the `canvas` variant that places a plot beside its
+- `lib/layouts/math/math/math.docs.md` — the `canvas` variant that places a plot beside its
   equation.
 - `lib/plugins/README.md` — the plugin host, the settle state and the fence table.

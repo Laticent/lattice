@@ -10,7 +10,7 @@ import { expect, gotoStudio, openSettings, setEditorContent, settingsSection, te
 const VOICES = JSON.parse(readFileSync(new URL('../src/playground/gemini-voices.recorded.json', import.meta.url), 'utf8')).voices;
 const GEM = fakeKey('AIza', 'E2eLocaleGeminiKey000a1b2');
 const SEL = JSON.stringify({ v: 1, source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore', last: {} });
-const DECK = ['---', 'theme: indaco', 'lang: pt-BR', '---', '', '# Nosso trabalho', '', '---', '', '# Dois'].join('\n');
+const DECK = ['---', 'palette: indaco', 'lang: pt-BR', '---', '', '# Nosso trabalho', '', '---', '', '# Dois'].join('\n');
 const WIDTHS = [
 	{ width: 1440, height: 900 },
 	{ width: 820, height: 1180 },

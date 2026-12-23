@@ -18,7 +18,7 @@ import { currentSlide, expect, gotoStudio, slideCount, test } from './studio-fix
 
 const DECK = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../examples/mobile-landscape.md'), 'utf8');
 // The number the PDF prints on each authored slide: its position, or none where the slide opts out
-// (a `no-pagination` class, or a component whose manifest drops the number: title, divider,
+// (a `no-pagination` class, or a layout whose manifest drops the number: title, divider,
 // closing). Read from the CLI's render of this deck.
 const BODY = DECK.replace(/^---\n[\s\S]*?\n---\n/, '').split(/^---$/m);
 // The slide's class, in a record (`<!-- @meta{layout=title} -->`, the deck's spelling since the meta sweep) or a comment.

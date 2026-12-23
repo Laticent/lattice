@@ -1,4 +1,4 @@
-// Search + group-by logic for the component reference, ported from the vanilla
+// Search + group-by logic for the layout reference, ported from the vanilla
 // component-browser.js. Pure functions (no DOM) so they're unit-testable and
 // shared by the index grid, the left nav, the Playground picker, and the
 // Studio's add-slide gallery.
@@ -6,10 +6,10 @@
 // THREE PASSES, in falling order of precision:
 //   1. SUBSTRING — a precise match so real terms (a name, a whole tag or look,
 //      "legal", "charts") return tight, expected results. It wins outright only
-//      for text in a NAME or a tag or look one component owns; anything else ranks
+//      for text in a NAME or a tag or look one layout owns; anything else ranks
 //      after the meaning pass (2026-11-23-search-by-meaning.md).
 //   2. INTENT — BM25 over the manifest, for a query that describes what the
-//      author wants to SAY rather than the component's name ("who owns what",
+//      author wants to SAY rather than the layout's name ("who owns what",
 //      "where do users drop off"). See intent-search.ts for why this is a
 //      stemmer and not a 1 MB language model.
 //   3. FUZZY — MiniSearch, for the misspelling the other two miss
@@ -20,9 +20,9 @@ import { buildIntentIndex, confidenceFor, type IntentIndex, scoreIntent } from '
 export type CatalogItem = {
 	name: string;
 	bucket: string;
-	function: string;
-	form: string;
-	substance: string;
+	purpose: string;
+	frame: string;
+	content: string;
 	family: string;
 	familyLabel: string;
 	description: string;
@@ -30,14 +30,14 @@ export type CatalogItem = {
 	/** The everyday words an author types to find it ("grades", "movie", "data"), from the manifest's
 	 *  `searchTerms`. Indexed by the meaning pass at tag weight; optional so older catalogs still load. */
 	searchTerms?: string[];
-	/** The component's variant tokens (`insight-key`, `dark`, …) — indexed so a variant
-	 *  term finds its parent component in the add-slide gallery. Optional: surfaces that
+	/** The layout's variant tokens (`insight-key`, `dark`, …) — indexed so a variant
+	 *  term finds its parent layout in the add-slide gallery. Optional: surfaces that
 	 *  don't care about variants (the playground picker) simply omit it. */
 	variants?: string[];
-	/** The manifest's "use this when…" prose. Measured as the second most valuable
-	 *  intent signal after `description` (~7 points of recall on real slide prose), so
-	 *  it is carried to the client even though browse-mode never renders it. */
-	purpose?: string;
+	/** The manifest's "use this when…" lead line (the untitled first `whenToUse` entry). Measured as
+	 *  the second most valuable intent signal after `description` (~7 points of recall on real slide
+	 *  prose), so it is carried to the client even though browse-mode never renders it. */
+	lead?: string;
 };
 
 export type LensOrder = { key: string; label: string };
@@ -45,7 +45,7 @@ export type Lens = { id: string; label: string; field: string | null; order: Len
 export type Group = { key: string; label: string; items: CatalogItem[] };
 
 const hay = (it: CatalogItem) =>
-	`${it.name} ${it.tags.join(' ')} ${(it.variants ?? []).join(' ')} ${it.familyLabel} ${it.bucket} ${it.function} ${it.substance} ${it.description}`.toLowerCase();
+	`${it.name} ${it.tags.join(' ')} ${(it.variants ?? []).join(' ')} ${it.familyLabel} ${it.bucket} ${it.purpose} ${it.content} ${it.description}`.toLowerCase();
 
 // Rank a substring hit: name beats tag beats family/bucket beats description.
 function subScore(it: CatalogItem, q: string): number {
@@ -59,7 +59,7 @@ function subScore(it: CatalogItem, q: string): number {
 	if ((it.variants ?? []).some((t) => t.toLowerCase() === q)) return 3.25;
 	if (it.tags.some((t) => t.toLowerCase().includes(q))) return 3.5;
 	if ((it.variants ?? []).some((t) => t.toLowerCase().includes(q))) return 4; // a variant look (e.g. "insight")
-	if (`${it.familyLabel} ${it.bucket} ${it.function} ${it.substance}`.toLowerCase().includes(q)) return 5;
+	if (`${it.familyLabel} ${it.bucket} ${it.purpose} ${it.content}`.toLowerCase().includes(q)) return 5;
 	return 6; // description only
 }
 
@@ -79,7 +79,7 @@ export function matchReason(hit: RankedHit, q: string): MatchReason | null {
 	if (s <= 2) return 'name';
 	if (s === 3) return 'tag';
 	if (s === 4) return 'look';
-	// Level 5 is the bucket, function, substance or family label: a category, not the family pill.
+	// Level 5 is the bucket, purpose, content or family label: a category, not the family pill.
 	if (s === 5) return 'category';
 	// `subScore`'s last level is a fall-through, not a check: the substring pass matches the
 	// fields JOINED, so "ownership onboarding" finds `actors` across two adjacent tags. Say
@@ -101,7 +101,7 @@ export function makeSearchIndex(items: CatalogItem[]): SearchIndex {
  *  from eight letters), or with one adjacent pair swapped: Levenshtein counts "tabel" -> "table" as two
  *  edits, and a budget wide enough to forgive that also let "budget" find `bullet`. A swapped variant
  *  still gets the prefix and edit budget, so this is a little looser than `isNameTypo` below, which decides. Terms under 3 letters are dropped, as Fuse's
- *  `minMatchCharLength: 3` did. Ids are positions: an author's component may share a name. */
+ *  `minMatchCharLength: 3` did. Ids are positions: an author's layout may share a name. */
 export type FuzzyIndex = { search: (q: string) => CatalogItem[] };
 
 const swaps = (t: string): string[] => {
@@ -164,8 +164,8 @@ export type SearchOptions = {
  * The ladder (2026-11-23-search-by-meaning.md, which replaced routing by query shape):
  *
  *   1. A name one letter short, then SUBSTRING. Substring wins outright for text in a name or a
- *      tag or look that one component owns; any other substring hit ranks after the meaning pass.
- *   2. A confident FUZZY hit wins outright only when it is a misspelled component NAME (`tabel`,
+ *      tag or look that one layout owns; any other substring hit ranks after the meaning pass.
+ *   2. A confident FUZZY hit wins outright only when it is a misspelled layout NAME (`tabel`,
  *      `cards gid`): within one slip for a short query and two for a longer one, the length within
  *      one letter, a swapped pair counting as one slip.
  *   3. Otherwise MEANING first (BM25 over the manifest, `searchTerms` included), then fuzzy as the
@@ -181,7 +181,7 @@ function isOneDeletion(name: string, q: string): boolean {
 }
 
 /** Edits between two short strings, a swapped neighbor pair counting as one (optimal string alignment). Only ever
- *  called on a query and a component name, both capped well under 40 characters, so the table stays tiny. */
+ *  called on a query and a layout name, both capped well under 40 characters, so the table stays tiny. */
 function slips(a: string, b: string): number {
 	const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
 	for (let i = 1; i <= a.length; i++)
@@ -228,10 +228,10 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 		// so the meaning pass ranks first and the remaining substring hits follow it. On tools/intent-bakeoff's everyday set
 		// this took the ladder from 66.7% to 73.3% top-1. Narrowing "name" to exact-or-prefix was measured too: no everyday
 		// gain, and misspelled names fell from 99.4% to 98.3%, so a word inside a name ("chart" in `flowchart`) still wins.
-		// A query that IS a whole tag or look of one component (`at-top`, `register`, `lanes`) is the catalog's own word for it, not
+		// A query that IS a whole tag or look of one layout (`at-top`, `register`, `lanes`) is the catalog's own word for it, not
 		// an everyday word, so its owner keeps first place: meaning-first had taken top-1 from 20 of the 171 tokens that
-		// belong to one component (checker on #3507, e.g. `at-top` put `image` third).
-		// Only a token ONE component owns: a shared tag (`people`, `timeline`) is a category, and meaning ranks inside it better.
+		// belong to one layout (checker on #3507, e.g. `at-top` put `image` third).
+		// Only a token ONE layout owns: a shared tag (`people`, `timeline`) is a category, and meaning ranks inside it better.
 		const exactToken = sub.filter((it) => it.tags.some((t) => t.toLowerCase() === q) || (it.variants ?? []).some((v) => v.toLowerCase() === q)).length === 1;
 		if (ranked[0].s > 2 && !exactToken && shortHits.length === 0 && opts.intent !== false) {
 			const meaning = intentHits(items, index, q);
@@ -253,7 +253,7 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 	// Every AND hit is a candidate: each query term matched within its edit budget, so a hit spells the whole
 	// query. (Under Fuse a score bar did this job; every hit under its 0.3 threshold already passed that bar.)
 	// One search, reused below: running it twice per keystroke doubled the cost on the long-paste path.
-	// Only attempted for a query SHORT enough to be a name. No component name is longer than this, so a longer
+	// Only attempted for a query SHORT enough to be a name. No layout name is longer than this, so a longer
 	// query cannot be a misspelling of one, and the spelling pass is the expensive one on long input.
 	const NAME_LENGTH_CEILING = 40;
 	const fuzzyHits = q.length <= NAME_LENGTH_CEILING ? index.fuzzy.search(q) : null;
@@ -261,7 +261,7 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 	// ...but only a misspelled NAME wins outright (owner's iPhone, 2026-11-23). A confident fuzzy hit on any other
 	// field is a spelling neighbor, not a meaning: "science" found the name `scene`, "grade" found compare-code by a
 	// field that merely spells close to it, "data" found policy-recommendation. When the best fuzzy hit is not within
-	// two edits of a component name (one for a short query), the meaning pass answers first and spelling is the
+	// two edits of a layout name (one for a short query), the meaning pass answers first and spelling is the
 	// fallback. The misspelled-name corpus is the guard: it must not move (tools/intent-bakeoff).
 	// A typo keeps a word's length within one letter and counts a swapped pair as one slip: "tabel" is `table`,
 	// "cards gid" is `cards-grid`, but "science" is two letters longer than `scene` and is not a misspelling of it.
@@ -283,7 +283,7 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 		const hits = scoreIntent(index.intent, q);
 		if (!hits.length) return [];
 		// FIRST occurrence wins, not last. `new Map(items.map(…))` kept the LAST, and
-		// StudioShell orders locals first / catalog last — so an author's saved component
+		// StudioShell orders locals first / catalog last — so an author's saved layout
 		// sharing a built-in's name was silently replaced by the built-in: unreachable via
 		// intent search, two identical tiles, and a duplicate React key (search mode keys on
 		// the bare name). The substring pass never had this because it never maps by name.

@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 
 /**
- * pick-surface-eval.mjs — how much retrieval signal does `components.pick.md` carry
- * compared with the full `components.json`?
+ * pick-surface-eval.mjs — how much retrieval signal does `layouts.pick.md` carry
+ * compared with the full `layouts.json`?
  *
- * Why this exists. #1701 routed component PICKING to a one-line-per-component surface
+ * Why this exists. #1701 routed layout PICKING to a one-line-per-component surface
  * (3.8k tokens) and told agents not to load the 95k catalog to choose. The artifacts
- * were verified; the OUTCOME — does an agent still find the right component? — was not.
+ * were verified; the OUTCOME — does an agent still find the right layout? — was not.
  * This is the cheapest honest proxy: the repo's own FIT corpus (every `whenToUse` body
- * is a described task whose component is ground truth; every redirecting `antiPattern`
- * names a better component), scored by the repo's own lexical ranker, over two evidence
+ * is a described task whose layout is ground truth; every redirecting `antiPattern`
+ * names a better layout), scored by the repo's own lexical ranker, over two evidence
  * sets:
  *
- *   FULL  description + purpose + tags + whenToUse + antiPatterns — what a reader of
- *         components.json has.
+ *   FULL  description + lead + tags + whenToUse + antiPatterns — what a reader of
+ *         layouts.json has.
  *   PICK  name, bucket, the three axes, tags, the see-also neighbors, and the FIRST
- *         SENTENCE of purpose — exactly what a pick row carries.
+ *         SENTENCE of lead — exactly what a pick row carries.
  *
  * WHAT IT MEASURES, AND WHAT IT DOES NOT. It measures indexable signal for a lexical
  * ranker answering one query. It does NOT measure how an agent actually picks: the pick
  * list is 61 rows an agent reads whole, then follows `see also` and opens the chosen
- * component's `.docs.md` (HARD RULE #6). A gap here is not by itself evidence that
+ * layout's `.docs.md` (HARD RULE #6). A gap here is not by itself evidence that
  * picking got worse — and no shipped surface ranks over the pick list (the Studio's
  * search indexes the full catalog, untouched). Treat the number as the cost of the
  * REMOVED TEXT, which is the same thing the grep-recall note records.
@@ -52,15 +52,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const JSON_OUT = process.argv.includes('--json');
 
-const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 
 /** The fields both evidence sets share — axes and budgets, not prose. */
 const base = (c) => ({
   name: c.name,
   bucket: c.bucket,
-  function: c.function || '',
-  form: c.form || '',
-  substance: c.substance || '',
+  purpose: c.purpose || '',
+  frame: c.frame || '',
+  content: c.content || '',
   family: '',
   familyLabel: '',
   capacity: c.capacity ?? null,
@@ -71,7 +71,7 @@ const base = (c) => ({
 const FULL = raw.map((c) => ({
   ...base(c),
   description: c.description || '',
-  purpose: c.purpose || '',
+  lead: c.lead || '',
   tags: Array.isArray(c.tags) ? c.tags : [],
   whenToUse: c.whenToUse ?? [],
   antiPatterns: c.antiPatterns ?? [],
@@ -84,7 +84,7 @@ const firstSentence = (s) => String(s || '').match(/^(.{20,}?[.!?])(\s|$)/)?.[1]
 const PICK = raw.map((c) => ({
   ...base(c),
   description: '',
-  purpose: firstSentence(c.purpose || c.description),
+  lead: firstSentence(c.lead || c.description),
   tags: [
     ...(Array.isArray(c.tags) ? c.tags : []),
     ...(Array.isArray(c.related) ? c.related.map((r) => (typeof r === 'string' ? r : r?.name)).filter(Boolean) : []),

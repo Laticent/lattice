@@ -13,7 +13,7 @@
  * this!"), so a contract nobody wrote down cannot ship.
  *
  * Not the conformance checklist (dist/engineering/conformance.md): that one lists the clauses each KIND
- * of thing owes (a component, a theme), checked in code.
+ * of thing owes (a layout, a theme), checked in code.
  *
  * Written to dist/ and NOT committed, like the other generated indexes
  * (engineering/decisions/2026-10-09-generated-indexes-uncommitted.md). A write never fails on a bad
@@ -79,7 +79,7 @@ function render(data, enf, exists) {
     '[requirements.yml](../../engineering/requirements/requirements.yml), plus each functional one that cites a',
     'decision note. The note holds the reasoning; the requirement holds the value and the test. Read the value,',
     'the evidence and the known gaps on the public requirements page',
-    '(`docs/src/content/docs/reference/requirements.md`). For the clauses each kind of component owes, see',
+    '(`docs/src/content/docs/reference/requirements.md`). For the clauses each kind of layout owes, see',
     '[conformance.md](conformance.md).',
     '',
   ];

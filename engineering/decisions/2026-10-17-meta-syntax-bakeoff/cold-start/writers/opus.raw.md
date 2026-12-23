@@ -14,7 +14,7 @@ that — the information has to ride a second channel.
 
 ## What "box-local" changes.
 
-- A component reads the box it sits in, not the size you selected.
+- A layout reads the box it sits in, not the size you selected.
 - Type stays anchored to the slide; only the structure reflows.
 - The trigger is the container's aspect, so a portrait deck and a narrow nested cell are handled by one rule.
 - Four families carry the structure: wide, square, tall, strip.

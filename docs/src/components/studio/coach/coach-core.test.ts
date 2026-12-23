@@ -89,7 +89,7 @@ describe('rankFindings + chips', () => {
 // deck written in records is a deck, not an empty one. The failing arm was the old `/<!--\s*_class:/` test, which called
 // the default Studio deck empty and showed "Nothing to rank yet".
 describe('the Coach reads a deck written in records', () => {
-	const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title} -->\n\n# Q4\n\n---\n\n<!-- @meta{layout=decision} -->\n\n## Approve the plan\n\n---\n\n<!-- @meta{layout=closing, class=silent} -->\n\n## Thank you';
+	const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=title} -->\n\n# Q4\n\n---\n\n<!-- @meta{layout=decision} -->\n\n## Approve the plan\n\n---\n\n<!-- @meta{layout=closing, class=silent} -->\n\n## Thank you';
 	it('has content', () => {
 		expect(hasContent(deck)).toBe(true);
 		expect(hasContent('<!-- @meta{footer=Q3} -->\n\n# Hi')).toBe(false);

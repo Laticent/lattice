@@ -222,7 +222,7 @@ export function createGuideConductor(host: GuideHost): GuideConductor {
 		if (!scene || scene.slide !== slide || scene.refs !== play.refs || scene.section !== section) {
 			// A new slide starts bare: nothing carries across a slide change.
 			if (scene && scene.slide !== slide) unmark();
-			// A binding written for another component is not this slide's. Every component has a
+			// A binding written for another component is not this slide's. Every layout has a
 			// gesture, and archetypes share unit names with narrators (`row`, `column`) under other ids,
 			// so the test is that some ref RESOLVES here, not that it names a known unit: a chart
 			// narrator that reads a prose slide as a board finds nothing, and the whole slide reads its

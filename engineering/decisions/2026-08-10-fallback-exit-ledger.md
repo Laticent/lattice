@@ -29,7 +29,7 @@ will erode.
 `checkNoSafeDefaultTokens` fires when a token shipped palettes declare has no engine default
 the read can reach and no fallback that resolves. It offers two exits:
 
-1. **Derive it** — add it to `REQUIRED_TOKENS` and write a derivation in `lib/theme/derive.js`.
+1. **Derive it** — add it to `REQUIRED_TOKENS` and write a derivation in `lib/palette/derive.js`.
    Costs an hour of color-algorithm work.
 2. **Give the read a fallback** — `var(--x, var(--something-safe))`. Costs ten seconds, is
    HARD-RULE-#3-legal, and **permanently removes the token from the gate's view**, because a
@@ -40,7 +40,7 @@ defect the gate exists to prevent. `--cat-N-ink` had a fallback at every read, w
 `checkCatInkFallback`, and was *still* missing from the generator for a year — degrading onto
 `--cat-N-mark`, a value repaired to the 3:1 **graphical** floor and then painted as label text
 needing 4.5:1. Measured in `2026-08-10-no-safe-default-token-contract.md`: 176 of 200 sampled
-`brand-mono` themes carried a sub-AA label that way.
+`brand-mono` palettes carried a sub-AA label that way.
 
 The problem is not the exit. It is that taking it leaves **no trace**.
 
@@ -94,11 +94,11 @@ The two entries today:
 
 - **the twelve `--cat-N-texture`** → `var(--cat-N-fill)`. Texture is redundant encoding
   layered over a categorical fill, so falling back to that slot's own fill *is* the
-  un-textured rendering — which is exactly what a non-texture theme should look like. Same
+  un-textured rendering — which is exactly what a non-texture palette should look like. Same
   role, contract token, no floor mismatch.
-- **`--spectrum-solid`** → `var(--accent)`. A per-theme override, not a required slot: it
-  exists only so a theme whose accent is too near-black to read as a bar (onyx, concrete) can
-  name a different hue. Every other theme wants `--accent`, so the fallback is the intended
+- **`--spectrum-solid`** → `var(--accent)`. A per-palette override, not a required slot: it
+  exists only so a palette whose accent is too near-black to read as a bar (onyx, concrete) can
+  name a different hue. Every other palette wants `--accent`, so the fallback is the intended
   value rather than a degradation.
 
 **A literal-terminated chain is in view too, after the trio showed it was not.** `bareVarReads`
@@ -128,21 +128,21 @@ This ledger only covers tokens that are already, legitimately, out of the gate's
 
 **`--cat-N-texture` is not added to `REQUIRED_TOKENS`,** and the reason is worth recording
 because the issue reasonably suggests it. Texture cannot be *derived* the way a color token
-can. A theme adopts it by pointing at a **pattern-set id** — `url(#latt-onyx-tex-1)` — and
+can. A palette adopts it by pointing at a **pattern-set id** — `url(#latt-onyx-tex-1)` — and
 only four sets exist (`engineering/textures.md`), each baking a **literal hex ramp** in
 `lib/core/accessibility-textures.js`: `CAT_FILLS` and `CAT_FILLS_DARK` are grays,
 `CHART_FILLS` deeper grays, `CONCRETE_FILLS_*` concrete's own material tints.
 
-So a generated theme could only point at a set whose colors were baked for a different
-palette. A `brand-mono` theme in, say, a blue-green cycle would get gray chips contradicting
-its own `--cat-N-fill` values. Making textures work for generated themes means **generating a
-set per theme** — new geometry wiring, a ramp derived from that theme's fills, an ink solved
+So a generated palette could only point at a set whose colors were baked for a different
+palette. A `brand-mono` palette in, say, a blue-green cycle would get gray chips contradicting
+its own `--cat-N-fill` values. Making textures work for generated palettes means **generating a
+set per palette** — new geometry wiring, a ramp derived from that palette's fills, an ink solved
 for contrast against them, and a re-blessed `texture-defs.golden.svg`. That is a supply-side
 feature, not a token addition, and it is a second feature in a PR that already has one
 (HARD RULE #17). Split to **#1562**.
 
 The case *for* doing it eventually is real and stated in the issue: a `brand-mono` Studio
-theme is near-monochrome with twelve slots separated mostly by lightness — precisely the
+palette is near-monochrome with twelve slots separated mostly by lightness — precisely the
 population `engineering/textures.md` exists to serve — and today it has no texture channel at
 all.
 
@@ -162,4 +162,4 @@ all.
   read off the name (`lib/tokens/contracts.js`). It found 23 floor-dropping chains in `lib/` —
   eight of them the `--cat-N-ink → --cat-N-mark` this repo mandates, and fifteen an unaudited
   `→ --accent` family. See `2026-08-11-fallback-contract-floors.md`.
-- **A generated theme still has no texture channel** (§4) — tracked in #1562.
+- **A generated palette still has no texture channel** (§4) — tracked in #1562.

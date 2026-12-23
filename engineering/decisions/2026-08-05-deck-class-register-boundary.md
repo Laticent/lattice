@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "#1402 measured 40 of 168 `color-mode:` × `class:` × `_class:` combinations wrong, all of them decks carrying BOTH registers. A first fix (#1416, reverted) let the illegal token be stamped and subtracted it afterwards; subtraction needs provenance the class list no longer has, and it shipped four regressions including a runtime that deleted a slide's own component. This lands the opposite shape: the deck-wide `class:` register is FILTERED where it is read, so nothing illegal is ever stamped and every propagation kernel is purely additive — no provenance, no strip, no unstamp. Two tokens are refused: a color-axis token when `color-mode:` is set (the key always wins, including over `class: print`), and a COMPONENT name (the register is appended over a slide's own `_class:`, so a component there collides rather than composes). The refusal is applied at the engine door, both propagation kernels, and the Export-to-Marp bytes — the last because MARP stamps the front matter before our append-only runtime loads. `color-mode:` also gets ONE reader, shared by `deckPrintBand`/`deckDarkBand`/propagation, closing a live loose-vs-strict split, and both registers with a WRITER are now read at COLUMN 0 the way they are written — reading them loosely while writing them strictly let a nested `color-mode:` drop a real top-level `class: dark` on the render path that the exported bytes kept, which is this change's own bug caught by probing; and `--print` / `--image-mode print` now write `color-mode: print` rather than merging the alias the key supersedes, which is what made the flag a silent no-op on a `color-mode:` deck (1.28:1 print ink on a dark chip). The MID-DECK global `<!-- class: X -->` is deliberately NOT governed — it is scoped differently, cannot collide, and the corpus ships a deck that relies on it. 378 of 980 table rows wrong before, 0 after; all 260 committed decks lint clean, and no deck whose source is untouched renders differently."
+summary: "#1402 measured 40 of 168 `color-mode:` × `class:` × `_class:` combinations wrong, all of them decks carrying BOTH registers. A first fix (#1416, reverted) let the illegal token be stamped and subtracted it afterwards; subtraction needs provenance the class list no longer has, and it shipped four regressions including a runtime that deleted a slide's own layout. This lands the opposite shape: the deck-wide `class:` register is FILTERED where it is read, so nothing illegal is ever stamped and every propagation kernel is purely additive — no provenance, no strip, no unstamp. Two tokens are refused: a color-axis token when `color-mode:` is set (the key always wins, including over `class: print`), and a LAYOUT name (the register is appended over a slide's own `_class:`, so a layout there collides rather than composes). The refusal is applied at the engine door, both propagation kernels, and the Export-to-Marp bytes — the last because MARP stamps the front matter before our append-only runtime loads. `color-mode:` also gets ONE reader, shared by `deckPrintBand`/`deckDarkBand`/propagation, closing a live loose-vs-strict split, and both registers with a WRITER are now read at COLUMN 0 the way they are written — reading them loosely while writing them strictly let a nested `color-mode:` drop a real top-level `class: dark` on the render path that the exported bytes kept, which is this change's own bug caught by probing; and `--print` / `--image-mode print` now write `color-mode: print` rather than merging the alias the key supersedes, which is what made the flag a silent no-op on a `color-mode:` deck (1.28:1 print ink on a dark chip). The MID-DECK global `<!-- class: X -->` is deliberately NOT governed — it is scoped differently, cannot collide, and the corpus ships a deck that relies on it. 378 of 980 table rows wrong before, 0 after; all 260 committed decks lint clean, and no deck whose source is untouched renders differently."
 builds-on: 2026-07-11-color-mode-frontmatter.md
 ---
 
@@ -31,7 +31,7 @@ Including `class: print`. A slide's own `_class: dark` still wins for that slide
 `print` still survives a slide's scheme pin, because print is a medium and not a
 scheme (`slidePinEvictsDeckToken`, unchanged).
 
-### 2. A COMPONENT name in the deck-wide `class:` is a no-op, plus a lint warning
+### 2. A LAYOUT name in the deck-wide `class:` is a no-op, plus a lint warning
 
 `class: kpi` reads as "every slide in this deck is a KPI slide", which is not a
 deck. Owner-directed, and the direction is the rationale: the register is
@@ -40,13 +40,13 @@ deck-WIDE, and a layout is not a property of a deck.
 **Be precise about what is being retired, because half of it worked.** On a deck
 where any slide names its own `_class:`, the register never worked: it is
 **appended over** that slide's class, so `_class: cards-grid` on a `class: kpi`
-deck put two components on one section and let CSS source order pick the winner.
+deck put two layouts on one section and let CSS source order pick the winner.
 But on a SINGLE-LAYOUT deck — `class: kpi`, no per-slide directive anywhere — it
 did exactly what it said, and this change retires that: those slides fall back to
 `content`. An earlier draft of this record claimed the register "never worked"
 and had "no correct behavior to preserve". That was wrong, and the diff itself
-says so — it removes an ordering comment in `defaultComponent` written to make
-`class: <component>` count (#1292), a runtime comment describing `kpi` alone as
+says so — it removes an ordering comment in `defaultLayout` written to make
+`class: <layout>` count (#1292), a runtime comment describing `kpi` alone as
 the reference answer, and a passing test named *"a deck-wide `class: image` still
 builds the .image-text panel"*.
 
@@ -71,11 +71,11 @@ differently, in a way that is load-bearing:
 | | front-matter `class:` | `<!-- class: X -->` |
 |---|---|---|
 | reaches a slide with its own `_class:` | **yes** — appended | no — spot replaces global |
-| can collide with a slide's component | **yes** | never |
+| can collide with a slide's layout | **yes** | never |
 | bounded | no | yes — write another one |
 | position relative to `color-mode:` | same block | below it, in document order |
 
-So a component name in a running global is legitimate ("this run of slides is
+So a layout name in a running global is legitimate ("this run of slides is
 diagrams"), and `examples/slide-class-forms.md` — shipped with the #1374 work —
 does exactly that. Refusing it would delete a working capability *and* need the
 refusal spelled a third time in `lib/core/slide-class-spans.js`, which resolves
@@ -94,7 +94,7 @@ afterwards. Subtraction needs to know whether a token came from the deck or the
 slide, and only one of the three code paths could carry that. Four regressions
 followed from that one choice:
 
-- **R1** — the runtime deleted a slide's own component (it subtracted the deck's
+- **R1** — the runtime deleted a slide's own layout (it subtracted the deck's
   token from a resolved list where the two are one string).
 - **R2** — a loose/strict regex split re-created the #1326 shape.
 - **R3** — `--image-mode print` became a no-op while `manifest.json` said otherwise.
@@ -171,16 +171,16 @@ leaving it would have turned a latent 1.28:1 into a guaranteed one.
 `test/unit/core/color-register-table.test.js` — 7 `color-mode:` values × 5
 `class:` values × 7 `_class:` values × 2 flag states × **both `class:`
 spellings** = 980 rows, each checked on **three** axes: the section's color
-tokens, the section's COMPONENT, and the band its Mermaid ink was baked for. On
-`main` at `6008dff`, **378 rows were wrong** (314 color, 40 component, 24 band);
+tokens, the section's LAYOUT, and the band its Mermaid ink was baked for. On
+`main` at `6008dff`, **378 rows were wrong** (314 color, 40 layout, 24 band);
 **0 are now.**
 
 The row set is chosen so that each of R1–R4 is a **row**, not a paragraph. Four
 axes the earlier table lacked, each one the reason a regression was invisible
 to it:
 
-- **a COMPONENT on both the deck and the slide axis** (`class: kpi` × `_class: kpi`)
-  — without it, a deck-wide component overwriting a slide's own reads green (**R1**).
+- **a LAYOUT on both the deck and the slide axis** (`class: kpi` × `_class: kpi`)
+  — without it, a deck-wide layout overwriting a slide's own reads green (**R1**).
 - **a `color-mode:` value carrying a trailing YAML comment**
   (`light  # migrated 2026-08`) — without it, the anchored and unanchored readers
   agree on every row (**R2**).
@@ -192,7 +192,7 @@ to it:
 One more piece of coverage sits outside the table, because the table is a pure
 resolver and this is the live runtime:
 
-- **a runtime section that names its own component** —
+- **a runtime section that names its own layout** —
   `test/integration/parity/runtime-frontmatter-refire.test.js` drives the real
   `dist/lattice-runtime.js` in jsdom against a `<section class="kpi">`. The old
   parity coverage only ever fed an un-classed section, which is the other half of
@@ -214,7 +214,7 @@ Both are fixed here rather than filed, because this change is what breaks them
   `color-mode:` key — a color canvas exported under a print label. It writes the
   key now, through one shared `withPrintCanvas` helper that also clears the legacy
   alias, mirroring what the Inspector's own color-mode control already did.
-- **The Studio's theme swap** preserved an outgoing `-dark` theme name as a
+- **The Studio's palette swap** preserved an outgoing `-dark` palette name as a
   `class: dark` pin. Same no-op on a `color-mode:` deck; it writes
   `color-mode: dark` now, which is what that file already calls "the single home
   for deck color mode".
@@ -275,7 +275,7 @@ nested key the render ignores.
 
 ## Blast radius
 
-Zero committed decks change. No deck names a component in its deck-wide `class:`
+Zero committed decks change. No deck names a layout in its deck-wide `class:`
 (654 with front matter, checked — including this branch's own two); none sets
 `color-mode:` alongside a `class:` color token (9 set `color-mode:`, none
 collides). All 260 decks lint clean with no new findings.
@@ -307,15 +307,15 @@ untouched renders differently.
   None is an authoring RESOLVER (the class of reader #1383 named and this change
   swept); they highlight, trigger autocomplete, or weight a rehearsal beat, and
   their failure mode is a cosmetic miss rather than a contract checked against the
-  wrong component. `rehearsal.js` carries a comment saying why it is not wired in
+  wrong layout. `rehearsal.js` carries a comment saying why it is not wired in
   (its slide indexing does not line up with `splitTopLevel`'s) and what would
   change that.
-- **No gate stops a future component name colliding with a shipped modifier.** The
+- **No gate stops a future layout name colliding with a shipped modifier.** The
   intersection is empty today (verified both directions); the catalog grows by
-  design. A component named `dark` would now be refused for the wrong reason.
-- **A USER-DEFINED library component is not refused.** `isComponentToken` reads the
-  shipped stage catalog, which a library component (`lib/layout/bridge.js`
-  `referencedComponents`) is not in — so `class: <my-component>` deck-wide still
+  design. A layout named `dark` would now be refused for the wrong reason.
+- **A USER-DEFINED library layout is not refused.** `isComponentToken` reads the
+  shipped stage catalog, which a library layout (`lib/layout/bridge.js`
+  `referencedLayouts`) is not in — so `class: <my-component>` deck-wide still
   stamps, with the same collision the ban exists for. Extending the refusal there
   means injecting a vocabulary the pure kernel cannot read, which is a design
   question rather than a patch.

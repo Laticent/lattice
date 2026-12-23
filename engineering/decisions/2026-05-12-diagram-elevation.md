@@ -108,7 +108,7 @@ In one sentence: *the band coloring stops at one level of nesting.*
 - **Already half-implemented.** Kanban + the
   `section.timeline-list .timeline-spine` (vertical timeline) both
   already follow it. The rule is a formalization, not an invention.
-- **Doesn't touch the palette.** No new tokens, no theme work.
+- **Doesn't touch the palette.** No new tokens, no palette work.
 
 ## Audit checklist
 
@@ -269,9 +269,9 @@ straight to the whole-cycle move:
 
 Token changes:
 
-- `themes/indaco.css` — all 12 `--diagram-band-N` values deepened
+- `palettes/indaco.css` — all 12 `--diagram-band-N` values deepened
   while preserving hue.
-- `themes/cuoio.css` — same treatment for the cream/parchment ladder.
+- `palettes/cuoio.css` — same treatment for the cream/parchment ladder.
 - `design/theming.md` — "Pale band, L≈90" updated to "Tinted band, L≈83";
   contrast claim updated from 13:1+ to 10:1+.
 

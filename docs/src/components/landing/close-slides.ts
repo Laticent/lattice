@@ -2,7 +2,7 @@
 // the finished decks the close links to (exemplars/), so the screens always show the decks' own
 // words. Node-only, like engine-facts.ts: the island receives the plain strings as props.
 //
-// Each screen renders live in the reader's palette: the deck's `theme:` is dropped, its header is
+// Each screen renders live in the reader's palette: the deck's `palette:` is dropped, its header is
 // kept, and `motion: on` lets a diagram build in as its screen powers on.
 import { readFileSync } from 'node:fs';
 import { deckFrontMatter, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';

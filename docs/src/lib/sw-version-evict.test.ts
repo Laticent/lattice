@@ -123,7 +123,7 @@ describe('sw.js — cross-deploy version eviction', () => {
 
 	it('keeps DIFFERENT assets under the current hash (only same-suffix siblings evict)', async () => {
 		await sw.asset('/playground/v/cccccccc3333/lattice-runtime.js');
-		await sw.asset('/playground/v/cccccccc3333/themes/indaco.css');
+		await sw.asset('/playground/v/cccccccc3333/palettes/indaco.css');
 		expect(sw.assetKeys()).toHaveLength(2); // different suffixes, both current → both kept
 	});
 
@@ -156,7 +156,7 @@ describe('sw.js — cross-deploy version eviction', () => {
 	it('does not touch the current deploy\'s other chunks or a non-engine asset', async () => {
 		await sw.asset('/playground/v/cccccccc3333/esm/chunk-A.js');
 		await sw.asset('/playground/v/cccccccc3333/esm/chunk-B.js');
-		await sw.asset('/playground/v/cccccccc3333/themes/indaco.css');
+		await sw.asset('/playground/v/cccccccc3333/palettes/indaco.css');
 		await sw.asset('/playground/v/cccccccc3333/esm/chart-bar.js');
 		expect(sw.assetKeys()).toHaveLength(4);
 	});

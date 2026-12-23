@@ -6,7 +6,7 @@
 // WHAT THIS PINS. `putAsset` finds the record to update by `(kind, name)`. That is
 // right for "save a new theme" and wrong for "edit the theme I opened": rename it
 // while editing and the name lookup finds nothing, so the edit lands as a SECOND
-// record while every deck saying `theme: <old name>` still points at the untouched
+// record while every deck saying `palette: <old name>` still points at the untouched
 // first one. Passing the loaded `id` pins the record, so the same one is rewritten
 // whatever the name becomes.
 //
@@ -32,14 +32,14 @@ const RECIPE = { wash: null, texture: null, mark: null, edge: null } as never;
 describe('the id contract, for every asset kind', () => {
 	beforeEach(emptyShelf);
 
-	it('theme: renaming WITHOUT the id forks into a second record', async () => {
+	it('palette: renaming WITHOUT the id forks into a second record', async () => {
 		// The create path, unchanged — this is the behavior the edit path must not have.
 		await saveStudioTheme({ name: 'midnight', label: 'Midnight', essentials: {}, css: '/* @theme midnight */ a{}' });
 		await saveStudioTheme({ name: 'midnight-blue', label: 'Midnight Blue', essentials: {}, css: '/* @theme midnight-blue */ b{}' });
 		expect(await listStudioThemes()).toHaveLength(2);
 	});
 
-	it('theme: renaming WITH the id rewrites the one record, id intact', async () => {
+	it('palette: renaming WITH the id rewrites the one record, id intact', async () => {
 		const pinned = await saveStudioTheme({ name: 'midnight', label: 'Midnight', essentials: {}, css: '/* @theme midnight */ a{}' });
 		const renamed = await saveStudioTheme({ id: pinned.id, name: 'midnight-blue', label: 'Midnight Blue', essentials: {}, css: '/* @theme midnight-blue */ b{}' });
 		const themes = await listStudioThemes();
@@ -72,7 +72,7 @@ describe('the id contract, for every asset kind', () => {
 		expect(all[0].css).not.toContain('finish-velvet');
 	});
 
-	it('theme: the derivation inputs round-trip, so a reload reproduces the saved CSS', async () => {
+	it('palette: the derivation inputs round-trip, so a reload reproduces the saved CSS', async () => {
 		// `css` is derived FROM the essentials THROUGH a ramp strategy and then has
 		// per-token nudges pinned on top. Keeping only the essentials means a reload
 		// re-derives something that is not what was saved — the record holds the right
@@ -88,7 +88,7 @@ describe('the id contract, for every asset kind', () => {
 		expect(read.rampStrategy).toBe('analogous');
 	});
 
-	it('theme: a theme that used neither reads back as null, not undefined', async () => {
+	it('palette: a theme that used neither reads back as null, not undefined', async () => {
 		await saveStudioTheme({ name: 'plain', label: 'Plain', essentials: {}, css: '/* @theme plain */ a{}' });
 		const [read] = await listStudioThemes();
 		expect(read.overrides).toBeNull();

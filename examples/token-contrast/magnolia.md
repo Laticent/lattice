@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: magnolia
+palette: magnolia
 pagination: true
 footer: "Magnolia · secondary + label tiers, light & dark"
 ---

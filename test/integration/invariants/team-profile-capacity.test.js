@@ -20,7 +20,7 @@
  * for TWO was wrong in a way that looked right. The reflow was keyed on
  * `:has(> .cell-coda, > .cell-footer)`, on the reasonable-sounding premise that chrome
  * is chrome. A footer costs the stage NOTHING (512px with, 512px without), so that
- * selector fired on every footered slide — which is most of them, this component's own
+ * selector fired on every footered slide — which is most of them, this layout's own
  * gallery included, where it rendered a face BESIDE a name under a headline reading
  * "seats each face OVER a name, a role, and one line". The slide contradicted its own
  * caption and every gate stayed green. Assertion three is the one that would have caught

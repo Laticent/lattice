@@ -142,7 +142,7 @@ a partial one in `split-slide.ts:29`).
 `parseCommentDirectives` the engine's parser, but it has no production caller; `notes-core.js:16-20` says notes flow
 through Marp, which is retired as a render path.
 
-**How much is used.** Across `examples/`, the gallery decks and component docs: `_class` about 4,000, `_footer` about
+**How much is used.** Across `examples/`, the gallery decks and layout docs: `_class` about 4,000, `_footer` about
 1,600, `_paginate` 156, `_header` 155, `_pane` 86, speaker-note comments a few dozen, `_focus` 17, `_track` 12. A codemod
 covers all of it mechanically.
 
@@ -166,7 +166,7 @@ A **record comment** is an HTML comment whose first content is a Segno record, e
 - **The opener line carries the `{`.** `<!-- {` or `<!-- @meta{` on the comment's first line, never a bare `<!--`. The
   bake-off found that a bare opener cannot be flagged when the comment sits inside a list or blockquote (placements 7 of
   9, against 9 of 9 for the one-line form), because nothing on that line says it is a record. This rule restores 9 of 9.
-- **Bare braces are safe.** Of 6,460 comments in the examples, gallery, component docs and design notes, none starts
+- **Bare braces are safe.** Of 6,460 comments in the examples, gallery, layout docs and design notes, none starts
   with `{`. A prose comment like `<!-- {TODO} -->` parses as one unnamed item, and the reader reports it.
 - **No clash with pills.** `{…}` in inline code is the pill syntax. A record comment is not an inline-code span, so the
   two never meet.
@@ -211,7 +211,7 @@ form (`<!-- class: … -->`). Deck-wide values live in front matter, which alrea
 carry-forward behavior says so: `{footer="Q3 review", carry}`. *(2026-10-20: `header` and `footer` no longer
 carry in any form: the owner ruled that a slide sets them for itself only and front matter for every slide, so `carry`
 does not apply to them, §11r. A `paginate` slide comment does nothing at all: front matter, the slide's classes and the
-component manifest decide page numbers, §11s. Both in
+layout manifest decide page numbers, §11s. Both in
 `engineering/decisions/2026-10-16-preview-as-library-audit.md`.)*
 
 `theme`, `size`, `lang` and `marp` are front-matter only. **Today nothing enforces that**: `GLOBAL_ONLY`
@@ -342,7 +342,7 @@ This is a line-shape reader, not a CommonMark parser, and it has the same residu
 
 ### 5.4 Pane markers
 
-`<!-- {pane="bar no-title"} -->` on its own line starts a pane at that point, naming its component and modifiers as
+`<!-- {pane="bar no-title"} -->` on its own line starts a pane at that point, naming its layout and modifiers as
 `<!-- _pane: bar no-title -->` does. `<!-- {panes="60/40 stack no-rule"} -->` is the layout. The door **splits** a record that mixes
 `pane` with other keys: `pane` becomes an internal `lat-pane` marker at that line (the form `normalizePaneSyntax`
 already produces), and the other keys become `lat-meta`. The one change to the carve is that its forgery guard, which blanks top-level
@@ -389,14 +389,14 @@ entry cannot rewrite what it reads.
 
 | File | Read | If missed |
 |---|---|---|
-| `lib/core/deck-plugins.mjs` | `commentBodies` loop: a `pane` key adds the component's plugin to the deck's set (`:171`) | On the default plugin set nothing changes, because `DEFAULT_PLUGINS` is every plugin (`host-grammar.mjs:33`) and the scan is skipped. It matters only when a host narrows the defaults: then a `{pane="bar"}` deck does not admit the bar chart's plugin. The engine path reports it through `componentPluginDiagnostics` (`engine/index.js:841`); the Studio settings panel would not list it |
+| `lib/core/deck-plugins.mjs` | `commentBodies` loop: a `pane` key adds the layout's plugin to the deck's set (`:171`) | On the default plugin set nothing changes, because `DEFAULT_PLUGINS` is every plugin (`host-grammar.mjs:33`) and the scan is skipped. It matters only when a host narrows the defaults: then a `{pane="bar"}` deck does not admit the bar chart's plugin. The engine path reports it through `componentPluginDiagnostics` (`engine/index.js:841`); the Studio settings panel would not list it |
 | `lib/diagnostics/slice-equivalence-core.mjs` | `/<!--\s*_?pane\s*:/g` in `positionIsTrustworthy` | When no `paneCounts` map is supplied, a record-form panes deck is trusted as one rendered slide per source slide. Whether a Studio slice ever runs without `paneCounts` is **not verified** |
 | `docs/src/lib/slide-directives.ts` | `isPaneMarkerBody`, three marker regexes | The editor treats a record-form marker as a speaker note (`directiveKey('{pane="bar"}')` returns `''`) |
 | `docs/src/lib/deck-lint.ts` | `slideClass` counts two `_?pane:` markers to name a panes slide | The rail labels a record-form panes slide `text` |
 | `docs/src/lib/compose/deck-source.ts` | `PANE_MARKER_RE` keeps a marker in place | Compose moves a record-form marker like a directive |
-| `docs/src/lib/code-packages/door.ts` | `/^pane\s*:/` (`:266`) adds the pane's component to the packages a deck needs | **Already a live gap today:** the pattern does not match the canonical `_pane:` form, only the alias, so a package used only in a `_pane:` pane is not offered. Fixing it at the door fixes today's bug too |
+| `docs/src/lib/code-packages/door.ts` | `/^pane\s*:/` (`:266`) adds the pane's layout to the packages a deck needs | **Already a live gap today:** the pattern does not match the canonical `_pane:` form, only the alias, so a package used only in a `_pane:` pane is not offered. Fixing it at the door fixes today's bug too |
 | `lib/core/bake-splits.js` | `parseMarker` and `mayHavePanes` at `:99,119,129`, in Studio export | follows `pane-spec`; no regex of its own |
-| `lib/layout/bridge.js` | `referencedComponents` calls `parseMarker` per line | follows `pane-spec`. Its caller is the CLI (`lib/cli/package-render.js:24`, `lattice.js:1818`); no Studio code calls it |
+| `lib/layout/bridge.js` | `referencedLayouts` calls `parseMarker` per line | follows `pane-spec`. Its caller is the CLI (`lib/cli/package-render.js:24`, `lattice.js:1818`); no Studio code calls it |
 
 Four more files reach pane markers only through `mayHavePanes` or `splitPaneMarkdown` from `pane-spec`, so they follow
 `pane-spec` with no edit of their own: `lib/authoring/lint-core.js` (`:2765,2777,2887`), `lib/authoring/review-core.js`
@@ -440,7 +440,7 @@ engine already implements):
 **A slide never writes deck data (D10).** The reasons, from weighing the alternative (a `deck.` key in a slide record):
 deck-only keys must be known before any slide is read, because `theme` picks the CSS bundle, plugin admission and fonts,
 and `lang` and `size` are the same, so a slide-level write would force a pre-scan of every slide; two places could set the
-same value and need a precedence rule; deleting, moving or splitting the slide that set the theme would change the whole
+same value and need a precedence rule; deleting, moving or splitting the slide that set the palette would change the whole
 deck silently; and Marp has no equivalent, so the bridge would have to hoist the keys. The cost is convenience: changing a
 deck setting means going to the top of the file, and a slide copied into another deck loses the deck settings it relied
 on. Plugin admission already loads a plugin from a slide's classes, which resolves most "slide needs deck" cases.
@@ -476,7 +476,7 @@ A provider's data reaches the page only through the host, which owns every sink.
 
 - **Register fields never emit custom properties.** The apply step writes `--${key}` for every applied directive outside
   `NO_CUSTOM_PROP` (`directives.js:125`). Fields that come from `contributes.registers` emit `data-*` and class words only,
-  so `{spectrum=…}` cannot shadow a theme token such as `--spectrum` (the class of break behind #1181).
+  so `{spectrum=…}` cannot shadow a palette token such as `--spectrum` (the class of break behind #1181).
 - **Plugin keys cannot collide with core fields.** A plugin that declares a register named like a core record field
   (`footer`, `note`, `layout`) fails the build, as a prefix a first-party register owns fails it today
   (`plugin.schema.json`, `register-factory.js`). Measured on the three shipped plugins: no register key collides today
@@ -548,7 +548,7 @@ per step (HARD RULE #17).
 | 2 | **The source hook and the door.** The additive in-tree-only source hook (no api bump); `meta` registers `compileMetaSource` on it; the forgery guard moves into the door; `lat-meta` read in the `lattice_directives` loop; record comments accepted **next to** authored directive comments; bounded wrapped-record joining; the comment-unsafe escape; `reader` and the notes channel. **Exports change here** (a `Reader:` paragraph in PPTX and PDF notes), so the dark and light sign-off below applies at this step | byte-identity: every key renders the same `<section>` as its comment, including `_class: image` + `![bg]`, adjacent records, `inline-code: literal` decks, panes and focus steps (which rewrite only their own key); a pin on rule order; a bench scenario, same-machine (#19); a fuzz of the join |
 | 3 | Lint, autocomplete, drawer and Compose on records; the D11 gate (`check-ownership`: the only writer of provider attributes is the host's apply step); the URL scheme allowlist (§5.7) | the keystroke bench for `scanMetaSource`; the gate fails a deliberate violation |
 | 4 | **The bridge**, both producers, one pass list | a real marp-cli render and the VS Code preview of a compiled demo deck; `-->` and `: ` value tests; the reader note shows labeled in PPTX notes |
-| 5 | **The codemod** (`lattice migrate meta`) over `examples/`, galleries, component docs, `design/`, fixtures, writing one record per scope. The galleries go in a **separate post-review commit** (HARD RULE #8) | all 276 decks render with identical class sets and pixels; page counts unchanged |
+| 5 | **The codemod** (`lattice migrate meta`) over `examples/`, galleries, layout docs, `design/`, fixtures, writing one record per scope. The galleries go in a **separate post-review commit** (HARD RULE #8) | all 276 decks render with identical class sets and pixels; page counts unchanged |
 | 6 | **The cut.** The engine stops reading authored directive comments; the lint warning and its autofix (D3) are the safety net. The changelog fragment leads with `**Breaking:**` (HARD RULE #10); a per-feature demo deck `examples/meta.md` (HARD RULE #9) | `build:check` |
 | 7 | Spec 2.0 draft, `spec/LPM.md`, and conformance cases | `tools/lfm-conformance.js` |
 
@@ -705,7 +705,7 @@ step 3, found these in the code #3133 merged:
 
 **Status, 2026-11-11: step 5's tool is built; the sweep is held for the cut.** `lattice migrate meta <deck.md>`
 (`lib/cli/migrate-meta.mjs`) runs two passes of the tested kernel (`lib/cli/meta-migrate.mjs`): `migrateMetaSource` writes
-each top-level directive comment as a record on its own lines, a class that opens with a catalog component as the typed
+each top-level directive comment as a record on its own lines, a class that opens with a catalog layout as the typed
 `layout=` field (only the first word, so the engine composes the same class string in the same order);
 `mergeAdjacentRecords` folds a slide's records on consecutive lines, at zero indent, into one per scope, leaving blank
 lines so nothing below moves. A run breaks at a `carry` boundary, a pane marker, a record with `key: |` lines and a
@@ -777,7 +777,7 @@ Marp output; I will render the demo deck in dark and light mode and send both fo
   the corpus should decide whether blocks are needed at all.
 - **Per-keystroke cost of `scanMetaSource`.** Measure in step 3.
 - **Counts, as stated.** "6,460 comments, none starting with `{`" counts `<!--` in `examples/`, the baseline decks,
-  component docs, `design/` and `engineering/`; a full tracked-`.md` count is 9,162, and the only hits that start with `{`
+  layout docs, `design/` and `engineering/`; a full tracked-`.md` count is 9,162, and the only hits that start with `{`
   are in these meta notes. The 9 of 9 placement figure was measured for the one-line `<!-- @meta{…} -->` form only; the
   canonical bare `<!-- {` form and the multi-line `key: |` form were not measured. The scored C6 had the lowest bake-off total
   (88.0) and a jank score of 11.7 of 15 for its three-line shape.
@@ -855,7 +855,7 @@ The red team, an inversion and a checker ran again, on the comment-carrier and p
 | Forgery guard matches only the literal spelling; a forged `lat-meta` skips validation | red team | Fixed: the guard matches variants; the internal reader validates every value by type and rejects deck-only keys regardless of origin (§5.1) |
 | Entry points the door misses: `paneOrientations`, `packages/render.js:32`, `lint-core` `stress-slide` | red team | Added to step 1 (§9) |
 | D11's guards do not exist yet: no URL scheme check; "sanitizeSlideHtml on every surface" is false | red team, inversion | Verified. The claim is corrected; the URL guard and a `check-ownership` gate are steps 3 (§5.7, §9) |
-| Register fields would write `--key` custom properties and can shadow theme tokens | red team | Fixed: registers emit `data-*` and class words only (§5.7) |
+| Register fields would write `--key` custom properties and can shadow palette tokens | red team | Fixed: registers emit `data-*` and class words only (§5.7) |
 | `--\>` is decoded twice (Segno keeps `\>`) | red team | Open hazard, handled at the carrier level (§10) |
 | The door's `lat-pane` markers would be blanked by `normalizePaneSyntax`'s forgery guard | checker | Fixed: one guard, in the door, run first (§5.1, §5.4) |
 | `describe` does not reach tagged-PDF `/Alt` | checker | Corrected (§4.4) |
@@ -976,7 +976,7 @@ and the lint error names it.
 ### 15.1 Where `main` stands (census, 2026-11-22, `7789cce`)
 
 - **No deck uses a record yet, apart from three files.** Legacy directive comments: `examples/` 395 of 400 files (4,619
-  comments), `exemplars/` 46 (663), the 66 generated `*.gallery.md` (1,408), component docs 52 (256), chart-kind docs
+  comments), `exemplars/` 46 (663), the 66 generated `*.gallery.md` (1,408), layout docs 52 (256), chart-kind docs
   41 (109), `design/` 20 (147, skills included), the baseline gallery (257), other test decks 60 (379). The bare form
   appears in `examples/meta.md` (8), one skill and one chart-kind doc (3). `@meta{` appears in no deck.
 - **Readers outside the engine still read `_class:` with their own regex.** Seven of the eight the step 5 follow-up
@@ -987,7 +987,7 @@ and the lint error names it.
   `check-jank.js`, `build-agent-kit.mjs`, `conformance-render.js`, …). Some may read only the engine's internal
   expansion; slice A decides each.
 - **Writers still write the old form.** The root is `writeOne` and `setCommentField` in `lib/core/meta-edit.mjs` ("the
-  form follows the slide", #3136). Then all **80** component manifest `skeleton` strings (the follow-up counted 52),
+  form follows the slide", #3136). Then all **80** layout manifest `skeleton` strings (the follow-up counted 52),
   `lib/layout/gate.js` `skeletonInvokes` (and the Studio's Fabricate, through the generated bundle), the gallery
   generators, the Studio templates and presets, motion skeletons, tour kits, `lib/layout/starters.js`, the AI prompts
   (`architect-knowledge.js`, `lib/layout/ai.js`, `architect-agent.ts`), six lint-core fix strings, and about 150 other
@@ -1023,7 +1023,7 @@ to D; F runs on E's branch before its merge ask.
 | A | **Readers.** Every reader outside the engine that finds slide settings with its own regex reads through `scanMetaSource` / `readMetaField` (or the views over them: `slideClassDirectives`, `classDirectiveAt`, `classEntries`, and `slideClassValue` for one slide's class as the engine resolves it), or is listed with the reason it may keep its regex (a guard, a completion trigger, a writer, or code that runs after the door). Readers read the comment, the bare and the `@meta{` forms until E, and depend on none but `@meta{`. A tree test fails on a new raw directive-regex reader outside its allowlist | the tree test and its failing arm; `npm run preview` scope, completion ranking, Present's rail, the lint and jank tools report the same on the comment corpus and on a copy migrated to `@meta` | maker-checker |
 | B | **Lint and autocomplete, on by default, with the fix button.** `legacy-directive-comment` and `meta-opener-bare` turn on (warning until E, then error) with `autofixable` and `rewrite: 'migrate-meta'`, lazy-loaded like `migrate-notes` to stay inside `lintCoreGz`; `lattice migrate meta` writes `@meta{`; completion offers `@meta{` fields and values in both editors; the six lint-core fix strings name the record | `lint:deck --fix` on a legacy deck renders the same HTML; the Studio fix button converts a deck on the real Studio (screenshot); completion on the real Studio; route budget green | maker-checker |
 | C | **Writers, and Compose's layout editor writing `@meta`.** `writeMeta` and `setCommentField` write `@meta{`; the 80 manifest skeletons, `skeletonInvokes`, the generators, Studio templates and presets, motion and tour kits, starters, the AI prompts; Compose's layout editor reads and changes a slide's `@meta` record | every skeleton passes the gate in record form; generated galleries render byte-identical HTML (the galleries regenerate in their own commit, HARD RULE #8); the layout editor changes a record on the real Studio | maker-checker |
-| D | **One sweep of the repo to `@meta`.** `lattice migrate meta` over `examples/`, `exemplars/`, `design/`, component and chart docs, skills and test fixtures; galleries in their own commit (#8); a `.git-blame-ignore-revs` entry. `kit/Sample-Deck.md` stays (it is Marp's sample). D also migrates Lente's `_lens` writer and the reader paired with it (`followups.d/3426-p2-lente-lens-writer-to-meta.md`) | `meta-record-identity.test.js`; same HTML and CSS per deck; lint findings unchanged; `tools/pixel-check.js` on the gallery PDFs; page counts | self-review + gates |
+| D | **One sweep of the repo to `@meta`.** `lattice migrate meta` over `examples/`, `exemplars/`, `design/`, layout and chart docs, skills and test fixtures; galleries in their own commit (#8); a `.git-blame-ignore-revs` entry. `kit/Sample-Deck.md` stays (it is Marp's sample). D also migrates Lente's `_lens` writer and the reader paired with it (`followups.d/3426-p2-lente-lens-writer-to-meta.md`) | `meta-record-identity.test.js`; same HTML and CSS per deck; lint findings unchanged; `tools/pixel-check.js` on the gallery PDFs; page counts | self-review + gates |
 | E | **The cut.** The door stops reading authored directive comments and the bare form; `design/skill.md`, `README.md` and the skills stop promising that Lattice source opens in Marp unchanged and teach the record; `examples/meta.md` extended as the demo deck (#9); a `**Breaking:**` fragment (#10); the LFM 2.0 draft records it | a legacy deck renders the default layout with the lint error and its fix; `build:check`; a tree test that no shipped deck holds a legacy comment | adversarial trio (#25) |
 | F | **Every export, on its real surface, with dark and light sign-off.** Export to Marp then marp-cli (PDF with notes, PPTX); Calco/PPTX; PDF and `--embed-source`; the HTML player's speaker and read views; `.lattice`; the Studio Markdown share; the VS Code preview (UNVERIFIED unless VS Code can run here) | the demo deck rendered dark and light, sent to the owner for sign-off before E merges (Quality Bar, export exception) | part of E's trio |
 

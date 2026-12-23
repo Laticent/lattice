@@ -16,7 +16,7 @@
  * mechanism, so a unit test on the kernel cannot see it. (The unit block the old ADR cited as its
  * pin passed against the pre-change kernel too.)
  *
- * Two committed fixtures, both plain `checklist` decks past the component's `capacity.hard` of 9:
+ * Two committed fixtures, both plain `checklist` decks past the layout's `capacity.hard` of 9:
  *
  * Both fixtures write `fit: heal`: measuring is the default since 2026-11-06
  * (lib/core/resolve-fit.js `fitPacks`), and this file pins the COUNT-based split a deck asks for by

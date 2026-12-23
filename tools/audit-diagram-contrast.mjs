@@ -55,7 +55,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { themeEntries } from '../lib/theme/files.js';
+import { themeEntries } from '../lib/palette/files.js';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,7 +76,7 @@ async function loadMermaidThemes() {
 }
 
 // ── palette resolution, the offline twin of getComputedStyle ────────────────
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const LAYOUT_CSS = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
 const THEMES = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css') && !f.includes('audit'))

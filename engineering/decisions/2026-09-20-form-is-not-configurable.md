@@ -8,10 +8,10 @@ summary: >-
   class: every slide now carries `data-form="2d"` and `data-frame="<id>"`, so a reader asks which
   FRAME a slide composes under and gets a name instead of inferring it from a missing class. The
   `form` CLASS stays what it always was — the chrome-hosting Frame's CSS hook. Three levels replace the toggle — Form (unconditional) over Medium (`2d` today, a
-  renderer's choice) over Frame (the component's choice). The ATTRIBUTES move nothing; the one
+  renderer's choice) over Frame (the layout's choice). The ATTRIBUTES move nothing; the one
   deliberate repaint in the same work is the `list bullet` fix below, and the branch's deck-golden
   drift list is a strict subset of `origin/main`'s. Two conformance findings fall out: `list bullet` lost its clip cell to a
-  variant/component name collision (fixed — exactly one component x variant answer changes), and
+  variant/component name collision (fixed — exactly one layout x variant answer changes), and
   `video` cannot reach conformance by flag alone (recorded, not forced; closed 2026-09-24 by
   keeping its title in-card — see § Two conformance findings).
 builds-on: 2026-06-16-form-manifest-medium-independent-contract.md, 2026-07-08-runtime-form-default.md, 2026-07-15-model-driven-frame-render.md
@@ -52,7 +52,7 @@ says `cells: ["stage"]`.
 |---|---|---|---|
 | **Form** | is this slide composed? | nobody — it is unconditional | always on; no key, class or flag selects it |
 | **Medium** *(rendering medium)* | what does it compose *into*? | the renderer, never the deck | `2d` (CSS) |
-| **Frame** | which Frame carves this slide into Cells? | the **component**, via its `_class` token | 12 Frames: 2 chrome-hosting + 10 sovereign |
+| **Frame** | which Frame carves this slide into Cells? | the **layout**, via its `_class` token | 12 Frames: 2 chrome-hosting + 10 sovereign |
 
 **"Medium" is overloaded and this is not the coupling rung.**
 `2026-06-16-form-manifest-medium-independent-contract.md` uses *Medium/Heavy* for how tightly the
@@ -92,7 +92,7 @@ universal moved real decks three separate times:
 | Deck | What moved | Cause |
 |---|---|---|
 | `examples/social-grid` | masthead band went full-bleed; the "Option 1 of 2" pill overprinted the rail | a split page inherits the marker, and the guards then strip geometry the envelope's chrome needs |
-| `themes/palette-audit` | three pages gained a stage inset they never had | `:not(.frame-sovereign)` is specificity (0,2,1) where bare `section.form` is (0,1,1), so the guarded rule won contests it used to lose |
+| `palettes/palette-audit` | three pages gained a stage inset they never had | `:not(.frame-sovereign)` is specificity (0,2,1) where bare `section.form` is (0,1,1), so the guarded rule won contests it used to lose |
 | `examples/split-horizontal`, `examples/autosplit-coverage` | content lost its horizontal inset | `premise` split pages carry no `form` on main, so universalizing it handed them chrome geometry |
 
 Each was found by a golden, and each needed its own guard or escape. A design that needs a new
@@ -100,7 +100,7 @@ escape hatch per discovery is not one to ship. The attributes say exactly the sa
 the model, are queryable by name rather than by absence, and move nothing: no golden changes
 because of them. (Read that as scoped to the attributes, which is all it claims. The PR as a
 whole DOES repaint `list.gallery.{dark,light}.pdf` — the `list bullet` fix, deliberate and
-visible. An earlier draft said "every deck golden and every component gallery is byte-identical"
+visible. An earlier draft said "every deck golden and every layout gallery is byte-identical"
 without that scope, which read as a claim about what ships, and was false.)
 
 The lesson generalizes past this change. **A CSS class that a decade of rules select on is an
@@ -113,20 +113,20 @@ that interface is not.
 |---|---|
 | The corpus barely used it | one file repo-wide carried `form: off`; one slide carried `no-form`; ten decks carried a redundant `form: standard` |
 | Sovereign Frames must stay chrome-free | rendered a `divider` wearing `form` before the gating landed: it picked up a hairline, a progress rail and an accent bar it is designed to refuse |
-| The ATTRIBUTES move no pixels | 84 component galleries × 2 moods; one drift (`logo`), reproduced on `origin/main` with `dist/` rebuilt. The `list` gallery's two moods repaint deliberately — that is the `list bullet` fix, not this |
+| The ATTRIBUTES move no pixels | 84 layout galleries × 2 moods; one drift (`logo`), reproduced on `origin/main` with `dist/` rebuilt. The `list` gallery's two moods repaint deliberately — that is the `list bullet` fix, not this |
 | No deck golden regressed | the branch's drift list is a strict SUBSET of `origin/main`'s, by running the full deck scope on each tree and diffing the names. Measured by checking out `origin/main` and rebuilding `dist/` — an earlier attempt used `git stash`, which removes only UNCOMMITTED work, so every commit on the branch was still in the tree and it never compared against main at all |
 
 ## Two conformance findings
 
 **`list bullet` had lost its clip cell.** The stage-wrap decision let ANY token in a class list
 veto. The layout-name and variant-modifier namespaces are shared, so a variant token can also
-name a component — five such collisions exist (`journey heatmap`, `radar quadrant`,
+name a layout — five such collisions exist (`journey heatmap`, `radar quadrant`,
 `compare-prose decision`, `list bullet`, `math stats`). `bullet` is the bullet CHART, classified
 `canvas`, so a `list bullet` slide silently lost the bounded box the overflow probe walls. Fixed
 by resolving THE layout token (first match, mirroring `layoutTokenFor`). Measured over all 273
-declared component × variant combinations: exactly one answer changes.
+declared layout × variant combinations: exactly one answer changes.
 
-**`video` is a known gap and was not forced.** It is the one non-sovereign component composing as
+**`video` is a known gap and was not forced.** It is the one non-sovereign layout composing as
 Form with no Cell. Flipping `conformance: "strict"` is a no-op — video rebuilds its section and
 sat below `mastheadLift`, so the cell the flag builds is discarded. Moving it above `mastheadLift`
 (the documented fix, the one `contact` and `wifi` use) does build the cell and REGRESSES the
@@ -140,7 +140,7 @@ way wifi does with `.qr-head > h2` — its own change, with its own evidence.
 made the hoist safe, not the order. The transform rebuilds every composition into one
 `.video-card` root and keeps the title, and an eyebrow authored above it, NESTED in that card
 (`.video-lead` for `companion`, `.video-head` otherwise). The lift is depth-aware for a strict
-component, so it leaves a nested `<h2>` where it is, and the band has no top-level title to
+layout, so it leaves a nested `<h2>` where it is, and the band has no top-level title to
 claim. The composition CSS moved from the section onto the card, because the section's direct
 children are now the frame's cells. Four defects on `main` went with it:
 
@@ -166,7 +166,7 @@ and the demo deck is `examples/video-title-in-card.md`.
 
 `lint:deck` warns and never blocks (HARD RULE #29's posture). `retired-form-key` flags any
 `form:` value and, for `off` alone, names what will change about the render. `retired-form-token`
-flags a `form` / `no-form` slide token and points at a sovereign component as the real way to get
+flags a `form` / `no-form` slide token and points at a sovereign layout as the real way to get
 a slide with no chrome. *(Superseded 2026-10-06: only `form: off` and `no-form` are flagged now;
 `form: standard` and a bare `form` token were inert, so their warnings were deleted.)* **The RENDER path warns too, as of 2026-09-21** — for the three shapes that actually moved a
 deck (`form: off`, a deck-wide `class: no-form`, a slide's `no-form`), and only those. The
@@ -292,18 +292,18 @@ page count and the masthead bands through the real CLI, and
 `test/unit/core/split-sections-fast-path.test.js`.
 
 **The backdrop injector was the last render-path pass that did not walk slides (CLOSED
-2026-09-24).** `applyBackdropToHtml` (`lib/core/backdrop.js`) stamped a `.backdrop` wrapper
+2026-09-24).** `applyFinishLayerToHtml` (`lib/core/finish-layer.js`) stamped a `.finish-layer` wrapper
 after every finish `<section …>` open tag it could match with a global regex. It never lost a
 slide, because it stamped open tags rather than finding where a slide ends, but it wrote a
 wrapper inside an HTML comment that quoted a finish section, and into a `<section
 class="finish">` an author nested inside a slide. It now walks top-level sections through
-`mapSections`. Its DOM twin, `injectBackdrops` in `lib/runtime/index.js`, skips nested sections
-the way `applyDefaultComponent` already did, so both paths wrap the same sections. A never-closed
+`mapSections`. Its DOM twin, `injectFinishLayers` in `lib/runtime/index.js`, skips nested sections
+the way `applyDefaultLayout` already did, so both paths wrap the same sections. A never-closed
 author `<section>` now ends the walk, so nothing after it is wrapped. That is deliberate: the
 deck is already broken on every path, and every other `mapSections` pass stops at the same byte.
 
 Exporting every `examples/*.md` to HTML on both trees, each built from its own source, with the
 absolute asset path normalized: 203 of 205 are byte-identical. The other two differ between two
 runs of the same tree (Mermaid's gitGraph ids and the player's `generatedAt`). The arms are
-`test/unit/core/backdrop-walk.test.js`, including one that runs the runtime twin's own source in
+`test/unit/core/finish-layer-walk.test.js`, including one that runs the runtime twin's own source in
 jsdom against the string path.

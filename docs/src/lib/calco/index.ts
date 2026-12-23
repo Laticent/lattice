@@ -8,7 +8,7 @@
  */
 
 export type { CapturedSlide, CaptureHost, CaptureOptions, CropEncoding, Shot } from './capture.js';
-export { captureOfficeSlides, cropPictures, describeBackground, logoKey, placePictures, readsBackdrop, resolvePalette, splitError, toBase64 } from './capture.js';
+export { captureOfficeSlides, cropPictures, describeBackground, logoKey, placePictures, readsPaintBehind, resolvePalette, splitError, toBase64 } from './capture.js';
 export type { FaceUse, FontHost, FontMetrics, FontSkipReason } from './fonts.js';
 export { embeddingAllowed, emojiSpans, faceFamilyName, faceFor, facesUsed, nearestFace, pinFeatures, prepareFonts, readFontMetrics, splitEmojiRuns, uniqueFaceNames } from './fonts.js';
 export type { PlacedBox } from './layout.js';

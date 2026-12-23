@@ -239,7 +239,7 @@ And the mechanism that was supposed to soften that was **dead code**. The Playgr
 pre-paint snapshot replay gates on
 `snap.srcHash === fp(localStorage['lattice-docs-pg-source'])` — but `pg-source` holds
 the visitor's DRAFT, written only once they type in the editor. A visitor who only
-picks components never writes one, so the comparison was the snapshot's real hash
+picks layouts never writes one, so the comparison was the snapshot's real hash
 against the hash of the empty string. Measured on a fresh profile: `v`, `palette`,
 `mode`, `html`, `css` all passed; `srcHash` compared `96ae8e9b` to `1505` and
 rejected. `data-pg-shell` was never set, `.pg-ssr-shell` stayed `display:none`, and

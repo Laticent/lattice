@@ -34,7 +34,7 @@ The **content** path is shared. HARD RULE #1 holds here:
   builds Read · Article for the exported player and for the Studio's Reading view.
 - **One player assembler** (`lib/export/player-core.mjs`) builds the HTML player for
   both the CLI (`--player`) and the Studio's Webpage export.
-- **One source stylesheet**: `dist/lattice.css` plus the themes.
+- **One source stylesheet**: `dist/lattice.css` plus the palettes.
 
 The **style** path is not. Each surface decides how that stylesheet reaches the
 content it shows, and there are five answers today:
@@ -79,7 +79,7 @@ hosts answered the questions privately:
 
 The change is ownership and naming, not new machinery:
 
-- **The engine names the modes.** `render(markdown, theme, { styles: 'scoped' | 'flat' })`
+- **The engine names the modes.** `render(markdown, palette, { styles: 'scoped' | 'flat' })`
   replaces the ad hoc `flatCss` flag. `baked` stays a browser-side step, because it
   reads computed styles, but it becomes one exported function that all three of its
   callers use.
@@ -98,14 +98,14 @@ a row here and asks for its mode by name; it does not invent a shape.
 
 | Host | Mode | How it asks |
 |---|---|---|
-| Studio preview, Playground, docs embeds | `scoped` | `render(md, theme)`; `scoped` is the default |
-| Studio Webpage player (and its strip-notes re-render) | `flat`, unwrapped to top-level slides | `render(md, theme, { styles: 'flat' })`, ships `unwrapFlatSheet(flatCss)` (`share-export.ts`, `lib/export/unwrap-flat-sheet.mjs`) |
+| Studio preview, Playground, docs embeds | `scoped` | `render(md, palette)`; `scoped` is the default |
+| Studio Webpage player (and its strip-notes re-render) | `flat`, unwrapped to top-level slides | `render(md, palette, { styles: 'flat' })`, ships `unwrapFlatSheet(flatCss)` (`share-export.ts`, `lib/export/unwrap-flat-sheet.mjs`) |
 | Studio diagram bake (exported player, Reading view) | `baked` | `bakeSvg(svg, win, { foreignObjectLabels: 'text', freezeTokens })` (`deck-export.js`) |
 | Studio PDF/PPTX rasterizer | `scoped` (since 2026-11-12) | the slide camera draws the slide with its stylesheet; the `flattenChartSvgs` bake is retired |
 | `check:render` baked pass | `baked` | `bakeSvg(svg, win, { freezeTokens })` (`tools/check-viz-render.js`) |
 | Chart "download as SVG" (Studio + `tools/export-chart-svg.js`) | `baked`, to a file | `flattenSvgStyles(…, { collectTokens: true })` + `finalizeStandaloneSvg`; a file takes its tokens in its own `<style>`, not on an element |
 | Studio Reading view | `flat`, pruned to the article and fenced to its figures | `buildDeckRender(…, 'flat')` (unwrapped by `unwrapFlatSheet`), then `scopedArticleCss` → `scopeReHostedCss` (`lib/export/player-prune.js`) → `sanitizeStyleText` (`article-projection.ts`) |
-| CLI PDF/PNG/HTML/`--player` | `flat`, wrapper stripped, covered faces dropped | `cliDeckSheet(cliThemeStore(layout, palettes), { theme, sizeName, covered })` (`lib/export/cli-deck-sheet.js`), shared with `tools/palette-sweep.js` (§8.3) |
+| CLI PDF/PNG/HTML/`--player` | `flat`, wrapper stripped, covered faces dropped | `cliDeckSheet(cliThemeStore(layout, palettes), { palette, sizeName, covered })` (`lib/export/cli-deck-sheet.js`), shared with `tools/palette-sweep.js` (§8.3) |
 
 `render()` throws on an unknown `styles` name, and on `'baked'` it names `bakeSvg`
 instead. A silent fallback to `scoped` is how #2344 shipped black charts, so an
@@ -193,13 +193,13 @@ landing.
   - **What the gate fails on now:**
     - any mode that compares 0 pairs;
     - any chart that should have a copy and compared nothing. That means every
-      component the catalog re-hosts (`svg`, `flow`, `spatial`) in flat mode, and
-      every component with a shape-bearing SVG in baked mode. A state-chart's static
+      layout the catalog re-hosts (`svg`, `flow`, `spatial`) in flat mode, and
+      every layout with a shape-bearing SVG in baked mode. A state-chart's static
       SVG is an empty edge layer, so it owes no baked copy.
   - **A bake that throws is a finding**, not a silent drop from coverage.
   - **A copy-loss sanction with a missing or `TODO` `why`** fails the gate.
 - **Arms, committed.** The integration test proves the pass fails on each shape it
-  guards, using one theme and one scheme, with the three arms run in parallel:
+  guards, using one palette and one scheme, with the three arms run in parallel:
 
   | Arm | Measured (indaco, light) |
   |---|---|
@@ -309,11 +309,11 @@ below are kept as they were put.
 
 - **The sheet.** `lib/export/cli-deck-sheet.js` is the one builder. `cliThemeStore` registers
   the layout sheet (imports flattened) as `lattice` and each palette in the chain by name.
-  `cliDeckSheet` asks that store for `cssFor(theme, size, { flat: true })`, unwraps it, and
+  `cliDeckSheet` asks that store for `cssFor(palette, size, { flat: true })`, unwraps it, and
   drops the faces the document supplies another way (`dropCoveredSheetFaces`, the engine's
   base64 block and KaTeX's `<link>`). A caller's `--css` sheet registers as `lattice` too: the CLI
   treats it as the layout engine, and `composeCss` inlines the base only under that name. A
-  palette that imports no theme at all (an installed package may omit `@import 'lattice'`) gets
+  palette that imports no palette at all (an installed package may omit `@import 'lattice'`) gets
   the import, because the unpacked CLI always had the layout sheet under the palette.
 - **Unwrapped, not stripped.** The Studio's Webpage player deletes `article.lattice > `, which
   turns "a slide" into "any section": a `<section>` an author nests in a slide took the 1280×720
@@ -347,7 +347,7 @@ below are kept as they were put.
   prune is unchanged, so a wrong prune still falls back to the full sheet.
 - **The engine's comment stripper is quote-aware.** `composeCss` read a `/*` inside a CSS string
   as an opener, so a custom `--css` sheet with `content: "/*"` lost every rule after it. It now
-  uses `stripCssComments`, byte-identical on `dist/lattice.css` and every shipped theme.
+  uses `stripCssComments`, byte-identical on `dist/lattice.css` and every shipped palette.
 - **What it measured.**
   - `npm run regress`, base against branch: 443 targets (every gallery and committed deck, light and dark),
     identical verdicts: 73 drift against their goldens in both runs, on the same pages, because
@@ -368,7 +368,7 @@ below are kept as they were put.
 
 ### 8.2 What step 4 measured, and the fix it needed first (2026-09-25)
 
-- **The prototype.** The CLI took `themes.cssFor(theme, size, { flat: true })` with the
+- **The prototype.** The CLI took `themes.cssFor(palette, size, { flat: true })` with the
   wrapper stripped and the covered font faces dropped, in place of `layoutCSS + paletteCSS`,
   behind an environment flag. `npm run regress` over all 277 committed decks drifted on 50, and
   a flag-off re-render of each showed that 48 of them drift identically without the flag.
@@ -387,7 +387,7 @@ below are kept as they were put.
   the quieter bar all along.
 - **The fix, shipped first (owner, 2026-09-25).** A STYLE class sets `--spectrum-style` instead
   of redefining `--spectrum`, and the bar and every rail read `--spectrum-bar`. `--spectrum`
-  stays the theme's ribbon on every element, so the capture reads it in both shapes. `print`
+  stays the palette's ribbon on every element, so the capture reads it in both shapes. `print`
   still redefines `--spectrum`, because paper is grayscale and a pinned rainbow on it should
   turn gray. Pinned by `test/unit/css/spectrum-root-capture.test.js`. The CLI renders
   `accent-finishes` pixel-identical before and after, the flat-sheet prototype now matches

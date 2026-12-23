@@ -49,12 +49,24 @@ function declareSize(bytes, name, size) {
 describe('readLatticeArchive', () => {
   test('reads the deck, the manifest and the package files, and says whether photos ride along', async () => {
     const { readLatticeArchive } = await load();
-    const bytes = await lattice({ packages: [{ type: 'theme', name: 'probe', files: { 'probe.css': ':root{}', 'probe.manifest.json': '{}' } }], media: photoMedia([row()], { 'media/hero.png': PNG }) });
+    const bytes = await lattice({ packages: [{ type: 'palette', name: 'probe', files: { 'probe.css': ':root{}', 'probe.manifest.json': '{}' } }], media: photoMedia([row()], { 'media/hero.png': PNG }) });
     const r = await readLatticeArchive(JSZip, bytes, bytes.length);
     assert.equal(r.source, '# Deck\n\n![](asset:hero)\n');
     assert.equal(r.manifest.title, 'Deck');
-    assert.deepEqual(r.packageFiles.map(([p]) => p).sort(), ['theme/probe/probe.css', 'theme/probe/probe.manifest.json']);
+    assert.deepEqual(r.packageFiles.map(([p]) => p).sort(), ['palette/probe/probe.css', 'palette/probe/probe.manifest.json']);
     assert.equal(r.carriesPhotos, true);
+  });
+
+  test('a file saved before the vocabulary rename: `packages/theme/` and a `theme` manifest read as palette', async () => {
+    const { readLatticeArchive } = await load();
+    const OLD = 'theme'; // rename-vocabulary: keep
+    const manifest = JSON.stringify({ name: 'probe', type: OLD, format: 1 });
+    const bytes = await lattice({ packages: [{ type: OLD, name: 'probe', files: { 'probe.css': ':root{}', 'probe.manifest.json': manifest } }] });
+    const r = await readLatticeArchive(JSZip, bytes, bytes.length);
+    const files = Object.fromEntries(r.packageFiles);
+    assert.deepEqual(Object.keys(files).sort(), ['palette/probe/probe.css', 'palette/probe/probe.manifest.json']);
+    assert.equal(JSON.parse(files['palette/probe/probe.manifest.json']).type, 'palette');
+    assert.equal(files['palette/probe/probe.css'], ':root{}');
   });
 
   test('refuses a file larger than any .lattice could be, before opening it', async () => {

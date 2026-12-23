@@ -11,7 +11,7 @@
  * with `--clean`.
  *
  * What it copies: every positive entry of `packages/lattice/package.json` `files` (`lattice.js`,
- * `lib/`, `dist/`, `themes/`, the shipped docs, README, the licenses), from the
+ * `lib/`, `dist/`, `palettes/`, the shipped docs, README, the licenses), from the
  * repository root. The negated entries (`!**\/*.pdf`, `!dist/agent-kit/`, ...) are left to npm,
  * which applies them at pack time exactly as it did at the root, so the file set cannot drift
  * from the `files` list. Files are hard-linked where the file system allows it (no extra disk,

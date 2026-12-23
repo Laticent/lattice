@@ -28,8 +28,8 @@ pre-commit:
       glob:
         - 'examples/*.md'
         - 'test/integration/baseline-decks/*.md'
-        - 'lib/components/**/*.gallery.md'
-        # A plugin's kinds are component packages too (the chart family's 28, moved out of lib/components in #2997).
+        - 'lib/layouts/**/*.gallery.md'
+        # A plugin's kinds are component packages too (the chart family's 28, moved out of lib/components in #2997).  # rename-vocabulary: keep
         - 'lib/plugins/*/kinds/**/*.gallery.md'
         - 'lib/integrations/**/*.gallery.md'
       run: node tools/lint-deck.js --strict {staged_files}
@@ -64,7 +64,7 @@ pre-commit:
     # engineering/decisions/2026-06-17-workflow-efficiency-review.md §E1.
 
 pre-push-disabled: {}
-  # The per-component / bucket-gallery PDF freshness checks live here
+  # The per-layout / bucket-gallery PDF freshness checks live here
   # rather than pre-commit because rebuilding all 58 + 18 PDFs takes
   # ~30 minutes and would block every component-CSS commit. Lefthook
   # keys this stage with `-disabled` so it never fires automatically;
@@ -85,7 +85,7 @@ pre-push:
   # can be checked deterministically runs here, fail-fast cheap-first, so a
   # push is impossible until the work is green. Sequential (not parallel):
   # build:check and the integration rebuild both touch dist/ and tmp output,
-  # so overlapping them risks file contention. Per-component / bucket-gallery
+  # so overlapping them risks file contention. Per-layout / bucket-gallery
   # PDF freshness (58 + 18 rebuilds, ~30 min) still lives in CI only — see
   # pre-push-disabled above.
   #
@@ -135,7 +135,7 @@ pre-push:
       # directly (e.g. `../../../../lib/core/resolve-spectrum.js`), so a root-lib
       # change CAN break docs types and this guard will not fire on it. That case
       # stays with CI's docs-build, which is why ci.yml's `docs` paths-filter also
-      # lists lib/ and themes/. Mirroring that filter here would put 36s on nearly
+      # lists lib/ and palettes/. Mirroring that filter here would put 36s on nearly
       # every engine push — the tax this scoping exists to avoid.
       # Fail OPEN — if the merge-base/diff can't resolve, run it.
       run: |
@@ -186,7 +186,7 @@ pre-push:
         base="$(git merge-base HEAD origin/main 2>/dev/null || true)"
         run_it=1
         if [ -n "$base" ] && files="$(git diff --name-only "$base"...HEAD 2>/dev/null)"; then
-          printf '%s\n' "$files" | grep -qE '^lib/|^tools/|^test/|^themes/|^dist/|^examples/|^exemplars/|^marp\.config\.js$|^lattice\.js$|^package\.json$|^packages/lattice/package\.json$|^package-lock\.json$|^\.github/workflows/ci\.yml$' || run_it=0
+          printf '%s\n' "$files" | grep -qE '^lib/|^tools/|^test/|^palettes/|^dist/|^examples/|^exemplars/|^marp\.config\.js$|^lattice\.js$|^package\.json$|^packages/lattice/package\.json$|^package-lock\.json$|^\.github/workflows/ci\.yml$' || run_it=0
         fi
         if [ "$run_it" = 1 ]; then
           export CHROME_PATH="${CHROME_PATH:-$(ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1)}"

@@ -75,7 +75,7 @@ test('a downloaded deck refuses a remote fetch and still renders its own files @
 	try {
 		const deck = path.join(dir, 'deck.md');
 		fs.writeFileSync(deck, [
-			'---', 'marp: true', 'theme: indaco', 'math: katex', '---', '',
+			'---', 'marp: true', 'palette: indaco', 'math: katex', '---', '',
 			'# Local, remote and math', '',
 			'![](local.png)', '',
 			`![](http://127.0.0.1:${port}/beacon.png)`, '',

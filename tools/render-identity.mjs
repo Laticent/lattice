@@ -6,7 +6,7 @@
  * 2026-11-02-slide-facts-for-kinds.md §8). It renders every deck the engine ships with (examples/,
  * test/integration/baseline-decks/, and every *.gallery.md under lib/) through the owned engine of BOTH trees and
  * hashes the HTML each produces, compares the stylesheets each tree's CSS build writes (dist/*.css and
- * dist/themes/*.css: a minified file byte for byte, a full one with its comments stripped, because those carry each
+ * dist/palettes-min/*.css: a minified file byte for byte, a full one with its comments stripped, because those carry each
  * source file's path), and runs `lint:deck` over the same files in both trees. A deck is matched
  * across the two trees by its SOURCE (a hash of its markdown), not its path, so a file that moved still pairs up.
  *
@@ -128,7 +128,7 @@ function buildTree(dir, label) {
 /** Every stylesheet the CSS build writes, by name: a minified file as written, a full one without its comments. */
 function cssDigest(root) {
   const out = {};
-  for (const sub of ['dist', 'dist/themes']) {
+  for (const sub of ['dist', 'dist/palettes-min']) {
     const dir = path.join(root, sub);
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.css')).sort()) {

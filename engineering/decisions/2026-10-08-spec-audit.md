@@ -34,7 +34,7 @@ library owes a working, tested package. A spec owes a document a stranger can fo
 to prove an implementation follows it.
 
 The test for this audit: **would another program ever read or write this, or be read by us?** A
-deck file, a plugin, a theme, an exported timing track: yes. An internal data structure that
+deck file, a plugin, a palette, an exported timing track: yes. An internal data structure that
 never leaves one process: no.
 
 ## 2. The four parts a spec owes
@@ -56,15 +56,15 @@ that merely use it.
 
 | Spec | Defines | 1. Document | 2. Schema | 3. Implementation | 4. Shared test cases |
 |---|---|---|---|---|---|
-| **LFM** (Lattice-Flavored Markdown) | The deck format | `spec/LFM-1.0.md`, "1.0-draft (pre-ratification)" since 2026-06-13; published at `/spec/lfm/` | `dist/docs/grammar.json`, generated per component | the engine | ✗ none; `build-grammar.test.js` checks the generated grammar, not documents against the spec |
+| **LFM** (Lattice-Flavored Markdown) | The deck format | `spec/LFM-1.0.md`, "1.0-draft (pre-ratification)" since 2026-06-13; published at `/spec/lfm/` | `dist/docs/grammar.json`, generated per layout | the engine | ✗ none; `build-grammar.test.js` checks the generated grammar, not documents against the spec |
 | **Diagnostic Protocol** | The shape of a lint finding, and the rule registry | `spec/diagnostics.md`, draft 1.0; published at `/spec/diagnostics/` | ✗ | `lib/authoring/lint-core.js` | ✗; nothing compares the registry with the linter (§4) |
 | **LPM** (Lattice Plugin Model) | How a plugin and the host talk | `spec/LPM.md`, 0.5-draft, with a status and a change log (§12); not published while a draft; no owner named | `lib/plugins/plugin.schema.json` | the plugin host | ✓ §9 makes `<name>.fixtures.md` required, and `test/unit/plugins/conformance.test.js` runs all six plugins' cases; manifests are also schema-validated |
 | **LTT** (Lattice Timing Track) | Word-timing files | `engineering/ltt.md`, outside `spec/`, with a version and an owner but no status or change log; not published on the site | `ltt.schema.json`, generated, gated | `@laticent/ltt` | ✓ `docs/src/lib/ltt/conformance/*.json` |
-| **Theme contract** | The tokens a palette must supply | `design/theming.md`, prose, no version | `themes/theme.schema.json` | build + engine | partial: contract tests such as `accent-contract.test.js` |
-| **Component manifest** | What a component declares | `design/design-system.md`, prose | `lib/components/manifest.schema.json` | build | our own manifests are validated in `build:check` |
+| **Palette contract** | The tokens a palette must supply | `design/theming.md`, prose, no version | `palettes/theme.schema.json` | build + engine | partial: contract tests such as `accent-contract.test.js` |
+| **Layout manifest** | What a layout declares | `design/design-system.md`, prose | `lib/layouts/manifest.schema.json` | build | our own manifests are validated in `build:check` |
 | **Finish and motion manifests** | Data files for a finish or a motion | ✗ | `finish.schema.json`, `motion.schema.json` | engine | our own manifests are validated (`tools/manifest-schemas.js`) |
 | **Forms** (frame / cell / tile) | How a slide is composed | `design/forms.md` | `lib/forms/schema/*.schema.json` | engine | `frame-conformance.test.js` (integration) |
-| **Portable package shape** | One folder shape for themes, components, finishes, motion | a decision note only (`2026-09-23-portable-packages.md`) | per type, via the manifests above | build, CLI, Studio | ✗ |
+| **Portable package shape** | One folder shape for palettes, layouts, finishes, motion | a decision note only (`2026-09-23-portable-packages.md`) | per type, via the manifests above | build, CLI, Studio | ✗ |
 | **`.lattice` project file** and **asset bundle** (since 2026-09 the package-folder zip; the old `lattice-asset/1` envelope is import-only, and nothing writes it) | What the Studio saves and reopens | decision notes only (`2026-06-16-lattice-export-format.md`, `2026-06-29-lattice-asset-share.md`) | ✗ | Studio (`lattice-file.ts`, `asset-bundle.ts`) and `lib/core/reopenable.js`, shared with the CLI | `lattice-file.test.ts`, `asset-bundle.test.ts`, `test/unit/core/reopenable.test.js` |
 | **Workspace backup** (`lattice-workspace/1`) | A zip of every deck in a Studio | a decision note only (`2026-07-02-workspace-backup.md`) | ✗ | Studio (`workspace-backup.ts`) | Studio unit tests |
 | **Re-openable export** | A PDF attachment `deck.lattice` (`application/vnd.lattice+zip`) and a PPTX part `lattice/deck.lattice` that carry the source, so an export opens back in Lattice | a decision note only (`2026-10-05-reopenable-exports.md`) | ✗ | `lib/core/reopenable.js`, used by the CLI's `--reopenable` and the Studio | `test/unit/core/reopenable.test.js` |
@@ -78,11 +78,11 @@ Three observations:
 - **`spec/*.md` is licensed CC-BY-4.0** (`tools/build-spec-docs.js` header), apart from the
   code. A spec moved into `spec/` takes that license with it, which is the right license for a
   document we want others to implement.
-- **Schema `$id`s use three domains**: `laticent.io/schema/…` for themes,
+- **Schema `$id`s use three domains**: `laticent.io/schema/…` for palettes,
   `laticent.github.io/lattice/schemas/…` for LTT, and `lattice.laticent.io/…` for the rest. This
   audit could not check whether any of them resolves (the sandbox's network policy refuses the
   host).
-- **Two more files arguably qualify**: `dist/docs/components.json` and `grammar.json`, which the
+- **Two more files arguably qualify**: `dist/docs/layouts.json` and `grammar.json`, which the
   `dist-kits` branch publishes "for tools". They are left out of the count because they are
   generated catalogs, not formats anyone writes.
 
@@ -139,7 +139,7 @@ keep up.
    - **Public specs** (an outside party implements them; they get CC-BY-4.0, a version and
      shared test cases): LFM, the Diagnostic Protocol, LPM, LTT.
    - **Internal contracts** (only our code reads them; a schema and our own tests are enough):
-     the theme contract, the component, finish, motion and form manifests, the package shape,
+     the palette contract, the layout, finish, motion and form manifests, the package shape,
      the `.lattice` file, the asset bundle, the workspace backup and the re-openable export.
    - **Folded into LFM**: Segno's inline notation and the `_lens` tag. They are things an
      author writes in a deck, so they are LFM, with Segno as their reference implementation.
@@ -166,7 +166,7 @@ needs a new workflow.
 
 ## 7. Open decisions for the owner
 
-1. **The public / internal split** in §5.2. In particular: should the theme contract be public?
+1. **The public / internal split** in §5.2. In particular: should the palette contract be public?
    It would let outside tools make Lattice palettes, but it would freeze token names that still
    move today.
 2. **LFM's version.** LFM is still "1.0-draft (pre-ratification)". The options: ratify 1.0 as
@@ -181,11 +181,11 @@ needs a new workflow.
 
 ## 8. Owner rulings (2026-10-08)
 
-1. **Six public specs:** LFM, the Diagnostic Protocol, LPM, LTT, **the theme contract** and
+1. **Six public specs:** LFM, the Diagnostic Protocol, LPM, LTT, **the palette contract** and
    **the `.lattice` file**. The owner chose to make the last two public as well, which goes
    further than §5.2 recommended. Each gets a versioned document in `spec/`, CC-BY-4.0, and
-   shared test cases. The cost is the one §7.1 named for the theme, and the same for the `.lattice` file:
-   the theme's token names, and the shape of the `.lattice` file, become things we change only
+   shared test cases. The cost is the one §7.1 named for the palette, and the same for the `.lattice` file:
+   the palette's token names, and the shape of the `.lattice` file, become things we change only
    with a version bump. The manifests, the
    package shape, the asset bundle, the workspace backup and the re-openable export stay internal
    contracts.

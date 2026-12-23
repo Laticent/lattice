@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 color-mode: dark
 header: "Lattice · mermaid diagram surface"
@@ -38,7 +38,7 @@ flowchart LR
 ## The bake asked the wrong question.
 
 - Two answers, one question
-  - Print inherited the deck. Dark threw it away the moment a slide named any `_class:` — and that is how every component is selected.
+  - Print inherited the deck. Dark threw it away the moment a slide named any `_class:` — and that is how every layout is selected.
 - What you saw
   - Light-mode ink on a dark canvas, and connectors that vanished into it.
 - What decides it now

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-jank — does a component's layout STAY PUT as its content grows? Anchor DRIFT, silent COLLISION and CROWDING, measured over a rendered content sweep.
+ * check-jank — does a layout's geometry STAY PUT as its content grows? Anchor DRIFT, silent COLLISION and CROWDING, measured over a rendered content sweep.
  *
  * The three failures every existing fit gate in this repo is blind to, because every one of
  * them asks whether the content FITS and none asks whether the layout MOVES.
@@ -24,7 +24,7 @@
  *              DECORATION is reported as CHROME and does not fail: one engine-drawn mark
  *              deliberately touching another is a design choice a geometry rig cannot
  *              second-guess, and shipped `cycle` makes it — its hub dot is centered ON the
- *              ring it straddles. Failing that cried wolf on a working component; the
+ *              ring it straddles. Failing that cried wolf on a working layout; the
  *              defect this tool was built from struck the eyebrow TEXT and cut the COPY.
  *   CROWDING   content stays inside the frame and eats all its breathing room — the
  *              engine's own warning text admits this case is untagged.
@@ -33,7 +33,7 @@
  * overflow verdict out of the CLI log, so a box that moves 200px without overflowing is
  * invisible to them. `check:overflow-corpus` is the same verdict corpus-wide.
  * `pixel-check` / `regress` need a committed golden and one content shape. `check-chart-fit`
- * is one component, one box, clip-based. Everything asks DOES IT FIT; nothing asks DOES IT
+ * is one layout, one box, clip-based. Everything asks DOES IT FIT; nothing asks DOES IT
  * STAY PUT. Born from #2005 (issue #2020), where this run found a design that read
  * beautifully in a still and wobbled as a running mark, and a collision at five lines that
  * every channel in the engine reported as fine.
@@ -78,7 +78,7 @@
  *   node tools/check-jank.js cards-grid --axis count --max 8
  *   node tools/check-jank.js closing --axis heading --family tall --json
  *
- *   <component>       the `_class` string to sweep. Modifiers are allowed and are the
+ *   <layout>       the `_class` string to sweep. Modifiers are allowed and are the
  *                     point ("divider numbered"); the FIRST word resolves the manifest.
  *   --anchor <sel>    what must hold still, as a CSS selector resolved inside the
  *                     section. A trailing `::before` / `::after` names a pseudo, which is
@@ -86,7 +86,7 @@
  *                     reports crowding and where the content sits — there is just nothing
  *                     to collide with.
  *   --axis            heading (grow the heading, hold the documented chrome — the default
- *                     for a component with no count axis) · count (grow the element count,
+ *                     for a layout with no count axis) · count (grow the element count,
  *                     `capacity.axis`) · words (grow the words per element).
  *   --family          wide | square | tall | strip (default wide).
  *   --variant <name>  sweep the variant's OWN sample (`variantDocs.<name>.sample`) in place of the
@@ -97,7 +97,7 @@
  *   --max N           last step (heading/words: words; count: elements). Default 24 / 9.
  *   --count N         elements held fixed on the `words` axis. Default 3.
  *   --words N         words per element held fixed on the `count` axis. Default is the
- *                     component's own `density.soft` — the shape authors are told to write.
+ *                     layout's own `density.soft` — the shape authors are told to write.
  *   --theme <name>    palette (default indaco — the theme the method was calibrated on).
  *   --style <css|f>   extra CSS, inline or a file path, injected as the deck's front-matter
  *                     `style:`. This is the falsifiability lever, and the reason the tool
@@ -131,7 +131,7 @@
  * runs per PR is `test/integration/invariants/jank-sweep.test.js` — 18 arms, measured
  * 100s serial against the `integration` job's p50 of 601s (ci.yml's own
  * table, n=86) — and it makes a
- * different claim: not that any component is clean, but that this rig can still go red. A
+ * different claim: not that any layout is clean, but that this rig can still go red. A
  * geometry rig degrades quietly, and every sweep after that reports "no collision" for the
  * same reason an unplugged smoke alarm reports no fire.
  * Exit 1 on a collision, or drift (or, when limited, growth) past the limit, 2 on a setup failure, 0 otherwise. The
@@ -180,7 +180,7 @@ const NUMERIC = { max: 'int', count: 'int', words: 'int', tight: 'float', 'max-d
 function die(msg, code = 2) { console.error(`check-jank: ${msg}`); process.exit(code); }
 
 const USAGE = [
-  "usage: node tools/check-jank.js <component> [--anchor 'h2::after'] [options]",
+  "usage: node tools/check-jank.js <layout> [--anchor 'h2::after'] [options]",
   '',
   '  --anchor <sel>   what must hold still (a trailing ::before/::after names a pseudo)',
   '  --axis           heading | count | words',
@@ -191,7 +191,7 @@ const USAGE = [
   '  --max-growth PX  anchor SIZE change over this fails (default: reported, never failed)',
   '  --style <css|f>  CSS injected as the deck\'s front-matter `style:`',
   "  --front-matter <k: v>  extra deck front matter, repeatable (e.g. 'pagination: true')",
-  '  --anchors        list the marks this component HAS, and how far each moves',
+  '  --anchors        list the marks this layout HAS, and how far each moves',
   '  --json           machine-readable      --advisory    never exit 1 (setup failures still exit 2)',
   '',
   'The header of tools/check-jank.js is the long form. engineering/jank.md is the method.',
@@ -395,9 +395,9 @@ const FRONT_MATTER = (() => {
 })();
 
 const CLASS = positionals[0] || null;
-if (!CLASS) die(`a component is required.\n\n${USAGE}`);
+if (!CLASS) die(`a layout is required.\n\n${USAGE}`);
 if (positionals.length > 1) {
-  die(`more than one component given (${positionals.join(', ')}). Quote a class string with modifiers: "divider numbered".`);
+  die(`more than one layout given (${positionals.join(', ')}). Quote a class string with modifiers: "divider numbered".`);
 }
 
 const COMP = CLASS.trim().split(/\s+/)[0];
@@ -410,19 +410,19 @@ if (VARIANT) {
 }
 if (!SIZE_ALIAS[FAMILY]) die(`unknown family '${FAMILY}'. Known: ${FAMILIES.join(', ')}.`);
 
-// The default axis is the component's own. `capacity.axis` already encodes what a deck
-// author adds more of, and a component with none (an anchor slide: `adapt.mode: native`,
+// The default axis is the layout's own. `capacity.axis` already encodes what a deck
+// author adds more of, and a layout with none (an anchor slide: `adapt.mode: native`,
 // one heading, no repeating element) has exactly one thing that can grow — the heading.
 //
-// EXCEPT IN DISCOVERY. `--anchors` asks "what positioned marks does this component HAVE",
+// EXCEPT IN DISCOVERY. `--anchors` asks "what positioned marks does this layout HAVE",
 // and a count sweep answers it from a GENERATED deck: `calibrate-core.js` BUILDERS emit one
-// plain repeated element, so every mark that lives on the component's optional chrome is
-// invisible. Measured on two components the day a `capacity` was added to each:
+// plain repeated element, so every mark that lives on the layout's optional chrome is
+// invisible. Measured on two layouts the day a `capacity` was added to each:
 // `pricing` lost its `*Most chosen*` corner tag (`em`) and its `[/]` slashed badge, and
 // `split-compare` lost `div.verdict::before` — the RECOMMENDATION tag, which is the most
 // position-sensitive mark it has. Nothing warned in either case; two arms of
 // `jank-sweep.test.js` failing on pricing is the only reason it surfaced, and split-compare
-// has no arm at all. So discovery reads the component's OWN sample unless told otherwise.
+// has no arm at all. So discovery reads the layout's OWN sample unless told otherwise.
 // (Not changed for the MEASURING modes: there a count sweep is the point — grow the
 // collection and watch what moves — and the builders feed `calibrate-capacity` /
 // `calibrate-density`, where a heavier element would shift the measured ceilings.)
@@ -434,7 +434,7 @@ if (!(MAX > 1)) die('--max must be at least 2 — a sweep of one step measures n
 // ── the sweep deck ────────────────────────────────────────────────────────
 
 /**
- * The component's documented shape with the heading swapped for a graded one.
+ * The layout's documented shape with the heading swapped for a graded one.
  *
  * The skeleton is the manifest's own authored form, so the sweep carries the real chrome
  * — for a divider that is the eyebrow, and the eyebrow is the TOP of the block. #2005's
@@ -479,7 +479,7 @@ function headingSweep() {
  * A skeleton is the shape an author WRITES, and on `topic` that shape has no track: the
  * kernel derives one from the section's sibling slides, and a one-slide-per-step sweep deck
  * has no siblings. So the sweep drew no track at all, and the lit tab — the mark on this
- * component that most needs to hold still — was "measurable on 0 of 24 slides". The
+ * layout that most needs to hold still — was "measurable on 0 of 24 slides". The
  * sample names the track outright with `_track`, which is the same markup the derivation
  * writes, so carrying it across puts the real chrome back on every step.
  *
@@ -487,7 +487,7 @@ function headingSweep() {
  * what a derived track does — the lit label IS the slide's heading — so the lit column grows
  * with the axis instead of sitting still on a word the slide no longer says.
  *
- * Read from the manifest, never keyed on a component name: today `topic` is the only
+ * Read from the manifest, never keyed on a layout name: today `topic` is the only
  * manifest whose sample carries a directive its skeleton lacks, and a second one is swept
  * the same way without an edit here.
  */
@@ -641,7 +641,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
    * `placedBox` builds the box from `top`/`left`/`width`/`height`, which are the UNtransformed
    * used values — so a mark placed with the near-universal `translate(-50%, 50%)` centering
    * idiom was reported 15.3px from where it paints (measured against CDP `DOM.getBoxModel` on
-   * the shipped `cycle` component, and six positioned pseudos in the bundle carry one).
+   * the shipped `cycle` layout, and six positioned pseudos in the bundle carry one).
    * `matrix3d` and anything unparseable return null, which becomes a refusal upstream: a
    * confident wrong number is the one thing this tool must not produce.
    */
@@ -759,7 +759,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
         const { box, why } = placedBox(el, ps);
         if (!box) { unplaced.push(`${tag}${pseudo} — ${why}`); continue; }
         // DISCOVERY SEES THE NAMED ANCHOR TOO. `--anchors` reads this list, so excluding the
-        // anchor from it made `--anchors --anchor 'h2::after'` print "this component draws no
+        // anchor from it made `--anchors --anchor 'h2::after'` print "this layout draws no
         // positioned pseudo the walk can place" about the very box it was measuring — adding
         // a flag to a command that worked turned a correct table into a false statement.
         const sel = `${tag}${[...el.classList].map((c) => `.${c}`).join('')}${pseudo}`;
@@ -813,7 +813,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
       skip.dropped += 1 + el.querySelectorAll('*').length;
       // RECORDED, THEN DROPPED. Discovery lists what an operator can name, and the anchor is
       // the one thing they demonstrably can — so leaving it out made `--anchors --anchor X`
-      // answer "this component draws no positioned pseudo the walk can place" about the box
+      // answer "this layout draws no positioned pseudo the walk can place" about the box
       // it was measuring. Same reason the named pseudo stays in `candidates`.
       const ar = el.getBoundingClientRect();
       if (ar.width > 0 && ar.height > 0) {
@@ -825,15 +825,15 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
       return;
     }
     if (el.hasAttribute('data-lattice-berth')) return;
-    // A FINISH IS THE PAGE, NOT THE INK. A deck `finish:` injects `<div class="backdrop"
-    // aria-hidden="true">` (lib/core/backdrop.js) as a full-bleed child of the section: the
+    // A FINISH IS THE PAGE, NOT THE INK. A deck `finish:` injects `<div class="finish-layer"
+    // aria-hidden="true">` (lib/core/finish-layer.js) as a full-bleed child of the section: the
     // slide's atmosphere, painted behind everything. It paints its own surface, so the walk
     // took it for content — and a 1280x720 box of "ink" swallows every step. Under any preset
     // with a finish (`editorial`'s ledger, `brand`'s strata) the ink sat at 0..720 on every
     // step, CROWDING fired at -88px on step 1, and the vacuity warning ended the run with
-    // every verdict meaningless. Only the section's own backdrop is skipped, never a
-    // component's element that merely shares the class name.
-    if (el.classList.contains('backdrop') && el.parentElement && el.parentElement.tagName === 'SECTION') return;
+    // every verdict meaningless. Only the section's own finish layer is skipped, never a
+    // layout's element that merely shares the class name.
+    if (el.classList.contains('finish-layer') && el.parentElement && el.parentElement.tagName === 'SECTION') return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || num(cs.opacity) === 0) return;
 
@@ -889,7 +889,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
     // CONTENT is what a reader reads: a box with its own text, or a replaced element,
     // measured at its CONTENT box. A PAINTING ANCESTOR DOES NOT SWALLOW IT — an earlier
     // cut stopped the walk at any painting box, and the engine puts `border-bottom` on
-    // `.cell-masthead`, so on every Form component the heading and the eyebrow became
+    // `.cell-masthead`, so on every Form layout the heading and the eyebrow became
     // decoration and a mark laid straight through an `h2` exited 0. One cosmetic hairline
     // decided whether a heading strike was a defect.
     if (readable) {
@@ -1081,9 +1081,9 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
     // THE INK IS THE CONTENT — the words and the pictures, which is what the reader reads
     // and what the #2005 defect actually struck (the numeral through the eyebrow, the
     // hairline through the copy). Chrome is measured too, and reported, but it does not
-    // decide the verdict: a component can draw one decoration deliberately touching
+    // decide the verdict: a layout can draw one decoration deliberately touching
     // another, and shipped `cycle` does exactly that — its hub dot is centered ON the ring
-    // it straddles. Failing that is crying wolf on a component that is working as designed.
+    // it straddles. Failing that is crying wolf on a layout that is working as designed.
     const contentRects = rects.filter((r) => r.kind === 'content');
     const chromeRects = rects.filter((r) => r.kind !== 'content');
     const union = (list) => (list.length ? {
@@ -1093,7 +1093,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
       right: Math.max(...list.map((r) => r.right)),
     } : null);
     // THE INK IS EVERYTHING THAT PAINTS — chrome included. Narrowing it to content moved
-    // `ink top`, `ink bot`, `clearance` and `breathe` on 12 of 12 sampled components (a
+    // `ink top`, `ink bot`, `clearance` and `breathe` on 12 of 12 sampled layouts (a
     // masthead band vanished from the block, overstating clearance by 90–280px) and left
     // CROWDING blind: a painted box eating the top padding printed no row at all. The split
     // belongs to the VERDICT and nowhere else — everything is measured, everything is
@@ -1212,9 +1212,9 @@ async function main() {
   // leave them indented under nothing in particular, immediately after a block scalar —
   // where a parser reads them as more CSS, not as directives.
   // THE SECTION RAIL STAYS OUT unless the caller asks for it. The sweep's deck is N copies of
-  // one component, so a divider sweep is a deck of N sections and would draw the deck's section
+  // one layout, so a divider sweep is a deck of N sections and would draw the deck's section
   // marker on every step (progress.transform.js), docked in the bottom band where the rail sits.
-  // Deck-level wayfinding is not the component under test, and fixed marker ink once froze the ink
+  // Deck-level wayfinding is not the layout under test, and fixed marker ink once froze the ink
   // union's edges so a `nowrap` heading running off the slide read as an INERT sweep
   // (jank-sweep.test.js); `--front-matter 'progress-track: on'` puts the marker back when it is.
   const fm = FRONT_MATTER.some((e) => /^progress-track\s*:/.test(e)) ? FRONT_MATTER : ['progress-track: off', ...FRONT_MATTER];
@@ -1337,7 +1337,7 @@ async function main() {
     crowded: crowded && { step: crowded.step, breathing: crowded.breathing, edge: crowded.breathingEdge },
     // Reported so the operator can tell "the words are eating the margin" from "a mark lives
     // in that band on purpose". CROWDING is measured over the whole ink and the named anchor
-    // is excluded from it, so the same component reports 168.1px of crowding without
+    // is excluded from it, so the same layout reports 168.1px of crowding without
     // `--anchor` and none with it — which reads as a broken tool until you know that the
     // 168.1px IS the mark you would have named.
     crowdedBand: crowded ? crowded.crowdBand : [],
@@ -1431,7 +1431,7 @@ async function main() {
     if (JSON_OUT) { console.log(JSON.stringify({ component: CLASS, family: FAMILY, candidates: found }, null, 2)); return; }
     console.log(`\n  ${CLASS} · ${FAMILY} · ${AXIS} sweep, ${rows.length} slides — generated boxes this tool can watch\n`);
     if (!found.length) {
-      console.log('  none. This component draws no positioned pseudo the walk can place, so there is\n'
+      console.log('  none. This layout draws no positioned pseudo the walk can place, so there is\n'
         + '  nothing for --anchor to name. Crowding and the probe column still apply.');
     } else {
       console.log(`  ${'candidate'.padEnd(38)} ${'size'.padStart(12)} ${'slides'.padStart(6)} ${'per'.padStart(4)} ${'moves'.padStart(8)}`);

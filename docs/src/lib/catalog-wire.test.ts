@@ -3,7 +3,7 @@ import { packCatalog, unpackCatalog } from './catalog-wire';
 import type { CatalogItem } from './component-search';
 
 const item = (over: Partial<CatalogItem> = {}): CatalogItem =>
-	({ name: 'kpi', bucket: 'evidence', function: 'evidence', substance: 'series', form: 'grid', family: 'f', familyLabel: 'F', description: 'd', tags: ['metric', 'dashboard'], searchTerms: ['grades', "q&a", 'year-over-year', 'key numbers'], variants: [], ...over }) as CatalogItem;
+	({ name: 'kpi', bucket: 'evidence', purpose: 'evidence', content: 'series', frame: 'grid', family: 'f', familyLabel: 'F', description: 'd', tags: ['metric', 'dashboard'], searchTerms: ['grades', "q&a", 'year-over-year', 'key numbers'], variants: [], ...over }) as CatalogItem;
 
 describe('catalog-wire', () => {
 	it('round-trips both word lists, including spaces, & and apostrophes', () => {

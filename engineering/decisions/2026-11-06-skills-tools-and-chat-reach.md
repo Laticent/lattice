@@ -27,8 +27,8 @@ build (§7).
 ## 1. What the audit found
 
 **Skills.** Nine hand-written skills in `design/skills/`, 2k–6k tokens each, about 38k in total.
-Eight teach how to *make* something (deck, theme, component, chart kind, finish, lens, speaker
-notes, component showcase); one (`cli.md`) operates on a finished deck. Before this change none
+Eight teach how to *make* something (deck, palette, layout, chart kind, finish, lens, speaker
+notes, layout showcase); one (`cli.md`) operates on a finished deck. Before this change none
 had front matter, and four separate lists named them and disagreed:
 
 - `design/skills/README.md`: all nine.
@@ -57,7 +57,7 @@ create a deck because of three separate one-deck bindings:
 The verbs a tool would need already exist: `createDeck(title, source)` (`studio-store.ts`),
 `openImportedDeck(text, title)` and `loadDeck` (`StudioShell.tsx`). `studio-commands.ts` lists 25
 Studio commands for the palette and the lessons, but none takes arguments: `export-pdf` opens the
-Share sheet, `import-deck` clicks a file input, and the theme is a prop, not a command.
+Share sheet, `import-deck` clicks a file input, and the palette is a prop, not a command.
 
 **Fuoco.** The focus hub (`docs/src/lib/fuoco/hub.ts`) knows where the author is: slide, section,
 page, caret line. The chat does not read it. The chat's awareness arrives through
@@ -77,8 +77,8 @@ Three things make a chat agent good at a product, and each has one source:
 | **Awareness** | Facts about the author's current state, sent with each turn | Fuoco: the focus record now, its event facts later (§6) | `ChatGrounding` |
 
 The rule that keeps cost down is the same for all three: **the model sees an index of one line
-per item, and pays for the body only when it asks.** The components already work this way
-(`components.pick.md`, `read_component`). Skills now do too (§3). Tools will (§4). Awareness
+per item, and pays for the body only when it asks.** The layouts already work this way
+(`layouts.pick.md`, `read_component`). Skills now do too (§3). Tools will (§4). Awareness
 sends only what changed since the last turn (§6).
 
 ## 3. Shipped: one skill index from front matter
@@ -118,7 +118,7 @@ or invalid front matter and on any stale index.
 tokens): the guide list went from 697 to about 1,070 characters because the descriptions now
 come from the skills. The same five skills are offered as before; `component`,
 `chart-component`, `component-showcase` and `cli` are `studio: false`, because the Studio chat
-cannot create a component or run a terminal.
+cannot create a layout or run a terminal.
 
 ## 4. An action registry with three tiers (built for the chat; the palette is not on it yet)
 
@@ -152,7 +152,7 @@ every call. The prompt never enforces it, and no tool can change the mode.
    and the outline (slide headings) before anything is written. This is the owner's missing
    capability and the smallest act-tier tool, so it proves the confirm.
 2. **`set_theme(name)` / `set_finish(name)`** (draft). Front-matter edits with an enum schema
-   from `BUILTIN_PALETTES` and the finish catalog, so the model cannot invent a theme.
+   from `BUILTIN_PALETTES` and the finish catalog, so the model cannot invent a palette.
 3. **`render_slide(n)`** (read). Returns a raster of one slide so the model can look, which
    removes the PURPOSE line "you cannot see the slides". Cost is one image per call; cap it per
    turn like `view_asset`.
@@ -258,7 +258,7 @@ for.
 | 2 | The missing skills: `edit-deck`, `restyle-deck`, `fix-findings`, `chart-from-data`, `diagram`, `math`, `import`, `accessibility-review`, `studio` — **shipped in this PR** | Each is `kind: operate` where it acts on an existing deck; written to the same nine-part shape; `studio: true` where the chat can do the job |
 | 3 | Fuoco focus in grounding (§6 step 1) | **Shipped** in this PR |
 | 4 | Action registry + modes + `create_deck` (§4, §5) — **shipped in this PR** except the palette sharing the registry and the workspace history | The adversarial trio on the act tier (HARD RULE #25: it widens what untrusted content can make the Studio do); a measured cost per tool round from a real turn; screenshots of the mode button at 1440 / 820 / 390 |
-| 5 | `set_theme`, `set_finish`, `render_slide`, `chart_from_data` — **shipped in this PR** | Per tool: schema, tier, a test that Talk cannot call it. As built: the look tools take an enum of the Studio's themes and finishes; `chart_from_data` writes bar, line, piechart and stacked-bar through `buildChartSlide` in `chat-chart.ts` (a value must pass the chart family's own reader, Segno's `readNumber`; labels lose only list and heading markers, so a year label stays) and inserts like `edit_slides`; `render_slide` uses `rasterizeSlidePreview`, a new function beside the export capture that changes no export bytes, offered only to a model that takes pictures; renders run one at a time, every attempt counts toward the cap of three, the picture is framed as the author's slide (not a Library photo), and a deck that splits slides gets no picture rather than the wrong one |
+| 5 | `set_theme`, `set_finish`, `render_slide`, `chart_from_data` — **shipped in this PR** | Per tool: schema, tier, a test that Talk cannot call it. As built: the look tools take an enum of the Studio's palettes and finishes; `chart_from_data` writes bar, line, piechart and stacked-bar through `buildChartSlide` in `chat-chart.ts` (a value must pass the chart family's own reader, Segno's `readNumber`; labels lose only list and heading markers, so a year label stays) and inserts like `edit_slides`; `render_slide` uses `rasterizeSlidePreview`, a new function beside the export capture that changes no export bytes, offered only to a model that takes pictures; renders run one at a time, every attempt counts toward the cap of three, the picture is framed as the author's slide (not a Library photo), and a deck that splits slides gets no picture rather than the wrong one |
 | 6 | Event-backed awareness (§6 step 2) | Waits for `3037-p1`/`p4`/`p5` |
 
 What is still open is recorded in `followups.d/` so a fresh session can pick it up.

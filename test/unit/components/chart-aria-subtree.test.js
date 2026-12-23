@@ -4,7 +4,7 @@
  * WHAT WENT WRONG, AND WHY A SOURCE TEST IS THE RIGHT GUARD.
  * ARIA calls `role="img"` children-presentational, so the whole chart family
  * was built on the belief that putting it on the `<svg>` root pruned everything
- * beneath it. Ten docblocks across nine components stated it outright — "it
+ * beneath it. Ten docblocks across nine layouts stated it outright — "it
  * PRUNES the whole subtree", "this `<desc>` is the ONLY route a screen reader
  * has" — and the descs were written to carry the entire dataset on that
  * understanding.

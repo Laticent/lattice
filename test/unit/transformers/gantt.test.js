@@ -739,7 +739,7 @@ describe('gantt — sub-row packing (overlapping tasks cannot occlude)', () => {
     </ul>`;
     // DERIVED from the band, not restated. A literal 26 lived here to pin the
     // pre-packing lane height, and it went stale the moment the band was retuned —
-    // the third stale literal in this component's tests. The property worth pinning
+    // the third stale literal in this layout's tests. The property worth pinning
     // is that a one-row lane costs exactly one bar plus its padding, whatever the
     // band happens to be.
     const ys = barYs(buildGanttChart(inner(ul), WIN));
@@ -750,7 +750,7 @@ describe('gantt — sub-row packing (overlapping tasks cannot occlude)', () => {
 });
 
 describe('gantt — the band is FIXED, so nothing shrinks with content', () => {
-  // The component owns a BUDGET (stated in its docs — gantt deliberately declares
+  // The layout owns a BUDGET (stated in its docs — gantt deliberately declares
   // no machine-readable `capacity` block, because the schema's required `axis`
   // would enroll it in an auto-split it provably does not do). It does not
   // absorb an oversized plan by drawing it smaller. An earlier cut made barH a
@@ -861,7 +861,7 @@ describe('gantt — the band is FIXED, so nothing shrinks with content', () => {
   });
 
   test('a chart inside its budget fits the stage it is handed', () => {
-    // The budget in the component's docs, re-derived here so the two cannot drift.
+    // The budget in the layout's docs, re-derived here so the two cannot drift.
     // Measured at the fixed band on a 1152x335 chart body (a heading plus a
     // two-line lede): four one-row lanes must clear it at full width WITH a status
     // key, which is what every real gantt carries — the key costs 21 viewBox units,

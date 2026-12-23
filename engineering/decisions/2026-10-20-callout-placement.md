@@ -24,9 +24,9 @@ work plan is § 7.
 After #2816 the owner asked for four things:
 
 1. Make callouts and the key independent plugins.
-2. Give callouts to every chart where they make sense, and the key to every component where it
+2. Give callouts to every chart where they make sense, and the key to every layout where it
    makes sense.
-3. Move components that hand-roll callout-like notes onto the callout plugin. The owner named
+3. Move layouts that hand-roll callout-like notes onto the callout plugin. The owner named
    journey.
 4. Make charts with callouts, with a key, and with both responsive and refined, and decide
    whether a divider belongs between them.
@@ -220,7 +220,7 @@ mean to change a render; an item that does stops for the owner's light and dark 
 | P2 | The placement rule (§ 5) in the shared emitter, on the heatmap first — **built on the heatmap**, in `buildHeatmap`/`layoutHeatmap`; the shared emitter waits for the second chart. **The shared emitter is `callout-layer.js` (§ 8)** | the real engine's plot area against this note's mock, 16:9 / 1:1 / 4:5 / 9:16, light and dark PDFs (§ 5) |
 | P3 | Callouts on the SVG charts with marks: bar, stacked-bar, line, ep-curve, scatter, quadrant, piechart, radar, map, funnel, histogram, waterfall, bullet, slope, tower, gantt, flowchart, state-chart, hub-spoke. **Built (§ 8) for seventeen of the nineteen; `flowchart` and `state-chart` are browser-laid-out and filed in `followups.d/`** | a demo deck per family, four slide shapes |
 | P4 | Journey task callouts; risk-matrix onto the callout plugin. **Built (§ 9)** | both galleries, light and dark, owner sign-off |
-| P5 | Keys through `@legend` on every component that already draws one, so authors can rename and reorder entries | `diff -r` where untouched; demo deck |
+| P5 | Keys through `@legend` on every layout that already draws one, so authors can rename and reorder entries | `diff -r` where untouched; demo deck |
 
 Charts the scout ruled out for callouts: kanban, timeline-list and progress (their items are
 already text rows), and Mermaid diagrams (Mermaid owns the layout and has no stable mark hooks).
@@ -232,7 +232,7 @@ Seventeen charts now read `@callout`; the heatmap was the first. Each takes `for
 `lib/plugins/callout/callout.docs.md`), rings the mark, puts a numbered marker on or beside it, and sets the
 words in a lane beside the figure or under it by the § 5 rule.
 
-**One layer, three ways in.** `lib/components/chart/_chart-family/callout-layer.js` holds what the heatmap
+**One layer, three ways in.** `lib/layouts/chart/_chart-family/callout-layer.js` holds what the heatmap
 proved: lift the paragraphs, tie notes to marks, size the lane, score the layouts at the slide's real shape
 (item 2 of § 5, now `data-aspect`), and describe the notes. A chart whose geometry it keeps hands the layer boxes
 (`bar`, `line`, `histogram`, `waterfall`, `bullet`, `scatter`, `slope`, `tower`, `ep-curve`, `piechart`, `funnel`,
@@ -291,7 +291,7 @@ A note is a row high, which at 16:9 clipped the mood legend until the key under 
 (`:has(.journey-callouts)` in `journey.styles.css`); the detail runs on after its note on one line for the same
 reason.
 
-**Not built, and still open:** plan item P5, keys through `@legend` on every component that already draws one
+**Not built, and still open:** plan item P5, keys through `@legend` on every layout that already draws one
 (`followups.d/2855-p3-keys-through-legend.md`).
 
 ## 10. The callout layer loads on demand (#2855 follow-up)

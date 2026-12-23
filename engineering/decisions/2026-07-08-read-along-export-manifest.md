@@ -54,7 +54,7 @@ otherwise (a deck with no read-along is unchanged).
 
 ```jsonc
 {
-  // …existing manifest: format, lfm, engine, build, deck, source, theme, components, assets, config, notes…
+  // …existing manifest: format, lfm, engine, build, deck, source, theme, layouts, assets, config, notes…
   "readAlong": {
     "version": "1.0",                 // section version → forward-compat / migration
     "audioMode": "regenerate",        // "regenerate" (default) | "embedded"

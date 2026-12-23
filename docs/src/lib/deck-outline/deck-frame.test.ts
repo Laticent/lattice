@@ -3,7 +3,7 @@ import { lineAt, placeAt } from '../fuoco/place';
 import { deckFrame, deckTitleEnd } from './deck-frame';
 import { buildDeckIndex, DECK_KINDS } from './deck-outline';
 
-const deck = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=title} -->', '# First', 'body', '', '---', '', '## Second', 'text', '', '---', '', '# Third', 'x', '## Third b', 'y', ''].join('\n');
+const deck = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=title} -->', '# First', 'body', '', '---', '', '## Second', 'text', '', '---', '', '# Third', 'x', '## Third b', 'y', ''].join('\n');
 const ix = buildDeckIndex(deck);
 const lines = deck.split('\n');
 const lineOf = (needle: string) => lines.indexOf(needle) + 1;

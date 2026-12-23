@@ -105,7 +105,7 @@ Notice that `.click()` only *shows* a click. The `.act(...)` that follows does t
 
 - **Onboarding** in any web app: watch it once, then do it yourself.
 - **Interactive tutorials and guided support**, confined to one embedded widget if you like.
-- **Show-don't-tell documentation**: put a live component in a docs page and let the cursor demonstrate it.
+- **Show-don't-tell documentation**: put a live layout in a docs page and let the cursor demonstrate it.
 - **Kiosk and trade-show loops** that repeat until a visitor touches the screen.
 - **Narrating what an assistant changed**: each step waits for the real edit, so the cursor walks through the changes as they happen.
 

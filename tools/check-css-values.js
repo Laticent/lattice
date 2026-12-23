@@ -64,7 +64,7 @@ const path = require('node:path');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
 const ROOT = path.join(__dirname, '..');
-const SCAN_DIRS = ['lib', 'themes'].map((d) => path.join(ROOT, d)).filter((d) => fs.existsSync(d));
+const SCAN_DIRS = ['lib', 'palettes'].map((d) => path.join(ROOT, d)).filter((d) => fs.existsSync(d));
 
 /**
  * Declarations Chromium legitimately drops, kept on purpose.
@@ -165,7 +165,7 @@ const { maskCssComments: stripComments } = require('../lib/core/leading-is');
  * `@counter-style`, `@page` and friends contain *descriptors*, not properties —
  * `font-display`, `src`, `syntax`, `inherits`, `size`, `marks`. `CSS.supports`
  * only answers about properties, so it rejects every one of them and the gate
- * would fail on perfectly valid CSS. `lib/` + `themes/` happen to contain no
+ * would fail on perfectly valid CSS. `lib/` + `palettes/` happen to contain no
  * `@font-face` today, so this was latent: the first one added would have turned
  * the gate red for no reason. Found by running the sweep over `docs/src/styles/**`,
  * where 13 false positives on `font-display: swap` and `src: url(…) format(…)`
@@ -581,7 +581,7 @@ async function main() {
     console.log('    Parses in the abstract, but NOT under a value our own CSS gives the token:');
     console.log(`      ${v.prop}: ${v.resolved}`);
     console.log('    That is a REACHABLE configuration, not a hypothetical — the substituted value');
-    console.log('    is declared somewhere in lib/ or themes/. The declaration dies at');
+    console.log('    is declared somewhere in lib/ or palettes/. The declaration dies at');
     console.log("    computed-value time, so it wins the cascade and resolves to the property's");
     console.log('    INITIAL value; it does NOT fall back to the rule it overrode.\n');
   }

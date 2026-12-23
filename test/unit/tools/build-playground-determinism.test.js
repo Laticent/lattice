@@ -25,7 +25,7 @@ test('a plugin key that names the checkout fails the build', () => {
 
 test('a checkout at a short path does not trip on ordinary keys', () => {
 	// The first cut searched keys for ROOT's text, so a checkout at /src failed on docs/src/….
-	const inputs = { 'docs/src/lib/a.js': {}, 'lib/components/code/x.js': {}, 'node_modules/mdurl/build/index.cjs.js': {} };
+	const inputs = { 'docs/src/lib/a.js': {}, 'lib/layouts/code/x.js': {}, 'node_modules/mdurl/build/index.cjs.js': {} };
 	assert.doesNotThrow(() => assertCheckoutIndependent({ inputs }));
 });
 

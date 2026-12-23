@@ -10,7 +10,7 @@ export const TILE = 32;
 
 /**
  * The gate: the worst tile by how much FURTHER from the screen the drawn page is than the control (the same deck with
- * its backdrop photographed whole, as before the writer drew it), both drawn by the same viewer. What the viewer does
+ * its finish layer photographed whole, as before the writer drew it), both drawn by the same viewer. What the viewer does
  * to everything else on the slide (text weight, color management) is in both and cancels; a tile where the drawing is
  * closer to the screen than the photo counts below zero. A dropped soft mask or a missing fade is over 100.
  * @returns {{ worst: number, x: number, y: number, drawnErr: number, photoErr: number }}

@@ -92,9 +92,9 @@ by eye in the gallery:
 | `gradientStart`, `gradientStop`, `excludeBkgColor` | minor |
 
 Two things are genuinely outside `themeVariables` and worth stating so nobody hunts for a
-theme key that does not exist:
+palette key that does not exist:
 
-- **`sankey.linkColor`** is a *diagram config* key, not a theme variable
+- **`sankey.linkColor`** is a *diagram config* key, not a palette variable
   (`'source' | 'target' | 'gradient' | <color>`). `engineInitConfig` sets no `sankey`
   block at all, so the ribbons take Mermaid's default — which is why the dark sankey's
   flows render as near-black-on-near-black smudges while its node bars are correctly
@@ -478,7 +478,7 @@ committed bytes vs. a main-only fresh render vs. this branch — the split is:
 | **this change** | 4 | 2 |
 
 The four are `diagram` and `state-chart`, light and dark — precisely the two
-components the `var()` census predicted, which is the census confirmed at the
+layouts the `var()` census predicted, which is the census confirmed at the
 rendered-artifact level rather than the token level.
 
 **Main is carrying stale committed gallery PDFs.** An earlier merged PR changed engine

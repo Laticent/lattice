@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { deriveSyntaxInks, syntaxInkSeeds, SYNTAX_INK_ROLES } = require('../../../tools/build-docs-portal.js');
 const { contrastRatio, oklabDistance, oklchToHex, hexToOklch } = require('../../../lib/core/color.js');
-const { AA, MARGIN, MIN_DIST } = require('../../../lib/theme/cat-ink.js');
+const { AA, MARGIN, MIN_DIST } = require('../../../lib/palette/cat-ink.js');
 
 /**
  * The Studio editor's SYNTAX INK tier, held to its contract on a population far wider than

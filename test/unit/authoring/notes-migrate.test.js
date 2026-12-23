@@ -93,8 +93,8 @@ describe('the front-matter say: map moves onto its slides', () => {
   const deck = (fm, ...slides) => `---\n${fm}\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
   test('each entry lands at the end of its slide, decoded as the old reader decoded it, and the map is gone', () => {
-    const r = migrateNotesSource(deck('theme: indaco\nsay:\n  1: "she said \\"go\\"."\n  3: Three.\nlang: en', '# One\n\nBody.', '# Two', '# Three\n\n- a'));
-    assert.equal(r.source, deck('theme: indaco\nlang: en', '# One\n\nBody.\n\n<!-- @say{she said "go".} -->', '# Two', '# Three\n\n- a\n\n<!-- @say{Three.} -->'));
+    const r = migrateNotesSource(deck('palette: indaco\nsay:\n  1: "she said \\"go\\"."\n  3: Three.\nlang: en', '# One\n\nBody.', '# Two', '# Three\n\n- a'));
+    assert.equal(r.source, deck('palette: indaco\nlang: en', '# One\n\nBody.\n\n<!-- @say{she said "go".} -->', '# Two', '# Three\n\n- a\n\n<!-- @say{Three.} -->'));
     assert.equal(r.moved, 2);
     assert.deepEqual(read(r.source).map((s) => s.say), ['she said "go".', null, 'Three.']);
   });

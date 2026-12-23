@@ -104,7 +104,7 @@ removing the path would be a second change in the same PR.
 
 The rail's selected state was a pale accent tint that cleared 3:1 against the rail in none of the 36
 palette × mode combinations (1.01:1 in cuoio light). Five looks were measured in the live Studio and
-scored (the "Selected-State Options" artifact). The owner chose **B**: the theme's `--text-heading` as
+scored (the "Selected-State Options" artifact). The owner chose **B**: the palette's `--text-heading` as
 the chip and `--bg` as the label, the Read/Write/Craft switch's look. It clears 9.88:1 against the rail
 and 9.65:1 for the label in all 36. **D**, the same chip with the OTHER mode's accent as the label
 (gold on ink in Cuoio), was recorded as a follow-up and then **dropped by the owner** (2026-11-16, after the
@@ -166,7 +166,7 @@ Guard: `StudioShell.test.tsx` "every docked pane wears the shared header", red w
 card color (`bg-card`, `--bg-alt`), so the column changed tint whenever the slot swapped. Every docked pane now sits on
 `bg-background`: the Settings column's color, and the color every phone and tablet sheet already used, so a pane also
 looks the same docked as in its sheet. Measured on the built Studio in all 36 palette × mode combinations at 1440:
-- Settings did not move, so its card-colored controls (the scope band, Basic/Advanced, preset cards) keep a fill of
+- Settings did not move, so its card-colored controls (the scope band, Basic/Advanced, theme cards) keep a fill of
   1.08–1.49:1 against the column and their borders at least 3.03:1, before and after.
 - The tool panes' cards are `bg-background` with a border, as in their sheets. Their fill now matches the column, and
   the `--border` outline (at least 3.03:1, above the 3:1 floor for UI parts) is what marks them.
@@ -212,7 +212,7 @@ switch and wrote deck A's settings, or its first slide, into deck B, and its Sli
 on every slide change (all found by the checker). One Undo step with the Undo toast, so no confirm. Off
 (`aria-disabled`, still focusable so its hint says why) until the visit changed something, and drawn by the shell
 from the first frame so the header never shifts when the body loads. The body's
-old "Reset slide" row is gone. A per-field reset (the preset picker's "Reset to Classic") stays beside its field.
+old "Reset slide" row is gone. A per-field reset (the theme picker's "Reset to Classic") stays beside its field.
 Guards: `StudioShell.test.tsx` "Deck settings' header reset" (red with a no-op reset), the `SlideContext.test.tsx`
 reset cases, and `e2e/panel-shells.spec.ts`, which pins the header's reset as a frame piece.
 

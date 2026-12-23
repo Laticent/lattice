@@ -13,7 +13,7 @@ Fluido is the core of **Fluid**, Lattice's fit system
 
 Two questions, kept apart:
 
-- **Where may the content break?** The content answers: a component declares its seam, such as
+- **Where may the content break?** The content answers: a layout declares its seam, such as
   list items, table rows or panes. The host reads that from its own markup.
 - **Does it break here?** The box answers: a `wide` box never breaks; `square`, `tall` and
   `strip` break on the seam, one element to a page. A first cut may open on a cover (when the
@@ -40,8 +40,8 @@ What one slide becomes. `facts`:
 | Field | Meaning |
 |---|---|
 | `optOut` | `'specimen'` or `'report'`: the author opted the slide out. |
-| `enrolled` | The slide is built on a component that declares a seam. |
-| `recipe` | `{ strategy, shapeReader }`, the component's own page recipe, if it has one. |
+| `enrolled` | The slide is built on a layout that declares a seam. |
+| `recipe` | `{ strategy, shapeReader }`, the layout's own page recipe, if it has one. |
 | `recipeDeclined` | The recipe was tried and declined. |
 | `reSplit` | The slide is a page an earlier cut emitted. |
 | `measured` | A measured plan named the slide's pages. One member then still paginates: the measurement already knows the slide does not fit whole, so the cover takes the heading and the closing page the beats. |
@@ -54,7 +54,7 @@ The answer is a `Move`:
 
 - `{ kind: 'whole', reason }`: one page. `reason` is `opt-out`, `not-enrolled`, `recipe-veto`,
   `no-seam` or `one-member`.
-- `{ kind: 'recipe', strategy }`: run the component's recipe. If it declines, call again with
+- `{ kind: 'recipe', strategy }`: run the layout's recipe. If it declines, call again with
   `recipeDeclined: true`. A recipe whose `shapeReader` is `false` treats a decline as a veto.
 - `{ kind: 'paginate', seam, perPage, envelope }`: cut on `seam`, `perPage` members a page
   (`ONE_PER_PAGE`, 1). `envelope` is `true` for a first cut, which may open on a cover and close on
@@ -73,7 +73,7 @@ The budget rescue for ONE element that holds more units than its budget, such as
 `MAX_PAGES` is 64. The host builds the run the move names, counts the pages it actually made, cover
 and closing included, and asks `fitsCap`; past 64 the slide stays one page and rings. The check is
 on the BUILT run because only the host knows whether a cover or a closing page exists, and because a
-component's recipe builds its own run. So a runaway or forged seam cannot cost a reader thousands of
+layout's recipe builds its own run. So a runaway or forged seam cannot cost a reader thousands of
 pages, however the run was built. The longest run in 402 shipped decks at every size is 41
 (2026-10-27).
 

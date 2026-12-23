@@ -37,7 +37,7 @@ A front-matter register, sibling of `finish:` / `mode:` / `stamp:` / `tone:`
 |---|---|---|
 | `on` | *(none)* | The rainbow spectrum. **The default** (omit the key). |
 | `off` | `spectrum-off` | No brand bar — clean top edge (and no divider rail). |
-| `solid` | `spectrum-solid` | A single **accent** bar (white-label: set the theme's `--accent` to the client brand). |
+| `solid` | `spectrum-solid` | A single **accent** bar (white-label: set the palette's `--accent` to the client brand). |
 
 ## Mechanism — target the three brand-bar sites, NOT the token
 

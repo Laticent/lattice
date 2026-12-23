@@ -153,7 +153,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		expect(snap?.css).not.toMatch(/<\/style/i);
 	});
 
-	// A panes deck widens every component rule to `section.x, section lat-pane.x` (lib/core/pane-css.js).
+	// A panes deck widens every layout rule to `section.x, section lat-pane.x` (lib/core/pane-css.js).
 	// A deck with no panes must not pay for the pane arms: keeping them pushed the real
 	// Playground snapshot from 223K to 315K units, past MAX_UNITS, so nothing was stored.
 	it('drops pane arms a document without panes can never match, and keeps them when it has one', () => {

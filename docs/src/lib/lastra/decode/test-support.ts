@@ -102,7 +102,7 @@ export function declared(kind: 'png' | 'jpeg', b: Uint8Array): Declared {
  * so a decode past it is a runaway whatever the clock says. The meter counts work: per segment, table and
  * 64 skipped bytes (each at most one per input byte); per decoded block, at most 32 visits a block plus a
  * restart or skip per visit or per input byte (`decoded block` steps sit under the coefficient-work cap); per IDCT block; per 64 output pixels, once for the color
- * conversion and once per component's upsampling. PNG: per chunk, per inflated read plus per 4 KB, per
+ * conversion and once per layout's upsampling. PNG: per chunk, per inflated read plus per 4 KB, per
  * scanline plus per 64 of its bytes.
  */
 export function workLimit(kind: 'png' | 'jpeg', b: Uint8Array): number {
@@ -208,7 +208,7 @@ export const dqtAll = (q = 1) => seg16(0xdb, [0, ...Array.from({ length: 64 }, (
 /** A frame header: `comps` as [id, sampling byte, table]. */
 export const sofSeg = (marker: number, w: number, h: number, comps: [number, number, number][]) => seg16(marker, [8, h >> 8, h & 255, w >> 8, w & 255, comps.length, ...comps.flat()]);
 export const driSeg = (n: number) => seg16(0xdd, [n >> 8, n & 255]);
-/** A scan header with Huffman tables 0/0 for every component. */
+/** A scan header with Huffman tables 0/0 for every layout. */
 export const sosSeg = (ids: number[], ss: number, se: number, ah: number, al: number) => seg16(0xda, [ids.length, ...ids.flatMap((id) => [id, 0]), ss, se, (ah << 4) | al]);
 /** A Huffman table with one 1-bit code (symbol `sym`). */
 export const dhtOne = (tc: number, th: number, sym = 0) => seg16(0xc4, [(tc << 4) | th, 1, ...Array.from({ length: 15 }, () => 0), sym]);
