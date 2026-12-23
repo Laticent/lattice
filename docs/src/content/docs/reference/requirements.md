@@ -369,7 +369,7 @@ How fast Lattice renders, and how light its website pages are.
 
 Five key pages of the Lattice website (the Studio, the playground, home, the layouts page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
 
-- **Value:** Studio 657,836 bytes; home 163,263 bytes (gzip)
+- **Value:** Studio 721,841 bytes; home 171,786 bytes (gzip)
 - **Enforced:** Gated
 - **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
 
