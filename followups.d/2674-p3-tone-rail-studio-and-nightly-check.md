@@ -2,7 +2,7 @@
 origin: 2674
 priority: P3
 recorded: 2026-10-14
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-08-18-split-frame-edge-ownership.md
 source: https://github.com/Laticent/lattice/pull/2674

@@ -2,7 +2,7 @@
 origin: 3335
 priority: P6
 recorded: 2026-11-20
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5
 deferred: large — a redesign of a shipped theme, judged against the floor

@@ -2,7 +2,7 @@
 origin: 3335
 priority: P16
 recorded: 2026-11-20
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: large — a new engine capability or theme, outside this design-only PR
