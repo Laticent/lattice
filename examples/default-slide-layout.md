@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · The default slide layout"
 meta: "Default layout · #1292"
@@ -12,7 +12,7 @@ meta: "Default layout · #1292"
 
 # The default slide layout
 
-A slide that names no component used to render as raw markdown on a Lattice canvas. It now resolves to `content` — the catch-all prose layout — so writing nothing and writing `_class: content` are the same thing.
+A slide that names no layout used to render as raw markdown on a Lattice canvas. It now resolves to `content` — the catch-all prose layout — so writing nothing and writing `_class: content` are the same thing.
 
 ---
 
@@ -20,7 +20,7 @@ A slide that names no component used to render as raw markdown on a Lattice canv
 
 ## This slide declares nothing
 
-No `_class` directive appears above this heading. It renders as `content` — what a slide with no component resolves to.
+No `_class` directive appears above this heading. It renders as `content` — what a slide with no layout resolves to.
 
 | Control | Owner | Status |
 | --- | --- | --- |
@@ -88,4 +88,4 @@ The stack used to pack to the top of a full-height stage, stranding a Key Insigh
 
 ## The heading you could not see
 
-An `# H1` took its ink from the dark-panel token, which is near-white in all thirteen light palettes. `title` is the only component that puts a heading on a dark panel, and it names that ink itself — so the default served one consumer that did not need it, and made every other author-written heading invisible.
+An `# H1` took its ink from the dark-panel token, which is near-white in all thirteen light palettes. `title` is the only layout that puts a heading on a dark panel, and it names that ink itself — so the default served one consumer that did not need it, and made every other author-written heading invisible.

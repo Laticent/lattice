@@ -29,15 +29,15 @@ async function slideTwo(page: Page, deck: string, mode: 'Auto' | 'Light' | 'Dark
 test('a Studio image set forced dark matches a deck that declares color-mode: dark', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	const forced = await slideTwo(page, `---\ntheme: cuoio\n---\n${BODY}`, 'Dark');
-	const declared = await slideTwo(page, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${BODY}`, 'Auto');
+	const forced = await slideTwo(page, `---\npalette: cuoio\n---\n${BODY}`, 'Dark');
+	const declared = await slideTwo(page, `---\npalette: cuoio\ncolor-mode: dark\n---\n${BODY}`, 'Auto');
 	expect(forced.equals(declared), 'slide 2 forced dark differs from the declared-dark deck').toBe(true);
 });
 
 test('a Studio image set forced light on a dark deck matches a deck that declares color-mode: light', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	const forced = await slideTwo(page, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${BODY}`, 'Light');
-	const declared = await slideTwo(page, `---\ntheme: cuoio\ncolor-mode: light\n---\n${BODY}`, 'Auto');
+	const forced = await slideTwo(page, `---\npalette: cuoio\ncolor-mode: dark\n---\n${BODY}`, 'Light');
+	const declared = await slideTwo(page, `---\npalette: cuoio\ncolor-mode: light\n---\n${BODY}`, 'Auto');
 	expect(forced.equals(declared), 'slide 2 forced light differs from the declared-light deck').toBe(true);
 });

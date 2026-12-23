@@ -9,7 +9,7 @@ own install and `npm run build`: never a published package, CDN copy, foreign `d
 install or build fails, **stop and say so first**; report no numbers.
 
 **The visual contract is `lattice.css`.** Layouts are palette-blind: every color is a `var(--token)`;
-themes (`themes/<name>/<name>.css`) supply the tokens.
+palettes (`palettes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before
@@ -90,7 +90,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#1 — Render paths share one source of truth.** Transforms land in the shared kernel; `lib/engine` is canonical (`engineering/architecture.md`).
 - **#2 — Never hand-edit `dist/`.** Regenerate with `npm run build`.
 - **#3 — No hex literals in layout CSS — always `var(--token)`.** *(gated, `checkHexLiterals`)*
-- **#6 — Before authoring any `<!-- @meta{X} -->` slide**, in the same turn open `lib/components/<bucket>/X/X.docs.md` (a chart kind: `lib/plugins/chart-family/kinds/X/X.docs.md`) and grep `test/integration/baseline-decks/gallery.md` (base modifiers: `lib/base/base.docs.md`).
+- **#6 — Before authoring any `<!-- @meta{X} -->` slide**, in the same turn open `lib/layouts/<bucket>/X/X.docs.md` (a chart kind: `lib/plugins/chart-family/kinds/X/X.docs.md`) and grep `test/integration/baseline-decks/gallery.md` (base modifiers: `lib/base/base.docs.md`).
 - **#7 — Every lint rule runs through `lib/authoring/lint-core.js`.** Pure, fs-free, never duplicated.
 - **#8 — Isolate feature/fix content from the six long-running galleries.** Layouts graduate in a separate commit.
 - **#9 — A change a human can SEE ON A SLIDE ships a per-feature demo deck** `examples/<slug>.md`; non-visual work owes its evidence in the PR body.
@@ -134,7 +134,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 |---|---|
 | Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
 | Command center or worker, at start: its role card, first | `engineering/roles/command-center.md` · `engineering/roles/worker.md` |
-| A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
+| A new deck / palette / layout / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: `roles/worker.md`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
@@ -151,7 +151,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md`, and `AGENTS.md` |
+| One layout · picking one | `lib/layouts/<bucket>/<name>/<name>.docs.md` · `dist/docs/layouts.pick.md`, and `AGENTS.md` |
 | Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |
@@ -159,7 +159,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Investigation notes | grep `dist/engineering/decisions/`, or `grep -rln <term> engineering/decisions/` |
 
 Buckets: anchor, statement, inventory, comparison, progression, evidence, imagery, chart, diagram, math,
-code, legal, connect, layout.
+code, legal, connect, arrangement.
 
 ## Cloud sandbox, build and gates
 

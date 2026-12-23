@@ -11,8 +11,8 @@ Emits four master assets into this directory:
   lattice-lockup.svg      horizontal lockup, dark text (for light surfaces)
   lattice-lockup-dark.svg horizontal lockup, light text (for dark surfaces)
 
-Palette is the Lattice brand axis: indaco navy (themes/indaco.css) + cuoio
-gold (themes/cuoio.css) + the cuoio spectrum ribbon. Run: python3 generate.py
+Palette is the Lattice brand axis: indaco navy (palettes/indaco.css) + cuoio
+gold (palettes/cuoio.css) + the cuoio spectrum ribbon. Run: python3 generate.py
 """
 import math, os
 OUT = os.path.dirname(os.path.abspath(__file__))

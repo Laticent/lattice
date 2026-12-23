@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * check-seam — the SEAM gate: every text ink a component writes must be a pair the theme contract
+ * check-seam — the SEAM gate: every text ink a layout writes must be a pair the theme contract
  * promises, at the bar its use implies.
  *
  * Layouts are palette-blind. The theme-alone gate (test/unit/palette/theme-contract.test.js) proves
- * every theme meets every pair in lib/theme/contract.js. That makes every theme × component safe only
- * if every component paints with promised pairs, and nothing checked that: every legibility escape on
- * record was a component pairing tokens no theme promised while every token gate stayed green
+ * every theme meets every pair in lib/palette/contract.js. That makes every theme × layout safe only
+ * if every layout paints with promised pairs, and nothing checked that: every legibility escape on
+ * record was a layout pairing tokens no theme promised while every token gate stayed green
  * (engineering/decisions/2026-11-29-check-the-seam.md §4). This is that check, statically, over every
- * component and plugin stylesheet. No render, no theme.
+ * layout and plugin stylesheet. No render, no theme.
  *
  * ── What it reads ─────────────────────────────────────────────────────────────
  * Each rule's TEXT INK: `color`, and SVG `fill` on a text subject (a `text` / `tspan` / `textPath`
@@ -29,8 +29,8 @@
  *     out-of-contract   ink and ground resolve, and the pair is not a contract text pair
  *     graphic-as-text   the ink is promised only as a graphic (3:1) and inks text
  *     unpromised-ink    the contract promises this ink as text on no ground at all
- *     derived-ink       the ink is computed in the component (color-mix, light-dark, rgb…)
- *     local-ink         a component-local token that does not reduce to a theme token
+ *     derived-ink       the ink is computed in the layout (color-mix, light-dark, rgb…)
+ *     local-ink         a layout-local token that does not reduce to a theme token
  *     literal-ink       a named or literal color
  *   declared-…     the rule carries a `/* seam: decorative|graphic … *\/` declaration (ornament, or color
  *                  that feeds a graphic): set aside, listed, and frozen like a violation. `seam: ground <token>`
@@ -40,14 +40,14 @@
  *                  sibling shape, a translucent stack (`opacity` or `fill-opacity` under 1, or a
  *                  var()), or a ground that differs by variant: a local token with several
  *                  definitions, or another rule in the sheet that repaints the same element. A
- *                  static gate cannot prove the pair, so it is NEVER a pass: it goes to the component
+ *                  static gate cannot prove the pair, so it is NEVER a pass: it goes to the layout
  *                  matrix (session C) as a rendered-contrast cell.
  *
  * ── The gate ──────────────────────────────────────────────────────────────────
  * Blocking from day one as a RATCHET (test/unit/palette/seam.test.js). Today's violations are frozen in
  * test/unit/palette/seam.baseline.json, counted per key (the selector carries its at-rule context): a new
  * violation or one more copy fails, and so does a frozen count no longer reached, so a fix lowers its
- * line. --cells lists the ground-unknown rows for the component matrix (session C).
+ * line. --cells lists the ground-unknown rows for the layout matrix (session C).
  *
  * ── What it cannot see (stated, so nobody reads a pass as more than it is) ────
  * Inks set inline or from JS (journey's `--actor-color`, Mermaid theme variables, word-cloud's
@@ -55,7 +55,7 @@
  *
  * ── Chart-finish overrides ────────────────────────────────────────────────────
  * A chart finish (pigment, etch, tone; one is always on) sets some marks' ink with `!important`. A
- * component row whose subject such a rule can reach carries `finish: [{ at, when, finishes, needs }]`, one
+ * layout row whose subject such a rule can reach carries `finish: [{ at, when, finishes, needs }]`, one
  * entry per covering finish rule: where it is, the at-rule it sits under, the finishes it names, and the
  * attributes a mark must carry for it to land (`[data-hue="1"]`, which JS stamps only on some marks).
  * A rule whose attribute values contradict the row's is not listed; finish rules are not annotated.
@@ -86,10 +86,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const postcss = require('postcss');
-const { contractPairs } = require('../lib/theme/contract.js');
+const { contractPairs } = require('../lib/palette/contract.js');
 
 const ROOT = path.join(__dirname, '..');
-const SHEET_DIRS = ['lib/components', 'lib/plugins'];
+const SHEET_DIRS = ['lib/layouts', 'lib/plugins'];
 /** Third-party CSS we ship verbatim; it never names a theme token. */
 const VENDOR = /\/(?:vendor|_[a-z]+-source)\//;
 const BASE_DIR = 'lib/base';
@@ -147,7 +147,7 @@ function svgTextClasses(root = ROOT) {
   return out;
 }
 
-/** Every component and plugin stylesheet, repo-relative, sorted. */
+/** Every layout and plugin stylesheet, repo-relative, sorted. */
 function listSheets(root = ROOT) {
   const out = [];
   const walk = (dir) => {
@@ -207,13 +207,13 @@ function soleVar(value) {
  */
 function baseAliases(root = ROOT) {
   const out = new Map();
-  const themeSheets = fs.readdirSync(path.join(root, 'themes'), { withFileTypes: true })
-    .filter((e) => e.isDirectory()).map((e) => `themes/${e.name}/${e.name}.css`)
+  const themeSheets = fs.readdirSync(path.join(root, 'palettes'), { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => `palettes/${e.name}/${e.name}.css`)
     .filter((f) => fs.existsSync(path.join(root, f)));
   const baseSheets = fs.readdirSync(path.join(root, BASE_DIR)).filter((n) => n.endsWith('.css')).map((n) => `${BASE_DIR}/${n}`);
   // Themes first: a theme-defined token is global and keeps its real value (null), never a lib/base alias.
   for (const f of [...themeSheets.sort(), ...baseSheets.sort()]) {
-    const isTheme = f.startsWith('themes/');
+    const isTheme = f.startsWith('palettes/');
     postcss.parse(fs.readFileSync(path.join(root, f), 'utf8')).walkRules((rule) => {
       if (!rule.selectors.some((s) => s.trim() === ':root')) return;
       rule.walkDecls(/^--/, (d) => {

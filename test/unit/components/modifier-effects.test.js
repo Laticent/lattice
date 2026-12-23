@@ -5,8 +5,8 @@
 // See engineering/decisions/2026-09-24-positional-class-completion.md.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
-const { PROBED_SURFACES, CONTENT_SURFACES, publishedSurfaces } = require('../../../lib/components/surfaces');
+const { loadAll } = require('../../../lib/layouts');
+const { PROBED_SURFACES, CONTENT_SURFACES, publishedSurfaces } = require('../../../lib/layouts/surfaces');
 const oracle = require('../../../lib/core/modifier-effects.generated.json');
 
 const names = new Set(loadAll().map((m) => m.name));
@@ -15,17 +15,17 @@ test('the measurement probes exactly the surfaces the model says it does', () =>
   assert.deepEqual([...oracle.probed].sort(), [...PROBED_SURFACES].sort());
 });
 
-// A component the proof has not measured yet keeps its derivation, so a new
-// component does NOT fail here — requiring a browser run before `npm test` passes
+// A layout the proof has not measured yet keeps its derivation, so a new
+// layout does NOT fail here — requiring a browser run before `npm test` passes
 // would tax every new-component PR. `npm run check:modifier-effects` lists it.
 test('nothing unknown is measured', () => {
   const unknown = Object.keys(oracle.components).filter((n) => !names.has(n));
-  assert.deepEqual(unknown, [], `measured components that no longer exist — re-bless: ${unknown.join(', ')}`);
+  assert.deepEqual(unknown, [], `measured layouts that no longer exist — re-bless: ${unknown.join(', ')}`);
 });
 
 // `card-row` is retired (#3876): since the unified align register the align words act on every slide, so
-// no token probes a card row. No measured component may claim it, or the oracle predates the retirement.
-test('no measured component claims the retired card-row surface', () => {
+// no token probes a card row. No measured layout may claim it, or the oracle predates the retirement.
+test('no measured layout claims the retired card-row surface', () => {
   const claims = Object.entries(oracle.components)
     .filter(([, e]) => e.surfaces.includes('card-row') || Object.values(e.variants || {}).some((l) => l.includes('card-row')))
     .map(([n]) => n);
@@ -49,5 +49,5 @@ test('publishedSurfaces: measured replaces derived for probed surfaces only', ()
   assert.deepEqual(out.surfaces, ['heading', 'key-insight', 'slide']);
   assert.deepEqual(out.variantSurfaces, { ops: ['card-surface'] });
   assert.deepEqual(out.inertSurfaces, ['eyebrow']);
-  assert.deepEqual(publishedSurfaces({ name: 'new' }, ['slide', 'heading'], measured), { surfaces: ['slide', 'heading'] }, 'an unmeasured component keeps its derivation');
+  assert.deepEqual(publishedSurfaces({ name: 'new' }, ['slide', 'heading'], measured), { surfaces: ['slide', 'heading'] }, 'an unmeasured layout keeps its derivation');
 });

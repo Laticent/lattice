@@ -3,7 +3,7 @@
  * substrate for the Cartesian chart members (bar, stacked-bar, line,
  * waterfall, scatter, slope, bullet).
  *
- * This kernel's blast radius is seven components, so the arms here are written
+ * This kernel's blast radius is seven layouts, so the arms here are written
  * against the things a member would otherwise get silently wrong:
  *
  *   1. Ticks — the nice-number ladder, hostile domains, and the float-drift

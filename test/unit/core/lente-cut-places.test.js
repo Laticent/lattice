@@ -9,7 +9,7 @@ import { cutDeck, latticeCutAdapter, lensPreviewDeck } from '../../../lib/core/l
 
 const require = createRequire(import.meta.url);
 const SLIDES = ['# One', '# Two', '# Three', '# Four', '# Five'];
-const deck = (css, front = '') => `---\ntheme: indaco\n${front}---\n\n<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
+const deck = (css, front = '') => `---\npalette: indaco\n${front}---\n\n<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
 const cssOf = (text) => text.slice(text.indexOf('<style>') + 7, text.indexOf('</style>')).trim();
 
 describe('a lens cut keeps the full deck places in its CSS', () => {
@@ -76,7 +76,7 @@ describe('the engine agrees: a lens picks the same slides its full deck picks', 
   // Slide 2 splits into two pages at its headings; slide 4 is hidden.
   const body = ['# One', '## Two A\n\nx\n\n## Two B\n\ny', '# Three', '<!-- @meta{hide} -->\n# Four', '# Five', '# Six'];
   // The rules sit in the front matter's `style:`, which every slide keeps (a `<style>` on a left-out slide goes with it).
-  const full = (css) => `---\ntheme: indaco\nstyle: |\n  ${css}\n---\n\n${body.join('\n\n---\n\n')}\n`;
+  const full = (css) => `---\npalette: indaco\nstyle: |\n  ${css}\n---\n\n${body.join('\n\n---\n\n')}\n`;
   const rules = ['section:nth-of-type(3) h1, section:nth-of-type(3) h2', 'section:nth-of-type(4) h1', 'section:nth-of-type(6) h1', 'section:last-of-type h1', 'section:nth-of-type(odd) h1, section:nth-of-type(odd) h2', 'section:nth-last-of-type(2) h1'];
   for (const keep of [[0, 2, 4, 5], [1, 2, 5], [0, 1, 3, 5], [2, 4]]) {
     for (const rule of rules) {
@@ -93,7 +93,7 @@ describe('a lens that pages a kept slide differently is left as written', () => 
   it('a lens whose own split makes one page of a slide the full deck splits in two', () => {
     // The full deck splits slide 2 at its headings; the lens's `split: rule` keeps it one page: which page would a rule
     // on the full deck's third page mean? The cut does not guess; the #2053 check compares what the rule does.
-    const text = `---\ntheme: indaco\nstyle: |\n  section:nth-of-type(3) h2 { color: red }\n---\n\n# One\n\n---\n\n## Two A\n\nx\n\n## Two B\n\ny\n\n---\n\n# Three\n`;
+    const text = `---\npalette: indaco\nstyle: |\n  section:nth-of-type(3) h2 { color: red }\n---\n\n# One\n\n---\n\n## Two A\n\nx\n\n## Two B\n\ny\n\n---\n\n# Three\n`;
     const cut = cutDeck(openDoc(latticeCutAdapter, text), [1, 2], { layout: { split: 'rule' } });
     assert.match(cut, /style: \|\n {2}section:nth-of-type\(3\) h2 \{ color: red \}/);
   });

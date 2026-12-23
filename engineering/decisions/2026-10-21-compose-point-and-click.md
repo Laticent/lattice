@@ -317,7 +317,7 @@ transaction that carries the paint. Each axis of the design model, as decided:
 
 Filmstrips of all three, six frames each (about 0.3, 0.8, 1.5, 2.3, 3.0 and 3.8 s after the change), at 1440 px and 390 px, are in
 `2026-10-23-change-flash/filmstrip-1440.png` and `filmstrip-390.png`; the chip is in `desktop-chip.png` and `phone-chip.png`, and the paint in the dark
-theme in `desktop-dark-peak.png`. Screen recordings of the same runs were sent with the PR. Once a curve is picked, the other two rules and the attribute go.
+palette in `desktop-dark-peak.png`. Screen recordings of the same runs were sent with the PR. Once a curve is picked, the other two rules and the attribute go.
 
 **Evidence.** `docs/e2e/compose-change-flash.spec.ts`: a rename paints the heading line and the word "Pilot", the saved deck is exactly the renamed
 source, and the paint is gone after the fade; with reduced motion the animation is `none`, the tint is still drawn and it clears. `change-flash.test.ts` pins
@@ -328,7 +328,7 @@ nothing, and that the author's own typing does not.
 edit and Apply path with the model mocked (HARD RULE #24): Apply on a rewrite paints the changed words "Tuesday morning" and the line, the saved
 deck is exactly the rewrite, and the paint clears.
 
-**Dark theme.** One frame at 1440 px and one at 390 px (`desktop-dark-peak.png`, `phone-dark-peak.png`): the line tint, the accent rule and the word tint
+**Dark palette.** One frame at 1440 px and one at 390 px (`desktop-dark-peak.png`, `phone-dark-peak.png`): the line tint, the accent rule and the word tint
 are all readable on the dark canvas.
 
 **Not verified.** An AI apply with a live model: the mocked one exercises every step after the reply, and HARD RULE #24 keeps our key out of per-PR tests.

@@ -244,7 +244,7 @@ first open and never resets, added beside the existing `presentOpen` state), wra
 `<React.Suspense>` with a full-screen fallback matching PresentOverlay's own root backdrop
 (`fixed inset-0 z-[100] bg-background`, plus a "Loading Present…" label) — a first cut of
 this shipped with `fallback={null}`, which is a self-inflicted regression under HARD RULE
-#18: before this PR, clicking Present was always instant (the component was already
+#18: before this PR, clicking Present was always instant (the layout was already
 loaded), and a null fallback means a slow connection shows nothing at all on click, no
 spinner, no disabled state, which reads as a broken button. Caught before merge, fixed to
 match the visible-fallback convention every other lazy boundary in this file already uses
@@ -519,7 +519,7 @@ mounts on a cold load: **`WorkspaceSheet`** (`WorkspaceSheet.tsx:269`). `StudioS
 mounts that sheet **unconditionally** — it is a bare sibling in the Overlays block, not
 inside a `{cond && …}` (the line above it, `CrashReportSheet`, is one, which makes the
 contrast plain), and `open` controls Radix visibility, not mounting. The hook sits at the
-top level of the component body, so it runs before `open` is consulted at all.
+top level of the layout body, so it runs before `open` is consulted at all.
 
 The other six are gated behind a user action, and it is worth being exact about one of them
 because it looks eager and is not: `SlideContextBody` (`SlideContext.tsx:295`) is mounted at
@@ -610,7 +610,7 @@ and anything a tour or command-palette action drives.
   this set is an *internal* `forwardRef` inside `StudioDrawer.tsx:124` (a local `Door` button
   primitive) — StudioShell holds no ref into `StudioDrawer` itself. The imperative-handle
   hazard that made Editor/ComposeView's splits non-trivial (needing the "a `React.lazy` over
-  a `forwardRef` component still forwards `ref`" reasoning, `StudioShell.tsx:122-124`) simply
+  a `forwardRef` layout still forwards `ref`" reasoning, `StudioShell.tsx:122-124`) simply
   does not apply to any of the remaining candidates. That hazard is already-solved territory.
 - **Tour actions.** Verified directly (§4): the self-driving tour's `present()` step already
   budgets a 2000ms settle after its click, and the full walkthrough passed live against the
@@ -623,10 +623,10 @@ and anything a tour or command-palette action drives.
   a slow load from silently eating input even if the tour's own budget runs out first. The one piece of state
   StudioShell shares with every docked panel — `ActivityRailState`'s `assistant`/`settings`
   slots (`chrome-parts.tsx:223-231`) — is only the panel's *open/closed identity*, orthogonal
-  to whether the panel's own component is lazy-loaded.
+  to whether the panel's own layout is lazy-loaded.
 - **Command palette.** Every `onXxx` callback the palette drives (`onPresent`, `onShare`,
   `onLibrary`, `onWorkspace`, ...) is a plain state setter (`CommandPalette.tsx:13,64`,
-  `StudioShell.tsx:4022`) — none of them read anything back from the panel component itself,
+  `StudioShell.tsx:4022`) — none of them read anything back from the panel layout itself,
   so none are sensitive to when the panel's module resolves.
 
 **Net finding: the "what breaks" risk named in the issue is real for Editor/ComposeView

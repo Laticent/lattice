@@ -3,7 +3,7 @@ status: shipped
 summary: >
   Two measurement primitives existed and were already used by a build-time gate, while the
   surface a HUMAN reads could not reach either — the direct follow-on #1715 §9 logged as "its
-  own change", twice. `lib/theme/contrast.js`, the meter the Theme Studio shows live, had no
+  own change", twice. `lib/palette/contrast.js`, the meter the Palette Studio shows live, had no
   separation concept at all, so `deriveTheme` could emit `--text-muted` byte-identical to
   `--text-body` behind six green rows and an "AA verified" badge; measured, `--text-secondary`
   has the SAME defect and is worse — a near-ceiling essential set makes it byte-identical to
@@ -33,7 +33,7 @@ builds-on: 2026-08-18-undeclared-color-tokens.md
 
 **2026-08-23 · branch `claude/wire-separation-achromatopsia-ll2nxg`**
 
-**Area:** `lib/theme/contrast.js`, `tools/cvd-audit.js`,
+**Area:** `lib/palette/contrast.js`, `tools/cvd-audit.js`,
 `docs/src/components/studio/audit-meter.ts`, `docs/src/components/studio/Fabricate.tsx`
 
 ## 1. The thesis that makes this one change
@@ -43,14 +43,14 @@ Both halves are the same defect, and it is not "a gate is missing". It is:
 > **the measurement primitive already exists and a build-time gate already uses it, but the
 > surface a human actually reads does not.**
 
-A gate the author never sees is not feedback. `checkMutedTierFloors` scans `themes/`; a theme
+A gate the author never sees is not feedback. `checkMutedTierFloors` scans `palettes/`; a palette
 fabricated in the Studio never joins that population. `checkHljsSeparation` simulates
 achromatopsia; the CLI a person runs could not. #1715 §9 logged both, in those words, as "its
 own change" and "a separate pass". This is that change.
 
 ## 2. Part 1 — the Studio meter had no separation concept
 
-`lib/theme/contrast.js` did not import `oklabDistance` at all. Every row was
+`lib/palette/contrast.js` did not import `oklabDistance` at all. Every row was
 `[fill, ink, threshold, role]` through `evalPair`, a WCAG ratio between a canvas and an ink.
 
 ### 2.1 The shape problem, and what was chosen
@@ -116,7 +116,7 @@ there would fire on everything and teach authors to ignore the panel. `muted-mar
 four a11y palettes importing it, cuoio/dark, magnolia/dark, and the `-dark` twins. (A
 fact-checker caught an earlier draft crediting `derive.js` for this: committed palettes are
 hand-authored and never pass through `deriveTheme`. The derivation reaches the same place for a
-DERIVED theme, which is a separate fact and not the one the 18 demonstrate.) `--text-label` is accent-hued: it is
+DERIVED palette, which is a separate fact and not the one the 18 demonstrate.) `--text-label` is accent-hued: it is
 distinguished by hue, not by a lightness step, and it is not a de-emphasis tier.
 
 ### 2.3 Floor discipline
@@ -361,7 +361,7 @@ cross-condition collapses); that is pre-existing and untouched.
   Rejecting the row stays right; an earlier draft of the source comment claimed hue separation
   was doing the work on the one palette where it is not.
 - **`checkMutedTierFloors` still cannot see `--text-secondary`.** This change gave the STUDIO
-  meter the row; the build-time gate over `themes/` still measures only the muted tier. The
+  meter the row; the build-time gate over `palettes/` still measures only the muted tier. The
   committed worst is 0.0384, 0.0003 above muted's, so the gate is one row from
   covering it — but adding a gate row is a `check-ownership.js` change with its own bite tests
   and is not what #1715 §9 asked for.

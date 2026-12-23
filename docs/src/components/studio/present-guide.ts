@@ -508,7 +508,7 @@ export function resetValueLedHit(): number {
 /**
  * THE DECLARED-PART TIER — a cue whose sentence is on the slide, in a token nothing can find.
  *
- * `findCueTargetIn` searches `BLOCK_SELECTOR`, one hardcoded element list for every component.
+ * `findCueTargetIn` searches `BLOCK_SELECTOR`, one hardcoded element list for every layout.
  * A transform that renders its parts as spans is invisible to it: team-profile's roster is
  * `<li class="person">` holding a photo and three `<span>`s, so "Marcus Vale, Program Director:
  * Runs the weekly cadence." matched no block, no piecewise part and no `data-label`, and the
@@ -3420,7 +3420,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 // ── THE SCENE — a bound sentence, expressed in the delivery's own style ─────────────────────
 //
 // A chart's narrator binds every sentence to an ACT and the UNIT it names (`narrateChartScript`);
-// the component's manifest `scene` says how the unit is found; the delivery's style file says what
+// the layout's manifest `scene` says how the unit is found; the delivery's style file says what
 // the act does (`lib/core/delivery-styles/<name>.mjs`). Nothing here guesses from the words. The
 // conductor plays it (`guide-conductor.ts`). engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.md.
 

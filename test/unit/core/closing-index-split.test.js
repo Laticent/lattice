@@ -13,14 +13,14 @@ const { createEngine } = require('../../../lib/engine');
 const { splitSections } = require('@laticent/ordito');
 const { carouselize } = require('../../../lib/core/carousel');
 const { SHAPE_READER_STRATEGIES } = require('../../../lib/core/auto-split');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const closing = loadAll().find((m) => m.name === 'closing');
 const recipe = closing.split;
 
 const ROWS = ['- `a` — one', '- `b` — two', '- `c` — three', '- `d` — four', '- `e` — five'].join('\n');
 const sectionOf = (cls, body) => {
-  const { html } = createEngine().render(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');
+  const { html } = createEngine().render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');
   const [s] = splitSections(html).filter((p) => p.type === 'section');
   return s;
 };
@@ -33,13 +33,13 @@ describe('split.onlyVariant: only a closing index splits', () => {
   });
 
   test('a closing index with a list splits into a cover and its rows', () => {
-    const s = sectionOf('closing silent index', `## See also.\n\n\`Related components\`\n\n${ROWS}`);
+    const s = sectionOf('closing silent index', `## See also.\n\n\`Related layouts\`\n\n${ROWS}`);
     const parts = carouselize(s.openTag, s.inner, recipe, 1, 'closing');
     assert.ok(Array.isArray(parts) && parts.length >= 2, `expected a split, got ${parts && parts.length}`);
   });
 
   test('a closing with the same list but no `index` class stays whole', () => {
-    const s = sectionOf('closing silent', `## See also.\n\n\`Related components\`\n\n${ROWS}`);
+    const s = sectionOf('closing silent', `## See also.\n\n\`Related layouts\`\n\n${ROWS}`);
     assert.equal(carouselize(s.openTag, s.inner, recipe, 1, 'closing'), null);
   });
 
@@ -49,7 +49,7 @@ describe('split.onlyVariant: only a closing index splits', () => {
   });
 
   test('the manifest check rejects an onlyVariant that names no variant', () => {
-    const { validate } = require('../../../lib/components');
+    const { validate } = require('../../../lib/layouts');
     assert.deepEqual(validate(closing, 'closing.manifest.json').filter((e) => /onlyVariant/.test(e)), []);
     const errors = validate({ ...closing, split: { ...closing.split, onlyVariant: 'nope' } }, 'closing.manifest.json');
     assert.ok(errors.some((e) => /onlyVariant 'nope'/.test(e)), errors.join('\n'));

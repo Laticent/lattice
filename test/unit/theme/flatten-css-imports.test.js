@@ -1,5 +1,5 @@
 /**
- * Unit: `flattenCssImports` (lib/theme/chain.mjs) — the ONE content-addressed import
+ * Unit: `flattenCssImports` (lib/palette/chain.mjs) — the ONE content-addressed import
  * scan Lattice still runs, for the one input that has no manifest and never will: a
  * caller-supplied layout stylesheet (`lattice.js --css`).
  *
@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 let flattenCssImports;
 before(async () => {
-  ({ flattenCssImports } = await import('../../../lib/theme/chain.mjs'));
+  ({ flattenCssImports } = await import('../../../lib/palette/chain.mjs'));
 });
 
 /** An in-memory filesystem, matching what lattice.js injects. */
@@ -272,10 +272,10 @@ describe('differential: identical to the old strip wherever the old strip was ri
       'dist/lattice-default.css',
       'dist/lattice-min.css',
       'dist/lattice-default-min.css',
-      ...(fs.existsSync(path.join(ROOT, 'dist/themes'))
-        ? fs.readdirSync(path.join(ROOT, 'dist/themes'))
+      ...(fs.existsSync(path.join(ROOT, 'dist/palettes-min'))
+        ? fs.readdirSync(path.join(ROOT, 'dist/palettes-min'))
             .filter((f) => f.endsWith('.css'))
-            .map((f) => `dist/themes/${f}`)
+            .map((f) => `dist/palettes-min/${f}`)
         : []),
     ];
     const tracked = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' })
@@ -295,7 +295,7 @@ describe('differential: identical to the old strip wherever the old strip was ri
       const files = { [p]: fs.readFileSync(p, 'utf8') };
       const io = {
         read: (f) => files[f] ?? '',
-        // A sibling sheet, or (for a theme in themes/<name>/) the sibling THEME's folder.
+        // A sibling sheet, or (for a theme in palettes/<name>/) the sibling THEME's folder.
         resolve: (from, name) => {
           const sib = path.join(path.dirname(from), `${name}.css`);
           return fs.existsSync(sib) ? sib : path.join(path.dirname(from), '..', name, `${name}.css`);

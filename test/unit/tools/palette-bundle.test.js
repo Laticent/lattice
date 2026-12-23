@@ -1,6 +1,6 @@
 /**
  * dist/palettes/<name>.css — each shipped theme's tokens with its imports resolved, published as
- * `@laticent/lattice/themes/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
+ * `@laticent/lattice/palettes/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
  * the Marp theme file, whose `@import 'lattice'` Vite reads as a file path; the palette form is
  * what a Vite user imports after the engine. The Vite build itself is driven in
  * docs/src/lib/published-palette.test.ts, the one suite that has Vite installed.
@@ -15,8 +15,8 @@ const { stripCssComments } = require('../../../lib/core/css-comments.js');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const shipped = fs
-  .readdirSync(path.join(ROOT, 'themes'), { withFileTypes: true })
-  .filter((e) => e.isDirectory() && !e.name.startsWith('_') && fs.existsSync(path.join(ROOT, 'themes', e.name, `${e.name}.css`)))
+  .readdirSync(path.join(ROOT, 'palettes'), { withFileTypes: true })
+  .filter((e) => e.isDirectory() && !e.name.startsWith('_') && fs.existsSync(path.join(ROOT, 'palettes', e.name, `${e.name}.css`)))
   .map((e) => e.name)
   .sort();
 
@@ -35,7 +35,7 @@ test('one palette per shipped theme, and no import or @theme header survives in 
 test('cuoio is exactly the token block the zero-config default appends to the engine', () => {
   // The default bundle (dist/lattice-default.css) is engine + cuoio's tokens. The palette form
   // must be the same tokens, so `css` + `palette/cuoio.css` composes what `default` already ships.
-  const theme = fs.readFileSync(path.join(ROOT, 'themes/cuoio/cuoio.css'), 'utf8');
+  const theme = fs.readFileSync(path.join(ROOT, 'palettes/cuoio/cuoio.css'), 'utf8');
   const m = theme.match(/^[ \t]*@import\s+['"]lattice['"]\s*;?/m);
   const norm = (s) => stripCssComments(s).replace(/^[ \t]+$/gm, '').replace(/\s+/g, ' ').trim();
   assert.equal(norm(resolvedPalette('cuoio')), norm(theme.slice(m.index + m[0].length)));
@@ -55,8 +55,8 @@ test('a variant inlines its base first, so its own rules win by source order', (
 test('THE FAILING ARMS: a cycle and an import of no shipped theme are refused, by name', () => {
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'palette-'));
   const write = (n, css) => {
-    fs.mkdirSync(path.join(tmp, 'themes', n), { recursive: true });
-    fs.writeFileSync(path.join(tmp, 'themes', n, `${n}.css`), css);
+    fs.mkdirSync(path.join(tmp, 'palettes', n), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'palettes', n, `${n}.css`), css);
   };
   // Run the generator against a copy of the tool rooted at the temp tree.
   const src = fs.readFileSync(path.join(ROOT, 'tools/build-default-bundle.js'), 'utf8').replace("const ROOT = path.join(__dirname, '..');", `const ROOT = ${JSON.stringify(tmp)};`);
@@ -92,14 +92,14 @@ function exportsResolver(t) {
 
 test('the published subpath resolves through the package exports, from Node', (t) => {
   // The Vite half lives in the docs suite, which CI runs only when docs-facing paths change; this
-  // arm runs on every PR, so a broken `./themes/*.css` entry in package.json fails here first.
+  // arm runs on every PR, so a broken `./palettes/*.css` entry in package.json fails here first.
   const resolve = exportsResolver(t);
   for (const name of ['cuoio', 'cuoio-dark', 'a11y-achromatopsia']) {
-    assert.equal(resolve(`@laticent/lattice/themes/${name}.css`), `dist/palettes/${name}.css`);
+    assert.equal(resolve(`@laticent/lattice/palettes/${name}.css`), `dist/palettes/${name}.css`);
   }
 });
 
-// THE PACKED SLIDE FORM: slides.css + themes/<name>.slides.css (followups.d/2580). Measured against
+// THE PACKED SLIDE FORM: slides.css + palettes/<name>.slides.css (followups.d/2580). Measured against
 // the CLI by tools/palette-slide-parity.js (51/51 slides, indaco and cuoio-dark, linked and through Vite).
 test('packedSlides: one slide-scoped palette per shipped theme, and the engine sheet sizes the slide', () => {
   const { packedSlides } = require('../../../tools/build-default-bundle.js');
@@ -131,5 +131,5 @@ test('packedSlides: a light palette pins color-scheme on the slide itself, not o
 test('the packed slides.css and palettes resolve through the package exports, from Node', (t) => {
   const resolve = exportsResolver(t);
   assert.equal(resolve('@laticent/lattice/slides.css'), 'dist/slides.css');
-  assert.equal(resolve('@laticent/lattice/themes/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
+  assert.equal(resolve('@laticent/lattice/palettes/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
 });

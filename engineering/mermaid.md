@@ -102,7 +102,7 @@ divergence. Two corollaries, both learned by measuring:
   on `deck-class-register`, after a toggle (#1635).
 - When a paint under a label genuinely cannot follow (an author's own background matches
   no token), the label's ink is frozen to its bake-time literal and marked `lp-own-ink`,
-  which takes the theme rule off it. Frozen-together is legible-but-stale; frozen-apart is
+  which takes the palette rule off it. Frozen-together is legible-but-stale; frozen-apart is
   invisible.
 
 ### How big the re-hosted diagram is (Read · Article)
@@ -207,8 +207,8 @@ figure pans, never the page.
   floor is 1207px, now pans about 100px where it used to shrink to 10.9px labels. A
   diagram whose floor fits the band is unchanged at desktop widths.
 
-Component contract, slots, and the anti-patterns:
-`lib/components/diagram/diagram/diagram.docs.md`.
+Layout contract, slots, and the anti-patterns:
+`lib/layouts/diagram/diagram/diagram.docs.md`.
 
 ### What the slide shows while the diagram is still coming
 
@@ -374,7 +374,7 @@ and nothing restored it. That scoping is a separate, pre-existing defect
 If Mermaid turns up late, `initAndRun` puts released fences back to `pending` — **after**
 its `themeSettled` guard, and only for fences it can render. Reclaiming *is* hiding, so a
 pass that reclaims and then declines to walk leaves a blank where the source was: with the
-reclaim ahead of that guard, a host whose theme vars never resolve hid the fence on every
+reclaim ahead of that guard, a host whose palette vars never resolve hid the fence on every
 pass and rendered on none. And if the walk then *fails*, a reclaimed fence goes back to
 `unavailable` rather than to `pending`, because a retry that will re-fail the same way is
 not worth taking the author's source for.
@@ -761,9 +761,9 @@ What is left over the prose floor (about 480 ms) is the preview's own start and 
 in another process would run in parallel (a frame served from a different site is isolated by the browser; measured 13 to 48 ms of
 parent-thread blocking against 330 to 590 ms for a same-site frame), which needs a second host; the owner ruled that out (2026-10-21).
 
-### Colors: the plugin's aliases of the theme's core
+### Colors: the plugin's aliases of the palette's core
 
-A theme declares no Mermaid color (token system 1.0, #3562). The plugin's document-level sheet,
+A palette declares no Mermaid color (token system 1.0, #3562). The plugin's document-level sheet,
 `lib/plugins/mermaid/mermaid.global.css`, names each color it uses as a plain alias of one core role:
 
 | Alias | Reads | Job |
@@ -784,18 +784,18 @@ A gantt bar does NOT paint the three state aliases: `mermaid.styles.css` § GANT
 SECTION's pale fill and that category's edge, like any diagram's nodes, and shows status in the outline (done
 dashed and lighter, active heavier, critical thick with bold text). The aliases still feed Mermaid's
 `themeVariables`, so a host without the sheet keeps sensible solids. Words inside a bar are `--on-cat-pale`; a
-label set outside its bar sits on the canvas and takes `--text-heading`. A theme may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
+label set outside its bar sits on the canvas and takes `--text-heading`. A palette may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
 wins. The sheet sits on `:root` because the PDF path resolves these offline from the bundle's `:root`
 blocks. Print re-points each alias to its `--print-mermaid-*` gray. Decision:
 `engineering/decisions/2026-11-27-token-system-1-0.md` §9.11; the gantt bars' section colors and outline
 status superseded its gantt line (#3993).
 
-## 5.3 Theme matching, and your own `%%{init}%%`
+## 5.3 Palette matching, and your own `%%{init}%%`
 
-**Do not hand-copy theme variables into your diagram.** The engine already hands
+**Do not hand-copy palette variables into your diagram.** The engine already hands
 Mermaid the whole set — 150-odd keys resolved from the active palette — on both
 paths. Hand-copying freezes a snapshot of one palette: the diagram then ignores a
-theme switch, a dark slide, and the print look.
+palette switch, a dark slide, and the print look.
 
 **One map, two readers.** Which Mermaid variable is fed by which palette token is
 decided once, in `lib/plugins/mermaid/shared/mermaid-theme-map.js`. Each path supplies only a
@@ -804,9 +804,9 @@ resolution against the palette text in the PDF path — and `buildDiagramTheme`
 does the rest. Since #3666 S5 both readers are the HOST's, handed to the plugin as
 `ctx.voice` (lib/plugins/host-voice.js): the plugin reads no token itself (`adapterReadsVoice`,
 tools/check-ownership.js), and `test/integration/voice/voice-reader-parity.test.js` runs both real
-readers on every theme, light and dark.
+readers on every palette, light and dark.
 
-**The type comes from the design voice** (lib/theme/voice.js, since 2026-12-05). The map's
+**The type comes from the design voice** (lib/palette/voice.js, since 2026-12-05). The map's
 `fontFamily` is the voice's body face, and its four sizes are text roles, not px literals:
 
 | Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
@@ -821,7 +821,7 @@ the labels bigger"; 2026-12-08: "always fill the height"). A diagram fills its b
 size times its scale: at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px.
 Four changes, all measured on the 25-type audit deck at 1280 px:
 
-- **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
+- **The label role is `node`** (`--fs-body-compact`, lib/palette/voice.js), not `label`: ER 13.5 → 15.4 px, class
   16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
 - **The fill, with no upscale cap.** The slide's fill rule sets the svg to the box's full height, or its full width
   when the full height would overflow it. Two caps were tried and dropped on 2026-12-08: 2 × the natural size in labels
@@ -931,7 +931,7 @@ family sat at exactly 1.00:1.
 **The fix was a re-curation, not a re-architecture, and `cuoio` is why.** It already
 passed with a flat literal, because `#8B7E6D` is a genuine mid-tone that clears both
 of its canvases (3.71:1 light, 4.74:1 dark) — where indaco's `#1F4A6E` banked 9.28:1
-on light it had no use for and collapsed to 1.85:1 on dark. `lib/theme/derive.js` had
+on light it had no use for and collapsed to 1.85:1 on dark. `lib/palette/derive.js` had
 the right rule all along (`withChroma(withLightness(e.accent, 0.5), 0.09)` — lightness
 0.5, a mid-tone); the hand-authored palettes were the drift. Twelve were retuned; only
 `concrete` needed a `light-dark()` pair, because its light canvas is a mid-gray
@@ -946,7 +946,7 @@ that is good in dark and costly in light — onyx 1.35 → 3.42 dark but 15.91 �
 light; indaco 1.56 → 3.47 dark, 7.27 → 3.27 light. **No light context drops below the
 3:1 floor, and every dark one rises toward it** (magnolia dark 1.02 → 2.59 is still
 under, but far better than it was). The light accent is nonetheless three to five times
-lighter than it was, which is a visible change to that component and is called out here
+lighter than it was, which is a visible change to that layout and is called out here
 because nothing else in the change mentions it.
 
 **Curating a new palette's stroke:** pick a mid-tone in the palette's own hue that
@@ -997,7 +997,7 @@ both made it assert more than it had measured. Its color test matched only
 `#`/`rgb()`/`hsl()`, so the nine keys mermaid states as bare CSS names were invisible
 to it — including `gridColor` and `todayLineColor`, the two keys this page's own table
 re-points, which the "honors all of them" claim had therefore never probed. And it
-built our theme from a single repeated hex, which cannot detect a clobber that assigns
+built our palette from a single repeated hex, which cannot detect a clobber that assigns
 one of our keys FROM another — mermaid has two such assignments. Distinct per-key
 sentinels now; the answer is unchanged, the method now earns it.
 
@@ -1012,12 +1012,12 @@ row bands, `border2`/`arrowheadColor`, `xyChart.dataLabelColor`), which is
 where the stock-looking state, requirement, venn, architecture and C4 renders came from.
 
 **Two things are genuinely outside `themeVariables`**, and are worth knowing before
-hunting for a theme key that does not exist:
+hunting for a palette key that does not exist:
 
-- **`sankey.linkColor` is a diagram CONFIG key, not a theme variable.** Its default is
+- **`sankey.linkColor` is a diagram CONFIG key, not a palette variable.** Its default is
   already `gradient`, so this was never the sankey's problem. The actual defect was
   that Mermaid paints every link through an inline `mix-blend-mode: multiply` — a
-  light-canvas assumption that darkens toward the backdrop, correct on white and
+  light-canvas assumption that darkens toward the background, correct on white and
   catastrophic on a dark deck, where the whole flow rendered as a near-black smudge
   beside correctly-colored node bars. Overriding the blend alone is not enough: Mermaid
   appends `g.node-labels` BEFORE `g.links`, so under `normal` every band covers the labels
@@ -1026,7 +1026,7 @@ hunting for a theme key that does not exist:
   now moves the labels after the bands, strips the inline multiply, and classes each band
   `lattice-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
   flat in that bar's pale fill at 75%, so a sankey looks like every other diagram: in dark the
-  pale tier is the theme's jewel tone, which keeps the flows visible. The pass trims each
+  pale tier is the palette's jewel tone, which keeps the flows visible. The pass trims each
   band's width by 2 units (`SANKEY_GAP`) so the canvas shows between neighbors and a bar's
   outflows read as separate flows. Bars stay on the shared
   position cycle; labels keep the `--on-cat-pale` ink at the diagram's own font size (Mermaid
@@ -1048,7 +1048,7 @@ fill; not `--mermaid-stroke`, which doesn't flip with color-scheme and so went
 dark-on-dark; not `--on-cat-pale`, which is the *categorical* tier's ink. The distinction matters because a
 cluster sits *behind* the categorical node fills and must not compete with them,
 which is a different job from a card sitting on the canvas. `--mermaid-container` is
-part of the 96-token per-theme contract, so every theme curates it (they differ
+part of the 96-token per-palette contract, so every palette curates it (they differ
 sharply — indaco `#E8F0F7`, concrete `#A8A8A8`). This only reaches PLAIN
 clusters: a `.section-N` cluster (mindmap, timeline, kanban) is overridden to
 `--cat-N-pale` by `mermaid.css`'s band cycle.
@@ -1060,18 +1060,18 @@ five category colors, as if every step belonged to a different group; both blind
 of the deck-presets Wave 1 round docked every preset for it (#3470). A flowchart node
 (`svg[aria-roledescription="flowchart-v2"]`) now paints a pale `--accent` tint mixed into
 `--bg`, outlined in `--accent` and inked `--text-heading`, so the whole diagram follows
-the theme's accent and the color mode. State, ER, sankey and treemap keep the cycle. To
+the palette's accent and the color mode. State, ER, sankey and treemap keep the cycle. To
 mark a category on a flowchart, the author says so with `classDef` / `style`, and sets
 `color:` whenever it sets `fill:`: without it the label keeps the canvas ink, which is
 pale in dark mode, so a pale author fill such as `fill:#fff7d6` reads at about 1.05:1 on
 cuoio dark (`followups.d/3496-p2-flowchart-author-fill-without-ink.md`).
 
 Legibility is **gated**, not assumed —
-`test/unit/palette/containment-contrast.test.js` holds every theme in both schemes
+`test/unit/palette/containment-contrast.test.js` holds every palette in both schemes
 to ink ≥ 4.5:1 on its rung and edge ≥ 3:1 on the fill it outlines. The fill is
 deliberately a barely-there step from the canvas (it is a surface, not an accent),
 which is exactly why the *boundary* is what has to carry the grouping semantic and
-is what the gate measures. Curate a new theme's edge from its own stroke hue and
+is what the gate measures. Curate a new palette's edge from its own stroke hue and
 lighten it only as far as 3:1 demands; that keeps it on brand.
 
 ### Writing your own directive
@@ -1090,7 +1090,7 @@ flowchart TB
 ```
 ````
 
-Renders with `curve: linear` **and** the theme's cluster fill, node fills and
+Renders with `curve: linear` **and** the palette's cluster fill, node fills and
 label ink. Same for `layout`, `defaultRenderer`, per-diagram-type config, or a
 partial `themeVariables` override — name `lineColor` alone and only `lineColor`
 changes.
@@ -1155,7 +1155,7 @@ The live preview keeps its own config and Mermaid's own temporary box. Two chang
 browser render, the preview included, because they change no pixel: the token reader hands Mermaid
 a palette color as the palette writes it (a literal hex as written, and a `light-dark()` token as
 the hex of the side the probe resolved, which is what the CLI's offline reader returns; Mermaid
-writes a theme color into the drawing as it was handed over, so the probe's `rgb()` spelling made
+writes a palette color into the drawing as it was handed over, so the probe's `rgb()` spelling made
 the same wedge differ between the files), and the svg id is `lattice-mmd-N` with the
 accessible-name floor applied (`shared/baked-figure.js`), as on the CLI. Measured with the Studio's
 export against the CLI's `--player`, both on one Chromium build, across 25 decks: identical files
@@ -1219,7 +1219,7 @@ whichever block the bundle happened to declare last.
 the question against the deck rather than against a list of famous names: every label is
 compared to `--font-body` on its OWN `<section>`, so a face that is merely wrong fails
 exactly like `Open Sans` does, and a `_class: diagram no-sketch` opt-out is judged by what
-that slide asked for. A fence whose author pinned a theme is exempt by fact, not by guess
+that slide asked for. A fence whose author pinned a palette is exempt by fact, not by guess
 — the emulator stamps `data-author-theme` on it.
 
 **A warning about apostrophes in your own directive**, from the same measurement:
@@ -1229,7 +1229,7 @@ drops **every** directive in the diagram — including the palette, leaving you 
 stock `#ECECFF`/`#333333`. A hyphen only blanks the one value it appears in; an
 apostrophe costs you the lot. Use double quotes.
 
-The one thing that *does* stand the engine down is naming a Mermaid **theme** in
+The one thing that *does* stand the engine down is naming a Mermaid **palette** in
 a `%%{init}%%` directive:
 
 ````markdown
@@ -1238,16 +1238,16 @@ a `%%{init}%%` directive:
 ```
 ````
 
-Any theme name Mermaid actually resolves — `dark`, `forest`, `neutral`, `neo`,
+Any palette name Mermaid actually resolves — `dark`, `forest`, `neutral`, `neo`,
 `redux`, … — other than `base`, reads as an explicit opt-out, so the engine sends no
 `theme` and no `themeVariables` and you get Mermaid's stock `forest`: off-palette by
-definition, immune to a theme switch, and reported as "kept their own colors" by the
+definition, immune to a palette switch, and reported as "kept their own colors" by the
 export's look re-bake. Reach for it only when you genuinely want a diagram outside the
 deck's palette.
 
 **The stand-down has to be all-or-nothing, and that is why it is a stand-down rather
 than a merge.** The engine sets essentially every Mermaid theme variable, so a
-half-hearted version — sending our variables and letting your `theme:` sit on top —
+half-hearted version — sending our variables and letting your `palette:` sit on top —
 would leave the pin doing almost nothing, because ours would win for every key we set.
 Measured with `theme: forest` on an indaco deck: standing down gives cluster `#cdffb2`
 and node `#cde498` (forest's own), where sending the palette anyway gives `#E8F0F7` /
@@ -1261,9 +1261,9 @@ lose `wrappingWidth`, `padding` and the quadrant/c4 sizes to Mermaid's defaults 
 Opting out of the palette is not opting out of the layout.)*
 
 A name Mermaid does **not** resolve is not an opt-out. `theme: 'Forest'` (wrong
-case), `theme: ''`, or a typo would leave you with no theme from Mermaid *and* no
+case), `theme: ''`, or a typo would leave you with no palette from Mermaid *and* no
 palette from the engine — stock `#ffffde` — so the engine keeps the diagram
-instead. Theme lookup is case-sensitive and exact on Mermaid's side.
+instead. Palette lookup is case-sensitive and exact on Mermaid's side.
 
 **Two spellings the stand-down does NOT cover**, both pre-dating #1311 and both
 re-measured under the new transport:
@@ -1273,12 +1273,12 @@ re-measured under the new transport:
   directive. The engine matches that case-sensitively and sends the palette as if it
   weren't there — the palette lands, and your directive is ignored by both of us.
   Write it lowercase.
-- **A theme set in YAML front matter** (`---\nconfig:\n  theme: forest\n---`).
+- **A palette set in YAML front matter** (`---\nconfig:\n  theme: forest\n---`).
   You get the deck palette, not `forest` — measured on the real export, cluster
   `#E8F0F7`. The stand-down reads the `%%{init}%%` spelling only. Use the directive
   form to opt out.
 
-**The stand-down is still export-path-only** — a `theme:` pin exports stock and
+**The stand-down is still export-path-only** — a `palette:` pin exports stock and
 previews on-theme. That gap is unchanged by #1674 and is not a transport problem: the
 runtime configures Mermaid once per RUN of diagrams sharing a palette and renders the
 run's fences concurrently against that one global config, so standing down for a single
@@ -1353,7 +1353,7 @@ label paints about a third of a font-size high. `mermaid.css` fixes that with on
 sets `dominant-baseline: inherit` on every `g`, `a`, `text`, `tspan` and `textPath` in a
 mermaid root that carries no baseline attribute of its own. The rule names no mermaid class,
 so a mermaid upgrade cannot leave it behind. Check it with
-`node tools/audit-svg-baselines.mjs --deck lib/components/diagram/diagram.gallery.md`, which
+`node tools/audit-svg-baselines.mjs --deck lib/layouts/diagram/diagram.gallery.md`, which
 needs WebKit installed. Measurements and the reasoning:
 `engineering/decisions/2026-09-22-webkit-tspan-baseline.md` §8.
 
@@ -1433,7 +1433,7 @@ precedence:
 
 Rule 3 is the one that was missing (#1340). The emulator used to spell rule 2 as
 *"did this slide name **any** `_class:`?"*, so `_class: diagram` — which says
-nothing about scheme, and is how every component is selected — forced light on a
+nothing about scheme, and is how every layout is selected — forced light on a
 `color-mode: dark` deck. The section genuinely was `.dark`; only the bake
 disagreed.
 
@@ -1448,7 +1448,7 @@ scheme was baked into every diagram in the deck: a light first slide gave slide 
 `_class: dark` diagram light ink on a dark chip. That was the last surviving
 instance of the #1326 bug class — chip is per-section CSS, ink is baked, and the two
 were describing different slides. The reader now takes the section as a parameter
-(`openVoiceReader(win, scopeEl)`, lib/theme/voice-reader.js, which the runtime hands the pass as
+(`openVoiceReader(win, scopeEl)`, lib/palette/voice-reader.js, which the runtime hands the pass as
 `ctx.voice(section)` since #3666 S5), which is all it takes: passing the right element in *is*
 the fix, because inheritance already does the resolving.
 
@@ -1525,7 +1525,7 @@ two hand in genuinely different things — the PDF path a resolved band
 (`{ band, hand }` — the band decides the palette, `hand` whether `--font-body` resolves
 through the sketch re-point the offline reader cannot see in the cascade), the preview
 the `<section>` element itself.
-`scopeKey(scope)` names the palette that scope resolves, so the theme is built once
+`scopeKey(scope)` names the palette that scope resolves, so the palette is built once
 per distinct palette rather than once per slide: the band string on the PDF path, the
 section's class signature (`lib/plugins/mermaid/shared/diagram-scope.js`) on the preview. Two spellings
 of "these slides paint the same", which is all the kernel needs.
@@ -1540,7 +1540,7 @@ pre-authorized.
 **The acceptance test was a deletion.** #1332 stated it: *"a correct fix should let us
 DELETE the reconciliation devices, not accumulate more."* `data-lattice-slide-bake` —
 a marker that announced "this render baked per slide" — is gone, along with
-`SLIDE_BAKE_ATTR`/`stampSlideBake` and the qualifier on all nine pinned theme
+`SLIDE_BAKE_ATTR`/`stampSlideBake` and the qualifier on all nine pinned palette
 selectors. Once both paths resolve per slide there is no granularity left to announce.
 See `engineering/textures.md`.
 
@@ -1565,7 +1565,7 @@ against a live chip that does not match it.
 |---|---|---|
 | the deck used a GLOBAL `<!-- class: X -->` | only the spot `_class` form was read; the bare form carries forward to the end of the deck | — (no committed deck uses the form) |
 | a directive was QUOTED as prose | a raw text scan can't tell `` `<!-- _class: kpi -->` `` in a bullet from a real one, and the last on a slide wins | `kit/Sample-Deck.md` (slide 3) |
-| a slide held a `$$…$$` equation | its LaTeX was parsed as Markdown, and a lone `=` line is a setext H1 — a boundary under `split: headings` | `lib/components/math/math/math.gallery.md` (16 sections, 17 spans) |
+| a slide held a `$$…$$` equation | its LaTeX was parsed as Markdown, and a lone `=` line is a setext H1 — a boundary under `split: headings` | `lib/layouts/math/math/math.gallery.md` (16 sections, 17 spans) |
 
 **Read that third column precisely.** It names where the RECONSTRUCTION diverged, not
 where a diagram came out wrong. Both live instances land on slides that carry no
@@ -1661,8 +1661,8 @@ Some types accept both. The rendered CSS class is determined by diagram type, no
 
 **Diagnostic recipe (when Mermaid adds a new diagram type).**
 
-1. Add a `title` directive to the diagram in `lib/components/diagram/diagram/diagram.gallery.md`.
-2. Build to HTML via `node lattice.js lib/components/diagram/diagram/diagram.gallery.md ...`.
+1. Add a `title` directive to the diagram in `lib/layouts/diagram/diagram/diagram.gallery.md`.
+2. Build to HTML via `node lattice.js lib/layouts/diagram/diagram/diagram.gallery.md ...`.
 3. Open the HTML in a browser so Mermaid renders the SVG client-side.
 4. Save the post-render DOM (DevTools → Elements → copy outerHTML on the `<svg>`).
 5. Grep for the title text string. Inspect the surrounding `<text>` element's `class` attribute.
@@ -1697,7 +1697,7 @@ participants also key on their x position, because Mermaid writes them right to 
 `docs/src/lib/anima/motion.ts`) looks for `MOTION_TARGET_SEL`: an svg part with a
 `data-mark`, or one with a non-label `data-anima-role`. The role arm used to be scoped to the
 Mermaid hosts, which silently left out a plain line chart: the line puts `data-mark` only on the
-hit rect it draws for a detail bullet. Widening it added exactly one component across the chart
+hit rect it draws for a detail bullet. Widening it added exactly one layout across the chart
 bucket, `line` (measured with `npm run check:modifier-effects`, which reads the same selector).
 Demo: `examples/line-motion.md`.
 

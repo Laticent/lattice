@@ -13,8 +13,8 @@ source: https://github.com/Laticent/lattice/pull/3335
 
 Updated 2026-11-27. #3336 shipped the export change this item waited for: the owner signed it off,
 and it merged on 2026-11-21. The PDF writer now draws a finish's glow, textures and fades instead
-of photographing them (`engineering/pipeline.md` §4a0, "A finish's backdrop is drawn").
+of photographing them (`engineering/pipeline.md` §4a0, "A finish layer is drawn").
 
-why now   — the first layer `readBackdrop` cannot draw (a ghost numeral, which is text) still stays in the page photo, together with everything painted above it, and that photo is still 1×. A finish under such a layer is soft when zoomed.
-where     — `lib/core/pdf-compose/compose.mjs` (the photo) and `read-slide.mjs` `readBackdrop` (what it refuses).
+why now   — the first layer `readFinishLayer` cannot draw (a ghost numeral, which is text) still stays in the page photo, together with everything painted above it, and that photo is still 1×. A finish under such a layer is soft when zoomed.
+where     — `lib/core/pdf-compose/compose.mjs` (the photo) and `read-slide.mjs` `readFinishLayer` (what it refuses).
 done when — the remaining photo is taken at 2× or more, or the refused layers are drawn; a demo deck rendered in dark and light is signed off by the owner; byte-reproducibility (`engineering/pipeline.md` §4a) still holds.

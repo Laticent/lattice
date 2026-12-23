@@ -23,13 +23,13 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { checkChartMarks } = require('../../../tools/check-ownership.js');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 /** Run the real gate over one synthetic manifest and return its errors. */
 function gate(name, marks) {
   const errors = [];
   checkChartMarks(
-    [{ name, bucket: 'chart', function: 'evidence', kernel: { figureClass: `${name}-figure`, marks } }],
+    [{ name, bucket: 'chart', purpose: 'evidence', kernel: { figureClass: `${name}-figure`, marks } }],
     errors,
   );
   return errors;

@@ -39,7 +39,7 @@ solid, you have actually tried the attacks below and can say which ones you ran.
   — a re-tune that satisfies its own surface can break a distant one through a
   shared channel (this is what #1181 was).
 - **The interaction, not the unit.** Most real failures live between two
-  components that are individually correct. Look at the seams.
+  layouts that are individually correct. Look at the seams.
 - **Abuse, not just error.** What can a motivated author or user make this do
   that it was not meant to do?
 

@@ -75,7 +75,7 @@ the author) vs **effort** (the guardrails, not the chips). Chosen scope: **Rings
 | Control | Tokens | Source of truth | Notes |
 |---|---|---|---|
 | **Speaker note** | `<!-- note: … -->` | — | Exists; becomes section one. |
-| **State stamp** | `wip draft tbd confidential redacted archived pinned revised` | `UNIVERSAL_GROUPS.state` (`lib/components/index.js:196`) | Single-select; the per-slide collaboration vocabulary. |
+| **State stamp** | `wip draft tbd confidential redacted archived pinned revised` | `UNIVERSAL_GROUPS.state` (`lib/layouts/index.js:196`) | Single-select; the per-slide collaboration vocabulary. |
 | **Tone** | `tone-pass tone-warn tone-fail tone-skip` | `UNIVERSAL_GROUPS.tone:206` | Single-select; chips tinted by status token. |
 | **Dark** | `dark` | `UNIVERSAL_GROUPS.mood:178` | **Tri-state** (see §6). |
 | **Type scale** | `scale-l scale-xl scale-2xl` (+ default) | `UNIVERSAL_GROUPS.typography:187` | Segmented `M/L/XL/2XL`; sets one custom prop. |
@@ -100,11 +100,11 @@ are proven.
 
 | Kept out | Why | Where it lives instead |
 |---|---|---|
-| **Layout / component swap** (first `_class` token) | Each component has its own body grammar (HARD RULE #6); swapping the token without reshaping the body renders garbage. The single worst possible control. | Insert-component / AI restructure / markdown. |
-| **`_color` / `_backgroundColor` / `_backgroundImage`** | Raw per-slide color breaks the palette-blind contract the token system exists to protect. | `dark`, tones, finishes, themes. |
+| **Layout / layout swap** (first `_class` token) | Each layout has its own body grammar (HARD RULE #6); swapping the token without reshaping the body renders garbage. The single worst possible control. | Insert-component / AI restructure / markdown. |
+| **`_color` / `_backgroundColor` / `_backgroundImage`** | Raw per-slide color breaks the palette-blind contract the token system exists to protect. | `dark`, tones, finishes, palettes. |
 | **`_header` / `_footer` free text** | Quoting + markdown + same-origin `srcdoc` injection (HARD RULE #22); high risk, low value. | Markdown; deck `header:` in the Inspector. |
 | **Reserved/derived classes** | `lattice-exporting`, `finish-editing`, `finish-preview`, bare `finish`, `boardroom` must never be hand-set. | Never offered — allowlist only. |
-| **Anything deck-wide** | theme, size, `mode:`, `finish:`, `paginate:`, logo — the Deck Inspector owns these. | The Inspector (one surface per scope). |
+| **Anything deck-wide** | palette, size, `mode:`, `finish:`, `paginate:`, logo — the Deck Inspector owns these. | The Inspector (one surface per scope). |
 
 ---
 
@@ -157,7 +157,7 @@ through it.
   tokens ∈ `groupMembers` then appends; `toggleToken`. Group membership comes
   from the **generated vocabulary**, never a hardcoded list.
 - **Unknown-token preservation is the invariant.** Any token the vocabulary
-  doesn't claim — saved local components, deprecated aliases (`image left`),
+  doesn't claim — saved local layouts, deprecated aliases (`image left`),
   hand-written `tint-*`/`at-*` phrases, typos — passes through **verbatim, in
   place**. Append new tokens at the end; delete in place; never re-sort. This is
   `setNote`'s discipline lifted to tokens.
@@ -237,7 +237,7 @@ models this as **treatment + placement**, not a checkbox soup:
    build-time bundle the Studio already consumes (`buildVocab`/`lintVocab`,
    `studio.astro:60-70`). **One gap to close in PR 2:** the *group structure* of
    `UNIVERSAL_GROUPS` isn't exported — add `vocabularies.universalGroups` to the
-   `components.json` generator and widen `studio.astro:45-47` (which today strips
+   `layouts.json` generator and widen `studio.astro:45-47` (which today strips
    the catalog to `{name,bucket,description,skeleton}`) to pass `variants`,
    `variantAxes`, `effectiveVariants`, `familyModifiers`, `focusAxes`.
 2. **Provenance-aware / tri-state** (§6). No control that can't show effective

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { deckToDoc, docToDeck, emitDeck, initBaseline } from './deck-doc';
 import { addPaneTitle, applyPaneChoice, paneChoices, paneDirectionOf, paneMarkerGuard, paneMarkerText, slidePanes } from './pane-model';
 
-// Compose edits a `columns` / `rows` slide's panes as fields: each pane's component is a picker and
+// Compose edits a `columns` / `rows` slide's panes as fields: each pane's layout is a picker and
 // its `###` title is a field (engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md
 // §7.2). These arms pin the model under that UI on the real Compose document — where each pane
 // starts, what the picker writes, and that an edit never moves a marker.
@@ -74,7 +74,7 @@ describe('a `_pane` marker stays where the author wrote it', () => {
 });
 
 describe('slidePanes reads panes with the kernel rule', () => {
-	it('reads a marked slide: component, words, title, ratio', () => {
+	it('reads a marked slide: layout, words, title, ratio', () => {
 		const info = slidePanes(stateOf(MARKED).doc.child(0));
 		expect(info?.direction).toBe('side');
 		expect(info?.panes.map((p) => [p.cls, p.mods, p.share])).toEqual([
@@ -124,7 +124,7 @@ describe('slidePanes reads panes with the kernel rule', () => {
 		expect(paneDirectionOf(['<!-- @meta{layout=list, class=dark} -->'])).toBeNull();
 		expect(paneDirectionOf(['<!-- @meta{layout=rows, class=ratio-35-65} -->'])).toBe('stack');
 	});
-	it('a component that owns its `###`s keeps them: no third pane, no stray title', () => {
+	it('a layout that owns its `###`s keeps them: no third pane, no stray title', () => {
 		const src = '<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=team-profile sides} -->\n\n### Board\n\n- A\n\n### Staff\n\n- B\n\n<!-- @meta{pane=list} -->\n\n- x';
 		const info = slidePanes(stateOf(src).doc.child(0));
 		expect(info?.panes.map((p) => [p.cls, p.modifiers, p.title])).toEqual([
@@ -187,7 +187,7 @@ describe('a hidden marker survives a stray keystroke', () => {
 });
 
 describe('the pane picker and the title field write what an author would', () => {
-	it('rewrites a marker, keeping no-title and dropping the old component\'s modifiers', () => {
+	it('rewrites a marker, keeping no-title and dropping the old layout\'s modifiers', () => {
 		const state = stateOf(MARKED);
 		const tr = applyPaneChoice(state, 0, 1, { cls: 'big-number', starter: null });
 		const out = emitDeck(tr?.doc ?? state.doc, initBaseline(state.doc));
@@ -224,13 +224,13 @@ describe('the pane picker and the title field write what an author would', () =>
 		expect(emitDeck(next.doc, initBaseline(state.doc))).toContain('<!-- @meta{pane=bar} -->\n\n### Pane heading\n\n- A `4`');
 		expect(addPaneTitle(state, 0, 1)).toBeNull(); // pane 2 has a title
 	});
-	it('offers content first, never a host, and only components that fit the pane', () => {
+	it('offers content first, never a host, and only layouts that fit the pane', () => {
 		const side = paneChoices('side', 50);
 		expect(side[0]).toBe('content');
 		expect(side).not.toContain('columns');
 		expect(side).not.toContain('rows');
 		expect(side).toContain('bar');
-		// A narrow stacked pane offers fewer components than a half-width column.
+		// A narrow stacked pane offers fewer layouts than a half-width column.
 		expect(paneChoices('stack', 35).length).toBeLessThan(side.length);
 		expect(paneMarkerText('kpi', ['no-title'])).toBe('<!-- @meta{pane=kpi no-title} -->');
 	});

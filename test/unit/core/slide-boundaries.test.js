@@ -23,7 +23,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const { boundaryParser: md, FRONT_MATTER, normalizeSource } = require('../../../lib/core/boundary-parser.js');
 const { slideBoundaries, splitSlideChunks, separatorRanges, normalizeSourceText, dropLeadingEmpty, boundaryParseCount, resetBoundaryMemo, deckFrontMatter, deckBody, fmChunks, splitTopLevel } = require('../../../lib/core/slide-boundaries.mjs');
@@ -45,7 +45,7 @@ function renderedSections(deck) {
  * unreadable. `positionIsTrustworthy` refuses on that mechanism separately.
  */
 function agreesWithRender(body, label, { split = 'rule' } = {}) {
-	const deck = `---\ntheme: indaco\nsplit: ${split}\n---\n\n${body}`;
+	const deck = `---\npalette: indaco\nsplit: ${split}\n---\n\n${body}`;
 	const chunks = splitSlideChunks(body).chunks.length;
 	const sections = renderedSections(deck);
 	assert.equal(chunks, sections, `${label}: split into ${chunks} chunks where the engine renders ${sections} sections\n--- deck ---\n${body}\n---`);
@@ -164,7 +164,7 @@ function corpusDecks() {
 	// Measured: `.regr-piechart.dark.md`, read after it had already been cleaned up.
 	// `*.tmp.md` is the same race from the gallery builders, which write `*.gallery.<theme>.tmp.md`
 	// beside a deck while it renders (tools/check-ownership.js TRANSIENT_RENDER_RE). None is committed.
-	return [...walk(path.join(ROOT, 'examples')), ...walk(path.join(ROOT, 'test/integration/baseline-decks')), ...componentCorpusRoots(path.join(ROOT, 'lib/components')).flatMap(walk)].filter(
+	return [...walk(path.join(ROOT, 'examples')), ...walk(path.join(ROOT, 'test/integration/baseline-decks')), ...layoutCorpusRoots(path.join(ROOT, 'lib/layouts')).flatMap(walk)].filter(
 		(f) => f.endsWith('.md') && !f.endsWith('.tmp.md') && !path.basename(f).startsWith('.'),
 	);
 }

@@ -106,7 +106,7 @@ describe('markdown-it-plugins', () => {
   test('deckClassPropagate: no-op when front matter has no `class:` directive', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'theme: indaco', '---', '',
+      '---', 'palette: indaco', '---', '',
       '<!-- @meta{layout=title} -->',
       '# Title',
     ].join('\n');
@@ -155,7 +155,7 @@ describe('markdown-it-plugins', () => {
     assert.ok(cls.includes('sketch-headings'));
   });
 
-  test('deckClassPropagate: `drawing:` (mode) and `finish:` (backdrop) COMPOSE on every section', () => {
+  test('deckClassPropagate: `drawing:` (mode) and `finish:` (finish) COMPOSE on every section', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = ['---', 'class: numbered', 'drawing: sketch', 'finish: atrium', '---', '', '# Slide'].join('\n');
     const { html } = m.render(md);
@@ -185,7 +185,7 @@ describe('markdown-it-plugins', () => {
   });
 
   test('deckClassPropagate: `color-mode: dark` stamps `dark`; `light` stamps the collision-free `color-light`', () => {
-    // light maps to `color-light` (not bare `light`, which is the divider.light LAYOUT component).
+    // light maps to `color-light` (not bare `light`, which is the divider.light layout).
     for (const [val, tok] of [['dark', 'dark'], ['light', 'color-light']]) {
       const m = makeHost(plugins.deckClassPropagate);
       const { html } = m.render(['---', `color-mode: ${val}`, '---', '', '# Slide'].join('\n'));
@@ -248,14 +248,14 @@ describe('markdown-it-plugins', () => {
       '# Slide 1 (gets the deck sketch)', '',
       '---', '',
       '<!-- @meta{class=no-sketch} -->',
-      '# Slide 2 (clean, but keeps the backdrop)',
+      '# Slide 2 (clean, but keeps the finish layer)',
     ].join('\n');
     const { html } = m.render(md);
     const sections = [...html.matchAll(/<section[^>]*class="([^"]*)"/g)].map(x => x[1].split(/\s+/).filter(Boolean));
     assert.ok(sections[0].includes('sketch'), `slide 1 should be sketch; got [${sections[0].join(', ')}]`);
     assert.ok(!sections[1].includes('sketch'), `slide 2 opted out; should NOT be sketch; got [${sections[1].join(', ')}]`);
-    // …but the deck-wide finish backdrop still applies to the opted-out slide.
-    assert.ok(sections[1].includes('finish-atrium'), `slide 2 should keep the backdrop; got [${sections[1].join(', ')}]`);
+    // …but the deck-wide finish layer still applies to the opted-out slide.
+    assert.ok(sections[1].includes('finish-atrium'), `slide 2 should keep the finish layer; got [${sections[1].join(', ')}]`);
   });
 
   test('deckClassPropagate: an unknown `finish:` value maps to no class (silent baseline)', () => {
@@ -643,15 +643,15 @@ describe('markdown-it-plugins', () => {
     assert.equal(plugins.frameIdFor('split-compare form'), 'standard',
       'a split body page keeps the layout class for styling but composes as `standard`');
     assert.equal(plugins.frameIdFor('split-compare'), 'split-compare',
-      'unsplit, the same component is sovereign');
+      'unsplit, the same layout is sovereign');
     assert.equal(plugins.frameIdFor('content lat-split-cover form split-cover-premise'), 'standard',
       'a re-authored cover names the Frame it composes as, not the one it was authored as');
     // `math` IS NOT SOVEREIGN. It left its sovereign frame in 2026-09 — every
     // variant takes `form` and renders with the masthead, the footer, the rail and
-    // `meta:` like any other component. Asserted per variant, from the COMPONENT
+    // `meta:` like any other layout. Asserted per variant, from the LAYOUT
     // MANIFEST rather than a hardcoded list, so a ninth variant is covered the day
     // it is declared rather than the day someone remembers this file.
-    const MANIFEST = require('../../../lib/components/math/math/math.manifest.json');
+    const MANIFEST = require('../../../lib/layouts/math/math/math.manifest.json');
     for (const variant of MANIFEST.variants) {
       // `decompose` is authored as the compound `math matrix decompose`.
       const cls = variant === 'decompose' ? 'math matrix decompose' : `math ${variant}`;
@@ -987,7 +987,7 @@ describe('markdown-it-plugins', () => {
 
   test('applyDeckLogoToHtml: no-op when front matter has no `logo:` directive', () => {
     const html = '<section id="1" data-lattice-slide="1"></section>';
-    const md = '---\ntheme: indaco\n---\n';
+    const md = '---\npalette: indaco\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.equal(out, html);
   });
@@ -1314,7 +1314,7 @@ describe('markdown-it-plugins', () => {
   test('slotLabelLift: staged-flow variants are scoped to a list-steps host (generic words do NOT lift alone)', () => {
     // chevron/converge/ghost are generic English words, so they only trigger the
     // lift ON a list-steps section — a bare `.ghost` section (some future
-    // unrelated component) must NOT have its lead silently wrapped.
+    // unrelated layout) must NOT have its lead silently wrapped.
     for (const cls of ['chevron', 'converge', 'ghost']) {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;

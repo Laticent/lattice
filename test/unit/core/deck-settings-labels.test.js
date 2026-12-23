@@ -25,7 +25,8 @@ test('only a key that takes one word per axis names axes, and each one it names 
 test('settingLabel reads the row and refuses to guess', () => {
   assert.equal(settingLabel('card-lift'), 'Card Lift');
   assert.equal(settingLabel('ai-lang'), 'AI Language');
-  assert.equal(settingLabel('backdrop', 'strength'), 'Strength');
+  assert.equal(settingLabel('finish', 'strength'), 'Strength');
+  assert.throws(() => settingLabel('backdrop'), /no label for the key "backdrop"/, 'the old key folded into finish: has no label'); // rename-vocabulary: keep
   assert.throws(() => settingLabel('no-such-key'), /no label for the key "no-such-key"/);
   assert.throws(() => settingLabel('logo-finish'), /no label for the key "logo-finish"/, 'a retired key has no label');
   assert.throws(() => settingLabel('card-lift', 'color'), /no label for the "color" axis of "card-lift"/);
@@ -35,7 +36,7 @@ test('every studio path names its row from the row, with no token left unfilled'
   const rows = withProse(DECK_SETTINGS);
   assert.deepEqual(rows.filter((r) => r.studio && /[{}]/.test(r.studio)).map((r) => r.key), []);
   assert.equal(rows.find((r) => r.key === 'card-lift').studio, 'Look → Card Lift');
-  assert.equal(rows.find((r) => r.key === 'backdrop').studio, 'Look → Backdrop (Strength · Mask)');
+  assert.equal(rows.find((r) => r.key === 'finish').studio, 'Look → Finish (Name · Strength · Mask)');
   assert.match(DECK_SETTING_PROSE['card-lift'].studio, /\{label\}/, 'the source path is written with the token');
   // A token on a row with no label fails loudly instead of printing a brace.
   assert.throws(() => withProse([{ key: 'card-lift', kind: 'register' }]), /names \{label\}, and the row has none/);

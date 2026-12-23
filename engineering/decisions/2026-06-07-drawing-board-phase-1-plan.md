@@ -62,12 +62,12 @@ If either spike fails its acceptance bar, we learn it in week one, not at the en
 
 The author linter (`lib/authoring/lint.js`) is exactly the right shape — a pure
 `lintText(source)` built for the no-Chromium edit→check loop — **but** it
-`require('../components')`, which loads component manifests off the filesystem, so
+`require('../components')`, which loads layout manifests off the filesystem, so
 it cannot be imported as-is in the browser.
 
 **Decision: refactor `lintText` to accept the prebuilt catalog rather than reach
-into `lib/components`.** `dist/docs/components.json` already ships as the machine
-catalog (component names, modifiers, card-style/split/statement-OL membership —
+into `lib/layouts`.** `dist/docs/layouts.json` already ships as the machine
+catalog (layout names, modifiers, card-style/split/statement-OL membership —
 everything the rules need). Thread that data in as an argument (or a small
 injected resolver) so `lintText(source, catalog)` is dependency-free and bundles
 clean. Fallback if the data shape doesn't cover a rule: esbuild a `lib/authoring`
@@ -151,10 +151,10 @@ risk-driven.
   **real CodeMirror transactions** (e.g. the card-style nested-format fix, the
   `_class` typo correction). Onboarding = the fixed three-question form (the
   templated-floor performance from the proposal's Appendix A); empty-state asks
-  *what · who · the one outcome*, then keyword-matches `components.json` to
+  *what · who · the one outcome*, then keyword-matches `layouts.json` to
   propose a starter outline and scaffolds on approval.
-- **Reuses:** `lib/authoring/lint.js` (post-pre-work), `dist/docs/components.json`,
-  the component skeletons.
+- **Reuses:** `lib/authoring/lint.js` (post-pre-work), `dist/docs/layouts.json`,
+  the layout skeletons.
 - **Kills:** "does the Architect panel + quick-action plumbing work with **no
   model**?" — the templated floor *is* Phase 1's assistant.
 - **Acceptance:** editing a deck surfaces live findings; clicking a quick action
@@ -164,13 +164,13 @@ risk-driven.
 ## Cross-cutting (confirmed against the repo)
 
 - **Build/deploy already accommodates this.** `.github/workflows/docs.yml`
-  deploys on `docs/**`, `dist/**`, `themes/**`, `lib/**`, `marp.config.js`;
-  `docs/scripts/sync-playground-assets.mjs` stages the engine + themes into
+  deploys on `docs/**`, `dist/**`, `palettes/**`, `lib/**`, `marp.config.js`;
+  `docs/scripts/sync-playground-assets.mjs` stages the engine + palettes into
   `public/playground/` at build time. A new route — plus a staged linter bundle if
   the esbuild fallback is taken — rides this with **no CI changes**.
 - **Deps land in `docs/package.json` only** (`idb` or `dexie`, `pptxgenjs`) — not
   the engine package, so the npm tarball stays lean (proposal §7).
-- **Engine gates are untouched.** Phase 1 adds no component CSS, no transformer,
+- **Engine gates are untouched.** Phase 1 adds no layout CSS, no transformer,
   no render path; the only non-`docs/` change is the linter data-injection
   refactor. So `check:ownership` and the three-renderer parity gate don't move,
   and the 334-test unit suite + integration tier are unaffected (the linter
@@ -205,7 +205,7 @@ quick-actions, and the full mobile-polish pass.
 - **Route prominence:** how prominently `/drawing-board` is surfaced in the docs
   nav vs. the playground (the slug is settled; the nav placement is not).
 - **Linter browserization:** data-injection refactor (preferred) vs. esbuild
-  bundle (fallback) — confirm the `components.json` shape covers every rule first.
+  bundle (fallback) — confirm the `layouts.json` shape covers every rule first.
 
 ## Suggested sequencing
 

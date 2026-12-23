@@ -77,10 +77,10 @@ const pg = assetBase();
 // seed the sheet starts later, from studio-boot.ts, and a first visit's slide on Fast 4G came 1.5 s later (8.1 s
 // against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
 // `credentials` is left out because 'same-origin' is fetch's default.
-const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../themes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
+const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
 
 const options = {
-	themeBase: url(pg + 'themes/'),
+	themeBase: url(pg + 'palettes/'),
 	runtimeUrl: url(pg + 'lattice-runtime.js'),
 	engineUrl: url(engineAsset()),
 	// No Mermaid URL: the diagram library is the Mermaid plugin's payload, staged beside
@@ -91,7 +91,7 @@ const options = {
 	// runtime, and every surface reads it from there (lib/plugins/plugin-assets.mjs).
 };
 
-// The component catalog, read from the committed machine manifest at build time
+// The layout catalog, read from the committed machine manifest at build time
 // and trimmed to what the insert palette needs (name / bucket / description /
 // the authored insert skeleton). Serialized into the island as a prop.
 // Built by the SHARED builder (src/lib/studio-catalog.mjs), which also backs the
@@ -99,11 +99,11 @@ const options = {
 // list is inlined here — the editor's lint needs it from the first frame, and it is
 // ~1KB against the full payload's ~400KB (2026-08-17 loading audit §5, §9.3).
 const components = buildStudioCatalog();
-const componentNames = components.map((c) => c.name);
+const layoutNames = components.map((c) => c.name);
 
 // The per-class HEADING register for Compose: a `_class` name → the heading level(s) its GRAMMAR
 // anchors ('h1' for the title family, 'h2' for body classes, both where the slot lists both), read from
-// each component's heading/title slot in the generated grammar (`dist/docs/grammar.json`). A KNOWN class
+// each layout's heading/title slot in the generated grammar (`dist/docs/grammar.json`). A KNOWN class
 // with NO heading slot maps to an empty `[]` (Compose then offers no heading register — e.g. big-number,
 // whose hero is a list item). Threaded into the Compose editor so its Format group offers the grammar-
 // correct heading — never H1 on a body slide, never H2 on a title — sharing the engine's slot contract
@@ -111,7 +111,7 @@ const componentNames = components.map((c) => c.name);
 let slideHeadings = {};
 try {
 	const grammar = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/grammar.json'), 'utf8'));
-	for (const c of grammar.components || []) {
+	for (const c of grammar.layouts || []) {
 		if (!c.name) continue;
 		const slots = c.slots || {};
 		// Scan EVERY slot's selector for a heading element, not just the slot NAMED heading/title — a
@@ -152,8 +152,8 @@ try {
 // missing map both behave exactly as they did before.
 let slideBlocks = {};
 try {
-	const catalogForBlocks = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/components.json'), 'utf8'));
-	for (const c of catalogForBlocks.components || []) {
+	const catalogForBlocks = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/layouts.json'), 'utf8'));
+	for (const c of catalogForBlocks.layouts || []) {
 		if (!c.name) continue;
 		const blocks = c.authoring && Array.isArray(c.authoring.blocks) ? c.authoring.blocks : null;
 		if (blocks) slideBlocks[c.name] = blocks;
@@ -169,7 +169,7 @@ try {
 // grammar SKELETON writes (`diagram` → mermaid, `code` and `compare-code` → js,
 // `scene` → anima, `math` → functionplot). The insert-code door and the ``` input
 // rule both default to it, so neither has to open a modal asking a question the
-// layout has already answered — and the answer is the component's own skeleton, the
+// layout has already answered — and the answer is the layout's own skeleton, the
 // same string the slide gallery inserts, rather than a second list to keep in sync
 // (HARD RULE #1, same shape and route as the two maps above).
 //
@@ -180,7 +180,7 @@ try {
 let slideFences = {};
 try {
 	const grammarForFences = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/grammar.json'), 'utf8'));
-	for (const c of grammarForFences.components || []) {
+	for (const c of grammarForFences.layouts || []) {
 		if (!c.name || typeof c.skeleton !== 'string') continue;
 		// The FIRST fence of the skeleton, tagged. `compare-code` opens two and both are
 		// `js`; taking the first is right for a door that inserts one.
@@ -194,14 +194,14 @@ try {
 	slideFences = {};
 }
 
-// The deterministic lint vocabulary — built at build time from the LIVE component
+// The deterministic lint vocabulary — built at build time from the LIVE layout
 // manifests (the SAME buildVocab the Drawing Board and the Node CLI use), so the
 // editor's inline grammar linter is the canonical lint-core, not a reduced copy.
 let lintVocab = null;
 try {
 	const require = createRequire(import.meta.url);
 	const repoRoot = join(process.cwd(), '..');
-	const { loadAll } = require(join(repoRoot, 'lib/components', 'index.js'));
+	const { loadAll } = require(join(repoRoot, 'lib/layouts', 'index.js'));
 	const { buildVocab } = require(join(repoRoot, 'lib/authoring', 'lint.js'));
 	const v = buildVocab(loadAll());
 	lintVocab = {
@@ -211,7 +211,7 @@ try {
 		// escaped quotes, which this route's HTML budget (docs/route-budget.json) cannot carry.
 		// `modifiers` ships only what `universalModifiers` does not already hold.
 		modifiersPacked: [...v.modifiers].filter((t) => !new Set(v.universalModifiers || []).has(t)).join(' '),
-		// The cross-component modifier tokens (`dark`, `light`, `numbered`, tone/stamp/
+		// The cross-layout modifier tokens (`dark`, `light`, `numbered`, tone/stamp/
 		// spectrum styles, …) valid on ANY slide — drives the editor's `_class:` /
 		// `class:` modifier completion (never a hand-kept list).
 		universalModifiersPacked: [...(v.universalModifiers || [])].join(' '),
@@ -406,7 +406,7 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
 // on reload"; the honest description is that the shell was STRUCTURALLY INCOMPLETE, so the
 // hand-off was a re-layout rather than a cross-fade.
 //
-// The bands' CONTENT is the app's own chrome components, rendered to static HTML at build
+// The bands' CONTENT is the app's own chrome layouts, rendered to static HTML at build
 // time (see StudioChromeSkeleton) — no copied glyphs, no copied sizes. What lives here is
 // only the POSITIONING: each band is placed at the rect the chrome seed resolved from
 // PREVIEW_CHROME, the same numbers that place the slide box, so a band can never disagree
@@ -1167,7 +1167,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>
 		<!-- client:only — the Studio is a browser app surface (no SSR/SEO need),
 		     so it never server-renders; this also sidesteps Browser-API-on-server. -->
-		<StudioIsland client:only="react" options={options} componentNames={componentNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
+		<StudioIsland client:only="react" options={options} layoutNames={layoutNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
 		{/* Live viz diagnostics — renders nothing until the Workspace → Diagnostics
 		    switch (or ?viz) turns it on; then reads dropped-to-black chart paint from
 		    the render pipeline. */}

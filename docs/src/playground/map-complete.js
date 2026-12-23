@@ -1,4 +1,4 @@
-// CodeMirror autocomplete source for the `map` component's region grammar.
+// CodeMirror autocomplete source for the `map` layout's region grammar.
 //
 // The spelling-variance problem world maps live with (Côte d'Ivoire, Myanmar,
 // Czechia) is a STATIC-VOCABULARY problem, not a generative one — so it's
@@ -14,7 +14,7 @@
 // same baked vocabulary, neither costing a token.
 //
 // Slide detection + basemap selection are delegated to slide-context.js (the
-// one shared context walker) so this can't drift from the component grammar the
+// one shared context walker) so this can't drift from the layout grammar the
 // way the previous hand-rolled walker did — it defaulted to `us` and so hid
 // every world country + group (Global South, blocs, continents) behind a
 // redundant `world` token that map.docs.md tells authors to omit.

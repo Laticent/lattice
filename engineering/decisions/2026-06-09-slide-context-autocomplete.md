@@ -15,17 +15,17 @@ summary: Slide-context-sensitive autocompletion for the Drawing Board editor —
 Authoring a Lattice deck is a vocabulary problem. The author has to know, at the
 keystroke:
 
-- which **component class** to put in `<!-- _class: … -->` (52 of them, 12
+- which **layout class** to put in `<!-- _class: … -->` (52 of them, 12
   buckets),
 - which **modifiers** are legal there (`dark`, `tint-corner`, `scale-l`,
-  `silent`, plus per-component variants like `map us` / `cards-grid four`),
-- the **slot shape** the component expects in the body (an `h2` then a `ul`,
+  `silent`, plus per-layout variants like `map us` / `cards-grid four`),
+- the **slot shape** the layout expects in the body (an `h2` then a `ul`,
   nested `- Title` / `- body`, a trailing inline-code value, …),
-- and, inside data-driven components, the **literal names** the kernel
+- and, inside data-driven layouts, the **literal names** the kernel
   resolves (country/state names for `map`, etc.).
 
 Today none of this is offered inline except a single, narrow region completer
-for `map`. The machine catalog (`dist/docs/components.json`) and the lint
+for `map`. The machine catalog (`dist/docs/layouts.json`) and the lint
 vocabulary (`buildVocab()`) already encode every fact above and are *already
 shipped into the page* — but the editor doesn't surface them as completions.
 The result is the exact footgun class `CLAUDE.md` keeps warning about: decks
@@ -53,7 +53,7 @@ good prototype of the *pattern* we want to generalize:
 - it stays quiet until there's a keystroke or explicit `Ctrl-Space`.
 
 **But it has a correctness bug that is the root cause of the reported "world
-countries / Global South missing" complaint.** The `map` component defaults to
+countries / Global South missing" complaint.** The `map` layout defaults to
 the **world** basemap (`map.docs.md`: *"The default basemap is the world …; add
 `us` (or `usa`) for the US-states map"*). The completer inverts that default:
 
@@ -80,7 +80,7 @@ return isUs ? 'us' : 'world';   // world is the default basemap
 
 This single example is the argument for the whole refactor: a per-feature
 context walker, hand-coded against a half-remembered grammar, drifts from the
-component's real contract. The general model centralizes context detection so
+layout's real contract. The general model centralizes context detection so
 there is **one** place that knows what slide the cursor is in, tested against the
 manifests.
 
@@ -94,7 +94,7 @@ boundary:
   of context-gated sources, each a no-op unless its own context check passes.
 - **The vocabulary is already injected into the page.** `drawing-board.astro`
   builds `lintVocab = { names, modifiers, mapRegions }` from `buildVocab()` and
-  an `obCatalog` (per component: `name`, `bucket`, `tags`, `summary`,
+  an `obCatalog` (per layout: `name`, `bucket`, `tags`, `summary`,
   `skeleton`, `variants`, `slots[]`) and serializes both into `dbData`. The
   Architect panel already consumes them client-side. A completion source can
   read the same handoff — no new build wiring, no new disk reads in the browser.
@@ -104,7 +104,7 @@ boundary:
 - **The lint engine already models the grammar** (`lib/authoring/lint-core.js`):
   known names, modifier sets, card-style layouts, slot expectations. The
   completer and the linter should agree by construction — same vocabulary, same
-  notion of "what component am I in."
+  notion of "what layout am I in."
 
 ## Design model
 
@@ -114,10 +114,10 @@ Four axes. For each: the candidate moves, then the recommendation.
 
 | Surface | Trigger context | Vocabulary source | Value |
 | --- | --- | --- | --- |
-| **A. Component class name** | inside `<!-- _class: ␣ -->`, first token | `lintVocab.names` (+ `catalog` for `detail`/bucket) | the headline feature — discover the 52 components without leaving the editor |
-| **B. Modifiers** | inside `_class:`, after the class name | universal modifiers + that component's `variants` from `catalog` | kills `tint-<em>` / `scale-x` typos; teaches `map us`, `cards-grid four` |
+| **A. Layout class name** | inside `<!-- _class: ␣ -->`, first token | `lintVocab.names` (+ `catalog` for `detail`/bucket) | the headline feature — discover the 52 layouts without leaving the editor |
+| **B. Modifiers** | inside `_class:`, after the class name | universal modifiers + that layout's `variants` from `catalog` | kills `tint-<em>` / `scale-x` typos; teaches `map us`, `cards-grid four` |
 | **C. Slot skeleton** | empty body right after a chosen `_class:` line | `catalog[name].skeleton` | drop the correct body shape (the anti-footgun for card-style nesting) |
-| **D. Data vocabulary** | component-specific body positions (e.g. `map` list items) | per-component static data (basemaps today) | the generalized, correctly-gated successor to `map-complete.js` |
+| **D. Data vocabulary** | layout-specific body positions (e.g. `map` list items) | per-layout static data (basemaps today) | the generalized, correctly-gated successor to `map-complete.js` |
 
 ### Axis 2 — where it triggers (context detection)
 
@@ -142,7 +142,7 @@ build that isn't already there.** Pass `lintVocab` + `catalog` into the editor
 factory (`createEditor({ …, vocab, catalog })`) and hand them to the completion
 sources. This guarantees the completer and the Architect's linter speak the same
 vocabulary, and keeps the "vocabulary is data computed at build time" contract
-that already governs the lint panel. No `components.json` fetch in the browser.
+that already governs the lint panel. No `layouts.json` fetch in the browser.
 
 ### Axis 4 — how sources compose
 
@@ -157,7 +157,7 @@ Ship **A + B + the map fix** first; stage **C and D-generalization** behind it.
 
 1. **A. Class-name completion** inside `_class:`. Highest value, lowest risk —
    it's pure discovery and can't produce a wrong body.
-2. **B. Modifier completion** after the class name, filtered to *that component's*
+2. **B. Modifier completion** after the class name, filtered to *that layout's*
    legal set (universals + its `variants`). Directly retires a documented footgun
    class.
 3. **Map fix**: correct the inverted default (`us`/`usa` → US, else world) and
@@ -169,8 +169,8 @@ Deferred to a follow-up (noted so we don't lose them):
 4. **C. Slot-skeleton drop-in** — powerful but needs UX care (snippet insertion,
    tab stops); easy to make annoying. Design separately.
 5. **D. Generalized data vocab** — the map source is the only data completer
-   today; generalizing the *registry* (a component opts in a body-position
-   source) is worth doing once a second data component wants it, not before.
+   today; generalizing the *registry* (a layout opts in a body-position
+   source) is worth doing once a second data layout wants it, not before.
 
 ## Architecture
 
@@ -212,7 +212,7 @@ a keystroke unless `context.explicit` (`Ctrl-Space`). Apply the same everywhere.
 1. **Modifier completeness vs. noise.** The universal modifier set is large
    (treatments, tints, marks, scales, state markers). Offer all of them after
    every class, or rank component-relevant variants first and fold universals
-   below? *Leaning:* component `variants` first (from `catalog`), universals
+   below? *Leaning:* layout `variants` first (from `catalog`), universals
    after, so the most likely token is at the top.
 2. **Skeleton insertion UX (surface C).** Plain text vs. CodeMirror snippet with
    tab stops? Auto-offer on an empty body, or only via `Ctrl-Space`? Defer to the

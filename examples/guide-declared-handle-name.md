@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 delivery: expressive
 header: "Lattice · the Guide names the person"
 ---

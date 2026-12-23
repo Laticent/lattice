@@ -1,6 +1,6 @@
 /**
  * Integration: on a square or portrait slide an image stacks its photo above its text, and the photo gives way
- * to the text (lib/components/imagery/image/image.styles.css; fit-everywhere-model.md §25).
+ * to the text (lib/layouts/imagery/image/image.styles.css; fit-everywhere-model.md §25).
  *
  * Each composition held its photo at a fixed share of the slide: a `split` band at 44%, a `clean` card at up to
  * 50%, a `gallery` frame at 52%. At the x1.4 phone step the text beneath ran past a square slide (25 to 105px on
@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 // The three slides are the ones the export diff found (examples/sample-images.md 3, gallery.md 37 and 56).
 const deck = (venue) => `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ${venue ? `venue: ${venue}\n` : ''}---
 

@@ -9,7 +9,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //   - #1993: `patchSlideBody` parsed DOMPurify's output, serialized it and parsed it again into the
 //     same-origin frame, which is the round trip mutation XSS lives in.
 //
-// The deck puts both payloads on a `checklist` slide (a component inline-run serves), then edits
+// The deck puts both payloads on a `checklist` slide (a layout inline-run serves), then edits
 // the shown slide's heading so the Studio takes its PATCH write path, the one #1993 changed. Asserted
 // before and after the patch: the attribute still holds its text, no `<img>` exists, and nothing
 // ran in either frame. Runs on Chromium, WebKit and Gecko.

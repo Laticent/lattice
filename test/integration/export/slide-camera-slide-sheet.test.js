@@ -1,11 +1,11 @@
 /**
  * Integration: the slide camera's `sheet: 'slide'` (lib/core/slide-camera.mjs `slideCss`) takes the same picture as the
- * page's whole sheet, on every slide of every component.
+ * page's whole sheet, on every slide of every layout.
  *
  * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot carries every byte of it
  * into the slide's SVG, so a Studio map poster cost about 125 ms in Chromium; the slide's own rules are about a tenth of the
  * work. The rules are chosen by matching selectors on the live slide, and a rule wrongly left out changes the picture. This
- * holds the choice to the whole sheet as the oracle: the layout gallery (every component, its 120 slides) and the data-viz
+ * holds the choice to the whole sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz
  * gallery (every chart kind), each in light and dark, at scale 1. The bar is no pixel more than 8 levels apart, because the
  * two pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing.
  *

@@ -22,7 +22,7 @@ import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
-import { type AssetChoice, type CompletionComponent, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
+import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
 import { editorTheme, studioHighlight } from './editor-theme';
@@ -57,7 +57,7 @@ import { tourChromeMargin } from './tour-chrome';
 // names it with its own fix.
 const CLASS_RE = /<!--\s*@meta\{\s*(?:(?:layout|class)\s*=\s*"?)?(?!(?:carry|hide|build|debug|lens|stress-slide)(?![A-Za-z0-9-]))([A-Za-z0-9-]+)(?![A-Za-z0-9-]*\s*=)/g;
 
-// The "did you mean" for an unknown component: the known name sharing the longest
+// The "did you mean" for an unknown layout: the known name sharing the longest
 // prefix, else one that is a prefix of the typo, else `kpi`. Shared by the inline
 // linter AND fixAll so a one-click fix lands the SAME suggestion the underline
 // promised (previously fixAll hardcoded `kpi` — bug A11).
@@ -144,8 +144,8 @@ function docString(doc: Text): string {
 // Studio, pasting the SAME deck with and without the BOM:
 //
 //   clean  slide 1 renders `One / body`, with pagination marks
-//   BOM    slide 1 renders `theme: indaco paginate: true` — the front matter itself,
-//          set as the slide, with `theme:`, `size:` and `paginate:` all ignored
+//   BOM    slide 1 renders `palette: indaco paginate: true` — the front matter itself,
+//          set as the slide, with `palette:`, `size:` and `paginate:` all ignored
 //
 // and it persisted and survived a reload, so the corruption was durable rather than a
 // transient paint. Front matter is not front matter when a BOM precedes it: the block
@@ -219,7 +219,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 					from,
 					to,
 					severity: 'error',
-					message: `Unknown component “${name}”. Did you mean “${suggestion}”?`,
+					message: `Unknown layout “${name}”. Did you mean “${suggestion}”?`,
 					actions: [
 						{
 							name: `Quick fix → ${suggestion}`,
@@ -232,7 +232,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 			}
 		}
 		// Every finding this fallback produces carries its own Quick fix, so all of them are
-		// fixable — which is what the pre-existing `unknownComponents` gate assumed too.
+		// fixable — which is what the pre-existing `unknownLayouts` gate assumed too.
 		// Reporting keeps the two lint paths saying the same thing to the shell.
 		report?.(view, out.map(() => ({ autofixable: true })));
 		return onceDiagnostics(out);
@@ -503,25 +503,25 @@ export const Editor = React.forwardRef<EditorHandle, {
 	/** Every change to the document, with what changed when the editor knows it (an author's edit
 	 *  or a command; not the `value` sync, whose text the shell already holds). */
 	onChange: (next: string, change?: EditorChange) => void;
-	knownComponents?: string[];
-	/** The component catalog, for autocomplete (name/bucket/description). */
-	completionComponents?: CompletionComponent[];
+	knownLayouts?: string[];
+	/** The layout catalog, for autocomplete (name/bucket/description). */
+	completionLayouts?: CompletionLayout[];
 	/** Reads the Library photos the open deck may name, for `asset:` completion. Called on the first image
 	 *  reference typed, never at start-up. */
 	completionAssets?: () => Promise<AssetChoice[]>;
 	/** The names of Lattice's sample art (`sample:<name>`), offered inside an image reference beside the Library's photos. */
 	completionSamples?: () => Promise<string[]>;
-	/** True while the component catalog is still loading: an empty Ctrl-Space then says "Loading suggestions…". */
+	/** True while the layout catalog is still loading: an empty Ctrl-Space then says "Loading suggestions…". */
 	completionLoading?: boolean;
-	/** `finish:` front-matter VALUE vocabulary — built-in presets (bare) + saved
+	/** `finish:` front-matter VALUE vocabulary — built-in finishes (bare) + saved
 	 *  finishes (prefixed `finish-<slug>`). Drives both the value completion AND the
 	 *  inline `unknown-finish` lint (a valid value is exactly what's offered). */
 	completionFinishValues?: string[];
 	/** `_class:` slide-level CLASS vocabulary — every finish as its `finish-<x>`
 	 *  class. Drives the `_class:`-line completion only (not lint). */
 	completionFinishClasses?: string[];
-	/** `theme:` front-matter VALUE vocabulary — the palettes a deck can name
-	 *  (built-in + saved). Drives the `theme:`-value completion only. */
+	/** `palette:` front-matter VALUE vocabulary — the palettes a deck can name
+	 *  (built-in + saved). Drives the `palette:`-value completion only. */
 	completionPalettes?: string[];
 	/** The `_class:` completion's modifier registry (groups, surfaces, exclusive axes),
 	 *  fetched after hydration (src/pages/studio/modifier-vocab.json.ts). Absent → the
@@ -534,7 +534,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	lintVocab?: any;
 	/** Saved local-component names (Component Studio). Folded into the real lint-core
 	 *  vocabulary so a `.<name>` you authored isn't flagged "unknown component". */
-	extraComponentNames?: string[];
+	extraLayoutNames?: string[];
 	/** The focus hub (docs/src/lib/fuoco). The editor reports its text and caret to it, and
 	 *  reveals the slide whenever another pane navigates. It is the editor's only sync channel:
 	 *  no slide index or caret text leaves it any other way. */
@@ -564,7 +564,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	 *  count for a surface that is no longer mounted.
 	 *
 	 *  It exists because the two numbers are DIFFERENT and the shell could not tell them
-	 *  apart: it gated "Fix all issues" on its own `unknownComponents` count, which is
+	 *  apart: it gated "Fix all issues" on its own `unknownLayouts` count, which is
 	 *  neither the set the linter underlines nor the set `applyAllFixes` can repair. */
 	onLintCounts?: (counts: { total: number; fixable: number } | null) => void;
 	/** Fired only on a genuine USER edit (typing/paste/delete) — NOT on the
@@ -588,7 +588,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	 *  browser's own Studio write (a strip op) reaching the editor through the session. Either only maps the caret. */
 	collab?: { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer?: (tr: Transaction) => boolean } | null;
 	className?: string;
-}>(function Editor({ value, onFind, onView, onChange, knownComponents = [], completionComponents = [], completionAssets, completionSamples, completionLoading = false, completionFinishValues = [], completionFinishClasses = [], completionPalettes = [], completionVocab = null, lintVocab, extraComponentNames, focusHub = null, focusOnMount, caretColumn, onSelectionChange, isStaleEcho, onUserEdit, onLintCounts, measuredSparks = null, measuredPhoto = null, docKey, collab = null, latestValue, className }, ref) {
+}>(function Editor({ value, onFind, onView, onChange, knownLayouts = [], completionLayouts = [], completionAssets, completionSamples, completionLoading = false, completionFinishValues = [], completionFinishClasses = [], completionPalettes = [], completionVocab = null, lintVocab, extraLayoutNames, focusHub = null, focusOnMount, caretColumn, onSelectionChange, isStaleEcho, onUserEdit, onLintCounts, measuredSparks = null, measuredPhoto = null, docKey, collab = null, latestValue, className }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// A Fix all is running (it awaits its passes, lint-core `fixAllDetailed` with a pause): a second press waits for it.
@@ -660,15 +660,15 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, []);
 	const lastHasSelRef = React.useRef(false);
 	const [failed, setFailed] = React.useState(false);
-	const known = React.useMemo(() => new Set(knownComponents), [knownComponents]);
+	const known = React.useMemo(() => new Set(knownLayouts), [knownLayouts]);
 	// Real grammar lint when a vocabulary is supplied; otherwise the unknown-
 	// component-only fallback (keeps tests + vocab-less surfaces working).
 	const useRealLint = !!lintVocab?.names;
 	// Stable join keys so the memo only rebuilds when a SET changes (not identity).
-	const extraNamesKey = (extraComponentNames || []).join(',');
+	const extraNamesKey = (extraLayoutNames || []).join(',');
 	const finishKey = (completionFinishValues || []).join(',');
 	const classKey = (completionFinishClasses || []).join(',');
-	const compsKey = (completionComponents || []).map((c) => c.name).join(',');
+	const compsKey = (completionLayouts || []).map((c) => c.name).join(',');
 	const paletteKey = (completionPalettes || []).join(',');
 	// Universal/base modifiers (`dark`, `light`, `numbered`, …) for the `_class:` /
 	// `class:` completion, from the SAME lint vocabulary the linter validates against
@@ -682,8 +682,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: extraNamesKey / finishKey / paletteKey are the stable content-proxies; depending on the arrays themselves would rebuild every render. pluginsVersion moves when the shared plugin vocabulary does.
 	const vocabSets = React.useMemo(() => {
 		if (!useRealLint) return null;
-		// One builder for both editors' passes (deck-lint.ts): saved components, finishes and palettes are known names.
-		return studioVocabSets(lintVocab, { names: extraComponentNames, finishValues: completionFinishValues, palettes: completionPalettes });
+		// One builder for both editors' passes (deck-lint.ts): saved layouts, finishes and palettes are known names.
+		return studioVocabSets(lintVocab, { names: extraLayoutNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
@@ -744,7 +744,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const measuredPhotoRef = React.useRef(measuredPhoto);
 	measuredPhotoRef.current = measuredPhoto;
 	const buildAutocomplete = () => [
-		autocompletion({ override: studioCompletionSources(withLazyInlineCore(makeStudioCompletion(completionComponents, completionFinishValues, completionFinishClasses, { modifiers: completionModifiers, palettes: completionPalettes, registers: completionRegisters, vocab: completionVocab, inlineNext }), () => lintCoreNow() !== null, loadLintCore), makeAssetCompletion(() => assetsRef.current?.() ?? [], () => samplesRef.current?.() ?? []), completionComponents, completionRegisters), activateOnTyping: true, icons: false, maxRenderedOptions: 300, addToOptions: [iconPreviewOption], defaultKeymap: false, positionInfo: positionCompletionInfo }),
+		autocompletion({ override: studioCompletionSources(withLazyInlineCore(makeStudioCompletion(completionLayouts, completionFinishValues, completionFinishClasses, { modifiers: completionModifiers, palettes: completionPalettes, registers: completionRegisters, vocab: completionVocab, inlineNext }), () => lintCoreNow() !== null, loadLintCore), makeAssetCompletion(() => assetsRef.current?.() ?? [], () => samplesRef.current?.() ?? []), completionLayouts, completionRegisters), activateOnTyping: true, icons: false, maxRenderedOptions: 300, addToOptions: [iconPreviewOption], defaultKeymap: false, positionInfo: positionCompletionInfo }),
 		// The completion keys (Ctrl-Space, Option-Esc on macOS, Tab to accept) and the "No suggestions here" note, shared
 		// with CodeField and the Playground (completion-keys.js).
 		completionKeys(),
@@ -1176,7 +1176,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// which sends them to Filo (studio-filo.ts); `data-filo-owned` on the host tells the root this
 	// editor's undo is Filo's. Every change leaves through `onChange` with its edits, and an undo
 	// comes back through the `value` sync like any shell write.
-	// NOT ON `known`. The component list arrives a moment after the Studio paints, and rebuilding
+	// NOT ON `known`. The layout list arrives a moment after the Studio paints, and rebuilding
 	// here then replaced the editor's DOM under whatever the author had just typed: WebKit's own undo
 	// step pointed at the removed element, so Safari's Edit → Undo, the iPad keyboard bar and shake
 	// sent no `historyUndo` at all (ios-safari-undo, ci-flake-audit §3 (engineering/decisions/2026-11-04): the probe saw the editor
@@ -1425,7 +1425,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, [docKey, collabKey]);
 
 	// Reconfigure the completion when its vocabulary changes (a saved finish appears,
-	// a local component is added) — so it offers the fresh set without a remount.
+	// a local layout is added) — so it offers the fresh set without a remount.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
 		const view = viewRef.current;
@@ -1443,7 +1443,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			view.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
 			if (shown || askedByKey) startCompletion(view);
 		}
-		// The ready signals, read by tests: whether Ctrl-Space still waits on the component catalog ("ready" means no longer
+		// The ready signals, read by tests: whether Ctrl-Space still waits on the layout catalog ("ready" means no longer
 		// loading: the catalog arrived, or the shell stopped retrying it, StudioShell `catalogLoading`), and whether the
 		// modifier vocabulary has arrived (it lands after the catalog).
 		if (hostRef.current) {

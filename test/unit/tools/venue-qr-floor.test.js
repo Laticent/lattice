@@ -25,7 +25,7 @@ test('base.modifiers.css sets --qr-min per venue to the harness SCAN_MIN', () =>
 });
 
 test('laptop has no venue class; its floor is the cards\' own fallback', () => {
-  const cards = ['contact/contact', 'wifi/wifi'].map((f) => fs.readFileSync(path.join(__dirname, `../../../lib/components/connect/${f}.styles.css`), 'utf8')).join('');
-  const shared = fs.readFileSync(path.join(__dirname, '../../../lib/components/connect/_qr-card/qr-general.css'), 'utf8');
+  const cards = ['contact/contact', 'wifi/wifi'].map((f) => fs.readFileSync(path.join(__dirname, `../../../lib/layouts/connect/${f}.styles.css`), 'utf8')).join('');
+  const shared = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/connect/_qr-card/qr-general.css'), 'utf8');
   assert.match(shared + cards, new RegExp(`var\\(--qr-min,\\s*${SCAN_MIN.laptop}\\)`));
 });

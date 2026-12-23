@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/ai.js THEME_CANON — the facts-from-source drift gate (Win 2).
+ * Unit: lib/palette/ai.js THEME_CANON — the facts-from-source drift gate (Win 2).
  *
  * THEME_CANON is what the product AI (Foundry's theme generator) is told about
  * how a Lattice theme derives, so its 10 essential picks anticipate the OKLCH
@@ -16,8 +16,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { THEME_CANON, ASK_SYSTEM } = require('../../../lib/theme/ai.js');
-const { CATEGORICAL_COUNT, requiredTokenList } = require('../../../lib/theme/derive.js');
+const { THEME_CANON, ASK_SYSTEM } = require('../../../lib/palette/ai.js');
+const { CATEGORICAL_COUNT, requiredTokenList } = require('../../../lib/palette/derive.js');
 const { AA_LARGE } = require('../../../lib/core/color.js');
 
 describe('theme-canon (facts-from-source)', () => {

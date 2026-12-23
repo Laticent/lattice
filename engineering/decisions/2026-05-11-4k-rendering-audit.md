@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Continuation guide for converting remaining component px values to cqi and resolving every reported 4K visual defect
+summary: Continuation guide for converting remaining layout px values to cqi and resolving every reported 4K visual defect
 ---
 
 # 4K rendering audit — post px→cqi refactor
@@ -14,7 +14,7 @@ correctly because they're used *inside* section — which is a `container-type:
 size` container. However, two classes of problem remain:
 
 1. **Section-level cqi ambiguity** — critical, explains the header/footer bleed
-2. **65+ component-level hardcoded px values** — explains all the small elements
+2. **65+ layout-level hardcoded px values** — explains all the small elements
 
 ---
 
@@ -83,7 +83,7 @@ If PDF is also wrong → pursue Option B.
 
 ---
 
-## Component-level hardcoded px audit
+## Layout-level hardcoded px audit
 
 All 65 values below should be converted to cqi (formula: `px / 1280 * 100`).
 Keep `1px`/`2px`/`3px` **borders and decorative hairlines** as px.
@@ -432,7 +432,7 @@ grep -n "size\|viewport\|3840\|4k" lattice-emulator.js | head -30
 Render a single 4K slide and compare VS Code preview vs PDF to determine
 which contexts have the padding issue.
 
-### Step 2 — Fix high-priority component px values (2-3 hours)
+### Step 2 — Fix high-priority layout px values (2-3 hours)
 
 Work through sections 1-6 of the audit above in order. These cover the
 reported symptoms: corner badges, divider/closing squish, timeline circles,
@@ -464,7 +464,7 @@ in PDF export. Verify SVG dimensions match the expected 3456px container.
 Cannot do this in headless mode. Requires the desktop session (marp-vscode
 preview or PDF viewer) to verify:
 - HD slides look identical to pre-refactor
-- 4K slides look proportionally correct (header/footer chrome, all components)
+- 4K slides look proportionally correct (header/footer chrome, all layouts)
 - Divider and closing slides fill horizontally
 - Timeline circles are proportional
 - Corner badges readable
@@ -472,7 +472,7 @@ preview or PDF viewer) to verify:
 ### Step 7 — Commit
 
 Use small focused commits per section if logical. Final commit includes:
-- Component-level px→cqi conversions
+- Layout-level px→cqi conversions
 - Any fix to section-level cqi (from Step 1)
 - Gotchas entry for 4K rendering behavior
 

@@ -15,12 +15,12 @@ source: https://github.com/Laticent/lattice/pull/3362
   P2 · [no ticket] make the palette argument reach the bundled deck's front matter
        why now   — measured 2026-11-27 in a real VS Code (1.142.0, marp-vscode 3.6.1):
                    `node tools/export-marp.js examples/coda-everywhere.md out cuoio`
-                   writes themes/cuoio*.css and registers them in .vscode/settings.json,
-                   but the deck keeps `theme: indaco`. Marp finds no `indaco` theme and
+                   writes palettes/cuoio*.css and registers them in .vscode/settings.json,
+                   but the deck keeps `palette: indaco`. Marp finds no `indaco` theme and
                    falls back to its default with no warning: white slides, no card fills,
                    split-panel's dark panel gone and its column clipped. Without the
                    argument the bundle is right (it ships the deck's own palette).
-       done when — with a palette argument the bundled deck's `theme:` names that palette
+       done when — with a palette argument the bundled deck's `palette:` names that palette
                    (or the export refuses the mismatch), a unit test pins it, and the
                    owner has seen dark and light renders of a bundle made both ways.
 ```

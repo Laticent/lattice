@@ -171,13 +171,13 @@ function isStructural(el, mode, parentMode) {
 	return parentMode === 'grid';
 }
 
-// A short identity for a box: the slide number for a <section> (plus its component
+// A short identity for a box: the slide number for a <section> (plus its layout
 // _class, if any), else the element's most specific class token, else its tag.
 function identityOf(el, _win, sectionIndex) {
 	if (el.tagName === 'SECTION') {
 		const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
 		// Skip the structural/mode classes the engine always adds; a leftover token is
-		// the component the slide opted into via `_class`.
+		// the layout the slide opted into via `_class`.
 		const comp = cls.find((c) => !/^(form|dark|light|lattice)$/.test(c));
 		return comp ? `slide ${sectionIndex + 1} · ${comp}` : `slide ${sectionIndex + 1}`;
 	}

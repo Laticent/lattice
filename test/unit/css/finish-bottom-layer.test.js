@@ -6,12 +6,12 @@
  * PDF rasterizer draws it through gray. But only the BOTTOM layer may end on the
  * SOLID canvas. A layer painted above it that ends solid paints the slide color over
  * everything below it. `halo`'s vignette and `nimbus`'s four blooms all did, so the
- * committed examples/finish-backdrops.pdf showed a blank white slide with a gray rim
+ * committed examples/finish-showcase.pdf showed a blank white slide with a gray rim
  * on both, and no gate saw it (2026-09-23-portable-packages.md §1).
  *
  * So this walks every shipped preset and asserts, on the export face:
  *   - A full-bleed `--fin-edge-opaque` has no solid-canvas stop. The edge pseudo
- *     paints above the whole backdrop, so nothing in it is ever the bottom layer. A
+ *     paints above the whole finish layer, so nothing in it is ever the bottom layer. A
  *     corner patch (ledger's fold) covers only its corner and is exempt.
  *   - `--fin-wash-opaque` has a solid-canvas stop in its LAST full-bleed layer at most.
  *     The wash layers sit under the texture, and the last one listed is the bottom. A

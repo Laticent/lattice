@@ -8,7 +8,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, setEditorContent, test, waitForStudio
 // at the three widths that ship, with a mouse on Chromium and a real touch tap on WebKit.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Title

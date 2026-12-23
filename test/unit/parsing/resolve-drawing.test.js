@@ -3,7 +3,7 @@
  *
  * Pure mapping from the deck front-matter `drawing:` value (clean / sketch /
  * sketch-headings) to the CSS class tokens the three render paths append to every
- * section. The sibling of resolve-finish (the backdrop axis); the two compose.
+ * section. The sibling of resolve-finish (the finish layer axis); the two compose.
  */
 
 const { test, describe } = require('node:test');
@@ -66,7 +66,7 @@ describe('resolve-drawing', () => {
   });
 
   test('readFrontMatterDrawing extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\ndrawing: sketch\n---\n\n# H\n\n`drawing: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\ndrawing: sketch\n---\n\n# H\n\n`drawing: not-this` in body\n';
     assert.equal(readFrontMatterDrawing(md), 'sketch');
     assert.equal(drawingClassesFromSource(md), 'sketch');
     assert.equal(drawingClassesFromSource('---\nmode: sketch\n---\n'), '', 'the old key renders nothing');
@@ -75,7 +75,7 @@ describe('resolve-drawing', () => {
   test('readFrontMatterDrawing accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterDrawing('---\ndrawing: "sketch-headings"\n---\n'), 'sketch-headings');
     assert.equal(readFrontMatterDrawing("---\ndrawing: 'clean'\n---\n"), 'clean');
-    assert.equal(readFrontMatterDrawing('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterDrawing('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterDrawing(''), null);
   });
 

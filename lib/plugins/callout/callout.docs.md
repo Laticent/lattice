@@ -81,7 +81,7 @@ callout "1" in size lg. `lattice lint` warns on it; quote the word to keep it as
 
 ## Where it draws today
 
-| Component | How a label names its mark | What the ring and marker land on |
+| Layout | How a label names its mark | What the ring and marker land on |
 |---|---|---|
 | `heatmap` | A cell, by its row and column labels as the chart prints them, `row="Feb 2026", col=M2` (case and extra spaces do not matter); or the short form `for=`, its index counted row by row from 0 (`for=14`) or `Row/Column` (`for=Feb 2026/M2`) | The cell, ringed, with the marker on its corner |
 | `bar` | `for=Q2`, a category by name or index; in a grouped chart one bar as `for=Q2/North` | The bar, or the category's group of bars, ringed |
@@ -181,7 +181,7 @@ slash separates the two; `row=` and `col=` name it whatever it holds. Two rows w
 resolve to the first.
 
 On every other slide a `@callout{…}` span still renders as code, and `lattice lint` says that no
-component on the slide reads it. Callouts reach the remaining charts one family at a time
+layout on the slide reads it. Callouts reach the remaining charts one family at a time
 (`2026-10-20-callout-placement.md` § 7).
 
 ## Narration, the PDF and screen readers
@@ -207,7 +207,7 @@ component on the slide reads it. Callouts reach the remaining charts one family 
   message lists the names it can use); and a `key` legend, which these charts do not draw yet;
 - the `{1, lg}` shape above;
 - a seventh callout on one chart, and each one after it, which the chart does not draw;
-- a callout on a slide where no component reads one yet.
+- a callout on a slide where no layout reads one yet.
 
 It also notes, as info, a callout the author switched off (rule `legend-off`), and a callout written
 in the pre-split `@legend{…}` spelling (rule `callout-spelling`).
@@ -215,12 +215,12 @@ in the pre-split `@legend{…}` spelling (rule `callout-spelling`).
 Whatever a chart does not draw — a target that names no mark, a `key` legend, a label the lane
 cannot hold, a callout past the sixth — its description lists under "Not drawn".
 
-## For components
+## For layouts
 
 Callouts and the key share one model and reader, `lib/core/legend.js` (`readLegend`; `spanKind`
 says which prefix a span was written with). The SVG emitter is `laneSvg` in
 `lib/plugins/chart-family/shared/legend-svg.js`, beside the placement pass it uses, since
-`lib/core` may not import a component. The family's shared layer is
+`lib/core` may not import a layout. The family's shared layer is
 `lib/plugins/chart-family/shared/callout-layer.js`, which a chart adopts in five steps:
 
 1. `around(html, ctx, run)` takes the slide's callout paragraphs off the section (`lift`), runs the chart's

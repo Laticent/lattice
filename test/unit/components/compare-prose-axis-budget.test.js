@@ -16,7 +16,7 @@ const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const w = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
 const deck = ({ fm = [], meta = 'layout=compare-prose, class=axis', eyebrow = false, lede = w(12), titles = ['Own the verb', 'Widen the reach'], bodies = [w(12), w(12)], note = null }) => [
-  '---', 'theme: indaco', ...fm, '---', '',
+  '---', 'palette: indaco', ...fm, '---', '',
   `<!-- @meta{${meta}} -->`, '',
   ...(eyebrow ? ['`Data kit · two philosophies`', ''] : []),
   '## The second axis.', '',

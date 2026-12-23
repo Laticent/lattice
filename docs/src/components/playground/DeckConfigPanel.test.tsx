@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { PRESETS, withPresetTable } from '../../../../lib/core/front-matter-key.js';
+import { DECK_THEMES, withThemeTable } from '../../../../lib/core/front-matter-key.js';
 import { DeckConfigPanel } from './DeckConfigPanel';
 
 // The Playground's Deck settings rows. The front-matter rules themselves (what is written,
@@ -37,7 +37,7 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 	it('each list opens on ONE Auto head and does not repeat the value Auto lands on', async () => {
 		const { user } = mount(CLEAN);
 		const pickers = screen.getAllByRole('combobox');
-		// Theme, Color mode, Preset, Finish, Headline, Rule, Eyebrow, Corners, Mode, Size, Venue, Splitting.
+		// Palette, Color mode, Theme, Finish, Headline, Rule, Eyebrow, Corners, Mode, Size, Venue, Splitting.
 		expect(pickers).toHaveLength(12);
 		for (const picker of pickers) {
 			await user.click(picker);
@@ -64,23 +64,24 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 		}
 	});
 
-	it('names where Auto lands: the site palette, the preset’s value, the designed size', async () => {
-		mount('---\nmarp: true\npreset: editorial\n---\n\n# Hi\n');
-		expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — follow the site (Indaco)');
+	it('names where Auto lands: the site palette, the theme’s value, the designed size', async () => {
+		mount('---\nmarp: true\ntheme: editorial\n---\n\n# Hi\n');
+		// A shipped theme names the house-default palette, which leaves the palette to the site (themeValueOverSite).
+		expect(screen.getByRole('combobox', { name: 'Choose palette' })).toHaveTextContent('Auto — follow the site (Indaco)');
 		// Editorial's headline is left, so the deck resolves there with no key of its own.
 		expect(screen.getByRole('combobox', { name: 'Choose headline align' })).toHaveTextContent(/^Auto — Left/);
-		expect(screen.getByRole('combobox', { name: 'Choose preset' })).toHaveTextContent('Editorial');
+		expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Editorial');
 		expect(screen.getByRole('combobox', { name: 'Choose venue' })).toHaveTextContent(/^Auto — Laptop/);
 	});
 
 	it('a pick writes the key, and Auto takes it back out', async () => {
 		const { user, get } = mount(CLEAN);
-		await user.click(screen.getByRole('combobox', { name: 'Choose theme' }));
+		await user.click(screen.getByRole('combobox', { name: 'Choose palette' }));
 		await user.click(screen.getByRole('option', { name: 'Atelier' }));
-		expect(get()).toContain('theme: atelier');
-		await user.click(screen.getByRole('combobox', { name: 'Choose theme' }));
+		expect(get()).toContain('palette: atelier');
+		await user.click(screen.getByRole('combobox', { name: 'Choose palette' }));
 		await user.click(screen.getByRole('option', { name: /^Auto/ }));
-		expect(get()).not.toContain('theme:');
+		expect(get()).not.toContain('palette:');
 
 		await user.click(screen.getByRole('combobox', { name: 'Choose finish' }));
 		await user.click(screen.getByRole('option', { name: /Atrium/ }));
@@ -94,8 +95,8 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 		expect(get()).not.toContain('venue:');
 	});
 
-	it('under a preset, Auto restores the preset’s value and a different pick is the override', async () => {
-		const { user, get } = mount('---\nmarp: true\npreset: editorial\n---\n\n# Hi\n');
+	it('under a theme, Auto restores the theme’s value and a different pick is the override', async () => {
+		const { user, get } = mount('---\nmarp: true\ntheme: editorial\n---\n\n# Hi\n');
 		await user.click(screen.getByRole('combobox', { name: 'Choose finish' }));
 		await user.click(screen.getByRole('option', { name: /^None/ }));
 		expect(get()).toMatch(/\nfinish: none\n/);
@@ -106,15 +107,15 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 
 	it('groups the color-vision palettes under their heading', async () => {
 		const { user } = mount(CLEAN);
-		await user.click(screen.getByRole('combobox', { name: 'Choose theme' }));
+		await user.click(screen.getByRole('combobox', { name: 'Choose palette' }));
 		const group = screen.getByRole('group');
 		expect(within(group).getByText(/Accessibility/)).toBeInTheDocument();
 		expect(within(group).getByRole('option')).toHaveTextContent('Tritanopia');
 	});
 
 	it('an unknown deck theme shows Auto and a caution note naming the fallback', () => {
-		mount('---\nmarp: true\ntheme: made-up\n---\n\n# Deck\n');
-		expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent(/^Auto/);
+		mount('---\nmarp: true\npalette: made-up\n---\n\n# Deck\n');
+		expect(screen.getByRole('combobox', { name: 'Choose palette' })).toHaveTextContent(/^Auto/);
 		expect(screen.getByText(/made-up/)).toHaveTextContent(/Indaco/);
 	});
 
@@ -196,34 +197,34 @@ describe('DeckConfigPanel — the fields allow-list', () => {
 	});
 });
 
-// P0 of engineering/decisions/2026-11-20-deck-preset-study.md (§5 D1): Auto FOLLOWS a preset's recommended palette and
-// color mode, so the control names it. No shipped preset recommends either yet, so this runs on a probe preset.
-describe('DeckConfigPanel — Auto names a preset recommendation (P0)', () => {
-	const PROBE = { label: 'Probe', desc: '', values: { theme: 'cuoio', 'color-mode': 'dark' } };
-	it('labels Auto with the preset value, and only while the deck leaves the key to it', () => {
-		withPresetTable({ ...PRESETS, probe: PROBE }, () => {
-			mount('---\nmarp: true\npreset: probe\n---\n\n# Hi\n');
-			expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — Cuoio (preset)');
-			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (preset)');
+// P0 of engineering/decisions/2026-11-20-deck-preset-study.md (§5 D1): Auto FOLLOWS a theme's recommended palette and
+// color mode, so the control names it. No shipped theme recommends either yet, so this runs on a probe theme.
+describe('DeckConfigPanel — Auto names a theme recommendation (P0)', () => {
+	const PROBE = { label: 'Probe', desc: '', values: { palette: 'atelier', 'color-mode': 'dark' } };
+	it('labels Auto with the theme value, and only while the deck leaves the key to it', () => {
+		withThemeTable({ ...DECK_THEMES, probe: PROBE }, () => {
+			mount('---\nmarp: true\ntheme: probe\n---\n\n# Hi\n');
+			expect(screen.getByRole('combobox', { name: 'Choose palette' })).toHaveTextContent('Auto — Atelier (theme)');
+			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (theme)');
 		});
 	});
-	it('a pre-1.0 class: light pins nothing, so the color-mode label still names the preset', () => {
-		withPresetTable({ ...PRESETS, probe: PROBE }, () => {
-			mount('---\nmarp: true\npreset: probe\nclass: light\n---\n\n# Hi\n');
-			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (preset)');
-			expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — Cuoio (preset)');
+	it('a pre-1.0 class: light pins nothing, so the color-mode label still names the theme', () => {
+		withThemeTable({ ...DECK_THEMES, probe: PROBE }, () => {
+			mount('---\nmarp: true\ntheme: probe\nclass: light\n---\n\n# Hi\n');
+			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (theme)');
+			expect(screen.getByRole('combobox', { name: 'Choose palette' })).toHaveTextContent('Auto — Atelier (theme)');
 		});
 	});
 	it('control: a written theme takes the theme label back', () => {
-		withPresetTable({ ...PRESETS, probe: PROBE }, () => {
-			mount('---\nmarp: true\npreset: probe\ntheme: indaco\n---\n\n# Hi\n');
-			expect(screen.getByRole('combobox', { name: 'Choose theme' })).not.toHaveTextContent('(preset)');
+		withThemeTable({ ...DECK_THEMES, probe: PROBE }, () => {
+			mount('---\nmarp: true\ntheme: probe\npalette: indaco\n---\n\n# Hi\n');
+			expect(screen.getByRole('combobox', { name: 'Choose palette' })).not.toHaveTextContent('(theme)');
 		});
 	});
 	it('control: a recommended palette the host does not have is not named', () => {
-		withPresetTable({ ...PRESETS, probe: { ...PROBE, values: { ...PROBE.values, theme: 'not-a-palette' } } }, () => {
-			mount('---\nmarp: true\npreset: probe\n---\n\n# Hi\n');
-			expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — follow the site (Indaco)');
+		withThemeTable({ ...DECK_THEMES, probe: { ...PROBE, values: { ...PROBE.values, palette: 'not-a-palette' } } }, () => {
+			mount('---\nmarp: true\ntheme: probe\n---\n\n# Hi\n');
+			expect(screen.getByRole('combobox', { name: 'Choose palette' })).toHaveTextContent('Auto — follow the site (Indaco)');
 		});
 	});
 });

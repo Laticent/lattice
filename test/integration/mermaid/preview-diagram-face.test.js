@@ -76,7 +76,7 @@ async function previewFaces(deckSource, theme) {
 
   const out = engine.render(deckSource, theme, { preview: true });
   const css = composeCss({
-    themeCss: fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8'),
+    themeCss: fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8'),
     baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
     sizeName: out.sizeName,
   });
@@ -182,7 +182,7 @@ function assertNoForeignFace(census, label) {
  */
 const PER_BLOCK_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 drawing: sketch
 ---
 

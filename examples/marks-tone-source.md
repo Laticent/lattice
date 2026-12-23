@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: carbone
+palette: carbone
 pagination: true
 header: "Marks · tone source"
 chart-finish: tone ink
@@ -15,7 +15,7 @@ chart-finish: tone ink
 
 `Charts · chart-finish: tone ink · tone accent`
 
-Tone draws one hue in eight steps. Until now that hue was always chart color one; now a deck can draw it in its own heading ink, or in the theme's accent.
+Tone draws one hue in eight steps. Until now that hue was always chart color one; now a deck can draw it in its own heading ink, or in the palette's accent.
 
 ---
 
@@ -144,4 +144,4 @@ Tone draws one hue in eight steps. Until now that hue was always chart color one
 
 # Pick the hue once, in the front matter
 
-`chart-finish: tone ink` draws every chart in the deck's own ink. `chart-finish: tone accent` draws it in the theme's accent.
+`chart-finish: tone ink` draws every chart in the deck's own ink. `chart-finish: tone accent` draws it in the palette's accent.

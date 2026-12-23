@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: atelier-dark
+palette: atelier-dark
 pagination: true
 header: "Lattice · Accent foreground contrast"
 ---
@@ -44,7 +44,7 @@ Both paths are viable. The difference is where we spend the next 18 months.
 ## The fix has four moving parts.
 
 1. One source of truth
-   - `--on-accent` is curated per theme for AAA contrast against that theme's accent, in both light and dark.
+   - `--on-accent` is curated per palette for AAA contrast against that palette's accent, in both light and dark.
 2. Derived muted tiers
    - Secondary, ghost, and watermark inks mix down from `--on-accent` by opacity — no white-on-pale collisions.
 3. Consumers realigned
@@ -59,9 +59,9 @@ Both paths are viable. The difference is where we spend the next 18 months.
 
 ## How the accent ink resolves.
 
-1. Theme sets accent
+1. Palette sets accent
    - _A near-black, a cream, a lime — whatever the brand calls for_
-2. Theme pairs on-accent
+2. Palette pairs on-accent
    - _The contrast partner, tuned to AAA against that accent_
 3. Tiers derive
    - _Secondary / ghost / watermark mix down by opacity_
@@ -98,4 +98,4 @@ The left rail fills with the raw accent. Its eyebrow rides `--on-accent` at full
 
 ## Curated once. Readable everywhere.
 
-Reuse the ink the theme already trusts.
+Reuse the ink the palette already trusts.

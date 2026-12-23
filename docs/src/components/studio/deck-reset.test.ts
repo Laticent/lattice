@@ -5,29 +5,29 @@ const deck = (fm: string, body = '# One\n\n---\n\n# Two\n') => `---\n${fm}\n---\
 
 describe('deck reset: only the keys the pane changed go back', () => {
 	it('groups a key with its indented lines, and keeps comments as their own entries', () => {
-		const e = fmEntries('theme: cuoio\nterms:\n  a: b\n  c: d\n# a note\npagination: true');
-		expect(e.map((x) => x.key)).toEqual(['theme', 'terms', null, 'pagination']);
+		const e = fmEntries('palette: cuoio\nterms:\n  a: b\n  c: d\n# a note\npagination: true');
+		expect(e.map((x) => x.key)).toEqual(['palette', 'terms', null, 'pagination']);
 		expect(e[1].lines).toEqual(['terms:', '  a: b', '  c: d']);
 	});
 
 	it('names the keys a write added, removed or changed', () => {
-		expect(touchedKeys(deck('theme: cuoio\npagination: true'), deck('theme: indaco\nfooter: Q3'))).toEqual(['theme', 'pagination', 'footer']);
-		expect(touchedKeys(deck('theme: cuoio'), deck('theme: cuoio'))).toEqual([]);
+		expect(touchedKeys(deck('palette: cuoio\npagination: true'), deck('palette: indaco\nfooter: Q3'))).toEqual(['palette', 'pagination', 'footer']);
+		expect(touchedKeys(deck('palette: cuoio'), deck('palette: cuoio'))).toEqual([]);
 	});
 
 	it("reverts the pane's keys and keeps everyone else's edits, the body and the order", () => {
-		const base = deck('theme: cuoio\npagination: true\nviews:\n  exec: [1]');
+		const base = deck('palette: cuoio\npagination: true\nviews:\n  exec: [1]');
 		// The pane turned page numbers off; meanwhile the editor added a view and a collaborator changed the footer.
-		const now = deck('theme: cuoio\npagination: false\nviews:\n  exec: [1]\n  board: [2]\nfooter: Q4', '# One edited\n');
+		const now = deck('palette: cuoio\npagination: false\nviews:\n  exec: [1]\n  board: [2]\nfooter: Q4', '# One edited\n');
 		const out = revertKeys(now, base, ['pagination']);
-		expect(out).toBe(deck('theme: cuoio\npagination: true\nviews:\n  exec: [1]\n  board: [2]\nfooter: Q4', '# One edited\n'));
+		expect(out).toBe(deck('palette: cuoio\npagination: true\nviews:\n  exec: [1]\n  board: [2]\nfooter: Q4', '# One edited\n'));
 		expect(keysDiffer(out, base, ['pagination'])).toBe(false);
 	});
 
 	it('removes a key the visit added, and brings back one the visit removed', () => {
-		expect(revertKeys(deck('theme: cuoio\nheader: Draft'), deck('theme: cuoio'), ['header'])).toBe(deck('theme: cuoio'));
-		const back = revertKeys(deck('theme: cuoio'), deck('theme: cuoio\nheader: Draft'), ['header']);
-		expect(back).toBe(deck('theme: cuoio\nheader: Draft'));
+		expect(revertKeys(deck('palette: cuoio\nheader: Draft'), deck('palette: cuoio'), ['header'])).toBe(deck('palette: cuoio'));
+		const back = revertKeys(deck('palette: cuoio'), deck('palette: cuoio\nheader: Draft'), ['header']);
+		expect(back).toBe(deck('palette: cuoio\nheader: Draft'));
 	});
 
 	it('drops a block the visit created when the reset empties it, and leaves the body flush', () => {
@@ -43,30 +43,30 @@ describe('deck reset: only the keys the pane changed go back', () => {
 
 	it("keeps the source's own line endings", () => {
 		const crlf = (fm: string) => `---\r\n${fm.split('\n').join('\r\n')}\r\n---\r\n\r\n# One\r\n`;
-		expect(revertKeys(crlf('theme: indaco\nsize: 16:9'), crlf('theme: cuoio\nsize: 16:9'), ['theme'])).toBe(crlf('theme: cuoio\nsize: 16:9'));
+		expect(revertKeys(crlf('palette: indaco\nsize: 16:9'), crlf('palette: cuoio\nsize: 16:9'), ['palette'])).toBe(crlf('palette: cuoio\nsize: 16:9'));
 	});
 
 	it('reads a list written flush under its key as part of that key', () => {
 		expect(touchedKeys(deck('tags:\n- a\n- b'), deck('tags:\n- c'))).toEqual(['tags']);
-		expect(revertKeys(deck('tags:\n- c\ntheme: x'), deck('tags:\n- a\n- b\ntheme: x'), ['tags'])).toBe(deck('tags:\n- a\n- b\ntheme: x'));
+		expect(revertKeys(deck('tags:\n- c\npalette: x'), deck('tags:\n- a\n- b\npalette: x'), ['tags'])).toBe(deck('tags:\n- a\n- b\npalette: x'));
 	});
 
 	it('sees a quoted key', () => {
-		expect(touchedKeys(deck('"theme": cuoio'), deck('"theme": indaco'))).toEqual(['theme']);
+		expect(touchedKeys(deck('"palette": cuoio'), deck('"palette": indaco'))).toEqual(['palette']);
 	});
 
 	it('puts a key the visit removed back in its place', () => {
-		const base = deck('# deck\nsize: 16:9\nheader: Draft\ntheme: cuoio');
-		expect(revertKeys(deck('# deck\nsize: 16:9\ntheme: cuoio'), base, ['header'])).toBe(base);
+		const base = deck('# deck\nsize: 16:9\nheader: Draft\npalette: cuoio');
+		expect(revertKeys(deck('# deck\nsize: 16:9\npalette: cuoio'), base, ['header'])).toBe(base);
 	});
 
 	it('brings back a block the visit removed whole, in its own shape', () => {
-		const base = '---\ntheme: cuoio\n---\n# One\n';
-		expect(revertKeys('# One\n', base, ['theme'])).toBe(base);
+		const base = '---\npalette: cuoio\n---\n# One\n';
+		expect(revertKeys('# One\n', base, ['palette'])).toBe(base);
 	});
 
 	it('is a no-op with no keys', () => {
-		const s = deck('theme: cuoio');
-		expect(revertKeys(s, deck('theme: indaco'), [])).toBe(s);
+		const s = deck('palette: cuoio');
+		expect(revertKeys(s, deck('palette: indaco'), [])).toBe(s);
 	});
 });

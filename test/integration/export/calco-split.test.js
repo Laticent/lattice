@@ -29,12 +29,12 @@ const FIXTURE = `<!doctype html><html><head><style>
   h2 { position: absolute; left: 64px; top: 120px; margin: 0; font-size: 40px; line-height: 48px; }
   p.eyebrow { position: absolute; left: 64px; top: 90px; margin: 0; font-size: 14px; }
   p.sub { position: absolute; left: 64px; top: 180px; margin: 0; font-size: 20px; }
-  .backdrop { position: absolute; inset: 0; z-index: -2; background: linear-gradient(135deg, #e8eef5, #ffffff); }
+  .finish-layer { position: absolute; inset: 0; z-index: -2; background: linear-gradient(135deg, #e8eef5, #ffffff); }
   .card { position: absolute; left: 64px; top: 300px; width: 400px; height: 200px; background: #f0f4f8; }
   .blend { position: absolute; left: 0; top: 300px; width: 1280px; height: 200px; background: #888888; mix-blend-mode: difference; }
 </style></head><body>
 <section id="a" data-lattice-slide="1">
-  <div class="backdrop"></div>
+  <div class="finish-layer"></div>
   <header>Deck · Part</header>
   <p class="eyebrow"><code>Context</code></p>
   <h2>The slide title</h2>
@@ -84,21 +84,21 @@ describe('calco roles and background split in Chromium', () => {
         bg: getComputedStyle(el).backgroundColor,
         image: getComputedStyle(el).borderImageSource,
         h2: getComputedStyle(el.querySelector('h2')).visibility,
-        backdrop: getComputedStyle(el.querySelector('.backdrop')).visibility,
+        finishLayer: getComputedStyle(el.querySelector('.finish-layer')).visibility,
         styles: document.querySelectorAll('head style').length,
       }));
     const before = await state();
     await h.evaluate(splitSlide, 'background');
     const bg = await state();
     assert.equal(bg.h2, 'hidden');
-    assert.equal(bg.backdrop, 'visible', 'the decorative layer under the content is the background');
+    assert.equal(bg.finishLayer, 'visible', 'the decorative layer under the content is the background');
     assert.equal(bg.bg, before.bg, 'the slide keeps its own fill');
     assert.equal(bg.image, before.image, 'and its rule');
     await h.evaluate(restoreSplit);
     await h.evaluate(splitSlide, 'foreground');
     const fg = await state();
     assert.equal(fg.h2, 'visible');
-    assert.equal(fg.backdrop, 'hidden');
+    assert.equal(fg.finishLayer, 'hidden');
     assert.equal(fg.bg, 'rgba(0, 0, 0, 0)');
     assert.equal(fg.image, 'none', 'the border-image rule is the background, not the foreground');
     await h.evaluate(restoreSplit);
@@ -112,7 +112,7 @@ describe('calco roles and background split in Chromium', () => {
         const s = document.createElement('section');
         s.id = id;
         s.setAttribute('data-lattice-slide', 'x');
-        s.innerHTML = '<div class="backdrop"><i></i></div>';
+        s.innerHTML = '<div class="finish-layer"><i></i></div>';
         s.querySelector('i').style.cssText = `position:absolute;inset:0;background:${bg}`;
         document.body.appendChild(s);
       };
@@ -154,7 +154,7 @@ describe('calco roles and background split in Chromium', () => {
     await page.evaluate(() => {
       for (const el of document.querySelectorAll('section')) el.style.border = '0';
       document.querySelector('#b .blend')?.remove();
-      for (const el of document.querySelectorAll('.backdrop')) el.remove();
+      for (const el of document.querySelectorAll('.finish-layer')) el.remove();
     });
     const all = await page.$$('section[data-lattice-slide]');
     const { slides, backgrounds } = await captureSlides(all, { type: 'png' }, true);

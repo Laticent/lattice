@@ -28,7 +28,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const base = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 // A slide carrying a Mermaid fence — `language-mermaid` is what the renderer counts.
 const DIAGRAM_HTML =
 	'<article class="lattice"><section class="form" id="1"><div class="cell-stage">' +

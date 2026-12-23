@@ -72,7 +72,7 @@ the board filter *is* the rollup, so we expect not to.
 
 ### Label taxonomy
 
-- `area:*` — the 12 component buckets (`anchor`, `statement`, `inventory`,
+- `area:*` — the 12 layout buckets (`anchor`, `statement`, `inventory`,
   `comparison`, `progression`, `evidence`, `imagery`, `chart`, `diagram`, `math`,
   `code`, `legal`) plus cross-cutting (`engine`, `theming`, `docs`, `infra`,
   `website`). Reuses vocabulary the repo already speaks; doubles as the

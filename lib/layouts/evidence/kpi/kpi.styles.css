@@ -1,0 +1,1128 @@
+/* kpi — extracted from lib/_legacy.css (batch 7).
+ * See lib/layouts/kpi/kpi.manifest.json for the component contract.
+ */
+
+/* ── KPI ───────────────────────────────────────────────────────────────
+ * ## heading (with optional inline-code eyebrow above)
+ * 1. 94%                  (the value: the lead, lifted to `.lat-label`)
+ *    - Signal-classification success
+ *    - target 99%, +2pp QoQ `On plan` `Board`
+ * 2. 18 min
+ *    - p99 decision close
+ *    - target 10 ms, -3 ms QoQ `On plan` `SRE`
+ *
+ * Executive KPI system. One cohesive base, five layout modifiers:
+ *
+ *   kpi (bare)       — defaults to `briefing` (hero + 3 supports)
+ *   kpi.briefing     — board / financial: hero left + 3 hairline supports
+ *   kpi.ops          — SLO/SLA: 2×2 grid, slipping metrics in --warn
+ *   kpi.compliance   — legal / regulatory: vertical list + source footer
+ *   kpi.trajectory   — investor / period: 4-up cards, categorical stripes
+ *   kpi.lead    — single hero metric, monumentalised
+ *
+ * Shared primitives across all five:
+ *   · Eyebrow (code) — inline-code paragraph, mono small caps "Domain · Period"
+ *   · Headline (h2)  — Playfair serif, one statement
+ *   · Number (.lat-label)— Playfair display, tabular figures
+ *   · Pill (code)    — trailing inline `code` becomes a status / audience
+ *                       pill; first pill carries the status color
+ *
+ * The bare `kpi` class resolves to briefing styling — when authors don't
+ * pick a modifier, they get the power-play default.
+ * ──────────────────────────────────────────────────────────────────────── */
+section.kpi > .cell-stage {
+  display: flex; flex-direction: column;
+  /* No extra stage padding. The old header-clearance padding-top was a SECTION
+   * concern (the body used to sit directly under the running header); the masthead
+   * band now clears the header and supplies the gap above the stage, and the frame
+   * already reserves the footer via the section's padding-bottom. Adding stage
+   * padding here only shortened the bounded stage (flex cell-tree §6) and clipped
+   * the densest variant's last metric. The stage runs full-height; the grids below
+   * distribute into it. */
+}
+/* Eyebrow — an inline-code paragraph above the heading. The central eyebrow
+ * rule (base.modifiers.css) supplies the mono/uppercase chrome; kpi only tunes
+ * the gap to the headline. Authored as `code`, never an h3, so it never trips
+ * a heading-order lint. */
+section.kpi > .cell-stage > p:has(> .lat-pill:only-child):not(:where([data-prose])) {
+  margin: 0;
+  padding: 0 0 var(--sp-xs) 0;
+}
+section.kpi h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  color: var(--text-heading);
+  line-height: var(--lh-tight);
+  margin: 0;
+  padding: 0 0 var(--sp-md) 0;
+}
+section.kpi > .cell-stage > ol,
+section.kpi > .cell-stage > ul {
+  list-style: none; padding: 0; margin: 0;
+  /* flex:1 fills the stage. The `min-height:auto` floor STAYS — deliberately, and
+   * #1277 is the record of what happens when it doesn't.
+   *
+   * The bug that issue names was real: every bare-kpi slide demanded 1484.58px
+   * against a 1069–1203px stage, the identical number on twelve unrelated decks.
+   * But the cause was the row COUNT, not this floor. The briefing grid hard-coded
+   * three support rows, so a 3-metric slide (hero + TWO supports — 68 of the 81
+   * bare-kpi slides in the corpus) billed the stage for a row that held nothing.
+   * Size the template to the metrics actually authored and the demand drops to two
+   * rows, which fits: the shipped corpus goes 27 clipped slides to 9 on that change
+   * alone, MEASURED both ways.
+   *
+   * Round two of this fix added `min-height: 0` here as well. It also passed the
+   * corpus — and it was wrong, in the expensive direction. Clamping the list to the
+   * stage does not remove the overflow, it MOVES it inside the frame, where the
+   * stage's clip can no longer be the thing that catches it:
+   *   · at tall/strip the linearized list centers, so a clamped list threw content
+   *     off the TOP — the ledger opened mid-metric, and a cut head announces itself
+   *     to nobody (a cut tail does);
+   *   · with a trailing source line (`.below-note`, an engine-supported shape on 26
+   *     shipped slides) the grid still floors at its content, so it painted ON TOP
+   *     of the note — 25px of text over text, with the stage probe reading 0.
+   * Both were silent to every gate here. Growing past the stage and letting the
+   * STAGE clip is the honest failure: it is visible, and the probe reports it.
+   * `compliance` keeps a local `min-height: 0` (see it) because it is a flex column
+   * that re-flows rather than overprinting. */
+  flex: 1;
+}
+section.kpi > .cell-stage > :where(ol, ul) > li::marker { content: ''; }
+section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) {
+  list-style: none; padding: 0; margin: 0;
+}
+section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li::marker { content: ''; }
+
+/* THE STATUS PILL is a status MARK (engineering/decisions/2026-10-24-status-is-one-system.md): the
+ * deck's status solid (`--state-X-hue`, muted or vivid by `color-intensity:`), its label in the one ink
+ * `--on-mark`, the drawn mark leading it, a rim in the status ink, and on warn the signal ring as its
+ * border. The modifier's nth-child hooks below set them per row (`--lat-pill-edge` / `-bg` / `-ink`,
+ * `--kpi-pill-mark`, `--kpi-pill-mark-box`, `--kpi-pill-rim`); later pills on a row reset to neutral.
+ *
+ * The MARK is load-bearing, not decoration. The status solids share one lightness, so a label in one
+ * ink on a status fill carries the status by hue alone, and under achromatopsia the trio collapses
+ * (0.1174 to 0.034 when this was last measured, against the 0.11 floor `cvd-trio-floor.test.js` holds
+ * the inks to). A chart pill keeps the status readable with its drawn mark; a kpi pill takes its status
+ * from row POSITION and has no `data-s`, so the same hooks that pick its color pick its mark. The fill
+ * cannot be its own edge on a TILE: on a dark slide a fill deep enough for white text cannot clear 3:1
+ * against any tint, so the pill keeps its 1px border in the status ink (`--lat-pill-edge`), the rim a
+ * gantt bar and a checklist disc wear too (2026-08-25-status-trio-joint-solve-model.md §5, §8). */
+
+/* Pills — an author writes a pill with the pills plugin's notation (`` `{On plan}` ``) and the
+ * plugin draws it (lib/plugins/pills/). First pill on each row carries the status color (set per
+ * row by the modifier's nth-child hooks, through `--lat-pill-edge` / `-bg` / `-ink`); subsequent
+ * pills stay neutral. kpi asks for three things of its own, for the pills in its tile rows only (a heading's pill keeps
+ * the plugin's defaults): UPPERCASE labels, the wider tracking that pairs with them, and the meta
+ * type step at every tile size (a pill beside a hero figure must not grow with it). */
+section.kpi > .cell-stage > :where(ol, ul) {
+  --lat-pill-case: uppercase;
+  --lat-pill-tracking: 0.12em;
+  --lat-pill-size: var(--fs-meta);
+}
+/* A pill written as plain inline code (`` `On plan` `` rather than `` `{On plan}` ``) is still a
+ * chip in a meta-sized line, and base inline code is 0.85em: 9.5pt at laptop, under the meta
+ * token chips are set at (engineering/typography.md §1.1), and about 7.4' at the hall's back row,
+ * which undoes the venue's label lift. So a row's code reads at least at --fs-meta; code in a
+ * larger line (a name, the hero caption) keeps its 0.85em. */
+section.kpi > .cell-stage > :where(ol, ul) li code {
+  font-size: max(var(--fs-meta), 0.85em);
+}
+/* A row that carries a spark centers its items: the frame is a step taller than the pill, so
+ * a baseline row would hang the pill and the text off the top of the frame (measured 3.2px
+ * off center). A row with no spark keeps its baseline alignment. */
+section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(> .lat-spark) {
+  align-items: center;
+}
+/* Pill leading gap (was a 0.46875cqi left inline margin on the pill — horizontal
+ * space between the pill and the content before it). Reproduced WITHOUT a margin
+ * so the separation lives inside the flex content box and never collapses:
+ *  · the label lines that carry pills (the nested sublist <li>s) become baseline
+ *    flex rows whose column-gap is that same 0.46875cqi — between the label text
+ *    run and the first pill, and between adjacent pills (row-gap:0 keeps wrapped
+ *    pills from gaining vertical space). The gap is transparent, so the pill fill
+ *    and frame are untouched — pixel-identical to the old inline margin;
+ *  · the eyebrow paragraph holds a single pill (no preceding sibling), so its
+ *    former left indent is preserved as padding-left on the <p> (no background on
+ *    the eyebrow paragraph, so the padding adds no fill). */
+section.kpi > .cell-stage > p:has(> .lat-pill:only-child):not(:where([data-prose])) {
+  padding-left: 0.46875cqi;
+}
+section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(.lat-pill) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.46875cqi;
+  row-gap: 0;
+}
+section.kpi > .cell-stage > :where(ol, ul) > li :where(ul, ol) > li .lat-pill ~ .lat-pill:not([data-c]),
+section.kpi > .cell-stage > :where(ol, ul) > li > .lat-pill ~ .lat-pill:not([data-c]) {
+  --lat-pill-edge: var(--muted-mark);
+  --lat-pill-bg: var(--bg);
+  --lat-pill-ink: var(--text-muted);
+  --kpi-pill-mark-box: none;
+  --kpi-pill-lead-trim: 0em;
+  --kpi-pill-rim: transparent;
+}
+/* The status pill's drawn mark, its rim and its signal ring (§ THE STATUS PILL above), each in a form the editable
+ * office export (Calco) lifts as a native shape rather than a picture:
+ *  · the MARK is masked from the `--mark-*-bold` tokens, centered and sized `contain` in a box a little wider than the
+ *    mark, so the space before the label lives inside the box (no margin), painted in the pill's own ink;
+ *  · the pill's 1px BORDER carries the role: its own fill on pass (so it reads as no border), the signal on warn;
+ *  · the RIM in the status ink, which is the chip's edge against its tile (3:1), is one outer ring outside the border.
+ * Calco lifts a border and one outer ring together, but not a border and an inset ring, which is why the signal
+ * is the border here and not an inset ring as on a chart. A pill whose row sets no status draws no mark and no rim:
+ * the box is off (`--kpi-pill-mark-box`) unless a row's hook turns it on, because an unmasked box would paint a
+ * solid square. */
+/* A category pill (`data-c`) names a category, not a status, wherever it sits in the row: it never draws the row's
+ * status mark or ring (the pills plugin repaints only its colors). */
+section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill[data-c] {
+  --kpi-pill-mark-box: none;
+  --kpi-pill-lead-trim: 0em;
+  --kpi-pill-rim: transparent;
+}
+section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill {
+  box-shadow: 0 0 0 1px var(--kpi-pill-rim, transparent);
+  /* The mark's box is 0.3em wider than the mark (the gap before the label lives inside it), and Calco lifts only a
+   * CENTERED mask, so half of that sits before the mark too. The pill pulls its first line back by the same 0.15em
+   * whenever the mark is on, so the space before the mark matches the space after the label. A text-indent, not a
+   * padding change: the pill's padding is the pills plugin's to set (check-ownership SANCTIONED_PILL_READS). */
+  text-indent: calc(-1 * var(--kpi-pill-lead-trim, 0em));
+}
+section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill::before {
+  content: '';
+  display: var(--kpi-pill-mark-box, none);
+  width: 1.15em;
+  height: 0.85em;
+  vertical-align: -0.08em;
+  background-color: currentColor;
+  -webkit-mask: var(--kpi-pill-mark) center / contain no-repeat;
+          mask: var(--kpi-pill-mark) center / contain no-repeat;
+}
+
+/* Shared number / label / target typography. */
+section.kpi > .cell-stage > :where(ol, ul) > li > .lat-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  display: block;
+}
+section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:first-child {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-heading);
+  padding-top: var(--sp-sm);
+  line-height: var(--lh-snug);
+}
+section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li + li {
+  font-family: var(--font-label);
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  padding-top: var(--sp-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ─ MODIFIER · BRIEFING (also the bare-kpi default) ─────────────────── */
+section.kpi.briefing > .cell-stage > ol,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol {
+  display: grid;
+  /* 1.6 : 1 at every count (REBALANCE, below). */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  /* Rows: `minmax(min-content, var(--align-track, 1fr))` — divide the stage, never below content.
+   *
+   * ROUND ONE of this bug swapped bare `1fr` (= minmax(auto,1fr)) for minmax(0,1fr)
+   * to let the rows shrink. It did not help — the demand was the row COUNT, not the
+   * row sizing (see the base list rule) — and it was the wrong trade regardless: a
+   * row that CAN shrink to 0 overprints its neighbor instead of spilling. The
+   * min-content floor restores the original semantics and states them: rows yield
+   * only to the height their content needs, and past that the list grows, the stage
+   * clips it, and the export's overflow report names the page. Visible, never silent.
+   *
+   * The COUNT — the actual fix — is set below, from the metrics actually authored. */
+  grid-template-rows: minmax(min-content, var(--align-track, 1fr));
+  grid-auto-rows: minmax(min-content, var(--align-track, 1fr));
+  gap: 0 var(--sp-2xl);
+}
+/* Row count = support count. The hero spans `1 / -1`, so the explicit row count IS
+ * the number of support rows opposite it — and hard-coding three of them meant a
+ * 3-metric slide (hero + TWO supports) reserved a third row for nothing and then
+ * demanded 3 × the tallest support from a stage that only ever offered ~2.4 of
+ * them. That phantom row is the entire 18-slide overflow in the shipped corpus:
+ * every one of the 18 is a 3-metric slide, and 68 of the 81 bare-kpi slides across
+ * the corpus are that shape (67 on this `ol` grid; one is authored as a `ul`, so it
+ * takes the flex path below instead). Sizing the grid to the content it actually has is the
+ * fix; the min-content floor above is what keeps it honest when it genuinely
+ * doesn't fit.
+ *
+ * A 5th+ metric auto-places onto `grid-auto-rows`, which sizes it like the others —
+ * but the HERO does not follow it down: `grid-row: 1 / -1` counts `-1` from the last
+ * EXPLICIT line, so the hero spans the three declared rows and stops there, leaving
+ * the 5th support beside empty space (measured: rows summing 569px, hero 428px).
+ * That is cosmetic only because a 5-metric slide is past the stated allowance and
+ * clips anyway — the ledger is already telling the author to split. Do not read this
+ * as the layout extending gracefully; it does not, by design and by declaration. */
+section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+  grid-template-rows: repeat(2, minmax(min-content, var(--align-track, 1fr)));
+}
+section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) {
+  grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
+}
+/* REBALANCE: ONE GRID AND ONE SUPPORT SIZE AT EVERY COUNT (#3876; the owner's option B, then
+ * option A of the type analysis, 2026-12-06).
+ *
+ * The grid was 2.2 : 1 and the supports a hand-set 3.9583cqi (34pt measured, between --fs-h2 and
+ * --fs-h1). At four metrics that rail was 31% of the stage, so each detail line wrapped its pill
+ * and the shipped Q3 Board sample clipped its fourth metric whole. Option B moved four metrics to
+ * 1.6 : 1 and --fs-h2. The type analysis that followed found the three-metric supports
+ * off the 12-token ladder and larger than the slide title. Option A puts them on --fs-h2 too,
+ * so the hero is 3.07x every support. With the row chips at their token (below), a three-metric
+ * rail at 2.2 : 1 wrapped its last chip onto a second line. So the grid is 1.6 : 1 at every count
+ * (the base rule above), and every Studio sample's chips hold one line. The hero keeps every one
+ * of its sizes; it gives up width it was not using (see THE HERO IS THE FOCUS). Two pills on a
+ * line in a four-metric rail are still the budget's edge, so lint warns
+ * (`kpi-fourth-metric-pills`, lib/authoring/lint-core.js). Tall and strip decks linearize the list
+ * (below) and set their supports at --fs-h3. */
+/* THE HERO IS THE FOCUS, so it is composed like one: centered on BOTH axes.
+ *
+ * It used to center on the block axis only and sit left-aligned, so its content
+ * parked in the upper left of a 748 x 438 panel and filled 15.2% of it — the
+ * emptiest tile on the slide, holding 2.2x the width of the rail beside it. That is
+ * the measurement that inverts the obvious fix: the rail is not stealing the hero's
+ * room, the hero is failing to use it, and narrowing the rail would take room from
+ * the tile that is actually running out (66-81% full at word weight, and wrapping).
+ *
+ * THE VALUE IS NOT SCALED, and that half of this idea died on measurement. Two
+ * drafts shipped a multiplier on `--fs-hero` here — x1.45, then x1.25 after a sweep
+ * against the documented label density said x1.45 overflowed it. Both were wrong,
+ * because the sweep measured the wrong axis: it read the slack around the LABEL and
+ * never measured the VALUE, whose width is author-controlled and unbounded.
+ *
+ * At x1.25 an ordinary board figure bursts the panel. `$12,480,000` runs 72.4px past
+ * the hero's own right edge and 8.4px into the rail column, printing over the rail's
+ * metric — text on text. Of thirteen realistic values, 0 escaped the panel at x1.0
+ * and 5 did at x1.25, two of them onto the rail. Nothing catches it: the spill is
+ * HORIZONTAL and inside the frame, so the overflow probe reads clean and the export
+ * ships it silently. The value gets ~18% less runway (5.93 em-widths of panel down
+ * to 4.86), and CSS has no fit-to-width for a string an author chooses, so a bigger
+ * hero number is unsafe by construction rather than by tuning. `square` inherits the
+ * hero grid and made it worse still: 87.1px of spill became 215.1px.
+ *
+ * What survives is the composition, which is what the complaint was actually about:
+ * the block sits centered in its panel instead of parked in the upper left.
+ *
+ * THE CORNER SPARK RETIRES, and the reason is measured too. Centered content leaves
+ * a top-right mark orphaned, so the alternative was to keep it as a crown above the
+ * value — which pushes ink to y = -4.7 at the documented density, above the panel's
+ * own top edge. The variant that keeps the mark costs capacity; retiring it does
+ * not. */
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) {
+  grid-column: 1; grid-row: 1 / -1;
+  background: var(--accent-soft);
+  padding: var(--sp-lg) var(--sp-xl);
+  position: relative;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  align-items: safe center;
+  text-align: center;
+  border-left: 4px solid var(--accent);
+}
+/* Retired with the hero's recomposition — see the note above. */
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1)::after,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1)::after {
+  content: none;
+}
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > .lat-label,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > .lat-label {
+  font-size: var(--fs-hero);
+  line-height: 0.88;
+}
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > ul > li:first-child,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  padding-top: var(--sp-md);
+}
+section.kpi.briefing > .cell-stage > ol > li:not(:first-child),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) {
+  grid-column: 2;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-xs) 0;
+}
+/* ONE support (a 2-metric slide) — top-align it under its own rule.
+ *
+ * Every support centers in its row, which is right when two or three of them divide
+ * the column: each sits in the middle of its band, directly under the hairline that
+ * heads it. With a SINGLE support the row is the whole column, so centering strands
+ * that hairline ~157px above the number it introduces — a rule heading nothing, and
+ * a number belonging to nothing. Count-aware rows are what exposed this (before, a
+ * 2-metric slide borrowed the hard-coded 3-row template and the support landed in a
+ * short row 1), so it ships with them. The corpus has no 2-metric kpi slide to catch
+ * it — but it is now the shape a downstream author gets by default. */
+section.kpi.briefing > .cell-stage > ol:not(:has(> li:nth-child(3))) > li:not(:first-child),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:not(:has(> li:nth-child(3))) > li:not(:first-child) {
+  justify-content: start;
+}
+/* THE RULE IS A SEPARATOR, SO IT ONLY EXISTS BETWEEN TWO RAIL ROWS.
+ *
+ * The rail used to BRACKET itself: a 1.5px --text-heading border-top on the first
+ * support, 1px --border between the interior ones, and a 1.5px --text-heading
+ * border-bottom under the last. The two heavy ones are not separators — they are the
+ * ledger's outer edges, and they turned three numbers into a closed table frame that
+ * reads heavier than the content in it. Same defect #2055 cleared across the table
+ * family (engineering/decisions/2026-09-03-table-outer-edge-rules.md), and the same
+ * one inventory.styles.css already removed from its own ledger, citing that record.
+ *
+ * The rail is rows 2..n of the list — the hero is nth-child(1), in the other column —
+ * so the interior boundaries are `nth-child(n+3)`: the second rail row onward. That
+ * is the positional equivalent of inventory's `li + li`, which cannot be used here
+ * because the adjacent sibling of the FIRST rail row is the hero, not another rail
+ * row. Like `li + li` it can only ever match an interior boundary, so there is no
+ * outer edge to suppress and nothing to keep in sync.
+ *
+ * The surviving separators are all 1px --border. The 1.5px --text-heading weight
+ * existed only on the two edges being removed. */
+section.kpi.briefing > .cell-stage > ol > li:nth-child(2),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(2) {
+  grid-row: 1;
+}
+section.kpi.briefing > .cell-stage > ol > li:nth-child(3),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(3) {
+  grid-row: 2;
+}
+section.kpi.briefing > .cell-stage > ol > li:nth-child(4),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(4) {
+  grid-row: 3;
+}
+section.kpi.briefing > .cell-stage > ol > li:nth-child(n+3),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(n+3) {
+  border-top: 1px solid var(--border);
+}
+/* Briefing supports: --fs-h2 at every count (REBALANCE, above). */
+section.kpi.briefing > .cell-stage > ol > li:not(:first-child) > .lat-label,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+  font-size: var(--fs-h2);
+}
+section.kpi.briefing > .cell-stage > ol > li,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li {
+  --lat-pill-edge: var(--state-pass-hue);
+  --kpi-pill-rim: var(--state-pass-edge);
+  --lat-pill-bg: var(--state-pass-hue);
+  --lat-pill-ink: var(--state-pass-on-ink);
+  --kpi-pill-mark: var(--mark-check-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+/* `attention` modifier — the hero is the one slipping. Hero pill turns
+ * warn-colored and the accent left-border picks up --warn too. Use
+ * when the hero metric is below target / off plan. */
+section.kpi.attention > .cell-stage > ol > li:nth-child(1) {
+  --lat-pill-edge: var(--warn-signal);
+  --kpi-pill-rim: var(--state-warn-edge);
+  --lat-pill-bg: var(--state-warn-hue);
+  --lat-pill-ink: var(--state-warn-on-ink);
+  --kpi-pill-mark: var(--mark-dash-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+section.kpi.attention > .cell-stage > ol > li:nth-child(1) {
+  border-left-color: var(--warn);
+}
+/* The hero's flagship mark is retired (see the hero note above) and the rule that
+ * tinted it for `attention` goes with it. It never worked in any case: the shape was
+ * painted from `background-color` through a mask, so `color` on that pseudo was inert
+ * long before it was removed — measured on the parent build, computed
+ * `color: rgb(138, 93, 0)` while the mark still painted accent blue. */
+
+/* ─ MODIFIER · OPS (SLO/SLA review) ─────────────────────────────────── */
+section.kpi.ops > .cell-stage > ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* minmax(min-content,1fr): the 2×2 cells share the bounded stage, and floor at
+   * their own content rather than overprinting each other (see briefing note). */
+  grid-template-rows: repeat(2, minmax(min-content, var(--align-track, 1fr)));
+  gap: var(--sp-md);
+  /* berth so the stage clip doesn't shear the tile elevation (base.tokens.css). */
+  padding: var(--elevation-berth);
+}
+section.kpi.ops > .cell-stage > ol > li {
+  background: var(--bg-alt);
+  /* Struck elevation — zero-blur, light-dark()-flipping lift (base.tokens.css). */
+  box-shadow: var(--elevation-card);
+  padding: var(--sp-md) var(--sp-lg);
+  display: flex; flex-direction: column;
+  justify-content: center;
+  position: relative;
+  min-width: 0;
+}
+section.kpi.ops > .cell-stage > ol > li > .lat-label {
+  font-size: var(--fs-h1);
+  line-height: 0.92;
+}
+section.kpi.ops > .cell-stage > ol > li:nth-child(1),
+section.kpi.ops > .cell-stage > ol > li:nth-child(3) {
+  --lat-pill-edge: var(--warn-signal);
+  --kpi-pill-rim: var(--state-warn-edge);
+  --lat-pill-bg: var(--state-warn-hue);
+  --lat-pill-ink: var(--state-warn-on-ink);
+  --kpi-pill-mark: var(--mark-dash-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+section.kpi.ops > .cell-stage > ol > li:nth-child(2),
+section.kpi.ops > .cell-stage > ol > li:nth-child(4) {
+  --lat-pill-edge: var(--state-pass-hue);
+  --kpi-pill-rim: var(--state-pass-edge);
+  --lat-pill-bg: var(--state-pass-hue);
+  --lat-pill-ink: var(--state-pass-on-ink);
+  --kpi-pill-mark: var(--mark-check-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+section.kpi.ops > .cell-stage > ol > li:nth-child(1) > .lat-label,
+section.kpi.ops > .cell-stage > ol > li:nth-child(3) > .lat-label { color: var(--warn); }
+
+/* ─ MODIFIER · COMPLIANCE (legal / regulatory) ──────────────────────── */
+section.kpi.compliance > .cell-stage > ol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Yield to the bounded stage so the trailing source line (a sibling <p>) stays on
+   * canvas — without it the list's min-height:auto floor pushes the source past the
+   * clip. Safe HERE and only here: this variant is a flex column whose rows have no
+   * fixed track sizing, so a shorter list re-flows rather than overprinting. The base
+   * rule deliberately does NOT take this (see the note there). */
+  min-height: 0;
+}
+/* TWO columns, not three. The third was declared for a right-hand status column
+ * that never existed: the rule placing the pill there could not apply, because the
+ * pill is a GRANDCHILD of this grid. The row's `<ul>` is `display: contents`, so the
+ * inner `<li>`s become the grid items — and the `<code>` sits inside one of THOSE,
+ * one level too deep to be placed. The declaration computed (`grid-column: 3`) and
+ * did nothing; the track resolved to 0px and the pill trailed its meta text, leaving
+ * 751-777px of the 1152px row empty, 65-67% of every compliance row. Measured, then
+ * removed rather than left as a rule that reads like it works.
+ *
+ * NO STATUS COLUMN REPLACES IT, and two attempts to build one were reverted. The
+ * pill still trails its meta text. Why that is a DOM problem rather than a CSS one,
+ * and what each attempt broke, is the comment on the meta line below — read that
+ * before reaching for a container display here again. */
+section.kpi.compliance > .cell-stage > ol > li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--sp-2xl);
+  row-gap: var(--sp-xs);
+  padding: var(--sp-md) 0;
+  align-items: baseline;
+}
+/* THE RULE IS A SEPARATOR, so it exists only BETWEEN two rows — the same outer-edge
+ * defect the briefing rail carried above, and the same one #2055 cleared across the
+ * table family (2026-09-03-table-outer-edge-rules.md). Every row drew a bottom
+ * border, and the LAST row drew a heavy one: a floor under the ledger, separating
+ * nothing.
+ *
+ * `:not(:last-child)` on the BOTTOM border, not inventory's `li + li` on the top.
+ * Both express "interior boundaries only" and neither has an outer edge to suppress,
+ * but they are NOT interchangeable here, and a first cut of this rule used `li + li`
+ * and moved every separator. This `ol` is a flex column with `justify-content:
+ * space-between`, so the free space sits BETWEEN the rows: the bottom of row N and
+ * the top of row N+1 are the two far sides of that gap, not the same pixel. Measured
+ * on the shipped gallery slide the switch moved both separators +28.2px and +28.7px,
+ * and on a two-row slide 209.2px — parking the "separator" flush against the row
+ * below it. inventory's `li + li` is right THERE because its rows have no gap
+ * between them. Keeping the border on the bottom edge holds every interior separator
+ * within half a pixel of where it was, against the 28.2px / 209.2px the top-edge
+ * form moved them. Measured on the gallery AT THE PAINTED EDGE — the bottom border
+ * of each row, which is where this rule puts the line: boundary 1 3209.56 to
+ * 3209.56 (+0.00px), boundary 2 3352.28 to 3352.78 (+0.50px), and the last row's
+ * border gone, which is the floor. It is not exactly zero and cannot be: removing
+ * the floor takes 1px of border out of the column and `space-between` hands that
+ * pixel back to the gaps. Measure the ROW TOPS instead and you get +0.50 / +1.00 —
+ * a shipped draft of this comment quoted those, but the top of row 3 carries no
+ * border, so that edge paints nothing and the number describes a boundary the
+ * reader cannot see. */
+section.kpi.compliance > .cell-stage > ol > li:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
+section.kpi.compliance > .cell-stage > ol > li > .lat-label {
+  /* `1 / 3` — the two EXPLICIT rows. An earlier draft wrote `1 / -1` claiming the
+   * value would then center against a third sub-bullet too; it does not. Negative
+   * line numbers count from the last line of the EXPLICIT grid, and
+   * `grid-template-rows: auto auto` makes `-1` identical to `3`. Measured: forcing
+   * `1 / 3` moves the value 0.00px, forcing `1 / 4` moves it 15.96px. The implicit
+   * row a third sub-bullet creates is outside the span either way, so the value
+   * aligns to the label/target pair and a third line hangs below it. Written as the
+   * literal it actually is, rather than a negative that reads like it spans more. */
+  grid-column: 1; grid-row: 1 / 3;
+  font-size: var(--fs-h1);
+  min-width: 4ch;
+  text-align: right;
+  align-self: center;
+}
+section.kpi.compliance > .cell-stage > ol > li > ul { display: contents; }
+section.kpi.compliance > .cell-stage > ol > li > ul > li:first-child {
+  grid-column: 2; grid-row: 1;
+  padding-top: 0;
+}
+/* The meta line keeps main's three declarations, ALL THREE. Deleting the rule with
+ * the status-column grid let the shared `li + li` padding (--sp-xs, 8px) back in,
+ * which pushed every compliance row 8px taller and moved both separators, +8.00px
+ * and +4.50px on the gallery; it also split the row's rhythm, 8px of lead on
+ * sub-bullet 2 against 0 on sub-bullet 3 and beyond.
+ *
+ * A first repair restored only the padding, on the reasoning that auto-placement
+ * lands this line at column 2 / row 2 anyway. It does — while the row HAS a value.
+ * `lib/core/slot-label-lift.js` returns the `li` untouched when the lead is empty,
+ * so a row authored as a bare `1.` with two sub-bullets has no label spanning
+ * column 1, the cursor finds row 1 / column 1 free, and the meta line places itself
+ * to the LEFT of the label on the same line — reading order reversed. Measured:
+ * label left=392.1 with the meta at left=64 on the branch, against 128 / 128 and
+ * stacked on main. `lint:deck` says nothing about it. Narrow shape, real regression,
+ * and one declaration prevents it. */
+section.kpi.compliance > .cell-stage > ol > li > ul > li:nth-child(2) {
+  grid-column: 2; grid-row: 2;
+  padding-top: 0;
+}
+/* THE META LINE STAYS INLINE, and the status column this file used to declare is
+ * NOT achievable in CSS alone. Two attempts shipped here and both were regressions;
+ * the record matters more than the attempts.
+ *
+ * The goal was a right-anchored status column — the old `grid-column: 3` reached for
+ * it and could never take it, because the row's `<ul>` is `display: contents`, so the
+ * inner `<li>`s are the grid items and a `<code>` sits inside one of THOSE, a
+ * grandchild the grid cannot place. That declaration resolved and did nothing, the
+ * reserved track collapsed to 0px, and the pill trailed its text with 751-777px of
+ * the 1152px row unused.
+ *
+ * Attempt 1, flex + `space-between`: the label's text is an ANONYMOUS item and each
+ * pill is its own, so slack distributed between EVERY pair and a two-pill row put the
+ * first pill mid-row attached to nothing — 269px of dead air. It was also `nowrap`,
+ * so at tall all the shrink landed on the label and crushed it to its widest word.
+ *
+ * Attempt 2, grid + `grid-auto-flow: column`: same root cause, worse blast radius.
+ * EVERY element child becomes a grid item, not just `<code>` — so ordinary markdown
+ * tore apart. `target **99%**, +2pp QoQ` rendered `target` at x=293 and `99%` at
+ * x=975, 623px of dead air mid-sentence; a leading pill (`` `On plan` since March``)
+ * stretched from 101px to 792.7px in the flexible track. Silent at wide: no probe
+ * sees a horizontal spread. And at tall the `max-content` pill columns never shrink,
+ * so the label wrapped to five lines where main took two.
+ *
+ * THE COMMON CAUSE: any container display makes each text run and each inline
+ * element its own item, and nothing wraps the label, so "everything that is not a
+ * pill" is not addressable. Right-anchoring the pills needs a DOM change — a wrapper
+ * element around the label, emitted by the transform — not a CSS rule. Until that
+ * exists the pill trails its text, as it always has, and the row is honest about it.
+ *
+ * What DOES ship from this pass: the phantom third track is gone (it was 0px and
+ * carried an inert rule), so the row is a truthful two-column grid. */
+/* A THIRD sub-bullet and beyond gets its own row instead of overprinting the second.
+ * `li + li` matched every sub-bullet after the first and pinned them all to
+ * `grid-row: 2`, so a third rendered exactly on top of the second — identical rects,
+ * text over text, silent. Pre-existing (it reproduces on main) and beyond the
+ * documented row shape of value/label/target, but this diff rewrites the very rule
+ * that caused it, so it is fixed here rather than left behind. */
+section.kpi.compliance > .cell-stage > ol > li > ul > li:nth-child(n+3) {
+  grid-column: 2;
+  padding-top: 0;
+}
+section.kpi.compliance > .cell-stage > ol > li:nth-child(1),
+section.kpi.compliance > .cell-stage > ol > li:nth-child(2),
+section.kpi.compliance > .cell-stage > ol > li:nth-child(4) {
+  --lat-pill-edge: var(--state-pass-hue);
+  --kpi-pill-rim: var(--state-pass-edge);
+  --lat-pill-bg: var(--state-pass-hue);
+  --lat-pill-ink: var(--state-pass-on-ink);
+  --kpi-pill-mark: var(--mark-check-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+section.kpi.compliance > .cell-stage > ol > li:nth-child(3) {
+  --lat-pill-edge: var(--warn-signal);
+  --kpi-pill-rim: var(--state-warn-edge);
+  --lat-pill-bg: var(--state-warn-hue);
+  --lat-pill-ink: var(--state-warn-on-ink);
+  --kpi-pill-mark: var(--mark-dash-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+section.kpi.compliance > .cell-stage > p:last-of-type {
+  font-family: var(--font-label);
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: 0;
+  padding: var(--sp-md) 0 0 0;
+}
+
+/* ─ MODIFIER · TRAJECTORY (investor / period-over-period) ───────────── */
+/* Column count = metric count, the same treatment the briefing grid's ROW count
+ * already gets above. Hard-coding four left a 3-metric slide — which is `sweet`, the
+ * count the docs recommend — with an empty 270px track, 23% of the stage, beside
+ * three cards. The declarations below are ordered widest-first: each is
+ * `:not(:has(nth-child(N)))`, all at equal specificity, so the last one that matches
+ * wins and a shorter list lands on a narrower template. A 5th metric still
+ * auto-places on `grid-auto-rows`, as before. */
+section.kpi.trajectory > .cell-stage > ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Flexible rows, not max-content + align-content:center — the cards FILL the
+   * bounded stage (flex cell-tree §6) the way the ops 2×2 and lead supports do,
+   * instead of huddling at natural height in the top third. Each card centers its own
+   * content (justify-content:center below), so a full-height card reads as a deliberate
+   * tile, not a stretched box. The min-content floor is the shared family rule (see
+   * the briefing note): fill the stage, but never squeeze a card under its content. */
+  grid-auto-rows: minmax(min-content, var(--align-track, 1fr));
+  gap: var(--sp-md);
+  /* berth so the stage clip doesn't shear the tile elevation (base.tokens.css). */
+  padding: var(--elevation-berth);
+}
+section.kpi.trajectory > .cell-stage > ol > li {
+  background: var(--bg-alt);
+  padding: var(--sp-lg) var(--sp-md);
+  display: flex; flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-sm);
+  position: relative;
+  border-top: 4px solid var(--accent);
+  /* Struck elevation composed under the categorical top stripe (base.tokens.css). */
+  box-shadow: var(--elevation-card);
+}
+section.kpi.trajectory > .cell-stage > ol:not(:has(> li:nth-child(4))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+section.kpi.trajectory > .cell-stage > ol:not(:has(> li:nth-child(3))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+section.kpi.trajectory > .cell-stage > ol:not(:has(> li:nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(1) { border-top-color: var(--cat-1-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(2) { border-top-color: var(--cat-2-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(3) { border-top-color: var(--cat-3-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(4) { border-top-color: var(--cat-4-edge); }
+section.kpi.trajectory > .cell-stage > ol > li > .lat-label {
+  font-size: var(--fs-h1);
+  line-height: 1;
+}
+section.kpi.trajectory > .cell-stage > ol > li {
+  --lat-pill-edge: var(--state-pass-hue);
+  --kpi-pill-rim: var(--state-pass-edge);
+  --lat-pill-bg: var(--state-pass-hue);
+  --lat-pill-ink: var(--state-pass-on-ink);
+  --kpi-pill-mark: var(--mark-check-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+
+/* ─ MODIFIER · SPOTLIGHT (single hero metric) ───────────────────────── */
+section.kpi.lead > .cell-stage > ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  /* The hero spans every row; the side supports divide the stage beside it. Same
+   * sizing model as briefing — flexible rows with a min-content floor, and a row
+   * COUNT that follows the supports actually authored rather than a hard-coded
+   * three (see the briefing note above for both). */
+  grid-template-rows: minmax(min-content, var(--align-track, 1fr));
+  grid-auto-rows: minmax(min-content, var(--align-track, 1fr));
+  align-items: stretch;
+  gap: var(--sp-2xl);
+}
+section.kpi.lead > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+  grid-template-rows: repeat(2, minmax(min-content, var(--align-track, 1fr)));
+}
+section.kpi.lead > .cell-stage > ol:has(> li:nth-child(4)) {
+  grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
+}
+/* THE PILL LINE IS A FLEX CONTAINER, so `text-align` does not reach it.
+ *
+ * Any sub-bullet carrying a pill becomes `display: flex` (the shared rule far above),
+ * and flex items are positioned by `justify-content`, not `text-align`. The first
+ * draft of this composition therefore centered the value and the label and left the
+ * target/status line packed hard against the left edge underneath them — measured
+ * 403.3px of empty to its right on a short line, and 243.1px at the very density the
+ * change claimed to have swept. Two adjacent lines in one tile, two alignments.
+ *
+ * The gallery could not show it: its status lines are the widest child of the block,
+ * so they fill and the asymmetry reads exactly 0. It appears once the line is SHORTER
+ * than the label above it, which is the ordinary case.
+ *
+ * Scoped to the HERO. The rail's own pill lines stay left-aligned — they sit in a
+ * ledger, not a centered panel. */
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > ul > li,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > ul > li,
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li {
+  justify-content: center;
+}
+
+/* Same composition as the briefing hero above, for the same measured reasons. */
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
+  grid-column: 1; grid-row: 1 / -1;
+  background: var(--accent-soft);
+  padding: var(--sp-lg) var(--sp-xl);
+  position: relative;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  align-items: safe center;
+  text-align: center;
+  border-left: 4px solid var(--accent);
+}
+section.kpi.lead > .cell-stage > ol > li:nth-child(1)::after { content: none; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > .lat-label {
+  font-size: var(--fs-hero);
+  line-height: 0.88;
+}
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  padding-top: var(--sp-md);
+}
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li + li {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+  padding-top: var(--sp-sm);
+  line-height: var(--lh-snug);
+}
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
+  --lat-pill-edge: var(--state-pass-hue);
+  --kpi-pill-rim: var(--state-pass-edge);
+  --lat-pill-bg: var(--state-pass-hue);
+  --lat-pill-ink: var(--state-pass-on-ink);
+  --kpi-pill-mark: var(--mark-check-bold);
+  --kpi-pill-mark-box: inline-block;
+  --kpi-pill-lead-trim: 0.15em;
+}
+/* Every support belongs in the rail column. Only children 2-4 were placed, so a 5th
+ * metric auto-placed into COLUMN 1 — under the hero card — and the separator rule
+ * below then drew a 634.7px hairline across it. Briefing has carried the equivalent
+ * `grid-column: 2` on `li:not(:first-child)` all along; lead never did. */
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) { grid-column: 2; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(2) { grid-column: 2; grid-row: 1; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(3) { grid-column: 2; grid-row: 2; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(4) { grid-column: 2; grid-row: 3; }
+/* TOP-ALIGN the supports under their own rules. Each support's border-top is a
+ * hairline heading the number below it, and centering the content in a row taller
+ * than the content strands that hairline — measured 37.3px of gap on a 187.1px row,
+ * a rule heading nothing and a number belonging to nothing. This is the defect the
+ * briefing rail note above already describes and fixes; briefing scoped its fix to
+ * the one-support case and excluded `.lead` by name, so lead kept it at
+ * every count. The lead rail's rows are always taller than a support's content
+ * (the hero sets the height), so this is unconditional here rather than count-aware.
+ *
+ * WHAT IT COSTS, because `start` MOVES the slack rather than removing it. The row is
+ * 187.1px and a support's content is ~103px, so ~84px of slack exists either way. Main's
+ * `center` split it — 44.25px above the ink, 44.27px below — and the half above is the
+ * strand. All of it now sits below, so the rule-to-ink gap is 0.00px and the LAST row's
+ * trailing band goes 44.27px -> 83.72px. Total whitespace is conserved; only its
+ * distribution moves. Interior rows are unaffected in the read (their slack simply sits
+ * before the next rule instead of after it) — the visible cost is the band under the last
+ * support.
+ *
+ * TWO CANDIDATES THAT ZERO THE BAND WERE BUILT, MEASURED AND REJECTED BY LOOKING.
+ * `justify-content: space-between` measures 0.00px and pushes each row's label and meta
+ * to the bottom of the track, tearing the number away from its own label — the same
+ * stranded-element defect this rule exists to fix, one element over. Content-sized rows
+ * (`grid-auto-rows: min-content` + `align-content: center`) also measure 0.00px and stop
+ * the hero stretching, so the panel ends partway down the stage. A correct number and a
+ * wrong composition, twice. Closing it properly is a decision about the rail's vertical
+ * composition, not a padding.
+ *
+ * AND NOT AN EMPTY GRID TRACK, which a draft of this comment claimed. `grid-auto-rows`
+ * above already sizes the rail to the supports authored — a 3-metric slide computes
+ * `187.109px 187.109px`, two tracks — so there is no phantom third row. The dead space is
+ * unfilled slack INSIDE the last row. */
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) {
+  display: flex; flex-direction: column;
+  justify-content: start;
+  padding: 0;
+}
+/* Separators only, exactly as the briefing rail above — same rail, same two outer
+ * edges removed. */
+section.kpi.lead > .cell-stage > ol > li:nth-child(n+3) {
+  border-top: 1px solid var(--border);
+}
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > .lat-label {
+  font-size: var(--fs-emphasis);
+}
+/* THE LEAD GOES ON THE ROWS THAT CARRY A RULE, AND ONLY THOSE. `start` above packs
+ * each value against the hairline heading it, and at `--fs-emphasis` an ACCENTED
+ * CAPITAL touches it: an `Ä` value measures 0.00px of white between rule and ink,
+ * at 400dpi AND at 1x, which is the resolution the deck is read and printed at. A
+ * `$` leads by 1.2px at 400dpi and merges into the line at 1x. Ordinary board
+ * values, both of them.
+ *
+ * WHY THE SCOPE IS `n+3` AND NOT `:not(:first-child)`. The first rail row carries no
+ * border — the outer edge above it is exactly what this change removed — so padding
+ * it buys nothing and costs a row's worth of height. Two earlier drafts padded
+ * every support and CLIPPED the documented ceiling: a 4-metric `lead` at wide
+ * (`adapt.capacity.wide.hard: 4`) fits with 0.00px of slack, so 0.4em on every row
+ * overflowed it by 33.56px. A later draft scoped the lead to the ruled rows and
+ * claimed 0.15em fit — it does not, see the swept table below.
+ *
+ * WHY 0.12em, AND HOW THE CEILING IS MEASURED. Swept against a 4-metric slide with
+ * the stage's bottom edge against the deepest descendant box: clean at 0.06 through
+ * 0.12em, and 0.13em already cuts 1.13px at 16:9 (0.15em cuts 3.56px there and
+ * 2.92px at 4K). 0.12em is the ceiling, one step under the first value that fails.
+ *
+ * DO NOT SIZE THIS RULE WITH THE EXPORT'S OVERFLOW WARNING. A draft did, picked
+ * 0.15em, and shipped a slide whose 4th status pill was sheared 2.39px by
+ * `.cell-stage { overflow: clip }` while the emulator reported the deck CLEAN. The
+ * warning has a threshold; a clip does not. Measure the stage's bottom against the
+ * deepest box, at 16:9 AND 4K — nothing else in the tree sees this.
+ *
+ * WHAT IT BUYS, AND WHERE IT STOPS. Scanned as painted ink over the whole rail
+ * column at 600dpi, counting the first antialiased pixel rather than the first solid
+ * one: `École` 2.24px, `Ålborg` 2.40, `Ñuñoa` 3.04, `Ärlig` 3.20, `$2.4B` 6.24,
+ * `98.6%` 7.04, `£1.1B` 10.56, a bare `2.4` 18.72. Measure this at 1x and the small
+ * numbers quantize to 1-2 whole pixels either way — scan at 600 and take the
+ * antialias, or the answer rounds to whatever you hoped for.
+ *
+ * DOUBLE-STACKED DIACRITICS CROSS THE RULE, and this lead cannot reach them. `Ǻ`
+ * (U+01FA, ring AND acute — not `Å`, which clears at 2.40px) starts its ink 5.60px
+ * ABOVE the hairline, so the rule paints through the glyph. It is not one character:
+ * `Ǻ Ầ Ổ Ḗ Ṏ Ẫ Ẵ Ǟ Ȫ` all cross, by 1.9 to 7.9px. 5.60px is 0.14em at
+ * `--fs-emphasis` 40px — more than this entire lead — so no value that fits the
+ * capacity ceiling clears them; it would take the documented wide `hard` of 4 or the
+ * rail's type size, which are design decisions rather than fixes. An earlier draft of
+ * this paragraph said `Ǻ` "touches at 0.00px" and named it A-with-ring-above, which
+ * is `Å` — a character the same paragraph listed as clearing. The rule clears the
+ * common accented capitals; a doubly-marked capital in this rail is a known miss.
+ *
+ * MEASURE INK, NOT THE BOX. Four drafts of this rule were wrong, each because of the
+ * instrument rather than the design: `Range.getClientRects()` returns the FONT-METRIC
+ * box (~0.2em above the line box, paints nothing) and one draft read that as a
+ * crossing; the next read the correction as proof of clearance and removed a lead a
+ * real glyph needed, on a scan whose window started past x=762.7 and so missed the
+ * `$`; the third sized itself with the overflow warning, above. Rasterize, scan the
+ * WHOLE column, and check 1x as well as high DPI.
+ *
+ * TWO SCOPE FACTS A READER WILL WANT, both measured rather than assumed. The published
+ * figures are rail ROW 3; row 4 runs about 1.1px tighter at the same value (`École` 2.36px
+ * in row 3, 1.24px in row 4), so 1.24px is the floor a 4-metric slide actually ships, not
+ * 2.24px. And the `square` arm does no work in a PDF: `kpi lead` at `size: square`
+ * auto-splits to one element per page at 2, 3 and 4 metrics, so `nth-child(n+3)` never
+ * matches there and every split page computes `padding-top: 0px`. Like the tall/strip
+ * separator below, that arm reaches only surfaces that do not re-paginate — the runtime
+ * preview, the Studio, export-to-Marp. It is kept for those. */
+section.kpi.lead:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:nth-child(n+3) > .lat-label {
+  padding-top: 0.12em;
+}
+/* THE LINEARIZED FAMILIES GET NO LEAD, AND THE REASON IS CAPACITY — NOT CLEARANCE.
+ *
+ * Two drafts of this comment justified the exclusion with a measurement of the tall
+ * ledger's rules. Both were wrong, and the second was wrong in a way worth writing down.
+ *
+ * Draft one said the ledger "already clears — 6.72px and 6.56px of painted white". That
+ * number came from a scan window starting at 10% of the slide width while the value
+ * starts at 5%, so it measured the letters BEHIND the first glyph.
+ *
+ * Draft two corrected the number to a CROSSING and called it a known miss this branch
+ * extends by one row. That is wrong too, for a bigger reason: THE EXPORT NEVER RENDERS
+ * THAT LEDGER. kpi's metric list overflows the portrait box at as few as TWO metrics, so
+ * the Fit Spine splits it to one element per page (lib/core/auto-split.js — split fires
+ * on fit, and the cut is one structural element per page). Measured on main and here
+ * alike: a 2-metric `kpi` at `size: story` emits one metric per page on both. On those
+ * pages there is no separator to cross — main paints a 1px top rule on each single row,
+ * this branch paints none.
+ *
+ * The crossing reproduces ONLY under `--no-split` (École 4.20px, Ärlig 2.44px), and the
+ * emulator documents that flag as INSTRUMENTATION rather than an authoring mode: it exists
+ * so measuring rigs can keep page N equal to slide N. Measuring ink on a page the engine
+ * would never emit is the same class of error as the two above — a control that is not the
+ * thing it is named for.
+ *
+ * SO WHAT ACTUALLY JUSTIFIES THE EXCLUSION IS CAPACITY, AND ONLY CAPACITY. Applying the
+ * lead at every family pushed a dense 4-metric portrait deck at `compact` past the stage —
+ * inside the documented `tall.soft: 4` — where the same deck without it is clean. That
+ * cost is real and reproducible on the shipped path. No clearance claim is needed, and
+ * none should be made: at tall there is no rendered rule for a lead to clear.
+ *
+ * The row-2 separator this file adds below at tall/strip is subject to the same limit. It
+ * needs `li:nth-child(2)` to exist, which a one-element-per-page split never produces, so
+ * it reaches only surfaces that do NOT split — the runtime preview and the Studio, which
+ * render the authored slide whole. It is kept for those; it is not doing work in a PDF. */
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > ul > li:first-child {
+  padding-top: 0.15625cqi;
+  font-size: var(--fs-body);
+}
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > ul > li + li {
+  font-size: var(--fs-meta);
+  padding-top: 0.15625cqi;
+}
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) .lat-pill {
+  padding: 0.15625cqi 0.625cqi;
+  font-size: var(--fs-meta);
+}
+
+
+
+
+
+/* ── Family reflow (2026-06-18-component-adaptive-sizing.md) ──────
+ * Every kpi variant (briefing, ops, lead, trajectory) places metric <li>s
+ * on an explicit grid — a hero spanning rows + supports in a side column, or a
+ * 2×2 matrix. In a TALL-or-narrower box that side-by-side composition is
+ * cramped. Switching the metric list to a single flex COLUMN linearizes every
+ * variant at once: flex ignores the children's grid-column / grid-row, so the
+ * hero stacks on top and the supports follow, full width — no per-variant
+ * override. Keyed on the deck's `data-family` stamp, so it fires on any tall or strip
+ * deck, replacing the data-orientation
+ * stamp.
+ *
+ * TALL AND STRIP ONLY — square keeps the hero grid. The rule was authored to
+ * include square, but square never matched (#1218) so nobody saw the result:
+ * linearizing flattens `kpi target` into a uniform ledger where the hero number
+ * is barely larger than its supports, which is the one thing the layout exists
+ * to do. Square is 1080px wide — the same inline size as portrait — but it does
+ * not need the space: the hero card + rail fits with room to spare (rendered and
+ * compared side by side). Square is the SOCIAL family, where a single big number
+ * is most of the point, so flattening it there is the worst place to do it.
+ * `.kpi.kpi` (class doubled) lifts the selector to (0,2,2) so it matches
+ * the per-variant grid rules' specificity (`section.kpi.lead > .cell-stage > ol`) and wins
+ * on source order — the role the old `[data-orientation]` attribute played. */
+section.kpi.kpi:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol,
+section.kpi.kpi:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul {
+  display: flex;
+  flex-direction: column;
+  /* The list keeps `flex: 1` (fills the slide below the title), so center the
+   * metrics WITHIN it — centering the section can't, the list absorbs the slack.
+   *
+   * SAFE centering, and the `safe` is load-bearing. Plain `center` on an overflowing
+   * flex column throws content off BOTH ends, and block-START overflow is the worst
+   * kind this engine has: it shears the ledger's HEAD — a portrait slide one metric
+   * over opened mid-metric-4, on a dangling target line with no number above it —
+   * and a reader cannot tell anything is missing above the fold the way a cut-off
+   * bottom announces itself. The list can grow (its `min-height:auto` floor stays),
+   * so overflow already goes DOWNWARD — this is the belt to that braces, and it is
+   * what makes the centering safe to keep at all. `safe` says: center while it fits, fall
+   * back to `start` the moment it doesn't. Losing the tail is recoverable, losing the
+   * head is not. (#1277 — found by the inversion lens, not by any gate: the corpus
+   * ratchet, the 54-case matrix and the unit test are all `wide`, and auto-split
+   * hides it in the export — but NOT in the live preview or an export-to-Marp
+   * bundle, where nothing re-paginates.) */
+  justify-content: safe center;
+  gap: var(--sp-md);
+  align-content: normal;
+}
+/* Demote the hero CARD to the lead row of a uniform ledger. The wide-grid
+ * briefing hero is a full-width accent box with the supports in its right
+ * column; linearized, that box keeps a dead right half AND eats the vertical
+ * room a short square/portrait frame needs — so the 4th metric clipped. As a
+ * hairline lead row (bigger number, no box) all four metrics read as one ledger
+ * and fit. Scoped away from ops/compliance/trajectory, which are already uniform
+ * grids/cards. (0,3,3) ties the briefing hero rules and wins on source order. */
+/* Linearized, the hero is the lead ROW of a ledger rather than a panel, so the
+ * centering the wide composition adds has to come back off — a ledger row reads from
+ * the left like every row under it. */
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) {
+  background: none;
+  border-left: none;
+  align-items: stretch;
+  text-align: left;
+  padding: var(--sp-sm) 0;
+}
+/* Linearized, the hero is the LEAD ROW of one ledger rather than a card beside a
+ * rail — so the boundaries move down by one. The demoted hero loses the heavy
+ * border-top it used to carry (it was the ledger's outer top edge, the same thing
+ * the rail rules above just dropped), and the first support gains the separator
+ * that now divides it from the lead row. Rows 3+ already carry theirs from the
+ * briefing rules, which are not family-gated.
+ *
+ * This rule OVERRIDES NOTHING, and an earlier draft of this comment claimed it tied
+ * the briefing rail rule at (0,4,3) and won on source order. The arithmetic was
+ * right and the point was moot: the same change deleted `border-top` from the
+ * briefing `li:nth-child(2)` block, and `nth-child(n+3)` cannot match child 2, so
+ * this is the only declaration of a top border on that element. */
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(2) {
+  border-top: 1px solid var(--border);
+}
+/* …and the hero's PILL LINE has to come back off center too. The wide composition
+ * centers it with `justify-content` (it is a flex line — `text-align` cannot reach
+ * it), and resetting `text-align`/`align-items` on the row above does NOT undo that:
+ * the declaration is on the sub-bullet, not the row. Without this the linearized
+ * ledger reads with its lead row's status line centered and every row under it
+ * left-aligned — measured 264.2px of left gap against 0 on the next row. The same
+ * two-alignments-in-one-ledger defect the wide fix exists to remove, one family over.
+ * Ties that rule at (0,4,5) and wins on source order. */
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > ul > li {
+  justify-content: normal;
+}
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > .lat-label {
+  font-size: var(--fs-h1);
+  line-height: 1;
+}
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  padding-top: var(--sp-3xs);
+}
+/* Linearized supports at --fs-h3. Tall slides set their own type scale (typography.md §1.4,
+ * body 4.35cqi), and a raw cqi support size never got it: on a phone story a support read
+ * 14pt under its own 17pt label. --fs-h3 scales with the slide (22.6pt), so the number leads
+ * its label (1.56x) and the hero still leads the number (1.57x). `lead` keeps its own rail. */
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+  font-size: var(--fs-h3);
+}
+
+/* Strip — the tallest/narrowest box (mobile @size; a nested strip cell): shed the
+ * status pills, the lowest-priority unit (manifest `adapt.droppable`), so the
+ * numbers and their labels own the narrow frame instead of crowding it. */
+section.kpi.kpi:where([data-family="strip"]) > .cell-stage > :is(ol,ul) li .lat-pill { display: none; }
+
+
+/* ── card composition (resolve-align.js) ────────────────────────────────────────────────
+ * Every grid above sizes its rows `minmax(min-content, var(--align-track))`: `1fr` under
+ * `stretch` (the pre-register look: tiles fill the stage), `auto` otherwise, so the tiles
+ * hug their content and `--align-v` places the band. The track fallback is the pre-register
+ * look for a section the engine stamped nothing on; `--align-v` has none (the manifest owns it). */
+section.kpi.kpi.kpi > .cell-stage > ol { align-content: var(--align-v); }
+/* `safe`: tiles taller than the stage lose their tail, never their head (#1277's worst overflow kind);
+ * the token's `center` has no `safe`. */
+section.kpi.kpi.kpi[data-align="middle"] > .cell-stage > ol { align-content: safe center; }
+section.kpi.kpi.kpi[data-align="bottom"] > .cell-stage > ol { align-content: safe flex-end; }
+/* OWNER RULING 2026-10-16: the content-sized, centered composition recorded above as rejected by
+ * looking is now the default (`align: middle`) for the register's sake; `align-fill` restores the
+ * full-height hero, and `compliance` (a flex column with its own spacing) does not follow the register. */
+
+/* ── Width reflow (lib/base/base.card-reflow.css). Every variant tiles its metrics in a grid
+ * (hero beside supports, a 2×2, a row of four) at any width, so a narrow box squeezed each
+ * tile until its number clipped. Below 34em of the content area the metrics run down one
+ * column, the layout half of the tall-deck form, and the briefing hero's accent box becomes
+ * the lead row. Type keeps its size: the tall form also enlarges the hero, and a narrow box
+ * is not a reason to change type. */
+@container lat-cards (width < 34em) {
+  section.kpi.kpi.kpi > .cell-stage > :is(ol, ul):not(.lat-reflow-held) {
+    display: flex; flex-direction: column; justify-content: safe center;
+    gap: var(--sp-md); align-content: normal; --lat-narrow: 1;
+  }
+  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.lat-reflow-held) > li:nth-child(1) {
+    background: none; border-inline-start: none; align-items: stretch; text-align: start; padding: var(--sp-sm) 0;
+  }
+  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.lat-reflow-held) > li:nth-child(2) {
+    border-top: 1px solid var(--border);
+  }
+}
+/* `compliance` is already one column of rows, but each row is a grid whose number column is at
+ * least four h1 numerals wide (`min-width: 4ch`), so in a narrow box the label and its pill ran
+ * past the slide's edge. Below 24em the row is one column: the number, then its label, then the
+ * meta line. Every item is placed again, because the wide grid places each one explicitly (a
+ * one-column template alone sent the labels into an implicit column on top of the numbers). */
+@container lat-cards (width < 24em) {
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > .lat-label { grid-column: 1; grid-row: 1; min-width: 0; text-align: start; align-self: start; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:first-child { grid-column: 1; grid-row: 2; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:nth-child(2) { grid-column: 1; grid-row: 3; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:nth-child(n+3) { grid-column: 1; grid-row: auto; }
+}

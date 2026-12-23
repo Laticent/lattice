@@ -95,11 +95,11 @@ describe('markdownToSlice', () => {
 	});
 
 	it('reads front matter as settings, never as a slide, and names what it applies', () => {
-		const p = markdownToSlice(`---\ntheme: cuoio\npagination: true\n---\n\n${TWO}`);
-		expect(p.frontMatter).toContain('theme: cuoio');
+		const p = markdownToSlice(`---\npalette: cuoio\npagination: true\n---\n\n${TWO}`);
+		expect(p.frontMatter).toContain('palette: cuoio');
 		expect(p.slides).toBe(2);
 		p.slice.content.forEach((s) => {
-			expect(s.textContent).not.toContain('theme:');
+			expect(s.textContent).not.toContain('palette:');
 		});
 		expect(pasteNotice(p, ['theme', 'paginate'])).toBe("Applied the pasted deck's settings (theme, paginate). Undo takes them back.");
 		expect(pasteNotice(p, [])).toBeNull();
@@ -128,7 +128,7 @@ describe('markdownToSlice', () => {
 	it.each([
 		['a plugin register', '---\nicon: etch\n---\n\n# A\n', 'icon: etch'],
 		['an underscore key', '---\n_class: lead\n---\n\n# A\n', '_class: lead'],
-		['an unknown key beside a known one', '---\n$schema: ./x.json\ntheme: cuoio\n---\n\n# A\n', 'theme: cuoio'],
+		['an unknown key beside a known one', '---\n$schema: ./x.json\npalette: cuoio\n---\n\n# A\n', 'palette: cuoio'],
 	])('reads real front matter as settings: %s', (_, md, inFm) => {
 		expect(markdownToSlice(md).frontMatter).toContain(inFm);
 	});
@@ -144,37 +144,37 @@ describe('markdownToSlice', () => {
 	});
 
 	// Round 3 on #3234: the paste check and the merge read keys with the same reader, so they agree.
-	it('reads `theme:cuoio` as settings, as the merge and the engine do', () => {
-		expect(isSettingsBlock('theme:cuoio')).toBe(true);
-		expect(markdownToSlice('---\ntheme:cuoio\n---\n').frontMatter).toContain('theme:cuoio');
+	it('reads `palette:cuoio` as settings, as the merge and the engine do', () => {
+		expect(isSettingsBlock('palette:cuoio')).toBe(true);
+		expect(markdownToSlice('---\npalette:cuoio\n---\n').frontMatter).toContain('palette:cuoio');
 	});
 
 	it('tells settings from slide text', () => {
-		expect(isSettingsBlock('theme: cuoio\npagination: true')).toBe(true);
-		expect(isSettingsBlock('#brand\ntheme: cuoio\nkeywords:\n- a\n- b\nstyle: |\n  h1 { x: 1; }')).toBe(true);
+		expect(isSettingsBlock('palette: cuoio\npagination: true')).toBe(true);
+		expect(isSettingsBlock('#brand\npalette: cuoio\nkeywords:\n- a\n- b\nstyle: |\n  h1 { x: 1; }')).toBe(true);
 		// The documented tradeoff: a heading-shaped comment reads as Markdown, the failure the author can see.
-		expect(isSettingsBlock('# brand deck\ntheme: cuoio')).toBe(false);
+		expect(isSettingsBlock('# brand deck\npalette: cuoio')).toBe(false);
 		expect(isSettingsBlock('themee: x\npagination: true')).toBe(true);
 		expect(isSettingsBlock('\n# Plan\n\nGoal: ship Q3\n')).toBe(false);
 		expect(isSettingsBlock('Owner: Ana')).toBe(false);
 		// A bare list dash (the checker on 34f18d3c).
 		// A flow map closed at column 0 is a shape Marp rejects; it reads as slide text, the visible failure.
-		expect(isSettingsBlock('theme: cuoio\npptx: {\n  a: 1\n  }')).toBe(true);
-		expect(isSettingsBlock('theme: cuoio\npptx: {\n  a: 1\n}')).toBe(false);
+		expect(isSettingsBlock('palette: cuoio\npptx: {\n  a: 1\n  }')).toBe(true);
+		expect(isSettingsBlock('palette: cuoio\npptx: {\n  a: 1\n}')).toBe(false);
 		// A line of slide text that merely starts with a key's name is not that key (the checker on 31c16ce9).
 		expect(isSettingsBlock('mode is dark\nmode: dark')).toBe(false);
 		// A column-0 list item is a key's list only under a key with no value of its own (the checker on cc4e3754).
 		expect(isSettingsBlock('footer: Acme\n- one')).toBe(false);
 		expect(isSettingsBlock('title: x\n\n- a list on a slide')).toBe(false);
-		expect(isSettingsBlock('class:\n- lead\ntheme: x')).toBe(true);
+		expect(isSettingsBlock('class:\n- lead\npalette: x')).toBe(true);
 		expect(isSettingsBlock('class: # the deck class\n- lead')).toBe(true);
-		expect(isSettingsBlock('keywords:\n-\n- b\ntheme: cuoio')).toBe(true);
-		expect(isSettingsBlock('theme: cuoio\nSome prose here.')).toBe(false);
+		expect(isSettingsBlock('keywords:\n-\n- b\npalette: cuoio')).toBe(true);
+		expect(isSettingsBlock('palette: cuoio\nSome prose here.')).toBe(false);
 		expect(isSettingsBlock('')).toBe(false);
 	});
 
 	it('settings and nothing else add no slide', () => {
-		const p = markdownToSlice('---\ntheme: cuoio\n---\n');
+		const p = markdownToSlice('---\npalette: cuoio\n---\n');
 		expect(p.slides).toBe(0);
 		expect(p.slice.size).toBe(0);
 	});
@@ -195,7 +195,7 @@ describe('markdownToSlice', () => {
 });
 
 describe('sliceToMarkdown', () => {
-	const DECK = `---\ntheme: indaco\n---\n\n<!-- @meta{layout=title} -->\n\n# Hello **world**\n\n---\n\n<!-- @meta{layout=big-number} -->\n\n# 42%\n\nGross margin\n\n---\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
+	const DECK = `---\npalette: indaco\n---\n\n<!-- @meta{layout=title} -->\n\n# Hello **world**\n\n---\n\n<!-- @meta{layout=big-number} -->\n\n# 42%\n\nGross margin\n\n---\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
 	const state = (from: number, to: number) => {
 		const doc = deckToDoc(DECK);
 		return EditorState.create({ doc, selection: TextSelection.create(doc, from, to) });
@@ -234,7 +234,7 @@ describe('sliceToMarkdown', () => {
 		const doc = deckToDoc(DECK);
 		const s = EditorState.create({ doc, selection: TextSelection.between(doc.resolve(0), doc.resolve(doc.content.size)) });
 		const md = copy(s);
-		expect(md.startsWith('---\ntheme: indaco\n---')).toBe(true);
+		expect(md.startsWith('---\npalette: indaco\n---')).toBe(true);
 		expect(md).toBe(docToDeck(doc));
 	});
 
@@ -365,14 +365,14 @@ describe('markdownClipboardPlugin', () => {
 
 	it("applies a pasted deck's front matter to the open deck, key by key, with its slides", async () => {
 		const { view, paste } = setup([]);
-		await paste('---\ntheme: cuoio\npagination: true\n---\n\n# Two\n\n---\n\n# Three');
+		await paste('---\npalette: cuoio\npagination: true\n---\n\n# Two\n\n---\n\n# Three');
 		const out = docToDeck(view.state.doc);
-		expect(out.startsWith('---\ntheme: cuoio\npagination: true\n---')).toBe(true);
+		expect(out.startsWith('---\npalette: cuoio\npagination: true\n---')).toBe(true);
 		expect(out).toContain('# Three');
 	});
 
 	it('keeps every pasted slide when the paste starts at a break, in a deck with or without settings', async () => {
-		for (const deck of ['---\ntheme: indaco\n---\n\n# One\n\nBody.\n', '# One\n\nBody.\n']) {
+		for (const deck of ['---\npalette: indaco\n---\n\n# One\n\nBody.\n', '# One\n\nBody.\n']) {
 			const { view, paste } = setupWith(deck, []);
 			await paste('---\n\n# Slide A\n\n---\n\n# Slide B\n');
 			const out = docToDeck(view.state.doc);
@@ -391,9 +391,9 @@ describe('markdownClipboardPlugin', () => {
 	});
 
 	it('changes nothing, and says so, when the pasted settings are the ones the deck has', async () => {
-		const { view, notices, paste } = setupWith('---\ntheme: indaco\n---\n\n# One\n', []);
+		const { view, notices, paste } = setupWith('---\npalette: indaco\n---\n\n# One\n', []);
 		const before = view.state.doc;
-		await paste('---\ntheme: indaco\n---');
+		await paste('---\npalette: indaco\n---');
 		expect(notices.join(' ')).toContain('already has');
 		expect(view.state.doc).toBe(before);
 	});

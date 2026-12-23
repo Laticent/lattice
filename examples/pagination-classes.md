@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 header: 'Q3 Board Review'
 footer: 'Confidential · Lattice'
 ---
@@ -52,7 +52,7 @@ Every slide is numbered unless the deck or the slide says otherwise.
 ## with-pagination puts a number back.
 
 - `silent` would drop the number with the rest of the chrome
-- `with-pagination` wins over it, and over a component that opts out
+- `with-pagination` wins over it, and over a layout that opts out
 - It works on a title or a closing slide too
 
 > The slide's own class has the last word.
@@ -62,10 +62,10 @@ Every slide is numbered unless the deck or the slide says otherwise.
 ## Title and closing slides opt out in their manifest.
 
 - The first and last slides of this deck show no number, with no line in the deck
-- Their components declare `"chrome": { "pagination": false }`
+- Their layouts declare `"chrome": { "pagination": false }`
 - Export to Marp writes `<!-- _paginate: false -->` on each, so Marp agrees
 
-> The component knows its own chrome.
+> The layout knows its own chrome.
 
 ---
 

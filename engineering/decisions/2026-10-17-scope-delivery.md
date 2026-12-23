@@ -2,7 +2,7 @@
 status: proposed
 summary: >
   Native `@scope (article.lattice)` can deliver the preview sheet with the same rendering as the
-  selector-rewriting pack (0 differing elements on 32 themes and 16 decks, 0 differing pixels on 14 slide
+  selector-rewriting pack (0 differing elements on 32 palettes and 16 decks, 0 differing pixels on 14 slide
   documents the real Studio built), but it does not remove the "slide inside a slide" bug class, and it
   breaks or changes four other things. The owner parked it on 2026-10-17 and chose a small packer fix
   instead. The prototype is on branch claude/scope-pack-prototype (c74fa29); no engine code ships.
@@ -50,21 +50,21 @@ default render and the exported (flat) sheet were unchanged.
 ### The `:root` mapping needs the pack's specificity guard
 
 Mapping `:root` to `:scope > section` gave specificity (0,1,1), the same as `section.dark`, so a
-theme's later `:root { color-scheme: light }` pin beat `section.dark` (7 of 120 gallery slides,
-`a11y-*` themes). The pack avoids this with a never-matching `:not([\20 root])` that holds the slide
+palette's later `:root { color-scheme: light }` pin beat `section.dark` (7 of 120 gallery slides,
+`a11y-*` palettes). The pack avoids this with a never-matching `:not([\20 root])` that holds the slide
 at `:root`'s (0,1,0). The prototype copied that guard.
 
 ## 3. What was measured (Chromium, on the prototype)
 
 | Check | Result |
 |---|---|
-| Gallery deck (4K, 120 slides, 5,635 elements, 42 properties), all 32 themes, pack vs `@scope` | 0 differing elements in all 32 |
+| Gallery deck (4K, 120 slides, 5,635 elements, 42 properties), all 32 palettes, pack vs `@scope` | 0 differing elements in all 32 |
 | 16 example decks × `indaco`, `cuoio-dark` | 0 differing elements in all 32 runs |
 | Flat (exported) sheet and rendered HTML, every run above | byte-identical |
 | Preview sheet size | 12.1% to 12.2% smaller |
 | Real Studio, built docs site, `indaco`, 7 slides, light and dark: the document the preview frame built, re-rendered standalone at 1280×720 | 0 differing pixels on all 14 |
 
-The independent checker re-ran these on themes and decks it chose, with a wider property set
+The independent checker re-ran these on palettes and decks it chose, with a wider property set
 (including `::before`, `::after` and `::marker`), and got the same 0. It also confirmed that the
 default render is byte-identical to `main` over 108 runs.
 
@@ -102,15 +102,15 @@ reviews found:
    `out.css` into `DeckRender.css`, and `docs/src/components/studio/export/deck-export.js:432` (`createCaptureFrame`) rasterizes from it for the PDF, PPTX and
    PNG set. With the opt-in flag set in `render-engine.ts`, those exports already used `@scope`. An
    export-byte change needs the owner's sign-off, and my first note said exports were untouched.
-5. **A browser without `@scope` drops the whole theme, with no error.** Only the scaffold box and
+5. **A browser without `@scope` drops the whole palette, with no error.** Only the scaffold box and
    hoisted `@font-face` survive: raw Markdown in a correctly sized box. `render-engine.ts` had no
    feature detection. The caniuse data in `docs/node_modules` (caniuse-lite 1.0.30001799) gives Chrome
    118+, Safari and iOS Safari 17.4+, Firefox 146+, and about 9.7% of global usage without it. That
    includes iPhones that stop at iOS 16 and Firefox ESR 140, not only Firefox 142 (our gecko e2e
    project, where I confirmed `CSSScopeRule` is undefined).
-6. **A stray `}` in theme CSS ends the `@scope` block early**, so later rules apply to the host page
+6. **A stray `}` in palette CSS ends the `@scope` block early**, so later rules apply to the host page
    unscoped (`body{…}`, `#host{…}`). The pack contains them because every selector carries the prefix.
-   A bad `url(a}b)` can also swallow the `@scope` opener, and the whole theme vanishes. Deck markdown
+   A bad `url(a}b)` can also swallow the `@scope` opener, and the whole palette vanishes. Deck markdown
    cannot reach `scopeTheme` today, so the reach is a host that inlines slides next to its own CSS.
 7. **Smaller:** the `@layer` hoist arm can never match (`\b` after `;`); `scopeSelector` leaves `(` out of
    the `:root` lead set that the pack includes, so `.dark :root`, `:is(:root, .z)` and `:not(:root)`
@@ -130,14 +130,14 @@ CLI's unwrapped sheet is at written specificity.
 - Print and PDF from the preview sheet; Read · Article; any host that inlines slides next to its own CSS.
 - Firefox 146+ (the support claim comes from caniuse data, not a run), and any non-Chromium browser
   on the real Studio.
-- The other 31 themes on the real Studio (the static diff covers all 32).
+- The other 31 palettes on the real Studio (the static diff covers all 32).
 
 ## 6. What the owner decided, and what comes next
 
 - **`@scope` is parked.** If it is revived, the work is: the leading-`section` rewrite, feature
   detection with a fallback to the pack, an opt-in limited to the preview (not exports), a scanner
   that fails safe to the pack, fixes for `pill-sheet` and `snapshot-cache`, a browser floor decision
-  that names iOS and ESR, and the real-Studio check on every theme. **The css-scope guard stays**: it
+  that names iOS and ESR, and the real-Studio check on every palette. **The css-scope guard stays**: it
   catches the shapes `@scope` does not fix.
 - **The packer is fixed instead**, in its own PR: `packSelector` treats a leading `:where(section…)`
   whose every arm starts with `section` as naming the slide, and writes `article.lattice > ` before

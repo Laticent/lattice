@@ -43,17 +43,17 @@ The charts draw their own keys through the legend's key kernels: `keySvg`
 (`lib/plugins/chart-family/shared/legend-svg-key.js`) for bar, stacked-bar, tower, piechart, map,
 quadrant, radar, heatmap and line, and `keyHtml` (`lib/core/legend-key.js`) for roadmap, matrix-grid
 and obligation-matrix. Authoring a key through `@legend{…}`, to rename or reorder its entries, lands
-one component at a time (`2026-10-20-callout-placement.md` § 7). Until a component reads it, a
+one layout at a time (`2026-10-20-callout-placement.md` § 7). Until a layout reads it, a
 `@legend{…}` key is not drawn: a heatmap lists it under "Not drawn" in its description, and on other
-slides it renders as code and `lattice lint` says no component on the slide reads it.
+slides it renders as code and `lattice lint` says no layout on the slide reads it.
 
 The legend plugin has no front-matter setting. `legend: off` switched callouts off before the split;
 it no longer does, and `callout: off` is the switch now.
 
-## For components
+## For layouts
 
 The model and reader are `lib/core/legend.js`, shared with the callout plugin. The HTML key is
-`lib/core/legend-key.js` (a component's own classes) and `lib/core/legend-html.js` (the legend's
+`lib/core/legend-key.js` (a layout's own classes) and `lib/core/legend-html.js` (the legend's
 own); the mark slot is `lib/core/legend-mark.js`; the SVG key is `keySvg` in
 `lib/plugins/chart-family/shared/legend-svg-key.js`. The emitters write classes and a `data-c`
 color slot and never a color; this plugin's stylesheet paints them.

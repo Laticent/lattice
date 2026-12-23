@@ -7,8 +7,8 @@ summary: #680 said the quadrant "renders tiny — roughly a quarter of the avail
 
 **Date:** 2026-08-10
 **Status:** SHIPPED
-**Scope:** `lib/components/chart/quadrant/quadrant.transform.js` (`FS`, `LW.item`),
-`lib/components/chart/quadrant/quadrant.styles.css` (the mirrored font sizes).
+**Scope:** `lib/layouts/chart/quadrant/quadrant.transform.js` (`FS`, `LW.item`),
+`lib/layouts/chart/quadrant/quadrant.styles.css` (the mirrored font sizes).
 No geometry change. `dist/` regenerated.
 **Predecessor:** `2026-07-04-chart-container-fill-sizing.md` §4, which fixed how
 every SVG chart is *sized* and named the aspect question as the composition
@@ -82,7 +82,7 @@ carries counts, not identities, so it never asks the reader to look anything up.
 No variant in the library does today — design (b) would have been the first.)
 
 Both were rendered and reviewed before being dropped. Neither is a bad design;
-they are answers to a question this component should not be asked.
+they are answers to a question this layout should not be asked.
 
 ## 4. What shipped: the type, and nothing else
 
@@ -138,6 +138,6 @@ This note and the constants it describes were reviewed by the adversarial trio
 the fill-table caveat above were all found there, not by the maker.
 
 **Not verified:** non-`indaco` palettes were not swept (font sizes are
-palette-independent, and no theme overrides the two quadrant size tokens — but
+palette-independent, and no palette overrides the two quadrant size tokens — but
 that is reasoning, not a render); `claim-hero` / `claim-bleed` quadrants keep
 their own sizing rules and were not re-rendered.

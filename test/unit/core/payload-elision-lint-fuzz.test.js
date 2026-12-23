@@ -1,6 +1,6 @@
 // A second oracle for the photo skip in lint and review (lib/core/payload-elision.js, narrowed by
 // lib/core/image-line-payloads.js). payload-elision-lint-oracle.test.js appends pictures to the END of every example deck;
-// this drops them at RANDOM places in the baseline gallery, the deck that holds every component: inside fences,
+// this drops them at RANDOM places in the baseline gallery, the deck that holds every layout: inside fences,
 // comments, lists, tables and front matter, both as text added to an existing line and as a paragraph of its own (the
 // shape a paste makes). Either way, lint and review must give exactly the findings they give with skipping switched off.
 // Seeded (HARD RULE #32): the seed is in every test name, so a failure reproduces. Counted and compared, never timed.

@@ -1,0 +1,145 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "quote",
+  "adapt": {
+    "mode": "native",
+    "priority": [
+      "quotation",
+      "attribution"
+    ],
+    "keepTogether": [
+      "quotation+attribution"
+    ]
+  },
+  "split": {
+    "strategy": "passage",
+    "note": "A quote that does not fit splits as a passage (owner, 2026-11-06): it continues on the next page at a sentence break, its attribution riding the last page. A one-sentence quote stays whole. Measured plan only; lib/core/carousel.js passage."
+  },
+  "purpose": "statement",
+  "frame": "canvas",
+  "content": "prose",
+  "stage": "flow",
+  "coda": { "claims": ["blockquote"], "anatomy": ["trailing-paragraph"] },
+  "tags": [
+    "pull-quote",
+    "quotation",
+    "showcase"
+  ],
+  "searchTerms": ["quote", "quotes", "testimonial", "feedback", "customer", "saying", "reviews"],
+  "description": "A pulled quotation, centered, with attribution.",
+  "variants": [
+    "bare"
+  ],
+  "slots": {
+    "quotation": {
+      "selector": "blockquote > p",
+      "match": { "kind": "blockquote" },
+      "required": true,
+      "description": "The quoted text."
+    },
+    "attribution": {
+      "selector": "blockquote + p",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "Attribution line below the quote."
+    }
+  },
+  "skeleton": "<!-- @meta{quote, title=Customer voice} -->\n\n> The quoted sentence sits here, kept short enough to read in one breath.\n\n— Person, Role\n",
+  "anatomyBlock": "quote-canvas",
+  "sample": "<!-- @meta{quote, title=\"the quote layout, stating its own rule\"} -->\n\n> A quotation earns the whole slide, or it does not belong on one.\n\n— the quote layout, stating its own rule\n",
+  "stressDoc": {
+    "summary": "Forty words; the type steps down once.",
+    "sample": "<!-- @meta{quote, class=venue-laptop, title=\"quote · stress, at the forty-word ceiling\"} -->\n\n> This is the longest quotation the layout will treat kindly: about forty words, three lines at the reduced scale, enough for one complete thought with a turn in the middle — and not one clause more than a listener can hold.\n\n— quote · stress, at the forty-word ceiling\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use to land a phrase verbatim — customer voice, expert claim, mission statement. Keep under ~25 words. The quote IS the slide; the attribution is the supporting credit. `bare` drops the card, border, and quotation-mark glyphs for a plain, display-scale statement — a hook or cold-open line, not a sourced quotation. On a phone or tablet a quote that does not fit continues on the next page at the end of a sentence, each page a whole quote card, with the attribution on the last page; a single sentence longer than a page still clips."
+    },
+    {
+      "title": "Verbatim language matters",
+      "body": "When the audience needs to hear the words exactly as they were said — customer feedback, expert claim, regulatory text, mission statement. Paraphrasing would lose the impact."
+    },
+    {
+      "title": "One breath of reading",
+      "body": "Keep the quotation under ~25 words. The audience reads silently in one breath; longer than that and they're scanning, not feeling the words."
+    },
+    {
+      "title": "Attribution earns the quote",
+      "body": "Anonymous quotes feel weak. Attribute the speaker, their role, and the context (\"Head of Product, Pilot Team 3\" beats just \"a customer\"). The attribution is the credibility."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Paragraph-length quotes",
+      "body": "If the quote runs past 25 words, the slide is reading like a wall of text. Trim aggressively or use `split-panel pullquote` (gives the quote half the slide alongside spelled-out implications)."
+    },
+    {
+      "title": "Multiple quotes per slide",
+      "body": "Two quotes on one canvas dilute both. The whole point is that one quote earns the whole slide. For a montage of customer voices, use successive quote slides."
+    },
+    {
+      "title": "Decorative quotes",
+      "body": "If the quote could be paraphrased without losing anything, the slide doesn't need to be a quote slide. Move the idea into `content` and skip the chrome."
+    }
+  ],
+  "related": [
+    {
+      "name": "split-panel",
+      "when": "the quote needs implications spelled out alongside it"
+    },
+    {
+      "name": "content",
+      "when": "the language is paraphrasable — let prose carry it"
+    },
+    {
+      "name": "big-number",
+      "when": "the most memorable thing is a metric, not a phrase"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Writing the attribution as a second line inside the blockquote (`> quote text` then `> — Person`) instead of a separate paragraph after it.",
+      "fix": "The attribution slot is the paragraph AFTER the blockquote, not inside it — written inside, it inherits the blockquote's large italic quotation styling instead of the smaller attribution treatment."
+    },
+    {
+      "mistake": "Splitting the quotation across two paragraphs inside the blockquote.",
+      "fix": "The blockquote's opening/closing smart-quote glyphs decorate the blockquote as a whole, once — two paragraphs inside it both render at full quotation size with no visual distinction, instead of the single continuous quotation the layout expects."
+    },
+    {"mistake": "The attribution written over two paragraphs: the name, then the role on its own line.", "fix": "Since 2026-11-20 the first paragraph after the quotation is the attribution and the second is the slide's below-note, so a role line on its own renders as a note (`lattice lint` warns: `quote-note`). Put the role on the attribution line, `— Jane Doe, Head of Product`; write a second paragraph only when it is a note."}
+  ],
+  "showcase": {
+    "featured": true
+  },
+  "variantDocs": {
+    "bare": {
+      "label": "bare",
+      "summary": "No card, no quotation marks — a plain display-scale line.",
+      "sample": "<!-- @meta{quote, class=bare, title=\"The difference between a senior engineer…\"} -->\n\n> The difference between a senior engineer and a staff engineer isn't what they ship — it's how they think about what to ship.\n\n*The question this framework answers*\n"
+    }
+  },
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": false,
+    "noBudget": "one quotation and its attribution"
+  },
+  "venueCapacity": {
+    "none": "One quotation and its attribution per slide, so there is no repeated element to count."
+  },
+  "gesture": {
+    "archetype": "statement",
+    "units": {
+      "quote": {
+        "select": "blockquote"
+      }
+    }
+  },
+  "inlineReads": [
+    {
+      "selector": "blockquote + p em",
+      "variant": "bare",
+      "effect": "ignored",
+      "reads": "Italic in the attribution is drawn upright."
+    }
+  ]
+}

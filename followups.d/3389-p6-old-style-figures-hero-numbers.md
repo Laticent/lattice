@@ -6,7 +6,7 @@ area: theming
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 source: https://github.com/Laticent/lattice/pull/3389
-deferred: off-path — a type-set decision for the shipped presets; #3389 adds the corpus that found it
+deferred: off-path — a type-set decision for the shipped themes; #3389 adds the corpus that found it
 ---
 
 # Old-style figures make a hero number read low

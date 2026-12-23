@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * fetch-video-oembed.js — the BUILD-TIME (authoring-time) half of the `video`
- * component. Resolves each video URL's poster via the provider's public oEmbed
+ * layout. Resolves each video URL's poster via the provider's public oEmbed
  * endpoint and caches the thumbnail to disk, so the RENDER stays offline (the
  * transform never touches the network — it only reads a local poster path).
  *
  * The network touch happens here, once, and is cached. A fetch failure never
- * throws — the component falls back to a provider placeholder. Instagram has no
+ * throws — the layout falls back to a provider placeholder. Instagram has no
  * public oEmbed (Facebook app-token gated); author a `poster` for it instead.
  *
  * Usage:

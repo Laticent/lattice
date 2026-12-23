@@ -23,7 +23,7 @@ Two callout eyebrows were hardcoded into `content:`:
 - **KEY INSIGHT** — universal, on any trailing `> blockquote` of a content
   layout (`lib/base/base.modifiers.css`).
 - **Recommendation** — the split-compare verdict corner tag
-  (`lib/components/comparison/split-compare/split-compare.styles.css`).
+  (`lib/layouts/comparison/split-compare/split-compare.styles.css`).
 
 "Key Insight" is genuinely universal and a fine default. "Recommendation",
 though, is not intrinsic to split-compare — it is a *variant of* Key Insight
@@ -88,7 +88,7 @@ bytes move for unmodified decks.
 ## Artifacts
 
 - CSS: `lib/base/base.modifiers.css`, `lib/base/base.variants.css`,
-  `lib/components/comparison/split-compare/split-compare.styles.css`.
+  `lib/layouts/comparison/split-compare/split-compare.styles.css`.
 - Demo: `examples/insight-labels.md` (+ committed `.pdf`), rendered and
   verified in both surfaces (default KEY INSIGHT / RECOMMENDATION and the
   `insight-takeaway` / `insight-verdict` overrides).

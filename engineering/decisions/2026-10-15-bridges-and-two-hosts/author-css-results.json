@@ -141,10 +141,10 @@
        "section.finish.finish-meridian.form.content ::before--fin-mark-text: today \"Q3\"",
        "section.finish.finish-meridian.form.content ::after--fin-mark-text: today \"Q3\"",
        "section.finish.finish-meridian.form.content ::marker--fin-mark-text: today \"Q3\"",
-       "div.backdrop --fin-mark-text: today \"Q3\"",
-       "div.backdrop ::beforecontent: today \"Q3\"",
-       "div.backdrop ::before--fin-mark-text: today \"Q3\"",
-       "div.backdrop ::after--fin-mark-text: today \"Q3\""
+       "div.finish-layer --fin-mark-text: today \"Q3\"",
+       "div.finish-layer ::beforecontent: today \"Q3\"",
+       "div.finish-layer ::before--fin-mark-text: today \"Q3\"",
+       "div.finish-layer ::after--fin-mark-text: today \"Q3\""
       ],
       "newlyWins": [],
       "otherValue": []

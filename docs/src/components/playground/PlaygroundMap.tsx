@@ -44,7 +44,7 @@ export interface PlaygroundMapProps {
 	geom: { w: number; h: number };
 	/** Explore's current page, or null when the walk has none (Edit, or no render yet). */
 	walkPage: number | null;
-	/** Palette names a deck's own `theme:` may use. */
+	/** Palette names a deck's own `palette:` may use. */
 	palettes: string[];
 	options: SingleSlideOptions;
 	orientation: 'vertical' | 'horizontal';
@@ -105,7 +105,7 @@ export default function PlaygroundMap({ hub, rendered, getIndex, geom, walkPage,
 		[wire],
 	);
 
-	// A deck's own `theme:` wins over the site palette, exactly as the preview resolves it.
+	// A deck's own `palette:` wins over the site palette, exactly as the preview resolves it.
 	const look = React.useMemo(() => {
 		const root = document.documentElement;
 		return resolveDeckTheme(rendered.source, {

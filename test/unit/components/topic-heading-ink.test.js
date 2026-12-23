@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const css = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'lib/components/anchor/topic/topic.styles.css'),
+  path.join(__dirname, '..', '..', '..', 'lib/layouts/anchor/topic/topic.styles.css'),
   'utf8',
 );
 

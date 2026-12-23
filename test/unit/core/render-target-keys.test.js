@@ -89,7 +89,7 @@ const PARITY_BLOCKS = [
 	['folded value', 'fluid:\n  true'],
 	// `\s` covers U+00A0; `[ \t]` does not.
 	['non-breaking space before the key', '\u00a0fluid: true'],
-	['among other keys', 'title: X\nfluid: true\ntheme: cuoio'],
+	['among other keys', 'title: X\nfluid: true\npalette: cuoio'],
 ];
 
 test('PARITY: every block the old emulator regex enabled is still enabled', () => {
@@ -151,7 +151,7 @@ test('PARITY: the widenings are enumerated, and every one is legacy-OFF becoming
 test('every value the old emulator regex accepted still reads as on, for all three keys', () => {
 	for (const key of RENDER_TARGET_KEY_NAMES) {
 		for (const value of ['true', 'yes', 'on', 'TRUE', 'Yes', 'ON']) {
-			const fm = `title: X\n${key}: ${value}\ntheme: cuoio`;
+			const fm = `title: X\n${key}: ${value}\npalette: cuoio`;
 			assert.equal(legacy(fm, key), true, `fixture drift: legacy rejected ${key}: ${value}`);
 			assert.equal(readRenderTargetKey(fm, key), true, `${key}: ${value} regressed`);
 		}
@@ -351,7 +351,7 @@ test('a deliberate off, an on, an empty key and an absent key are all silent', (
 	assert.deepEqual(renderTargetFindings(deck('fluid: false\nplayer: no\npresent: off')), []);
 	assert.deepEqual(renderTargetFindings(deck('fluid: true\nplayer: yes\npresent: on')), []);
 	assert.deepEqual(renderTargetFindings(deck('fluid:')), []);
-	assert.deepEqual(renderTargetFindings(deck('title: X\ntheme: cuoio')), []);
+	assert.deepEqual(renderTargetFindings(deck('title: X\npalette: cuoio')), []);
 });
 
 test('each bad key is reported once, in declaration order', () => {
@@ -483,7 +483,7 @@ test('the key is matched case-insensitively, as both arms read it', () => {
 test('a top-level key, a folded value and a deck with no front matter are all silent', () => {
 	assert.deepEqual(nestedFindings(deck('fluid: true\nplayer: no\npresent: on')), []);
 	assert.deepEqual(nestedFindings(deck('fluid:\n  true')), []);
-	assert.deepEqual(nestedFindings(deck('title: X\ntheme: cuoio')), []);
+	assert.deepEqual(nestedFindings(deck('title: X\npalette: cuoio')), []);
 	assert.deepEqual(nestedFindings('# Slide\n\n  fluid: true\n'), []);
 	// A list item and a comment are not the key, for the rule OR the reader.
 	assert.deepEqual(nestedFindings(deck('a:\n  - fluid: true\n  # fluid: true')), []);

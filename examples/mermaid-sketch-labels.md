@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 drawing: sketch
 header: "Meridian Freight · platform review"

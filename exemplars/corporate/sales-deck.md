@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Northwind · Sales narrative"
 footer: "Sample deck · names and figures are invented"

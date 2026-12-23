@@ -34,14 +34,14 @@ describe('the Studio table', () => {
     assert.doesNotMatch(text, /hint|starter/);
   });
 
-  test('refuses a layout that names no component, and an Insert entry with no label', () => {
+  test('refuses a layout that names no layout, and an Insert entry with no label', () => {
     const problems = checkStudioFields([
       plugin('a', { fences: { a: { body: 'json', label: 'A', editor: { layout: 'no-such-layout' }, insert: { order: 1, hint: 'h', icon: 'tag', starter: 's', layout: 'diagram' } } } }),
       plugin('b', { fences: { b: { body: 'json', insert: { order: 1, hint: 'h', icon: 'tag', starter: 's' } } } }),
       plugin('c', { inline: { c: { named: true, insert: { order: 1, hint: 'h', icon: 'tag' } } } }),
     ]);
     assert.deepEqual(problems, [
-      'plugin "a" fence "a": editor.layout "no-such-layout" names no component in lib/components',
+      'plugin "a" fence "a": editor.layout "no-such-layout" names no layout in lib/layouts',
       'plugin "b" fence "b": `insert` and `editor` need a `label`',
       'plugin "c" inline kind "c": `insert` needs a `label`',
     ]);

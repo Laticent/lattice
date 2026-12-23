@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · checks"
 terms:
@@ -14,7 +14,7 @@ terms:
 
 # One check, any container
 
-The six answers now have one owner. A component puts a check in a pill, a row or a cell, and never draws a chip of its own.
+The six answers now have one owner. A layout puts a check in a pill, a row or a cell, and never draws a chip of its own.
 
 ---
 

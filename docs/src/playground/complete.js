@@ -6,16 +6,16 @@
 //   • record          — fields and values inside `<!-- @meta{ … } -->`
 //   • theme / finish / split / size — front-matter values
 //   • the shared context sources (context-sources.js) — directive names, focus,
-//     nested backdrop, mermaid, skeleton and the data-source registry; the Studio's
+//     nested restraint, mermaid, skeleton and the data-source registry; the Studio's
 //     editor runs the same list
 //
 // All grammar/decision logic is pure and lives in slide-context.js (unit
 // tested); this file is the thin CodeMirror adapter — it reads the cursor's
 // line, hands the text to the pure functions, and shapes the result into
-// CodeMirror's { from, options, validFor }. Vocabulary (component catalog +
+// CodeMirror's { from, options, validFor }. Vocabulary (layout catalog +
 // universal modifiers) comes from the page handoff the Drawing Board already
 // builds for the Coach's linter, so completion and lint speak the same
-// vocabulary; when it's absent (the single-component Specimen editor) the
+// vocabulary; when it's absent (the single-layout Specimen editor) the
 // class-directive and skeleton sources are simply inert.
 
 import { autocompletion } from '@codemirror/autocomplete';
@@ -43,12 +43,12 @@ const TOKEN = /^[\w-]*$/;
 const SPLIT_OPTIONS = SPLIT_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'split' }));
 const SIZE_OPTIONS = SIZE_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'size' }));
 
-// Completes the registered theme names after `theme:` in the deck's front
+// Completes the registered theme names after `palette:` in the deck's front
 // matter. A theme not in the registered set renders unstyled (white,
 // no tokens) — a documented gotcha this prevents at the keystroke.
 function themeSource(themes) {
 	if (!themes?.length) return () => null;
-	const options = themes.map((t) => ({ label: t, type: 'constant', detail: 'theme' }));
+	const options = themes.map((t) => ({ label: t, type: 'constant', detail: 'palette' }));
 	return (context) => {
 		const doc = context.state.doc;
 		const line = doc.lineAt(context.pos);
@@ -102,7 +102,7 @@ function recordSource(catalog, vocab) {
 
 // Build the editor's autocomplete extension. `vocab` is the Drawing Board's
 // lintVocab ({ names, modifiers, universalModifiers, mapRegions }); `catalog` is
-// the compact component catalog ({ name, bucket, variants, skeleton, … });
+// the compact layout catalog ({ name, bucket, variants, skeleton, … });
 // `themes` is the registered theme-name list; `finishes` the finish-register
 // names. All optional — without them only the (self-sufficient) data sources
 // are live.

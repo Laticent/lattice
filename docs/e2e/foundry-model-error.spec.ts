@@ -1,10 +1,10 @@
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, test } from './studio-fixture';
 
-// THEME AND COMPONENT AI NAME THE REAL MODEL ERROR.
+// THEME AND LAYOUT AI NAME THE REAL MODEL ERROR.
 //
 // The adapter used to floor every failed request into an empty reply, so a 402 (the
 // account is out of credits) reached the theme faculty as "the model returned no usable
-// palette" and the component faculty as "no usable component". The author was told
+// palette" and the layout faculty as "no usable component". The author was told
 // nothing they could act on. Both faculties now opt in to `surfaceErrors` and route the
 // failure through the chat's `describeModelError` (`model-error.ts`).
 //
@@ -31,19 +31,19 @@ async function failingModel(page: Page, status: number, message: string) {
 	});
 }
 
-async function openFoundry(page: Page, tab: 'Theme' | 'Component') {
+async function openFoundry(page: Page, tab: 'Palette' | 'Layout') {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	// Theme is Foundry's default tab; a bare "Theme" button also names the topbar theme
-	// picker, so only the Component tab is clicked.
-	if (tab === 'Component') await page.getByRole('button', { name: tab, exact: true }).click();
+	// Palette is Foundry's default tab; a bare "Palette" button also names the topbar palette
+	// picker, so only the Layout tab is clicked.
+	if (tab === 'Layout') await page.getByRole('button', { name: tab, exact: true }).click();
 }
 
 test('@smoke a 402 on "Describe a look" says the account is out of credits', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 402, 'Insufficient credits');
-	await openFoundry(page, 'Theme');
+	await openFoundry(page, 'Palette');
 	const prompt = page.getByPlaceholder(/^Describe a look/);
 	await prompt.fill('warm editorial, deep navy accent');
 	await prompt.press('Enter');
@@ -51,13 +51,13 @@ test('@smoke a 402 on "Describe a look" says the account is out of credits', asy
 	expect(await noNotice(page, /Connect a model in Settings/)).toBe(true);
 });
 
-test('a 429 on "Describe a component" says the key is being rate-limited', async ({ page }) => {
+test('a 429 on "Describe a layout" says the key is being rate-limited', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 429, 'Rate limit exceeded');
-	await openFoundry(page, 'Component');
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
+	await openFoundry(page, 'Layout');
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 	await expectNotice(page, /rate-limiting this key/, { timeout: 30_000 });
-	expect(await noNotice(page, /No component proposed|Connect a model in Settings/)).toBe(true);
+	expect(await noNotice(page, /No layout proposed|Connect a model in Settings/)).toBe(true);
 });

@@ -1,6 +1,6 @@
 /**
  * Integration: on a phone, a split-compare option's own page gives its question banner a compact padding, so a long
- * option fits under it (lib/components/comparison/split-compare/split-compare.styles.css; owner, 2026-11-16, "fix all";
+ * option fits under it (lib/layouts/comparison/split-compare/split-compare.styles.css; owner, 2026-11-16, "fix all";
  * fit-everywhere-model.md §25). The banner repeats the cover's question on every option page; at x1.4 its full
  * `--sp-xl` padding pushed a 45-word option 43px past the page (system-design-foundations.md 180). Case, on the real CLI
  * export at square:
@@ -21,7 +21,7 @@ const { splitSections } = require('@laticent/ordito');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

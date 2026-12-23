@@ -75,7 +75,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const REPO = path.resolve(__dirname, '..');
-const DEFAULT_DECK = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const DEFAULT_DECK = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 
 function parseArgs(argv) {
   const out = { deck: DEFAULT_DECK, theme: null, json: null };

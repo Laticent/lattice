@@ -31,13 +31,13 @@ mentions are a `trend` modifier proposed as a "sparkline placeholder" for `kpi`
 
 ![Types, sizes, markers and scaling, light](2026-09-28-inline-sparks/01-types-sizes-light.jpg)
 
-## 2. Why it is a pill and not a component
+## 2. Why it is a pill and not a layout
 
 A pill (`lib/core/inline-pills.js`) is a label an author writes in inline code — `{LIVE}:tag:c4`
 — that renders wherever inline code can go: a table cell, a list item, a `kpi` line, a sentence.
 A trend has the same shape of need. It belongs next to the number it explains, and that number
-lives in many different components. A `spark:` slot in each component would mean one change per
-component and still miss running text. A directive in the shared dispatcher
+lives in many different layouts. A `spark:` slot in each layout would mean one change per
+layout and still miss running text. A directive in the shared dispatcher
 (`lib/core/inline-code-directives.js`) reaches all of them at once and follows HARD RULE #1:
 both render paths call one kernel.
 
@@ -78,7 +78,7 @@ also keeps the parser a whitespace split, with no locale rules.
 | **markers** | `end` (latest value), `minmax` (low and high); both allowed | none | line, area, step |
 | **frame** | `framed` · `bare` — a squared 3:2 frame, or bare ink (§10 i) | `framed` | all |
 | **look** | `pigment` · `etching` · `tone` — how one color is spent across tile, edge and marks (§10 j) | `pigment` | all |
-| **corners** | `square` · `rounded` — hard, or the theme's small radius (§10 i) | `square` | all |
+| **corners** | `square` · `rounded` — hard, or the palette's small radius (§10 i) | `square` | all |
 
 **A spark attempt is a `~{` with a digit in its data, or with a spark modifier after it**
 (`~{abc}:bar`), so LaTeX's `\~{}` and `\~{n}` are never read as broken sparks. **An attempt that doesn't parse stays literal code, and nothing is
@@ -105,7 +105,7 @@ pill's reason: a wrong chart that looks plausible survives review, while a liter
 - **Discrete ticks** (Tufte's other sparkline). `winloss` covers the binary case and `line`
   covers the rest.
 - **Box / range.** It needs five numbers per spark and can't be read at word size.
-- **Multi-slice pie.** A second slice can't be read at 1em; `piechart` is the component for it.
+- **Multi-slice pie.** A second slice can't be read at 1em; `piechart` is the layout for it.
 - **Two series in one spark.** Put two sparks side by side with color slots (`:c3` and `:c5`,
   as on slide 4).
 - **A heat strip** (one colored cell per period). This one is interesting, and it is the one
@@ -118,7 +118,7 @@ pill's reason: a wrong chart that looks plausible survives review, while a liter
 the default, is a tile measured in a pill's type size — 1.25× a pill's height at `md`,
 0.85× / 1.6× at `sm` / `lg`, 3:2 except a ring's square.)* Sizes are in **em**, so a spark
 scales with the text it sits in. The same `md` spark is small
-in a table cell and larger in a `kpi` line without any per-component CSS.
+in a table cell and larger in a `kpi` line without any per-layout CSS.
 
 | Size | Box (height × width) | Where |
 |---|---|---|
@@ -156,7 +156,7 @@ A zero line (dashed, `--muted-mark`) appears only when a series crosses zero.
 
 - **The LOOK decides where a slot's hue goes** — tile, edge, marks (§10 j) — and every slot draws
   from the chart cycle, `--chart-catN` / `--chart-catN-ink` (9–12: the pill mark). A spark that
-  names no color is `c1`. Every color is a theme token, so a spark follows the theme and dark mode
+  names no color is `c1`. Every color is a palette token, so a spark follows the palette and dark mode
   (HARD RULE #3: no hex anywhere). *(Superseded: sparks first drew in `currentColor`, the text's
   ink, when no slot was named.)*
 - **The `end` dot is `--accent`**, whatever the line color, so "now" looks the same in every
@@ -188,13 +188,13 @@ itself is `aria-hidden`. A screen reader hears the numbers, never the drawing.
 A spark earns its place where a slide shows a **current number that has a history**, and the
 history changes how you read the number.
 
-| Component | Placement | Verdict |
+| Layout | Placement | Verdict |
 |---|---|---|
 | `kpi` | a supporting line under the value; `:fill` for a hero trend | **primary** — its contract already promises "trend" |
 | `table` | a trend column, a plan column | **primary** — one trend per row is the classic use |
 | `big-number` | in the caption, `lg` | **primary** — answers "is that good?" without a chart slide |
 | `list-tabular`, `split-panel`, `stats`, prose, list items | anywhere inline code goes | works; no extra placement CSS |
-| chart components (`line`, `bar`, …) | — | **no** — a chart inside a chart |
+| chart layouts (`line`, `bar`, …) | — | **no** — a chart inside a chart |
 | `diagram`, `flowchart`, `state-chart`, `cycle`, `journey` | — | **no** — their nodes are states or relations, not series |
 
 **Known blocker:** chart captions are a flex column, so any inline element in one stacks on
@@ -256,13 +256,13 @@ every ruling.
   it showed those are two separately curated cycles that do not share a hue: indaco slot 2 is a
   tan fill with a maroon mark in light, a rust fill with a pale-pink mark in dark, so `etching`
   and `tone` changed color against `pigment` and went near-gray in dark mode. The chart cycle
-  (`--chart-catN`, `--chart-catN-ink`, declared per theme) is one hue in both modes and is what a
+  (`--chart-catN`, `--chart-catN-ink`, declared per palette) is one hue in both modes and is what a
   chart paints the same slot. Cost: a `pigment` spark no longer matches a pill of the same slot.
   Slots 9–12 have no chart hue and use the pill mark for hue and ink (a spark's ink draws strokes,
   so the mark's 3:1 floor is its contract). Every look keeps an edge on the tile.
   **A spark with no color is `c1`**, the owner's call after comparing neutral ink, the deck accent
   and `c1` on the same slides in indaco and cuoio: a colorless spark then matches the first series
-  of any chart beside it. The cost, accepted: it overrides a component's own ink (the `kpi` pass
+  of any chart beside it. The cost, accepted: it overrides a layout's own ink (the `kpi` pass
   green no longer reaches its sparks), and the accent option was rejected partly because the
   `:end` dot, which is the accent, vanished into an accent line.
 - **(k) Sketch mode draws sparks by hand, tile AND marks — the owner's pick, 2026-09-28.** Shown

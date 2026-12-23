@@ -89,7 +89,7 @@ Where they fall short:
 - **Panes have no identity.** A pane's slot is a hash of the whole source plus a counter (`lib/core/panes.js:161-169`,
   `:692`), there to stop forgery. Nothing can point at "the chart pane of slide 7".
 - **Sections are not a thing.** A divider marks a section for the room
-  (`lib/components/anchor/divider/divider.docs.md`), but no code groups slides under it.
+  (`lib/layouts/anchor/divider/divider.docs.md`), but no code groups slides under it.
 
 ## 2. The model
 
@@ -98,7 +98,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** layout is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -296,7 +296,7 @@ address = [section title ›] slide title [› pane title]
 4. **The lint warns when a slide or a pane has neither** (a new rule, `title-missing`, through `lib/authoring/lint-core.js`,
    HARD RULE #7), the owner's reason for panes: "so context is understood when you are not in the room". In the decks
    we ship that is **64 of 3,798 slides**, all from four layouts (quote 27, big-number 21, split-panel 9, contact 7), and
-   **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other components). Pane titles are
+   **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other layouts). Pane titles are
    optional today, so most panes have none; the warning is how they get one.
    **Narrowed (the owner, 2026-12-14):** the warning fires only for a slide in a lens (`lens=` in its record) and its
    panes, since a lens is what needs a confirmed title; elsewhere the fill rule's suggestion stands in (#4261).
@@ -325,7 +325,7 @@ untitled panes the guess comes mostly from the pane's opening words (71), which 
 ("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
 four have no text to guess from. The rough ones are why a person still confirms each.
 
-- **In Compose**, a slide whose component has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
+- **In Compose**, a slide whose layout has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
   `big-number`) shows a **Title · not shown** field in the spot a drawn title
   would take, in the pane heading's frame, dashed: its `title` field, or the guess, marked "Suggested". Typing writes the
   `title` field after a short pause, never drawn; Escape puts back what it held. A slide with a heading shows no field,
@@ -1016,7 +1016,7 @@ found and what changed:
 **Raise loop, round 1** (the card's checker graded HIGH at `294250e`; the fact-checker read the changes since
 `e82edb0`): the title census had never counted panes (now 76 of 106 untitled, and the owner chose to warn on each);
 §12's style digest was missing from §4.1's pre-image (added); §8.1's address marked the section title required (now
-optional); an example pointed at a pane by its component (now by its title); §16's as-put question 7 had been edited
+optional); an example pointed at a pane by its layout (now by its title); §16's as-put question 7 had been edited
 (restored).
 
 **Second round** (the checker and the fact-checker on `0e857c0` and `e82edb0`): the fact-checker confirmed 50 claims

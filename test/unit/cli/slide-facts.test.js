@@ -6,7 +6,7 @@
  * docs/e2e/code-packages.spec.ts.
  */
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,7 +16,7 @@ const { slideFacts, parseTree, decodeEntities, FACTS_VERSION, FACT_DIRECTIVES, M
 const { slideInput } = require('../../../lib/core/code-door-core.mjs');
 const { splitSections } = require('@laticent/ordito');
 const { APPLIED_DIRECTIVES } = require('../../../lib/engine/directives.js');
-const { requiredTokenList } = require('../../../lib/theme/derive.js');
+const { requiredTokenList } = require('../../../lib/palette/derive.js');
 const engine = require('../../../lib/engine');
 
 const ROOT = path.join(__dirname, '../../..');
@@ -39,7 +39,7 @@ describe('slide facts', () => {
   // the facts are the promise, and a change to them is a decision (contract note §11), not a side
   // effect. The gallery sweep below cannot catch that; it compares two readers of the same HTML.
   const md = [
-    '---', 'theme: indaco', 'header: Deck header', 'footer: Deck footer', '---', '',
+    '---', 'palette: indaco', 'header: Deck header', 'footer: Deck footer', '---', '',
     '<!-- @meta{class=tally split} -->', '<!-- @meta{background-color=red} -->', '',
     '###### Eyebrow', '',
     '## Three *wins* &amp; more', '',
@@ -111,7 +111,7 @@ describe('slide facts', () => {
   });
 
   test('math reads as its TeX source, marked as math', () => {
-    const [s] = sectionsAtSlot('---\ntheme: indaco\n---\n\n## Area $\\pi r^2$\n');
+    const [s] = sectionsAtSlot('---\npalette: indaco\n---\n\n## Area $\\pi r^2$\n');
     const f = slideFacts(s);
     assert.equal(f.title, 'Area \\pi r^2');
     assert.deepEqual(f.blocks[0].runs, [{ text: 'Area ' }, { text: '\\pi r^2', math: true }]);
@@ -194,13 +194,13 @@ describe('what the facts promise', () => {
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.css') ? [path.join(d, e.name)] : []));
     const engineCss = walk(path.join(ROOT, 'lib')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     const themeCss = (name) => {
-      const file = path.join(ROOT, 'themes', name, `${name}.css`);
+      const file = path.join(ROOT, 'palettes', name, `${name}.css`);
       if (!fs.existsSync(file)) return '';
       const css = fs.readFileSync(file, 'utf8');
       // A dark or a11y variant wraps its base with `@import '<base>'`.
       return css + [...css.matchAll(/^@import\s+['"]([\w-]+)['"]/gm)].map((m) => themeCss(m[1])).join('');
     };
-    const themes = themeEntries(path.join(ROOT, 'themes')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
+    const themes = themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
     assert.ok(themes.length >= 30, `found ${themes.length} themes`);
     const tokens = requiredTokenList();
     for (const t of themes) {

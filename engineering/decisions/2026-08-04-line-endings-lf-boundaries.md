@@ -9,7 +9,7 @@ summary: A Windows-authored deck exported in the WRONG PALETTE because one front
 
 ## The bug
 
-A Windows-authored deck declaring `theme: cuoio` exported **entirely in the default palette**,
+A Windows-authored deck declaring `palette: cuoio` exported **entirely in the default palette**,
 silently. `lib/core/resolve-palette.js` was the one front-matter reader of ~55 whose regex lacked
 `\r?`, and the CLI (`lattice.js`, then `lattice-emulator.js`) calls it on raw file text *outside* the engine's `render()`, so
 nothing downstream could rescue it.
@@ -81,9 +81,9 @@ The boundaries themselves:
 | `lib/core/resolve-palette.js` | normalizes its own input rather than growing another `\r?` |
 | `docs/src/lib/normalize-source-text.ts` | the shared `docs/src` helper; the Studio's three ingests call it |
 | `architect-edits.js` — `parseEdits` | a model reply is external input and models emit CRLF |
-| `lib/layout/ai.js` — `coerceComponent` | a generated component skeleton is markdown spliced into deck source |
+| `lib/layout/ai.js` — `coerceLayout` | a generated layout skeleton is markdown spliced into deck source |
 | `tools/export-marp.js` — the deck read *(added #1524)* | the export-to-Marp ingest; it never normalized, which is #1388 |
-| `tools/export-chart-svg.js` — the deck read *(added #1524)* | the chart-SVG CLI; no normalization at all, and a `/^---\n/` theme reader, so a Notepad-saved deck exported in the default palette |
+| `tools/export-chart-svg.js` — the deck read *(added #1524)* | the chart-SVG CLI; no normalization at all, and a `/^---\n/` palette reader, so a Notepad-saved deck exported in the default palette |
 | `lib/core/boundary-parser.mjs` — `normalizeSource` *(added #1524)* | the boundary path's door; spells the engine's line out by hand, because the dependency runs `lib/engine` → `lib/core` |
 | `lib/exemplars/tier-filter.js` — `splitDeck` *(added #1524)* | its `^---` test decides whether a deck HAS front matter; it was folding `\r\n` (no lone-CR coverage) with no BOM strip |
 
@@ -96,7 +96,7 @@ transaction).
 
 **The BOM is worse than the CRLF.** A UTF-8 BOM is what Notepad, PowerShell `>` / `Out-File` and
 Visual Studio emit *alongside* CRLF, and it defeats the same `^---` anchor. Measured: a BOM'd deck
-declaring `theme: cuoio` exported in `indaco`, lost its `size:`, and rendered its own front matter
+declaring `palette: cuoio` exported in `indaco`, lost its `size:`, and rendered its own front matter
 as a visible extra slide. It also diverged **by path** — `Blob.text()` strips a BOM during the
 UTF-8 decode, `fs.readFileSync(p, 'utf8')` does not — so the same file rendered correctly in the
 Studio and wrong through the CLI.

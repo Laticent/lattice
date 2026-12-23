@@ -4,7 +4,7 @@
  * Pins the four-tier resolution chain that every render path inherits:
  *   1. CLI arg            (cliArg)
  *   2. LATTICE_PALETTE    (env)
- *   3. Front-matter `theme:`
+ *   3. Front-matter `palette:`
  *   4. Default DEFAULT_PALETTE (lib/core/default-palette.js)
  *
  * Higher tiers override lower. Each test asserts both the resolved
@@ -17,8 +17,8 @@ const assert = require('node:assert/strict');
 const { resolvePalette, DEFAULT } = require('../../../lib/core/resolve-palette');
 
 describe('palette-resolution', () => {
-  const FM_INDACO = '---\nmarp: true\ntheme: indaco\n---\n\n# Slide';
-  const FM_CUOIO  = '---\nmarp: true\ntheme: cuoio\n---\n\n# Slide';
+  const FM_INDACO = '---\nmarp: true\npalette: indaco\n---\n\n# Slide';
+  const FM_CUOIO  = '---\nmarp: true\npalette: cuoio\n---\n\n# Slide';
   const FM_NONE   = '---\nmarp: true\n---\n\n# Slide';
   const NO_FM     = '# Slide\n\nbody';
 
@@ -100,21 +100,21 @@ describe('palette-resolution', () => {
   });
 
   test('resolve: front-matter theme accepts quoted values', () => {
-    const r1 = resolvePalette({ md: '---\ntheme: "cuoio"\n---\n', env: {} });
+    const r1 = resolvePalette({ md: '---\npalette: "cuoio"\n---\n', env: {} });
     assert.equal(r1.name, 'cuoio');
-    const r2 = resolvePalette({ md: "---\ntheme: 'cuoio'\n---\n", env: {} });
+    const r2 = resolvePalette({ md: "---\npalette: 'cuoio'\n---\n", env: {} });
     assert.equal(r2.name, 'cuoio');
   });
 
   test('resolve: front-matter theme tolerates trailing whitespace', () => {
-    const r = resolvePalette({ md: '---\ntheme: cuoio   \n---\n', env: {} });
+    const r = resolvePalette({ md: '---\npalette: cuoio   \n---\n', env: {} });
     assert.equal(r.name, 'cuoio');
   });
 
   test('resolve: theme: outside the front-matter block is ignored', () => {
-    // Only the leading ---\n…\n---\n block counts. A `theme:` mention
+    // Only the leading ---\n…\n---\n block counts. A `palette:` mention
     // anywhere else (body prose, comment) must not be picked up.
-    const md = '# Slide\n\ntheme: cuoio\n\nbody';
+    const md = '# Slide\n\npalette: cuoio\n\nbody';
     const r = resolvePalette({ md, env: {} });
     assert.equal(r.source, 'default');
   });
@@ -132,7 +132,7 @@ describe('palette-resolution', () => {
   // ── The trailing-comment defect, and the guard it used to hide ────────────────
   //
   // This reader used to capture the value with `([A-Za-z0-9_-]+)` anchored to `$`,
-  // which did two jobs at once and got one of them wrong. `theme: cuoio  # brand`
+  // which did two jobs at once and got one of them wrong. `palette: cuoio  # brand`
   // matched NOTHING, so a deck that annotated its own front matter silently fell
   // back to indaco on the CLI/export path — while the engine's own `parseFrontMatter`
   // read the palette fine. Two readers, one question, opposite answers (#1416's class).
@@ -141,23 +141,23 @@ describe('palette-resolution', () => {
   // while `node dist/lattice.js` still emitted the wrong `--accent`.
 
   test('resolve: a trailing YAML comment does not lose the deck its palette', () => {
-    const r = resolvePalette({ md: '---\ntheme: cuoio  # our brand palette\n---\n\n# T\n', env: {} });
+    const r = resolvePalette({ md: '---\npalette: cuoio  # our brand palette\n---\n\n# T\n', env: {} });
     assert.equal(r.name, 'cuoio');
     assert.equal(r.source, 'front-matter');
   });
 
   test('resolve: a quoted value with a trailing comment', () => {
-    const r = resolvePalette({ md: "---\ntheme: 'cuoio' # draft\n---\n\n# T\n", env: {} });
+    const r = resolvePalette({ md: "---\npalette: 'cuoio' # draft\n---\n\n# T\n", env: {} });
     assert.equal(r.name, 'cuoio');
     assert.equal(r.source, 'front-matter');
   });
 
   test('resolve: the path-traversal guard survives the shared reader', () => {
-    // The name becomes `themes/<name>/<name>.css`, so this constraint is load-bearing. It used
+    // The name becomes `palettes/<name>/<name>.css`, so this constraint is load-bearing. It used
     // to be implicit in the capture group; it is now an explicit predicate, and this is
     // what proves the explicit one still holds.
     for (const bad of ['../../etc/passwd', 'a b', 'foo/bar', '..']) {
-      const r = resolvePalette({ md: `---\ntheme: ${bad}\n---\n\n# T\n`, env: {} });
+      const r = resolvePalette({ md: `---\npalette: ${bad}\n---\n\n# T\n`, env: {} });
       assert.equal(r.source, 'default', `${bad} must not resolve as a palette`);
       assert.equal(r.name, DEFAULT);
     }
@@ -165,11 +165,11 @@ describe('palette-resolution', () => {
 
   test('resolve: the CLI argument and the env var take the same constraint, and say so LOUDLY', () => {
     // The front-matter case above falls back to the default; these throw, and the asymmetry is the
-    // point. A typo in a deck's `theme:` should not stop the deck rendering. A `--palette` value is an
+    // point. A typo in a deck's `palette:` should not stop the deck rendering. A `--palette` value is an
     // explicit instruction from whoever ran the command, so silently rendering something else is the
     // failure this module's own docblock was written about.
     //
-    // It is also a path: the name becomes `themes/<name>/<name>.css`, and only the front-matter reader had
+    // It is also a path: the name becomes `palettes/<name>/<name>.css`, and only the front-matter reader had
     // ever constrained it — so `--palette ../elsewhere/sheet` loaded a stylesheet from anywhere on
     // disk, which also carried CSS past the reader-view export's check on caller-supplied sheets.
     for (const bad of ['../../etc/passwd', 'a b', 'foo/bar', '..', '../.scratch/evil']) {
@@ -182,7 +182,7 @@ describe('palette-resolution', () => {
   });
 
   test('resolve: a hyphenated a11y palette still resolves', () => {
-    const r = resolvePalette({ md: '---\ntheme: a11y-deuteranopia\n---\n\n# T\n', env: {} });
+    const r = resolvePalette({ md: '---\npalette: a11y-deuteranopia\n---\n\n# T\n', env: {} });
     assert.equal(r.name, 'a11y-deuteranopia');
     assert.equal(r.source, 'front-matter');
   });

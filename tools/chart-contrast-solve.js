@@ -9,7 +9,7 @@
  * Method, and every line of it exists because a simpler version was wrong:
  *  - PAINT STACK. Collect every element that paints (background-color,
  *    background-image gradient, or SVG fill), in document order = paint order,
- *    with its geometry and alpha. The backdrop of anything is the composite of
+ *    with its geometry and alpha. The background of anything is the composite of
  *    every stack entry that contains it, applied in order — not the nearest one,
  *    and never the section background alone.
  *  - COMPUTED PAINT, never a presentation attribute: `fill="url(#g)"` still reads
@@ -24,11 +24,11 @@
  *  - sr-only text (clip-path inset(50%)) is not on the slide.
  *
  * TEXT IS NOT MODELLED, IT IS SAMPLED — and that is the difference between this
- * revision and the one before it. Compositing a backdrop from computed styles
+ * revision and the one before it. Compositing a background from computed styles
  * has to guess at things the renderer already knows, and it guessed wrong twice
  * in ways that both hid failures:
  *
- *   · a gradient backdrop has two ends and the text sits on ONE point of the
+ *   · a gradient background has two ends and the text sits on ONE point of the
  *     ramp. The old code could not say which, so it scored against the more
  *     FLATTERING end — white text over a black-to-white ramp measured as a pass
  *     at the black end while rendering at 1.00:1 at the white end.
@@ -36,9 +36,9 @@
  *     and this family has both (`marker-rail` at z-index 90, an absolute
  *     `cell-footer` at 30).
  *
- * So the backdrop under every glyph is now READ FROM THE RENDER: neutralize the
+ * So the background under every glyph is now READ FROM THE RENDER: neutralize the
  * ink on every text-bearing element (never hide the element — its own background
- * is part of the backdrop), screenshot the slide, and sample the pixel the glyph
+ * is part of the background), screenshot the slide, and sample the pixel the glyph
  * centre sits on. Gradients, stacking order, opacity, blend modes and filters
  * all arrive already resolved, because the renderer resolved them.
  *
@@ -50,8 +50,8 @@
  * end of a ramp has already failed.
  *
  * Reports three things:
- *   TEXT  — ratio vs the sampled backdrop, against 4.5 (or 3 for large/bold).
- *   MARK  — ratio vs its backdrop AND vs every mark it touches, against 3.
+ *   TEXT  — ratio vs the sampled background, against 4.5 (or 3 for large/bold).
+ *   MARK  — ratio vs its background AND vs every mark it touches, against 3.
  *   Both name their subject: member, class, the text, the size.
  */
 const puppeteer = require('puppeteer');
@@ -107,7 +107,7 @@ const MEASURE = () => {
   };
   // ONLY A SHAPE PAINTS. An SVG <text> or <tspan>'s `fill` is its TYPE colour,
   // and a <g>/<svg>/<defs>'s `fill` is an inherited value it never draws with —
-  // counting either as a painted surface makes every label its own backdrop and
+  // counting either as a painted surface makes every label its own background and
   // scores it at exactly 1:1. That artifact reported 258 of 428 text elements as
   // failures. HTML paints through background-color, so it needs no such list.
   const SVG_SHAPES = new Set(['rect','circle','ellipse','path','polygon','polyline','line','use']);
@@ -137,7 +137,7 @@ const MEASURE = () => {
   // fill too, so the corners bought nothing and cost five false positives:
   // journey's Pain->Delight numerals sit BELOW their swatches and overlap them
   // by about a pixel of line-box, which a corner sample reads as "on the
-  // swatch". A backdrop is what the glyphs sit on, and the centre is the test.
+  // swatch". A background is what the glyphs sit on, and the centre is the test.
   const covers = (m, r) => {
     const x = r.left + r.width/2, y = r.top + r.height/2;
     return inRect(m.box, x, y) && at(m.el, x, y);
@@ -164,7 +164,7 @@ const MEASURE = () => {
       // A GRADIENT USED AS A RULE PAINTS A SLIVER, NOT THE BOX. The family draws
       // several 1px rules as `background-image: linear-gradient(...)` with
       // `background-size: 100% 1px; no-repeat`. The ELEMENT's box is the whole
-      // row, so treating the gradient as a full backdrop put every table heading
+      // row, so treating the gradient as a full background put every table heading
       // "on" a saturated blue it never touches — 8 of 14 reported failures were
       // that one artifact. Narrow the painted rect to what the background
       // actually covers.
@@ -188,25 +188,25 @@ const MEASURE = () => {
     }
     out.counts.painted += painted.length;
 
-    // BACKDROP = the composite of what paints BEHIND this box.
+    // BACKGROUND = the composite of what paints BEHIND this box.
     //
     // Two rules, both learned by getting 258 of 428 text elements reported as
     // failures on a deck that plainly does not have 258 unreadable labels:
     //
     // 1. ONLY WHAT PAINTS BEFORE IT. An element later in document order paints
-    //    ON TOP; it is not a backdrop. An ancestor always is. Without this, a
+    //    ON TOP; it is not a background. An ancestor always is. Without this, a
     //    label was judged against marks drawn over it.
-    // 2. A GRADIENT'S TWO EXTREMES ARE TWO CANDIDATE BACKDROPS, NOT A WORST
+    // 2. A GRADIENT'S TWO EXTREMES ARE TWO CANDIDATE BACKGROUNDS, NOT A WORST
     //    CASE TO ASSUME. The text sits on one point of the ramp, and which one
     //    is not cheaply knowable — so carry both composites and fail only if
     //    the text fails against BOTH. Taking the worse of the two flagged every
     //    label over every gradient in the family.
     const before = (a, b) => a === b ? false
       : !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || a.contains(b);
-    const backdrop = (r, skip, includeSelf) => {
+    const background = (r, skip, includeSelf) => {
       let lo = canvas, hi = canvas;
       for (const m of painted) {
-        // AN ELEMENT THAT PAINTS AND HOLDS ITS OWN TEXT IS ITS OWN BACKDROP.
+        // AN ELEMENT THAT PAINTS AND HOLDS ITS OWN TEXT IS ITS OWN BACKGROUND.
         // journey's actor dot is a <span> with a maroon background and a white
         // initial inside it; skipping "itself" left the initial judged against
         // the pale chip behind the dot and scored 1:1 on a pair that renders at
@@ -232,7 +232,7 @@ const MEASURE = () => {
       if (!visible(t) && !(t instanceof SVGElement)) continue;
       if (srOnly(t)) continue;
       const cs = getComputedStyle(t);
-      // THE INK CARRIES ITS OWN ALPHA TOO. Backdrops honoured the fourth channel
+      // THE INK CARRIES ITS OWN ALPHA TOO. Backgrounds honoured the fourth channel
       // and the ink did not: `color: color(srgb 0 0 0 / 0.18)` on white renders
       // at 1.53:1 and scored as pure black. Two elements in the shipped render
       // carry `color: color(srgb 1 1 1 / 0.76)`, so this form is live.
@@ -255,11 +255,11 @@ const MEASURE = () => {
       if (!r.width || !r.height) continue;
       const px = parseFloat(cs.fontSize) || 16;
       const bold = (parseInt(cs.fontWeight,10) || 400) >= 700;
-      // The modeled backdrop is kept as a FALLBACK for a glyph the sampler
+      // The modeled background is kept as a FALLBACK for a glyph the sampler
       // cannot reach (off-screen, or a section the screenshot clipped away).
       // Where it is used the row says so, so a fallback number is never read as
       // a measured one.
-      const [lo, hi] = backdrop(r, t, true);   // text sits ON its own element's paint
+      const [lo, hi] = background(r, t, true);   // text sits ON its own element's paint
       out.counts.text++;
       out.text.push({
         member, cls: (t.getAttribute('class') || t.tagName).split(' ')[0],
@@ -273,7 +273,7 @@ const MEASURE = () => {
       });
     }
 
-    // ---- MARKS: vs backdrop, and vs every mark they touch
+    // ---- MARKS: vs background, and vs every mark they touch
     for (const m of painted) {
       if (m.r.width < 2 || m.r.height < 2) continue;
       const cs = getComputedStyle(m.el);
@@ -282,7 +282,7 @@ const MEASURE = () => {
       // reader read it, where it sits"; for a mark it is "can this mark
       // disappear" — an encoding that vanishes at one end of a ramp has already
       // failed, so a mark is scored at its weakest point, not its average.
-      const [lo, hi] = backdrop(m.r, m.el, false); // a mark is NOT its own backdrop
+      const [lo, hi] = background(m.r, m.el, false); // a mark is NOT its own background
       const dark = m.p.cols.reduce((a,c)=>lum(c)<lum(a)?c:a, m.p.cols[0]);
       const light = m.p.cols.reduce((a,c)=>lum(c)>lum(a)?c:a, m.p.cols[0]);
       let bodyR = Infinity;
@@ -304,7 +304,7 @@ const MEASURE = () => {
       }
       out.marks.push({ member, cls: m.cls, body: +bodyR.toFixed(2),
         edge: edgeR === null ? null : +edgeR.toFixed(2),
-        bodyColor: body, backdrop: lo,
+        bodyColor: body, background: lo,
         fail: bodyR < 3 && (edgeR === null || edgeR < 3) });
     }
   }
@@ -314,7 +314,7 @@ const MEASURE = () => {
 /**
  * Make every glyph invisible WITHOUT removing anything that paints. The element
  * stays in the layout and keeps its own background — an element can be both a
- * text holder and part of its own backdrop (journey's actor dot is a <span>
+ * text holder and part of its own background (journey's actor dot is a <span>
  * with a maroon background and a white initial inside it). `paint-order: stroke`
  * halos and text-shadows paint too, so both go.
  */
@@ -323,7 +323,7 @@ const NEUTRALIZE = () => {
   // THE HALO STAYS. `paint-order: stroke fill` paints a glyph's own outline in
   // the canvas colour UNDER its fill — the family's idiom for a label that
   // crosses a mark (stacked-bar's total, waterfall's value, radar's ticks). That
-  // halo IS the backdrop those glyphs sit on, so stripping the stroke here
+  // halo IS the background those glyphs sit on, so stripping the stroke here
   // samples the polygon underneath instead and reports a failure the render does
   // not have. Only the FILL goes; `text-shadow` goes too, because a shadow sits
   // beside the glyph rather than under it.
@@ -440,7 +440,7 @@ const COMP = (fg, a, bg) => fg.map((c, i) => Math.round(c * a + bg[i] * (1 - a))
       // ever holds the pure colour. Measured on a #111-on-white control, the
       // darkest pixel scored 4.02:1 against a true 18.1:1, and a #bbb control
       // came back orange. So the INK comes from computed style — which is
-      // exact, alpha included — and only the BACKDROP is sampled, which is the
+      // exact, alpha included — and only the BACKGROUND is sampled, which is the
       // half that could not be computed.
       //
       // The WORST qualifying pixel wins: a glyph that straddles its halo and

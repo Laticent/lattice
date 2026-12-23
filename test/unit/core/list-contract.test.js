@@ -1,6 +1,6 @@
 // The list contract (lib/core/list-contract.js, W2 of
 // engineering/decisions/2026-11-19-deterministic-authoring-audit.md): what `1.` versus `-` means.
-//   1. every component that reads a list declares its contract, and the baked table matches;
+//   1. every layout that reads a list declares its contract, and the baked table matches;
 //   2. on every `neutral` layout, a manifest sample renders the SAME HTML with its markers swapped,
 //      top level and nested (R3) — the engine-side proof the gallery swap probe repeats in pixels;
 //   3. a `numbered-tags` or register-styled `prose` slide records the author's marker (R1, R2);
@@ -8,7 +8,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const CATALOG = require('../../../lib/core/list-contract.generated.js');
 const { listContractFor, normalizeListsDom } = require('../../../lib/core/list-contract');
@@ -55,7 +55,7 @@ function section(md) {
   return s.replace(/ data-ordered="(true|false)"/g, '').replace(/ start="\d+"/g, '').replace(/ style="--lat-split-offset:\d+;"/g, '');
 }
 
-describe('every component that reads a list declares its contract', () => {
+describe('every layout that reads a list declares its contract', () => {
   for (const m of manifests) {
     if (!hasListSlot(m.slots) && !Object.values(m.variantSlots || {}).some(hasListSlot)) continue;
     test(m.name, () => {
@@ -125,7 +125,7 @@ describe('every component that reads a list declares its contract', () => {
     assert.deepEqual(hits, []);
     assert.ok(!SWAP.some((re) => re.test('Use a table instead of a bullet list when the rows compare.')), 'a non-marker choice passes');
   });
-  // The list contract reaches as deep as a component's deepest list slot. A list nested deeper, or a
+  // The list contract reaches as deep as a layout's deepest list slot. A list nested deeper, or a
   // second list after a line of prose, is not part of a layout's design: `list-depth-unsupported`
   // warns on it in the Studio and the CLI (owner, 2026-11-20). A stylesheet must still not turn an
   // author's nested `1.` into the layout's own rows:
@@ -136,7 +136,7 @@ describe('every component that reads a list declares its contract', () => {
   //       (a list reached through an `li` is one level deeper);
   //   (c) a one-marker list never reaches its items by a descendant combinator (`ol li` reaches nested items).
   // Found by review of #3330 (list-steps and agenda drew a nested `1.` as STEP cards and ledger rows).
-  // Every tracked stylesheet under lib/ and themes/ is read, and a selector counts for every layout
+  // Every tracked stylesheet under lib/ and palettes/ is read, and a selector counts for every layout
   // whose class it names.
   const SCOPE = ':where(.cell-stage > *)';
   /** Split a stylesheet into normalized selectors, comments dropped, commas inside brackets kept. */
@@ -201,7 +201,7 @@ describe('every component that reads a list declares its contract', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const ROOT = path.join(__dirname, '..', '..', '..');
-    const files = execSync('git ls-files "lib/**/*.css" "themes/**/*.css"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const files = execSync('git ls-files "lib/**/*.css" "palettes/**/*.css"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
     assert.ok(files.length > 100, `read ${files.length} stylesheets`);
     const names = new Set(Object.keys(CATALOG));
     const all = files.flatMap((f) => cssSelectors(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((sel) => ({ f, sel })));

@@ -14,7 +14,7 @@
 #   <kit>/repo/{CLAUDE.md,AGENTS.md,lattice.mdc}, <kit>/plugin/.claude-plugin/*.json
 #                                    files an agent loads on its own, one target each
 #   <kit>/{start,paste,render,authoring,examples}/   instructions people paste into an agent
-#   <kit>/{components,reference,upload}/   the catalog an agent reads to pick a layout
+#   <kit>/{layouts,reference,upload}/   the catalog an agent reads to pick a layout
 #   <kit>/review/                    the bundled deck checker an agent runs
 # With <kit>/README.md, that is every file in the agent kit an agent reads or runs.
 # <kit> is the agent-kit root: `dist/agent-kit` locally (run `npm run build` first), or the

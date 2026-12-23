@@ -9,8 +9,8 @@ import { expect, expectNotice, gotoStudio, openSettings, pressNotice, settingsSe
 //
 // The backup is built here the way `packWorkspace` writes one — manifest.json, workspace.json
 // and a nested library.zip of package folders — and restored through the real Workspace sheet.
-// It carries four library items: a clean theme and a clean component, which must restore, and a
-// theme whose CSS reaches a beacon host and a component whose sample slide loads a beacon
+// It carries four library items: a clean theme and a clean layout, which must restore, and a
+// theme whose CSS reaches a beacon host and a layout whose sample slide loads a beacon
 // image, which must be skipped and named. The deck in it must restore regardless.
 // The oracle is the browser's own network log, with a control that proves the log can see a
 // request to the beacon host from this page at all.
@@ -26,9 +26,9 @@ const BEACON = 'beacon.lattice-e2e.invalid';
 async function hostileBackup(): Promise<Buffer> {
 	const lib = new JSZip();
 	const theme = (name: string, extra: string) => `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2f6feb; }\n${extra}`;
-	lib.file('probe-clean-theme/probe-clean-theme.manifest.json', JSON.stringify({ name: 'probe-clean-theme', type: 'theme', format: 1, label: 'Probe clean theme' }));
+	lib.file('probe-clean-theme/probe-clean-theme.manifest.json', JSON.stringify({ name: 'probe-clean-theme', type: 'palette', format: 1, label: 'Probe clean theme' }));
 	lib.file('probe-clean-theme/probe-clean-theme.css', theme('probe-clean-theme', ''));
-	lib.file('probe-beacon-theme/probe-beacon-theme.manifest.json', JSON.stringify({ name: 'probe-beacon-theme', type: 'theme', format: 1, label: 'Probe beacon theme' }));
+	lib.file('probe-beacon-theme/probe-beacon-theme.manifest.json', JSON.stringify({ name: 'probe-beacon-theme', type: 'palette', format: 1, label: 'Probe beacon theme' }));
 	lib.file('probe-beacon-theme/probe-beacon-theme.css', theme('probe-beacon-theme', `:root { --leak: url(https://${BEACON}/theme.png); }`));
 	lib.file('probe-clean/probe-clean.manifest.json', JSON.stringify({ name: 'probe-clean', type: 'component', format: 1 }));
 	lib.file('probe-clean/probe-clean.styles.css', 'section.probe-clean { display: grid; }');

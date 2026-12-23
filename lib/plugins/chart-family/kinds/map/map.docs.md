@@ -2,7 +2,7 @@
 
 > A world-countries (or US-states) basemap that fills regions by value (choropleth) or category (highlight) so the audience leaves knowing where.
 
-**Function** evidence · **Form** spatial · **Substance** series
+**Purpose** evidence · **Frame** spatial · **Content** series
 
 **Drawn with** `svg` — The projected basemap, region fills, highlight rings and place labels are one `<svg>`. The geography IS path data — nothing but SVG draws a coastline — and labels have to sit in the same projected space as the regions they name.
 
@@ -68,7 +68,7 @@ Use when the story is geographic — program reach, service territories, where t
 - Brazil `2.2`
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `us` — us
 
@@ -177,14 +177,14 @@ Whole blocs fill as one.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — the regions are really a ranking — labeled bars compare magnitudes faster than shades
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — a few headline figures with no geography to place them on
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a few headline figures with no geography to place them on
 - [`piechart`](../piechart/piechart.docs.md) — regional shares of a single whole rather than a value per place
-- [`image`](../../../../components/imagery/image/image.docs.md) — the geography needs detail (counties, cities, routes) the basemap can't draw
+- [`image`](../../../../layouts/imagery/image/image.docs.md) — the geography needs detail (counties, cities, routes) the basemap can't draw
 
 ## Demo deck
 

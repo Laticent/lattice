@@ -3,7 +3,7 @@
 	"id": "set_finish",
 	"title": "Set the finish",
 	"describe": {
-		"chat": "Change the deck's finish (the backdrop behind every slide) on the draft; \"none\" removes it. Same as setting `finish:`. read_guide finish first if unsure."
+		"chat": "Change the deck's finish (what paints behind every slide) on the draft; \"none\" removes it. Same as naming it on `finish:`; the strength and mask words on that line stay. read_guide finish first if unsure."
 	},
 	"tier": "draft",
 	"effects": [

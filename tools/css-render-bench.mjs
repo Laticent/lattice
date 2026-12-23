@@ -42,7 +42,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The repo's one Playwright lives in the docs workspace (tools/bench-pdf-export.mjs loads it the same way).
 const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 const DEFAULT_DECKS = [
-  'test/integration/baseline-decks/gallery.md', // 120 slides, every component
+  'test/integration/baseline-decks/gallery.md', // 120 slides, every layout
   'examples/data-viz-gallery.md', // chart-heavy
   'examples/portrait-roadmap.md', // a non-16:9 shape
   'examples/focus.md', // a typical short deck

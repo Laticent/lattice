@@ -103,7 +103,7 @@
 	}
 }
 
-/* Slider row (backdrop / finish strength) — a range input + a live % readout. */
+/* Slider row (finish strength) — a range input + a live % readout. */
 .deck-config .db-pref-slider {
 	flex: 0 0 auto;
 	display: flex;

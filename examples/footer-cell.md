@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Laticent · Q3 board review · confidential"
 ---

@@ -33,7 +33,7 @@ floor and the whole sheet. The fix is to restore the restyle hook and re-key tho
 | `lattice-min.css` | 936 KiB, 116 KB gzip | 1,213 KiB, 153 KB gzip |
 | Style modules | 187 | 204 |
 | CPU in the timing runs | unthrottled only | **4× slowdown added** (phone profile) |
-| The loader on the Studio | not wired | still not wired: `/studio/?styles=modules` loads the whole sheet and fetches no module (a request probe of the built Studio, both URLs: one 1,241 KB `themes/lattice.css`, 0 module requests) |
+| The loader on the Studio | not wired | still not wired: `/studio/?styles=modules` loads the whole sheet and fetches no module (a request probe of the built Studio, both URLs: one 1,241 KB `palettes/lattice.css`, 0 module requests) |
 | The newcomer bake | carries the whole sheet | still does: `studio-newcomer/light.json`'s `write.css` is 1.43 MB |
 
 ## 2. The model, and what already exists
@@ -76,7 +76,7 @@ All runs: this repository's `npm run build` and docs build at main `0db2a0ac` (2
 ### 3.1 The Studio, full sheet vs a deck-cut sheet (the #3644 harness)
 
 `docs/scripts/startup-bench.mjs`, two copies of one build served side by side, arms alternated, welcome deck, cold, 12 runs
-each. The second copy's `themes/lattice.css` and newcomer bake (`write.css`, light and dark) were cut with the shipped kernel
+each. The second copy's `palettes/lattice.css` and newcomer bake (`write.css`, light and dark) were cut with the shipped kernel
 (`player-prune.js`) against the live preview frame: 91 of 5,805 rules, 64 KB. The first screen is pixel-identical. This is an
 **upper bound**: one deck's exact rules, no loader overhead.
 
@@ -236,7 +236,7 @@ arm, since the runs drifted against each other:
 | the bake's sheet only, cut exactly | 3.91 (−0.24) | 4.15 |
 | exact cut, same run | 3.73 (−0.42) | 4.15 |
 
-Both arms cut every sheet the Studio loads: the prepared preview sheet, the newcomer bake and `themes/lattice.css`. And
+Both arms cut every sheet the Studio loads: the prepared preview sheet, the newcomer bake and `palettes/lattice.css`. And
 **neither ever loaded the whole sheet afterwards** (8 s after load the frame still held 216 rules under the exact cut and 988 under the loader's set, against 5,776). So both are
 ceilings that leave out the cost of getting the rest of the sheet in. The newcomer bake and the prepared sheet serve one known
 slide, so the owner chose to cut those two at build time instead of building the runtime loader ("Option A. First impressions
@@ -260,7 +260,7 @@ widths. Measured against main (phone 15 runs per arm, the rest 8):
 | Desktop, saved 40-slide deck: slide clear | 1.17 s | 1.20 s | +0.03 (inside the noise) |
 
 **Why the ceiling did not carry over.** The cut moves the whole sheet's parse out of start-up; it does not remove it. The
-first navigation then pays it: 0.6 s on a phone's first tap. The ceilings also cut `themes/lattice.css`, which the slide
+first navigation then pays it: 0.6 s on a phone's first tap. The ceilings also cut `palettes/lattice.css`, which the slide
 thumbnails parse during start-up, and a first-visit cut of the focused preview cannot reach those frames. That likely explains
 the rest of the gap (the first slide drew about 0.8 s sooner under the ceilings and 0.34 s sooner here), but no arm isolated it. Only a per-deck sheet in
 every frame removes the work rather than moving it, and that is the runtime loader this note's §3.3 already measured as level

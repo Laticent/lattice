@@ -18,16 +18,16 @@ export type SavedFinishMenuEntry = { id: string; name: string; label: string; sw
  * swatches and all. `heads` are the caller's leading options (deck: None; slide:
  * Auto + None) with their own value convention; `savedValue` maps a saved
  * finish's slug to that convention (the deck writes the `finish-<slug>` register
- * token, the slide writes the bare slug as a per-slide class). Presets carry their
+ * token, the slide writes the bare slug as a per-slide class). Built-in finishes carry their
  * catalog swatch; saved finishes carry the generated recipe swatch the caller passes in.
  */
 export function finishSelectGroups({
 	heads, saved = [], savedValue,
 }: { heads: CatalogOption[]; saved?: SavedFinishMenuEntry[]; savedValue: (slug: string) => string }): CatalogGroup[] {
-	const presets = FINISHES.filter((f) => f.group === 'finish').map(
+	const finishes = FINISHES.filter((f) => f.group === 'finish').map(
 		(f): CatalogOption => ({ value: f.name, label: f.label, swatch: f.swatch, title: f.blurb }),
 	);
-	const groups: CatalogGroup[] = [{ options: heads }, { label: 'Finishes', options: presets }];
+	const groups: CatalogGroup[] = [{ options: heads }, { label: 'Finishes', options: finishes }];
 	if (saved.length > 0) {
 		groups.push({
 			label: 'Saved',

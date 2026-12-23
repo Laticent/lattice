@@ -83,7 +83,7 @@ describe('resolve-slide-corners', () => {
     // would fail the whole match here and silently resolve to square — the drift that
     // resolve-finish.js's header records.
     assert.equal(readFrontMatterSlideCorners('---\nslide-corners: rounded  # for the web deck\n---\n'), 'rounded');
-    assert.equal(readFrontMatterSlideCorners('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterSlideCorners('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterSlideCorners(''), null);
   });
 

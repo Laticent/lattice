@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: 'Sample images · one folder, every surface'
 logo: sample:logo-acme-mark.svg

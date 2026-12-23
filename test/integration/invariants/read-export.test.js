@@ -35,7 +35,7 @@ const { ROOT } = require('../../helpers/render');
 // projection skips empty slides and a deck of bare headings would let a broken
 // projection pass by producing nothing to compare.
 const DECK_SOURCE = `---
-theme: indaco
+palette: indaco
 ---
 
 # The invisible half
@@ -133,7 +133,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     try {
       fs.writeFileSync(
         path.join(dir2, 'deck.md'),
-        '---\ntheme: indaco\n---\n\n# Teaching the landmark\n\n' +
+        '---\npalette: indaco\n---\n\n# Teaching the landmark\n\n' +
           '<p>Every page closes its landmark with </main> before the scripts run, and the skip link ' +
           'above it has to point somewhere that still exists.</p>\n\n---\n\n## Two things to start\n\n' +
           '- Separate the parts that wear from the parts that last\n' +
@@ -183,7 +183,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     try {
       fs.writeFileSync(
         path.join(dir4, 'deck.md'),
-        '---\ntheme: indaco\n---\n\n# How a slide is marked up\n\n' +
+        '---\npalette: indaco\n---\n\n# How a slide is marked up\n\n' +
           'Every rendered slide carries a data attribute so the player transport can find it again.\n\n' +
           '<section data-lattice-slide="99"><p>NESTEDPROBE the example markup an author might paste ' +
           'into a deck that teaches what the engine emits.</p></section>\n\n---\n\n' +
@@ -215,7 +215,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     try {
       fs.writeFileSync(
         path.join(dir8, 'deck.md'),
-        '---\ntheme: indaco\n---\n\n# How the export scaffold looks\n\n' +
+        '---\npalette: indaco\n---\n\n# How the export scaffold looks\n\n' +
           '<main id="deck" tabindex="-1"><section data-lattice-slide="1"><p>SCAFFOLDPROBE this is ' +
           'the shape the exporter writes around your slides.</p></section></main>\n\n---\n\n' +
           '## Two things to start\n\n- Separate the parts that wear from the parts that last\n',
@@ -270,7 +270,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     try {
       fs.writeFileSync(
         path.join(dir5, 'deck.md'),
-        '---\ntheme: indaco\n---\n\n# Diagram deck\n\n' +
+        '---\npalette: indaco\n---\n\n# Diagram deck\n\n' +
           'A short lede so the page carries some prose of its own before the diagram arrives.\n\n' +
           '---\n\n<!-- @meta{layout=diagram} -->\n\n## How a deck becomes a PDF\n\n' +
           '```mermaid\ngraph LR\n  A[Markdown source] --> B[Engine render]\n  B --> C[Rasterize]\n```\n',
@@ -319,7 +319,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     try {
       fs.writeFileSync(
         path.join(dir7, 'deck.md'),
-        '---\ntheme: indaco\n---\n\n# How an order moves\n\n' +
+        '---\npalette: indaco\n---\n\n# How an order moves\n\n' +
           '```mermaid\nflowchart LR\n  A[Order placed] --> B[Payment checked] --> C[Stock reserved]\n```\n',
       );
       const out = render(dir7, path.join(dir7, 'read.html'), ['--read']);
@@ -327,12 +327,12 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#lat-read');
       const spans = [...article.querySelectorAll('svg[aria-roledescription] g.node tspan')];
       assert.ok(spans.length >= 3, `expected the three node labels, got ${spans.length}`);
-      // The size the boxes were measured at is the design voice's `node` role (lib/theme/voice.js,
+      // The size the boxes were measured at is the design voice's `node` role (lib/palette/voice.js,
       // #3981: `--fs-body-compact`, 17.9px on a laptop slide; it was the `label` role's 15px before,
       // and Mermaid's 14px default before that). The article's sanitizer strips the svg's own
       // `#id{font-size}` rule, so the voice is the reference: ONE size, the node role's, and not the
       // slide's --fs-body (21.4px).
-      const { textPx } = require('../../../lib/theme/voice.js');
+      const { textPx } = require('../../../lib/palette/voice.js');
       const label = `${textPx('node')}px`;
       assert.notEqual(label, `${textPx('value')}px`, 'the node role must differ from the body role, or this test proves nothing');
       const sizes = [...new Set(spans.map((t) => (t.getAttribute('style') || '').match(/font-size:([^;]+)/)?.[1]))];
@@ -361,7 +361,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       assert.doesNotMatch(fs.readFileSync(path.join(dir6, 'both.html'), 'utf8'), /id="lat-read"/, 'fluid wins when both are flags');
 
       // (b) THE DECK SAYS FLUID, THE OPERATOR SAYS READ — the explicit flag wins.
-      fs.writeFileSync(path.join(dir6, 'fm.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\nfluid: true'));
+      fs.writeFileSync(path.join(dir6, 'fm.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\nfluid: true'));
       const deckKey = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir6, 'fm.md'), path.join(dir6, 'fm.html'), 'indaco', '--read'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
       assert.equal(deckKey.status, 0, deckKey.stderr);
       assert.match(fs.readFileSync(path.join(dir6, 'fm.html'), 'utf8'), /id="lat-read"/, "a deck's fluid: must not override an explicit --read");
@@ -372,7 +372,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 
       // (c) BOTH FROM THE DECK, no flags at all — fluid still wins, and the warning must name
       // the KEYS rather than flags the operator never typed.
-      fs.writeFileSync(path.join(dir6, 'both.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\nfluid: true\nread: true'));
+      fs.writeFileSync(path.join(dir6, 'both.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\nfluid: true\nread: true'));
       const bothKeys = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir6, 'both.md'), path.join(dir6, 'bothkeys.html'), 'indaco'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
       assert.equal(bothKeys.status, 0, bothKeys.stderr);
       const said = `${bothKeys.stdout}${bothKeys.stderr}`;
@@ -392,7 +392,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   test('a --read export honors the deck color-mode', { timeout: 900000 }, () => {
     const dir7 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-'));
     try {
-      fs.writeFileSync(path.join(dir7, 'deck.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\ncolor-mode: dark'));
+      fs.writeFileSync(path.join(dir7, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: dark'));
       const out = render(dir7, path.join(dir7, 'read.html'), ['--read']);
       const { JSDOM } = require('jsdom');
       const doc = new JSDOM(fs.readFileSync(out, 'utf8')).window.document;
@@ -407,7 +407,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // this whole arm exists to close.
       const dir7s = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-system-'));
       try {
-        fs.writeFileSync(path.join(dir7s, 'deck.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\ncolor-mode: system'));
+        fs.writeFileSync(path.join(dir7s, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: system'));
         const sys = render(dir7s, path.join(dir7s, 'read.html'), ['--read']);
         const sdoc = new JSDOM(fs.readFileSync(sys, 'utf8')).window.document;
         assert.match(sdoc.documentElement.getAttribute('style') || '', /color-scheme:\s*light dark/, 'system defers the side to the reader');
@@ -421,7 +421,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // shell ever adopts `color-scheme: light dark`.
       const dir7c = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-print-'));
       try {
-        fs.writeFileSync(path.join(dir7c, 'deck.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\ncolor-mode: print'));
+        fs.writeFileSync(path.join(dir7c, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: print'));
         const printed = render(dir7c, path.join(dir7c, 'read.html'), ['--read']);
         const cdoc = new JSDOM(fs.readFileSync(printed, 'utf8')).window.document;
         assert.match(cdoc.documentElement.getAttribute('style') || '', /color-scheme:\s*light/, 'a print deck reads as a light canvas');
@@ -436,7 +436,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // `inherited: 'light dark'` added to the map would each read as a considered choice.
       const dir7i = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-inherited-'));
       try {
-        fs.writeFileSync(path.join(dir7i, 'deck.md'), DECK_SOURCE.replace('theme: indaco', 'theme: indaco\ncolor-mode: inherited'));
+        fs.writeFileSync(path.join(dir7i, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: inherited'));
         const inherited = render(dir7i, path.join(dir7i, 'read.html'), ['--read']);
         const idoc = new JSDOM(fs.readFileSync(inherited, 'utf8')).window.document;
         assert.doesNotMatch(idoc.documentElement.getAttribute('style') || '', /color-scheme/, 'an inherited deck leaves the root to the theme');

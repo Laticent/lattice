@@ -52,13 +52,13 @@ The full form's answer is `pass` `warn` `fail` `unknown` `todo` `skip`, or
 `circle` and `diamond` hold one character or a number up to two digits; longer labels get a lint warning. An unknown modifier leaves
 the span as plain code.
 
-## Status words — [pills a component places](/guides/status/component-pills/)
+## Status words — [pills a layout places](/guides/status/component-pills/)
 
 | Good | Careful | Bad | Noted | Parked |
 |---|---|---|---|---|
 | `on-track` `done` `live` | `at-risk` `warn` | `blocked` `fail` | `pilot` `decision` | `deferred` |
 
-| Component | Slot |
+| Layout | Slot |
 |---|---|
 | `progress` | Second trailing span — `` `68%` `at-risk` `` |
 | `timeline-list` | Trailing span after the title |
@@ -75,7 +75,7 @@ unknown word still draws, in the informational color. Only `gantt` warns.
 | Pill | Where |
 |---|---|
 | Date | `timeline-list`: **leading** span · `regulatory-update`: last nested bullet · `roadmap`: phase header |
-| Metadata | Trailing code span on a row, where the component has the slot |
+| Metadata | Trailing code span on a row, where the layout has the slot |
 | Range | `glossary` heading, automatic |
 
 ## Keeping text literal

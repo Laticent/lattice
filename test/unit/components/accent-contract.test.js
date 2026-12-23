@@ -37,7 +37,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
-// Source CSS that fills with accent: every component, the base layer, and the
+// Source CSS that fills with accent: every layout, the base layer, and the
 // two hand-authored docs-site stylesheets (the generated token file carries no
 // rules). dist/* and *-min.css are build outputs — scan source only.
 const SCAN_DIRS = [path.join(ROOT, 'lib')];

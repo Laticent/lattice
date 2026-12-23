@@ -17,7 +17,7 @@ const engine = latticeEngine.createEngine();
 const html = (md) => engine.render(md).html;
 const sections = (h) => h.split(/(?=<section[\s>])/).filter((s) => /^<section[\s>]/.test(s));
 
-const DECK = `---\ntheme: indaco\npagination: true\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2 | item 3"} -->\n<!-- @meta{footer=Walk} -->\n\n## Four components.\n\n- A\n  - a\n- B\n  - b\n- C\n  - c\n`;
+const DECK = `---\npalette: indaco\npagination: true\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2 | item 3"} -->\n<!-- @meta{footer=Walk} -->\n\n## Four layouts.\n\n- A\n  - a\n- B\n  - b\n- C\n  - c\n`;
 
 describe('_focusSteps is one slide', () => {
   test('one authored slide renders as one slide, whatever its step count', () => {
@@ -52,13 +52,13 @@ describe('_focusSteps is one slide', () => {
   });
 
   test('page numbers do not jump: a stepping slide is one page', () => {
-    const deck = `---\ntheme: indaco\npagination: true\n---\n\n# One\n\n---\n\n<!-- @meta{layout=table} -->\n<!-- @meta{focus-steps="row 1 | row 2 | row 3"} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n\n---\n\n# Three\n`;
+    const deck = `---\npalette: indaco\npagination: true\n---\n\n# One\n\n---\n\n<!-- @meta{layout=table} -->\n<!-- @meta{focus-steps="row 1 | row 2 | row 3"} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n\n---\n\n# Three\n`;
     const pages = sections(html(deck)).map((s) => (s.match(/data-lattice-pagination="(\d+)"/) || [])[1]);
     assert.deepEqual(pages, ['1', '2', '3']);
   });
 
   test('a deck without _focusSteps is untouched', () => {
-    const plain = '---\ntheme: indaco\n---\n\n## One\n\n- a\n\n---\n\n## Two\n\n- b\n';
+    const plain = '---\npalette: indaco\n---\n\n## One\n\n- a\n\n---\n\n## Two\n\n- b\n';
     const out = html(plain);
     assert.equal(sections(out).length, 2);
     assert.doesNotMatch(out, /data-step/);
@@ -159,7 +159,7 @@ describe('a chart kernel that writes its own data attributes keeps them under a 
 describe('the red team\'s breaks stay fixed (2026-11-09)', () => {
   const ss = require('../../../lib/engine/structural-split');
   const { resolveSize } = require('../../../lib/engine/css');
-  const cap = ss.splitCapacityFrom(require('../../../lib/components').loadAll(require('node:path').join(__dirname, '../../../lib/components')));
+  const cap = ss.splitCapacityFrom(require('../../../lib/layouts').loadAll(require('node:path').join(__dirname, '../../../lib/layouts')));
   const split = (md) => {
     const g = resolveSize('portrait');
     return ss.structuralSplit(html(md), { deckSource: md, width: parseFloat(g.width), height: parseFloat(g.height), capacity: cap }).html;
@@ -171,7 +171,7 @@ describe('the red team\'s breaks stay fixed (2026-11-09)', () => {
   const items = Array.from({ length: 12 }, (_, i) => `- Item ${i + 1} carries a sentence long enough to fill a line`).join('\n');
 
   test('#1 a split build: every page walks ONLY its own units', () => {
-    const pages = walks(split(`---\ntheme: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=list} -->\n<!-- @meta{build=item} -->\n\n## A long list\n\n${items}\n`));
+    const pages = walks(split(`---\npalette: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=list} -->\n<!-- @meta{build=item} -->\n\n## A long list\n\n${items}\n`));
     assert.ok(pages.length > 2, 'the slide splits');
     for (const p of pages) {
       // A page's walk has exactly as many steps as it holds units, numbered from 1.
@@ -183,7 +183,7 @@ describe('the red team\'s breaks stay fixed (2026-11-09)', () => {
   });
 
   test('#1 a split focus walk: a page keeps only the steps that light something on it', () => {
-    const pages = walks(split(`---\ntheme: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=list} -->\n<!-- @meta{focus-steps="item 1 | item 10 | item 12"} -->\n\n## A long list\n\n${items}\n`));
+    const pages = walks(split(`---\npalette: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=list} -->\n<!-- @meta{focus-steps="item 1 | item 10 | item 12"} -->\n\n## A long list\n\n${items}\n`));
     const walking = pages.filter((p) => p.steps !== null);
     assert.equal(walking.length, 3, 'three pages hold a lit item; every other page rests');
     for (const p of walking) assert.equal(p.steps, '1');

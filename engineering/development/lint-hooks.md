@@ -64,7 +64,7 @@ which Windows reads as a `d:` URL scheme; and split a child's output on `/\r?\n/
   a red required check in CI's `docs-build`. **Known gap:** `docs/src` imports
   root `lib/` directly, so a root-lib change can break docs types without
   tripping this guard; CI's `docs` paths-filter (which also lists `lib/` and
-  `themes/`) still covers that. Widening the guard to match would put ~36s on
+  `palettes/`) still covers that. Widening the guard to match would put ~36s on
   nearly every engine push.
 - **No full unit suite.** `npm test` took 390s here (measured 2026-10-06) on
   every push, and CI's `unit` job runs the same suite on every PR, whatever it

@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: indaco
+palette: indaco
 pagination: true
 slide-corners: rounded
 header: "Lattice · The slide's corner"
@@ -28,7 +28,7 @@ One register, one token, and the brand bar comes with it.
 2. One rule owns how round
    - `section.slide-corners-rounded`, and nothing downstream re-derives it
 3. The deck decides, per deck
-   - the same axis `theme:` and `color-mode:` already sit on
+   - the same axis `palette:` and `color-mode:` already sit on
 
 ---
 

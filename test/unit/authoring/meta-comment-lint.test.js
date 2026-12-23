@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const core = require('../../../lib/authoring/lint-core.js');
 
 const { findMetaCommentIssues } = core;
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 const META_RULES = new Set(['meta-opener-bare', 'meta-not-own-line', 'meta-in-html-block', 'meta-block-in-container', 'legacy-directive-comment']);
 const rules = (src, vocab) => findMetaCommentIssues(src, vocab).map((f) => `${f.slide}:${f.rule}`);
 // Through the whole linter too, so the rule is proven wired into `lintTextWith`.
@@ -242,15 +242,15 @@ test('a record holding a marker is still read, and a field set in two records of
   assert.deepEqual(f.map((x) => `${x.slide}:${x.rule}:${x.classToken}`), ['1:meta-record:meta-unknown-key', '2:meta-record:meta-repeated-key']);
 });
 
-// LFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local component
+// LFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local layout
 // gets `layout=`, and two layout setters are named; each fix rewrites the one record line it can.
-test('a bare word that is not a layout: a typo names the layout, a local component names `layout=`', () => {
+test('a bare word that is not a layout: a typo names the layout, a local layout names `layout=`', () => {
   const meta = (src, vocab = VOCAB) => findMetaCommentIssues(src, vocab).filter((f) => f.rule === 'meta-record');
   const [typo] = meta(deck('<!-- @meta{build, kpis} -->\n\n## One'));
   assert.equal(typo.didYouMean, 'kpi');
   assert.equal(typo.replaceLine, '<!-- @meta{build, kpi} -->');
   const [local] = meta(deck('<!-- @meta{my-band, class=dark} -->\n\n## One'), { names: new Set(['kpi', 'my-band']), modifiers: new Set() });
-  assert.match(local.message, /`my-band` is a local component/);
+  assert.match(local.message, /`my-band` is a local layout/);
   assert.equal(local.replaceLine, '<!-- @meta{layout=my-band, class=dark} -->');
   assert.deepEqual(meta(deck('<!-- @meta{kpi, class=dark} -->\n\n## One')), []);
   const [twice] = meta(deck('<!-- @meta{title, layout=closing} -->\n\n# One'));

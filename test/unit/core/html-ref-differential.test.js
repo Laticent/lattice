@@ -88,7 +88,7 @@ describe('the R3 reader returns the hand-written scanner\'s tags, and the fixes 
         } else if (/\.(md|html|svg)$/.test(e.name) && fs.statSync(p).size < 2_000_000) files.push(p);
       }
     };
-    for (const d of ['lib', 'themes', 'examples', 'test/integration/baseline-decks', 'test/fixtures']) if (fs.existsSync(path.join(root, d))) walk(path.join(root, d), 0);
+    for (const d of ['lib', 'palettes', 'examples', 'test/integration/baseline-decks', 'test/fixtures']) if (fs.existsSync(path.join(root, d))) walk(path.join(root, d), 0);
     assert.ok(files.length > 300, `found ${files.length} files`);
     const bad = [];
     for (const f of files) {

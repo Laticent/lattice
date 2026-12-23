@@ -31,7 +31,7 @@ const pkg = (code, name = 'tally', extra = {}, manifest = { facts: 1 }) => ({
 const deck = (...classes) => `<article>${classes.map((c) => `<section class="${c}"><p>${c}</p></section>`).join('\n')}</article>`;
 
 describe('the registry slot', () => {
-  const md = '---\ntheme: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n---\n\n<!-- @meta{layout=bar} -->\n\n## Bars\n\n- A `1`\n- B `2`\n';
+  const md = '---\npalette: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n---\n\n<!-- @meta{layout=bar} -->\n\n## Bars\n\n- A `1`\n- B `2`\n';
 
   test('without a hook the render is byte-identical', () => {
     const e = engine.createEngine();
@@ -60,7 +60,7 @@ describe('the registry slot', () => {
   });
 
   test('it runs inside a pane, at the host slide’s position', () => {
-    const paned = '---\ntheme: indaco\n---\n\n## Intro\n\n---\n\n## Host\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=list} -->\n\n- one\n\n<!-- @meta{pane=table} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+    const paned = '---\npalette: indaco\n---\n\n## Intro\n\n---\n\n## Host\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=list} -->\n\n- one\n\n<!-- @meta{pane=table} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
     const calls = [];
     engine.createEngine().render(paned, 'indaco', {
       codePackages: (html, ctx) => {
@@ -75,12 +75,12 @@ describe('the registry slot', () => {
 });
 
 describe('routing: the chart dispatch first-match rule', () => {
-  test('the engine claims come from the shipped components that have a transform', () => {
+  test('the engine claims come from the shipped layouts that have a transform', () => {
     assert.ok(ENGINE_CLAIMS.includes('bar') && ENGINE_CLAIMS.includes('state-chart'));
-    // `content` is a shipped component the engine stamps on ordinary sections; it draws with CSS
+    // `content` is a shipped layout the engine stamps on ordinary sections; it draws with CSS
     // alone, so it must not claim: the first run of the door lost every slide to it.
     assert.ok(!ENGINE_CLAIMS.includes('content'));
-    assert.deepEqual(engineClaimsOf({ packages: [{ type: 'component', name: 'a', code: true }, { type: 'component', name: 'b' }, { type: 'theme', name: 'c', code: true }] }), ['a']);
+    assert.deepEqual(engineClaimsOf({ packages: [{ type: 'component', name: 'a', code: true }, { type: 'component', name: 'b' }, { type: 'palette', name: 'c', code: true }] }), ['a']);
   });
 
   test('a package takes its own slides; a slide also naming a shipped transform is the engine’s', () => {
@@ -189,7 +189,7 @@ describe('consent, pinned to the bytes and the layer', () => {
     assert.deepEqual(untrustedCodePackages([{ name: 'tally', pkg: p }], { file }), [{ name: 'tally', sha256: d }]);
   });
 
-  test('an npm plugin keeps one approval per pin (`keep`); a component and a zip plugin keep one, as before', () => {
+  test('an npm plugin keeps one approval per pin (`keep`); a layout and a zip plugin keep one, as before', () => {
     const file = path.join(tmp('home'), 'trust.json');
     const [a, b, c] = ['a', 'b', 'c'].map((x) => x.repeat(64));
     const now = new Date('2026-10-19T00:00:00Z');
@@ -202,7 +202,7 @@ describe('consent, pinned to the bytes and the layer', () => {
     // Approving a kept pin again moves it to the front, never doubles it.
     grantTrust('plugin', 'gantt', a, { file, now, layer: 'on', keep: true });
     assert.deepEqual(readTrust(file)['plugin/gantt'].pins.map((p) => p.sha256), [b]);
-    // A grant without `keep` (a zip plugin, a component) replaces every pin.
+    // A grant without `keep` (a zip plugin, a layout) replaces every pin.
     grantTrust('plugin', 'gantt', c, { file, now });
     assert.equal(isTrusted('plugin', 'gantt', a, file), false);
     assert.equal(isTrusted('plugin', 'gantt', b, file), false);
@@ -235,7 +235,7 @@ describe('the gate: the one shape a door runs', () => {
     assert.equal(refuseCode(pkg('function t(s){return s.html}export{t as default};')), null);
     assert.match(refuseCode(pkg('module.exports = () => ""')), /does not end in `export \{ name as default \}`/);
     assert.match(refuseCode(pkg('function t(){}export{t as default};', 'tally', { 'x.mjs': '' })), /a script other than tally\.transform\.js \(x\.mjs\)/);
-    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'theme' }), /only a component may/);
+    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'palette' }), /only a layout may/);
     assert.match(refuseCode(pkg(`${'x'.repeat(1_000_001)}function t(){}export{t as default};`)), /past the 1,000,000 a code package may carry/);
   });
 

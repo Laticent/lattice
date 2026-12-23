@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: concrete
+palette: concrete
 pagination: true
 footer: "Concrete · secondary + label tiers, light & dark"
 ---

@@ -1,12 +1,12 @@
 /**
- * Unit: a component reflows by TEXT ROOM at one of three shared thresholds.
+ * Unit: a layout reflows by TEXT ROOM at one of three shared thresholds.
  *
  * The rule (lib/base/base.elements.css, beside `container-name: lattice`): a slide is the
  * `lattice` size container, its font size is `--fs-body`, and `em` in a container query resolves
  * against the container's own font size. So `@container lattice (width < Nem)` reads "under about
  * 2N characters of body text a line", whatever the box or venue. Three thresholds are shared:
- * 34em (medium), 23em (narrow) and 17em (tight). A fourth value written into one component would
- * make that component reflow at a text room no other layout knows about, and the fit harness
+ * 34em (medium), 23em (narrow) and 17em (tight). A fourth value written into one layout would
+ * make that layout reflow at a text room no other layout knows about, and the fit harness
  * (`npm run fit:harness`) would be the only place to find out.
  *
  * WHAT THIS ASSERTS
@@ -42,7 +42,7 @@ function cssFiles(dir) {
   return out;
 }
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-const ENGINE_CSS = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'themes'))];
+const ENGINE_CSS = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'palettes'))];
 
 test('every @container lattice query is one of the three text-room thresholds', () => {
   const bad = [];
@@ -89,13 +89,13 @@ test('the shared column tokens exist', () => {
 
 test('each tier-1 layout carries a text-room rule', () => {
   const TIER_1 = [
-    'lib/components/inventory/agenda/agenda.styles.css',
-    'lib/components/inventory/checklist/checklist.styles.css',
-    'lib/components/inventory/list/list.styles.css',
-    'lib/components/progression/list-steps/list-steps.styles.css',
-    'lib/components/legal/statute-stack/statute-stack.styles.css',
-    'lib/components/legal/regulatory-update/regulatory-update.styles.css',
-    'lib/components/legal/authority-chain/authority-chain.styles.css',
+    'lib/layouts/inventory/agenda/agenda.styles.css',
+    'lib/layouts/inventory/checklist/checklist.styles.css',
+    'lib/layouts/inventory/list/list.styles.css',
+    'lib/layouts/progression/list-steps/list-steps.styles.css',
+    'lib/layouts/legal/statute-stack/statute-stack.styles.css',
+    'lib/layouts/legal/regulatory-update/regulatory-update.styles.css',
+    'lib/layouts/legal/authority-chain/authority-chain.styles.css',
   ];
   const missing = TIER_1.filter((f) => !/@container\s+lattice\s*\(width </.test(stripComments(fs.readFileSync(path.join(ROOT, f), 'utf8'))));
   assert.deepEqual(missing, []);

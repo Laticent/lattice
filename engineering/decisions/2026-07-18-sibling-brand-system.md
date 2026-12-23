@@ -4,7 +4,7 @@ summary: >
   A shared BRAND SYSTEM for the spin-off sibling libraries (Vetrina, Cadenza, Lente, Suono, Anima),
   locked against the LATTICE mark as the quality bar. Each library gets its own SVG mark + Fraunces
   lockup that (1) shares the lattice family DNA — a 128 viewBox, precise geometry, a ringed center
-  "hub" node with a pale halo, rounded caps, ONE theme palette, dark-mode-aware via an inline
+  "hub" node with a pale halo, rounded caps, ONE palette, dark-mode-aware via an inline
   `@media(prefers-color-scheme)` swap, and the Fraunces wordmark — and (2) tells that library's OWN
   relevant story through the mark's metaphor. SUONO is the first one built to the bar and is the
   reference: a radial "sound-clock" (a bloom of bars = sound, a warm crown bar = the live onset, a
@@ -29,7 +29,7 @@ on it in the fan-out. Anima staged (WIP).
 ## The bar — what the Lattice mark establishes
 
 `docs/public/lattice-mark.svg` is a **crystal lattice**: a 45°-rotated bond grid with jewel-tone
-"atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the theme's categorical
+"atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
 palette, dark-mode-aware via an inline `<style>` `@media` swap. It is a *literal name → precise
 geometry* mark: calm, exact, and meaningful. That is the bar. The system also ships a **min** variant
 (fewer, chunkier elements for favicon scale — `lattice-mark-min.svg`) and a **lockup** (mark + a
@@ -46,7 +46,7 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
 - **Geometry:** precise, computed coordinates; `stroke-linecap="round"`; restraint over decoration.
 - **One palette, dark-mode-aware:** an inline `<style>` with an `@media(prefers-color-scheme:dark)`
   swap of the mark's few color classes (never a second file for dark). Each library owns ONE accent
-  family + one "live" accent, drawn from its theme. (Originally the live accent was always warm;
+  family + one "live" accent, drawn from its palette. (Originally the live accent was always warm;
   2026-10-28 relaxed that, see § Palette diversity.)
 - **Lockup:** mark + the wordmark in **Fraunces** (`font-family:Fraunces,'Cormorant Garamond',
   Georgia,serif`, size 70, weight 600, letter-spacing −1), mark scaled `0.9375` at `translate(4 4)`,
@@ -251,7 +251,7 @@ which few units of a long list a reader's views should hold. The mark is a windo
 - **the two ticks** above and below the rail run past the frame, the list continuing out of view.
 
 Assets: `docs/public/veduta-mark.svg`, `veduta-mark-min.svg` (favicon), `veduta-lockup.svg`.
-The `/libraries/veduta/` demo loads the mark as an image; it does not follow that page's theme
+The `/libraries/veduta/` demo loads the mark as an image; it does not follow that page's palette
 toggle, only the OS color scheme, because the SVG carries its own `prefers-color-scheme` swap.
 
 **Palette**, violet with a chartreuse live accent, chosen apart from every sibling (Suono's
@@ -445,7 +445,7 @@ min mark, the lockup and the demo page, in up to four token blocks per page. Now
 
 To recolor a library, edit its roles in the palette file and run the tool. The migration was checked two
 ways: the generator reproduced all 33 existing SVG `<style>` blocks byte for byte (27 for the first eleven libraries, 6 for Filo and Fluido), and a snapshot of
-every theme token on all 13 pages in four theme states (OS light or dark, with and without an explicit
+every palette token on all 13 pages in four palette states (OS light or dark, with and without an explicit
 `data-theme`) matched across the move: 817 of 852 values identical on the first eleven pages and 148 of
 156 on Filo and Fluido. The only differences were two fixes: the five
 pages whose `data-theme` blocks never restored `--shadow` now do, and Veduta, which ignored

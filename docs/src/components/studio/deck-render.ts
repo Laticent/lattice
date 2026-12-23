@@ -53,7 +53,7 @@ export type DeckRender = {
 	dagreUrl?: string;
 	/** Who a clipped slide's marker speaks to in the exported file (lib/core/resolve-overflow-marker.js). Set by the export entry points, never by `buildDeckRender`: the Studio's own measuring and reading views stay on the authoring default. */
 	overflowMarker?: OverflowMarker;
-	/** The engine's FLAT pack (`styles: 'flat'`), wrapper-stripped, with the local component
+	/** The engine's FLAT pack (`styles: 'flat'`), wrapper-stripped, with the local layout
 	 *  CSS after it. Present only when the caller asked for the flat mode — a host that shows
 	 *  slide content outside a slide (the Reading view). */
 	flatCss?: string;

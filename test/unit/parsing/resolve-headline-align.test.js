@@ -2,7 +2,7 @@
  * Unit: the `headline-align:` register resolver (lib/core/resolve-headline-align.js) — the HEADLINE
  * ALIGNMENT register. Maps the deck front-matter `headline-align:` value to the `headline-align-<value>`
  * class token both render paths append to every section. `auto` is the default and carries
- * NO token (the component keeps its baked alignment); `left` and `center` carry tokens.
+ * NO token (the layout keeps its baked alignment); `left` and `center` carry tokens.
  * (`right` is a deferred follow-up — same box machinery as center, rarely wanted.)
  * Sibling of resolve-eyebrow / resolve-heading-rule / resolve-spectrum / resolve-card-lift.
  */
@@ -25,7 +25,7 @@ describe('resolve-headline-align', () => {
     assert.equal(headlineAlignClass('left'), 'headline-align-left');
     assert.equal(headlineAlignClass('center'), 'headline-align-center');
     assert.equal(headlineAlignClass('right'), 'headline-align-right');
-    assert.equal(headlineAlignClass('auto'), '', 'auto is the default — no class, component keeps its alignment');
+    assert.equal(headlineAlignClass('auto'), '', 'auto is the default — no class, layout keeps its alignment');
     assert.ok(isKnownHeadlineAlign('center'));
     assert.ok(isKnownHeadlineAlign('right'));
   });
@@ -60,7 +60,7 @@ describe('resolve-headline-align', () => {
     assert.equal(readFrontMatterHeadlineAlign(md), 'left');
     assert.equal(headlineAlignClassFromSource(md), 'headline-align-left');
     assert.equal(readFrontMatterHeadlineAlign('---\nheadline-align: "left"\n---\n'), 'left');
-    assert.equal(readFrontMatterHeadlineAlign('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterHeadlineAlign('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterHeadlineAlign(''), null);
   });
 
@@ -88,7 +88,7 @@ describe('resolve-headline-align', () => {
   // Rot-guard (2026-07-20 trio, Munger #1): the seam is opt-in by convention — a framing paint
   // site only follows `headline-align:` if it READS `var(--headline-align, …)` (and `--headline-justify`
   // for the flex-boxed pieces). There is no machine definition of "all framing text", so this
-  // can't catch a NEW component that forgets to opt in (documented coverage boundary). What it
+  // can't catch a NEW layout that forgets to opt in (documented coverage boundary). What it
   // DOES catch: a regression that drops the seam read from a currently-covered site. Extend this
   // list when a new site is retrofitted. Under the auto+left scope, prose pieces align via
   // `--headline-align` (text-align); the flex-boxed pieces additionally read `--headline-justify`.
@@ -98,14 +98,14 @@ describe('resolve-headline-align', () => {
     const ALIGN = [
       'lib/forms/cell/masthead-lede/masthead-lede.css',                        // eyebrow + heading
       'lib/base/base.modifiers.css',                                           // key insight + divider.light eyebrow
-      'lib/components/comparison/compare-prose/compare-prose.styles.css',      // below-note
+      'lib/layouts/comparison/compare-prose/compare-prose.styles.css',      // below-note
       'lib/plugins/chart-family/chart-family.styles.css',                   // chart caption
-      'lib/components/diagram/diagram/diagram.styles.css',                     // diagram dek + caption
-      'lib/components/anchor/title/title.styles.css',
-      'lib/components/anchor/closing/closing.styles.css',
-      'lib/components/anchor/divider/divider.styles.css',
-      'lib/components/evidence/stats/stats.styles.css',
-      'lib/components/progression/list-steps/list-steps.styles.css',
+      'lib/layouts/diagram/diagram/diagram.styles.css',                     // diagram dek + caption
+      'lib/layouts/anchor/title/title.styles.css',
+      'lib/layouts/anchor/closing/closing.styles.css',
+      'lib/layouts/anchor/divider/divider.styles.css',
+      'lib/layouts/evidence/stats/stats.styles.css',
+      'lib/layouts/progression/list-steps/list-steps.styles.css',
     ];
     for (const file of ALIGN) {
       assert.ok(/--headline-align/.test(read(file)), `${file} no longer reads --headline-align — coverage regressed`);
@@ -114,11 +114,11 @@ describe('resolve-headline-align', () => {
     const JUSTIFY = [
       ['lib/base/base.elements.css', /section hr[^}]*--headline-justify/],     // the free hr
       ['lib/plugins/chart-family/chart-family.styles.css', /--headline-justify/], // chart caption align-items
-      ['lib/components/anchor/title/title.styles.css', /--headline-justify/],
-      ['lib/components/anchor/closing/closing.styles.css', /--headline-justify/],
-      ['lib/components/anchor/divider/divider.styles.css', /--headline-justify/],
-      ['lib/components/evidence/stats/stats.styles.css', /--headline-justify/],
-      ['lib/components/progression/list-steps/list-steps.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/title/title.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/closing/closing.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/divider/divider.styles.css', /--headline-justify/],
+      ['lib/layouts/evidence/stats/stats.styles.css', /--headline-justify/],
+      ['lib/layouts/progression/list-steps/list-steps.styles.css', /--headline-justify/],
     ];
     for (const [file, re] of JUSTIFY) {
       assert.ok(re.test(read(file)), `${file} no longer reads --headline-justify — coverage regressed`);

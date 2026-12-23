@@ -7,7 +7,7 @@ import { createDeckSearchHost, type DeckSearchReply, type DeckSearchStore, idbDe
 import { deckSearchDoc, deckStamp, matchLine, plainWords } from './deck-search-text';
 
 const REINSURANCE = `---
-theme: cuoio
+palette: cuoio
 title: Q3 board pack
 ---
 

@@ -24,7 +24,7 @@ summary: Universal chart export with a tiered SVG plus in-browser PNG path, corr
 > additionally offers a headless (puppeteer) PNG for CLI/automation use.
 **Related:** the current "Chart SVG" export (`docs/src/playground/drawing-board-export.js`
 `exportChartsSvg` / `activeChartSvg`; CLI sibling `tools/export-chart-svg.js`;
-shared core `lib/components/chart/_chart-family/standalone-svg.js`).
+shared core `lib/layouts/chart/_chart-family/standalone-svg.js`).
 
 ---
 
@@ -120,7 +120,7 @@ bug itself is adjacent and may want a separate fix — out of scope here.)
   on gantt (faithful, not blank) with a real-size preview. `tools/export-chart-svg.js`
   also offers a headless puppeteer PNG for CLI/automation (container screenshot,
   cropped to content).
-- **P3 (optional)** — native-`<svg>` re-engineering of the HTML chart components,
+- **P3 (optional)** — native-`<svg>` re-engineering of the HTML chart layouts,
   the only path to *vector* for them.
 
 ## 7. Risks

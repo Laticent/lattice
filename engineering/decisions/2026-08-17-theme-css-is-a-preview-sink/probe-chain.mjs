@@ -2,7 +2,7 @@
  * THE FULL CHAIN, on the shipped bundle, in a real browser.
  *
  *   a Studio theme's description
- *     -> lib/theme/serialize.js  (the `/* … *​/` header)
+ *     -> lib/palette/serialize.js  (the `/* … *​/` header)
  *     -> PG.addThemes({name, css}) -> ThemeStore.cssFor -> the composed sheet
  *     -> a same-origin, un-sandboxed preview srcdoc's <style>
  *     -> script execution in the origin that holds the user's OpenRouter key
@@ -23,11 +23,11 @@ mkdirSync('.scratch/surface', { recursive: true });
 // straight from `out.description`, so this is the normal flow's input.
 const DESC = 'Warm editorial palette */ </style><img src=x onerror="window.top.__CHAIN_PWNED=\'yes\'"> /*';
 
-// Serialized by the REPO'S OWN serializer, so the A/B is testing lib/theme/serialize.js
+// Serialized by the REPO'S OWN serializer, so the A/B is testing lib/palette/serialize.js
 // rather than this probe's idea of what it emits.
-const { serializeTheme } = require_('../lib/theme/serialize.js');
-const { deriveTheme } = require_('../lib/theme/derive.js');
-const { STARTERS } = require_('../lib/theme/starters.js');
+const { serializeTheme } = require_('../lib/palette/serialize.js');
+const { deriveTheme } = require_('../lib/palette/derive.js');
+const { STARTERS } = require_('../lib/palette/starters.js');
 const THEME_CSS = serializeTheme(deriveTheme(STARTERS[0].essentials), { name: 'chain', label: 'Chain', description: DESC });
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -41,7 +41,7 @@ const out = await page.evaluate(async (THEME_CSS) => {
   const v = [...document.querySelectorAll('script,link')].map((n) => n.src || n.href || '')
     .map((u) => (u.match(/\/playground\/v\/[a-f0-9]+\//) || [])[0]).find(Boolean) || '/playground/';
   for (const n of ['lattice', 'indaco']) {
-    const css = await (await fetch(`${v}themes/${n}.css`)).text();
+    const css = await (await fetch(`${v}palettes/${n}.css`)).text();
     PG.addThemes([{ name: n, css }]);
   }
 

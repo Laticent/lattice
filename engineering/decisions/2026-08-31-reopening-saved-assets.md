@@ -1,12 +1,12 @@
 ---
 status: shipped
 summary: >
-  Saved themes could be reopened for editing; saved components and finishes could
+  Saved palettes could be reopened for editing; saved layouts and finishes could
   not, though their records already carried everything an editor needs. Closing
-  that gap surfaced a latent defect underneath it: neither the component nor the
+  that gap surfaced a latent defect underneath it: neither the layout nor the
   finish save passed the record's `id`, so `putAsset` fell back to `(kind, name)`
   dedupe and any rename FORKED the record instead of updating it — leaving every
-  deck naming the old asset pointed at an orphan. The component save made this
+  deck naming the old asset pointed at an orphan. The layout save made this
   hard to see, because it already passed `historyLabel: 'Before edit'` and so read
   as an edit while behaving as a create. Both are now id-pinned. Fixing the UI
   also exposed a measured layout clip in the docked Library that predated this
@@ -20,17 +20,17 @@ tags: [studio, library, assets, indexeddb, versioning, responsive]
 
 Three kinds live in the shared IndexedDB asset shelf and are versioned:
 `theme`, `component`, `finish` (`VERSIONED_KINDS`, `library/asset-store.js:71`).
-Only themes could be reopened. The gap was not in the data — the records already
+Only palettes could be reopened. The gap was not in the data — the records already
 carry the whole draft:
 
 | Kind | What the record holds | What an editor needs it for |
 |---|---|---|
-| theme | `text` (the stylesheet), `essentials`, `overrides`, `rampStrategy` | the hand-edit record + the pickers |
-| component | `text` (CSS), `skeleton`, `manifest` | all three panes of the Component faculty |
+| palette | `text` (the stylesheet), `essentials`, `overrides`, `rampStrategy` | the hand-edit record + the pickers |
+| layout | `text` (CSS), `skeleton`, `manifest` | all three panes of the Layout faculty |
 | finish | `recipe` (the five layers) | the whole faculty — its CSS is a projection |
 
 `toStudioComponent`'s `toMeta` mapper had even been written *for* this, and says
-so in its own docblock: the manifest "breaks the moment a component can be
+so in its own docblock: the manifest "breaks the moment a layout can be
 REOPENED for editing." So the plumbing was done and only the door was missing.
 
 ## The defect under the missing feature
@@ -43,20 +43,20 @@ if (record.id) { write(record.id); return; }        // blind overwrite — renam
 // …otherwise resolve by (kind, name); match overwrites, no match creates
 ```
 
-The theme save passed an id. **Neither the component save nor the finish save
+The palette save passed an id. **Neither the layout save nor the finish save
 did.** So for those two kinds, "editing" a saved record and changing its name
 wrote a *second* asset and left the original in the shelf — with every deck
 saying `_class: <old name>` or `finish: <old name>` still resolving to the
 untouched original.
 
-The component branch is the one worth remembering, because it looked correct:
+The layout branch is the one worth remembering, because it looked correct:
 
 ```js
 // before
 saveStudioComponent({ name: compName, … }, { historyLabel: 'Before edit' })
 ```
 
-It passed a history label naming the edit case, which is exactly what the theme
+It passed a history label naming the edit case, which is exactly what the palette
 branch does, while passing no id — so it *read* as an edit and *behaved* as a
 create. The finish save passed neither, so an edit also took no version snapshot
 and there was nothing in "Earlier versions" to go back to.
@@ -74,13 +74,13 @@ and nothing else.
 
 ## Three shapes that are NOT symmetric, and must not be flattened
 
-1. **A finish rename is one field; a component rename is three.** `compFindings`
+1. **A finish rename is one field; a layout rename is three.** `compFindings`
    gates Save on `skeletonInvokes(compSkeleton, compName)` *and* on every
-   `gateCss` selector still scoped to the old name. So renaming a component means
+   `gateCss` selector still scoped to the old name. So renaming a layout means
    the name, the skeleton's `<!-- _class: -->` and every CSS selector, or Save
-   stays disabled. That is correct — a component whose CSS still says
+   stays disabled. That is correct — a layout whose CSS still says
    `section.callout` would leak onto other slides — but it means a one-click
-   component rename belongs in the **Library**, where all three can be rewritten
+   layout rename belongs in the **Library**, where all three can be rewritten
    together, and is why this change does not claim to have delivered rename.
 
 2. **`FinishStudio.name` holds the LABEL, not the slug**, and THERE ARE TWO
@@ -94,7 +94,7 @@ and nothing else.
 
 3. **A finish's CSS is regenerated from its recipe on every save**
    (`finish-library.ts:80`), so the recipe is the model and there is nothing else
-   to restore. A theme's hand-edited bytes ARE the record, which is why its seed
+   to restore. A palette's hand-edited bytes ARE the record, which is why its seed
    effect is the complicated one.
 
 ## What the independent checker found, and it was most of the value
@@ -106,12 +106,12 @@ the ladder exists for:
 
 | Finding | What it actually was |
 |---|---|
-| **The finish faculty had no name-collision guard** | The theme and component faculties refuse a rename onto another record's name; the finish one did not — and the id pin is what made that reachable. Measured: two live `navy` records, one slug. Worse than untidy: the shell resolves the active finish by name and takes the newest, while `finishExtraCss` concatenates BOTH `section.finish.finish-navy` rules with the older one last, so the Inspector shows one recipe and the preview renders the other. The changelog fragment claimed collisions were refused; it was wrong. |
-| **A fresh AI generate after a reopen would overwrite the reopened record** | The component branch replaces the name outright on a bare generate and nothing cleared `compEditingId`, so an unrelated generated component saved over the record you had opened. Before the id pin the same save created a second record — a hazard the pin introduced and had to close. Theme and finish avoid it only by accident, because both keep an existing name. **Demonstrated, not just reasoned** — see below. |
+| **The finish faculty had no name-collision guard** | The palette and layout faculties refuse a rename onto another record's name; the finish one did not — and the id pin is what made that reachable. Measured: two live `navy` records, one slug. Worse than untidy: the shell resolves the active finish by name and takes the newest, while `finishExtraCss` concatenates BOTH `section.finish.finish-navy` rules with the older one last, so the Inspector shows one recipe and the preview renders the other. The changelog fragment claimed collisions were refused; it was wrong. |
+| **A fresh AI generate after a reopen would overwrite the reopened record** | The layout branch replaces the name outright on a bare generate and nothing cleared `compEditingId`, so an unrelated generated layout saved over the record you had opened. Before the id pin the same save created a second record — a hazard the pin introduced and had to close. Palette and finish avoid it only by accident, because both keep an existing name. **Demonstrated, not just reasoned** — see below. |
 | **The Edit button re-introduced the clip this change set out to fix** | See below. |
 | **`@[31rem]` could never fire** | `PANEL_MAX = 420`; the query asked for 496px. Right outcome, unreachable branch, and a comment describing a two-column docked state that cannot occur. |
 | **A finish whose label does not slugify back to its name is renamed by reopen + save** | `{ name: 'corporate-blue', label: 'Corporate Blue v2' }` — a shape the zip import passes through verbatim — reopened and saved as `corporate-blue-v2`. Every deck saying `finish: finish-corporate-blue` stops resolving, silently, with the author having renamed nothing. |
-| **Reopening a zip-imported component is a dead Edit** | The import drops `function`/`form`/`substance` from the manifest, so `validateManifest` fails and Save is disabled with FOUR findings (`description` is dropped too). **Not fixed here** — see "Deliberately not in this change". |
+| **Reopening a zip-imported layout is a dead Edit** | The import drops `function`/`form`/`substance` from the manifest, so `validateManifest` fails and Save is disabled with FOUR findings (`description` is dropped too). **Not fixed here** — see "Deliberately not in this change". |
 
 The fifth is the one worth generalizing from: the seed effect's docblock had
 argued carefully for seeding the label rather than the slug, and was right about
@@ -184,8 +184,8 @@ on all three kinds.
 
 Two things about it are worth recording:
 
-- **It predated this change.** The theme card has carried four controls since
-  #1850 and clipped exactly this way. Adding Edit to components and finishes
+- **It predated this change.** The palette card has carried four controls since
+  #1850 and clipped exactly this way. Adding Edit to layouts and finishes
   spread the same clip to two more kinds, which is what turned a pre-existing
   nick into this change's business rather than a note.
 - **Nothing in the repo could see it.** Every overflow oracle here reads the
@@ -218,11 +218,11 @@ container all along. The card grid was the one that never got the memo.
   production callers.** Wiring it needs a driver over `studio-store.ts`'s
   localStorage deck index and a confirmation surface that shows the author how
   many decks a rename will rewrite *before* it runs — plus, per shape 1 above, the
-  component's own CSS and skeleton. That is its own change.
+  layout's own CSS and skeleton. That is its own change.
 - **Motion scenes.** `scene` is excluded from `VERSIONED_KINDS` and has no Library
   card at all (#1678). Giving one kind Edit before it has a card would ship half a
   set of actions.
-- **A usable Edit on a zip-imported or workspace-restored component.** Confirmed
+- **A usable Edit on a zip-imported or workspace-restored layout.** Confirmed
   by the checker and left standing, deliberately. `Library`'s import writes
   `meta: { bucket }` and `workspace-backup` writes no meta at all, so both drop
   `function` / `form` / `substance`; the reopen path seeds `compMeta` from that
@@ -231,7 +231,7 @@ container all along. The card grid was the one that never got the memo.
   #18's on-path/off-path rule), and the two available fixes are both worse than
   the gap: back-filling from `STARTER_META` would invent a classification and
   persist it as if the author had chosen it, and suppressing the gate for
-  imported records would let an under-specified component into the catalog. The
+  imported records would let an under-specified layout into the catalog. The
   findings panel already names the three fields to fill in, so the round trip
   completes — it just is not one click. Fixing it properly means the IMPORT
   carrying the manifest, which is where the bytes are lost.
@@ -278,15 +278,15 @@ rewrite does reach those. The honest case for aliases is narrower and still good
 | a `.zip` asset bundle re-imported after a rename | duplicates or overwrites | resolves under the precedence rule |
 | frozen artifacts (PDF, player, `.md`) | not affected | not affected |
 
-**The fork worth a human decision is components.** A finish alias is a comma-joined
+**The fork worth a human decision is layouts.** A finish alias is a comma-joined
 selector list in one generator (`finish-generate.ts`, one `sel` variable feeding
-three emission points). A theme alias is not a CSS edit at all — `ThemeStore.byName`
-is a plain Map, so an alias is a second registration. But a component's selectors
+three emission points). A palette alias is not a CSS edit at all — `ThemeStore.byName`
+is a plain Map, so an alias is a second registration. But a layout's selectors
 are the *author's own bytes*, and `gate.js`'s `partScoped` requires every selector
 part to contain `.<name>` — so `.velvet, .navy { … }` fails the gate as an
-unscoped-selector error. A component alias therefore needs either a CSS rewrite at
+unscoped-selector error. A layout alias therefore needs either a CSS rewrite at
 rename time (which is a rename, not an alias) or a widening of a scope gate that
-exists to stop a component leaking onto other slides. That is not a mechanical
+exists to stop a layout leaking onto other slides. That is not a mechanical
 choice.
 
 Scope, measured: roughly nine resolution sites in the shell, a four-layer thread
@@ -337,7 +337,7 @@ aside while a delete is armed.
 **What the red team CLEARED is worth as much as what it found**, and none of it was
 assumed — each was driven against the built site:
 
-- **HARD RULE #22, stylesheet channel: held.** A hostile `.zip` component whose CSS
+- **HARD RULE #22, stylesheet channel: held.** A hostile `.zip` layout whose CSS
   carried `</style><img src=x onerror=…>` was imported, reopened, and rendered in the real
   faculty preview. `sanitizeStyleText` escaped the terminator; no markup escaped, no script
   ran. The reopen path adds no new #22 sink.
@@ -385,7 +385,7 @@ now ownership. This paragraph is left as the record of what round 4 concluded, w
 point of a round narrative, but it is not the current rule.
 
 **Four rounds, ten confirmed defects, nine of them introduced by this change.** Round 4 also
-found the theme faculty still pinning after a fresh save (pre-existing, and fixed here since
+found the palette faculty still pinning after a fresh save (pre-existing, and fixed here since
 it sits in the same function as the note condemning it) and confirmed the disabled-Save
 tooltip reaches a pointer only — keyboard and screen-reader users still get no explanation,
 which the changelog now says rather than implying it was solved.
@@ -417,11 +417,11 @@ snapshot cannot bypass it.
 adversarial round had seen — and found the branch was shipping a dead Save button.**
 
 Scoping the collision guard to reopened records (round 4's fix) was correct, and it was
-applied to the component and finish faculties. The theme faculty's copy was left unscoped,
-and in the same commit the theme's id pin became conditional. Either change alone is fine.
-Together: a fresh theme save leaves `editingId` empty while the record it just wrote now
+applied to the layout and finish faculties. The palette faculty's copy was left unscoped,
+and in the same commit the palette's id pin became conditional. Either change alone is fine.
+Together: a fresh palette save leaves `editingId` empty while the record it just wrote now
 holds the name, so the unscoped guard is truthy forever and Save is disabled — permanently,
-for that theme — with a tooltip naming the record the author had just created. The escapes
+for that palette — with a tooltip naming the record the author had just created. The escapes
 were a rename (which forks) or leaving the faculty (which discards the unsaved draft). It is
 the round-3 deadlock, re-created on a different tab by the fix for the round-3 deadlock.
 
@@ -449,7 +449,7 @@ caught by a test that existed and was not run, not by one nobody had written.
   reverted the fix with the suite still green.
 - **The two `fabricate` tests that caught it are now in the smoke tier — which does NOT
   make them a gate, and the first version of this note implied it did.** They were the only
-  coverage anywhere for saving one theme twice, and `test:e2e:smoke` is `--grep @smoke`,
+  coverage anywhere for saving one palette twice, and `test:e2e:smoke` is `--grep @smoke`,
   which that file carried no tag for; tagged, they now run. But `studio-smoke` is
   deliberately absent from `ci`'s `needs` (`ci.yml:646-653`) — "a red here reports but does
   NOT block merge" — so the symptom as originally written, "both went red and CI stayed
@@ -485,15 +485,15 @@ is asking, per axis, which commit the evidence came from.**
 
 ## Round 6 — the fix for round 5 shipped the opposite defect, and the full suite caught it
 
-`b944fb5` fixed the theme deadlock by scoping the guard to reopened records, matched the
+`b944fb5` fixed the palette deadlock by scoping the guard to reopened records, matched the
 other two faculties, pushed green on lint, typecheck, `build:check`, the library unit tier
 and 30 real-surface e2e tests. **The full studio unit suite then failed one test** —
-`studio.theme-depth.test.tsx`, "refuses to save one theme onto ANOTHER saved theme's name",
+`studio.theme-depth.test.tsx`, "refuses to save one palette onto ANOTHER saved palette's name",
 which predates this branch.
 
 It is not a stale test. With nothing pinned, `putAsset` resolves `(kind, name)` and updates
-whoever holds the name — so a fresh save under an existing theme's name overwrites that
-theme with the current draft. Recoverable through history, and completely silent.
+whoever holds the name — so a fresh save under an existing palette's name overwrites that
+palette with the current draft. Recoverable through history, and completely silent.
 
 ### One flag, two requirements, four attempts
 
@@ -542,6 +542,6 @@ Two gaps are worth recording over the fix itself:
   guard, so the pattern for adding one exists — that is a hook-contract change and so a
   human's call, not an agent's.
 - **Neither the library unit tier nor 30 e2e tests could see it.** The e2e specs exercise the
-  faculties this branch changed; the assertion that caught it lives in a suite about the theme
+  faculties this branch changed; the assertion that caught it lives in a suite about the palette
   faculty's depth, written long before. **A regression net is only as good as the scope you
   run it at**, and the scope that mattered here was the one nobody had a reason to run.

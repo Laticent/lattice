@@ -69,7 +69,7 @@ function layerFor(name, cur) {
   if (name === '(preamble)' || /_theme\.css|text-faces|base\.tokens|scale\.js/.test(name)) want = 'root';
   else if (/base\.elements/.test(name)) want = 'base';
   else if (/scaffold\.css/.test(name)) want = 'scaffold';
-  else if (/KaTeX|lib\/components\/|card-tag/.test(name)) want = 'components';
+  else if (/KaTeX|lib\/layouts\/|card-tag/.test(name)) want = 'components';
   else if (/modifiers|highlight-js|treatments|base\.finish|focus|base\.build|sketch|shared\.styles/.test(name)) want = 'semi-universal';
   else if (/variants|lib\/forms\/|accent-finish/.test(name)) want = 'universal';
   else want = 'diagram-overrides';
@@ -195,7 +195,7 @@ function paletteBody(themesDir, name, opts, meta, seen = new Set()) {
   const css = fs.readFileSync(f, 'utf8'); let out = '';
   for (const m of css.matchAll(/@import\s*["']([^"']+)["']\s*;/g)) if (m[1] !== 'lattice') out += paletteBody(themesDir, m[1], opts, meta, seen);
   const own = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, '');
-  return `${out}${transform(own, { ...opts, meta, srcAt: () => `themes/${name}`, layerAt: () => 'theme' })}\n`;
+  return `${out}${transform(own, { ...opts, meta, srcAt: () => `palettes/${name}`, layerAt: () => 'theme' })}\n`;
 }
 
 /**
@@ -483,8 +483,8 @@ async function main() {
     const LC = require('./layer-census.cjs');
     const dir = path.join(REPO, 'dist/themes'), tmp = path.join(W, 'validate'); fs.mkdirSync(tmp, { recursive: true });
     for (const pal of (val('--palettes', 'mustard,indaco-dark,a11y-protanopia')).split(',')) {
-      fs.copyFileSync(path.join(REPO, `themes/${pal}/${pal}.css`), path.join(tmp, `${pal}.css`));
-      for (const m of fs.readFileSync(path.join(tmp, `${pal}.css`), 'utf8').matchAll(/@import\s*["']([^"']+)["']/g)) if (m[1] !== 'lattice' && fs.existsSync(path.join(REPO, `themes/${m[1]}/${m[1]}.css`))) fs.copyFileSync(path.join(REPO, `themes/${m[1]}/${m[1]}.css`), path.join(tmp, `${m[1]}.css`));
+      fs.copyFileSync(path.join(REPO, `palettes/${pal}/${pal}.css`), path.join(tmp, `${pal}.css`));
+      for (const m of fs.readFileSync(path.join(tmp, `${pal}.css`), 'utf8').matchAll(/@import\s*["']([^"']+)["']/g)) if (m[1] !== 'lattice' && fs.existsSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`))) fs.copyFileSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`), path.join(tmp, `${m[1]}.css`));
       const mine = await sheets(tmp, pal), theirs = await LC.themes(tmp, pal);
       for (const k of ['L', 'C', 'D']) console.log(pal, k, fs.readFileSync(theirs[k], 'utf8') === mine[k] ? 'identical' : 'DIFFERENT');
     }

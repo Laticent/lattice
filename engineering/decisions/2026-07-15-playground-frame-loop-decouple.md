@@ -18,7 +18,7 @@ The Playground preview is **one persistent iframe** (not one-per-slide), with pe
 virtualization for big decks. The iframe is deliberate and load-bearing:
 
 - **Style isolation** — the engine emits bare element selectors (`section{}`, `li{}`,
-  `h1{}`) plus a ~560KB theme sheet; in the main document those restyle the docs app's
+  `h1{}`) plus a ~560KB palette sheet; in the main document those restyle the docs app's
   own chrome (this bit the SSR-shell work). The iframe is a hard boundary.
 - **Runtime host** — the FIT agent, charts, Mermaid, and the scaling all run inside it.
 - **Fixed slide-box + CSS-transform scaling** — the slide renders at its intrinsic box
@@ -119,7 +119,7 @@ should-fix and two nits:
   readied (flash/thrash + a possible `previewState` mismatch). Fixed: `clearTimeout` before
   each re-arm, restoring one pending retry. (Startup-only, self-healing, but a real
   regression — closed.)
-- **off-path, logged (#18) — a stale path reference.** `lib/components/chart/_chart-family/
+- **off-path, logged (#18) — a stale path reference.** `lib/layouts/chart/_chart-family/
   mark-detail.js` has a JSDoc comment pointing at the old `drawing-board-chart-interact.js`
   path. It sits in `lib/` (bundled into `lattice-runtime.js` / `lattice-emulator.js`), so
   editing even a one-word comment trips the stale-`dist` gate and would force a full engine
@@ -198,7 +198,7 @@ overlapping element and drop the keys to `<body>`.)
 ## Convergence — its own adversarial trio + real-surface re-verification
 
 The convergence (extracting the shared kernel + migrating DeckPreview) got its OWN trio,
-since it rewrites the render scheduling of a **shipped** component (#1007). Verdict:
+since it rewrites the render scheduling of a **shipped** layout (#1007). Verdict:
 mergeable. The red team could not break it (parity confirmed on coalesce count, backpressure,
 first-paint, unmount); the checker found it behavior-preserving (and noted the shared kernel's
 `settled` guard fixes a latent double-reschedule the old inline loop had). Both flagged one

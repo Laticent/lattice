@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: story
 pagination: true
 header: "Lattice · slide output"
@@ -28,7 +28,7 @@ lenses:
 At this size the panel splits into a cover and one page per point. Each point below starts with its own bold number.
 
 - **15** stable types
-  - Flowchart, sequence, class and state draw with full theme control.
+  - Flowchart, sequence, class and state draw with full palette control.
 - **11** experimental types
   - Sankey, block and packet may still change their syntax.
 - **6** with named variables

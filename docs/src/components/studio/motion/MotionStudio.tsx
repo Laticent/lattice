@@ -408,7 +408,7 @@ export function MotionStudio({
 						<MotionFrames art={loaded.art} spec={validity.ok ? spec : null} beats={beatCount} selected={frame} onSelect={setFrame} />
 						<p className="text-[12px] leading-relaxed text-muted-foreground">
 							Plays on screen; the PDF freezes the finished drawing. Palette colors are approximate here — the deck's own are used on the slide. {loaded.receipt.kept.fixedColors > 0 && (
-								<button type="button" onClick={() => { setLoaded((prev) => (prev ? { ...prev, art: matchTheme(prev.art) } : prev)); setReplay((n) => n + 1); notify('Recolored the drawing with your theme tokens.'); }} className="font-semibold text-[var(--accent)] underline underline-offset-2">
+								<button type="button" onClick={() => { setLoaded((prev) => (prev ? { ...prev, art: matchTheme(prev.art) } : prev)); setReplay((n) => n + 1); notify('Recolored the drawing with your palette tokens.'); }} className="font-semibold text-[var(--accent)] underline underline-offset-2">
 									Match the theme
 								</button>
 							)}

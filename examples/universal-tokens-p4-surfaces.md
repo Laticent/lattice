@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: hd
 pagination: true
 header: "Lattice · universal token system"
@@ -40,7 +40,7 @@ footer: "Phase 4 — surfaces / scheme"
 
 `Bookends · title, divider, closing`
 
-The whole dark-bookend trio paints one surface token. Reading the component CSS now tells you exactly which dark it means.
+The whole dark-bookend trio paints one surface token. Reading the layout CSS now tells you exactly which dark it means.
 
 ---
 

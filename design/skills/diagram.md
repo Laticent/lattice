@@ -30,7 +30,7 @@ produce** a `diagram` slide holding a fenced ` ```mermaid ` block, or a native
 - **The diagram fills at least half the slide.** If prose dominates, it is a `content`
   slide that happens to hold a picture.
 - **No hand-set color, anywhere.** The engine feeds Mermaid the palette. A hex in a
-  diagram freezes one palette and breaks dark slides, print and theme switches.
+  diagram freezes one palette and breaks dark slides, print and palette switches.
 - **It draws.** A Mermaid parse error exports as raw source. Render and look.
 
 Mediocre looks like: a twenty-node hairball, a "flow" that is five boxes in a row, a
@@ -65,12 +65,12 @@ see the `chart-from-data` skill) or positions on two scores (`quadrant`).
 
 ## Where it lives
 
-- **Layout:** `lattice layouts docs diagram` (the only component in
+- **Layout:** `lattice layouts docs diagram` (the only layout in
   the `diagram` bucket).
 - **The Mermaid plugin:** `lattice layouts docs plugin/mermaid` (where it draws, failure
   behavior).
 <!-- repo-only -->
-- **The Mermaid guide:** `engineering/mermaid.md` (the full guide: theme matching, your own
+- **The Mermaid guide:** `engineering/mermaid.md` (the full guide: palette matching, your own
   `%%{init}%%`, titles, motion).
 <!-- /repo-only -->
 - **Native graph charts:** `lattice layouts docs flowchart`
@@ -78,7 +78,7 @@ see the `chart-from-data` skill) or positions on two scores (`quadrant`).
 <!-- repo-only -->
 - **The palette map:** `lib/plugins/mermaid/shared/mermaid-theme-map.js` decides which
   Mermaid variable each palette token feeds. Read it; never copy from it.
-- **Live examples:** `lib/components/diagram/diagram/diagram.gallery.md`,
+- **Live examples:** `lib/layouts/diagram/diagram/diagram.gallery.md`,
   `examples/mermaid-motion.md`, `examples/flowchart.md`.
 <!-- /repo-only -->
 - **Commands:** `lattice layouts skeleton diagram` prints the skeleton;
@@ -250,8 +250,8 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
 ## Common mistakes
 
 1. **A diagram for a sequence.** Boxes in a line read slower than `list-steps`.
-2. **Hand-copying theme variables into `%%{init}%%`.** That freezes one palette's
-   snapshot; the diagram stops following theme, dark slides and print.
+2. **Hand-copying palette variables into `%%{init}%%`.** That freezes one palette's
+   snapshot; the diagram stops following palette, dark slides and print.
 3. **Coloring a node.** `var()` in a `classDef` is a parse error, and a hex breaks the
    palette. Emphasis belongs in the heading.
 4. **Plain-text eyebrow.** Wrap it in backticks so it reaches the eyebrow slot.
@@ -273,7 +273,7 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
   `lattice layouts docs state-chart` — the native graph
   charts.
 <!-- repo-only -->
-- `engineering/mermaid.md` — §5.1 authoring, §5.3 theme matching and your own
+- `engineering/mermaid.md` — §5.1 authoring, §5.3 palette matching and your own
   `%%{init}%%`, §5.4 diagram titles, §5.5 motion.
 - `engineering/typography.md` §7 — why Mermaid text ignores the global font scale.
 - `design/theming.md` — the palette tokens and the Mermaid contract.

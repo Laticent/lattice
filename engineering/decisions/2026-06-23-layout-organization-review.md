@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A "rethink the layout organization" review that started from a wrong premise ("we over-built some buckets") and corrected it against the catalog. The real diagnosis is not insufficient coverage but UNEVEN coverage plus a DISCARDED arrival model — the 4-axis tag vocabulary (idiom/occasion/material/task) exists in the vocabulary but is flattened to a plain string[] per component and never surfaced as navigation (the docs-site groups only by family/function/A–Z). Five moves, in order: (1) re-axis per-component tags + surface them as facets in the docs site AND the agent catalog; (2) consolidate the 4-way verdict cluster (compare-prose/decision/split-compare/verdict-grid) into one layout + variants; (3) targeted renames where the name buries the layout; (4) fill the empty buckets (people/org, imagery) with a build plan; (5) a drift gate enforcing metadata completeness (Capacity is missing on 39/53). Pre-GA, so renames are free and atomic.
+summary: A "rethink the layout organization" review that started from a wrong premise ("we over-built some buckets") and corrected it against the catalog. The real diagnosis is not insufficient coverage but UNEVEN coverage plus a DISCARDED arrival model — the 4-axis tag vocabulary (idiom/occasion/material/task) exists in the vocabulary but is flattened to a plain string[] per layout and never surfaced as navigation (the docs-site groups only by family/function/A–Z). Five moves, in order: (1) re-axis per-layout tags + surface them as facets in the docs site AND the agent catalog; (2) consolidate the 4-way verdict cluster (compare-prose/decision/split-compare/verdict-grid) into one layout + variants; (3) targeted renames where the name buries the layout; (4) fill the empty buckets (people/org, imagery) with a build plan; (5) a drift gate enforcing metadata completeness (Capacity is missing on 39/53). Pre-GA, so renames are free and atomic.
 ---
 
 # Layout organization review — uneven & flattened, not over-built
@@ -26,7 +26,7 @@ let an author *find the right layout* discards most of what it knows.
 
 ## What we verified (and what it overturned)
 
-Counts, per `lib/components/<bucket>/`:
+Counts, per `lib/layouts/<bucket>/`:
 
 | bucket | layouts | | bucket | layouts |
 |---|---|---|---|---|
@@ -58,8 +58,8 @@ from the opening premise, tested:
 
 ## The real diagnosis: the arrival model is built, then discarded
 
-The decisive finding is in the metadata plumbing. Lattice already has a **four-axis tag
-vocabulary** in `dist/docs/components.json`:
+The decisive finding is in the metadata plumbing. Lattice already has a **four-dimension tag
+vocabulary** in `dist/docs/layouts.json`:
 
 - **idiom** — `dashboard`, `scorecard`, `two-by-two`, `swimlane`, `org-chart`, `donut`, …
 - **occasion** — `board-deck`, `pitch`, `planning`, `compliance`, `contract`, `okr`, …
@@ -70,7 +70,7 @@ These axes are exactly the non-Function ways an author arrives: by **occasion** 
 building a pitch"), by **material in hand** ("I have a ranking"), by **task** ("I need to
 land a recommendation"), by **idiom** ("I want a scorecard"). The model is right. But:
 
-- **Per-component tags are flattened.** A manifest stores `["scorecard","ranking",
+- **Per-layout tags are flattened.** A manifest stores `["scorecard","ranking",
   "prioritize","assessment"]` — a plain `string[]`. The axis each tag belongs to is
   *thrown away* at assignment time, so nothing downstream can say "this is verdict-grid's
   *occasion* vs. its *material*."
@@ -79,7 +79,7 @@ land a recommendation"), by **idiom** ("I want a scorecard"). The model is right
   tags as one undifferentiated blob (Fuse key `tags`, weight 0.25). There is no facet for
   occasion / material / task / idiom.
 - **The agent catalog has the same flat shape.** Agents author most decks off
-  `components.json` + `AGENTS.md`; they get the flat tag list too.
+  `layouts.json` + `AGENTS.md`; they get the flat tag list too.
 
 So the front door is effectively **Function-only**, and the rich multi-axis structure is
 inert. That — not over-supply — is why the catalog *feels* both crowded and hard to shop.
@@ -91,7 +91,7 @@ fill-the-blanks one.
 
 ## Axes of the decision
 
-1. **Tag structure** — keep flat, or re-axis per-component tags onto the existing
+1. **Tag structure** — keep flat, or re-axis per-layout tags onto the existing
    vocabulary. *(Re-axis: the data model already names the axes; the loss is at assignment.)*
 2. **Navigation** — Function-only, or multi-axis facets (occasion/material/task/idiom) in
    the docs site *and* the agent catalog.
@@ -107,22 +107,22 @@ Five moves. (3) and (5) reflect decisions taken in review; the rest follow from 
 diagnosis.
 
 ### 1 — Re-axis tags, then surface them as facets (the highest-leverage move)
-The model exists; connect it. Change per-component tags from a flat `string[]` to an
+The model exists; connect it. Change per-layout tags from a flat `string[]` to an
 axis-keyed shape (`{ occasion: [...], material: [...], task: [...], idiom: [...] }`), carried
-through the manifest → `components.json` → docs site → agent catalog. Then:
+through the manifest → `layouts.json` → docs site → agent catalog. Then:
 - **Docs site:** add facet navigation — "shop by occasion / material / task" alongside the
   existing family/function/A–Z lenses. Extend the existing shadcn primitives and the shared
   search store (Hard Rule #15 — no per-surface widget fork).
-- **Agent catalog:** expose the axed tags in `components.json` and document the
+- **Agent catalog:** expose the axed tags in `layouts.json` and document the
   arrive-by-axis path in `AGENTS.md`, so agents shop the same way authors do.
 
 ### 2 — Consolidate the verdict cluster into one layout + variants
 `compare-prose`, `decision`, `split-compare`, `verdict-grid` collapse into a single verdict
 layout whose *shape* is a variant/modifier (two-up prose · scored matrix · recommendation
-card · bare verdict), not four sibling component names. One door, named for the job
+card · bare verdict), not four sibling layout names. One door, named for the job
 ("compare options and land a verdict"); the format is a modifier. This removes the
 selection ambiguity at its root rather than papering it with longer "when NOT to use"
-prose. Migration is mechanical (galleries, examples, tests, `components.json` rebuild) and
+prose. Migration is mechanical (galleries, examples, tests, `layouts.json` rebuild) and
 falls out of move #4's sweep.
 
 ### 3 — Targeted renames where the name buries the layout

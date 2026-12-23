@@ -18,7 +18,7 @@ const WALL = require('../../../lib/plugins/host-katex-wall.js');
 const renderTex = (src, displayMode, output) => mathMod.renderTex(src, displayMode, output, WALL);
 const { render } = require('../../../lib/engine');
 
-const GALLERY = path.join(__dirname, '../../../lib/components/math/math/math.gallery.md');
+const GALLERY = path.join(__dirname, '../../../lib/layouts/math/math/math.gallery.md');
 
 test('a repeated expression is typeset once', () => {
   _resetMathMemo();

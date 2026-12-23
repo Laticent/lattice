@@ -3,13 +3,13 @@ import { expect, type Page, test } from '@playwright/test';
 import { acceptCompletion, watchMenuOpen } from './studio-fixture';
 
 // Completion inside a slide record in the Playground's completer (docs/src/playground/complete.js), on the one page that
-// runs it: the editable Specimen on a component's docs page (specimen.js `createEditor`). The Playground page itself
+// runs it: the editable Specimen on a layout's docs page (specimen.js `createEditor`). The Playground page itself
 // builds its editor with `autocomplete: false` (EditorHost.tsx: "validation only on this surface"), so it has no menu
 // to drive. The Studio's side is meta-record-editing.spec.ts. `@meta` is the one spelling (owner, 2026-11-22, record
 // note §15): `<!-- @m` offers it, inside its braces the fields complete, and after `name=` a register's own words.
 
 async function openSpecimenSource(page: Page) {
-	await page.goto('/components/statement/big-number/', { waitUntil: 'load' });
+	await page.goto('/layouts/statement/big-number/', { waitUntil: 'load' });
 	await page.locator('.specimen-face-btn[data-face="source"]').first().click();
 	// The Specimen focuses its editor on mount (editor-selection-parity.spec.ts drives the same open).
 	await expect(page.locator('.specimen-editor-host .cm-editor.cm-focused')).toHaveCount(1, { timeout: 30_000 });

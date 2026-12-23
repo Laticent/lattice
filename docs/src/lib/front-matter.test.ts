@@ -17,15 +17,15 @@ function withRegistry(source: string, reg: ReturnType<typeof parseLensRegistry>)
 
 describe('innerFrontMatter + registry write-back (the shell↔Lente seam)', () => {
 	it('returns the body BETWEEN the delimiters, or "" for a source with no block', () => {
-		expect(innerFrontMatter('---\ntheme: indaco\nsize: 16:9\n---\n\n# Deck')).toBe('theme: indaco\nsize: 16:9');
+		expect(innerFrontMatter('---\npalette: indaco\nsize: 16:9\n---\n\n# Deck')).toBe('palette: indaco\nsize: 16:9');
 		expect(innerFrontMatter('# No front matter here')).toBe('');
 	});
 
 	it('adds a lenses: block to a deck that had front matter, preserving the other keys AND the body', () => {
-		const src = `---\ntheme: indaco\n---\n\n${BODY}`;
+		const src = `---\npalette: indaco\n---\n\n${BODY}`;
 		const reg = parseLensRegistry('lenses:\n  brief: { label: "Bottom line", base: none }');
 		const out = withRegistry(src, reg);
-		expect(getFrontMatter(out, 'theme')).toBe('indaco'); // unrelated key survives
+		expect(getFrontMatter(out, 'palette')).toBe('indaco'); // unrelated key survives
 		expect(stripFrontMatter(out)).toBe(BODY); // body untouched
 		// The written block re-parses to the same registry (round-trip through Lente).
 		expect(parseLensRegistry(frontMatterBlock(out)).lenses.map((l) => l.id)).toEqual(['full', 'brief']);
@@ -49,19 +49,19 @@ describe('innerFrontMatter + registry write-back (the shell↔Lente seam)', () =
 
 describe('front-matter', () => {
 	it('round-trips a nested finish-override: block — a flat edit does NOT flatten it', () => {
-		const src = '---\ntheme: indaco\nfinish: finish-shu\nfinish-override:\n  backdrop:\n    strength: 0.4\n    clearance: off\n---\n\n# Deck';
+		const src = '---\npalette: indaco\nfinish: finish-shu\nfinish-override:\n  restraint:\n    strength: 0.4\n    clearance: off\n---\n\n# Deck';
 		// editing a FLAT key preserves the two-level nested block VERBATIM (regression: a
-		// naive flat parser would flatten `backdrop:`/`strength:` into stray scalars)
+		// naive flat parser would flatten `restraint:`/`strength:` into stray scalars)
 		const out = writeFrontMatterLine(src, 'paginate', 'true');
-		expect(out).toMatch(/\nfinish-override:\n {2}backdrop:\n {4}strength: 0\.4\n {4}clearance: off\n/);
+		expect(out).toMatch(/\nfinish-override:\n {2}restraint:\n {4}strength: 0\.4\n {4}clearance: off\n/);
 		expect(getFrontMatter(out, 'paginate')).toBe('true');
 		expect(getFrontMatter(out, 'strength')).toBeUndefined(); // never a flat key
-		expect(getFrontMatter(out, 'backdrop')).toBeUndefined();
+		expect(getFrontMatter(out, 'restraint')).toBeUndefined();
 	});
 
 	it('parseFinishOverride reads the two-level map (layer → { attr: value })', () => {
-		const src = '---\nfinish: finish-shu\nfinish-override:\n  backdrop:\n    strength: 0.4\n    clearance: off  # tune it down\n  wash:\n    intensity: 5\n---\n\n# D';
-		expect(parseFinishOverride(src)).toEqual({ backdrop: { strength: '0.4', clearance: 'off' }, wash: { intensity: '5' } });
+		const src = '---\nfinish: finish-shu\nfinish-override:\n  restraint:\n    strength: 0.4\n    clearance: off  # tune it down\n  wash:\n    intensity: 5\n---\n\n# D';
+		expect(parseFinishOverride(src)).toEqual({ restraint: { strength: '0.4', clearance: 'off' }, wash: { intensity: '5' } });
 		// inline comments on a value are stripped; quotes unwrapped
 		expect(parseFinishOverride('---\nfinish-override:\n  mark:\n    glyph: "AB"\n---\n\n# D')).toEqual({ mark: { glyph: 'AB' } });
 	});
@@ -70,24 +70,24 @@ describe('front-matter', () => {
 		expect(parseFinishOverride('---\nfinish: finish-shu\n---\n\n# D')).toEqual({});
 		expect(parseFinishOverride(BODY)).toEqual({});
 		// a layer header with no attrs is dropped (no phantom empty layer)
-		expect(parseFinishOverride('---\nfinish-override:\n  backdrop:\n---\n\n# D')).toEqual({});
+		expect(parseFinishOverride('---\nfinish-override:\n  restraint:\n---\n\n# D')).toEqual({});
 	});
 
 	it('parseFinishOverride also accepts the inline flow-map form (the docs shorthand)', () => {
-		const src = '---\nfinish-override:\n  backdrop: { strength: 0.4, clearance: off }\n  wash: { intensity: 5 }  # note\n---\n\n# D';
-		expect(parseFinishOverride(src)).toEqual({ backdrop: { strength: '0.4', clearance: 'off' }, wash: { intensity: '5' } });
+		const src = '---\nfinish-override:\n  restraint: { strength: 0.4, clearance: off }\n  wash: { intensity: 5 }  # note\n---\n\n# D';
+		expect(parseFinishOverride(src)).toEqual({ restraint: { strength: '0.4', clearance: 'off' }, wash: { intensity: '5' } });
 		// mixed inline + expanded layers coexist
-		const mixed = '---\nfinish-override:\n  backdrop: { clearance: on }\n  texture:\n    intensity: 4\n---\n\n# D';
-		expect(parseFinishOverride(mixed)).toEqual({ backdrop: { clearance: 'on' }, texture: { intensity: '4' } });
+		const mixed = '---\nfinish-override:\n  restraint: { clearance: on }\n  texture:\n    intensity: 4\n---\n\n# D';
+		expect(parseFinishOverride(mixed)).toEqual({ restraint: { clearance: 'on' }, texture: { intensity: '4' } });
 		// an empty inline map yields nothing
-		expect(parseFinishOverride('---\nfinish-override:\n  backdrop: {}\n---\n\n# D')).toEqual({});
+		expect(parseFinishOverride('---\nfinish-override:\n  restraint: {}\n---\n\n# D')).toEqual({});
 	});
 
 	it('parseFinishOverride carries a spotlight TRIPLE as a raw string (coerced downstream)', () => {
-		const expanded = '---\nfinish-override:\n  backdrop:\n    spotlight: 84 30 40\n---\n\n# D';
-		expect(parseFinishOverride(expanded)).toEqual({ backdrop: { spotlight: '84 30 40' } });
-		const inline = '---\nfinish-override:\n  backdrop: { spotlight: 84 30 40 }\n---\n\n# D';
-		expect(parseFinishOverride(inline)).toEqual({ backdrop: { spotlight: '84 30 40' } });
+		const expanded = '---\nfinish-override:\n  restraint:\n    spotlight: 84 30 40\n---\n\n# D';
+		expect(parseFinishOverride(expanded)).toEqual({ restraint: { spotlight: '84 30 40' } });
+		const inline = '---\nfinish-override:\n  restraint: { spotlight: 84 30 40 }\n---\n\n# D';
+		expect(parseFinishOverride(inline)).toEqual({ restraint: { spotlight: '84 30 40' } });
 	});
 
 	it('creates a block on the first directive', () => {
@@ -183,7 +183,7 @@ describe('removeClassTokens — the inverse of mergeClassTokens', () => {
 	it('is a no-op when the token is absent, or no class: / no tokens', () => {
 		const src = '---\nclass: dark\n---\n\n# Deck';
 		expect(removeClassTokens(src, 'no-progress')).toBe(src);
-		expect(removeClassTokens('---\ntheme: indaco\n---\n\n# Deck', 'no-progress')).toBe('---\ntheme: indaco\n---\n\n# Deck');
+		expect(removeClassTokens('---\npalette: indaco\n---\n\n# Deck', 'no-progress')).toBe('---\npalette: indaco\n---\n\n# Deck');
 		expect(removeClassTokens(src, '')).toBe(src);
 	});
 
@@ -220,10 +220,10 @@ describe('setFrontMatterBlock — nested child-map keys (terms:)', () => {
 		expect(termsSpokenMap(cleared).size).toBe(0);
 	});
 	it('preserves flat directives and other nested blocks', () => {
-		const src = '---\ntheme: indaco\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n# Deck';
+		const src = '---\npalette: indaco\nfinish-override:\n  restraint:\n    strength: 0.4\n---\n\n# Deck';
 		const out = setFrontMatterBlock(src, 'terms', [['↔', 'and']]);
-		expect(getFrontMatter(out, 'theme')).toBe('indaco');
-		expect(out).toMatch(/finish-override:\n {2}backdrop:\n {4}strength: 0\.4/);
+		expect(getFrontMatter(out, 'palette')).toBe('indaco');
+		expect(out).toMatch(/finish-override:\n {2}restraint:\n {4}strength: 0\.4/);
 		expect(termsSpokenMap(out).get('↔')).toBe('and');
 	});
 });
@@ -252,7 +252,7 @@ describe('setFrontMatterBlock — escaping', () => {
 //
 // #1254 made `title:` lossless and left 24 other directives on the whole-block
 // rebuild, on the theory that the Deck-setup drawer "owns" those keys. It does not:
-// an author hand-writes `theme:`, `size:` and `header:` all the time, and the deck
+// an author hand-writes `palette:`, `size:` and `header:` all the time, and the deck
 // that carries them is the same deck that carries the YAML comment, the `_class:`,
 // and the `style: |` block the rebuild deleted. The acceptance deck below is the one
 // from the card — every construct `parseFm`'s grammar does not model, in one block.
@@ -261,7 +261,7 @@ describe('setFrontMatterBlock — escaping', () => {
 const RICH = [
 	'---',
 	'# legal signed off on this footer',
-	'theme: indaco',
+	'palette: indaco',
 	'_class: lead',
 	'style: |',
 	'  section.title h1 { color: red; }',
@@ -283,7 +283,7 @@ function linesExcept(source: string, key: string): string[] {
 // Every flat directive a deck-scope control writes: the 20 in StudioShell + `class`
 // (the class-token helpers) + `finish`, which the EXPORT path also clears.
 const DECK_SCOPE_KEYS = [
-	'theme', 'color-mode', 'finish', 'mode', 'motion', 'motion-style', 'motion-speed',
+	'palette', 'color-mode', 'finish', 'mode', 'motion', 'motion-style', 'motion-speed',
 	'spectrum', 'card-spectrum', 'heading-rule', 'eyebrow',
 	'headline-align', 'trim-spectrum', 'debug', 'lang', 'size', 'paginate', 'card-lift', 'header',
 	'footer', 'title', 'class',
@@ -301,10 +301,10 @@ describe('every deck-scope directive writes losslessly (#1256)', () => {
 
 	it.each(DECK_SCOPE_KEYS)('setting then clearing `%s` restores the deck exactly', (key) => {
 		// The round trip is the strongest form of the claim: set-then-clear is the identity,
-		// so neither direction can leak a normalization. `theme:` is the one key the deck
+		// so neither direction can leak a normalization. `palette:` is the one key the deck
 		// ALREADY carries, so clearing it removes the author's own line — the round trip lands
 		// on the deck minus that line, which is still byte-exact everywhere else.
-		const expected = key === 'theme' ? RICH.replace('theme: indaco\n', '') : RICH;
+		const expected = key === 'palette' ? RICH.replace('palette: indaco\n', '') : RICH;
 		expect(writeFrontMatterLine(writeFrontMatterLine(RICH, key, 'x-value'), key, null)).toBe(expected);
 	});
 
@@ -320,7 +320,7 @@ describe('every deck-scope directive writes losslessly (#1256)', () => {
 		expect(out).not.toContain('"[alpha, beta]"');
 		// key ORDER is unchanged — the new line lands at the end of the block, and the
 		// existing keys stay exactly where the author put them.
-		expect(out.indexOf('theme: indaco')).toBeLessThan(out.indexOf('tags: [alpha, beta]'));
+		expect(out.indexOf('palette: indaco')).toBeLessThan(out.indexOf('tags: [alpha, beta]'));
 	});
 
 	// A NEWLINE IN A VALUE MUST NEVER REACH THE BLOCK — it would end the line and turn the rest of
@@ -401,7 +401,7 @@ describe('every deck-scope directive writes losslessly (#1256)', () => {
 describe('block scalars — `style: |` lines are body, never directives (followups.d/2391-p3)', () => {
 	// The CSS lines here are named like registers on purpose. Before, the reader read them as
 	// `lift` and `rule`, and a write or removal of either rewrote the author's CSS.
-	const DECK = '---\ntheme: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\n---\n\n# Hi\n';
+	const DECK = '---\npalette: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\n---\n\n# Hi\n';
 
 	it('the reader does not read a body line as a directive, and still reads the header and the keys after it', () => {
 		expect(getFrontMatter(DECK, 'card-lift')).toBeUndefined();
@@ -417,7 +417,7 @@ describe('block scalars — `style: |` lines are body, never directives (followu
 
 	it('writing a key the body names adds a top-level line and never edits the body', () => {
 		const out = writeFrontMatterLine(DECK, 'card-lift', 'off');
-		expect(out).toBe('---\ntheme: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\ncard-lift: off\n---\n\n# Hi\n');
+		expect(out).toBe('---\npalette: indaco\nstyle: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\nfooter: Q4\ncard-lift: off\n---\n\n# Hi\n');
 		expect(getFrontMatter(out, 'card-lift')).toBe('off');
 		// …and the key after the block is still reachable for a splice.
 		expect(writeFrontMatterLine(DECK, 'footer', 'Q1')).toBe(DECK.replace('footer: Q4', 'footer: Q1'));
@@ -454,10 +454,10 @@ describe('block scalars — `style: |` lines are body, never directives (followu
 });
 
 describe('a repeated key: the Studio reads and writes the LAST top-level line (#3050, D1)', () => {
-	const deck = '---\ntheme: cuoio\nsize: square\ntheme: indaco\nsize : story\n---\n\n# A\n';
+	const deck = '---\npalette: cuoio\nsize: square\npalette: indaco\nsize : story\n---\n\n# A\n';
 	it('reads the last line, as the engine renders it', () => {
 		expect(getFrontMatter(deck, 'size')).toBe('story');
-		expect(getFrontMatter(deck, 'theme')).toBe('indaco');
+		expect(getFrontMatter(deck, 'palette')).toBe('indaco');
 	});
 	it('a top-level line beats a nested one; a key only nested still reads', () => {
 		expect(getFrontMatter('---\nlenses:\n  size: x\nsize: story\n---\n', 'size')).toBe('story');
@@ -473,13 +473,13 @@ describe('a repeated key: the Studio reads and writes the LAST top-level line (#
 
 describe('a repeated `finish-override:` block reads the LAST block (#3050, D1)', () => {
 	it('takes the last block, as `duplicate-key` says', () => {
-		const src = '---\nfinish-override:\n  backdrop:\n    strength: 10\nfinish-override:\n  backdrop:\n    strength: 90\n---\n\n# A\n';
-		expect(parseFinishOverride(src)).toEqual({ backdrop: { strength: '90' } });
+		const src = '---\nfinish-override:\n  restraint:\n    strength: 10\nfinish-override:\n  restraint:\n    strength: 90\n---\n\n# A\n';
+		expect(parseFinishOverride(src)).toEqual({ restraint: { strength: '90' } });
 	});	it('a last inline line wins over an earlier block, and `finish-override :` is the same key', () => {
-		const block = 'finish-override:\n  backdrop:\n    strength: 10\n';
+		const block = 'finish-override:\n  restraint:\n    strength: 10\n';
 		expect(parseFinishOverride(`---\n${block}finish-override: {}\n---\n\n# A\n`)).toEqual({});
-		expect(parseFinishOverride(`---\n${block}finish-override :\n  backdrop:\n    strength: 90\n---\n\n# A\n`)).toEqual({ backdrop: { strength: '90' } });
-		expect(parseFinishOverride(`---\n${block}finish-override:\ntheme: x\n---\n\n# A\n`)).toEqual({});
+		expect(parseFinishOverride(`---\n${block}finish-override :\n  restraint:\n    strength: 90\n---\n\n# A\n`)).toEqual({ restraint: { strength: '90' } });
+		expect(parseFinishOverride(`---\n${block}finish-override:\npalette: x\n---\n\n# A\n`)).toEqual({});
 		expect(parseFinishOverride(`---\n${block}finish-override: # none\n---\n\n# A\n`)).toEqual({});
 	});
 	it('removing a repeated key removes every top-level copy, so no dead one comes back', () => {
@@ -487,18 +487,18 @@ describe('a repeated `finish-override:` block reads the LAST block (#3050, D1)',
 		const out = writeFrontMatterLine(src, 'color-mode', null);
 		expect(getFrontMatter(out, 'color-mode')).toBeUndefined(); // only the nested line is left, which the deck never reads
 		expect(out).toBe('---\ntitle: t\nlenses:\n  color-mode: x\n---\n\n# A\n');
-		expect(writeFrontMatterLine('---\ntheme: a\ntheme: b\n---\n\n# A\n', 'theme', null)).toBe('# A\n');
+		expect(writeFrontMatterLine('---\npalette: a\npalette: b\n---\n\n# A\n', 'palette', null)).toBe('# A\n');
 		// An indented copy the reader falls back to once the top-level ones are gone goes too: one reset clears the key.
-		for (const fm of ['theme: a\n  theme: z\ntheme: b', 'foo: 1\n  theme: z\ntheme: b']) {
-			const reset = writeFrontMatterLine(`---\n${fm}\n---\n# B\n`, 'theme', null);
-			expect(getFrontMatter(reset, 'theme')).toBeUndefined();
+		for (const fm of ['palette: a\n  palette: z\npalette: b', 'foo: 1\n  palette: z\npalette: b']) {
+			const reset = writeFrontMatterLine(`---\n${fm}\n---\n# B\n`, 'palette', null);
+			expect(getFrontMatter(reset, 'palette')).toBeUndefined();
 		}
 		// The block empties → stop: a `---` slide that follows must never lose a line that looks like the key.
-		expect(writeFrontMatterLine('---\ntheme: a\n---\n\n---\ntheme: c\n---\n\n# B\n', 'theme', null)).toBe('---\ntheme: c\n---\n\n# B\n');
-		expect(writeFrontMatterLine('---\ntheme: a\ntheme: b\n---\n---\ntheme: c\nx: y\n---\n# B\n', 'theme', null)).toBe('---\ntheme: c\nx: y\n---\n# B\n');
+		expect(writeFrontMatterLine('---\npalette: a\n---\n\n---\npalette: c\n---\n\n# B\n', 'palette', null)).toBe('---\npalette: c\n---\n\n# B\n');
+		expect(writeFrontMatterLine('---\npalette: a\npalette: b\n---\n---\npalette: c\nx: y\n---\n# B\n', 'palette', null)).toBe('---\npalette: c\nx: y\n---\n# B\n');
 	});
 	it('a `key :` block header: the writer skips its children, as the reader does', () => {
-		const src = '---\nlenses :\n  footer: lens\ntheme: x\n---\n\n# A\n';
+		const src = '---\nlenses :\n  footer: lens\npalette: x\n---\n\n# A\n';
 		const out = writeFrontMatterLine(src, 'footer', 'real');
 		expect(out).toContain('  footer: lens');
 		expect(getFrontMatter(out, 'footer')).toBe('real');
@@ -507,30 +507,30 @@ describe('a repeated `finish-override:` block reads the LAST block (#3050, D1)',
 
 describe('a leading BOM: the block is the engine’s settings block, and every writer keeps the BOM (3042-p3)', () => {
 	const B = '\uFEFF';
-	const src = `${B}---\ntheme: x\n---\n\n# A\n`;
+	const src = `${B}---\npalette: x\n---\n\n# A\n`;
 	it('reads the block under a BOM, as the engine does after it drops the BOM', () => {
-		expect(frontMatterBlock(src)).toBe(`${B}---\ntheme: x\n---\n\n`);
-		expect(innerFrontMatter(src)).toBe('theme: x');
-		expect(getFrontMatter(src, 'theme')).toBe('x');
+		expect(frontMatterBlock(src)).toBe(`${B}---\npalette: x\n---\n\n`);
+		expect(innerFrontMatter(src)).toBe('palette: x');
+		expect(getFrontMatter(src, 'palette')).toBe('x');
 		expect(stripFrontMatter(src)).toBe('# A\n');
 	});
 	it('a line write splices the key and keeps the BOM in front', () => {
-		expect(writeFrontMatterLine(src, 'theme', 'y')).toBe(`${B}---\ntheme: y\n---\n\n# A\n`);
-		expect(writeFrontMatterLine(src, 'size', '4:3')).toBe(`${B}---\ntheme: x\nsize: 4:3\n---\n\n# A\n`);
-		expect(writeFrontMatterLine(src, 'theme', null)).toBe(`${B}# A\n`);
-		expect(writeFrontMatterLine(`${B}# A\n`, 'theme', 'x')).toBe(`${B}---\ntheme: x\n---\n\n# A\n`);
+		expect(writeFrontMatterLine(src, 'palette', 'y')).toBe(`${B}---\npalette: y\n---\n\n# A\n`);
+		expect(writeFrontMatterLine(src, 'size', '4:3')).toBe(`${B}---\npalette: x\nsize: 4:3\n---\n\n# A\n`);
+		expect(writeFrontMatterLine(src, 'palette', null)).toBe(`${B}# A\n`);
+		expect(writeFrontMatterLine(`${B}# A\n`, 'palette', 'x')).toBe(`${B}---\npalette: x\n---\n\n# A\n`);
 	});
 	it('the block writers keep the BOM in front, never in the body', () => {
 		const out = setFrontMatterBlock(src, 'terms', [['a', 'b']]);
-		expect(out.startsWith(`${B}---\ntheme: x\nterms:\n`)).toBe(true);
+		expect(out.startsWith(`${B}---\npalette: x\nterms:\n`)).toBe(true);
 		expect(out.indexOf(B, 1)).toBe(-1);
 		expect(setFrontMatterBlock(`${B}# A\n`, 'terms', [])).toBe(`${B}# A\n`);
 		const cro = setFrontMatterTerms(`${B}# A\n`, [['CRO', { expansion: 'chief revenue officer' }]]);
 		expect(cro).toBe(`${B}---\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n---\n\n# A\n`);
 		// An existing block under a BOM is replaced in place (the span path), the BOM still in front.
-		const withBlock = `${B}---\ntheme: x\nterms:\n  "a": b\n---\n\n# A\n`;
-		expect(setFrontMatterBlock(withBlock, 'terms', [['c', 'd']])).toBe(`${B}---\ntheme: x\nterms:\n  "c": d\n---\n\n# A\n`);
-		expect(setFrontMatterBlock(withBlock, 'terms', [])).toBe(`${B}---\ntheme: x\n---\n\n# A\n`);
+		const withBlock = `${B}---\npalette: x\nterms:\n  "a": b\n---\n\n# A\n`;
+		expect(setFrontMatterBlock(withBlock, 'terms', [['c', 'd']])).toBe(`${B}---\npalette: x\nterms:\n  "c": d\n---\n\n# A\n`);
+		expect(setFrontMatterBlock(withBlock, 'terms', [])).toBe(`${B}---\npalette: x\n---\n\n# A\n`);
 	});
 });
 
@@ -541,7 +541,7 @@ describe('nested-block writers are lossless (#1257)', () => {
 	const deck = [
 		'---',
 		'# legal signed off on this footer',
-		'theme: indaco',
+		'palette: indaco',
 		'_class: lead',
 		'style: |',
 		'  section.title h1 { color: red; }',
@@ -558,9 +558,9 @@ describe('nested-block writers are lossless (#1257)', () => {
 	});
 
 	it('replacing and then removing a terms block touches only that block', () => {
-		const withBlock = deck.replace('theme: indaco\n', 'theme: indaco\nterms:\n  CRO: old\n\n  # a comment inside the block\n');
+		const withBlock = deck.replace('palette: indaco\n', 'palette: indaco\nterms:\n  CRO: old\n\n  # a comment inside the block\n');
 		const out = setFrontMatterTerms(withBlock, [['CRO', { expansion: 'chief revenue officer' }]]);
-		expect(out).toBe(deck.replace('theme: indaco\n', 'theme: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n'));
+		expect(out).toBe(deck.replace('palette: indaco\n', 'palette: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n'));
 		expect(setFrontMatterTerms(out, [])).toBe(deck);
 	});
 
@@ -577,7 +577,7 @@ describe('nested-block writers are lossless (#1257)', () => {
 
 describe('setFrontMatterTerms', () => {
 	it('writes each entry in the shortest form the reader reads back the same', () => {
-		const out = setFrontMatterTerms('---\ntheme: indaco\n---\n\n# Q4\n', [
+		const out = setFrontMatterTerms('---\npalette: indaco\n---\n\n# Q4\n', [
 			['Derby', { pronounce: 'Darby' }],
 			['🎯', { pronounce: '' }],
 			['Twinkima G', { pronounce: 'Twinkee mah Gee' }],
@@ -586,7 +586,7 @@ describe('setFrontMatterTerms', () => {
 		]);
 		expect(out).toBe([
 			'---',
-			'theme: indaco',
+			'palette: indaco',
 			'terms:',
 			'  Derby: Darby',
 			'  "🎯": ""',
@@ -608,9 +608,9 @@ describe('setFrontMatterTerms', () => {
 	});
 
 	it('removes EVERY root copy of an absorbed key, so a dead repeat cannot come back', () => {
-		const src = '---\nacronyms:\n  CRO: old\ntheme: indaco\nacronyms:\n  ARR: annual recurring revenue\n---\n\n# Q4\n';
+		const src = '---\nacronyms:\n  CRO: old\npalette: indaco\nacronyms:\n  ARR: annual recurring revenue\n---\n\n# Q4\n';
 		const out = setFrontMatterTerms(src, [['ARR', { expansion: 'annual recurring revenue' }]], ['acronyms']);
-		expect(out).toBe('---\ntheme: indaco\nterms:\n  ARR:\n    expansion: "annual recurring revenue"\n---\n\n# Q4\n');
+		expect(out).toBe('---\npalette: indaco\nterms:\n  ARR:\n    expansion: "annual recurring revenue"\n---\n\n# Q4\n');
 		expect(termEntries(out).has('CRO')).toBe(false);
 	});
 
@@ -627,9 +627,9 @@ describe('setFrontMatterTerms', () => {
 	});
 
 	it('absorbs the older keys it is told to remove', () => {
-		const src = '---\nacronyms:\n  CRO: chief revenue officer\nlexicon:\n  Derby: Darby\ntheme: indaco\n---\n\n# Q4\n';
+		const src = '---\nacronyms:\n  CRO: chief revenue officer\nlexicon:\n  Derby: Darby\npalette: indaco\n---\n\n# Q4\n';
 		const out = setFrontMatterTerms(src, [['CRO', { expansion: 'chief revenue officer' }], ['Derby', { pronounce: 'Darby' }]], ['acronyms', 'lexicon']);
-		expect(out).toBe('---\ntheme: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n  Derby: Darby\n---\n\n# Q4\n');
+		expect(out).toBe('---\npalette: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n  Derby: Darby\n---\n\n# Q4\n');
 	});
 });
 
@@ -708,7 +708,7 @@ describe('the Studio reads front matter where the engine does', async () => {
 
 describe('withColorModeCanvas', () => {
 	it('writes the forced mode and clears the legacy class alias', () => {
-		const out = withColorModeCanvas('---\ntheme: cuoio\nclass: light\ncolor-mode: light\n---\n\n## S\n', 'dark');
+		const out = withColorModeCanvas('---\npalette: cuoio\nclass: light\ncolor-mode: light\n---\n\n## S\n', 'dark');
 		expect(out).toMatch(/color-mode: dark/);
 		expect(out).not.toMatch(/color-mode: light|class: light/);
 		expect(withColorModeCanvas('---\nclass: dark\n---\n\n## S\n', 'print')).toMatch(/^---\ncolor-mode: print\n---/);

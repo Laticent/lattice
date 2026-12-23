@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "#1355 says `--measure-body` is 36em because narrower clips shipped decks, not because 36em is right, and the handoff guessed the premise was stale after #1359 gave `examples/finish-backdrops.md` ~46px of stage height back. Re-measured with the real oracle — `npm run overflow:check`, 257 emulator renders through Chromium, one full sweep per candidate: 36em and 35em are both CLEAN at the committed baseline of 8 clipped slides; 34em clips 2 more (`finish-backdrops` p2, `mode-frontmatter` p2); 33em clips 2 more again (`chart-theme-gallery/README` p1, `exemplars/README` p1). So the premise is NOT stale — the token comment's claim that four decks clip at 33em still holds — but the FLOOR is 35em, not 36em, which the comment implied. The value is deliberately left at 36em: the notch buys ~2 characters, still lands outside the 45–75 band, and would reflow every `content` slide in the corpus and every committed PDF with it. The next move is trimming the two ledes that block 34em, and the measurement now names them."
+summary: "#1355 says `--measure-body` is 36em because narrower clips shipped decks, not because 36em is right, and the handoff guessed the premise was stale after #1359 gave `examples/finish-showcase.md` ~46px of stage height back. Re-measured with the real oracle — `npm run overflow:check`, 257 emulator renders through Chromium, one full sweep per candidate: 36em and 35em are both CLEAN at the committed baseline of 8 clipped slides; 34em clips 2 more (`finish-showcase` p2, `mode-frontmatter` p2); 33em clips 2 more again (`chart-theme-gallery/README` p1, `exemplars/README` p1). So the premise is NOT stale — the token comment's claim that four decks clip at 33em still holds — but the FLOOR is 35em, not 36em, which the comment implied. The value is deliberately left at 36em: the notch buys ~2 characters, still lands outside the 45–75 band, and would reflow every `content` slide in the corpus and every committed PDF with it. The next move is trimming the two ledes that block 34em, and the measurement now names them."
 builds-on: 2026-08-02-default-slide-layout.md
 ---
 
@@ -13,7 +13,7 @@ usually held to. The token's own comment says so honestly and calls itself a com
 value: narrower clips shipped decks. #1355 asks whether that is still true.
 
 The on-deck handoff guessed it was probably stale, because #1322's blocking set included
-`examples/finish-backdrops.md` — a `finish:` deck with a `header:` that got ~46px of stage
+`examples/finish-showcase.md` — a `finish:` deck with a `header:` that got ~46px of stage
 height back from #1359's frame-chrome fix.
 
 ## The measurement
@@ -27,7 +27,7 @@ a sweep.
 |---|---|---|
 | 36em (shipped) | 8 = baseline | — |
 | **35em** | **8 = baseline** | **— clean** |
-| 34em | 10 | `finish-backdrops` p2 · `mode-frontmatter` p2 |
+| 34em | 10 | `finish-showcase` p2 · `mode-frontmatter` p2 |
 | 33em | 12 | + `chart-theme-gallery/README` p1 · `exemplars/README` p1 |
 
 **The premise is not stale.** The comment's claim — four decks clip at 33em, none at 36em —
@@ -49,7 +49,7 @@ makes that actionable: two slides block 34em, two more block 33em, and they are 
 
 ## What blocks the next notch
 
-`finish-backdrops` p2 and `mode-frontmatter` p2 are the same shape — a three-line lede
+`finish-showcase` p2 and `mode-frontmatter` p2 are the same shape — a three-line lede
 paragraph above a three-item nested list, on a slide that also carries a finish or a mode
 banner. Both ledes restate their heading before adding anything:
 
@@ -65,7 +65,7 @@ its own change under HARD RULE #17, not a rider on a token edit.
 
 **Do not hand-roll a `scrollHeight - clientHeight` probe.** `lib/core/overflow-probe.js`
 documents why the raw delta is wrong: it counts out-of-flow decorative chrome as content
-overflow. A hand-rolled one reported `finish-backdrops` clipping at *every* candidate
+overflow. A hand-rolled one reported `finish-showcase` clipping at *every* candidate
 value **including the shipped 36em**, which the emulator calls clean. The oracle is
 `npm run overflow:check` and nothing else.
 

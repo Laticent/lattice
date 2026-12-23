@@ -3,7 +3,7 @@
  * asserted.
  *
  * The claim the manifest-driven dispatch makes is: adding a chart is a folder
- * drop. Drop `lib/components/chart/<name>/` carrying a manifest with a `kernel`
+ * drop. Drop `lib/layouts/chart/<name>/` carrying a manifest with a `kernel`
  * block and a `<name>.transform.js`, rebuild, and the chart renders — with no
  * edit to chart-family.dispatch.js, no entry in a layout array, no adapter, and no line
  * in a figure-class alternation. Before this change all four of those were hand
@@ -16,7 +16,7 @@
  * asserts against a mock: the registry is the shipped generator's output and the
  * frame is the shipped wrap.
  *
- * WHY A COPY. The drop has to be a real, valid component for `loadAll` to see
+ * WHY A COPY. The drop has to be a real, valid layout for `loadAll` to see
  * it — which means every other test file in the run would see it too, and hold
  * it to the docs, gallery and catalog contracts a fixture cannot meet. A copy
  * keeps the window from existing at all. (`--root` on the generator exists for
@@ -66,10 +66,10 @@ module.exports = { transformSection, buildTempoBars };
 
 const DROP_MANIFEST = {
   name: DROP_NAME,
-  function: 'evidence',
+  purpose: 'evidence',
   bucket: 'chart',
-  form: 'canvas',
-  substance: 'series',
+  frame: 'canvas',
+  content: 'series',
   render: 'html',
   renderNote:
     'Plain HTML boxes: each bar is a <div> whose width comes from a CSS custom property, ' +
@@ -83,7 +83,7 @@ const DROP_MANIFEST = {
     figureClass: DROP_FIGURE,
     marks: [{ class: 'tempo-bar', paint: 'bg', encodes: 'hue', bears: true }],
   },
-  // Declared, because a chart-bucket component without it fails `checkProjectionCoverage`
+  // Declared, because a chart-bucket layout without it fails `checkProjectionCoverage`
   // — which is the point: the six rosters this replaces could each be forgotten in silence.
   // `flow` is the honest kind for a strip of <div> bars; the svg catalogs are exercised by
   // the second generator run below, which re-declares the same drop as `svg`.
@@ -174,7 +174,7 @@ test('a chart added by folder-drop alone', async (t) => {
     // lift, the lot. This is the surface a deck actually goes through.
     const { render } = require(path.join(SCRATCH, 'lib', 'engine'));
     const md = [
-      '---', 'theme: indaco', '---', '',
+      '---', 'palette: indaco', '---', '',
       `<!-- @meta{class=${DROP_NAME}} -->`, '',
       '## Tempo', '', '- Verse `4`', '- Chorus `8`', '',
     ].join('\n');
@@ -205,20 +205,20 @@ test('a chart added by folder-drop alone', async (t) => {
     // scorecard's data layouts.
     assert.deepEqual(c.PROJECTION[DROP_NAME], { figure: 'flow', data: true },
       'the generator did not read the dropped manifest\'s `projection` block');
-    assert.ok(c.FLOW_CHART_COMPONENTS.includes(DROP_NAME),
-      'the dropped chart is not in FLOW_CHART_COMPONENTS — the prose projection would ' +
+    assert.ok(c.FLOW_CHART_LAYOUTS.includes(DROP_NAME),
+      'the dropped chart is not in FLOW_CHART_LAYOUTS — the prose projection would ' +
       'drop its .chart-body re-host and the bare table would overflow a narrow column');
     assert.ok(c.DATA_LAYOUTS.includes(DROP_NAME),
       'the dropped chart is not in DATA_LAYOUTS — a deck built on it would score Data: N/A');
-    assert.ok(!c.MEDIA_COMPONENTS.includes(DROP_NAME),
-      'a flow chart must NOT be in MEDIA_COMPONENTS — flow is dispatched on its own ' +
+    assert.ok(!c.MEDIA_LAYOUTS.includes(DROP_NAME),
+      'a flow chart must NOT be in MEDIA_LAYOUTS — flow is dispatched on its own ' +
       'branch first, and the media branch would re-host it as a bare figure');
     assert.ok(!c.SVG_CHART_LAYOUTS.includes(DROP_NAME),
       'a flow chart must NOT claim standalone-vector extraction');
   });
 
   await t.test('re-declared `svg`, the same drop reaches the four vector catalogs', async () => {
-    // The four rosters that held the IDENTICAL twelve names — CHART_TOKEN_COMPONENTS,
+    // The four rosters that held the IDENTICAL twelve names — CHART_TOKEN_LAYOUTS,
     // KEYED_CHART_LAYOUTS, CLEAN_SVG_LAYOUTS and the copy inside a page.evaluate in
     // tools/export-chart-svg.js — are all one export now, so one membership assertion
     // covers all four. Re-dropping rather than adding a second fixture keeps the proof
@@ -231,9 +231,9 @@ test('a chart added by folder-drop alone', async (t) => {
       'the dropped chart is not in SVG_CHART_LAYOUTS — its fills would resolve to an ' +
       'undefined var and render BLACK in the prose projection, it would yield no ' +
       'standalone SVG, and both export surfaces would degrade it to a raster PNG');
-    assert.ok(c.MEDIA_COMPONENTS.includes(DROP_NAME),
-      'an svg chart must be in MEDIA_COMPONENTS — else no captioned-<figure> projection');
-    assert.ok(!c.FLOW_CHART_COMPONENTS.includes(DROP_NAME));
+    assert.ok(c.MEDIA_LAYOUTS.includes(DROP_NAME),
+      'an svg chart must be in MEDIA_LAYOUTS — else no captioned-<figure> projection');
+    assert.ok(!c.FLOW_CHART_LAYOUTS.includes(DROP_NAME));
 
     dropChart();  // restore the honest declaration for anything after this
     generate('build-projection-catalog.js');
@@ -247,8 +247,8 @@ test('a chart added by folder-drop alone', async (t) => {
     // It is still RECORDED — that is the difference between declaring "no producer"
     // and simply being forgotten, which is the entire subject of this change.
     assert.deepEqual(c.PROJECTION[DROP_NAME], { figure: 'none', data: true });
-    for (const set of ['SVG_CHART_LAYOUTS', 'FLOW_CHART_COMPONENTS', 'MEDIA_COMPONENTS',
-      'SPATIAL_BOUNDED_COMPONENTS', 'SPATIAL_PLACEHOLDER_COMPONENTS']) {
+    for (const set of ['SVG_CHART_LAYOUTS', 'FLOW_CHART_LAYOUTS', 'MEDIA_LAYOUTS',
+      'SPATIAL_BOUNDED_LAYOUTS', 'SPATIAL_PLACEHOLDER_LAYOUTS']) {
       assert.ok(!c[set].includes(DROP_NAME), `\`none\` must not appear in ${set}`);
     }
     assert.ok(c.DATA_LAYOUTS.includes(DROP_NAME),
@@ -265,9 +265,9 @@ test('a chart added by folder-drop alone', async (t) => {
     assert.equal(dropped.projection, undefined, 'the fixture still declares a projection');
 
     // The LOADER accepts it: absence is a coverage question, not a shape error, and
-    // conflating the two would make the block un-optional for the 41 components that
+    // conflating the two would make the block un-optional for the 41 layouts that
     // legitimately have no rendered visual.
-    const { validate } = require(path.join(ROOT, 'lib', 'components'));
+    const { validate } = require(path.join(ROOT, 'lib', 'layouts'));
     assert.deepEqual(validate(dropped, DROP_NAME), []);
 
     // The OWNERSHIP GATE refuses it. Driven over the synthetic manifest rather than
@@ -288,9 +288,9 @@ test('a chart added by folder-drop alone', async (t) => {
       checkProjectionCoverage([{ ...dropped, projection: { figure } }], ok);
       assert.deepEqual(ok, [], `\`${figure}\` should satisfy coverage`);
     }
-    // A non-chart component owes nothing.
+    // A non-chart layout owes nothing.
     const nonChart = [];
-    checkProjectionCoverage([{ name: 'x', bucket: 'statement', function: 'statement' }], nonChart);
+    checkProjectionCoverage([{ name: 'x', bucket: 'statement', purpose: 'statement' }], nonChart);
     assert.deepEqual(nonChart, [], 'coverage must not reach outside the chart bucket');
 
     dropChart();

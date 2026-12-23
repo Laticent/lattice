@@ -62,7 +62,7 @@ export const LEAKS = [
   [/HARD RULE/i, 'cites this repository\'s rule registry; state the principle instead'],
   [/(^|[\s(`])#\d{1,4}\b/, 'cites a numbered rule or PR from this repository; use #N or state the principle'],
   [/\bengineering\//, 'points at this repository\'s docs folder'],
-  [/\b(lib|tools|themes|followups\.d)\/[\w.-]/, 'points at a path in this repository'],
+  [/\b(lib|tools|palettes|followups\.d)\/[\w.-]/, 'points at a path in this repository'],
   [/npm run (card|evidence|baton|queue:precheck|done-check|build:check|lint:deck)/, 'calls a script only this repository has'],
   [/LATTICE_|OPEN_ROUTER/, 'names an environment variable of this repository'],
   // Not `.claude/`: it is Claude Code's own folder for agents and skills, so a generic skill may name it.

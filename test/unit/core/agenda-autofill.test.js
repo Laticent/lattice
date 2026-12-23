@@ -26,7 +26,7 @@ const { createEngine } = require('../../../lib/engine');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const slide = (cls, body) => `<!-- @meta{class=${cls}} -->\n\n${body}`;
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 const DIVIDERS = [
   slide('divider', '`Section 01`\n\n## The quarter in four numbers.'),
@@ -83,7 +83,7 @@ test('a hidden divider opens no section, and a divider in a code fence is code',
 });
 
 test('a running global `class: agenda` is filled but never given progress (it would carry to later slides)', () => {
-  const src = `---\ntheme: indaco\n---\n\n<!-- @meta{layout=agenda, carry} -->\n\n## Agenda.\n\n---\n\n${DIVIDERS.join('\n\n---\n\n')}\n`;
+  const src = `---\npalette: indaco\n---\n\n<!-- @meta{layout=agenda, carry} -->\n\n## Agenda.\n\n---\n\n${DIVIDERS.join('\n\n---\n\n')}\n`;
   const out = fillAutoAgenda(src);
   assert.doesNotMatch(out, /progress-/);
 });
@@ -189,7 +189,7 @@ test('a `divider light` counts as a section in the fill, the lint and the number
 });
 
 // ── The deck `agenda:` register (lib/core/resolve-agenda.js) ─────────────────────────────────────
-const withAgenda = (line, ...slides) => deck(...slides).replace('theme: indaco', `theme: indaco\n${line}`);
+const withAgenda = (line, ...slides) => deck(...slides).replace('palette: indaco', `palette: indaco\n${line}`);
 
 test('agenda: circles styles every agenda that names no style, an authored one included, and leaves its list alone', () => {
   const src = withAgenda('agenda: circles', slide('agenda', '## Written.\n\n1. Mine\n2. Ours'), slide('agenda', '## Filled.'), ...DIVIDERS);
@@ -241,7 +241,7 @@ test('the engine prints each filled item\'s page: the slide its divider is, coun
 });
 
 test('no page numbers where the deck has none (`pagination: false`), and none on an authored agenda', () => {
-  const off = deck(slide('agenda', '## A.'), ...DIVIDERS).replace('theme: indaco', 'theme: indaco\npagination: false');
+  const off = deck(slide('agenda', '## A.'), ...DIVIDERS).replace('palette: indaco', 'palette: indaco\npagination: false');
   assert.doesNotMatch(createEngine().render(off, 'indaco').html, /class="agenda-page"/);
   const written = deck(slide('agenda', '## A.\n\n1. The quarter in four numbers\n2. Where growth leaked'), ...DIVIDERS);
   assert.doesNotMatch(createEngine().render(written, 'indaco').html, /class="agenda-page"/);
@@ -333,7 +333,7 @@ test('a heading that ends in code AND carries its own page reference keeps both,
 });
 
 test('the agenda row: the title is one element with its own code inline, and the LAST code is the right column', () => {
-  // examples/finish-backdrops.md writes this shape: a code in the title and a tag in the right column.
+  // examples/finish-showcase.md writes this shape: a code in the title and a tag in the right column.
   const html = '<section class="agenda" data-lattice-slide><ol><li>Front matter declares <code>finish: atrium</code> <code>once</code></li><li>Plan <code>p.4</code></li><li>Plain words</li></ol></section>';
   const out = progress.applyToHtml(html);
   assert.match(out, /<li><span class="agenda-title">Front matter declares <code>finish: atrium<\/code><\/span><code class="agenda-page">once<\/code><\/li>/);

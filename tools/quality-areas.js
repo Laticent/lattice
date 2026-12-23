@@ -33,7 +33,7 @@ const HUB_FAN_OUT = 20;
 const SCAN_ROOTS = ['lib', 'tools', 'test', 'docs/src', 'docs/scripts', 'docs/e2e', 'desktop/scripts', 'lattice.js'];
 const IGNORED = /(^|\/)(node_modules|dist|\.scratch|vendor|fixtures|golden[^/]*)(\/|$)|[.-]min\.js$|\.generated\.|\.d\.ts$/;
 
-const LIB_AREAS = new Set(['core', 'plugins', 'components', 'base', 'authoring', 'export', 'runtime', 'engine']);
+const LIB_AREAS = new Set(['core', 'plugins', 'layouts', 'base', 'authoring', 'export', 'runtime', 'engine']);
 
 /**
  * The area a repo-relative path belongs to. Tests first, wherever they live; then the shipped trees.

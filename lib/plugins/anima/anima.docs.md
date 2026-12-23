@@ -6,7 +6,7 @@ site's Anima host plays it on the HTML and present surfaces. The PDF keeps the s
 poster, a still SVG.
 
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`) with one contribution,
-a fence. The `scene` slide class (`lib/components/imagery/scene/scene.docs.md`) is the layout built
+a fence. The `scene` slide class (`lib/layouts/imagery/scene/scene.docs.md`) is the layout built
 around it and declares `"plugins": { "requires": ["anima"] }`; author scenes through that page.
 
 ## Authoring

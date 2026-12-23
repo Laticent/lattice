@@ -17,7 +17,7 @@ summary: >
   tagged-PDF accessibility node IDs**. A text
   snapshot of composition is a genuinely useful ADDITION with five measured blind
   spots, but it cannot replace the pixel goldens — deleting those would make
-  `golden-diff` post a permanent false green and break 61 component doc links.
+  `golden-diff` post a permanent false green and break 61 layout doc links.
   Recommendation: wire the cadence, take the free speed, add the snapshot alongside,
   delete nothing. §9 is the audit trail: this note's first draft argued the opposite
   and the adversarial trio refuted it.
@@ -49,10 +49,10 @@ cadence and most of the pain goes with it — no new artifact class, no deletion
 | Class | Files | Pages | Bytes |
 |---|---:|---:|---:|
 | `examples/` | 158 | — | — |
-| `lib/components/**/*.gallery.{light,dark}.pdf` | 150 | 1,602 | 58.3 MiB |
+| `lib/layouts/**/*.gallery.{light,dark}.pdf` | 150 | 1,602 | 58.3 MiB |
 | `exemplars/` | 45 | — | — |
 | `examples` + `exemplars` combined | 203 | 2,095 | 73 MB |
-| misc (`design/`, `themes/`, `test/`, `dist/marp-kit`, `engineering/`) | 6 | — | — |
+| misc (`design/`, `palettes/`, `test/`, `dist/marp-kit`, `engineering/`) | 6 | — | — |
 | **Total** | **359** | **4,033** | **~146 MB — 75.9% of the tracked tree** |
 
 198 deck sources carry a committed PDF (201 today). Note the gate covers **122**
@@ -167,7 +167,7 @@ held on every case built against it — KaTeX, mermaid, 10 real `<img>`, `state-
 (the case an in-code comment claims `networkidle0` covers), the async overflow
 marker, and a deliberately delayed remote image. **There is no network in a Lattice
 render for `networkidle0` to wait on**: no engine CSS references an external `url()`,
-theme `@import`s are inlined at build, and nothing emits `loading="lazy"`. Font
+palette `@import`s are inlined at build, and nothing emits `loading="lazy"`. Font
 correctness rests on the explicit force-load after each navigation, not on the wait.
 
 The pattern is already in-tree — `test/integration/invariants/component-invariants.test.js:194`
@@ -189,12 +189,12 @@ i.e. **~1.7×**. Fix the fixed cost and granularity mostly stops mattering.
 | `content` renders | 326× |
 | `title` renders | 208× |
 | `closing` renders | 165× |
-| Themes on disk | 32 |
-| Themes exercised by any golden | **16** |
+| Palettes on disk | 32 |
+| Palettes exercised by any golden | **16** |
 | Decks using `indaco` | 166 of 198 (84%) |
 
-4,033 pages re-render a handful of components under one theme while **half the
-themes have no golden at all**. That is a coverage-allocation problem, and it is
+4,033 pages re-render a handful of layouts under one palette while **half the
+palettes have no golden at all**. That is a coverage-allocation problem, and it is
 orthogonal to both cadence and medium.
 
 ---
@@ -231,7 +231,7 @@ color-only PR whose geometry channel moved is a bug, flagged for free.
    reshapes the DOM with no CSS diff.
 3. **Screen vs print.** `getComputedStyle` returns screen values; `page.pdf()`
    renders under print emulation, where `lib/base/base.finish.css` flips the whole
-   finish system to its `-opaque` mirrors. 11 rows differ on `finish-backdrops` —
+   finish system to its `-opaque` mirrors. 11 rows differ on `finish-showcase` —
    and they land entirely in `background-image` / `clip-path` / `box-shadow`, i.e.
    blind spot 1. **Blind twice over.**
 4. **SVG paint servers.** The a11y/print texture `<pattern>` defs live in a zero-size
@@ -243,7 +243,7 @@ color-only PR whose geometry channel moved is a bug, flagged for free.
 **Cost, stated honestly.** Extraction is ~2.06 s per deck regardless of element
 count — the same fixed cost a PDF pays, minus the 41 ms encode. The "1.76 s for 219
 slides" figure is an *atlas* number and belongs to granularity, not to the medium.
-Committing 150 per-component snapshots would cost ~5.2 min, not seconds.
+Committing 150 per-layout snapshots would cost ~5.2 min, not seconds.
 
 **Cross-host stability is UNVERIFIED.** The first draft asserted "yes — layout math,
 not rasterization" in a table of measurements without measuring it. The font stack
@@ -259,9 +259,9 @@ gate any per-PR use.
   `GOLDEN_RE`). Remove them and `changedGoldens()` returns empty on every PR,
   emitting *"✅ No visual changes to committed goldens on this branch"* forever — on
   the surface reviewers actually read. Same vacuous-gate class as #1750.
-- **61 component `.docs.md` files** link `<name>.gallery.light.pdf`
+- **61 layout `.docs.md` files** link `<name>.gallery.light.pdf`
   (`tools/build-component-docs.js:383`), which HARD RULE #6 sends agents to. An
-  atlas offers no per-component link.
+  atlas offers no per-layout link.
 - `2026-08-16` L4 permitted dropping the goldens **"only if L0 is impossible."** L0
   shipped (timestamps pinned). That precondition is already falsified.
 - **HARD RULE #9 caps the count anyway.** 109 of the 150 `examples/` decks are the
@@ -273,7 +273,7 @@ gate any per-PR use.
 ## 7. Who owns what — corrected
 
 Almost every layer already blesses its own contract, cheaply and in text. A bad
-`--brand-canvas` in `themes/indaco.css` is rejected in **4.6 s**, naming 30 failing
+`--brand-canvas` in `palettes/indaco.css` is rejected in **4.6 s**, naming 30 failing
 token pairs with measured ratios and a prescribed OKLCH fix, with zero PDFs
 rendered. `palette:bless` writes keyed, ratchet-only baselines. `tools/check-ownership.js`
 holds **70** such gates and runs in **6.6 s**.
@@ -288,7 +288,7 @@ But two corrections matter:
   / ~3,990 lines, 10 driving real Chromium for computed style and geometry, running
   on the **PR path** via `test:integration:pr` — and `ci.yml:278` says the pixel gate
   was retired *in favor of it*. `component-invariants.test.js` renders every
-  component in one batched deck: the snapshot's medium and the atlas's granularity,
+  layout in one batched deck: the snapshot's medium and the atlas's granularity,
   already shipped.
 
 **The honest gap is narrow:** that tier asserts *hand-written invariants*, not a
@@ -303,7 +303,7 @@ see:
 - `lib/core/accessibility-textures.js:71-78` declares literal hex ramps **in
   JavaScript** — *"LITERAL hex (no var, no CSS)"* — injected into every export via
   `lattice-emulator.js:761`. A hand-maintained duplicate of the token table, painting
-  the `a11y-*` themes, `onyx`, `concrete` and print mode.
+  the `a11y-*` palettes, `onyx`, `concrete` and print mode.
 - `checkHexLiterals` matches **hex only**. `image.styles.css:404-405,417` paints
   scrim gradients and caption ink as `rgba()` literals; `video.styles.css` the same
   for shadows.
@@ -393,7 +393,7 @@ independent choices; the first draft coupled them.
    after fixing print media, and after running the cross-host experiment §5 flags.
 6. **Delete nothing** until both have run side by side long enough to answer: did the
    snapshot catch anything the pixel gate missed, and miss anything it caught?
-7. **Separately, fix coverage allocation** (§4) — 16 uncovered themes is a real hole
+7. **Separately, fix coverage allocation** (§4) — 16 uncovered palettes is a real hole
    that neither cadence nor medium addresses.
 
 **Every measurement in this note measures COST. None measures COVERAGE.** That is why
@@ -435,7 +435,7 @@ negative control whose probe selector matched no element.
 - **`waitUntil: 'load'`** held against every attack built for it (§3) — better
   evidenced now than when first written.
 - **Snapshot determinism** held more strongly than claimed (§5).
-- Exact: 70 `check*`, 6.6 s, `SANCTIONED_HEX` = 5, 32 themes / 16 exercised,
+- Exact: 70 `check*`, 6.6 s, `SANCTIONED_HEX` = 5, 32 palettes / 16 exercised,
   `indaco` 166 of 198, 198 deck sources, 4 of 30 `classDiagram`.
 - Per-slide marginal cost is ~4.7 ms — *stronger* than the ~20 ms first stated.
 
@@ -460,7 +460,7 @@ negative control whose probe selector matched no element.
   #23 gap, disclosed rather than fixed.
 - **Snapshot behavior under auto-split/reflow**, where element counts change.
 - Whether an atlas is viable at all: it is **theme-locked** (`theme` and `size` are
-  `GLOBAL_ONLY`, `lib/engine/directives.js:81`), so it can never address §4's theme
+  `GLOBAL_ONLY`, `lib/engine/directives.js:81`), so it can never address §4's palette
   gap, and the 5.7× spike concatenated sources — 221 slide markers produced 219 pages
   plus an overflow warning, so its numerator is not equivalent work.
 - What the corpus actually **catches**. Every number here is a cost number.

@@ -9,7 +9,7 @@ Bundled by `tools/build-playground.js` →
 `docs/public/playground/lattice-playground.js`.
 
 **Gotchas:** this entry is ESM (`import`), unlike most of `lib/` (CJS) —
-esbuild handles the mix. Theme CSS is deliberately NOT bundled (fetched at
+esbuild handles the mix. Palette CSS is deliberately NOT bundled (fetched at
 runtime via `addThemes`). Never add a browser-only render shortcut here —
 if the playground renders differently from the PDF, that's a bug by
 definition.

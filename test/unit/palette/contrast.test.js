@@ -67,7 +67,7 @@ describe('contrast', () => {
 
   function loadPaletteWithImports(name, mode) {
     const rootDir = path.join(__dirname, '..', '..', '..');
-    const themesDir = path.join(rootDir, 'themes');
+    const themesDir = path.join(rootDir, 'palettes');
     const seen = new Set();
     let combined = '';
     function walk(file) {
@@ -81,7 +81,7 @@ describe('contrast', () => {
         if (m[1] === 'lattice-diagram') continue;
         // Resolve `lattice` to the engine's own CSS for the universal
         // semantic palette defaults; theme @imports of sibling palettes
-        // resolve under themes/.
+        // resolve under palettes/.
         const target = m[1] === 'lattice'
           ? path.join(rootDir, 'dist', 'lattice.css')
           : path.join(themesDir, m[1], `${m[1]}.css`);
@@ -100,7 +100,7 @@ describe('contrast', () => {
 
   // The categorical (--cat-N-pale / --on-cat-pale, --cat-N-edge / --on-cat-edge), card-tag and
   // --text-heading pairs this file once checked on indaco + cuoio are now part of the theme contract
-  // (lib/theme/contract.js), scored on every theme in every declared mode by
+  // (lib/palette/contract.js), scored on every theme in every declared mode by
   // test/unit/palette/theme-contract.test.js.
   const AA_THRESHOLD = 4.5;
 
@@ -110,8 +110,8 @@ describe('contrast', () => {
   // or a theme's --on-bg-inverse-muted when it sets one. That chrome is 15 px text and owes AA on the
   // panel. Indaco's panel (#003D66) is the lightest in the repo and its dark muted ink measured
   // 3.5:1 there before --on-bg-inverse-muted existed (found by tools/type-voice-audit.mjs, 2026-11-09).
-  const themeNames = fs.readdirSync(path.join(__dirname, '..', '..', '..', 'themes'))
-    .filter((d) => fs.existsSync(path.join(__dirname, '..', '..', '..', 'themes', d, `${d}.css`)));
+  const paletteNames = fs.readdirSync(path.join(__dirname, '..', '..', '..', 'palettes'))
+    .filter((d) => fs.existsSync(path.join(__dirname, '..', '..', '..', 'palettes', d, `${d}.css`)));
   // The token alone is not what renders: the rule in base.modifiers.css points the three chrome inks at it. Without
   // the rule the chrome reads --text-muted again, and the token test above would still pass.
   test('contrast: the bookend rule points header, footer and page number at --on-bg-inverse-muted', () => {
@@ -125,7 +125,7 @@ describe('contrast', () => {
       assert.match(body, new RegExp(`--marp-slide-${v}-color:\\s*var\\(--on-bg-inverse-muted,`), `--marp-slide-${v}-color`);
     }
   });
-  for (const name of themeNames) {
+  for (const name of paletteNames) {
     for (const mode of ['light', 'dark']) {
       test(`contrast: ${name} (${mode}) bookend chrome clears AA on --bg-inverse`, () => {
         const vars = loadPaletteWithImports(name, mode);

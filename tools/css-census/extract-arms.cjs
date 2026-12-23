@@ -7,7 +7,7 @@ const css = fs.readFileSync(ROOT + '/dist/lattice.css', 'utf8');
 const parts = css.split(/\/\* === (.*?) === \*\//);
 const out = [];
 const DYN = /:(hover|focus|focus-visible|focus-within|active|visited|link|any-link|target|target-within|fullscreen|popover-open|modal|placeholder-shown|autofill|user-invalid|user-valid|playing|paused|open|closed|current|past|future|defined|-webkit-[a-z-]+|-moz-[a-z-]+)(?![a-z-])(\([^()]*\))?/g;
-const PSEUDO_EL = /::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter|file-selector-button|cue|part\([^)]*\)|slotted\([^)]*\)|highlight\([^)]*\)|view-transition[a-z-]*(\([^)]*\))?|-webkit-[a-z-]+|-moz-[a-z-]+)/g;
+const PSEUDO_EL = /::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter|file-selector-button|cue|part\([^)]*\)|slotted\([^)]*\)|highlight\([^)]*\)|view-transition[a-z-]*(\([^)]*\))?|-webkit-[a-z-]+|-moz-[a-z-]+)/g; // rename-vocabulary: keep, the ::backdrop pseudo-element
 function splitTop(sel) {
   const r = []; let lvl = 0, cur = '';
   for (const ch of sel) {

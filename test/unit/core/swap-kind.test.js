@@ -21,7 +21,7 @@ import {
 	swapKindForSlide,
 } from '../../../lib/core/swap-kind.mjs';
 
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const deck = (...slides) => FM + slides.join('\n\n---\n\n');
 /** What a host holds between renders: the shown index plus everything that is not it. */
 const at = (source, index) => ({ index, key: deckContextKey(source, index) });

@@ -56,8 +56,8 @@ Ship a transient **Focus mode** for need #1. Confirmed direction (one
 - **Tier 0 — always present:** the Markdown editor, the live preview, slide
   navigation (prev/next + the thumbnail rail with add/duplicate/move/delete),
   and an obvious way back out (the "Exit focus" control + `Esc`).
-- **Tier 1 — one keystroke away via ⌘K (kept live):** theme + light/dark,
-  Present, Share/Export, Insert component, Reshape, Fabricate, deck switch.
+- **Tier 1 — one keystroke away via ⌘K (kept live):** palette + light/dark,
+  Present, Share/Export, Insert layout, Reshape, Fabricate, deck switch.
 - **Tier 2 — hidden in Focus, full mode only:** the Architect coach/chat column,
   the Inspector (size, page numbers, running header, lenses, history, voice),
   the full topbar control cluster.

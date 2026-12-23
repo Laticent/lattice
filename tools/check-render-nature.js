@@ -2,7 +2,7 @@
 /**
  * check-render-nature — the DERIVE-AND-GATE half of the `render` manifest field.
  *
- * WHAT THE FIELD CLAIMS. Every visualization component (bucket `chart` or
+ * WHAT THE FIELD CLAIMS. Every visualization layout (bucket `chart` or
  * `diagram`) declares `render: svg | hybrid | html` — whether the picture a
  * viewer looks at is drawn inside an `<svg>`, laid out in HTML/CSS boxes, or
  * both — plus a `renderNote` saying why it is built that way. The declaration is
@@ -24,7 +24,7 @@
  * engine emits a ```mermaid fence that mmdc turns into SVG at build time, and it
  * emits a state-chart as an `<ol>` that the browser pass repaints into the SVG
  * overlay. Deriving from `engine.render()` alone would call `diagram` an HTML
- * component and would miss the state-chart repaint entirely. So this gate
+ * layout and would miss the state-chart repaint entirely. So this gate
  * derives from the EXPORT surface: `lattice.js` renders the bucket
  * gallery to its HTML sidecar (mermaid baked), Chromium loads that sidecar (the
  * runtime pass runs), and the measurement reads the resulting live DOM.
@@ -56,11 +56,11 @@
  * a shape parked off-canvas. Each would be counted as content. None occurs in the
  * catalog today; a kernel that starts doing it needs a case here, not a shrug.
  *
- * COVERAGE. It measures each component's OWN gallery, so every variant is in
+ * COVERAGE. It measures each layout's OWN gallery, so every variant is in
  * scope, not just the default: radar's small-multiples label each mini with an
  * HTML `<figcaption>`, and that is what makes radar hybrid even though its
- * single-radar default is pure SVG. A per-component verdict is the OR across its
- * slides — if any shipped variant mixes the two, the component mixes the two.
+ * single-radar default is pure SVG. A per-layout verdict is the OR across its
+ * slides — if any shipped variant mixes the two, the layout mixes the two.
  *
  * Usage:
  *   node tools/check-render-nature.js          # gate: exit 1 on a mismatch
@@ -68,7 +68,7 @@
  *   node tools/check-render-nature.js --report # the derived table, human-readable
  *
  * Needs a Chromium (CHROME_PATH or the puppeteer cache) and runs one emulator
- * build per component (~90s). On a host with no browser it SKIPS with a loud notice and exit
+ * build per layout (~90s). On a host with no browser it SKIPS with a loud notice and exit
  * 0 — never a false green claim (HARD RULE #23). It is therefore an on-demand /
  * integration gate, not part of the browser-free `build:check`; the COVERAGE
  * half (every visualization declares the pair, nothing else does) is static and
@@ -82,10 +82,10 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
-const { componentDir, loadAll, manifestBucket } = require('../lib/components');
+const { layoutDir, loadAll, manifestBucket } = require('../lib/layouts');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
-/** The two buckets whose components are visualizations — the family that declares `render`. */
+/** The two buckets whose layouts are visualizations — the family that declares `render`. */
 const VIZ_BUCKETS = ['chart', 'diagram'];
 
 /** Geometry that paints a shape. `<text>`/`<tspan>` are counted as text, not geometry. */
@@ -96,7 +96,7 @@ const GEOMETRY = ['path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'l
  * describes the visualization, not the slide, so the measurement is scoped here
  * rather than to the whole stage: a diagram slide may carry authored prose beside
  * its diagram, and that prose says nothing about how the diagram is drawn.
- * `.chart-body` is the chart-frame's picture cell (every chart-bucket component);
+ * `.chart-body` is the chart-frame's picture cell (every chart-bucket layout);
  * `[data-lattice-figure]` is the baked diagram (the host's figure marker), `.mermaid-fallback` the `<pre>` that ships
  * when mmdc fails — measured deliberately, so a broken mermaid build derives
  * `html` and fails this gate instead of passing silently.
@@ -114,15 +114,15 @@ const PICTURE_SEL = '.chart-body, [data-lattice-figure], .mermaid-fallback';
  */
 const NON_RENDERING_SEL = 'defs, pattern, marker, clipPath, mask, symbol, linearGradient, radialGradient';
 
-/** The visualization components that must declare `render`, each with its own gallery. */
-function vizComponents() {
+/** The visualization layouts that must declare `render`, each with its own gallery. */
+function vizLayouts() {
   return loadAll()
     .filter((m) => VIZ_BUCKETS.includes(manifestBucket(m)))
     .map((m) => ({
       name: m.name,
       bucket: manifestBucket(m),
       declared: m.render,
-      deck: path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${m.name}.gallery.md`),
+      deck: path.join(layoutDir(m, path.join(ROOT, 'lib', 'layouts')), `${m.name}.gallery.md`),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -148,7 +148,7 @@ function renderSidecar(deckFile, { pdf, html }) {
 
 /**
  * The in-page measurement. Runs inside Chromium against the live, runtime-painted
- * DOM. Returns one record per `<section>` that declares a component class.
+ * DOM. Returns one record per `<section>` that declares a layout class.
  *
  * Exported so the unit test can exercise the classification arithmetic without a
  * browser (the browser supplies the counts; the rule that reads them is pure).
@@ -162,7 +162,7 @@ function classify({ svgChars, svgGeom, htmlChars, htmlMarks }) {
   return 'empty';
 }
 
-/** Merge two per-section tallies into one per-component tally. */
+/** Merge two per-section tallies into one per-layout tally. */
 function mergeCounts(a, b) {
   return {
     svgChars: a.svgChars + b.svgChars,
@@ -177,7 +177,7 @@ function mergeCounts(a, b) {
 
 const EMPTY = { svgChars: 0, svgGeom: 0, htmlChars: 0, htmlMarks: 0, sections: 0, pictures: 0, hosts: {} };
 
-async function derive(components = vizComponents()) {
+async function derive(components = vizLayouts()) {
   const chrome = resolveChrome();
   if (!chrome) return { skipped: true, derived: {} };
 
@@ -257,7 +257,7 @@ async function main() {
   const asJson = args.includes('--json');
   const asReport = args.includes('--report');
 
-  const components = vizComponents();
+  const components = vizLayouts();
   const { skipped, derived } = await derive(components);
 
   if (skipped) {
@@ -290,7 +290,7 @@ async function main() {
     if (r.actual === 'unrendered') {
       errors.push(
         `${r.name}: its own gallery (${path.relative(ROOT, r.deck)}) renders no slide of it, so its ` +
-        `\`render: ${r.declared}\` is unchecked. A component with no specimen of itself cannot be verified.`,
+        `\`render: ${r.declared}\` is unchecked. A layout with no specimen of itself cannot be verified.`,
       );
       continue;
     }
@@ -306,7 +306,7 @@ async function main() {
       errors.push(
         `${r.name}: manifest declares \`render: ${r.declared}\` but the rendered export is "${r.actual}" ` +
         `(svg: ${c.svgChars} chars / ${c.svgGeom} shapes · html: ${c.htmlChars} chars / ${c.htmlMarks} marks). ` +
-        `Fix the component or the declaration — and update \`renderNote\` to match. ` +
+        `Fix the layout or the declaration — and update \`renderNote\` to match. ` +
         `Run with --report to see where the content sits.`,
       );
     }
@@ -318,11 +318,11 @@ async function main() {
     console.error('');
     process.exit(1);
   }
-  console.log(`check-render-nature: ${rows.length} visualization component(s) — every \`render\` declaration matches the rendered export.`);
+  console.log(`check-render-nature: ${rows.length} visualization layout(s) — every \`render\` declaration matches the rendered export.`);
 }
 
 if (require.main === module) {
   main().catch((err) => { console.error(`check-render-nature: ${err?.stack || err}`); process.exit(2); });
 }
 
-module.exports = { classify, mergeCounts, derive, vizComponents, VIZ_BUCKETS, GEOMETRY, NON_RENDERING_SEL, PICTURE_SEL };
+module.exports = { classify, mergeCounts, derive, vizLayouts, VIZ_BUCKETS, GEOMETRY, NON_RENDERING_SEL, PICTURE_SEL };

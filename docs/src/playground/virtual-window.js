@@ -27,7 +27,7 @@ export const SLIDE_SELECTOR = ':scope>section,:scope>div[data-lv-ph]';
 
 // A placeholder is a `<div>`, NOT a `<section>`, and that is the whole performance story. The
 // slide runtime treats every `section` in the document as a slide: a placeholder `<section>`
-// had backdrops, rails and watermarks built into it, and the runtime's whole-document pass re-ran
+// had finish layers, rails and watermarks built into it, and the runtime's whole-document pass re-ran
 // over all of them each time the window moved — measured, a 522-slide deck scrolled at a 417ms
 // median frame on a 4x-slowed CPU, worse than mounting everything. A `<div>` is invisible to it.
 //

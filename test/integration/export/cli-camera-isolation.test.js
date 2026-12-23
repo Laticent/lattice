@@ -24,7 +24,7 @@ const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
 // A deck that predefines the camera's global and traps any later assignment to it, so even a bundle loaded over it in the
 // deck's world would leave the fake in place. If the export runs the fake, the slide comes out as a 2 x 2 picture.
 const ATTACK = `---
-theme: indaco
+palette: indaco
 ---
 <script>
 (() => {

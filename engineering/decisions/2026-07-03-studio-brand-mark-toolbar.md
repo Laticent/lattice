@@ -54,7 +54,7 @@ bar is half empty**. So the phone layout becomes:
 Every action stays one tap — nothing folds — and the header's width goes to the
 deck title. The 2026-06-30 principles survive intact: verbs and panel toggles
 never buried, mode stays a standalone 1-tap icon on compact, ⋯ membership
-unchanged (Library, Workspace, Search, themes). Tablet (700–1099) and desktop
+unchanged (Library, Workspace, Search, palettes). Tablet (700–1099) and desktop
 keep the single-row bar (they have no pane bar and no squeeze).
 
 Supporting changes, all widths:
@@ -91,7 +91,7 @@ the mobile row 2 pre-existed out of necessity and was half empty, while a
 desktop second bar would be manufactured at the cost of ~44px of `100dvh`
 canvas — the scarce desktop resource — to hold five controls on a 1440px
 stripe, demoting Share off the Fitts-optimal top-right corner. The
-"global vs deck" taxonomy also isn't crisp (the deck switcher, theme, mode,
+"global vs deck" taxonomy also isn't crisp (the deck switcher, palette, mode,
 Focus, and ⌘K all straddle it), and no comparable tool (Slides, Figma,
 Keynote, VS Code) ships a global-row/document-verb-row split. What the
 instinct DID catch: the desktop right cluster interleaved altitudes with only

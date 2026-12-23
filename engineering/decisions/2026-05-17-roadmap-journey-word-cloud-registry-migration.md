@@ -19,7 +19,7 @@ transformers in order: `chart-family`, `split-panels`, `roadmap`,
 Concretely:
 
 - New `lib/transformers/roadmap.js`, `journey.js`, `word-cloud.js` —
-  each ~30 lines, all wrap their existing `lib/components/<n>/<n>.transform.js`
+  each ~30 lines, all wrap their existing `lib/layouts/<n>/<n>.transform.js`
   engine module. None of them mutate `cls`, so `applyToSection`
   returns `{ html, cls }` with `cls` unchanged.
 - `lib/transformers/registry.js` — `TRANSFORMERS` list extended to the
@@ -47,7 +47,7 @@ Concretely:
 
 `examples/gallery.md` sidecar HTML is **byte-identical** before/after
 (0-line diff against the post-token-fix baseline). All three affected
-per-component galleries (`roadmap`, `journey`, `word-cloud`) rebuilt
+per-layout galleries (`roadmap`, `journey`, `word-cloud`) rebuilt
 through the registry path without visual regression.
 
 Unit-suite: 483/483 pass. Bundle freshness check green.
@@ -87,4 +87,4 @@ split-panels phase-2 recipe: lift into `applyToDom(root)`, parameterise
 on the document handle, call from `runAllContentTransforms` via
 `registry.applyAllToDom(document)`. chart-family additionally has the
 ~1000-line runtime-local radar/quadrant kernel deduplication to do
-(route through `lib/components/{radar,quadrant}/*.transform.js`).
+(route through `lib/layouts/{radar,quadrant}/*.transform.js`).

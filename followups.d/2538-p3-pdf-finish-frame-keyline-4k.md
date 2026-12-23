@@ -27,6 +27,6 @@ writer leaves it in the photo, which a 4K slide downsamples to 2560 px. It stays
        verify    — tier 1 checker, because it changes exported bytes.
 ```
 status    — narrowed 2026-12-18 (backlog pass 4): `read-slide.mjs:865-885` draws the section's sharp inset shadows
-            as vector rings, and `pdf-backdrop-vector.test.js:116` checks the keyline at the default size. Left: a
+            as vector rings, and `pdf-finish-vector.test.js:116` checks the keyline at the default size. Left: a
             4K frame-keyline arm in `pdf-photo-hairline.test.js`, and the gallery timing at 4K, `main` against the
             branch.

@@ -974,7 +974,7 @@ between two real devices, and Safari, Firefox and iOS.
 **Panel layout on a phone** (the owner's iPhone test, 2026-10-07). Three findings:
 - *No way to leave the session on a phone.* The session menu (the clock; copy, bring everyone,
   leave or end) lived in the panel's title bar, and the phone sheet renders the panel without
-  one, so a phone could neither leave nor end a session. The menu is now one component,
+  one, so a phone could neither leave nor end a session. The menu is now one layout,
   `SessionMenu`, drawn in the title bar on a wide screen and portaled into the sheet's header on
   a phone (`headerSlot`, the way the AI chat puts its cost readout there).
 - *"Leave audio" read as leaving the session.* The owner wanted the session's Leave and found

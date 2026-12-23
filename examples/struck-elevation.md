@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 card-lift: on
 header: "Lattice · Struck elevation"
@@ -138,7 +138,7 @@ card floats without ever changing its fill.
 - Enterprise `let's talk`
   - [x] Card elevation on every surface
   - [/] Accent ring highlight
-  - Depth scales to any theme.
+  - Depth scales to any palette.
 
 ---
 

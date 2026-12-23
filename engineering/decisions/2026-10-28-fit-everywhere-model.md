@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Fit everywhere. A component designed once must read well on any box and at any distance (a laptop, a boardroom, a stadium, an Instagram or LinkedIn post, a poster, a kiosk, 4K). The model has two independent axes, the box (Fluid; the named sizes are breakpoints) and the venue (type scale for reading distance), and pagination takes what no longer fits. Measured: a square post in a phone feed reads like a boardroom back row (8.7 arcminutes of x-height at the default venue). Before P2, a Monte Carlo harness scores split policies on every real deck, perturbed, at every box and venue, with no clip, no lost content and readability as hard rules and stability ahead of page count. The first corpus run leaves four finalists on one frontier, from hysteresis-20-30 (16.6% fewer pages than today, 0.9% jank) to hybrid-sticky (25.9% fewer, 2.3%), and finds that 16:9 at hall clips 435 of 1,158 gallery slides with nothing to split them. §8: compact spacing is a clip rescue, not a stability fix (rescue-20-30: 148 fewer clipped slides for 0.1 point of jank); stability needs memory, which only a running program holds.
+summary: Fit everywhere. A layout designed once must read well on any box and at any distance (a laptop, a boardroom, a stadium, an Instagram or LinkedIn post, a poster, a kiosk, 4K). The model has two independent axes, the box (Fluid; the named sizes are breakpoints) and the venue (type scale for reading distance), and pagination takes what no longer fits. Measured: a square post in a phone feed reads like a boardroom back row (8.7 arcminutes of x-height at the default venue). Before P2, a Monte Carlo harness scores split policies on every real deck, perturbed, at every box and venue, with no clip, no lost content and readability as hard rules and stability ahead of page count. The first corpus run leaves four finalists on one frontier, from hysteresis-20-30 (16.6% fewer pages than today, 0.9% jank) to hybrid-sticky (25.9% fewer, 2.3%), and finds that 16:9 at hall clips 435 of 1,158 gallery slides with nothing to split them. §8: compact spacing is a clip rescue, not a stability fix (rescue-20-30: 148 fewer clipped slides for 0.1 point of jank); stability needs memory, which only a running program holds.
 builds-on: 2026-10-27-fluid-layout-library.md, 2026-09-29-one-reading-size-per-venue.md, 2026-06-16-social-mobile-portrait-sizes.md
 ---
 
@@ -10,9 +10,9 @@ builds-on: 2026-10-27-fluid-layout-library.md, 2026-09-29-one-reading-size-per-v
 is built, and its first corpus run (§7) narrows the split policy to four finalists on one
 measured frontier. The owner picks the point on it.
 
-**The goal (owner, 2026-10-28).** A component is designed once and reads well, on brand, on any
+**The goal (owner, 2026-10-28).** A layout is designed once and reads well, on brand, on any
 screen: a laptop, a boardroom, a stadium, an Instagram or LinkedIn post, a printed poster, a kiosk,
-at 4K or at a size not yet invented. It scales with minimal effort per component, and it does not
+at 4K or at a size not yet invented. It scales with minimal effort per layout, and it does not
 produce janky results again. This is the feature that gets Lattice adopted in kiosks, boardrooms,
 stadiums and social media.
 
@@ -20,7 +20,7 @@ stadiums and social media.
 
 **The box.** Fluid lets a slide take any box, not only the named sizes. The named sizes (`hd`,
 `square`, `portrait`, `story`, `4K` and the rest) are breakpoints, not the only boxes. The box's
-shape picks the layout family (`wide`, `square`, `tall`, `strip`), and component CSS reflows on that
+shape picks the layout family (`wide`, `square`, `tall`, `strip`), and layout CSS reflows on that
 family.
 
 **The venue.** `venue:` scales the type so it reads from the audience's distance
@@ -30,8 +30,8 @@ family.
 `2026-10-27-fluid-layout-library.md` §13.1: today's page builders, triggered by a measured overflow,
 with as many members a page as fit.
 
-A component's obligations stay what they are: use the token system (no fixed pixels), reflow on
-the family stamp, and declare its seams or its page builder. Nothing in a component knows about
+A layout's obligations stay what they are: use the token system (no fixed pixels), reflow on
+the family stamp, and declare its seams or its page builder. Nothing in a layout knows about
 Instagram or stadiums.
 
 ## 2. What each viewing situation needs from the venue
@@ -106,7 +106,7 @@ restart, `--rescore` scores again without rendering, and `--rearm` recomputes on
 from the rendered ones, in about 20 s.
 
 **What it leaves behind.** The same harness on a fixed sample, run nightly, is the catalog fit check
-deferred in the Fluid note: a new component is sampled at every box and venue, and the first clip or
+deferred in the Fluid note: a new layout is sampled at every box and venue, and the first clip or
 lost leaf names it.
 
 ## 5. Owner decisions (2026-10-28)
@@ -242,7 +242,7 @@ change, and no state in an exported file.
 
 **Caveats.** `compact` is applied to the whole slide, not to the page a split leaves clipping, so
 the rescue on split boxes is a lower bound. The harness toggles a CSS class on a rendered page;
-a component whose layout is computed by script at render time would need that script to run
+a layout whose layout is computed by script at render time would need that script to run
 again, and the harness does not run it.
 
 ## 9. The adversarial review, an outside review, and the decision (2026-10-29)
@@ -260,7 +260,7 @@ and §8. An outside model then assessed a neutral brief of the method and all th
    split after the undo: 96 of the 206 add-member edits that caused a split.
 3. **Compact spacing is deeper than intended at the split boxes.** It redefines the spacing scale
    without the box's canvas factor: `--sp-md` compact ÷ normal is 0.75 at hd, 0.455 at square,
-   0.385 at portrait and 0.342 at story. It also ran on the six components that exclude it, and
+   0.385 at portrait and 0.342 at story. It also ran on the six layouts that exclude it, and
    on 7 sections at story/hall it made the content taller (13–57 px).
 4. **The margin is off for about 46% of slides** (2,454 of 5,284 fitting sections at
    square/laptop): slides with a drawing or no content cell get no band.
@@ -275,7 +275,7 @@ on the same run: **6.83% mean jank** (worst 11.7%), 8,167 pages, 1,666 thin page
 1.03%, 14,844, 5,110, 157, 1,424 and 1,054. Its claim that fit-greedy dominates on clipping holds
 only through hd/hall, where fit-first splits 16:9 and today's split does not; at the split boxes
 fit-greedy clips 1,168 against 1,054. The fit-first arms' zero loss comes from the harness's own
-in-page cut, which runs no component builder, so it is not like for like.
+in-page cut, which runs no layout builder, so it is not like for like.
 
 **Decision (owner, 2026-10-29): stateful, with three fixes.**
 
@@ -295,23 +295,23 @@ when it overflows at its venue; the split builders keep eyebrows, legends, parag
 headers; a weighted disruption score in place of binary jank; edit chains with undo and a cold
 export; edits to headings, paragraphs, quotes and code; huddle, conference, boxes between the
 named sizes, the example decks and WebKit in the grid; the metrics split by whether a slide has a
-margin; and a nightly cross-engine run with a montage and per-component clip counts that may
+margin; and a nightly cross-engine run with a montage and per-layout clip counts that may
 only go down (the nightly ratchet is owner-approved). A fast per-PR adversarial set with hard
 invariants (no lost content, undo restores the layout, a session's export matches its plan,
 compact never grows a slide) is proposed, not approved: it adds a CI step, which is the owner's
 call.
 
-**Open.** Whether the in-page cut makes acceptable pages next to the component builders (no
+**Open.** Whether the in-page cut makes acceptable pages next to the layout builders (no
 visual review yet); what fix C does to jank and pages (not built); and the outside review's
 Knuth–Plass formulation as the packing step inside the stateful design (not evaluated).
 
 ## 10. The nightly fit ratchet (2026-10-29)
 
 `fit-nightly.yml` runs the harness every night on the 94 galleries at square, portrait and story,
-at `laptop` and `hall`, and `--ratchet test/fit/baseline.json` compares each component's clipped,
+at `laptop` and `hall`, and `--ratchet test/fit/baseline.json` compares each layout's clipped,
 unreadable and lost-content slides, per box and venue, with the committed baseline
-(`tools/lib/fit-harness/ratchet.js`). A count may only go down, and a component the baseline does
-not name starts at zero, so a new component that clips is named on its first night. Blessed from
+(`tools/lib/fit-harness/ratchet.js`). A count may only go down, and a layout the baseline does
+not name starts at zero, so a new layout that clips is named on its first night. Blessed from
 the nightly's own command (`--edits none`, authored slides only): 94 sources, 564 cells, 1,161
 clipped, 108 unreadable (with the overlap check) and 246 lost-content slides, every cell scored.
 The first bless came from the full §12 run, with perturbed copies in each gallery deck: 1,146
@@ -347,14 +347,14 @@ there would cost a look, not a blocked merge.
 - **It ratchets the split the engine ships** (the `structural` arm), not a simulated policy: a
   simulated arm is not shipped code (§9). When P2 lands, the ratchet moves to P2's real path.
 - **It complements `overflow-nightly.yml`,** which renders every shipped deck at its own size;
-  galleries are mostly 16:9 at `laptop`, so a component that clips in a square post at `hall`
+  galleries are mostly 16:9 at `laptop`, so a layout that clips in a square post at `hall`
   never shows there.
 - **Report-only**, as every browser check here is until it has an observed green streak
   (`2026-06-28-experience-gating-playwright.md` §3): the run stays green and a rolling issue
   carries the finding. Its posture is pinned in `test/unit/tools/nightly-alarm-contract.test.js`:
   comment, never close, since `--bless` can lower the floor.
-- **Proved it can fail:** a planted baseline one below the real count for one component and cell
-  (`code.gallery.md` at square/laptop) exits 1 and names the component, cell and metric; the
+- **Proved it can fail:** a planted baseline one below the real count for one layout and cell
+  (`code.gallery.md` at square/laptop) exits 1 and names the layout, cell and metric; the
   real baseline exits 0.
 - **Cost** is estimated at about 30 minutes plus setup (1,128 renders, no packed renders); the
   first dispatched run measures it.
@@ -435,7 +435,7 @@ baseline was re-blessed for them (unreadable 103 to 108); the table below predat
 
 **The rescue at its intended size.** `section.compact` redefines the spacing scale without the
 box's canvas factor (§9). The harness now sets each spacing token to 0.75 of the slide's own and
-skips the six components that exclude `compact`; the engine fix is P2's.
+skips the six layouts that exclude `compact`; the engine fix is P2's.
 
 **Measured** (same 2,632 renders, re-scored; clipped, unreadable and lost over all eight cells,
 pages and ±10% jank over the six split cells):
@@ -447,7 +447,7 @@ pages and ±10% jank over the six split cells):
 | hysteresis-20-30 | 1,572 | 114 | 158 | 15,105 | 1.28% |
 | elastic-balanced (stateless) | 1,360 | 74 | 0* | 8,293 | 7.28% |
 
-\*The fit-first arms cut the rendered page themselves and run no component builder, so their
+\*The fit-first arms cut the rendered page themselves and run no layout builder, so their
 lost count is not comparable with the builders'.
 
 The decided policy is ahead of today's split on every hard rule and uses 22.6% fewer pages. Its
@@ -458,7 +458,7 @@ policy keeps a slide whole it shows one readable page against today's cover and 
 nearly empty member pages (compare-prose, comparison, decision, table, verdict-grid); the spacing
 rescue fits agenda, statute-stack and content on one page; a slide that would be crammed whole
 (cards-grid, matrix-2x2, stats) splits as today. Two still clip as today: pricing, and redline,
-whose split pages draw overlapping text in the NEW column, a pre-existing component defect the
+whose split pages draw overlapping text in the NEW column, a pre-existing layout defect the
 probe does not see (`followups.d/2962-p2-redline-split-overlapping-text.md`).
 
 **What remains unreadable** (103 slide-cells under the policy, across 23 galleries) is led by
@@ -466,12 +466,12 @@ agenda (13), legal (9), list-steps (9), the mixed baseline gallery (8), list (7)
 regulatory-update (7), statute-stack (7) and checklist (6): layouts whose columns or rails do not
 adapt to a narrow box at a large venue. A split policy cannot fix a layout that is cramped on every page;
 that is the Fluid family-reflow work (2026-10-27-fluid-layout-library.md), and the ratchet now
-counts it per component (§10).
+counts it per layout (§10).
 
 
 ## 13. Responsive by text room: the shared rule and tier 1 (2026-10-29)
 
-**The rule.** A component reflows by the characters a line holds, not by the box's shape (owner,
+**The rule.** A layout reflows by the characters a line holds, not by the box's shape (owner,
 2026-10-29). The slide is the `lattice` size container, its font size is `--fs-body`, and `em` in a
 container query resolves against the container's own font size, which already carries the
 venue's `--fs-scale`. So `@container lattice (width < Nem)` reads "under about 2N characters of body
@@ -529,7 +529,7 @@ last word. (Superseded by §18: this PR first also stepped the `fact` claim and 
 type size at tight, and kept a lone split member at body size there; §18 removes every type-size
 step outside the venue, and the tall venues' smaller steps make them unneeded.)
 
-**Family rules retired.** As the owner's conditions ask, a component that moved to text room
+**Family rules retired.** As the owner's conditions ask, a layout that moved to text room
 no longer keys a column rule on `data-family`: regulatory-update (medium), statute-stack's three
 rails (medium; every square and tall preset measures under 34em, so the presets render as
 before), authority-chain, list-steps, video, list-tabular and math `decompose` (narrow), glossary
@@ -583,7 +583,7 @@ rendered at hd, at laptop and at hall, with `main`'s stylesheet and this one, ar
 
 **Not yet.** On a live surface, Fluid's bucket watcher (2026-10-27-fluid-layout-library.md §4.4) is
 not built, so the opt-in fluid viewer, whose slide follows the window, can cross a threshold on a
-raw resize. Every export and every preset box is fixed and cannot. Tier 2 (text components that
+raw resize. Every export and every preset box is fixed and cannot. Tier 2 (text layouts that
 clip) and the general table form (label/value cards from a column-label stamp, which tables
 outside statute-stack need) are the next tier; charts are tier 3 (§15).
 
@@ -625,7 +625,7 @@ run found and no unit test would have: a lone card in a row collection held at i
 (its text ran off every narrow page), a lone matrix-2x2 quadrant cut to its title (`overflow:
 hidden` drops a flex item's minimum height to 0), a lone kpi tile one track wide in its grid, and
 pages that used to clip and now fit but read crammed (regulatory-update `diff-bands` rows, pricing's
-"MOST POPULAR" ribbon printing over a long tier name), each fixed in its component at the narrow
+"MOST POPULAR" ribbon printing over a long tier name), each fixed in its layout at the narrow
 threshold.
 
 **Judged.** An independent judge scored contact sheets of two decks (a six-slide demo,
@@ -732,9 +732,9 @@ across pages more than twice as often as greedy.
 (balanced): all far inside a live edit's budget. The cost of the measured path is the render: a
 whole render plus one re-split, and one more re-split per verify round that tightens. Measured on
 one sandbox, one run each, while another suite ran (about ±10%): measuring a deck takes 25 to
-200 ms on a component gallery and 0.5 s on the 98-slide mixed gallery, and planning every slide
+200 ms on a layout gallery and 0.5 s on the 98-slide mixed gallery, and planning every slide
 takes under 4 ms. A whole export with Knuth–Plass runs as fast as today's split or faster on a
-component gallery, because it renders fewer pages (agenda at portrait@laptop: 7.0 s and 109 pages
+layout gallery, because it renders fewer pages (agenda at portrait@laptop: 7.0 s and 109 pages
 against 4.9 s and 22). On the mixed gallery it costs 22 s against 29 s (+32%), from a second split
 round and four slides that go back on today's split. A slide whose tighter room packs the same
 pages now falls back at once instead of using the remaining rounds, which took the mixed gallery
@@ -742,7 +742,7 @@ from three split rounds to two. The CLI prints the measure time, plan time, spli
 fallbacks on every measured render. Re-rendering only the slides a round changed would remove
 most of what is left.
 
-**Not in this round.** Guillotine/BSP belongs to the component CSS layer. Skyline, Cassowary,
+**Not in this round.** Guillotine/BSP belongs to the layout CSS layer. Skyline, Cassowary,
 FM/KL, spectral and SMAWK were excluded in the catalog itself.
 
 **The judge's read.** An independent judge scored contact sheets: agenda, cards-grid and
@@ -885,10 +885,10 @@ test/integration/parity/list-row-fit.test.js.
 ## 17. One box for every narrow rule, after PR 3021 (2026-11-04)
 
 PR 3021 (responsive tables) landed on `main` while this PR was open. It taught tables and fourteen
-card components to reflow in their **content area** (`.cell-stage`, the `lat-cards` container),
+card layouts to reflow in their **content area** (`.cell-stage`, the `lat-cards` container),
 only on wide and square decks. This PR's text-room rules (§13) queried the **slide** (the `lattice`
-container) on every deck shape. Six components carried both, and the rebase conflicted in all six.
-The owner's direction: components should be responsive natively, by their own box, so the split
+container) on every deck shape. Six layouts carried both, and the rebase conflicted in all six.
+The owner's direction: layouts should be responsive natively, by their own box, so the split
 only has to measure what they already did.
 
 **One container.** `base.elements.css` now makes every content area a width container carrying
@@ -920,7 +920,7 @@ mobile, 320 renders hashed before and after):
 not this change. The fit ratchet over the 94 galleries at square, portrait and story, laptop and
 hall: no count rose and 30 fell.
 
-**One rule per component.** Where PR 3021's rule now covers the same box, this PR's went:
+**One rule per layout.** Where PR 3021's rule now covers the same box, this PR's went:
 cards-grid's 34em and 23em step-downs, cards-stack's `horizontal` at 34em and inventory `cards` at
 23em (each gallery pixel-identical at four sizes after the removal), and statute-stack's status-pill
 rule (this PR's at 23em; PR 3021's, with the same declarations, at 24em, so it now applies a little
@@ -1122,8 +1122,8 @@ its step kept at the measured hall rung). The owner first chose larger targets (
 built and measured across every gallery at the phone venue they clipped 90 to 236 more slides per
 shape even under `fit: pack`, so the middle targets were measured next: +25 square, +53 portrait,
 +49 story under `fit: pack` (128 slides in all, out of about 3,500), pages +6 to +23 per shape.
-Those 128 sit in components with no narrow form (legal, the grids, the comparisons), and the
-owner ruled they are fixed in this PR before the merge ask, component by component. The same
+Those 128 sit in layouts with no narrow form (legal, the grids, the comparisons), and the
+owner ruled they are fixed in this PR before the merge ask, layout by layout. The same
 round set two more rulings: measuring becomes the default way slides split, for every deck, and
 the nightly fit check gains the phone venue with today's clip count as its baseline.
 
@@ -1247,7 +1247,7 @@ column was under half the band, almost all of them at 0px. At `venue: laptop` no
 
 **Why §21's harness missed it.** The fit harness counts overflow. A lede squeezed to 0px spills
 mostly sideways into the bay, so many of these slides never reported an overflow at all, and the
-ones that did were filed under their component. The real-export diff that found it
+ones that did were filed under their layout. The real-export diff that found it
 (`.scratch/export-diff.mjs`: each gallery and example exported through the CLI at the phone
 default and again at `venue: laptop`, listing slides that overflow only at phone) is the ground
 truth for this PR from here on. Its first version read only the CLI's stdout, and the CLI prints
@@ -1276,7 +1276,7 @@ phone slide is shortest of. Adding `square` to the Frame's `slicing`: it stacks 
 **The measurement.** The real-export diff (§22) found what §21's harness under-counted: at the
 phone default, **291 square slides, 28 portrait and 16 story** overflow in the CLI export and fit at
 `venue: laptop`. Most are prose that no strategy split: `content` paragraphs (80), code (69) and
-title slides (30), then about 150 spread over other components. The square step decides most of
+title slides (30), then about 150 spread over other layouts. The square step decides most of
 it, measured with everything else held:
 
 | Square phone step | Body on a 390pt phone | Square slides that clip only at phone |
@@ -1291,7 +1291,7 @@ most of what any step leaves.
 
 **The rulings.** The owner chose **x1.4 plus splitting at the seams**: a `content` slide splits
 between its paragraphs and items, a code block between its lines, and the rest are fixed one
-component at a time. At x1.4 the meta, compact and chrome lifts rise to 1.16 / 1.14 / 1.13, so
+layout at a time. At x1.4 the meta, compact and chrome lifts rise to 1.16 / 1.14 / 1.13, so
 labels stay at 13pt and support lines at 15pt and only body steps down (`base.modifiers.css`,
 `VENUE_SCALE_BY_FAMILY`). For `redline`, whose sample clause is one 60-word sentence, the owner
 allowed **a cut inside a sentence at a clause break** (a semicolon, or a comma before *and*, *or*,
@@ -1372,15 +1372,15 @@ keep both lines, a chart keeps laptop as its type does (§21), and `with-header`
 either back. `test/unit/parsing/resolve-venue.test.js` holds the rule's venue list to the type table's.
 B bought 13 more slides for the reader's place in the deck; the adaptive form (chrome only where a slide
 fits with it) was not measured, and would make the chrome come and go within one deck. Neither alone
-clears the list: most remaining slides need their component fixed.
+clears the list: most remaining slides need their layout fixed.
 
 
-## 25. The remaining phone-only clips, component by component (2026-11-15)
+## 25. The remaining phone-only clips, layout by layout (2026-11-15)
 
 With §23's seams and §24's chrome in, the export diff (`.scratch/export-diff.mjs square`, every gallery
 and example at the phone default against laptop) still finds 88 square slides that clip only at phone.
 None of the 88 is a seam the measured split misses for want of a rule shared across layouts; each is one
-component's own shape at x1.4, so each is fixed in its component, one commit apiece, re-measured after.
+layout's own shape at x1.4, so each is fixed in its layout, one commit apiece, re-measured after.
 
 | Group | Slides | Cause | Fix |
 |---|---|---|---|
@@ -1395,7 +1395,7 @@ component's own shape at x1.4, so each is fixed in its component, one commit api
 | A lifted split cover's clip tag | 1 | `examples/team-profile.md` 2: a `content` cover ran into its footer, `liftCoverText` moved its lede to the run's first page, and the cover fit, but the PDF still printed "Content clipped". The in-page overflow watcher stamps the tag before the lift and re-checks only on `resize`. | The export (`lattice.js` `equalizeCardTagsInPage`) dispatches `resize` whenever the card-tag, cover-lift or run-placement pass wrote, as it already did after the reflow hold. A settled page writes nothing and dispatches nothing. `test/integration/parity/cover-lift-clip-tag.test.js` reads the PDF's text. |
 | `code`, `compare-code`, `math` | 8 | At x1.4 a code block wrapped nearly every line ("const beats =" / "trailingBeats(section); //" / "blockquote") and ran past its panel; a long equation ran off the slide's side. A line of code is read as a unit, so a wrapped line costs more than smaller type does. | **Owner ruling, 2026-11-16: code and math keep laptop**, the chart ruling of 2026-11-13 extended. A `code`, `compare-code` or `math` slide that names no venue, after the deck's `venue:` merges in, takes the class `keeps-laptop` from both class mergers (`lib/core/resolve-venue.js` `laptopKeepingToken`, called from `plugins.js` and `lib/runtime/index.js`, including each one's path for a deck with no deck register), and the ten handheld default rules skip it beside `.chart-frame` (the type-size gate's `RUNG_RULE` admits it there and nowhere else). A first cut stamped `venue-laptop` instead. The checker found that a room venue also turns off the narrow-canvas code wrap (`lib/plugins/code/code.styles.css`), so code that wrapped on main clipped (6 code slides at portrait, 4 at square), and lint's `code-line-clipped` stayed silent about it. The marker is not a venue: the slide renders exactly as on main, wrap included, and nothing that reads a venue sees it. A venue the author writes still applies. The marker rides a split page's class swap (`surface-registers.js`); the runtime derives it from the page's authored `data-class`, stamps it on a deck with no settings, and takes it off and derives it again on every merge, so a live `venue: phone` in VS Code drops it (the checker's second pass found it outliving that edit). On a tall or strip slide phone type is already x1, so the marker's only effect there is the running header and footer, which come back as on main and as on a chart slide. A `content` slide that merely holds a code fence is not in the ruling and keeps phone. `code-math-keep-laptop.test.js` (unit and integration; the integration test's portrait case fails on the first cut), `keeps-laptop-live.test.js` (the runtime), and a one-list pin in `resolve-venue.test.js`. |
 | Split covers too full for their lede (`table`, `stats`, `premise`, …) | 5 | A split run's cover holds the slide's display title, subtitle and lede. At x1.4 a long one ran 120px past the frame (`universal-table.md` 9, `table-component.md` 9, `form.md` 7). The measured loop saw it (`N:cover`) and marked the slide `ledePage`, but only split-panel's builder read the mark, and `liftCoverText` declined for want of room on page one. The fold pass after the loop also rebuilt each entry as bare `{ sizes, foldCoda }`, dropping `ledePage` (and `atSeam`), so even a builder that read it would have lost it. | **Owner ruling, 2026-11-16: lede page, all.** `ledeOwnPage` (`split-envelope.js`) moves the cover's subtitle and lede, in order and each with its own element, to a body page right after the cover; `carouselize` and the envelope call it when the plan says `ledePage`, so every cover kind honors the mark. A run that already has a lede page (split-panel's) is left alone. Like every content page of a run it carries no heading or page number (the carousel ruling). The loop keeps the lede page on every path that rewrites a slide's entry: the fold (which keeps the entry's flags, and is undone only when it makes the cover's overflow new or deeper), a slide sent back to today's split, and a slide that gets its first plan back (the checker found the last two dropping it). A lede page that overflows is its own verify key (`n:lede`), so the loop never tightens rows that cannot help it. A lede longer than one page still clips on its page, and a title too tall even alone still clips its cover, each with the export's OVERFLOW line, as the title ruling says. `lede-own-page.test.js`, `fit-plan.test.js` (the fold), `cover-lede-page.test.js` (the export). |
-| Anchors too long for a phone (`closing`, `topic`, `divider`) | 7 | A closing's message, a topic fact's claim and source line, or a divider's paragraph ran past a phone page at x1.4 (`contrast-floor-dimming.md` 8, `marker-corner.md` 7, `topic.md` 8, `dark-canvas-ownership.md` 6, `state-chart.md` 2, …). These never split: closing split only its `index` variant, and topic and divider were anchors. | **Owner ruling, 2026-11-16: lede page, all**, the title ruling of 2026-11-15 applied to every anchor. `title-lede` became `lede-page` (`carousel.js`; `title-lede` stays registered, and a title splits as before, except that its cover no longer gets a second set of berths): on a measured overflow the cover keeps the eyebrow and the heading (`h1`, else `h2`), and everything after the heading moves, in order, to one page on the same canvas, straight in the section so the component's own rules style it. Only a code-only paragraph before the heading is an eyebrow (a topic's source line after it is content). `closing` takes it through a new `split.otherwise` (its `index` variant keeps `cover-paginate`); `topic` and `divider` take it directly and move to read-across, which empties and retires the `anchor` treatment. An anchor's cover keeps the deck footer (`lede-cover`), and a topic's derived track (`ul.tile-track`) stays on the cover. The checker found three defects, all fixed here: the measure counted a topic's track as the slide's members, so the normal shape (a divider, then topics) never reached its lede page (`fit-measure.js` `members` now skips the track); a topic lede page fell back to dark body ink on the dark field (it now takes the claim's size and ink); and the engine's berths stayed on the cover, where the split rail no longer let them end the page, so the berth pass added a second set (the split now drops them, and the pass gives each page one). A `closing spectrum` lede page drops the bar, as a title's does. Topic's claim style reaches a fact's lede page. Measured: `topic.md`, `contrast-floor-dimming.md` and the galleries' closings export clean. Two still clip, each a lede longer than a whole page at its own size, as the title ruling allows: `dark-canvas-ownership.md` 6 (a 36-word claim at claim size) and `state-chart.md` 2 (122 words at the light divider's message size). Demo deck `examples/lede-page-anchors.md`; `lede-page-anchors.test.js`. |
+| Anchors too long for a phone (`closing`, `topic`, `divider`) | 7 | A closing's message, a topic fact's claim and source line, or a divider's paragraph ran past a phone page at x1.4 (`contrast-floor-dimming.md` 8, `marker-corner.md` 7, `topic.md` 8, `dark-canvas-ownership.md` 6, `state-chart.md` 2, …). These never split: closing split only its `index` variant, and topic and divider were anchors. | **Owner ruling, 2026-11-16: lede page, all**, the title ruling of 2026-11-15 applied to every anchor. `title-lede` became `lede-page` (`carousel.js`; `title-lede` stays registered, and a title splits as before, except that its cover no longer gets a second set of berths): on a measured overflow the cover keeps the eyebrow and the heading (`h1`, else `h2`), and everything after the heading moves, in order, to one page on the same canvas, straight in the section so the layout's own rules style it. Only a code-only paragraph before the heading is an eyebrow (a topic's source line after it is content). `closing` takes it through a new `split.otherwise` (its `index` variant keeps `cover-paginate`); `topic` and `divider` take it directly and move to read-across, which empties and retires the `anchor` treatment. An anchor's cover keeps the deck footer (`lede-cover`), and a topic's derived track (`ul.tile-track`) stays on the cover. The checker found three defects, all fixed here: the measure counted a topic's track as the slide's members, so the normal shape (a divider, then topics) never reached its lede page (`fit-measure.js` `members` now skips the track); a topic lede page fell back to dark body ink on the dark field (it now takes the claim's size and ink); and the engine's berths stayed on the cover, where the split rail no longer let them end the page, so the berth pass added a second set (the split now drops them, and the pass gives each page one). A `closing spectrum` lede page drops the bar, as a title's does. Topic's claim style reaches a fact's lede page. Measured: `topic.md`, `contrast-floor-dimming.md` and the galleries' closings export clean. Two still clip, each a lede longer than a whole page at its own size, as the title ruling allows: `dark-canvas-ownership.md` 6 (a 36-word claim at claim size) and `state-chart.md` 2 (122 words at the light divider's message size). Demo deck `examples/lede-page-anchors.md`; `lede-page-anchors.test.js`. |
 | `authority-chain branching` | 3 | A branching chain writes one tier ("Statute") whose branches are a nested list. The measure found one member and the split found nothing to page, so five branches clipped at x1.4 (`authority-chain.gallery.md` 3, `legal.gallery.md` 36, `one-reading-size-per-venue.md` 9). | When a slide's list has exactly one item and that item holds a nested list of two or more, the nested list is the seam: `collections.js` `firstList` pages it with the item's label and wrapper around every page, and `fit-measure.js` `members` measures its items, so the plan packs the branches (two pages for five) rather than the manifest's one a page. Only that shape changes: two or more outer items page as before, and a lone item with no nested list is one member as before. The split oracle and the split suites pass unchanged. `collections-partition.test.js` (LONE, TWO, BARE), `authority-chain-branching-split.test.js` (the export). |
 | `redline`, after passage and why list | 3 | `redline-blocks` pages a redline by its own seams: the before passage, then the after passage with the why list riding. At x1.4 the after page ran 61px over (`redline.gallery.md` 4, `legal.gallery.md` 29 and 32). The strategy reads no plan sizes, so the measured loop had no room to tighten, and gave the slide up. | A body overflow on a slide whose split read no plan sizes is split once more with `noteOwn` (`fit-measure.js`); `redline-blocks` reads it and gives the why list a page of its own after the after page, under the heading and citation; every other strategy ignores it, the split is unchanged, and the loop ends as before. A slide whose plan the loop does tighten is untouched. On that page the citation is the stage's first paragraph, which the engine's eyebrow rule set large and italic; redline's citation rule now sets its size and style, so it reads alike on every page. `fit-plan.test.js`, `redline-note-own.test.js` (unit and export). |
 | `obligation-matrix asymmetric` cards | 1 | Split into cards at x1.4, each card laid its fields out as `max-content max-content`, so a heat matrix's discs line up in one column. An asymmetric matrix's values are prose, and a `max-content` track never wraps: every value ran 150 to 285px past the slide (`legal.gallery.md` 20). | The value track is `minmax(0, 1fr)`; the label track is unchanged, so the second column starts where it did and every disc keeps its x (measured identical on every card page of the obligation-matrix gallery at portrait). `obligation-matrix-prose-cards.test.js`. |

@@ -14,8 +14,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { themeChain } = require('../../../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../../../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../../../lib/palette/edges.generated.mjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -34,10 +34,10 @@ function engineColorTokens() {
 test('every shipped palette declares every color the engine has a default for', () => {
   const tokens = engineColorTokens();
   assert.ok(tokens.includes('--pass') && tokens.includes('--on-mark') && tokens.includes('--cat-1'), 'the scan sees the status trio, the solid ink and the chart seeds');
-  const palettes = fs.readdirSync(path.join(ROOT, 'themes')).filter((d) => fs.existsSync(path.join(ROOT, 'themes', d, `${d}.css`)));
+  const palettes = fs.readdirSync(path.join(ROOT, 'palettes')).filter((d) => fs.existsSync(path.join(ROOT, 'palettes', d, `${d}.css`)));
   const gaps = [];
   for (const p of palettes) {
-    const declared = themeChain(p, THEME_EDGES).map((n) => read(`themes/${n}/${n}.css`)).join('\n');
+    const declared = themeChain(p, THEME_EDGES).map((n) => read(`palettes/${n}/${n}.css`)).join('\n');
     // Escape every regex metacharacter in the name, not just the hyphen.
     for (const t of tokens) if (!new RegExp(`${t.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}\\s*:`).test(declared)) gaps.push(`${p}: ${t}`);
   }

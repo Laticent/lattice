@@ -15,10 +15,10 @@ const rejoin = (yaml) => {
 
 describe('keyGroups', () => {
   test('a list written at the key’s own column stays with its key', () => {
-    const { groups } = keyGroups('class:\n- lead\n- dark\ntheme: x');
+    const { groups } = keyGroups('class:\n- lead\n- dark\npalette: x');
     assert.deepEqual(groups, [
       { key: 'class', text: 'class:\n- lead\n- dark' },
-      { key: 'theme', text: 'theme: x' },
+      { key: 'palette', text: 'palette: x' },
     ]);
   });
 
@@ -30,21 +30,21 @@ describe('keyGroups', () => {
   });
 
   test('a quoted value continued on an INDENTED line stays with its key', () => {
-    assert.deepEqual(keys('title: "Q3 review,\n  agenda part two"\ntheme: indaco'), ['title', 'theme']);
+    assert.deepEqual(keys('title: "Q3 review,\n  agenda part two"\npalette: indaco'), ['title', 'palette']);
   });
 
   test('keys with no space after the colon, dots and a dollar sign are keys; a trailing comment is the tail', () => {
-    const { groups, tail } = keyGroups('theme:cuoio\nx.y: 1\n$schema: ./s.json\n# keep me');
-    assert.deepEqual(groups.map((g) => g.key), ['theme', 'x.y', '$schema']);
+    const { groups, tail } = keyGroups('palette:cuoio\nx.y: 1\n$schema: ./s.json\n# keep me');
+    assert.deepEqual(groups.map((g) => g.key), ['palette', 'x.y', '$schema']);
     assert.equal(tail, '# keep me');
   });
 
   test('joining the groups and the tail gives the input back', () => {
     for (const yaml of [
-      'class:\n- lead\n- dark\ntheme: x',
+      'class:\n- lead\n- dark\npalette: x',
       "title: 'Tis the season\nmode: dark",
-      'lenses:\n  a:\n    x: 1\n\n  b:\n    y: 2\ntheme: x',
-      '# head\ntheme: x\n# between\nstyle: |\n  h1 { color: #111; }\n\n# tail',
+      'lenses:\n  a:\n    x: 1\n\n  b:\n    y: 2\npalette: x',
+      '# head\npalette: x\n# between\nstyle: |\n  h1 { color: #111; }\n\n# tail',
     ]) assert.equal(rejoin(yaml), yaml);
   });
 });
@@ -76,7 +76,7 @@ describe('calloutsOff agrees with the engine about the deck class', () => {
     ['a string', 'class: no-callout'],
     ['a list at the key column', 'class:\n- no-callout'],
     ['an indented list', 'class:\n  - no-callout'],
-    ['no class', 'theme: indaco'],
+    ['no class', 'palette: indaco'],
   ]) {
     test(label, () => {
       const { html } = createEngine().render(`---\n${fm}\n---\n\n# A\n`, 'indaco');

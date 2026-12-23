@@ -531,7 +531,7 @@ after    cls "diagram sketch sketch-clean-body form"   --font-body: Outfit  face
 
 The fix is to move the guard from a second declaration into the SELECTOR —
 `section.sketch:not(.sketch-clean-body) { --font-body: … }` — so a clean-body slide is
-never re-pointed and simply keeps the theme's stack. No alias, no snapshot, no cycle in
+never re-pointed and simply keeps the palette's stack. No alias, no snapshot, no cycle in
 either path, and `--font-body-clean` is retired.
 
 **Why every gate in this change missed it.** `diagram-font-parity.test.js` has a
@@ -546,7 +546,7 @@ defect.
 
 `themeVariables.fontFamily` is not the only font key, and neither are the 28 per-block
 `*FontFamily` keys. Mermaid also keeps a **top-level** `config.fontFamily`, which does not
-follow the theme variable:
+follow the palette variable:
 
 ```
 after engineInitConfig({fontFamily: '"Shantell Sans", cursive'}) → mermaid.initialize:

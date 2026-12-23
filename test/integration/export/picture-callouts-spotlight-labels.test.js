@@ -23,7 +23,7 @@ let page;
 before(async () => {
   fs.writeFileSync(
     DECK,
-    '---\ntheme: indaco\n---\n\n<!-- @meta{image, class=full-bleed} -->\n\n## Spotlight\n\n![A lake](sample:photo-wide.jpg)\n\n' +
+    '---\npalette: indaco\n---\n\n<!-- @meta{image, class=full-bleed} -->\n\n## Spotlight\n\n![A lake](sample:photo-wide.jpg)\n\n' +
       '`@callout{[{Lit, x=20-40, y=20-45, spotlight}, {Outside, x=62-80, y=58-80}], style=chip}`\n',
   );
   const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });

@@ -144,7 +144,7 @@ describe('the tspan-builder census', () => {
       .filter((f) => BUILDS_TSPAN.test(read(f)));
     const listed = TSPAN_BUILDERS.map((b) => b.file);
     assert.deepEqual(found.sort(), listed.sort(),
-      'A <tspan> builder in lib/components/chart is not on TSPAN_BUILDERS (or a listed ' +
+      'A <tspan> builder in lib/layouts/chart is not on TSPAN_BUILDERS (or a listed ' +
       'one no longer builds any). Add it with what it owes, or drop the stale entry — ' +
       'the whole point is that a new one cannot arrive silently, because no gate in ' +
       'this repo renders WebKit.');
@@ -334,7 +334,7 @@ describe('the stylesheet companion rules', () => {
   }
 });
 
-function chartCssFiles(dir = 'lib/components/chart', out = []) {
+function chartCssFiles(dir = 'lib/layouts/chart', out = []) {
   for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
     const rel = `${dir}/${e.name}`;
     if (e.isDirectory()) chartCssFiles(rel, out);

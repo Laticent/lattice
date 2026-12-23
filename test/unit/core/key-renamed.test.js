@@ -8,7 +8,7 @@ const { applyAllFixes } = require('../../../lib/authoring/lint-core');
 const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 
 const vocab = buildVocab();
-const deck = (fm) => `---\ntheme: indaco\n${fm}\n---\n\n# A\n\n---\n\n## B.\n`;
+const deck = (fm) => `---\npalette: indaco\n${fm}\n---\n\n# A\n\n---\n\n## B.\n`;
 const found = (fm) => lintText(deck(fm), { vocab }).filter((f) => f.rule === 'key-renamed');
 
 test('`paginate:` is an error that names `pagination:`, and the fix keeps the value and spacing', () => {

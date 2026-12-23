@@ -16,9 +16,9 @@ import { deckColorMode } from '../../lib/deck-theme';
 import { getFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 import { parseChartFinishValue } from './chart-finish-value';
-import { type BackdropAxis, backdropValues, type CardTagAxis, cardTagValues, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardWordOf } from './deck-axes';
-import { registerValue } from './deck-preset';
+import { type CardTagAxis, cardTagValues, deckCardTag, deckFinishAxes, deckImageCard, FINISH_MASKS, FINISH_STRENGTHS, type FinishAxis, finishAxisValues, type ImageCardAxis, imageCardWordOf } from './deck-axes';
 import { renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumClass, spectrumDefault, spectrumWordOf, spectrumWords } from './spectrum-keys';
+import { deckFinishName, registerValue } from './theme-register';
 
 // The deck-level tables, readers and writers live in deck-axes.ts (eager); re-exported so this module's
 // importers keep one name to import from.
@@ -40,9 +40,9 @@ export type Provenance = {
 export function deckDefaults(source: string): { classTokens: string[]; finish: string | null; drawing: string | null } {
 	const classTokens = (getFrontMatter(source, 'class') || '').trim().split(/\s+/).filter(Boolean);
 	// What the engine renders: the deck's own `finish:` read by the engine's rule (a trailing
-	// comment stripped, an empty or comment-only value falling through), else its preset's.
+	// comment stripped, an empty or comment-only value falling through), else its theme's.
 	// `none` reads as no deck finish, exactly as an absent key did.
-	const deckFinish = registerValue(source, 'finish');
+	const deckFinish = deckFinishName(source);
 	const finish = deckFinish === 'none' ? null : deckFinish;
 	const drawing = (getFrontMatter(source, 'drawing') || '').trim() || null;
 	return { classTokens, finish, drawing };
@@ -50,8 +50,11 @@ export function deckDefaults(source: string): { classTokens: string[]; finish: s
 
 // A per-slide finish selector — mirrors the engine's isFinishVariantClass
 // (resolve-finish.js): `finish-<name>` EXCEPT the `no-finish` opt-out and the
-// `finish-preview` specimen (both of which never activate a real backdrop).
-const isFinishToken = (t: string) => /^finish-(.+)$/.test(t) && t !== 'no-finish' && t !== 'finish-preview';
+// `finish-preview` specimen (both of which never activate a real finish layer), and the strength and mask axis
+// tokens (`finish-40`, `finish-clear`), which tune the finish rather than name one.
+const FINISH_AXIS_WORDS: readonly string[] = [...FINISH_STRENGTHS, ...FINISH_MASKS];
+const isFinishAxisToken = (t: string) => t.startsWith('finish-') && FINISH_AXIS_WORDS.includes(t.slice(7));
+const isFinishToken = (t: string) => /^finish-(.+)$/.test(t) && t !== 'no-finish' && t !== 'finish-preview' && !isFinishAxisToken(t);
 const finishName = (t: string) => (t.match(/^finish-(.+)$/)?.[1] ?? '');
 
 // ── canvas (light / dark) ─────────────────────────────────────────────────────
@@ -109,7 +112,7 @@ export function finishProvenance(chunk: string, source: string): Provenance {
  * tokens are cleared first so finishes never stack.
  */
 export function setFinish(chunk: string, name: string | null): string {
-	const kept = getClassTokens(chunk).filter((t) => !/^finish(-.*)?$/.test(t));
+	const kept = getClassTokens(chunk).filter((t) => !/^finish(-.*)?$/.test(t) || isFinishAxisToken(t));
 	if (name === 'none') kept.push('no-finish');
 	else if (name) kept.push(`finish-${name}`);
 	return setClassTokens(chunk, kept);
@@ -202,7 +205,7 @@ export function setStatusShape(chunk: string, name: string | null, styleTokens: 
 // deck's on THAT axis only. Every word has a slide class, the default's included (`spectrum-top`,
 // `card-spectrum-regular`, `with-spectrum`): carried on a slide, the default's class returns it to the
 // default inside a deck that set something else. The deck's word on an axis comes from the deck panel's own
-// read (`registerValue`), so a preset's word counts as the deck's. Provenance: inherited (the deck's word is
+// read (`registerValue`), so a theme's word counts as the deck's. Provenance: inherited (the deck's word is
 // not the default) / on (this slide's word) / off (the default). One exception keeps the old meaning of an
 // opt-out: a slide that turns the card stripe off, or sets the trim back to quiet, reads as off.
 const OPT_OUT = new Set(['no-card-spectrum', 'trim-spectrum-quiet']);
@@ -380,23 +383,23 @@ export function hasMotionToken(chunk: string): boolean {
 	return getClassTokens(chunk).some(isAnyMotionToken);
 }
 
-// ── backdrop / card tag / image card: per-slide provenance (the deck tables are in deck-axes.ts) ──
+// ── finish axes / card tag / image card: per-slide provenance (the deck tables are in deck-axes.ts) ──
 
-export function backdropProvenance(chunk: string, source: string, axis: BackdropAxis): Provenance {
-	const values = backdropValues(axis);
-	const own = getClassTokens(chunk).find((t) => t.startsWith('backdrop-') && values.includes(t.slice(9)));
-	const deckValue = deckBackdrop(source)[axis];
+export function finishAxisProvenance(chunk: string, source: string, axis: FinishAxis): Provenance {
+	const values = finishAxisValues(axis);
+	const own = getClassTokens(chunk).find((t) => t.startsWith('finish-') && values.includes(t.slice(7)));
+	const deckValue = deckFinishAxes(source)[axis];
 	const inheritable = deckValue !== undefined;
-	if (own) return { state: 'on', value: own.slice(9), deckValue, inheritable };
+	if (own) return { state: 'on', value: own.slice(7), deckValue, inheritable };
 	if (deckValue) return { state: 'inherited', value: deckValue, deckValue, inheritable: true };
 	return { state: 'off', inheritable: false };
 }
 
 /** Set one axis on the slide; `null` clears it so the slide follows the deck. */
-export function setBackdrop(chunk: string, axis: BackdropAxis, name: string | null): string {
-	const values = backdropValues(axis);
-	const kept = getClassTokens(chunk).filter((t) => !(t.startsWith('backdrop-') && values.includes(t.slice(9))));
-	if (name && values.includes(name)) kept.push(`backdrop-${name}`);
+export function setFinishAxis(chunk: string, axis: FinishAxis, name: string | null): string {
+	const values = finishAxisValues(axis);
+	const kept = getClassTokens(chunk).filter((t) => !(t.startsWith('finish-') && values.includes(t.slice(7))));
+	if (name && values.includes(name)) kept.push(`finish-${name}`);
 	return setClassTokens(chunk, kept);
 }
 

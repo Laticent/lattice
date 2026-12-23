@@ -2,14 +2,14 @@
 status: proposed
 summary: >
   The sign-off package #1527 asked for, and it changes the recommendation. THE FLIP IS STILL NOT
-  SHIPPED. Three things are now measured that were not. (1) The full sweep: all 32 themes in both
+  SHIPPED. Three things are now measured that were not. (1) The full sweep: all 32 palettes in both
   modes, before and after, 576 slides per side — every one of the 64 grid states changes at least
-  one slide, and 36 of those states are distinct (16 of the 32 theme files are -dark wrappers that
+  one slide, and 36 of those states are distinct (16 of the 32 palette files are -dark wrappers that
   render identically at a fixed color-mode), so the honest figures are 36 of 36 states and 99
-  distinct changed renderings rather than the grid's 64 and 202. Either way "four themes, light
+  distinct changed renderings rather than the grid's 64 and 202. Either way "four palettes, light
   only" was a wide underestimate of the blast radius.
   (2) THE PREVIEW AND THE EXPORT ALREADY DISAGREE. lib/engine's composeCss inlines the base at the
-  theme's own `@import 'lattice'` position, so the Studio, the docs site and the browser playground
+  palette's own `@import 'lattice'` position, so the Studio, the docs site and the browser playground
   render the PALETTE's value — measured on the real engine, 932 of 932 disputed tokens resolve
   exactly as the flip would and none as the export does. The export is the odd one out of four
   sites, not one of two models; the flip makes preview and export agree rather than swapping which
@@ -34,19 +34,19 @@ at the QUALITY BAR gate, listing what a sign-off would need. This is that packag
 
 A nine-slide deck built from live gallery slides (`divider`, `code`, `roadmap`,
 `list takeaway`, `gantt`, `kanban`, `piechart`, `checklist`, `closing accent`),
-rendered PNG-per-slide across **all 32 selectable themes × both modes × before and
+rendered PNG-per-slide across **all 32 selectable palettes × both modes × before and
 after** — 576 slides per side, 1,152 renders, compared by SHA-256.
 
 | | |
 |---|---|
-| theme-modes in the grid | **64** (32 theme files × 2 `color-mode:`) |
+| theme-modes in the grid | **64** (32 palette files × 2 `color-mode:`) |
 | …with at least one changed slide | **64 of 64** |
 | changed slide instances | **202 of 576** |
 | **DISTINCT** states in that grid | **36** |
 | **DISTINCT** changed renderings | **99** |
 
 **The 64 and the 202 double-count, and the distinct figures are the honest ones.**
-Sixteen of the 32 theme files are `-dark` wrappers of the other sixteen, and at a
+Sixteen of the 32 palette files are `-dark` wrappers of the other sixteen, and at a
 *fixed* `color-mode:` a wrapper renders byte-identically to its parent — verified:
 `cuoio-dark` at `color-mode: dark` and `cuoio` at `color-mode: dark` are the same
 bytes. So the grid contains 36 distinct states, not 64, and 99 distinct changed
@@ -54,15 +54,15 @@ renderings, not 202. The prior draft of this table published only the grid
 figures, which overstate the corpus by roughly 2×.
 
 **The conclusion is unchanged and does not depend on the inflation:** all 36
-distinct states change. The prior sample was four themes, light only. The worst is
+distinct states change. The prior sample was four palettes, light only. The worst is
 `cuoio` in dark mode (8 of 9 slides); the mildest is `indaco` dark, which still
-changes one. **There is no theme this is invisible on**, in either mode.
+changes one. **There is no palette this is invisible on**, in either mode.
 
 Which slides change tracks the token families exactly: `code` (the twelve
 `--hljs-*`) and `checklist` (`--pass`/`--warn`/`--fail`) change nearly everywhere;
-`gantt` and `kanban` (the `--diagram-*` state family) change on the themes that
+`gantt` and `kanban` (the `--diagram-*` state family) change on the palettes that
 declare those tokens; `divider`, `takeaway`, `piechart` and `closing` change only
-on `cuoio`, the theme with the most dead declarations.
+on `cuoio`, the palette with the most dead declarations.
 
 ## 2. The preview already renders the flipped order — measured on the real engine
 
@@ -75,32 +75,32 @@ and export *agree* or merely swaps which one is wrong. **It makes them agree.**
 const resolvedTheme = packTheme(stripComments(themeCss).replace(THEME_IMPORT_RE, () => base));
 ```
 
-— the base is inlined **at the position of the theme's own `@import 'lattice';`**,
-which is to say FIRST, with the theme's rules after it. That is the declared
+— the base is inlined **at the position of the palette's own `@import 'lattice';`**,
+which is to say FIRST, with the palette's rules after it. That is the declared
 cascade, and it is what the Studio, the docs-site preview and the browser
 playground all run on (`lib/playground/index.js` → `engine.render` →
 `themes.cssFor`).
 
 Driven on the real engine rather than read off the source: register the base and
-every palette, render a slide per theme, and read the disputed tokens off the
+every palette, render a slide per palette, and read the disputed tokens off the
 rendered `<section>` in Chromium.
 
 | | |
 |---|---|
-| disputed (dead) tokens across 32 themes | **932** |
+| disputed (dead) tokens across 32 palettes | **932** |
 | resolving in the preview as the **export** does (base wins) | **0** |
 | resolving in the preview as the **flip** would (palette wins) | **932** |
 
 So of the four places that order these two stylesheets, **three already agree with
-what the themes declare** — the Mermaid token reader, `engine.addThemes`, and now
+what the palettes declare** — the Mermaid token reader, `engine.addThemes`, and now
 the engine's own composed sheet, which is the one users look at — and the export's
 injected `${css}` is the only holdout. A `cuoio` deck looks one way in the
-Playground and another way in the PDF it exports, today, on all 32 themes.
+Playground and another way in the PDF it exports, today, on all 32 palettes.
 
 *Two harness errors are recorded rather than deleted, because both produced a
 confident wrong answer first.* Comparing **all** declared tokens rather than only
 the disputed ones measured `composeCss`'s scaffold, geometry vars and `:root`→
-`section` packing instead of the cascade, and reported ~127 differences per theme.
+`section` packing instead of the cascade, and reported ~127 differences per palette.
 Then registering only `[base, palette]` left a `-dark` wrapper's `@import 'parent'`
 unresolved against an empty store, so all 522 wrapper tokens read as "neither".
 Both are the same mistake the prior note names: **measure the way the code loads,
@@ -139,19 +139,19 @@ a11y-deuteranopia/dark   --fail   7.59 → 1.95      cuoio · cuoio-dark, both m
 ## 4. Looking at the eleven corrected the reading — twice
 
 Numbers are not the sign-off; the QUALITY BAR asks for someone to look. Rendering
-the checklist slide before and after for the affected themes splits the eleven into
+the checklist slide before and after for the affected palettes splits the eleven into
 two genuinely different things.
 
 **CORRECTION (2026-08-11, after the sweep): seven of the eleven crossings are in
-a mode those themes declare they do not have.** All five a11y palettes carry
+a mode those palettes declare they do not have.** All five a11y palettes carry
 `modes: ["light"]` in their manifests, `a11y-base.css` pins
 `:root:root { color-scheme: light }` specifically to beat the global dark toggle,
 and `checkThemeModes` is green — so the CSS genuinely provides one face. The sweep
-rendered every theme at `color-mode: light` AND `dark`, which for those five is a
+rendered every palette at `color-mode: light` AND `dark`, which for those five is a
 configuration the palette does not claim to support. **They are not a flip
 blocker**, and the recommendation in §5 is corrected accordingly. What the sweep
 did surface is a different, real gap: **nothing prevents `color-mode: dark` on a
-light-only theme.** The `:root:root` pin beats the global toggle but not a per-deck
+light-only palette.** The `:root:root` pin beats the global toggle but not a per-deck
 mode, which lands on the section — a11y-base's own comment says the pin cannot
 reach there. Nothing warns and no gate covers it. The paragraph below stands as a
 description of what that unsupported state looks like; it is no longer a
@@ -189,7 +189,7 @@ than caused.
 ## 5. Where this leaves the decision
 
 **The flip is the right direction and it is not ready to ship as one line.** It
-restores the cascade the themes declare, it makes the export agree with the three
+restores the cascade the palettes declare, it makes the export agree with the three
 other sites including the one users look at, and it turns on curated work nobody
 has seen. It also reveals two authoring defects that the dead declarations have
 been hiding, and shipping it without repairing them exports an unreadable
@@ -220,15 +220,15 @@ a11y comparison in the PR; the decision is the owner's.
 ## 6. Not verified
 
 - **Nine slides, not the whole gallery.** The deck exercises the families the
-  measurement identified; a component reading a dead token this deck does not use
+  measurement identified; a layout reading a dead token this deck does not use
   would not show up. The token-level measurement in §2 is exhaustive over the 932;
-  the render sweep is not exhaustive over components.
+  the render sweep is not exhaustive over layouts.
 - **PPTX and the HTML player were not swept.** They consume the same bundle, and
   #1596 established that path is inert for a *different* change; nothing here
   measures them under the flip.
 - **The status trio's real reference surface.** §4 shows `--bg` is the wrong pair
   for at least the a11y icon use. Which surface each status token is actually
-  painted on, per component, is unmeasured — and it is what a status contrast gate
+  painted on, per layout, is unmeasured — and it is what a status contrast gate
   would need.
 - **The other 22 token families.** Only `--hljs-*` and the status trio were
   contrast-measured. The `--diagram-*` family visibly changes the gantt and kanban
@@ -236,7 +236,7 @@ a11y comparison in the PR; the decision is the owner's.
 
 ## 7. The `--hljs-*` gate (landed 2026-08-11)
 
-`checkHljsContrast` resolves each `--hljs-*` token against its own theme's
+`checkHljsContrast` resolves each `--hljs-*` token against its own palette's
 `--code-bg`, per mode, through `catResolve` — the same resolver the categorical
 arms use, so the two cannot disagree about what a token resolves to.
 
@@ -266,7 +266,7 @@ so both are satisfiable at once — the exemption traded away legibility to buy 
 hierarchy it never had to spend anything on.
 
 So all 110 were repaired. Each was lifted through `ensureContrast`
-(`lib/theme/color.js` — OKLCH, hue and chroma held, first step that clears), which
+(`lib/palette/color.js` — OKLCH, hue and chroma held, first step that clears), which
 is the *minimum* movement that reaches the floor: they land at 4.5–4.7:1, not at
 body-text contrast. That collapsed to **23 declaration sites across 14 files**,
 because `onyx.css` alone supplies the values 28 theme-modes inherit.
@@ -319,30 +319,30 @@ nothing it wrote was ever read — the canary in the exemption-era test was gree
 exactly that wrong reason. `catPaletteSource` now threads `themesDir` through its
 recursion, defaulted so every other caller is unchanged.
 
-Mutation-tested per token, all twelve: each driven to its own theme's `--code-bg`
+Mutation-tested per token, all twelve: each driven to its own palette's `--code-bg`
 (1.00:1 — guaranteed to fail whatever the panel's lightness, which a fixed hex
 cannot be) must fail the gate *and name the token*.
 
 ### 7c. The base palette — the biggest miss, found by distrusting a clean result
 
-After the fourteen themes were repaired, a full **340-render** regression sweep
+After the fourteen palettes were repaired, a full **340-render** regression sweep
 (75 galleries × 2 moods + 190 deck goldens) reported **zero drift**. That could not
 be true of a change that moved colors in fourteen palettes, so it got traced
 instead of accepted.
 
 The sweep was not broken. `regression-gate.mjs` renders every golden with
-`dist/lattice.css`, and **that bundle's comment color is not any theme's** — it is
-`lib/base/base.tokens.css`'s own `--hljs-comment`, which the theme edits never
-touched. The sweep was correctly reporting that fourteen theme edits did not reach
+`dist/lattice.css`, and **that bundle's comment color is not any palette's** — it is
+`lib/base/base.tokens.css`'s own `--hljs-comment`, which the palette edits never
+touched. The sweep was correctly reporting that fourteen palette edits did not reach
 the bundle everything actually renders with.
 
 And that value was **`#637777` at 3.63:1** on the base's `--code-bg` (`#001d33`) —
 Night Owl's value a third time, tuned for Night Owl's `#011627`. This is the
-palette `dist/lattice.css` ships: what a deck renders with before any theme is
+palette `dist/lattice.css` ships: what a deck renders with before any palette is
 chosen, and what the regression gate itself renders every golden with. **It was the
 most-read sub-AA value in the repo.**
 
-`checkHljsContrast` could not see it. The gate scanned `themes/` and its own
+`checkHljsContrast` could not see it. The gate scanned `palettes/` and its own
 comment excused the omission — *"a palette that declares no syntax colors of its
 own inherits the base's, which the base is responsible for"* — but nothing made the
 base responsible. The gate now scans `lattice` first and not optionally. Verified
@@ -363,11 +363,11 @@ An independent checker was run on the finished branch, and its lead finding was
 that **the headline repair did not reach the surface the changelog named.**
 
 `lattice-emulator.js:690` is `const css = paletteCSS + '\n' + layoutCSS;` — the
-base is concatenated **after** the theme, so on the export path the base's
-`--hljs-*` win and a theme's own values never paint. That inversion *is* #1527, and
+base is concatenated **after** the palette, so on the export path the base's
+`--hljs-*` win and a palette's own values never paint. That inversion *is* #1527, and
 the flip is deliberately not shipped here. It was written into this branch's own
 commit message to explain why cuoio's repair "has never rendered" — and then the
-opposite was asserted for indaco, which requires the theme to win. Both numbers
+opposite was asserted for indaco, which requires the palette to win. Both numbers
 read 3.71:1 only because indaco and the base declare the same Night Owl hex, so the
 measurement was right and the conclusion about the *fix* was wrong.
 
@@ -379,13 +379,13 @@ panel                      rgb(0,61,102)      #003d66
 painted                    rgb(255,88,116)  = 3.71:1
 ```
 
-`lib/engine/css.js:389` inlines the base at the theme's `@import` position, so the
+`lib/engine/css.js:389` inlines the base at the palette's `@import` position, so the
 engine/docs/Studio path *did* get the repair. The export — the CLI, all 45
 exemplars — did not.
 
 **The gate had the matching blind spot.** It paired base tokens with the *base's*
-panel and theme tokens with the *theme's*, which models the post-flip world. The
-combination the export actually paints — base token on theme panel — was measured
+panel and palette tokens with the *palette's*, which models the post-flip world. The
+combination the export actually paints — base token on palette panel — was measured
 by nothing. Sixteen such pairs were under the floor: `--hljs-comment` on 12 panels
 (worst 3.06 on indaco) and `--hljs-literal` on 4 (worst 3.71).
 
@@ -398,9 +398,9 @@ prerequisite is genuinely met rather than asserted.
 
 **Two more things the checker caught, both real:**
 
-- `lib/theme/derive.js` still held generated `--hljs-*` to **3:1**, with a comment
+- `lib/palette/derive.js` still held generated `--hljs-*` to **3:1**, with a comment
   calling syntax highlighting "decorative" — the exact argument §7a spends forty
-  lines refuting. Every theme the Studio generated shipped comments at ~3.1:1: the
+  lines refuting. Every palette the Studio generated shipped comments at ~3.1:1: the
   defect being *manufactured downstream* while the committed palettes were repaired.
   Now 4.5; two seeds that produced 3.10 and 3.12 now produce 4.91 and 4.71.
 - The gate **silently skipped any value it could not parse** — `rgb()`, `hsl()`,

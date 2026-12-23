@@ -24,7 +24,7 @@ import { THINKING } from './chat-status';
 import { boundTrace } from './chat-trace';
 import type { FitScope } from './draft-fit';
 import type { ChatGrounding, ChatOptions, ChatResult, ChatTurn, MastroModel, ORPrice, ProposedEdit } from './mastro';
-import { type AgentComplete, type AgentComponent, type AgentRawEdit, bindKernel, buildAgentSystem, chatOfferedTools, createToolbox, type DeckCheck, deckBrief, deckForTurn, describeEdit, type KernelDeps, runAgentLoop, type ToolCall } from './mastro-agent';
+import { type AgentComplete, type AgentLayout, type AgentRawEdit, bindKernel, buildAgentSystem, chatOfferedTools, createToolbox, type DeckCheck, deckBrief, deckForTurn, describeEdit, type KernelDeps, runAgentLoop, type ToolCall } from './mastro-agent';
 import { describeModelError, MODEL_ERROR } from './model-error';
 import { boundedCatalog, priceRound, resolvePictureTokens } from './picture-tokens';
 import type { ContentPart, MsgContent, ReferenceDoc } from './reference-doc';
@@ -76,14 +76,14 @@ export function init(d: ChatAgentDeps): Promise<void> {
 }
 
 // The agent's static system prompt, memoized on the catalog it indexes: the catalog
-// arrives once per page (or once more when a local component is saved), and a byte-stable
+// arrives once per page (or once more when a local layout is saved), and a byte-stable
 // prefix is what lets the 1h cache breakpoint hit turn after turn.
 let agentSystemMemo: { catalog: unknown[]; text: string } | null = null;
 function agentSystem(catalog: unknown[]): string {
 	if (agentSystemMemo?.catalog === catalog) return agentSystemMemo.text;
 	const text = buildAgentSystem({
 		canon: deckCanon.DECK_CANON,
-		catalog: catalog as AgentComponent[],
+		catalog: catalog as AgentLayout[],
 		frontMatterKeys: FRONT_MATTER_KEYS,
 		themes: [...BUILTIN_PALETTES],
 		finishes: FINISHES.filter((f) => f.name !== 'none'),
@@ -208,7 +208,7 @@ export async function chatAgent(model: MastroModel, history: ChatTurn[], source:
 	let pictureCost: Promise<Awaited<ReturnType<typeof resolvePictureTokens>>> | null = null;
 	const toolbox = createToolbox({
 		source,
-		catalog: (grounding?.catalog ?? []) as AgentComponent[],
+		catalog: (grounding?.catalog ?? []) as AgentLayout[],
 		frontMatterKeys: FRONT_MATTER_KEYS,
 		library: agentLibrary,
 		check: withFit(grounding),

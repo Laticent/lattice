@@ -1,6 +1,6 @@
 ---
 title: Saying status on a slide
-description: Start here. Lattice has four ways to put a status or a label on a slide — state marks, pills, status words and label sets. Which one to reach for, and which work everywhere versus in one component.
+description: Start here. Lattice has four ways to put a status or a label on a slide — state marks, pills, status words and label sets. Which one to reach for, and which work everywhere versus in one layout.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -36,13 +36,13 @@ it. They look alike, and they do different jobs.
 |---|---|---|---|
 | **An answer**: yes, no, partly, unknown, not yet, not applicable | A **state mark** | `[x]` `[!]` `[?]` | [The six answers](/guides/status/answers/) |
 | **A label or category**: a team, a phase, a version | A **pill you place** | `` `{STABLE, c2}` `` | [Pills you place](/guides/status/pills/) |
-| **How a chart item is going**: on track, at risk, blocked | A **status word** | `` `at-risk` `` | [Pills a component places](/guides/status/component-pills/) |
+| **How a chart item is going**: on track, at risk, blocked | A **status word** | `` `at-risk` `` | [Pills a layout places](/guides/status/component-pills/) |
 | **Different words** for a layout's answers | A **label set** | `` `[{[x], Enacted}]` `` | [Marks in layouts](/guides/status/marks-in-layouts/#rename-the-words-with-a-label-set) |
 
 The most common mix-up is using a pill for an answer. A pill's color is a
-numbered slot that changes with the theme, so a "red" pill is not red in the
-next theme, and it tells a color-blind reader nothing. A mark's answer is
-carried by its **shape**, the same in every theme. If a reader should read
+numbered slot that changes with the palette, so a "red" pill is not red in the
+next palette, and it tells a color-blind reader nothing. A mark's answer is
+carried by its **shape**, the same in every palette. If a reader should read
 *yes* or *no*, use a mark.
 
 ## What works where
@@ -53,7 +53,7 @@ you whether a thing will work on the slide you are writing.
 ### Universal — works on every slide
 
 Anywhere inline code can go: a heading, a sentence, a table cell, a footer, in
-any component.
+any layout.
 
 - **Inline state marks**: `` `[x]` `` `` `[!]` `` and the rest, inside inline code.
 - **Brace pills**: `` `{LABEL}` ``, with shape, color and size modifiers.
@@ -63,33 +63,33 @@ any component.
 If you are not sure a slide supports something, the universal form is the safe
 choice.
 
-### Shared — one grammar, read by a set of components
+### Shared — one grammar, read by a set of layouts
 
 The syntax and the meaning are the same everywhere they work, but only certain
-components read them.
+layouts read them.
 
 - **Bare state markers** at the start of an item or cell: `checklist`,
   `verdict-grid`, `pricing`, `obligation-matrix`, `roadmap`, and any table with
   `state-cells` turned on.
 - **The ten status words**: `progress`, `timeline-list`, `kanban`, `gantt`,
   `state-chart` and `slope`. Same words everywhere, but a **different slot** in
-  each component.
+  each layout.
 - **Label sets** that rename a key: `obligation-matrix` and `roadmap`.
 - **Disc styles and `heat`**: the `checks-*` classes and the `heat` modifier,
   on the layouts that draw marks.
 
-### Component-specific — a slot in one component
+### Layout-specific — a slot in one layout
 
-These are positional: the component decides what a span means from where you
+These are positional: the layout decides what a span means from where you
 put it.
 
 - **Date pills** in `timeline-list`, `regulatory-update` and `roadmap`.
-- **Metadata pills**: a trailing code span, where a component has a slot for it.
+- **Metadata pills**: a trailing code span, where a layout has a slot for it.
 - **The automatic range pill** on a `glossary` heading.
 - **`matrix-grid`'s cells**, where `[x]` `[-]` `[ ]` mean a position, not an
   answer.
 
-Each component's page in the [component reference](/components/) says which of
+Each layout's page in the [layout reference](/layouts/) says which of
 these it reads, and links back here.
 
 ## How this guide is organized
@@ -101,7 +101,7 @@ Read the pages in order the first time; each builds on the one before.
 2. [Marks in layouts](/guides/status/marks-in-layouts/): each layout's words,
    renaming them, and the styles.
 3. [Pills you place](/guides/status/pills/): the brace grammar.
-4. [Pills a component places](/guides/status/component-pills/): status words,
+4. [Pills a layout places](/guides/status/component-pills/): status words,
    dates and other positional pills.
 5. [Upgrading an older deck](/guides/status/upgrading/): the empty box changed
    meaning in three layouts.

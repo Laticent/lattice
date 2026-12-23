@@ -5,7 +5,7 @@ const {
   EXCLUSIVE_AXES,
   UNIVERSAL_VARIANTS,
   SEMI_UNIVERSAL_VARIANTS,
-} = require('../../../lib/components');
+} = require('../../../lib/layouts');
 
 // EXCLUSIVE_AXES is the single source of per-slide mutual-exclusivity, consumed by
 // BOTH the conflicting-variants lint rule and the Studio drawer. It must never drift

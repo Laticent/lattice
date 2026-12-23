@@ -1,11 +1,11 @@
 /**
- * Layer 3 — per-component SEMANTIC invariants, and the TRANSFORM set.
+ * Layer 3 — per-layout SEMANTIC invariants, and the TRANSFORM set.
  *
- * Layers 1–2 (contract slots + universal contrast/overflow) cover every component
- * automatically. Layer 3 adds the per-component truth that those generic layers
+ * Layers 1–2 (contract slots + universal contrast/overflow) cover every layout
+ * automatically. Layer 3 adds the per-layout truth that those generic layers
  * can't see. Two flavors:
  *
- *   • TRANSFORM components rewrite their authored markup — a chart's `ul > li`
+ *   • TRANSFORM layouts rewrite their authored markup — a chart's `ul > li`
  *     source list is consumed into an SVG/HTML chart frame, glossary's list
  *     becomes a `<table>`, compare-code's fences become code panels. For those
  *     the manifest slot selector
@@ -13,22 +13,22 @@
  *     "slot resolves" check is skipped (TRANSFORM set) and the RENDERED-output
  *     contract is asserted here.
  *
- *   • PLAIN components render straight semantic HTML styled entirely off the
+ *   • PLAIN layouts render straight semantic HTML styled entirely off the
  *     section `_class` (no transform, no bespoke classes). Layer 1 only checks
  *     that each REQUIRED slot selector resolves ≥1; layer 3 locks the distinctive
- *     STRUCTURE that makes the component itself — the figure⇄caption pairing of a
+ *     STRUCTURE that makes the layout itself — the figure⇄caption pairing of a
  *     KPI tile, the two reasoned options of a decision, an ordered step sequence,
  *     a flat (non-nested) bullet list, the optional eyebrow kicker layer 1 skips.
  *     These are deliberately lighter than a transform check (Layers 1–2 already
  *     guarantee the contract) but still assert MEANING, not pixels.
  *
- * Coverage: every component carries a layer-3 rule. Each entry maps a label →
+ * Coverage: every layout carries a layer-3 rule. Each entry maps a label →
  * async `(page, assert, SLIDE) => {}` run against the rendered sample slide
  * (`SLIDE` = `section[data-lattice-slide="1"]`). Keep these about MEANING —
  * counts, presence of a computed relationship — not pixels.
  */
 
-// Every chart-family component renders the same frame: a `.chart-body` (with a
+// Every chart-family layout renders the same frame: a `.chart-body` (with a
 // `.chart-header`), whether its body is an <svg> (funnel/piechart/radar/…) or
 // HTML (gantt/kanban/progress/timeline-list/roadmap/state-chart). That frame
 // existing == the chart-family transform ran and consumed the authored source.
@@ -74,7 +74,7 @@ function chartFrameRenders() {
 // Anchor slides (title / divider / closing) are minimal centered statements: a
 // single heading + a kicker eyebrow (`p > code`, an OPTIONAL slot layer 1 skips)
 // and — definitionally — NO list body. That last fact is what separates an
-// anchor from every content component, so we lock it.
+// anchor from every content layout, so we lock it.
 function anchorMinimal(headingTag) {
   return {
     [`renders a minimal anchor: ${headingTag} + kicker eyebrow, no list body`]: async (page, assert, SLIDE) => {
@@ -136,7 +136,7 @@ const LAYER3 = {
       eachWith('ul > li', ['.lat-label', ':scope > ul'], 2, 'decision did not render two reasoned options'),
     // NOTE: the flush-corner badge's ABSOLUTE positioning is a Form-ON property
     // (the treatment reaches the label through `> .cell-stage >`), but this
-    // harness pins `form: off` for component isolation — so that guard lives in
+    // harness pins `form: off` for layout isolation — so that guard lives in
     // the dedicated Form-on test test/integration/parity/decision-corner-tag-cell-stage.test.js.
   },
   'matrix-2x2': {
@@ -375,7 +375,7 @@ const LAYER3 = {
   },
 };
 
-// Components whose authored slot markup is consumed by a transform — layer 1's
+// Layouts whose authored slot markup is consumed by a transform — layer 1's
 // "slot selector resolves" is meaningless for them, so it's skipped and the
 // rendered contract above stands in.
 const TRANSFORM = new Set([...CHARTS, 'glossary', 'compare-code', 'wifi', 'contact', 'gift-card']);

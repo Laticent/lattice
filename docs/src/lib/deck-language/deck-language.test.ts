@@ -295,12 +295,12 @@ describe('in CodeMirror', () => {
 	});
 
 	it('front matter is the engine’s, with its YAML parsed inside', () => {
-		const doc = '---\ntheme: indaco\npaginate: true\n---\n\n# One\n';
+		const doc = '---\npalette: indaco\npaginate: true\n---\n\n# One\n';
 		const ours = names(doc);
-		expect(ours).toContain('Frontmatter 0 36');
+		expect(ours).toContain('Frontmatter 0 38');
 		expect(ours).toContain('FrontmatterMark 0 3');
-		expect(ours).toContain('FrontmatterMark 33 36');
-		expect(ours).toContain('ATXHeading1 38 43');
+		expect(ours).toContain('FrontmatterMark 35 38');
+		expect(ours).toContain('ATXHeading1 40 45');
 		const state = EditorState.create({ doc, extensions: deckMarkdown() });
 		const tree = ensureSyntaxTree(state, doc.length, 5000) as Tree;
 		expect(tree.resolveInner(5, 1).parent?.name).toBe('Key');

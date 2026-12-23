@@ -13,7 +13,7 @@ import { deckCss, pageStyles } from '../../../lib/cli/css.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const DECK = path.join(ROOT, 'test/fixtures/facts/decks/settings-and-lenses.md');
 const CLI = path.join(ROOT, 'lib/cli/css.mjs');
-const ACCENT = /--accent:\s*light-dark\(var\(--brand-accent\),\s*(#[0-9A-Fa-f]{6})\)/.exec(fs.readFileSync(path.join(ROOT, 'themes/cuoio/cuoio.css'), 'utf8'))[1];
+const ACCENT = /--accent:\s*light-dark\(var\(--brand-accent\),\s*(#[0-9A-Fa-f]{6})\)/.exec(fs.readFileSync(path.join(ROOT, 'palettes/cuoio/cuoio.css'), 'utf8'))[1];
 
 describe('lattice css: the exact sheet of a deck (§5)', () => {
   const pruned = deckCss(DECK);
@@ -21,7 +21,7 @@ describe('lattice css: the exact sheet of a deck (§5)', () => {
     const full = deckCss(DECK, { env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     assert.match(pruned.rules, /^\d+\/\d+ rules kept/);
     assert.ok(pruned.css.length * 5 < full.css.length, `${pruned.css.length} pruned against ${full.css.length} full`);
-    assert.ok(/\.kpi\b/.test(pruned.css), 'the kpi slide keeps its component rules');
+    assert.ok(/\.kpi\b/.test(pruned.css), 'the kpi slide keeps its layout rules');
   });
   it('carries a non-default theme: the deck\'s cuoio tokens are in the sheet (§5\'s open question)', () => {
     assert.ok(pruned.css.toUpperCase().includes(ACCENT.toUpperCase()), `cuoio's accent ${ACCENT}`);

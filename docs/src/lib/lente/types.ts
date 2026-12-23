@@ -83,13 +83,13 @@ export interface SlideTags {
 	exclude: Set<string>;
 }
 
-/** One component's classification, injected from the host catalog so the core stays repo-agnostic. */
-export interface ComponentInfo {
+/** One layout's classification, injected from the host catalog so the core stays repo-agnostic. */
+export interface LayoutInfo {
 	bucket: string;
-	function: string;
-	form: string;
+	purpose: string;
+	frame: string;
 }
-export type ComponentCatalog = ReadonlyMap<string, ComponentInfo>;
+export type LayoutCatalog = ReadonlyMap<string, LayoutInfo>;
 
 /** A single membership PROPOSAL from the suggester. Writes nothing — the author approves. */
 export interface Suggestion {

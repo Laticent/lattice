@@ -2,7 +2,7 @@
  * Unit: the `venue-prose` rule in lib/authoring/lint-core.js, and the slot reader behind it
  * (lib/authoring/venue-prose.js).
  *
- * A component that is ONE block of prose (a big-number's caption, a redline's clause, an image's
+ * A layout that is ONE block of prose (a big-number's caption, a redline's clause, an image's
  * paragraph) has no element count, so its manifest states the words its primary slot holds at each
  * venue (`venueCapacity.prose`). What is pinned:
  *   · the rule reads the manifest's numbers through the generated table, at the slide's venue;
@@ -89,7 +89,7 @@ describe('venue-prose', () => {
     assert.equal(lint(redline('three-col', 20)).length, 1, 'three-col has 19 at conference on a tall canvas');
   });
 
-  test('a component without a prose row is not judged', () => {
+  test('a layout without a prose row is not judged', () => {
     assert.deepEqual(lint(`---\nvenue: hall\n---\n\n<!-- @meta{layout=list} -->\n\n## H.\n\n- ${words(80)}\n`), []);
   });
 });

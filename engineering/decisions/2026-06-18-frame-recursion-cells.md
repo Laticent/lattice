@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: We considered making the Frame/Cell model recursive (a content cell holding a nested frame) and rejected it — cool but useless for slides. Frame stays; the real need (two components side by side) is met by a flat split layout, itself a Frame, whose cells host components.
+summary: We considered making the Frame/Cell model recursive (a content cell holding a nested frame) and rejected it — cool but useless for slides. Frame stays; the real need (two layouts side by side) is met by a flat split layout, itself a Frame, whose cells host layouts.
 ---
 
 # Frame-in-cell recursion — considered and rejected
@@ -48,11 +48,11 @@ pointless. Concretely:
   genuinely recursive in the world — and a slide's content isn't. Adding nesting
   here is decoration, not structure.
 - **The one real need it seemed to serve doesn't need it.** The honest, concrete
-  gap is *two components side by side* — e.g. two charts under one title, which
-  Lattice genuinely **cannot** do today (one slide = one section = one component;
-  the existing split/compare layouts host prose or code, not real components).
+  gap is *two layouts side by side* — e.g. two charts under one title, which
+  Lattice genuinely **cannot** do today (one slide = one section = one layout;
+  the existing split/compare layouts host prose or code, not real layouts).
   But two charts side by side needs exactly **one** split — a frame with two cells,
-  a component in each. That is depth **one**, not recursion. Recursion would only
+  a layout in each. That is depth **one**, not recursion. Recursion would only
   add the rare "a pane that itself splits again" (a dashboard), which almost no
   boardroom slide wants.
 
@@ -89,18 +89,18 @@ exact scope creep this whole investigation argued against.)
 > `2026-09-25-panes-two-components-one-slide.md`.
 
 A flat, named **split layout** — *itself an ordinary Frame*, nothing recursive —
-whose cells host real components:
+whose cells host real layouts:
 
 ```
 form: split-stage   → stage carved into two cells, chrome kept,
-                       a real component in each cell
+                       a real layout in each cell
 ```
 
 - Build it as **one hardcoded layout** (two cells), not a general recursive
   engine. You get the two-charts win for a fraction of the cost.
 - The expensive part is **not** the layout or any clever authoring grammar — it's
-  teaching the engine to **render a component into half a slide** (run a
-  component's transform scoped to a sub-region instead of the whole section).
+  teaching the engine to **render a layout into half a slide** (run a
+  layout's transform scoped to a sub-region instead of the whole section).
   That one capability is the whole game.
 - **Defer it until a real deck needs it.** Until then, the honest state is: a nice
   idea, written down, not built — a perfectly good place to stop.

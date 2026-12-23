@@ -65,14 +65,14 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   and defends, exactly like a perf re-bless.
 - **The area rows** (`tools/quality-areas.js`) cover what the global rows don't: JS, TS, TSX and CSS in `lib/`,
   `tools/`, the tests, the Studio and the docs site (`docs/src`), `docs/scripts`, `docs/e2e`, `desktop/scripts`
-  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/components`, `lib/base`, `lib/authoring`,
+  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/layouts`, `lib/base`, `lib/authoring`,
   `lib/export`, `lib/runtime`, `lib/engine`, `lib/other`, `cli`, `studio`, `site`, `tools`, `tests`), each with:
   `clones` and `duplicatedLines` (jscpd, 50 tokens, 5 lines), `complexOver15` and `worstComplexity`
   (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
   `.dependency-cruiser.docs.cjs` for `docs/src` and `desktop/scripts`), and `hubModules` (modules that import more
   than 20 local modules). Generated code, vendored bundles, build output and fixtures are left out: their generator
-  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large component
-  scores high (`StudioShell` was 480 on 2026-12-13): the number says the component does too much.
+  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large React component
+  scores high (`StudioShell` was 480 on 2026-12-13): the number says it does too much.
 - **Each complex function is held to its own score** (the owner's call, 2026-12-13). `complexFunctions` in the
   baseline lists every function at 15 or more as `file::name#n` with its score; n counts the functions of that name in
   that file, in source order, so an edit above it does not move it unless the edit adds or removes a function of the same
@@ -117,19 +117,19 @@ npx knip                 # reads knip.jsonc
 not write, which `knip.jsonc` ignores too), as well as minified and generated files.
 
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
-derives the bucket list from `lib/components/` *at config-load time* rather
-than hardcoding it — CLAUDE.md's own "12 component buckets" line has already
+derives the bucket list from `lib/layouts/` *at config-load time* rather
+than hardcoding it — CLAUDE.md's own "12 layout buckets" line has already
 drifted from the live filesystem once (there are 13 today; `connect` isn't
 in the doc). A hardcoded regex here would rot the same way. The boundary
 rules:
 
-- `component-no-cross-bucket-reach` (error) — a component may reach its own
+- `component-no-cross-bucket-reach` (error) — a layout may reach its own
   bucket's underscore-prefixed shared kernel (`_qr-card`, `_chart-family` —
   sanctioned shared infra, see `design/design-system.md`), `lib/core`, or
-  `lib/transformers`, but never another bucket's *named* component directly.
+  `lib/transformers`, but never another bucket's *named* layout directly.
 - `core-no-component-imports` (error) — `lib/core` primitives are meant to
-  be component-agnostic (`engineering/architecture.md`); a `lib/core` module
-  importing from `lib/components` inverts that.
+  be layout-agnostic (`engineering/architecture.md`); a `lib/core` module
+  importing from `lib/layouts` inverts that.
 - `kernel-no-transformer-imports` (warn) — `lib/transformers` is the
   adapter/registry layer that wires kernels into render paths; a kernel
   importing *from* it would invert the wiring.
@@ -148,7 +148,7 @@ with more history (`git fetch --unshallow`) before trusting it for a real
 decision. The tool skips a shallow clone's boundary commits (`.git/shallow`): git shows
 each one adding the whole tree, and before 2026-12-13 its 12,966 files overflowed the pair map and
 crashed `npm run quality`. A pair coupling with its own *generated* twin (e.g. a
-`lib/theme/*.js` source file and its `docs/src/playground/theme-core.
+`lib/palette/*.js` source file and its `docs/src/playground/theme-core.
 generated.js` bundle) is healthy, expected coupling, not a smell — read the
 list with that in mind rather than flagging every high pair as a problem.
 
@@ -170,7 +170,7 @@ not everything jscpd finds is a refactor candidate.
 
 **Dead exports/files** (`knip`, `knip.jsonc`) needed explicit `entry` points
 for anything only reachable through a *generated* string entry rather than a
-real file import — several browser-bundle cores (`lib/theme`, `lib/layout`,
+real file import — several browser-bundle cores (`lib/palette`, `lib/layout`,
 `lib/authoring`, `lib/exemplars`, `lib/plugins/chart-family/shared`,
 `lib/core`) are esbuild-bundled from a template-literal entry point
 (`tools/build-theme-core.js` and siblings), which static analysis can't

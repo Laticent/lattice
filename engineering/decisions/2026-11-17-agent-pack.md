@@ -3,7 +3,7 @@ status: in-progress
 summary: >
   An agent that arrives at lattice.style could find nine overlapping descriptions of how to write a
   deck, and the one built for agents (the dist-kits agent kit) taught Lattice as Marp: `marp: true`,
-  `theme: cuoio`, three runtime `<script>` tags, and the sentence "A Lattice deck is a Marp deck first."
+  `palette: cuoio`, three runtime `<script>` tags, and the sentence "A Lattice deck is a Marp deck first."
   That happened because the kit promised no install, Lattice was not on npm, and marp-cli was the only
   renderer left. This note replaces the nine with one generated agent pack served from lattice.style
   (`/llms.txt` → `/agents/start.md` → one file per layout → craft guides), mirrored to dist-kits. Lattice
@@ -29,15 +29,15 @@ and craft excellent decks.
 
 | Source | Where | Size | Problem |
 |---|---|---|---|
-| `/llms.txt` | site | 1.9 KB | Names the kit in one sentence, then lists `/components.md` under Reference |
-| `/components.md` | site | **695 KB, ~170k tokens** | The obvious link for picking a layout, and it fills most of an agent's context |
+| `/llms.txt` | site | 1.9 KB | Names the kit in one sentence, then lists `/layouts.md` under Reference |
+| `/layouts.md` | site | **695 KB, ~170k tokens** | The obvious link for picking a layout, and it fills most of an agent's context |
 | `.md` copies of docs pages | site | 4–25 KB each | 18 of 23 internal links point at the HTML page, not the copy (`/guides/cli/` is 226 KB of HTML; its copy is 20 KB) |
-| `paste/*.md` (three sizes) | dist-kits | 3–8.8 KB | Good content; starts every deck with `marp: true` and `theme: cuoio` |
+| `paste/*.md` (three sizes) | dist-kits | 3–8.8 KB | Good content; starts every deck with `marp: true` and `palette: cuoio` |
 | `authoring/` (canon, rules, modifiers, primer) | dist-kits | 4–99 KB | `README.md` §"Three things that will bite you" is all Marp |
 | `components/*.md` | dist-kits | 3–20 KB each | The best per-layout material we have |
 | `upload/` (10 bundles) | dist-kits | 51–338 KB | The same material, rebundled |
 | `repo/` drop-ins, `plugin/` | dist-kits | small | Copies of the paste text |
-| `components.pick.md` | dist-kits only | 17 KB | The site does not serve it (404) |
+| `layouts.pick.md` | dist-kits only | 17 KB | The site does not serve it (404) |
 | `design/skills/`, `design/skill.md`, `AGENTS.md` | repo | 13 KB per skill | Not reachable from the site |
 | The Studio's system prompt | app | — | `DECK_CANON` plus the catalog (`docs/src/components/studio/chat-agent.ts:86`); the one agent context we exercise against real model output |
 
@@ -52,7 +52,7 @@ Three causes, in order of weight.
    `2026-08-30-agent-kit-and-dist-kits.md` measured `registry.npmjs.org/@laticent%2Flattice` as
    "Not found". The only renderer left was marp-cli plus the Marp kit, so `tools/build-agent-kit.mjs`
    built every deck shape around it. `2026-09-05-agent-kit-by-destination.md` §3 then moved the kit
-   from `theme: indaco` to `theme: cuoio` because the Marp kit registers only `lattice`, `cuoio` and
+   from `palette: indaco` to `palette: cuoio` because the Marp kit registers only `lattice`, `cuoio` and
    `cuoio-dark`. Each step was locally correct; together they made Marp the default identity.
 2. **The Marp audit sorts by file.** `tools/marp-inventory.mjs` puts a whole file in one class.
    `build-agent-kit.mjs` legitimately documents export-to-Marp, so all 54 of its mentions land in
@@ -94,13 +94,13 @@ on the branch alike. The folders keep the kit's names rather than new ones (`lay
 | Export | `/agents/render/lattice-export-to-marp.md` | The one page that describes marp-cli | — |
 
 `start.md` and `layouts.md` write nothing twice. Each section is a file or a value the kit already
-builds (`DECK_CANON_SHORT`, the rules, the modifiers) or a field of `components.json` (purpose,
+builds (`DECK_CANON_SHORT`, the rules, the modifiers) or a field of `layouts.json` (purpose,
 capacity, skeleton), so neither can disagree with the rest of the pack. The full `DECK_CANON` is
 `authoring/deck-canon.md`, which `start.md` links.
 
 ### 4.2 Lattice is the renderer
 
-- Front matter is Lattice's: `theme: indaco` and `paginate: true`. No `marp: true`.
+- Front matter is Lattice's: `palette: indaco` and `paginate: true`. No `marp: true`.
 - Render: `npx @laticent/lattice deck.md deck.pdf`, or open the file in the Studio at
   lattice.style/studio for a destination that cannot run a command (a Claude Project, a GPT, a Gem).
 - Check: the bundled `review/check.mjs`, which is code, not a model.
@@ -131,7 +131,7 @@ In the kit build (`assertPack` in `tools/build-agent-kit.mjs`), so `npm run buil
 
 In `test/unit/tools/agent-kit-structure.test.js`:
 
-4. `layouts.md` (until 2026-11-27, `start.md`) names every layout in `components.json`, with its variants on its line, and every
+4. `layouts.md` (until 2026-11-27, `start.md`) names every layout in `layouts.json`, with its variants on its line, and every
    plugin that has a doc, which the pack also carries. The owner asked whether agents would know
    variants, budgets, modifiers and plugins: the first draft carried modifiers and budgets but
    listed no variant names and no plugin at all.
@@ -168,7 +168,7 @@ block. The cause was upstream of the kit: `list-steps.manifest.json`'s `skeleton
 `1. First step — a sentence describing what you do here.`, while the gallery and
 `lib/core/list-shapes.js` both say the canonical ledger shape is `1. Name` with an indented
 `- body`. The whole `1.` line is the step's title, so a dash-joined body renders as part of it.
-Every copy inherited it: the component's own docs, `components.json`, `start.md`, the starter
+Every copy inherited it: the layout's own docs, `layouts.json`, `start.md`, the starter
 deck, and five example decks. No rule caught it, because `ledger-inline-title` only looks for
 `- **Title.** body`.
 
@@ -186,7 +186,7 @@ insight only in one rule's passing mention and the front-matter registers not at
 (`authoring/universal.md`, `authoring/registers.md`), and `start.md` §4 summarizes them from their
 own headings: each "Auto-detected authoring pattern" with its first sentence, and every register
 key. Each layout line also says when that layout takes no key insight or below-note, read from
-`authoring.blocks` in `components.json` (the same predicate the render uses). That brought
+`authoring.blocks` in `layouts.json` (the same predicate the render uses). That brought
 `start.md` to about 42,700 characters (~10.7k tokens), so its budget moved from 40,000 to 48,000.
 
 Shipping the universal reference surfaced two more teaching defects, both fixed at the source:
@@ -211,7 +211,7 @@ written without (983 o200k tokens, measured):
 |---|---|---|
 | Title, version, the link to all layouts | `packages/lattice/package.json` `version` | 32 |
 | The file: a whole title, list and closing deck, and how a record names a layout | `DECK_SETTINGS` (`theme`, `pagination`, `color-mode`), each layout's `skeleton`, `silent` on the bookends as the canon says | 158 |
-| What a good deck is | `DECK_CANON_SHORT`, less its RIGHT COMPONENT bullet (§4 is that bullet, as a list) and its CARD-style bullet (§3's nest rule says it, naming the layouts) | 191 |
+| What a good deck is | `DECK_CANON_SHORT`, less its RIGHT LAYOUT bullet (§4 is that bullet, as a list) and its CARD-style bullet (§3's nest rule says it, naming the layouts) | 191 |
 | Rules | `essentials(SOLO_LAYOUTS)`, less what the canon and §1 already say and the unclosed-comment rule the linter reports, with the nest and bodied-row rules as one line; where content goes on each listed layout with no heading slot (from the slot contracts) and the `NUMBER_SLOT_LAYOUTS` row, from their skeletons; the notes, from `NOTE_NAMES` | 232 |
 | The 19 common layouts | `SOLO_LAYOUTS` + `SOLO_INTENT`, the solo text's own list | 235 |
 | Modifiers | a record with a modifier, the first token of three `UNIVERSAL_GROUPS` (mood, tone, insight), and the link | 63 |
@@ -227,7 +227,7 @@ What `start.md` no longer says, and where each now lives:
 | The inline notation (pills, icons, sparks, checks) | `layouts.md` §5 |
 | The detailed rules: kpi row colors, kpi key-insight fit, the `big-number`/`quote` claim, timeline status words, `profile:` | `layouts.md` §1 and §2 |
 | The full canon: traps, rhythm, chrome word budgets | `authoring/deck-canon.md` (linked) |
-| The canon's RIGHT COMPONENT bullet | `start.md` §4's list does its job; `authoring/deck-canon.md` |
+| The canon's RIGHT LAYOUT bullet | `start.md` §4's list does its job; `authoring/deck-canon.md` |
 | The canon's CARD-style bullet | `start.md` §3's nest rule, which names every listed layout lint holds to it |
 | The ledger and statement rules for layouts outside the 19 (`authority-chain`, `regulatory-update`, `split-compare`, `principles`) | the linter, which reports both (`split-bodyless-item`, `statement-ol-bold`); `main`'s `start.md` never carried them either |
 | Every modifier token but `dark`, `tone-pass` and `insight-key` (chrome, decoration, state, table and the rest) | `authoring/modifiers.md` (linked); `silent` is in §1's deck |

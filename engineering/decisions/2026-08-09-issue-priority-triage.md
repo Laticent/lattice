@@ -170,7 +170,7 @@ only suite watching the Studio is dark.
 **P1 — security.** All three put untrusted input on a same-origin surface that
 holds a user's OpenRouter key.
 
-6. **#1458** — untrusted theme CSS reaches the Studio preview.
+6. **#1458** — untrusted palette CSS reaches the Studio preview.
 7. **#617** — zip-slip / path traversal on filesystem-backed (desktop, CLI)
    `.lattice-*.zip` import.
 8. **#1246** — **demoted from first to last in this band, and re-scoped.**

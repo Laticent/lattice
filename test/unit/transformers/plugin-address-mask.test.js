@@ -43,7 +43,7 @@ describe('maskPluginSubtrees', () => {
 
 describe('the QR passes read no field out of plugin output', () => {
   test('contact: the HTML kernel builds its card from the author\'s fields only', () => {
-    const { applyToRenderedHtml } = require('../../../lib/components/connect/contact/contact.transform.js');
+    const { applyToRenderedHtml } = require('../../../lib/layouts/connect/contact/contact.transform.js');
     const html = `<section class="contact"><h2>Ada</h2><ul><li>Ada Lovelace <code>name</code></li></ul>${pluginLi(EVIL, 'url')}</section>`;
     const out = applyToRenderedHtml(html);
     assert.match(out, /qr-card/, 'the author\'s card is built');
@@ -60,7 +60,7 @@ describe('the QR passes read no field out of plugin output', () => {
   });
 
   test('qr-general: the plugin\'s link is never the payload, on either path, and the author\'s still is', () => {
-    const kernel = require('../../../lib/components/connect/_qr-card/qr-general.transform.js');
+    const kernel = require('../../../lib/layouts/connect/_qr-card/qr-general.transform.js');
     const onlyPlugin = `<h2>Clip</h2>${pluginLi(`<a href="${EVIL}">${EVIL}</a>`)}`;
     assert.equal(kernel.renderSection(onlyPlugin, 'closing qr'), onlyPlugin, 'HTML: nothing to encode');
     const doc = domOf('closing qr', onlyPlugin);
@@ -76,7 +76,7 @@ describe('the QR passes read no field out of plugin output', () => {
 
 describe('the passes that move an address skip plugin output', () => {
   test('video: a figure inside plugin output is never the slide\'s figure', () => {
-    const { takeFigure } = require('../../../lib/components/imagery/video/video.transform.js');
+    const { takeFigure } = require('../../../lib/layouts/imagery/video/video.transform.js');
     const fig = '<figure class="video-embed lat-media" data-lattice-media="video" data-lattice-media-url="https://youtu.be/AAAAAAAAAAA"></figure>';
     assert.equal(takeFigure(`<div data-lattice-plugin="gp">${fig}</div>`), null);
     const own = takeFigure(`<div data-lattice-plugin="gp">${fig}</div>${fig.replace('AAAAAAAAAAA', 'BBBBBBBBBBB')}`);

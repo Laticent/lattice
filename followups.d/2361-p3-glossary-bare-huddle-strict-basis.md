@@ -13,7 +13,7 @@ why now   — font-scale-fit.md Amendment (9) re-measured glossary on the strict
             (`calibrate-capacity glossary --scale l --size 4k`): bare, huddle holds 7 up to 13
             words, not 8. A 4k `venue: huddle` deck with eight short glossary terms clips, and
             neither lint nor `glossary: auto` pagination says so. On a 720-high deck 8 fit.
-where     — lib/components/inventory/glossary/glossary.manifest.json (`venueCapacity.byWords`,
+where     — lib/layouts/inventory/glossary/glossary.manifest.json (`venueCapacity.byWords`,
             huddle); lib/core/glossary-auto.mjs `GLOSSARY_VENUE_ROWS` (the mirror, pinned by
             test/unit/core/glossary-auto.test.js)
 done when — the owner decides whether `glossary: auto` pages at the strict count (one more page

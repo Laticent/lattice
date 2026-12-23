@@ -71,10 +71,10 @@ describe('slide-prose round-trip — structure is preserved (the Lexical killer)
 	});
 
 	it('big-number + ordered list preserves the numbering', () => {
-		const md = ['## Everything you need to ship.', '', '1. 53', '   - components', '2. 14', '   - themes'].join('\n');
+		const md = ['## Everything you need to ship.', '', '1. 53', '   - components', '2. 14', '   - palettes'].join('\n');
 		const out = roundTripSlideProse(md);
 		expect(/1\.\s+53\n\s+-\s+components/.test(out)).toBe(true);
-		expect(/2\.\s+14\n\s+-\s+themes/.test(out)).toBe(true);
+		expect(/2\.\s+14\n\s+-\s+palettes/.test(out)).toBe(true);
 	});
 
 	it('a thematic break serializes as `***`, never `---` (never a phantom slide split)', () => {

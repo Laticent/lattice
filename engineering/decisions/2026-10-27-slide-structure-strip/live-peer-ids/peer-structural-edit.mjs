@@ -12,7 +12,7 @@ const executablePath = existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browse
 const launch = () => chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [...(proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=127.0.0.1;localhost'] : []), '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const seed = () => localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
 const t0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
-const DECK = '---\ntheme: indaco\n---\n\n' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((t) => `# ${t}\n\nBody of ${t}.`).join('\n\n---\n\n') + '\n';
+const DECK = '---\npalette: indaco\n---\n\n' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((t) => `# ${t}\n\nBody of ${t}.`).join('\n\n---\n\n') + '\n';
 
 const hb = await launch();
 const hctx = await hb.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });

@@ -551,7 +551,7 @@ test('an Explore reload paints one geometry per element too', async ({ page }) =
 	const log = (await page.evaluate(() => (window as unknown as { __frameLog: FrameLog }).__frameLog)) as FrameLog;
 	// The editor pane does not exist in Explore (the layout removes it), so it is not tracked.
 	// EVERYTHING ELSE IS, including the preview pane and the walk bar — which used to be
-	// excluded, because the bar mounted only once the component's plan had been fetched and took
+	// excluded, because the bar mounted only once the layout's plan had been fetched and took
 	// ~100px off the bottom when it did (#1588). The bar is now Explore chrome rather than walk
 	// state: mounted from the SSR'd markup with a height its contents cannot change.
 	assertOneGeometry(log, ['bar', 'previewPane', 'walkBar', 'slide']);
@@ -963,7 +963,7 @@ for (const c of [
 		// Reach the origin first so localStorage is writable — on a page WITHOUT the Playground
 		// island, and that is the whole point. Seeding from `/playground/?view=edit` booted the
 		// app, and the app persists as it mounts: measured here, `lattice-docs-pg-view: "edit"`
-		// (plus component, inserted-hash and focus) is back in storage within 250ms of the
+		// (plus layout, inserted-hash and focus) is back in storage within 250ms of the
 		// `clear()`, on every run. So "a pristine profile" was a profile the fixture had just
 		// re-poisoned with `edit`, and whether the poison beat the reload was a race — which is
 		// exactly the shape of the failures: only the four cases expecting `read` ever failed,
@@ -1075,7 +1075,7 @@ test.describe('the newcomer bake', () => {
 		await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
 		await expect(page.locator('.pg-preview-wrap.is-live')).toBeVisible({ timeout: 30_000 });
 		const before = await page.evaluate(() => history.length);
-		// Another component is a new deck: a full write over the adopted bake.
+		// Another layout is a new deck: a full write over the adopted bake.
 		await page.locator('#pg-template-trigger').click();
 		await page.keyboard.type('agenda');
 		await page.keyboard.press('Enter');

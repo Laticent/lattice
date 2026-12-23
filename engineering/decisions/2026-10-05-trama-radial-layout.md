@@ -155,7 +155,7 @@ number wrong in both directions:
   values set), `%` 0.98em and `M` 1.04em, while most lowercase letters paint 0.5 to 0.65em.
 
 So values ran short and names ran long. Across every hub-spoke label on the demo deck, the
-component gallery and the baseline gallery under `mode: sketch` (340 labels), 51 painted
+layout gallery and the baseline gallery under `mode: sketch` (340 labels), 51 painted
 wider than their estimate, the worst `8M` at 1.270×, while the median name was billed 12%
 wide. `$120M` reached 1.052 of the hub radius, past the disc edge.
 
@@ -195,7 +195,7 @@ breaks, which shrank the type and the hub value under a hyphenated name; that is
 `GLYPH_UPPER_FONTS` pins, so a face swap fails `checkFontMetricsPin`, and
 `npm run fonts:measure` now re-measures `HAND_ADVANCE` beside `GLYPH_UPPER` and fails
 `--check` on an entry that under-counts. It lives in `lib/core`, not beside `GLYPH_UPPER`,
-because `lib/core` may not import `lib/components` (`.dependency-cruiser.cjs`).
+because `lib/core` may not import `lib/layouts` (`.dependency-cruiser.cjs`).
 `test/unit/components/hub-spoke.test.js` pins the estimate between 1.00× and 1.06× of 13
 measured strings.
 

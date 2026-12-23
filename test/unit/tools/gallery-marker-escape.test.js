@@ -10,7 +10,7 @@
  *
  * The escape therefore lives in the deck generator, not in the manifest: written into the
  * manifest it would leak a literal backslash into every docs page and into
- * `dist/docs/components.json`, and a manifest author would have to know a deck grammar
+ * `dist/docs/layouts.json`, and a manifest author would have to know a deck grammar
  * exists.
  */
 
@@ -18,10 +18,10 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CHECKLIST = path.join(ROOT, 'lib', 'components', 'inventory', 'checklist');
+const CHECKLIST = path.join(ROOT, 'lib', 'layouts', 'inventory', 'checklist');
 
 describe('generated galleries — quoted state markers stay literal on a slide', () => {
   const gallery = fs.readFileSync(path.join(CHECKLIST, 'checklist.gallery.md'), 'utf8');
@@ -42,7 +42,7 @@ describe('generated galleries — quoted state markers stay literal on a slide',
   });
 
   test('no generated gallery quotes an unescaped marker anywhere', () => {
-    // The census: a NEW component whose manifest quotes `[x]` in prose gets the same
+    // The census: a NEW layout whose manifest quotes `[x]` in prose gets the same
     // treatment for free. Without this the next one silently ships discs.
     const bad = [];
     const walk = (dir) => {
@@ -60,8 +60,8 @@ describe('generated galleries — quoted state markers stay literal on a slide',
         }
       }
     };
-    // Every component root, the plugins' kinds (the chart kinds) included.
-    for (const root of componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
+    // Every layout root, the plugins' kinds (the chart kinds) included.
+    for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
     assert.deepEqual(bad, [], `a generated gallery quotes a marker that will render as a disc:\n${bad.join('\n')}`);
   });
 });

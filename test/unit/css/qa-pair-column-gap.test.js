@@ -41,7 +41,7 @@ const path = require('node:path');
 
 const STYLES = path.resolve(
   __dirname,
-  '../../../lib/components/inventory/q-and-a/q-and-a.styles.css',
+  '../../../lib/layouts/inventory/q-and-a/q-and-a.styles.css',
 );
 
 describe('q-and-a pair column gap', () => {

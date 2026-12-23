@@ -1,4 +1,4 @@
-// A light/dark toggle in the Studio must not swap the shared sheet. Every `themes/*-dark` is its base plus one
+// A light/dark toggle in the Studio must not swap the shared sheet. Every `palettes/*-dark` is its base plus one
 // `color-scheme: dark` rule, so `splitModeRule` takes that rule out of the sheet and the frame carries it in
 // `<style id="lattice-sheet-mode">`, right after the sheet link. Measured before: 252 ms a toggle at 4x CPU, the
 // whole ~1.5 MB sheet parsed again (docs/scripts/frame-bench.mjs, 2026-12-06).
@@ -18,7 +18,7 @@ import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer, splitModeRule } from './single-slide-render';
 
 const ROOT = join(__dirname, '..', '..', '..');
-const THEMES = join(ROOT, 'themes');
+const THEMES = join(ROOT, 'palettes');
 const RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
 
 describe('splitModeRule on the real palettes', () => {
@@ -120,7 +120,7 @@ describe('the frame carries the mode rule beside one shared sheet', () => {
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: HTML, css }));
 		const host = document.createElement('figure');
 		document.body.appendChild(host);
-		await createSingleSlideRenderer({ themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' }).renderInto(host, `mode ${++tileN}`, false, undefined, undefined, undefined, '.mine{color:red}');
+		await createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' }).renderInto(host, `mode ${++tileN}`, false, undefined, undefined, undefined, '.mine{color:red}');
 		return host.querySelector('iframe')?.getAttribute('srcdoc') ?? '';
 	}
 

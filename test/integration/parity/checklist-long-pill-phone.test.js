@@ -1,6 +1,6 @@
 /**
  * Integration: on a phone a checklist row's long status pill wraps at 45% of the row instead of squeezing the row's
- * text to one word a line (lib/components/inventory/checklist/checklist.styles.css; owner, 2026-11-16, "fix all";
+ * text to one word a line (lib/layouts/inventory/checklist/checklist.styles.css; owner, 2026-11-16, "fix all";
  * fit-everywhere-model.md §25). The pill never wrapped and the text before it is an anonymous flex item with no floor,
  * so `{"order the cap, rotate it, or say it out loud"}` held its full width and the row ran 1252px tall at x1.4
  * (system-design-foundations.md 199). Cases, on the real CLI export at square:
@@ -23,7 +23,7 @@ const { splitSections } = require('@laticent/ordito');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

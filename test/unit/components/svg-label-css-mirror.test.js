@@ -104,7 +104,7 @@ describe('quadrant: kernel font sizes mirror quadrant.styles.css', () => {
   };
 
   // THE SELECTORS ARE PINNED LITERALLY, so quadrant's carry its collision guard
-  // (`:where(:not(.radar))`, #2132 — `quadrant` is both a component id and a `radar`
+  // (`:where(:not(.radar))`, #2132 — `quadrant` is both a layout id and a `radar`
   // variant token). That is the intended coupling: this test asserts the kernel and the
   // stylesheet agree about ONE rule, so it has to name the rule exactly as written.
   for (const [key, selector] of [
@@ -163,7 +163,7 @@ describe('radar: kernel font sizes mirror radar.styles.css', () => {
 // slightly wrong, which is the worst kind of drift.
 //
 // This is exactly the failure the SVG-native legend conversion hit and recorded
-// ("audit the component's existing aspect-ratio / max-height FIRST — the kernel
+// ("audit the layout's existing aspect-ratio / max-height FIRST — the kernel
 // is the easy part"), so it gets a gate rather than a comment.
 describe('radar mini viewBox ↔ CSS box mirror', () => {
   const css = read('lib/plugins/chart-family/kinds/radar/radar.styles.css');
@@ -290,7 +290,7 @@ describe('heatmap: kernel font sizes mirror the rules that paint them', () => {
   // TWO STYLESHEETS, and that is the point of this block. `FS.col` mirrors a
   // rule heatmap owns; `FS.row` mirrors the FAMILY's `.cart-cat`, because row
   // names come off the substrate's `buildCategoryLabels`, which emits no
-  // member class. The first cut of this component styled a `.heatmap-row-label`
+  // member class. The first cut of this layout styled a `.heatmap-row-label`
   // that matched nothing, and the gutter width rode on a number nothing in the
   // tree connected to what was painted.
   for (const [key, file, selector] of [

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 logo: sample:logo-acme-mark.svg
 header: "Lattice · the marker corner"

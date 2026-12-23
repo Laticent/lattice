@@ -62,7 +62,7 @@ const REQUIRED = [
 	['activity-rail band', /class="ssr-band ssr-activityrail"/],
 	['activity-rail launchers', /aria-label="Studio panels"/],
 	['chrome geometry seed', /setAttribute\(\s*['"]data-ssr-chrome['"]/],
-	// The chrome is the APP'S OWN components rendered to static HTML at build time, so a real
+	// The chrome is the APP'S OWN layouts rendered to static HTML at build time, so a real
 	// glyph in the shipped HTML is the proof that path still runs. If <StudioChromeSkeleton>
 	// silently stopped rendering (a bad import, a client directive added by mistake), the bands
 	// above would still be present and empty — this is what catches that.

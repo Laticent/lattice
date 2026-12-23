@@ -2,7 +2,7 @@
 
 > Native radar / spider chart — items rated across multiple axes.
 
-**Function** evidence · **Form** scatter · **Substance** series
+**Purpose** evidence · **Frame** scatter · **Content** series
 
 **Drawn with** `svg` — The web, spokes, area polygons, axis labels, the key and — since the 2026-07-27 conversion — the small-multiples captions are all one `<svg>`. Each mini carries its series name in a fixed caption band inside its own viewBox, so a standalone SVG export of a small-multiples radar names its four shapes instead of shipping them blank, and chart-motion moves a mini's caption with the mini rather than leaving it behind. In a PANE the radar lays out for the pane's box: the kernel picks the key's side and a type scale for the rim labels, ticks and sector names, scored by the size the rim labels print, which grows toward a title-only radar slide's (14px on a 1280px page) and stops there, while the web gives up to a quarter of its size. The ticks stop growing before they crowd a ring. The scales ride the root as `--radar-type-scale` and `--radar-tick-scale`, which the stylesheet multiplies into the theme's own sizes. The 14px holds to the accuracy of the engine's pane-height estimate, which runs short under a long wrapped note. An ordinary radar slide is unchanged. Demo: `examples/panes-radar.md`.
 
@@ -96,7 +96,7 @@ Use to compare 2–4 options across the same 4–8 criteria. Each option becomes
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `target` — target
 
@@ -283,14 +283,14 @@ Rings stripped to the shape.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quadrant`](../quadrant/quadrant.docs.md) — two axes are enough — the other six dimensions drop out
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — the criteria are categorical (pass/fail), not graded
-- [`kpi`](../../../../components/evidence/kpi/kpi.docs.md) — the comparison is one option's metrics, not multi-option
-- [`table`](../../../../components/comparison/table/table.docs.md) — a precise tabular comparison reads better than a shape
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — the criteria are categorical (pass/fail), not graded
+- [`kpi`](../../../../layouts/evidence/kpi/kpi.docs.md) — the comparison is one option's metrics, not multi-option
+- [`table`](../../../../layouts/comparison/table/table.docs.md) — a precise tabular comparison reads better than a shape
 - [`piechart`](../piechart/piechart.docs.md) — the question is part-to-whole, not multi-criterion
 
 ## Demo deck

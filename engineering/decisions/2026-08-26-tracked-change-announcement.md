@@ -26,7 +26,7 @@ are right approach but i could be wrong. authors also author `<ins>`/`<del>` rig
 ## 1. The premise checks out — the diagnosis did not
 
 **Authors do write them by hand.** `redline.docs.md` documents
-`<del>old wording</del> <ins>new wording</ins>` as the component's contract, and Markdown has no
+`<del>old wording</del> <ins>new wording</ins>` as the layout's contract, and Markdown has no
 insertion syntax, so raw HTML is the only way to write one.
 
 **`<figure>`/`<figcaption>` is already right.** `video.transform.js:105` emits a real one, and the
@@ -121,8 +121,8 @@ reader's bug, and duplicating text in every deck on every surface is not the pla
 `redline`'s own manifest description carried `<ins>/<del>` unescaped, so the engine parsed them as
 live elements. The gallery cover rendered *"verbatim language with inline / tracking the amendment"* —
 the words "ins" and "del" eaten, and the remainder of the sentence underlined AND struck through, i.e.
-displayed as a live tracked change on the summary line of the component about tracked changes. Every
-other component backticks a tag it mentions; redline was the outlier. Fixed at the manifest, which
+displayed as a live tracked change on the summary line of the layout about tracked changes. Every
+other layout backticks a tag it mentions; redline was the outlier. Fixed at the manifest, which
 regenerates the docs, the gallery and the VS Code snippet. CI's golden-diff confirms it is the only
 slide in the corpus whose pixels move.
 

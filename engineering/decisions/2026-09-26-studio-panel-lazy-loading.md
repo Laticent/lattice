@@ -74,7 +74,7 @@ A lazy panel saves nothing while another startup module still imports it. Two do
 - `WorkspaceSheet.tsx:29` imports `DeleteBtn` from `Library.tsx`. Move `DeleteBtn` to its
   own file (`delete-btn.tsx`). HARD RULE #15 still holds: it stays one shared button.
 
-Both are pure moves of one exported component; no behavior changes.
+Both are pure moves of one exported layout; no behavior changes.
 
 ## When each panel's code loads
 

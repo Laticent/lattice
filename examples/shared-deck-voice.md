@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 pace: deliberate
 header: "Lattice · a shared deck finds its voice"

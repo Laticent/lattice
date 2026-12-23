@@ -95,7 +95,7 @@ describe('a split content page centers its cards unless the author chose', () =>
   const cardsCap = { 'cards-grid': { axis: 'item', hard: 2 } };
   const grid = (cls, cards) => `<section data-lattice-slide="1" class="cards-grid${cls}" data-align="${cards}"><h2>T</h2>${list(4)}</section>`;
   const stamps = (html) => [...html.matchAll(/<section\b[^>]*data-split-role="body"[^>]*>/g)].map((m) => (m[0].match(/data-align="([^"]*)"/) || [])[1]);
-  test('no choice: every content page centers, whatever the component default was', () => {
+  test('no choice: every content page centers, whatever the layout default was', () => {
     const r = splitDoc(grid('', 'spread'), cardsCap);
     assert.ok(r.changed);
     assert.ok(stamps(r.html).every((v) => v === 'middle'), stamps(r.html).join(','));

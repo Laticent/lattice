@@ -1,7 +1,7 @@
 ---
 marp: true
 size: portrait
-theme: indaco
+palette: indaco
 color-mode: dark
 finish: atrium
 pagination: true

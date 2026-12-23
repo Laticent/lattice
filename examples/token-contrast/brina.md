@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: brina
+palette: brina
 pagination: true
 footer: "Brina · secondary + label tiers, light & dark"
 ---

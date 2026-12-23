@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "hub-spoke",
   "plugins": {
     "optional": [
@@ -18,10 +18,10 @@
       "detail"
     ]
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "canvas",
-  "substance": "series",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "The hub, the satellites, the connectors, the arrowheads, the halos, the labels and the group key are all one `<svg>`. Connectors are filled bands rather than strokes, so a flow class can step their width without a finish or an export flattening it, and the key band sits inside the same viewBox so a swatch can never drift from the satellites it names.",
   "kernel": {
@@ -90,7 +90,6 @@
   ],
   "searchTerms": ["hub", "network", "partners", "ecosystem", "connections"],
   "description": "Hub and spoke — one center, its satellites, and what flows between them.",
-  "purpose": "Use bar or stacked-bar instead when the claim is a ranking or a share: a length or a stacked segment compares values far better than a disc does. Use hub-spoke when the claim is the STRUCTURE — one center and what hangs off it (a program office and its workstreams, a platform and its partners, a distribution center and its regions) — with the values printed beside each satellite. Satellites are neutral unless you group them; a status pill (`at-risk`, `blocked`) marks its own spoke; `sized` scales disc area and `flow-out` / `flow-in` / `flow-both` step connector weight, only when you ask.",
   "variants": [
     "sized",
     "flow-out",
@@ -145,6 +144,9 @@
     "sample": "<!-- @meta{hub-spoke} -->\n\n`Partner ecosystem · By capability`\n\n## Stress test — twelve partners across four capabilities, three apiece.\n\n- Lattice platform\n  - Northwind Data `Data`\n  - Quarry Analytics `Data`\n  - Lumen Warehouse `Data`\n  - Halcyon Pay `Payments`\n  - Arbor Identity `Payments`\n  - Ledgerline `Payments`\n  - Beacon Retail `Distribution`\n  - Keel Logistics `Distribution`\n  - Harbor Freight Co `Distribution`\n  - Tessera Cloud `Infrastructure`\n  - Stratus Edge `Infrastructure`\n  - Pylon Networks `Infrastructure`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use bar or stacked-bar instead when the claim is a ranking or a share: a length or a stacked segment compares values far better than a disc does. Use hub-spoke when the claim is the STRUCTURE — one center and what hangs off it (a program office and its workstreams, a platform and its partners, a distribution center and its regions) — with the values printed beside each satellite. Satellites are neutral unless you group them; a status pill (`at-risk`, `blocked`) marks its own spoke; `sized` scales disc area and `flow-out` / `flow-in` / `flow-both` step connector weight, only when you ask."
+    },
     {
       "title": "The structure is the claim",
       "body": "A program office and its workstreams, a platform and its partners, a hub warehouse and the regions it serves. Six to eight satellites read best; twelve is the cap."

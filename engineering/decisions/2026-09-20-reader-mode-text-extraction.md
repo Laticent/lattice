@@ -34,7 +34,7 @@ Safari Reader wants a heading followed by ~2000+ characters in a block and respo
 markup. **"which this repo emits nowhere" was wrong, and it was wrong because it was read
 off our source rather than off a served page.** Starlight emits `og:type=article` itself,
 on every docs page — verified on the served `/getting-started/` and `/introduction/`. What
-the site genuinely had nowhere was the JSON-LD, and the component pages (real prose, 71 of
+the site genuinely had nowhere was the JSON-LD, and the layout pages (real prose, 71 of
 them) had neither. Both are fixed; see the last bullet below. So Safari's bar is higher
 than Firefox's, and a deck that clears one may not clear the other.
 
@@ -259,19 +259,19 @@ write. The regression tests now in `read-export.test.js` encode both questions.
   carries, which recovered `state-chart` immediately — its transform authors "States — 1. Draft
   (start); … Transitions — on submit, Draft to In Review" for the accessibility tree, and the
   article was throwing it away. `journey` had no equivalent, and that was a gap in the
-  COMPONENT rather than the projection: a screen-reader user got actor initials and a run of
+  LAYOUT rather than the projection: a screen-reader user got actor initials and a run of
   bare digits. So `journeyDesc` was built where `stateChartDesc` lives, and the board carries
   it as an sr-only first child — "Actors — prospect, user. Discover — Search (prospect), mood 4
   of 5; …". Both readers are served by one sentence. Verified pixel-identical across all eight
   slides of `examples/chart-narration.md`, because an sr-only element that stopped being hidden
   would print on every journey slide and in every raster.
-  The kernel reads three channels off the SECTION — the author's `describe:`, a component's
+  The kernel reads three channels off the SECTION — the author's `describe:`, a layout's
   `data-lattice-desc`, then an SVG `<desc>` — and the first of those was dead on arrival when
   scoped to the stage, since `describe:` is injected outside `.cell-stage`. Document order gives
   the author priority for free. Deliberately NOT synthesized from markup: measured, the generic
   block walk over a journey stage yields `PprospectSsalesUuserOonboarding` and
   `Pain12345Delight`, the index welded to its label. An invented description is worse than an
-  absent one, so a component that describes itself nowhere still gets the note alone.
+  absent one, so a layout that describes itself nowhere still gets the note alone.
 - ~~**The bake's UTF-8 double-encoding now reaches the reading article.**~~ **Resolved
   2026-09-24, and it was never the bake.** The `functionplot` fence packs its config as UTF-8
   base64, and BOTH inflaters decoded it with a bare `atob`: the runtime's
@@ -330,7 +330,7 @@ write. The regression tests now in `read-export.test.js` encode both questions.
 - ~~**No JSON-LD or `og:type` anywhere on the docs site.**~~ **Resolved 2026-09-21, and the
   claim was half wrong.** Measured on the served site rather than read off the source:
   Starlight already emitted `og:type=article` on every docs page. The real gaps were the
-  JSON-LD, missing everywhere, and the 71 component pages plus their bucket indexes, which
+  JSON-LD, missing everywhere, and the 71 layout pages plus their bucket indexes, which
   carried neither signal despite being ordinary prose. One `ArticleSchema.astro` now emits
   the record, rendered from a Starlight `Head` override, from `ComponentsLayout`, and from
   `/comparison`; `ComponentsLayout` and `/comparison` also emit the `og:` tags they lacked.

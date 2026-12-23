@@ -5,7 +5,7 @@
  *
  * The badge treatment (compare-prose.styles.css) styles the leading `.lat-label`
  * of each card as an absolute-positioned filled corner tag. Under the Form
- * default (on since 2026-06-26), masthead-lift wraps a migrated component's body
+ * default (on since 2026-06-26), masthead-lift wraps a migrated layout's body
  * one level deeper — `section.decision > .cell-stage > ol > li > .lat-label`. A rule
  * left addressing the PRE-migration bare `section.decision > ol` child silently
  * stops matching the wrapped card, and the badge degrades to plain inline text
@@ -13,7 +13,7 @@
  * selector-alignment cleanup.
  *
  * This renders with Form ON (the shipped default) — the component-invariant
- * layer-3 harness pins `form: off` for component isolation, so it structurally
+ * layer-3 harness pins `form: off` for layout isolation, so it structurally
  * cannot see this Form-composed property. We drive the REAL emulator + real
  * Chromium computed styles (HARD RULE #23), not a selector-string check.
  *

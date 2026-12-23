@@ -307,14 +307,14 @@ as an argument with that read as the default, so its tests pass the tier in and 
   (MR-3 under `?tier=lite`: 31 steals in 12 runs, about two documents per reopen, each permanent on WebKit). With the
   spare: 0 steals, and the document count flat across reopens in 12 of 12 runs. The spare is not one more tile on
   screen: the pool's reported `capacity` stays the ceiling. A frame is STALE when no tile has its LOOK (palette, mode,
-  theme, and the host's deck-wide CSS, as the overview's) any more: a look change leaves every free frame stale, and the pool reuses stale frames before it grows
+  palette, and the host's deck-wide CSS, as the overview's) any more: a look change leaves every free frame stale, and the pool reuses stale frames before it grows
   (growing past them doubled a one-shape grid on FULL, 10 frames to 20). Staleness is never read from which tiles are
   registered, because a filter or a remounted panel unregisters the Mermaid tile for a while, and calling its frame
   stale then cost a new frame on every round trip (both found by the checker). With NO tile registered (a search that
   matches nothing renders an empty state), staleness is judged by the last looks the grid had: the empty set called
   every frame stale and trimmed the spare on every empty-search bounce (found by #3441's card grader). Whether a tile's CSS is the deck's or its
   own is the HOST's word too (`PreviewPool tileCss`, passed only by the Add slide gallery), not inferred from the tiles:
-  inferring it turned the gallery's CSS deck-wide whenever a filter hid its local component, and its frame was made and
+  inferring it turned the gallery's CSS deck-wide whenever a filter hid its local layout, and its frame was made and
   destroyed on every round trip (found by #3441's card grader). So a one-shape grid never uses the
   spare, and a grid that once mixed shapes keeps it until a look change retires it. It applies on every tier and to a
   host's own `maxSlots` too, and never passes `HARD_MAX_SLOTS`.
@@ -465,7 +465,7 @@ versions and how to update, and it looks like the site, not like an error page.
   one." On screens 980 px and wider the slide sits beside the words, so the card fits 1440 x 900 without scrolling.
   Rejected: A (the same card without the slide), which shows less of what the reader is missing, and C (a full editorial
   page with a slideshow), which costs the most and has the most to break in an old browser. To re-render the slide after
-  the hero changes: `lattice <deck>.md <out>.png` on the hero source with `theme: cuoio` and `color-mode: light|dark`, then
+  the hero changes: `lattice <deck>.md <out>.png` on the hero source with `palette: cuoio` and `color-mode: light|dark`, then
   `convert <png> -resize 1120x -strip -interlace JPEG -quality 82 <jpg>`.
 - **Semantic and readable (owner's ask, same day).** The notice is an `alertdialog` (`aria-modal`), named by its `h1`
   and described by its lead, so a screen reader announces both as it opens. Inside, an `article` holds a `header` (eyebrow,

@@ -18,7 +18,7 @@ the reader is supposed to do with it.** A mark you read *on* is a surface and mu
 be quiet. A mark you read *as a value* is a datum and may be loud. R0 is derivable
 by looking — no lookup table of member names — and it is anchored to a hard number
 rather than to taste: `--text-heading` on the 82% level fails AA in **117 of 224**
-theme × mode × slot combinations, while the two quiet levels fail 0 and 1. "Quiet
+palette × mode × slot combinations, while the two quiet levels fail 0 and 1. "Quiet
 enough to read on" is a contrast floor, not an opinion.
 
 **But one binary question can only carry one distinction, and charts differ along
@@ -248,9 +248,9 @@ near-misses of one token — they are different tokens:
   member's axis is border-gray. A reference line drawn in body ink out-ranks the
   labels it is supposed to sit behind.
 - **`gantt` paints its ticks in `--accent`** (`#006fa8`), the one colour in the
-  theme reserved for emphasis, on the quietest text in the figure.
+  palette reserved for emphasis, on the quietest text in the figure.
 
-The fix is not new colour — every value above is already a theme token. It is an
+The fix is not new colour — every value above is already a palette token. It is an
 ORDER, declared once and spent by role rather than by member:
 
 > **Rule C1 — chrome is one ladder, weakest to strongest, and a member picks a

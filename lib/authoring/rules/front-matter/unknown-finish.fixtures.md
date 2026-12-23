@@ -1,8 +1,10 @@
 # `deck/unknown-finish`
 
-A `finish:` value that is not one of the register's names (`finishNames`). The deck renders as if the key were unset, so the
-author's choice does nothing and nothing says so. Ported from lint-core's `unknown-finish`; the reading is
-`pick: 'loose'`, `value: 'bare'` (lib/authoring/rules/front-matter/register-value.js says what each means).
+A `finish:` word that is not a finish name (`finishNames`), a strength or a mask (`finishAxisNames`), or a second word on
+an axis already set. The deck ignores the word: an unknown lone word draws no finish, and a second word on one axis
+does nothing, and nothing says so. Ported from lint-core's `unknown-finish`, through the one reading both share
+(lib/authoring/rules/front-matter/finish-words.js). The line is the last column-0 `finish:` line, else the first
+indented one.
 
 A typo close to one name is fixed to it.
 
@@ -19,6 +21,24 @@ finish: ⟦haloo⟧
 ---
 title: Q3
 finish: halo
+---
+
+# A slide
+```
+
+A typo of a strength or a mask word, beside a name, is fixed the same way.
+
+```md bad axis-typo
+---
+finish: atrium 40 ⟦claer⟧
+---
+
+# A slide
+```
+
+```md fixed axis-typo
+---
+finish: atrium 40 clear
 ---
 
 # A slide
@@ -82,21 +102,19 @@ finish: "halo"  # the deck's register
 # A slide
 ```
 
-A known name, in any case, is quiet.
+A known name, strength and mask, in any case and as a flow list, are quiet.
 
 ```md good
 ---
-finish: ATRIUM
+finish: ATRIUM 40% Clear
 ---
 
 # A slide
 ```
 
-A value that is not a bare name reads as none, as the engine reads it.
-
-```md good not-a-name
+```md good flow-list
 ---
-finish: two words
+finish: [halo, 60, spot-tr]
 ---
 
 # A slide

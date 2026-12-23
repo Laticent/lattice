@@ -1,0 +1,243 @@
+/* split-compare — comparison.split.structure
+ *
+ * Two options, one verdict. 2-column grid + spanning accent verdict row.
+ * Author: `frame label` · ## h2 · p · ul/ol (- opt1 / -- items · - opt2
+ * / -- items) · > verdict. Second top-level list item is always the
+ * preferred option. SlotLabelLift bolts the option label.
+ *
+ * See lib/layouts/split-compare/split-compare.manifest.json for the component contract.
+ */
+
+/* A full-bleed frame: its panes run to the slide's edges, so there is no padded column for a wide
+ * canvas's gutter to follow. The edge chrome keeps the 16:9 inset (base.tokens.css `--frame-inset-x`
+ * without `--_wide-gutter`), where it lines up with the panel text; with the gutter the footer crossed
+ * the panel seam and was cut on mobile-landscape. Equal to the token on every 16:9 canvas. */
+section.split-compare { padding:0; flex-direction:row; --frame-inset-x: calc(2.34375 * var(--_sec-1cqi, 1cqi)); }
+/* The rail's width, stated once: its own `width` and the running-chrome budget at the foot of
+ * this file both read it. Content-box, so the rendered width adds the `--sp-lg` padding twice. */
+section.split-compare { --_panel-w:30%; --_panel-used: min(calc(var(--_panel-w) * var(--_panel-scale, 1)), 62%); --_panel-outer: calc(var(--_panel-used) + 2 * var(--sp-lg)); }
+/* WIDTH — the same two words as split-panel, scaling this layout's own default (split-panel.styles.css § WIDTH). */
+section.split-compare.panel-narrow { --_panel-scale: 0.8; }
+section.split-compare.panel-wide { --_panel-scale: 1.3; }
+section.split-compare .compare-left { width:var(--_panel-used); flex-shrink:0; background:var(--bg-inverse); display:flex; flex-direction:column; justify-content:center; padding:var(--sp-xl) var(--sp-lg); position:relative; }
+/* ── THE SLIDE'S TOP EDGE — one rule, two segments (2026-08-18) ─────────────
+ * Same defect and same fix as `split-panel` (see the long note in
+ * lib/layouts/statement/split-panel/split-panel.styles.css): the section's
+ * spectrum `border-top` sat on top of this component's own 3px accent bar,
+ * because a sovereign frame cannot suppress a mark that is a border rather than
+ * a Tile. The border is dropped and the edge is rebuilt as ONE bar in two
+ * segments, anchored to the PANEL BOXES so the transition lands on the real
+ * seam whatever `width` + padding resolve to.
+ * engineering/decisions/2026-08-18-split-frame-edge-ownership.md */
+/* The two-segment bar below IS the top edge, so the engine keyline yields to it (base.modifiers.css). */
+section.split-compare { border-top: none; --_edge-t: 0; --_bar-t: 0px; --_bar-room-t: 0px; }
+section.split-compare .compare-left::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: calc(var(--_sec-1cqi, 1cqi) * 0.3125); /* section-OWN cqi: route through --_sec-1cqi */
+  /* `--panel-mark` (cat-N, proof/capstone) wins; then the palette's own edge value;
+   * then `--accent`. The middle rung exists because on an ACHROMATIC palette
+   * `--accent` IS the panel fill — onyx measured `#000000` on `#000000`, i.e. the
+   * panel half silently loses its top edge. Gated: composed-contrast surface
+   * `split-panel/edge-mark`. */
+  background: var(--panel-mark, var(--panel-edge-mark));
+  z-index: 3; /* local 0-9 band (design/forms.md 5.2) */
+}
+/* Background, not a positioned pseudo — the same choice, for the same reasons, as split-panel's
+ * supporting zone (see the long note there). */
+section.split-compare .compare-right {
+  background-image: var(--spectrum-bar);
+  background-size: calc(var(--_sec-1cqi, 1cqi) * 100) calc(var(--_sec-1cqi, 1cqi) * 0.3125);
+  background-position: right top;
+  background-repeat: no-repeat;
+}
+section.split-compare:is(.no-spectrum, .spectrum-left, .spectrum-right,
+                         .spectrum-bottom, .no-spectrum) .compare-right {
+  background-image: none;
+}
+section.split-compare.accent .compare-right {
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+section.split-compare .compare-left .frame-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.14em; color:var(--on-bg-inverse-secondary); padding-bottom:var(--sp-sm); }
+section.split-compare .compare-left h2 { font-size:var(--fs-h3); color:var(--on-bg-inverse); font-weight:800; line-height:var(--lh-tight); margin:0; padding-bottom:var(--sp-md); }
+section.split-compare .compare-left p { font-size:var(--fs-body); font-family:var(--font-body); color:var(--on-bg-inverse-secondary); line-height:var(--lh-snug); margin:0; }
+/* Bottom padding clears the footer / pagination chrome (section::after sits at
+ * bottom:1.875cqi and rises ~1.2cqi) so the verdict card never bleeds into it. */
+/* overflow:clip completes the flex cell-tree contract (2026-06-26): min-height:0
+ * lets the body row shrink, overflow:clip walls an over-stuffed options grid at
+ * the panel edge instead of bleeding past it. */
+section.split-compare .compare-right { flex:1; min-height:0; overflow:clip; background-color:var(--bg); display:flex; flex-direction:column; padding:var(--sp-lg) var(--sp-xl) var(--sp-xl) var(--sp-lg); gap:var(--sp-sm); }
+/* The options grid fills the right panel, and the `align:` register (#2317) places its rows
+ * in that height: auto rows size to their options and move under center/top/spread, and grow
+ * to fill under stretch, which is what an unaligned grid did. The manifest declares `stretch`:
+ * the recommendation card sits in this panel below the grid (the blockquote is claimed, so no
+ * coda cell forms and `withCoda` never fires), and a centered grid strands it. */
+section.split-compare .options { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-sm); flex:1; align-content:var(--align-v); }
+section.split-compare .option { background:var(--bg-alt); border-radius:var(--radius-card, var(--radius-md)); padding:var(--sp-md); display:flex; flex-direction:column; gap:var(--sp-sm); border:1px solid var(--border); position:relative; }
+section.split-compare .option > .lat-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.12em; color:var(--text-secondary); font-weight:700; padding-bottom:var(--sp-xs); border-bottom:2px solid var(--border); margin:0; }
+section.split-compare .option.preferred > .lat-label { color:var(--accent); border-color:var(--accent); }
+/* DRAWN, not typed (HARD RULE #29) — `font-size` stays as the `em` basis for the box. */
+section.split-compare .option.preferred::after {
+  content:''; position:absolute; top:var(--sp-sm); right:var(--sp-sm);
+  font-size:var(--fs-meta); line-height:1; pointer-events:none;
+  width:1em; height:1em;
+  background-color:var(--accent);
+  -webkit-mask:var(--shape-spark-open) var(--shape-paint);
+          mask:var(--shape-spark-open) var(--shape-paint);
+}
+section.split-compare .option ul { list-style:disc; padding:0 0 0 var(--sp-md); margin:0; }
+section.split-compare .option ol { list-style:decimal; padding:0 0 0 var(--sp-md); margin:0; }
+section.split-compare .option ul > li,
+section.split-compare .option ol > li { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-snug); padding-bottom:0.46875cqi; }
+section.split-compare .option ul > li:last-child,
+section.split-compare .option ol > li:last-child { padding-bottom:0; }
+/* The verdict is the recommended-option CARD: accent-soft fill + accent
+ * border, with a flush top-left corner tag (accent fill + on-accent ink),
+ * mirroring the ordered-list corner tags in cards-grid. The tag is the
+ * eye-catcher; the recommendation reads as normal body inside the card. */
+section.split-compare .verdict { background:var(--accent-soft); border:1px solid var(--on-accent-soft); border-radius:var(--radius-card, var(--radius-md)); padding:var(--sp-xs) var(--sp-md) var(--sp-sm); --card-tag-gap:var(--sp-xs); --card-tag-rest:var(--sp-xs); overflow:hidden; flex-shrink:0; }   /* padding-top + the tag: lib/base/base.card-tag.css */
+section.split-compare .verdict::before { content:var(--insight-label, 'RECOMMENDATION'); }   /* the corner tag: lib/base/base.card-tag.css */
+section.split-compare .verdict blockquote { margin:0; padding:0; border:none; }
+section.split-compare .verdict blockquote p { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); font-weight:400; line-height:var(--lh-snug); margin:0; }
+
+/* ── Reflow. Two seats, by what each targets:
+ *
+ *  · The section element's OWN flex-direction (rail beside vs above the options)
+ *    can't be container-queried — a `@container lattice` rule on the section would
+ *    be querying the very box it's trying to restyle, and silently no-ops. For a
+ *    FULL-SLIDE layout the deck orientation IS the component's box, so the stack
+ *    stays on the deck-wide data-orientation stamp. Correct, not a fallback.
+ *  · The DESCENDANTS (rail width, the options grid) reflow against the SLIDE's
+ *    `data-family` stamp, same as the stack — the selectors are anchored at
+ *    `section.split-compare:where([data-family=…])`. This is deck-wide, NOT
+ *    box-local: a nested cell stamping its own family would not reach them. The
+ *    box-local reading was an aspiration in these comments and never shipped
+ *    behavior (#1218; see lib/adaptive/families.js "WHAT IT COST").
+ *
+ * NOTE: the option CELLS are deliberately NOT made `container-type: size` here. A
+ * nested size container re-bases every `cqi`-based token inside it to the cell
+ * (CSS resolves `cqi` at the use site), which shrinks the option type — and the
+ * only correct fix, a non-cqi `--_sec-1cqi` stamped on `section` by the engine in
+ * every render path, alters exported PDF bytes and is staged behind sign-off
+ * (2026-06-18-component-adaptive-sizing.md §11). So the genuinely-nested reflow
+ * (a component tracking its CELL's aspect, not the deck's) is NOT yet shipped in
+ * a real component; the foundation enables it. */
+section.split-compare[data-orientation="portrait"],
+section.split-compare[data-orientation="square"] { flex-direction: column; }
+section.split-compare:where([data-family="square"], [data-family="tall"], [data-family="strip"]) .compare-left { width: auto; }
+section.split-compare:where([data-family="square"], [data-family="tall"], [data-family="strip"]) .options { grid-template-columns: 1fr; }
+/* An option's own page in a split run, on a slide read in a hand (fit-everywhere-model.md §24's selector): the question
+ * banner over the option takes `--sp-md` above and below instead of `--sp-xl`, and the heading no gap under it. The
+ * banner repeats the cover's question, so it is the page's running head, not its subject; at x1.4 its full padding
+ * pushed a 45-word option 43px past the page (system-design-foundations.md 180). The cover keeps its own. */
+section:where([data-family="square"], [data-family="tall"], [data-family="strip"]):not(.venue-laptop, .venue-huddle, .venue-conference, .venue-hall, .chart-frame, .keeps-laptop).split-compare[data-split-role="body"] .compare-left { padding-block: var(--sp-md); }
+section:where([data-family="square"], [data-family="tall"], [data-family="strip"]):not(.venue-laptop, .venue-huddle, .venue-conference, .venue-hall, .chart-frame, .keeps-laptop).split-compare[data-split-role="body"] .compare-left h2 { padding-bottom: 0; }
+
+
+/* ── Struck elevation (base.tokens.css --elevation-card) ── lift the cards; vertical
+ * berth (padding-block, never margin — #20) so the stage's overflow:clip doesn't
+ * shear the shadow. Shadow has no horizontal extent, so no horizontal berth. */
+section.split-compare .option {
+  box-shadow: var(--elevation-card);
+}
+section.split-compare > .cell-stage {
+  padding-block: var(--elevation-berth);
+}
+
+/* ── The running header's ink follows the field under it — same contract as split-panel ──
+ *
+ * `.compare-left` is the same shape as split-panel's `.panel-left`: a full-height opaque
+ * `--bg-inverse` field docked at the very corner `section header` is pinned to. Once
+ * base.modifiers.css lifts chrome to `z-index: 3` the header renders here for the first
+ * time, and it arrives carrying `--text-muted`, which is tuned for the canvas: measured on
+ * the rendered gallery, `#6B7F9A` on `#003D66` at 2.76:1 on all five variants that ship a
+ * header.
+ *
+ * This was MISSED on the first cut of the z-index fix, which inked split-panel only. The
+ * PR claimed split-compare "renders its header fine" on the strength of one sampled slide
+ * in the layout gallery whose header happened to clear the panel; the component's OWN
+ * gallery showed five that did not. Caught by attributing the golden-diff per gallery —
+ * split-compare's 5-slides-per-mood delta turned out to be entirely this. The lesson is in
+ * the sweep, not the rule: a chrome change is a change to EVERY layout, so it has to be
+ * measured per component rather than on a representative deck.
+ *
+ * No variant repoints `.compare-left`'s fill, so one rule covers the family. */
+section.split-compare :is(header, footer) { color: var(--on-bg-inverse-secondary); }
+
+/* ── THE RUNNING CHROME HAS A BUDGET: the rail it starts on ──────────────────────────────
+ * Same contract, same reasons, as split-panel (see the long note at the foot of
+ * split-panel.styles.css): the header and footer stop at the rail's far edge instead of
+ * running across the option cards, hold one ellipsized line each, and the rail keeps that band clear.
+ * Measured before this: a 60-character header printed its last 26 characters over the
+ * first option card. Not in portrait/square, where the rail stacks on top at full width. */
+section.split-compare:not([data-orientation="portrait"]):not([data-orientation="square"]) {
+  --_chrome-lh: 1.3;
+  --_chrome-band: calc(var(--frame-inset-y) + var(--_chrome-lh) * var(--fs-meta) + var(--sp-xs));
+}
+section.split-compare:not([data-orientation="portrait"]):not([data-orientation="square"]) > :is(header, footer) {
+  right: calc(100% - var(--_panel-outer) + var(--frame-inset-x));
+  line-height: var(--_chrome-lh);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+section.split-compare:not([data-orientation="portrait"]):not([data-orientation="square"]):has(> header) .compare-left {
+  padding-top: max(var(--sp-xl), var(--_chrome-band));
+}
+section.split-compare:not([data-orientation="portrait"]):not([data-orientation="square"]):has(> footer) .compare-left {
+  padding-bottom: max(var(--sp-xl), var(--_chrome-band));
+}
+
+/* ── A FINISH PAINTS BOTH SIDES; THE RAIL KEEPS ITS FIELD ─────────────────────────────────
+ * Same contract as split-panel's finish block (see the note at the foot of
+ * split-panel.styles.css): the section is an ordinary finish slide, the options zone has no
+ * background so that finish shows through it, and the rail keeps its `--bg-inverse` field
+ * and paints the finish re-mixed for that field (base.finish.css § FINISH SURFACES). Without a
+ * painted finish nothing here matches. */
+section.split-compare.finish:not(.no-finish, .print) .compare-right { background-color: transparent; }
+section.split-compare.finish:not(.no-finish, .print) .compare-left {
+  --fin-canvas: var(--bg-inverse);
+  background-image: var(--fin-surface-image);
+  background-size: var(--fin-surface-size);
+  background-position: var(--fin-surface-position);
+  background-repeat: var(--fin-surface-repeat);
+}
+/* No slide-level mark: a split slide has no frame margin for it (split-panel.styles.css). */
+section.split-compare.finish > .finish-layer::before { content: none; }
+/* CLEAR BEHIND CONTENT on both sides, as split-panel does (split-panel.styles.css): the slide's
+ * clear layer on the options zone's content box (padding sp-lg sp-xl sp-xl sp-lg), and the rail's
+ * own blurred layer on its content box, over its finish and under its text. */
+section.split-compare.finish:not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
+  padding: var(--sp-lg) var(--sp-xl) var(--sp-xl) calc(var(--_panel-outer) + var(--sp-lg));
+}
+section.split-compare.finish:not(.no-finish, .print) .compare-left { isolation: isolate; }
+/* The rail is a flex column: its children take local band 1 without being positioned. */
+section.split-compare.finish:not(.no-finish, .print) .compare-left > * { z-index: 1; }
+section.split-compare.finish:not(.no-finish, .print) .compare-left::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: inherit;
+  pointer-events: none;
+  background-image: var(--fin-surface-clear, none);
+  background-origin: content-box;
+  background-repeat: no-repeat;
+  background-position: calc(var(--finish-clear-bleed) * -1) calc(var(--finish-clear-bleed) * -1);
+  background-size: calc(100% + 2 * var(--finish-clear-bleed)) calc(100% + 2 * var(--finish-clear-bleed));
+  filter: var(--fin-surface-clear-filter, none);
+  /* The blur spreads the fill past the panel's edge, and split-compare's rail does not clip:
+   * the dark field smeared a band into the options zone. Clip the layer to the panel's box. */
+  clip-path: inset(0);
+}
+section.split-compare.finish.lattice-exporting .compare-left::before {
+  -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
+  mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-origin: content-box;
+  mask-origin: content-box;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  -webkit-mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
+  mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
+}

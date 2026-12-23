@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 split: rule
 size: square
 ---

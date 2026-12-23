@@ -1,20 +1,20 @@
 ---
-title: Themes & palettes
+title: Palettes
 description: How Lattice palettes work, the palettes that ship, and how to author your own.
 ---
 
-Lattice components are **palette-blind**: every color goes through a
+Lattice layouts are **palette-blind**: every color goes through a
 `var(--token)`. The engine (`lattice.css`) defines the structure; a
 *palette* supplies the tokens. Swapping palettes restyles every deck
-without touching a single component.
+without touching a single layout.
 
 ## Selecting a palette
 
-Set `theme:` in the deck's front matter:
+Set `palette:` in the deck's front matter:
 
 ```yaml
 ---
-theme: cuoio    # warm leather (default)
+palette: cuoio    # warm leather (default)
 ---
 ```
 
@@ -31,17 +31,17 @@ counting the canonical pair — `ardesia`, `atelier`, `brina`,
 `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`, `laguna`,
 `magnolia`, `mustard`, `onyx` — most with a paired dark
 canvas variant. You can preview every one of them live: open the
-**[component reference](/components/)** and pick a palette
+**[layout reference](/layouts/)** and pick a palette
 from the dropdown. The whole catalog re-renders in that palette's real
 tokens, light or dark.
 
 ## Using a palette in a web app
 
-Each theme ships in three forms. `@laticent/lattice/themes/indaco.theme.css` is
-the **theme file**: it names itself with `@theme indaco` and pulls the engine in
+Each palette ships in three forms. `@laticent/lattice/palettes/indaco.palette.css` is
+the **palette file**: it names itself with `@theme indaco` and pulls the engine in
 with `@import 'lattice'`, which only the engine and Marp's theme set resolve, so
-a bundler stops on it. `themes/indaco.css` is the same palette's tokens with
-every import resolved, for a bundler; `themes/indaco.slides.css` scopes those
+a bundler stops on it. `palettes/indaco.css` is the same palette's tokens with
+every import resolved, for a bundler; `palettes/indaco.slides.css` scopes those
 tokens to each slide.
 
 What to import depends on what the page does.
@@ -49,7 +49,7 @@ What to import depends on what the page does.
 **To show slides, render them with the engine.** The engine composes the
 stylesheet a slide needs: the slide box, and each palette's tokens scoped to
 every slide, so a `dark` slide flips its canvas. Register the engine's CSS, then
-the palette and every theme it imports (`cuoio-dark` imports `cuoio`; a theme
+the palette and every palette it imports (`cuoio-dark` imports `cuoio`; a palette
 manifest's `extends` names its parent):
 
 ```js
@@ -62,26 +62,26 @@ const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
 
 engine.addThemes([
   { name: 'lattice', css: read('@laticent/lattice/css') },
-  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },
-  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },
+  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },
+  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },
 ]);
 const { html, css } = engine.render(markdown, 'cuoio-dark');
 // Put `css` in a <style> and `html` in the page. For a dark palette, give the
 // page `color-scheme: dark` as well.
 ```
 
-Rendered this way, in Node, and placed in a page, six component galleries
+Rendered this way, in Node, and placed in a page, six layout galleries
 (51 slides) matched the CLI's own HTML render pixel for pixel in `indaco` and
 in `cuoio-dark`. Without `color-scheme: dark` on a dark palette's page, the
 browser paints a white canvas, which shows through the slide's top rule.
 
 **To use a palette's tokens in your own UI, import the palette.** Every shipped
-theme has a palette of the same name, dark variants included: the theme's
-tokens with its imports resolved, so `themes/cuoio-dark.css` carries cuoio's
+palette has a palette of the same name, dark variants included: the palette's
+tokens with its imports resolved, so `palettes/cuoio-dark.css` carries cuoio's
 tokens and then the dark canvas pin. It imports cleanly in Vite and webpack:
 
 ```js
-import '@laticent/lattice/themes/indaco.css';
+import '@laticent/lattice/palettes/indaco.css';
 ```
 
 Importing the engine's CSS beside it (`@laticent/lattice/css`) also builds, but
@@ -96,7 +96,7 @@ second import, with no second render:
 
 ```js
 import '@laticent/lattice/slides.css';
-import '@laticent/lattice/themes/cuoio-dark.slides.css';
+import '@laticent/lattice/palettes/cuoio-dark.slides.css';
 ```
 
 Linked from `dist/` and built through Vite 8.2.2, the pair drew the same 51
@@ -119,7 +119,7 @@ a fixed sheet). For `size: story` or any other canvas, or for panes, use
 ## Authoring a new palette
 
 A palette is a pure token-declaration job — no per-palette layout CSS.
-Copy `themes/indaco/indaco.css` to `themes/<name>/<name>.css`, change the `@theme`
+Copy `palettes/indaco/indaco.css` to `palettes/<name>/<name>.css`, change the `@theme`
 directive, and edit the tokens. Layouts that rely on a missing token
 fall back to the engine's defaults, which makes gaps easy to spot during
 development. Diagram theming comes for free: palette-blind per-diagram
@@ -128,7 +128,7 @@ Mermaid overrides live in the engine and resolve against your tokens.
 **The Craft track teaches this end to end, with a live editor on every
 page** — what each color paints, both contrast floors, the categorical
 cycle, and light/dark from one file. Start at
-[Theme anatomy](/craft/themes/anatomy/).
+[Palette anatomy](/craft/themes/anatomy/).
 
 See [`design/theming.md`](https://github.com/Laticent/lattice/blob/main/design/theming.md)
 in the repository for the full token reference and the Mermaid contract.

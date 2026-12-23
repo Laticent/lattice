@@ -192,8 +192,8 @@ of the process):
 |---|---|---|
 | SOF with no scan, 10000 x 10000 (95 B) | 0.9 s, 529 MB, 11,253; decoded gray | 1 ms, 46 MB, 4; `corrupt` |
 | SOF and empty scans, 10000 x 10000 | 2.5 s, 816 MB, 15,003 | 1 ms, 46 MB, 4; `corrupt` |
-| every legal empty scan, DRI 1, 1 component, 896 scans (9 KB) | 25.1 s, 539 MB, 2.8 billion | 55 ms, 47 MB, 1,513; `too-large` (scan cap) |
-| the same, 4 components, 3,584 scans (36 KB) | 91.7 s, 837 MB, 11.2 billion | 14 ms, 48 MB, 1,513; `too-large` |
+| every legal empty scan, DRI 1, 1 layout, 896 scans (9 KB) | 25.1 s, 539 MB, 2.8 billion | 55 ms, 47 MB, 1,513; `too-large` (scan cap) |
+| the same, 4 layouts, 3,584 scans (36 KB) | 91.7 s, 837 MB, 11.2 billion | 14 ms, 48 MB, 1,513; `too-large` |
 | end-of-band-run scans, 100 / 882 scans | 3.4 s / 19.3 s, 531 MB, 156 M / 1.38 billion | 1.1 s / 1.2 s, 57 MB, 50 M; `too-large` (visit cap) |
 | 128 MB of unused DHT tables | 18.7 s, 201 MB, 2,063 steps | 0.2 s, 183 MB, 7.46 M steps |
 | PNG 10000 x 10000 RGBA16, valid zero bomb (778 KB) | 3.5 s, 1,227 MB | 5.1 s, 462 MB (rows unfiltered as they inflate) |
@@ -259,11 +259,11 @@ cheap: the README tells a host to give every decode of untrusted bytes a deadlin
 
 | Attack | third round | fourth round |
 |---|---|---|
-| four components x 125 one-coefficient scans, 10000 x 10000, 93 MB (R4-1) | 18.8 s, decoded | 4.0 s, `too-large`: a frame's components share the budget of 1,024 per block over the component count |
+| four layouts x 125 one-coefficient scans, 10000 x 10000, 93 MB (R4-1) | 18.8 s, decoded | 4.0 s, `too-large`: a frame's layouts share the budget of 1,024 per block over the layout count |
 | `cleanJpeg` on 255 MB of ICC chunks (R4-2) | 1.19 s, 255 MB out (every chunk kept), peak RSS 838 MB | 1.6 s sync, 350 B out (the set breaks at the second chunk, as in the decoder), peak RSS 580 MB |
 | `cleanPng` on 255 MB of empty IDAT chunks (R4-2) | 2.45 s in one stall, peak RSS 838 MB | 4.35 s sync (two passes), peak RSS 577 MB; `cleanAsync`: 5.0 s, worst stall 31 ms |
 
-The cap: one-component files are unchanged; for several components, libjpeg's default progression costs
+The cap: one-layout files are unchanged; for several layouts, libjpeg's default progression costs
 48% of the budget at 4:4:4 and 54% at 4:2:0, and the 97-scan `jpegtran` 4:4:4 fixture about 75%. All 97
 JPEGs of the corpus and the red team's legit and capped sets decode to the same RGBA as before, with the
 2^26 floor and with it set to 0.

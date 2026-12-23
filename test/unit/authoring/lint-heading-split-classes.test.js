@@ -16,7 +16,7 @@ const { scanMetaSource } = require('../../../lib/core/meta-scan.mjs');
 const { fmChunks } = require('../../../lib/core/slide-boundaries.mjs');
 
 const REC = '`@video{"https://www.youtube.com/watch?v=dQw4w9WgXcQ", title="Tour"}`';
-const deck = (body, fm = 'theme: indaco') => `---\n${fm}\n---\n\n${body}\n`;
+const deck = (body, fm = 'palette: indaco') => `---\n${fm}\n---\n\n${body}\n`;
 
 /** Each rendered section, in order: its first class word and how many clips it draws. */
 function rendered(md) {

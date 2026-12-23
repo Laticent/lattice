@@ -12,7 +12,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** two blind spots, either sufficient on its own.
   1. **The background moves with the ink.** `contrast-audit` scores each ink
      against `--bg` / `--bg-alt`, the opaque canvases a palette declares. Several
-     components paint the ink on a tint OF ITSELF instead — `--pass-bg` /
+     layouts paint the ink on a tint OF ITSELF instead — `--pass-bg` /
      `--fail-bg` are `color-mix(in srgb, var(--pass) 12%, transparent)`,
      `--stance-bg` is 9% of `--stance` (12% until #1830's swimlane; see below).
      Re-tuning the hue moves the band with it,
@@ -29,7 +29,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      over all 32 palettes against `composed-contrast`'s own `evalSurface`: a uniform
      `--{pass,warn,fail}-bg` at 12% leaves 74 pairs below their bar, at 8% 56, and at
      2% — a wash that is not visibly a wash — still 35. The surfaces that fail hardest
-     carry their own component-local tint and never read the palette token at all. And
+     carry their own layout-local tint and never read the palette token at all. And
      the wash's own visibility against its host falls from a 1.22:1 median at 12% to
      1.08:1 at 5%, so past a point you are spending the signal to save it. The lever
      that DOES pay is making the ground opaque and independent of the tile — see
@@ -43,7 +43,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      `[data-s]` card differs from it twice — the card fill sits lighter than the canvas in
      both modes, and the status wash then sits on that — and `.kanban-lane` was sub-AA on
      152 of 320 palette-modes there while every canvas-based number said it was a compliant
-     secondary tier (#1788). When a component moves an ink onto a surface it was not solved
+     secondary tier (#1788). When a layout moves an ink onto a surface it was not solved
      for, model that surface; the fix is usually a rung UP the ink scale, not a shallower
      ground.
 - **Silent mis-scoring: a `color-mix()` nested inside another `color-mix()`'s argument.**
@@ -64,7 +64,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      pixels were **3.21:1**, two nested washes deep (`del` at .85 inside a card at
      .78).
 - **Fix / check:** score the surface, not the token —
-  `node tools/composed-contrast.js [theme…]` composes the real stack (own-hue
+  `node tools/composed-contrast.js [palette…]` composes the real stack (own-hue
   bands, nested cards, group opacity, base-derived stops) in both cascade orders,
   and is gated by `test/unit/palette/composed-surface-contrast.test.js`. For
   anything carrying an opacity, sample the rendered PIXELS; do not trust a
@@ -89,8 +89,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `getBoundingClientRect()`. For an **inline** box that wraps onto more than one line,
   that rectangle is the UNION of its line fragments — it spans the ragged gap at the end
   of every line, where the element paints nothing. A translucent inline neighbor is then
-  counted as a backdrop for the runs it sits *beside* rather than behind, and its tint is
-  composited into their backdrop a second time. Measured on `redline` at `cuoio-dark`: a
+  counted as a background for the runs it sits *beside* rather than behind, and its tint is
+  composited into their background a second time. Measured on `redline` at `cuoio-dark`: a
   two-line `<ins>` has a 3138x194 union box that swallows the whole paragraph, so the
   `<del>`s on those lines scored against a doubly-tinted `rgb(68,43,37)` while the
   screenshot shows `rgb(51,33,29)` behind all three.
@@ -102,7 +102,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   the rendered one as the check that a measurement fix was a fix: after this,
   `concrete-dark`'s `redline/del` reads 3.91 modeled and 3.89 rendered, where the two
   had differed by 0.7.
-- **Triggered by:** any component that puts translucent inline spans next to each other
+- **Triggered by:** any layout that puts translucent inline spans next to each other
   inside flowing text — `redline`'s `<ins>`/`<del>` pairs above all — especially once a
   palette's own darker ink is what paints there.
 - **Commits:** the per-fragment containment fix and the ratcheted palette ceilings (#1789);
@@ -142,7 +142,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## A finish `::after` EDGE layer is clobbered by the pagination marker
 
-- **Symptom:** A finish preset's `edge` layer (the vignette in `halo`, the corner
+- **Symptom:** A built-in finish's `edge` layer (the vignette in `halo`, the corner
   fold in `ledger`) renders in a standalone HTML mock but is **invisible in the real
   engine/emulator render** (PDF and on-page) whenever the deck shows page numbers.
   The wash/texture (section background) and the mark (`::before`) all paint normally;
@@ -179,7 +179,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** two independent owners of the same `section…::after` pseudo, one per path.
   1. `packTheme` (`lib/engine/css.js`) mirrors Marpit's pagination plugin: on any rule
      whose selector matches `^section[^\s>+~]*::?after$` it COMMENTS OUT every `content`
-     declaration that isn't `attr(data-lattice-pagination)`, so a theme cannot clobber the
+     declaration that isn't `attr(data-lattice-pagination)`, so a palette cannot clobber the
      page number. That mask runs over the whole inlined base bundle, so
      `section.divider.numbered::after { content: counter(lat-divider, …) }` came out as
      `/* content: … */`. The emulator/CLI path does not pack, which is why one modifier
@@ -193,7 +193,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   "Marp for VS Code" preview loads `lattice.css` as a Marp THEME, so marp-core runs its
   own copy of this mask — `@marp-team/marpit/lib/postcss/pagination.js`, whose selector
   test is byte-for-byte the shape ours mirrors:
-  `/^section(?![\w-])[^\s>+~]*::?after$/`. Marp then MINIFIES the theme, which drops the
+  `/^section(?![\w-])[^\s>+~]*::?after$/`. Marp then MINIFIES the palette, which drops the
   comment the mask leaves behind, so the declaration is not commented in that output —
   it is simply absent. Measured through real marp-core on both bundles: the pre-fix
   `dist/lattice.css` yields **zero** occurrences of `counter(lat-…)` in the emitted CSS,
@@ -236,7 +236,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   all quiet on a slide whose mark was struck through. **If two boxes on a slide can reach each
   other, no overflow channel is watching that — you have to make the collision impossible or
   turn it into a real overflow.** **The measurement is now a tool:** `npm run check:jank`
-  sweeps a component's content, reports the clearance per step, and reproduces this exact
+  sweeps a layout's content, reports the clearance per step, and reproduces this exact
   finding when the fix below is neutralized with `--style` (`engineering/jank.md`). Here, both: `section.divider.numbered` reserves the mark's
   band with SYMMETRIC padding (symmetric so the centered block's midpoint does not move — one-
   and two-line headings render byte-identically) and centers with `justify-content: safe
@@ -259,7 +259,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   trap — take `top + height + paddingBottom + borderBottomWidth`, not `top + height`.
 - **A FIFTH, and it is the one only the REAL CLI could show: a CSS counter cannot count
   across Marp's slides.** The stamp was a `counter()`, and on marp-cli every divider in the
-  deck rendered `01`. Two facts compose into it. Marpit **scopes a theme by prefixing its
+  deck rendered `01`. Two facts compose into it. Marpit **scopes a palette by prefixing its
   selectors**, so `body { counter-reset: lat-divider }` is rewritten to
   `div#\:\$p > svg > foreignObject > section body { … }` — a `<body>` inside a section,
   which never exists (measured: `querySelectorAll('section body')` returns 0), so the reset
@@ -297,7 +297,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   and resembles an ornament already on an exemption list is not thereby an ornament. Ask
   what it would cost a reader to miss it. And when the answer is "de-emphasize it", the
   lever is a role ink plus size and weight — never a CSS `opacity`, which composites ink
-  and backdrop together and steps each down in proportion to the headroom it already
+  and background together and steps each down in proportion to the headroom it already
   had (the `agenda` case, where that made the biggest, boldest element the least
   legible one).
 
@@ -310,8 +310,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   described a placement the render did not produce, with the y drifting slide to slide on
   a deck that declared one value. In the worst case the logo left the frame entirely and
   reported as slide overflow, which sent the diagnosis chasing a typography token.
-- **Cause:** `base.finish.css` lifted content above the finish backdrop with
-  `section.finish > *:not(.backdrop) { position: relative; z-index: 2 }`. Only the
+- **Cause:** `base.finish.css` lifted content above the finish layer with
+  `section.finish > *:not(.finish-layer) { position: relative; z-index: 2 }`. Only the
   z-index was the intent — `position: relative` is just how a STATIC child earns one. On a
   child that positions ITSELF it is destructive twice: `top`/`left` stop meaning "inset
   from the frame" and start meaning "offset from wherever I landed in flow", AND the
@@ -324,13 +324,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fixed 2026-08-04**, then **removed outright 2026-08-12.** The first fix withheld
   `position` from frame chrome via a gated `:where()` exclusion list. The slide plane model
   deleted the rule the list existed to hold back: every child of every section now names its
-  own plane, so nothing has to be pushed off the backdrop and no rule reaches across a
+  own plane, so nothing has to be pushed off the finish layer and no rule reaches across a
   section's children to set `position` at all. The list and its gate went with it.
 - **The "simplification" that used to be forbidden here is now what ships.**
-  `.backdrop { z-index: var(--z-canvas) }` — sinking the backdrop instead of lifting
+  `.finish-layer { z-index: var(--z-canvas) }` — sinking the finish layer instead of lifting
   everything else — was built, rendered and rejected in 2026-08, because a Lattice `section`
   did not reliably form a stacking context (`isolation` computed `auto` on `math` and
-  `title`), so the backdrop escaped behind the section's own opaque background. That note
+  `title`), so the finish layer escaped behind the section's own opaque background. That note
   named the precondition for re-proposing it, and `section { isolation: isolate }`
   (base.elements.css) now meets it unconditionally. **Do not remove that line** — it is what
   holds the whole model up.
@@ -350,7 +350,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   words, content rests at the natural flow, and `--z-chrome` (30), `--z-alarm` (90) and
   `--z-mark` (100) rise above (`lib/base/base.tokens.css` § depth axis). A raw integer is a
   plane assignment nobody else can read. The watermark Tile declared plane 1 (atmosphere) in
-  its manifest and `z-index: -1` in its CSS, which put it *below* the finish backdrop; under
+  its manifest and `z-index: -1` in its CSS, which put it *below* the finish layer; under
   `finish: savile` the pinstripes ruled straight across the numeral.
   `citation-card.styles.css` carries a comment recording the identical bug, found and
   patched independently.
@@ -358,7 +358,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   If you are reaching for `-1` to push something behind the words, you want
   `--z-atmosphere`; the plane is already negative, and it is negative for a reason.
 - **The rule:** if the element **can be a direct child of `section`**, it sits on a plane
-  and names it with a token. If it always renders **inside** an occupant (a component's
+  and names it with a token. If it always renders **inside** an occupant (a layout's
   internals, a `.lat-focus` row inside the stage), it uses the local band `0–9`. That band
   sits BETWEEN `--z-atmosphere` (-1) and `--z-chrome` (30), so arithmetic orders it — nothing
   isolates it, and nothing should: isolating a container is a print-path hazard (below).
@@ -426,7 +426,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `color-mix(in srgb, var(--fg) 15%, transparent)`) renders as if
   `stroke: none` — the shape, ring, or gridline disappears.
 - **Cause:** `--fg` is **not defined anywhere in the repo** — not in
-  `lattice.css`, not in any theme. It looks like a base ink token (and
+  `lattice.css`, not in any palette. It looks like a base ink token (and
   the journey CSS uses it heavily: `--journey-timeline`, `--journey-plumb`,
   `--journey-axis`, `--journey-task-fg`, `.journey-actor-name` color),
   but nothing declares it. A `var(--fg)` with no fallback is a
@@ -434,7 +434,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (`black`), and `stroke`, being inherited, takes the inherited value
   (effectively `none`). On an HTML element with dark body text the black
   fallback is often invisible-by-luck; on SVG it is not.
-- **Mitigation:** Use the real ink-ramp tokens that themes actually
+- **Mitigation:** Use the real ink-ramp tokens that palettes actually
   define — `--text-heading`, `--text-body`, `--text-label`,
   `--text-muted`, `--border`, `--bg`. The radar chart was caught on this
   pre-merge and uses them ([lattice.css](../dist/lattice.css), the `RADAR`
@@ -443,7 +443,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** Any CSS — especially SVG `fill`/`stroke` — that
   references `var(--fg)`. Grep before copying color code out of the
   journey block.
-- **Removable when:** Either a theme defines `--fg`, or the journey CSS
+- **Removable when:** Either a palette defines `--fg`, or the journey CSS
   is migrated off it. Until then, treat `--fg` as a dead token.
 - **Commits:** Radar feature commit; see
   [engineering/decisions/2026-05-15-radar-chart.md](decisions/2026-05-15-radar-chart.md).
@@ -483,13 +483,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   hue in both. `getComputedStyle(document.documentElement).getPropertyValue('--<token>')`
   returns `""`.
 - **Cause:** The docs-site **chrome** tokens on `html[data-palette][data-mode]` are
-  GENERATED, not the full theme — `tools/build-docs-portal.js` `PORTAL_TOKENS` (and
+  GENERATED, not the full palette — `tools/build-docs-portal.js` `PORTAL_TOKENS` (and
   `PORTAL_OPTIONAL_TOKENS`), emitted into `docs/src/styles/lattice-tokens.generated.css`.
   Since 2026-11-28 the list is built from whole FAMILIES (five-kind status triplets, the
-  12-slot categorical contract, the text tiers, the spectrum end), so most theme roles a
+  12-slot categorical contract, the text tiers, the spectrum end), so most palette roles a
   chrome surface wants are there; only tokens on it resolve outside a slide
-  (`engineering/decisions/2026-11-28-site-token-fidelity.md`). A token a theme defines but that **isn't in `PORTAL_TOKENS`**
-  lives only inside the slide iframe's theme, so a `<body>` element referencing it gets
+  (`engineering/decisions/2026-11-28-site-token-fidelity.md`). A token a palette defines but that **isn't in `PORTAL_TOKENS`**
+  lives only inside the slide iframe's palette, so a `<body>` element referencing it gets
   the invalid-substitution fallback (same family as the `var(--fg)` / `--state-color`
   traps above — but here the fallback *paints*, just wrong, so it's easy to miss). This
   bit the status trio: `--pass`/`--warn`/`--fail` were slide-only, so the diagnostics
@@ -504,7 +504,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Foreground token vs. filled pill — two different tiers.** `--pass`/`--warn`/`--fail`/
   `--info`/`--mute` are the INK, tuned for text / icon / underline, and go BRIGHT in dark mode
   (e.g. indaco `--pass` #6fcc4d). So a `bg-[var(--pass)] text-white` fill resolves to ~2:1 in
-  dark. A filled status pill is the theme's own triplet: **`bg-[var(--X-mark)]` under
+  dark. A filled status pill is the palette's own triplet: **`bg-[var(--X-mark)]` under
   `text-[var(--X-on-mark)]`** (2026-11-16-status-triplets.md), AA on every palette and mode
   (`tools/check-shadcn-bridge-contrast.js`), colorblind-safe on the a11y palettes; a dot is
   `--X-mark` alone. (A site-derived `--pass-fill`/`--warn-fill`/`--fail-fill` tier did this job
@@ -517,19 +517,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   trio in that post-import block, so they silently emitted **onyx's green/red** instead of
   their authored colorblind-safe values — the exact colors those palettes exist to avoid.
   Fixed by stripping `@import` before the scan.
-- **A surface that loads a theme BY NAME must follow the `@import` chain, and the chain is
+- **A surface that loads a palette BY NAME must follow the `@import` chain, and the chain is
   deeper than it looks.** The bullet above is this one's mirror: there, an `@import` line
   broke a selector scan and the a11y palettes silently took onyx's status trio. Here, an
   embedder that did not follow `@import` at all lost onyx's contribution entirely. A review
-  harness composed `dist/themes/a11y-achromatopsia-min.css` with a hard-coded "a11y-* also
+  harness composed `dist/palettes-min/a11y-achromatopsia-min.css` with a hard-coded "a11y-* also
   needs a11y-base" special case — which is one level short, because **`a11y-base` itself
   `@import`s `onyx`**, and onyx is where the dark `--bg` (`#000000`) is declared. The a11y
   palettes declare no `--bg` of their own; they pin `color-scheme: light` and let the engine
   pair resolve. So a dark slide got the engine default's navy canvas instead of black:
   measured `rgb(0,29,51)` in the harness against `rgb(0,0,0)` from a real render — a whole
   palette's dark canvas wrong, from one missing link. Walk the chain recursively from the
-  SOURCE `themes/*.css` (or use `lib/theme/chain.mjs`), never a hand-written special case;
-  `themes/*.manifest.json` `extends` says the same thing if you would rather read data.
+  SOURCE `palettes/*.css` (or use `lib/palette/chain.mjs`), never a hand-written special case;
+  `palettes/*.manifest.json` `extends` says the same thing if you would rather read data.
 - **`PORTAL_TOKENS` is a coverage gate; `PORTAL_OPTIONAL_TOKENS` is not.** `resolveToken`
   throws if ANY base palette lacks a `PORTAL_TOKENS` entry, so a family joins only once all 18
   palettes declare it (the a11y palettes through onyx). A token only *some* palettes declare by
@@ -558,7 +558,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   distinction rides the glyphs, not a color ΔE the simulation measures); the ramp holds ~1.6:1
   pairwise and `cvd-audit` collapses are unchanged. A theme-wide contrast gate
   (`test/unit/palette/theme-surface-aa.test.js`) now catches any regression.
-- **Triggered by:** Referencing any slide-theme token from chrome that lives outside a
+- **Triggered by:** Referencing any slide-palette token from chrome that lives outside a
   slide (a `<body>`-portaled overlay / popover / toast).
 - **Commits:** status trio → `PORTAL_TOKENS` + `@import`-scan fix (a11y) + `carta` completion
   + white-text-fill pins (#1142); the derived `--*-fill` trio + `--on-accent` fills +
@@ -587,7 +587,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## G-generation `--c-ink-dark: var(--text-heading)` breaks contrast in both canvas modes
 
 - **Symptom:** Contrast test suite reports `--cN-dark / --c-ink-dark` AA
-  failures in both light and dark mode for any theme whose G-generation
+  failures in both light and dark mode for any palette whose G-generation
   block sets `--c-ink-dark: var(--text-heading)`.
 - **Cause:** The contract is: `--c-ink-dark` must be *white-ish* on
   light canvas (for text on the dark `--cN-dark` fills) and *dark-ish*
@@ -599,7 +599,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** Use an explicit `light-dark()` pair:
   `--c-ink-dark: light-dark(#FFFFFF, #0A1628)` (indaco),
   `--c-ink-dark: light-dark(#FFFFFF, #1E1A15)` (cuoio).
-  The rule: light-canvas arm is WHITE; dark-canvas arm is the theme's
+  The rule: light-canvas arm is WHITE; dark-canvas arm is the palette's
   primary dark ink.
 - **Companion trap:** `--c-alarm` in the G-generation block must also
   be dark enough for white ink on light canvas (L ≤ 0.18) and bright
@@ -632,15 +632,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## `:where(:root)` zero-specificity defaults
 
-- **Symptom:** Theme defaults that should be overridable lose to
+- **Symptom:** Palette defaults that should be overridable lose to
   user `style:` overrides only sometimes; appears specificity-related.
 - **Cause:** Both `:root { color-scheme: … }` rules have specificity
   (0,0,1). Cascade order then decides — fragile.
 - **Mitigation:** Wrap defaults in `:where(:root) { … }` to give them
   specificity (0,0,0), so any plain `:root` author override wins
   regardless of source order. Used in
-  [themes/cuoio/cuoio.css:64](../themes/cuoio/cuoio.css#L64) and
-  [themes/indaco/indaco.css:58](../themes/indaco/indaco.css#L58).
+  [palettes/cuoio/cuoio.css:64](../palettes/cuoio/cuoio.css#L64) and
+  [palettes/indaco/indaco.css:58](../palettes/indaco/indaco.css#L58).
 - **Triggered by:** Any author-overridable default.
 - **Removable when:** Never — this is the correct CSS pattern.
 
@@ -752,7 +752,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `CSS.supports(prop, value)` for any value you have not used before. Here the
   correct reset is `text-wrap: wrap` (mode `wrap`, style `auto`).
   There is a gate for it: `npm run css:values` asks the rendering engine
-  (`CSS.supports`) about every value in `lib/**` and `themes/**` and fails on any
+  (`CSS.supports`) about every value in `lib/**` and `palettes/**` and fails on any
   it would drop, with a `SANCTIONED` allowlist for deliberate cross-engine pairs.
   It is **on-demand, not in `build:check`** — that gate is contractually
   render-free and its CI job has no browser — so run it when you touch CSS.
@@ -878,18 +878,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   flat canvas. On the same slides a long running header or footer fades out partway across,
   and on `split-compare` it prints over the option cards.
 - **Cause:** two different things that share one surface. (1) The finish is painted on a
-  `.backdrop` child at a NEGATIVE z-index (base.finish.css), so any in-flow box with a
+  `.finish-layer` child at a NEGATIVE z-index (base.finish.css), so any in-flow box with a
   background paints over it. A full-slide inverse field (`title`, `divider`, `closing`,
   `topic`) is handled by re-pointing `--fin-canvas`, which repaints the finish on that color.
-  A HALF field cannot use that trick, because one backdrop has one canvas. (2) `section header`
+  A HALF field cannot use that trick, because one finish layer has one canvas. (2) `section header`
   / `section footer` are absolute across the whole slide, and the split frames ink them for
   the panel they START on, so the part past the seam is panel ink on canvas.
 - **Fix, as shipped:** the finish shows on BOTH sides (owner). The supporting side (the cards)
-  has no fill, so the slide's `.backdrop` shows under it, and the feature panel is finished like
+  has no fill, so the slide's `.finish-layer` shows under it, and the feature panel is finished like
   an anchor slide: it keeps its solid field and paints its OWN copy of the finish. The generators
   re-declare every finish on the split panels too (`finish-generate.js` `FINISH_SURFACES`), so
   the panel's `--fin-canvas` re-mixes each layer for its field, and the panel paints
-  `--fin-surface-image` (base.finish.css § FINISH SURFACES) as its background. `backdrop: clear`
+  `--fin-surface-image` (base.finish.css § FINISH SURFACES) as its background. The `clear` mask (`finish: atrium clear`)
   clears behind the content on both sides: the slide's layer on the supporting zone's content box
   (`--_clear-box`, since a split section has no padding to size it), the panel's on its own
   blurred `::before`. (A frosted veil, a finish on the panel only, and a 90% pane over one
@@ -951,7 +951,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   "complete" the reset with all five longhands in one rule: lightningcss merges those back into
   the same empty shorthand.
   `test/unit/css/border-image-none-shorthand.test.js` fails on an all-default shorthand (or a
-  five-longhand rule) in `lib/` or `themes/`. `tools/palette-slide-parity.js --bundled` measures a bundler's output
+  five-longhand rule) in `lib/` or `palettes/`. `tools/palette-slide-parity.js --bundled` measures a bundler's output
   against the CLI when a new minifier is suspected.
 
 ## A CSS or HTML scanner calls a stylesheet clean, and the browser fetches a URL from it
@@ -1013,4 +1013,4 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   function in place of `round()` (#4376's checker): computed `background-image` was `none`.
 - **Fix:** guard the newer form with `@supports (width: round(down, 1px, 1px))` and keep the plain one
   outside it, or accept that an old renderer draws nothing and say so. The agenda's lit dot
-  (`lib/components/inventory/agenda/agenda.styles.css`) takes the second path.
+  (`lib/layouts/inventory/agenda/agenda.styles.css`) takes the second path.

@@ -36,7 +36,7 @@ test('lint: an unknown major and a non-version are errors, a 1.x line and no lin
   const deck = (v) => `---\nlfm: ${v}\n---\n\n# Hi\n`;
   assert.deepEqual(lfmFindings(deck('1.0')), []);
   assert.deepEqual(lfmFindings(deck('1.4')), []);
-  assert.deepEqual(lfmFindings('---\ntheme: indaco\n---\n\n# Hi\n'), []);
+  assert.deepEqual(lfmFindings('---\npalette: indaco\n---\n\n# Hi\n'), []);
   const newer = lfmFindings(deck('2.0'));
   assert.equal(newer.length, 1);
   assert.equal(newer[0].severity, 'error');
@@ -66,7 +66,7 @@ test('command line: refuses an unknown major before rendering, and says why', ()
 // Failing arm: remove the `lfmRefusalOf` block from lib/engine/index.js `render` and the deck renders as LFM 1.0.
 test('the engine renders a notice, not the deck, for another major, and escapes the value it quotes', () => {
   const { render } = require('../../../lib/engine');
-  const refused = render('---\ntheme: cuoio\nlfm: 2.0\n---\n\n# Secret plan\n');
+  const refused = render('---\npalette: cuoio\nlfm: 2.0\n---\n\n# Secret plan\n');
   assert.deepEqual(refused.diagnostics.map((d) => d.id), ['lfm/major']);
   assert.match(refused.html, /This deck can.t be shown/);
   assert.doesNotMatch(refused.html, /Secret plan/);

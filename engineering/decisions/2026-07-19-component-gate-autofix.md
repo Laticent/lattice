@@ -1,8 +1,8 @@
 ---
 date: 2026-07-19
 status: shipped
-area: studio / component generation
-summary: A generated component that fails the gate no longer dead-ends on a wall of
+area: studio / layout generation
+summary: A generated layout that fails the gate no longer dead-ends on a wall of
   findings. Two layers: PREVENT (a terse HARD CONSTRAINTS restatement at the end of
   the prompt + a worked terminal/console example, killing the #00ff00-hex + stray-
   margin failure at the source) and REPAIR (a silent loop that feeds the draft + the
@@ -10,7 +10,7 @@ summary: A generated component that fails the gate no longer dead-ends on a wall
   only improvements — before the user ever sees it, with a live "Refining…" cue).
 ---
 
-# Component generation: prevent + silently repair gate violations
+# Layout generation: prevent + silently repair gate violations
 
 ## Problem
 
@@ -18,7 +18,7 @@ A real "sci-fi console" generation came back with **17 gate errors** — a wall 
 `no-hex` (`#00ff00`, `#00ff99`, `#00ffff`, … reaching for "terminal green" with raw
 hex) plus a `no-margin` (`margin: var(--sp-sm)`). The gate correctly *reported*
 them, but that was the end of the road: no auto-fix, no loop-back, and the user was
-left to hand-fix a component the model should never have shipped. The violations
+left to hand-fix a layout the model should never have shipped. The violations
 were a **lack of understanding** of two load-bearing rules — every color is a
 `var(--…)` token, and `margin` is banned — that the canon teaches but the model,
 buried in a long prompt, ignored.
@@ -44,7 +44,7 @@ Three candidate layers, cheapest-first; the user chose the first two for this PR
    UI shows a live **"Refining — fixing N issues…"** cue via an `onStatus` callback,
    so the extra latency is legible, not mysterious. Deterministic auto-fix was
    rejected for hex/margin: hex→token is a *semantic* choice (is `#00ff00` `--pass`
-   or a `--cat-*`?) and margin→padding is a *spatial* change `coerceComponent`
+   or a `--cat-*`?) and margin→padding is a *spatial* change `coerceLayout`
    already refuses to auto-apply (it shifts the render). The model fixes those
    meaningfully; code can't safely. The repair is re-gated, never trusted blind —
    same model-proposes / gate-disposes contract as generation.
@@ -58,7 +58,7 @@ Three candidate layers, cheapest-first; the user chose the first two for this PR
   (pure; the repair prompt with the token/margin remediation). Re-exported through
   the layout-core bundle.
 - `architect.ts` — `gateDraft(coerced)` (the shared "is this clean" judge, used by
-  the first pass AND each repair pass) and the repair loop in `generateComponent`
+  the first pass AND each repair pass) and the repair loop in `generateLayout`
   (`MAX_REPAIR_PASSES = 2`, budget-guarded per pass, `onStatus` progress, a `refined`
   count on the outcome).
 - `Fabricate.tsx` — a `compStatus` line ("Refining — fixing N issues…") during the
@@ -79,7 +79,7 @@ Three candidate layers, cheapest-first; the user chose the first two for this PR
 ## Verification
 
 Real built Studio (Chromium, seeded OpenRouter, a stateful mock returning a dirty
-draft then a clean one): the component tab issued **2 completions** (generate →
+draft then a clean one): the layout tab issued **2 completions** (generate →
 one repair), the **"Refining — fixing 2 issues…"** cue was visible during the pass,
 and the final draft was **gate-clean** (`var(--pass)`, hex gone) with 0 page errors.
 Unit: `component-ai.test.js` (43) + `architect.test.ts` (31, incl. 3 repair-loop

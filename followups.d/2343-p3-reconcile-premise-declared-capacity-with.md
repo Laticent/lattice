@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-09-24
 area: statement
 severity: low
-swimlane: lib/components/statement/premise/premise.docs.md
+swimlane: lib/layouts/statement/premise/premise.docs.md
 source: https://github.com/Laticent/lattice/pull/2343
 ---
 
@@ -16,7 +16,7 @@ why now   — `node tools/calibrate-capacity.js premise` measures ceilings of 6 
             and mobile fit 9+ and portrait binds at 6. The output is byte-identical on
             `main` at the time #2343 was opened, so this drift predates that PR. #2343
             changed only the side-by-side (wide) layout, where the tool still measures 9+.
-where     — lib/components/statement/premise/premise.manifest.json (`capacity`,
+where     — lib/layouts/statement/premise/premise.manifest.json (`capacity`,
             `adapt.capacity.tall`, `capacity.note`); the stacked-family rules in
             premise.styles.css if the fix is layout rather than a lower number.
 done when — calibrate-capacity reports no declared value above its measured ceiling for

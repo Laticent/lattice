@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadAll } from '../../../lib/components';
 import { appendAutoGlossary, autoGlossarySections } from '../../../lib/core/glossary-auto.mjs';
 import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { createEngine } from '../../../lib/engine';
 import structural from '../../../lib/engine/structural-split.js';
+import { loadAll } from '../../../lib/layouts';
 import { buildDeckIndex } from './deck-outline';
 import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, stampsOf } from './rendered-index';
 
@@ -16,7 +16,7 @@ type Split = {
 const ss = structural as unknown as Split;
 const ROOT = path.resolve(__dirname, '../../..');
 const engine = createEngine() as { render: (md: string, theme: string, o: Record<string, unknown>) => { html: string; width: number; height: number } };
-const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'components')));
+const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'layouts')));
 
 /** The Playground's own order: render, then split for the preview at the deck's box, then read the stamps. */
 function pagesOf(md: string): { stamps: string[]; html: string } {
@@ -146,7 +146,7 @@ describe('a blank slide is a unit, as the engine renders it', () => {
 	// The outline used to drop an empty chunk, so a blank slide the PDF counts had no unit and the index had to find
 	// its page from the markup (followups.d/2789-p3, closed). Only a body's empty FIRST chunk is dropped, as the engine
 	// drops it.
-	const SHAPES = ['# A\n\n---\n\n---\n\n# C\n', '# A\n\n---\n\n# B\n\n---\n\n---\n\n---\n\n# D\n', '# A\n\n---\n\n---\n\n# C\n\n---\n\n# D\n', '# A\n\n---\n', '# A\n\n---\n   \n---\n\n# C\n', '\n---\n\n# A\n', '---\ntheme: indaco\n---\n\n---\n\n# A\n\n---\n', '# A\n---\n---\n---\n'];
+	const SHAPES = ['# A\n\n---\n\n---\n\n# C\n', '# A\n\n---\n\n# B\n\n---\n\n---\n\n---\n\n# D\n', '# A\n\n---\n\n---\n\n# C\n\n---\n\n# D\n', '# A\n\n---\n', '# A\n\n---\n   \n---\n\n# C\n', '\n---\n\n# A\n', '---\npalette: indaco\n---\n\n---\n\n# A\n\n---\n', '# A\n---\n---\n---\n'];
 
 	it('counts as many units as the engine renders slides, for blank slides anywhere', () => {
 		for (const md of SHAPES) expect(buildDeckIndex(md).units.length, JSON.stringify(md)).toBe(countSlides(md));
@@ -238,7 +238,7 @@ describe('clones: a part the engine makes into several slides', () => {
 	});
 
 	it('renders a part under the deck front matter and memoizes the count', async () => {
-		const withFront = buildDeckIndex('---\ntheme: indaco\n---\n\n# A\n\n---\n\n# B\n');
+		const withFront = buildDeckIndex('---\npalette: indaco\n---\n\n# A\n\n---\n\n# B\n');
 		const seen: string[] = [];
 		const memo = new Map<string, number>();
 		const count = (md: string) => {
@@ -246,7 +246,7 @@ describe('clones: a part the engine makes into several slides', () => {
 			return md.includes('# B') ? 2 : 1;
 		};
 		expect(await sectionsPerPart(withFront, count, memo)).toEqual([1, 2]);
-		expect(seen.every((md) => md.startsWith('---\ntheme: indaco\n---'))).toBe(true);
+		expect(seen.every((md) => md.startsWith('---\npalette: indaco\n---'))).toBe(true);
 		await sectionsPerPart(withFront, count, memo);
 		expect(seen.length).toBe(2);
 	});

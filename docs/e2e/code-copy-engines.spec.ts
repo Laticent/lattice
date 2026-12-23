@@ -27,7 +27,7 @@ test('the exported webpage copies code and colored HTML in each engine @gecko @w
 	const dir = testInfo.outputDir;
 	fs.mkdirSync(dir, { recursive: true });
 	const deck = path.join(dir, 'deck.md');
-	fs.writeFileSync(deck, ['---', 'marp: true', 'theme: indaco', '---', '', '# Copy', '', '`@code{copy}`', '```ts', 'const answer = 42;', '```', ''].join('\n'));
+	fs.writeFileSync(deck, ['---', 'marp: true', 'palette: indaco', '---', '', '# Copy', '', '`@code{copy}`', '```ts', 'const answer = 42;', '```', ''].join('\n'));
 	const out = path.join(dir, 'deck.html');
 	// `--player`: the self-contained webpage, which is what carries the copy script (the plain `.html`
 	// is a static render with no reader chrome). The emulator needs a Chrome binary; hand it the one this tier installs (see

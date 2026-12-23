@@ -34,7 +34,7 @@ test('the dark copy ends its front matter with color-mode: dark, so it wins over
 test('a deck with no front matter gets one, and CRLF and a BOM are kept straight', async () => {
   const { withColorMode } = await load();
   assert.equal(withColorMode('# Hello\n', 'dark'), '---\ncolor-mode: dark\n---\n\n# Hello\n');
-  assert.equal(withColorMode('﻿---\r\ntheme: indaco\r\n---\r\n# Hi\r\n', 'dark'), '---\r\ntheme: indaco\r\ncolor-mode: dark\r\n---\r\n# Hi\r\n');
+  assert.equal(withColorMode('﻿---\r\npalette: indaco\r\n---\r\n# Hi\r\n', 'dark'), '---\r\npalette: indaco\r\ncolor-mode: dark\r\n---\r\n# Hi\r\n');
 });
 
 test('takeFlag pulls one flag and its value and leaves the rest in order', async () => {

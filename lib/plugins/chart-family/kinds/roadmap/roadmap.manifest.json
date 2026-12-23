@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "roadmap",
   "adapt": {
     "mode": "reflow",
@@ -27,10 +27,10 @@
   "families": [
     "state-markers"
   ],
-  "function": "progression",
+  "purpose": "progression",
   "bucket": "chart",
-  "form": "matrix",
-  "substance": "structure",
+  "frame": "matrix",
+  "content": "structure",
   "render": "html",
   "renderNote": "HTML/CSS all the way down, with no `<svg>` anywhere: a real `<table>` of cells carrying state markers by default, or a transposed `.horizons` grid for that variant. The layout is a grid of text and nothing is positioned by value, so the semantic table is both the right structure for assistive tech and the right layout engine for the cells.",
   "kernel": {
@@ -79,7 +79,6 @@
   ],
   "searchTerms": ["plan", "plans", "future", "milestones", "quarters", "strategy", "next steps"],
   "description": "Phased multi-workstream grid — phases across the top, workstreams down the side.",
-  "purpose": "Use to show what ships in each phase across multiple parallel workstreams. Cells render as state-token discs (pass/warn/fail/skip).",
   "variants": [
     "horizons",
     "status",
@@ -131,6 +130,9 @@
     "On a portrait, story or mobile page the roadmap is set as phase cards, and on a narrow slide (under about 70 characters a line) the cards stack full width at their natural height, each workstream on its own full-width row under the phase name. A square page keeps the table unless the deck asks for `horizons`."
   ],
   "whenToUse": [
+    {
+      "body": "Use to show what ships in each phase across multiple parallel workstreams. Cells render as state-token discs (pass/warn/fail/skip)."
+    },
     {
       "title": "Phased delivery across workstreams",
       "body": "When the question is what each team ships in each phase. Workstreams down the side, phases across the top, deliverables in the cells — the whole plan reads in one glance."

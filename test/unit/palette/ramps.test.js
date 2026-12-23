@@ -1,7 +1,7 @@
 /**
  * Unit: THE RAMPS — every palette's nine-step sequential and diverging ramps, their inks and the four text tiers
- * (spec/THEME-1.0.md §4.1, engineering/decisions/2026-11-27-token-system-1-0.md §9.12). One algorithm builds them all
- * (lib/theme/ramps.js) and tools/curate-chart-solids.js `--ramps` commits the hex, so this holds PROPERTIES, the same
+ * (spec/PALETTE-1.0.md §4.1, engineering/decisions/2026-11-27-token-system-1-0.md §9.12). One algorithm builds them all
+ * (lib/palette/ramps.js) and tools/curate-chart-solids.js `--ramps` commits the hex, so this holds PROPERTIES, the same
  * ones on every palette, both faces and the print band, rather than any one hex:
  *
  *   1. ORDER. OKLab L is strictly monotone across the nine sequential steps, evenly spaced, near the page to deep (light
@@ -28,12 +28,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
 const { contrastRatio, hexToOklch, oklabDistance, mix } = require('../../../lib/core/color.js');
-const { simulate } = require('../../../lib/theme/cvd.js');
-const { inkedStep } = require('../../../lib/theme/chart-solids.js');
-const R = require('../../../lib/theme/ramps.js');
+const { simulate } = require('../../../lib/palette/cvd.js');
+const { inkedStep } = require('../../../lib/palette/chart-solids.js');
+const R = require('../../../lib/palette/ramps.js');
 const { declaredVars, paletteSource, rampPalettes } = require('../../../tools/derive-chart-cat-ink.js');
 const { solveRamps, renderRamps, RAMPS_BEGIN, RAMPS_END } = require('../../../tools/curate-chart-solids.js');
-const { CVD_TYPES } = require('../../../lib/theme/cvd.js');
+const { CVD_TYPES } = require('../../../lib/palette/cvd.js');
 const { mergedVars, listAllThemes } = require('../../../tools/composed-contrast.js');
 const { STOP_STEP } = require('../../../lib/plugins/chart-family/kinds/heatmap/heatmap.transform.js');
 
@@ -154,7 +154,7 @@ const faceOf = (raw, dark, pre = '') => ({
   seqEmpty: read(raw, `${pre}seq-empty`, dark),
   divEmpty: read(raw, `${pre}div-empty`, dark),
 });
-/** How each palette's diverging ramp is built (lib/theme/ramps.js `divergingEnds`), and the eye it is held under. */
+/** How each palette's diverging ramp is built (lib/palette/ramps.js `divergingEnds`), and the eye it is held under. */
 const KIND = Object.fromEntries(palettes.map((t) => {
   const type = t.slice('a11y-'.length);
   return [t, { source: solveRamps(t).ends.source, see: t.startsWith('a11y-') && CVD_TYPES.concat('achromatopsia').includes(type) ? (x) => simulate(x, type) : (x) => x }];
@@ -340,13 +340,13 @@ describe('5. text tiers', () => {
 
 describe('6. one source', () => {
   const committedBlock = (t) => {
-    const css = fs.readFileSync(path.join(ROOT, 'themes', t, `${t}.css`), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'palettes', t, `${t}.css`), 'utf8');
     const at = css.indexOf(RAMPS_BEGIN);
     if (at === -1) return null;
     return css.slice(css.lastIndexOf('\n', at) + 1, css.indexOf(RAMPS_END, at) + RAMPS_END.length + 1);
   };
 
-  test('every palette commits exactly what lib/theme/ramps.js builds for it', () => {
+  test('every palette commits exactly what lib/palette/ramps.js builds for it', () => {
     const stale = palettes.filter((t) => committedBlock(t) !== renderRamps(solveRamps(t)));
     assert.deepEqual(stale, [], 'run `node tools/curate-chart-solids.js --ramps`');
   });

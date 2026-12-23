@@ -17,7 +17,7 @@
 		"properties": {
 			"key": {
 				"type": "string",
-				"description": "The key, e.g. finish, mode, theme, venue."
+				"description": "The key, e.g. finish, mode, palette, venue."
 			}
 		},
 		"required": [

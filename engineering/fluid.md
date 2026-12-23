@@ -19,7 +19,7 @@ rewrites. This doc says what is true **now**, and it changes in the same commit 
 | **the fluid view** | the BOX: a viewer that unpins each slide from its authored pixel size and sizes it to the screen, then re-stamps `data-family` | `lib/base/base.fluid-view.css`, `initFluidView` in `lib/runtime/index.js`, `--fluid` |
 | **Fluid** | the PLAN: given a box and the rendered slide, which pages exist and what each holds | the split kernels today; `@laticent/fluido` from P1 |
 | **family** | the box's shape class, from its aspect ratio: `wide`, `square`, `tall`, `strip` | `lib/adaptive/families.js` `familyFor` |
-| **seam** | a place a slide may break: between members of its collection, between panes, or inside one member (rows, lines, items) | component manifests today; `data-fluid-*` in the markup from P3 |
+| **seam** | a place a slide may break: between members of its collection, between panes, or inside one member (rows, lines, items) | layout manifests today; `data-fluid-*` in the markup from P3 |
 | **paginate** | cut a slide into cover, body and closing pages on its seams, one element per body page | `splitDoc` in `lib/core/auto-split.js` |
 | **rescue** | cut ONE member that still overflows its own page at an inner seam; from P5 on live screens (measured) and in files (budgets) | not built; code's line run (`carousel.js`) is the one existing case |
 | **ring** | the honest terminal: a page that still does not fit is marked, never shrunk | `lib/core/overflow-probe.js` |
@@ -54,7 +54,7 @@ Until the P7 rename lands, "auto-split" and `split-*` in the code mean **Fluid's
 | the decision: which slides divide, on which seam, how many pages | `@laticent/fluido` (`docs/src/lib/fluido/plan.ts`) `planSlide`, `paginates`, `rescueRuns` |
 | the split kernel, the connector that reads the facts and builds the pages | `lib/core/auto-split.js` `splitDoc` |
 | cover, body and closing pages | `lib/core/split-envelope.js` |
-| the 14 per-component strategies | `lib/core/carousel.js` `CAROUSEL_STRATEGIES` |
+| the 14 per-layout strategies | `lib/core/carousel.js` `CAROUSEL_STRATEGIES` |
 | panes split per pane at non-`wide` sizes | `lib/core/panes.js` `installPaneSplit` |
 | the size gate and the slide stamp (the light half every render runs) | `lib/engine/split-gate.js` `splitApplies`, `stampSlideNumbers` (re-exported by `structural-split.js`) |
 
@@ -63,7 +63,7 @@ Studio (`docs/src/playground/single-slide-render.ts`) and the Studio's player ex
 (`docs/src/components/studio/share-export.ts`). All of them go through `structuralSplit`.
 
 The browser engine loads the splitter on demand. `lib/playground/index.js` imports only `split-gate.js`;
-`structuralSplit`, the kernels and the per-component capacity table come in through `import()`
+`structuralSplit`, the kernels and the per-layout capacity table come in through `import()`
 (`lib/playground/split-lazy.js`) the first time a box that paginates asks for them, so a docs page that never renders
 at square, tall or strip carries none of it (about 22 KB gz, 2026-11-22). A browser host awaits
 `PG.splitReady(width, height)` before `splitForPreview`: it resolves at once at 16:9. A call made before the load
@@ -75,7 +75,7 @@ holds both the boot closure and that contract.
 | Check | Command | What it proves |
 |---|---|---|
 | parity | `npm run split:golden:check` | every gallery at `square`, `portrait` and `mobile` emits the same pages, byte for byte, as the CLI and as the live previews (`settle`) call it (80 decks, about 8 s) |
-| enrollment facts | `npm run oracle:check` | each component's split facts match `test/oracle/split-oracle.json` |
+| enrollment facts | `npm run oracle:check` | each layout's split facts match `test/oracle/split-oracle.json` |
 | one paginator | `npm run build:check` | no unsanctioned module stamps split pages |
 | cost | `npm run bench` (the split tier) | the split's slides, pages and milliseconds over the gallery at the three sizes, against `test/benchmark/baseline.json`; a moved page count is drift to re-bless with a reason |
 | the core alone | `npm run test:fluido` | `planSlide`'s decision order, the size gate, the budget rescue, the cap, and ESM/CJS parity |

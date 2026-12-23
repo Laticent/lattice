@@ -4,7 +4,7 @@
  * Under the bot-blessed design a PR commits no PDFs, so golden-diff renders the goldens
  * this mapping names. A MISS here means a reviewer is never shown a visual change; an
  * over-reach only costs render time. So the cases pin the misses hardest, and the real
- * corpus is checked too: every component directory must map to a gallery that exists.
+ * corpus is checked too: every layout directory must map to a gallery that exists.
  */
 
 const { test, describe } = require('node:test');
@@ -18,9 +18,9 @@ const GALLERIES = [
   'lib/base/_logo/logo.gallery.md',
   'lib/plugins/chart-family/kinds/bar/bar.gallery.md',
   'lib/plugins/chart-family/kinds/bullet/bullet.gallery.md',
-  'lib/components/chart/chart.gallery.md',
-  'lib/components/statement/quote/quote.gallery.md',
-  'lib/components/statement/statement.gallery.md',
+  'lib/layouts/chart/chart.gallery.md',
+  'lib/layouts/statement/quote/quote.gallery.md',
+  'lib/layouts/statement/statement.gallery.md',
 ];
 const DECKS = ['examples/pricing.pdf', 'exemplars/finance/q3.pdf'];
 
@@ -31,17 +31,17 @@ const load = async () => {
 const run = (changed, cap) => affectedGoldens(changed, { galleries: GALLERIES, deckGoldens: DECKS, cap });
 
 describe('golden-affected — targeted changes', () => {
-  test('a component file renders its gallery and its bucket gallery', async () => {
+  test('a layout file renders its gallery and its bucket gallery', async () => {
     await load();
     const r = run(['lib/plugins/chart-family/kinds/bar/bar.styles.css']);
-    assert.deepEqual(r.galleries, ['lib/components/chart/chart.gallery.md', 'lib/plugins/chart-family/kinds/bar/bar.gallery.md']);
+    assert.deepEqual(r.galleries, ['lib/layouts/chart/chart.gallery.md', 'lib/plugins/chart-family/kinds/bar/bar.gallery.md']);
     assert.equal(r.scope, 'targeted');
   });
   test("a plugin's shared kernel renders every gallery of its kinds, and their bucket gallery", async () => {
     await load();
     const r = run(['lib/plugins/chart-family/shared/axis.js']);
     assert.deepEqual(r.galleries.sort(), [
-      'lib/components/chart/chart.gallery.md',
+      'lib/layouts/chart/chart.gallery.md',
       'lib/plugins/chart-family/kinds/bar/bar.gallery.md',
       'lib/plugins/chart-family/kinds/bullet/bullet.gallery.md',
     ]);
@@ -92,7 +92,7 @@ describe('golden-affected — shared changes', () => {
     'lib/core/fit.js',
     'lib/base/base.tokens.css',
     'lib/engine/index.js',
-    'themes/indaco.css',
+    'palettes/indaco.css',
     'lattice.js',
     'package-lock.json',
     'tools/build-css.js',
@@ -103,7 +103,7 @@ describe('golden-affected — shared changes', () => {
       const r = run([f], 100);
       assert.equal(r.scope, 'shared');
       assert.equal(r.galleries.length, GALLERIES.length);
-      assert.deepEqual(r.galleries.slice(0, 2), ['lib/components/chart/chart.gallery.md', 'lib/components/statement/statement.gallery.md']);
+      assert.deepEqual(r.galleries.slice(0, 2), ['lib/layouts/chart/chart.gallery.md', 'lib/layouts/statement/statement.gallery.md']);
     });
   }
   test('the cap bounds renders and reports what it dropped', async () => {
@@ -111,7 +111,7 @@ describe('golden-affected — shared changes', () => {
     const r = run(['lib/core/fit.js'], 4); // 4 renders = 2 galleries × 2 moods
     assert.equal(r.galleries.length, 2);
     assert.equal(r.omitted.length, GALLERIES.length - 2);
-    assert.deepEqual(r.galleries, ['lib/components/chart/chart.gallery.md', 'lib/components/statement/statement.gallery.md']);
+    assert.deepEqual(r.galleries, ['lib/layouts/chart/chart.gallery.md', 'lib/layouts/statement/statement.gallery.md']);
   });
 });
 
@@ -181,20 +181,20 @@ describe('golden-affected — nothing to render', () => {
   }
 });
 
-test('on the real corpus, every component directory maps to its OWN gallery (not just the bucket one)', async () => {
+test('on the real corpus, every layout directory maps to its OWN gallery (not just the bucket one)', async () => {
   await load();
   const { galleryDecks } = await import('../../../tools/lib/golden-render.mjs');
   const galleries = galleryDecks(ROOT).map((g) => path.relative(ROOT, g));
-  const dirs = execFileSync('git', ['ls-files', 'lib/components'], { cwd: ROOT, encoding: 'utf8' })
+  const dirs = execFileSync('git', ['ls-files', 'lib/layouts'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .map((f) => f.match(/^lib\/components\/([^/]+)\/([^_/][^/]*)\//))
+    .map((f) => f.match(/^lib\/layouts\/([^/]+)\/([^_/][^/]*)\//))
     .filter(Boolean)
     .map((m) => `${m[1]}/${m[2]}`);
   const missing = [];
   for (const d of new Set(dirs)) {
     const [bucket, name] = d.split('/');
-    const r = affectedGoldens([`lib/components/${bucket}/${name}/x.css`], { galleries, deckGoldens: [], cap: 1000 });
-    if (!r.galleries.includes(`lib/components/${bucket}/${name}/${name}.gallery.md`)) missing.push(d);
+    const r = affectedGoldens([`lib/layouts/${bucket}/${name}/x.css`], { galleries, deckGoldens: [], cap: 1000 });
+    if (!r.galleries.includes(`lib/layouts/${bucket}/${name}/${name}.gallery.md`)) missing.push(d);
   }
   assert.deepEqual(missing, [], `component directories with no gallery: ${missing.join(', ')}`);
 });

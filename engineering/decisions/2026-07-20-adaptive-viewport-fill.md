@@ -42,7 +42,7 @@ obvious shape. It does not ship code. It is the design PR that precedes the buil
 
 ## 0. The decision in one paragraph
 
-Today present mode and the player hand the component layouts the **pinned authored box**
+Today present mode and the player hand the layouts the **pinned authored box**
 (e.g. 1280×720) and then scale that whole finished box into the viewport with `fitScale`
 (`lib/core/present-transport.mjs:31`) — a uniform `min(vw/sw, vh/sh)`, so every screen that
 is not the authored aspect gets **letterbox/pillarbox bars**. The direction: in present mode

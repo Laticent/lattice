@@ -41,7 +41,7 @@ const { npmLayerRefusal } = require('../../../lib/core/os-sandbox.js');
 
 after(() => fs.rmSync(home, { recursive: true, force: true }));
 
-const DECK = '---\ntheme: indaco\n---\n\n## Plan\n\n```gantt\nA 1\n```\n';
+const DECK = '---\npalette: indaco\n---\n\n## Plan\n\n```gantt\nA 1\n```\n';
 const GOOD = 'function render(f){ return "<p>drawn " + f.body.trim() + "</p>"; }\nexport { render as default };';
 const sha = (c) => crypto.createHash('sha256').update(c).digest('hex');
 const CHROME = process.env.CHROME_PATH || undefined;
@@ -130,7 +130,7 @@ describe('npm plugin admission through the real door', () => {
     const proj = path.join(store, 'proj');
     fs.mkdirSync(proj);
     fs.writeFileSync(path.join(proj, loader.LIST_FILE), JSON.stringify({ registry: `http://127.0.0.1:${server.address().port}`, plugins: [{ name: 'gantt-npm', package: '@acme/lattice-gantt', version: '1.4.2', fence: 'gantt', sha256: sha(GOOD) }] }));
-    fs.writeFileSync(path.join(proj, 'deck.md'), DECK.replace('theme: indaco', 'theme: indaco\nplugins: [gantt-npm]'));
+    fs.writeFileSync(path.join(proj, 'deck.md'), DECK.replace('palette: indaco', 'palette: indaco\nplugins: [gantt-npm]'));
     const cli = path.join(__dirname, '../../../lattice.js');
     const env = { ...process.env, LATTICE_HOME: store };
     try {

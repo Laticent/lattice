@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @note{The probe deck behind engineering/decisions/2026-07-30-overflow-marker-register.md.

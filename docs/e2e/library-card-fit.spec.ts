@@ -33,14 +33,14 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 async function seedOneOfEach(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('probe-theme');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('probe-theme');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*Probe Theme/);
 
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
-	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
-	await retype(page, 'Component CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await page.getByRole('textbox', { name: 'Layout name' }).fill('quarter-callout');
+	await retype(page, 'Layout skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
+	await retype(page, 'Layout CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*quarter-callout/);
 

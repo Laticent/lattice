@@ -5,7 +5,7 @@
  * guess (phase 2 of the content-capacity contract).
  *
  * It builds a graded calibration deck — one slide per word-density step, each
- * carrying the component's `capacity.sweet` elements filled to N body words —
+ * carrying the layout's `capacity.sweet` elements filled to N body words —
  * renders it through the real engine (lattice.js), and reads the SAME
  * cell-aware overflow probe the runtime/export use (the "⚠ OVERFLOW … pages X,
  * Y" line). The first step that overflows is the break point; `hard` is set just
@@ -18,7 +18,7 @@
  * moving — see tools/lib/calibrate-core.js.
  *
  * Usage:
- *   node tools/calibrate-density.js <component> [--count N] [--size landscape|portrait]
+ *   node tools/calibrate-density.js <layout> [--count N] [--size landscape|portrait]
  *                                   [--steps 6,9,12,15,18,21,24,27,30]
  *
  * Exit 0 always (advisory); prints a table + the recommended `hard`.
@@ -31,7 +31,7 @@ function die(msg) { console.error(msg); process.exit(1); }
 // ── args ──
 const argv = process.argv.slice(2);
 const comp = argv.find((a) => !a.startsWith('--'));
-if (!comp) die('Usage: node tools/calibrate-density.js <component> [--count N] [--size landscape|portrait] [--steps a,b,c]');
+if (!comp) die('Usage: node tools/calibrate-density.js <layout> [--count N] [--size landscape|portrait] [--steps a,b,c]');
 const flag = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : def;
@@ -40,7 +40,7 @@ const SIZE = (() => { const s = flag('size', '16:9'); return SIZE_ALIAS[s] || s;
 const STEPS = flag('steps', '6,9,12,15,18,21,24,27,30').split(',').map((s) => parseInt(s, 10)).filter(Boolean);
 
 const manifest = findManifest(comp);
-if (!manifest) die(`No manifest for '${comp}' under lib/components/*/${comp}/`);
+if (!manifest) die(`No manifest for '${comp}' under lib/layouts/*/${comp}/`);
 const COUNT = parseInt(flag('count', String(manifest.capacity?.sweet || 3)), 10);
 
 const build = BUILDERS[comp];

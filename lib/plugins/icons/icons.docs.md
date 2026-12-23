@@ -106,7 +106,7 @@ the same rules. What `font` adds is in the exports:
   picture-per-slide file shows the slide as it is.
 - **PDF:** the icon is text in an embedded font, and copying it gives its label (`database`). An icon
   inside a pill beside its label copies as nothing, as a screen reader skips it.
-- **Size:** a file carries each icon once, about 0.3 KB, however often it is used, in every theme and
+- **Size:** a file carries each icon once, about 0.3 KB, however often it is used, in every palette and
   color mode.
 
 How much of the font a file carries follows the export's **Emoji font** setting (`font-embedding:`): `exact`

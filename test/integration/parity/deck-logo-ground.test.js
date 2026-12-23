@@ -38,7 +38,7 @@ const LIGHT_FALLBACK = 'grayscale(1) brightness(0.4) contrast(1.2)';
 const INVERSE = 'grayscale(1) brightness(2.4) contrast(1.1)';
 
 // `runEmulator` defaults to `palette: 'indaco'`, and that palette argument OVERRIDES the
-// deck's own `theme:` front matter — so calling it without one renders a `-dark` fixture as a
+// deck's own `palette:` front matter — so calling it without one renders a `-dark` fixture as a
 // LIGHT deck and asserts against a document that never had the attribute under test. The first
 // run of this file did exactly that and failed for that reason, which is the whole argument
 // for asserting a resolved value instead of a selector string: a text assertion would have

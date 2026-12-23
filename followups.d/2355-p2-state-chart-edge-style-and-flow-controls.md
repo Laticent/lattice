@@ -33,7 +33,7 @@ swimlane: engineering/decisions/2026-09-06-state-chart-dagre-layout.md
 ## Design questions to settle before code (design-before-code)
 
 1. **Where the setting lives.** Modifiers on the `_class` line (`state-chart tb curved`)
-   are the component's existing channel, and every other chart takes its options this way.
+   are the layout's existing channel, and every other chart takes its options this way.
    "Inline code above the diagram" collides with the EYEBROW: a leading inline-code line
    on a slide is already the kicker (`lib/base/base.docs.md`). Options: (a) more modifiers
    (`straight`, `rl`, `bt`, `nowrap`); (b) a key/value line INSIDE the chart's list, e.g. a

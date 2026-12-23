@@ -11,7 +11,7 @@ engineering/decisions/2026-11-20-deck-preset-study.md §8 "The judging gate".
 
 One fictional board review, 30 slides: at least one slide per component bucket (anchor,
 statement, inventory, comparison, progression, evidence, imagery, chart, diagram, math, code,
-legal, connect, layout), the six chart kinds a new mark touches (bar, line, stacked-bar,
+legal, connect, arrangement), the six chart kinds a new mark touches (bar, line, stacked-bar,
 piechart, heatmap, scatter; the donut carries six slices, so categorical hues 1 to 6 all meet
 the mark gate), the dense layouts (table, list-tabular, kpi), a title, an agenda,
 two dividers, a closing, and two long-heading stress slides.

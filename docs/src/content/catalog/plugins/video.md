@@ -23,7 +23,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/examples/video-plugin.md
     note: All four providers, the three layouts, the accepted address forms and a slide with no poster.
   - label: The video slide
-    href: https://github.com/Laticent/lattice/blob/main/lib/components/imagery/video/video.docs.md
+    href: https://github.com/Laticent/lattice/blob/main/lib/layouts/imagery/video/video.docs.md
     note: The slide class that lays the clip out, with its companion, gallery and code variants.
   - label: Why the address comes only from your record
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-media-plugins.md

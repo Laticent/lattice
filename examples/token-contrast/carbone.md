@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: carbone
+palette: carbone
 pagination: true
 footer: "Carbone · secondary + label tiers, light & dark"
 ---

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · timeline-list"
 ---
@@ -135,7 +135,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `regulatory-update` — the dated entries are regulatory changes and every row carries a citation
 - `gantt` — milestones occupy date ranges, not single moments

@@ -11,7 +11,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 //
 // The slide sits in a lens: `title-missing` warns only for a slide a lens addresses (#4261, 3f006c0; lib/authoring/rules.md).
 
-const DECK = ['---', 'theme: indaco', '---', '', '<!-- @meta{lens=brief} -->', '', 'A paragraph with no heading above it.', ''].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '<!-- @meta{lens=brief} -->', '', 'A paragraph with no heading above it.', ''].join('\n');
 
 /** The source editor's whole text, read through the live view. */
 const editorText = (page: Page) =>

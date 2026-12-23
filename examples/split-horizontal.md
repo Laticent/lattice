@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: portrait
 pagination: true
 footer: "Fit Ladder · reflow, then split"

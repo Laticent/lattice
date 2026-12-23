@@ -42,7 +42,7 @@ build once and submit jobs to" (2026-11-17), and chose this design and the PR th
   failed or `--no-build` round is rebuilt on the next job. `rebuildFor` skips the rebuild only when every changed path is
   one no build reads: the iOS probes under `docs/scripts/ios-safari/` (run.sh loads them from source), `followups.d/` and
   `changelog.d/`. Anything else rebuilds `dist/` and the docs site, because nearly everything feeds one: `.md` feeds the site
-  and the component docs, `docs/scripts/*.mjs` run inside `build:e2e`, the baseline decks feed the portal. A lockfile
+  and the layout docs, `docs/scripts/*.mjs` run inside `build:e2e`, the baseline decks feed the portal. A lockfile
   reinstalls (the docs lockfile reinstalls the docs only). With `watch` on (the default), a new commit re-runs the last job
   without a comment, once per commit. The registry is re-read after each sync, so a suite a push adds can run.
 - **One at a time per OS, bounded.** Job-level `concurrency: platform-harness-<os>` without cancel: a second dispatch for

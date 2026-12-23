@@ -30,7 +30,7 @@ const { renderHtml } = require('../../helpers/semantic-render');
 const { CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, probeSectionOverflow } = require('../../../lib/core/overflow-probe');
 
 function formDeck(sample) {
-  return `---\nmarp: true\ntheme: indaco\n---\n\n${sample.trim()}\n`;
+  return `---\nmarp: true\npalette: indaco\n---\n\n${sample.trim()}\n`;
 }
 
 // A fitting card (its sample) and an overstuffed one. The card shrinks its type to fit its

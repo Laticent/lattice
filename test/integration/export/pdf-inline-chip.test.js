@@ -29,7 +29,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
 const DECK = [
-  '---', 'theme: cuoio', '---', '',
+  '---', 'palette: cuoio', '---', '',
   '<!-- @meta{layout=kpi} -->', '',
   '## Three numbers that made the case.', '',
   '1. 12 hrs', '   - per board deck', '   - most of it re-doing chrome `Ops`',
@@ -101,7 +101,7 @@ describe('pdf-inline-chip', () => {
 // FALSIFIABLE: without compose.mjs dropping the chip with its words, the pill's middle is blank.
 describe('pdf-inline-chip: a chip whose words stay in the photo', () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chip-emoji-'));
-	fs.writeFileSync(path.join(dir, 'deck.md'), ['---', 'theme: indaco', '---', '', '## Emoji', '', 'Before `{Launchpad 漢字}` after', ''].join('\n'));
+	fs.writeFileSync(path.join(dir, 'deck.md'), ['---', 'palette: indaco', '---', '', '## Emoji', '', 'Before `{Launchpad 漢字}` after', ''].join('\n'));
 	const pdf = path.join(dir, 'deck.pdf');
 	const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), pdf], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));

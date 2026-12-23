@@ -1,6 +1,6 @@
 // Static-analysis regression net for scripts/inject-modulepreload.mjs's ENTRIES
 // list: finds every `client:only` island under src/pages/ and flags any whose
-// source component isn't covered by an ENTRIES entry.
+// source layout isn't covered by an ENTRIES entry.
 //
 // WHY: the modulepreload injector (engineering/decisions/2026-07-10-landing-
 // perf-katex-defer.md §6) only helps the 3 islands explicitly listed in
@@ -34,9 +34,9 @@ const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES_DIR = path.join(DOCS, 'src/pages');
 
 /**
- * Find every `<ComponentName client:only ...>` usage in an .astro file, and
+ * Find every `<LayoutName client:only ...>` usage in an .astro file, and
  * resolve each to its source path via the frontmatter's `import Name from
- * '...'` statement. Returns [{ componentName, sourcePath }] — sourcePath is
+ * '...'` statement. Returns [{ layoutName, sourcePath }] — sourcePath is
  * absolute, or null if no matching import was found (e.g. a namespace/default
  * export pattern this simple regex doesn't cover — reported as unresolved
  * rather than silently skipped).
@@ -47,13 +47,13 @@ export function findClientOnlyIslands(astroSource, astroFilePath) {
 	const seen = new Set();
 	let m;
 	while ((m = usageRe.exec(astroSource))) {
-		const componentName = m[1];
-		if (seen.has(componentName)) continue;
-		seen.add(componentName);
-		const importRe = new RegExp(`import\\s+${componentName}\\s+from\\s+['"]([^'"]+)['"]`);
+		const layoutName = m[1];
+		if (seen.has(layoutName)) continue;
+		seen.add(layoutName);
+		const importRe = new RegExp(`import\\s+${layoutName}\\s+from\\s+['"]([^'"]+)['"]`);
 		const importMatch = astroSource.match(importRe);
 		const sourcePath = importMatch ? path.resolve(path.dirname(astroFilePath), importMatch[1]) : null;
-		results.push({ componentName, sourcePath });
+		results.push({ layoutName, sourcePath });
 	}
 	return results;
 }
@@ -87,7 +87,7 @@ export function countIslands(pagesDir = PAGES_DIR) {
 	return { pages, islands };
 }
 
-/** Scan every .astro file directly under src/pages/ (not nested route dirs — those are per-component specimen pages, a different pattern) for uncovered client:only islands. */
+/** Scan every .astro file directly under src/pages/ (not nested route dirs — those are per-layout specimen pages, a different pattern) for uncovered client:only islands. */
 export function findUncoveredIslands(pagesDir = PAGES_DIR, entries = ENTRIES) {
 	const uncovered = [];
 	const files = fs.readdirSync(pagesDir).filter((f) => f.endsWith('.astro'));
@@ -123,9 +123,9 @@ function main() {
 		'',
 		'These pages hydrate a component with `client:only` but have no matching entry in `docs/scripts/inject-modulepreload.mjs`\'s `ENTRIES` — they get zero `<link rel=modulepreload>` hints, the exact pattern that motivated that fix in the first place.',
 		'',
-		'| Page | Component | Resolved source |',
+		'| Page | Layout | Resolved source |',
 		'|---|---|---|',
-		...uncovered.map((u) => `| \`${u.page}\` | \`${u.componentName}\` | ${u.sourcePath ? `\`${path.relative(DOCS, u.sourcePath)}\`` : '_unresolved — check the import statement_'} |`),
+		...uncovered.map((u) => `| \`${u.page}\` | \`${u.layoutName}\` | ${u.sourcePath ? `\`${path.relative(DOCS, u.sourcePath)}\`` : '_unresolved — check the import statement_'} |`),
 		'',
 		'Add an entry to `ENTRIES` in `docs/scripts/inject-modulepreload.mjs` (see the existing 3 for the shape), or if this island is intentionally excluded, note why so a future run doesn\'t re-flag it.',
 	];

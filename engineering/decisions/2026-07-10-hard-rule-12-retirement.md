@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Retired HARD RULE #12 (the ban on :not(:has(…))/:is(:has(…)) in theme CSS) after empirically re-testing its premise against a real, current Chromium build and finding no evidence it holds — both selector forms behave exactly per spec, and no corroborating Chromium bug report exists anywhere. The rule's own "Removable when: verified across all Marp/Electron versions" condition had never actually been checked since it was written. Gate removed (tools/check-ownership.js), two gotchas.md entries downgraded to a dated historical note, CLAUDE.md's #12 marked retired in place. Five downstream implementation choices (lib/core/collections.js, lib/transformers/build.js, lib/transformers/focus.js, lib/base/base.focus.css) that avoided :has()/:nth-child() based on this premise are logged as follow-on, not touched here.
+summary: Retired HARD RULE #12 (the ban on :not(:has(…))/:is(:has(…)) in palette CSS) after empirically re-testing its premise against a real, current Chromium build and finding no evidence it holds — both selector forms behave exactly per spec, and no corroborating Chromium bug report exists anywhere. The rule's own "Removable when: verified across all Marp/Electron versions" condition had never actually been checked since it was written. Gate removed (tools/check-ownership.js), two gotchas.md entries downgraded to a dated historical note, CLAUDE.md's #12 marked retired in place. Five downstream implementation choices (lib/core/collections.js, lib/transformers/build.js, lib/transformers/focus.js, lib/base/base.focus.css) that avoided :has()/:nth-child() based on this premise are logged as follow-on, not touched here.
 ---
 
 # HARD RULE #12 retirement — the theme-CSS `:has()` ban didn't survive scrutiny
@@ -13,7 +13,7 @@ this," the premise itself got tested rather than taken on faith.
 
 ## What the rule claimed
 
-`themes/*.css` could not use `:not(:has(…))` / `:is(:has(…))` because,
+`palettes/*.css` could not use `:not(:has(…))` / `:is(:has(…))` because,
 per two `engineering/gotchas.md` entries (`e0fe9b1d`, `5a98bc66`):
 
 > "The Chromium build embedded in some Marp preview / Electron versions
@@ -52,8 +52,8 @@ when: Verified across all Marp / Electron versions Lattice supports."**
 ## Why retire rather than build a workaround
 
 The rule was already narrow — only the `:not()`/`:is()`-wrapped compound
-forms, only in `themes/*.css` (component/base CSS uses `:has()` freely,
-compound forms included, and nothing in any theme file has ever used either
+forms, only in `palettes/*.css` (component/base CSS uses `:has()` freely,
+compound forms included, and nothing in any palette file has ever used either
 banned form — the ban cost nothing to keep and nothing to remove). Given
 real evidence the underlying premise doesn't reproduce, and no corroborating
 report it was ever a genuine ongoing defect (versus, plausibly, a much older
@@ -95,7 +95,7 @@ predating this retirement and not re-examined here:
   "CLAUDE.md HARD RULE 12."
 - `lib/base/base.focus.css` — explicit tagging "so the banned-in-Marp-Chromium
   selectors (HARD RULE 12) never [fire]."
-- `lib/components/chart/_chart-family/chart-family.css` — not an avoidance
+- `lib/layouts/chart/_chart-family/chart-family.css` — not an avoidance
   itself (it already uses plain `:has()`/`:not()` freely), just documents the
   ban's precise scope; no change needed.
 

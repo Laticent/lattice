@@ -10,8 +10,8 @@
  * `|` cannot appear in either list: the manifest schema allows only `[a-z0-9-]` in a
  * tag and `[a-z0-9 &'-]` in a search term. Everything past the wire sees arrays.
  *
- * `familyLabel` is one of a dozen labels repeated on every component (about 4 KB of the
- * page). The wire carries it only on the first component of each family, and unpacking
+ * `familyLabel` is one of a dozen labels repeated on every layout (about 4 KB of the
+ * page). The wire carries it only on the first layout of each family, and unpacking
  * copies it to the rest; after merging main, the page sat 1 KB past its ceiling without this.
  */
 import type { CatalogItem } from './component-search';

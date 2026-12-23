@@ -26,12 +26,12 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const CLI = path.join(ROOT, 'lattice.js');
 
 const SYMBOLS = ['→', '≥', '①', '⌘', 'Δ', '✓', '∈', '◎'];
-const DECK = ['---', 'theme: indaco', '---', '', '## Symbols', '',
+const DECK = ['---', 'palette: indaco', '---', '', '## Symbols', '',
 	...SYMBOLS.map((s, i) => `<p id="s${i}">Step ${s} next</p>`), '',
 	'<p id="mono"><code>a → b └─ c</code></p>', '',
 	'<p id="cjk">状態</p>', ''].join('\n');
-const CHIP = ['---', 'theme: a11y-deuteranopia', '---', '', '## Status', '', '<span class="chart-status" data-s="live">Live</span>', ''].join('\n');
-const PLAIN = ['---', 'theme: indaco', '---', '', '## Plain', '', 'A café in Zürich, 12 €.', ''].join('\n');
+const CHIP = ['---', 'palette: a11y-deuteranopia', '---', '', '## Status', '', '<span class="chart-status" data-s="live">Live</span>', ''].join('\n');
+const PLAIN = ['---', 'palette: indaco', '---', '', '## Plain', '', 'A café in Zürich, 12 €.', ''].join('\n');
 
 function render(dir, name, src) {
 	fs.writeFileSync(path.join(dir, `${name}.md`), src);

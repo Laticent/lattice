@@ -56,7 +56,7 @@ If a deck types its marks as characters — `✓`, `✗`, `✕`, `❌`, `❓` �
 suggests the mark to use instead: `[x]`, `[!]` or `[?]`. A typed character is
 drawn by whatever font the viewer's machine has, so it looks different in the
 PDF, in the browser and in an export. A mark is drawn by Lattice, in the
-theme's colors, the same everywhere.
+palette's colors, the same everywhere.
 
 ## Next
 

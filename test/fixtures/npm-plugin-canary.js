@@ -132,7 +132,7 @@ function markupVectors(H) {
  * The component-package render is where a stranger's stylesheet reaches a page today; a plugin's
  * `styles.css` is stored but never applied, and gated anyway (engineering/decisions/2026-10-16-npm-plugin-threat-model.md §5.2).
  * @param {string} H  the listener's origin
- * @returns {Record<string, (name: string) => string>}  vector name → sheet for a component `name`
+ * @returns {Record<string, (name: string) => string>}  vector name → sheet for a layout `name`
  */
 function stylesheetVectors(H) {
   const box = 'width:9px;height:9px';

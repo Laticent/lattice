@@ -80,7 +80,7 @@ export function renderEnvOverrides(env) {
 }
 
 // Host state the render reads from outside the repo, which reaches both control renders alike:
-// packages installed in the user's store (lattice.js embeds an installed component whose name a
+// packages installed in the user's store (lattice.js embeds an installed layout whose name a
 // deck uses as a class, and the store is ~/.lattice/packages unless LATTICE_HOME says otherwise),
 // and an untracked lattice-plugins.json at this checkout's root, which a tree under .scratch/
 // finds by walking up, since the tree has no .git of its own to stop the walk (the fifth review

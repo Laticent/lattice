@@ -96,7 +96,7 @@ Investigating a follow-up report (sketch body still clean in the on-screen
 preview, not just the export) surfaced a sibling bug with the same root — the
 engine's Google-Fonts `@import` doesn't reach the iframe. Each preview slide
 renders into an `srcdoc` whose `<style>` concatenates `frame-CSS + theme-CSS`;
-the `@import` that sits at the top of the theme CSS lands **after** the frame
+the `@import` that sits at the top of the palette CSS lands **after** the frame
 rules, and CSS ignores an `@import` that isn't the first rule. So the iframe
 registers no webfonts of its own and renders only the faces the **parent docs
 page** loaded into the shared same-origin font cache (Playfair/Outfit/JetBrains).
@@ -110,7 +110,7 @@ Fix: register the vendored faces in the iframe directly via
 woff2 by URL, not inlined — the browser caches each once). The Drawing Board
 threads it through `data.previewFontCss` into its `writeFrame` srcdoc; the shared
 single-slide renderer (`docs/src/lib/single-slide-render.ts` — playground /
-landing hero / component specimens) lazy-imports the same builder. _(Updated
+landing hero / layout specimens) lazy-imports the same builder. _(Updated
 2026-06-14: the deck-preview consolidation, #331/#335, folded the old
 `live-render.js` into `single-slide-render.ts` and extracted the Drawing Board's
 former `is:inline` controller into the importable `drawing-board-render.js` — so

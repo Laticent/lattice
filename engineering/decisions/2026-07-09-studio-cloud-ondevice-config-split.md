@@ -442,7 +442,7 @@ already-resolved roster directly (pure, no catalog lookup inside) and return a
 plain string, never an `{select, other}` pair.
 
 **`TtsModelPicker` — the rich picker adopted from the chat-model picker.** A
-new component mirrors `ModelPicker.tsx`'s exact interaction shape (collapsed
+new layout mirrors `ModelPicker.tsx`'s exact interaction shape (collapsed
 summary + meta line → expand → search + Featured/Value/Free/All tabs →
 vendor-grouped, priced rows), via a new `tts-catalog.js` that reuses
 `or-catalog.js`'s generic helpers (`vendorOf`/`shortName`/`fmtPrice`/

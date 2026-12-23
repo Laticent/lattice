@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PaneCatalogRow } from '@/lib/compose/pane-needs';
-import { type ComposeHandle, ComposeView, titlelessComponents } from './ComposeView';
+import { type ComposeHandle, ComposeView, titlelessLayouts } from './ComposeView';
 
 // THE SLIDE'S TITLE IN COMPOSE (design/editorial.md §One title per slide, one heading per pane). A slide that draws a title
 // (its `##`) is edited where it is drawn, and shows no field. A slide that draws none shows its title in the spot a drawn one
@@ -66,8 +66,8 @@ describe('ComposeView — the slide title', () => {
 	});
 
 	it('reads which components draw no title from the catalog', () => {
-		expect([...titlelessComponents(CATALOG)]).toEqual(['quote']);
-		expect([...titlelessComponents([])]).toEqual([]);
+		expect([...titlelessLayouts(CATALOG)]).toEqual(['quote']);
+		expect([...titlelessLayouts([])]).toEqual([]);
 	});
 
 	it('shows a "Title · not shown" field only on a slide whose component draws no title', async () => {

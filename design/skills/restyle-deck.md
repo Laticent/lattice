@@ -1,6 +1,6 @@
 ---
 name: restyle-deck
-description: "Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout."
+description: "Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout."
 kind: operate
 studio: true
 ---
@@ -9,17 +9,17 @@ studio: true
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-> Change the look of a deck — palette, canvas, backdrop, hand, accents, one
+> Change the look of a deck — palette, canvas, finish, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
 
 **Read this when** the ask is "make it darker", "use our brand palette", "make
-it feel more editorial", "give it a backdrop", "this slide would work better as
+it feel more editorial", "give it a finish", "this slide would work better as
 cards", or "it's going to a big room". **You'll produce** the same deck with a
 changed front-matter block and, where needed, changed `<!-- @meta{…} -->` records.
 The text of every slide is untouched.
 
 To change what the deck says, use the `edit-deck` skill. To build a new palette or
-backdrop, use the `theme` or `finish` skill.
+finish, use the `palette` or `finish` skill.
 
 ---
 
@@ -38,7 +38,7 @@ backdrop, use the `theme` or `finish` skill.
 
 Mediocre looks like: `dark` added to every slide's `@meta` record instead of
 `color-mode: dark`, a finish with no reason behind it, three registers fighting
-a preset, or a layout swap that quietly cut a bullet.
+a theme, or a layout swap that quietly cut a bullet.
 
 ---
 
@@ -48,21 +48,21 @@ A slide's look is a stack of independent choices, and each has one home:
 
 | Choice | What it controls | Where you set it |
 |---|---|---|
-| **Palette** | every color | `theme:` (`cuoio` is the default; `<name>-dark` variants exist) |
+| **Palette** | every color | `palette:` (`cuoio` is the default; `<name>-dark` variants exist) |
 | **Canvas** | light or dark | `color-mode:` `light` · `dark` · `system` · `inherited` · `print` |
-| **Look preset** | several registers at once | `preset:` `classic` · `editorial` · `brand` · `minimal` |
-| **Backdrop** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
+| **Look theme** | several registers at once | `theme:` `classic` · `editorial` · `brand` · `minimal` |
+| **Finish** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
 | **Hand** | clean or hand-drawn | `drawing:` `clean` · `sketch` · `sketch-headings` |
 | **Room** | how big type renders | `venue:` `laptop` · `huddle` · `conference` · `hall` |
 | **Details** | heading rule, kicker, alignment, card lift, corners | `heading-rule:` · `eyebrow:` · `headline-align:` · `card-lift:` · `slide-corners:` |
-| **Layout** | the slide's shape | the component in `<!-- @meta{layout=name} -->` |
+| **Layout** | the slide's shape | the layout in `<!-- @meta{layout=name} -->` |
 | **Slide exceptions** | one slide differs | modifiers in that slide's `@meta{class=…}` |
 
-They compose: `theme: cuoio` + `color-mode: dark` + `finish: atrium` +
-`drawing: sketch` is a hand-drawn dark deck on a glow backdrop in the cuoio
+They compose: `palette: cuoio` + `color-mode: dark` + `finish: atrium` +
+`drawing: sketch` is a hand-drawn dark deck on a glow finish in the cuoio
 palette.
 
-**A preset is a starting point; an explicit key beats it.** `preset: editorial`
+**A theme is a starting point; an explicit key beats it.** `theme: editorial`
 sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: stroke`,
 `trim-spectrum: mono` and `card-lift: on`. Write `heading-rule: none` beside it and you
 get everything from Editorial except the heading rule.
@@ -82,8 +82,8 @@ for that slide.
 <!-- /repo-only -->
   `lattice lint` warns on a key that is not there
   (`unknown-key`) and on a value outside a register's list (`unknown-finish`,
-  `unknown-drawing`, `unknown-preset`, `unknown-color-mode`, `unknown-theme`, …).
-- **Palettes**: `lattice packages list --type theme`. The lint message for `unknown-theme` lists
+  `unknown-drawing`, `unknown-theme`, `unknown-color-mode`, `unknown-palette`, …).
+- **Palettes**: `lattice packages list --type palette`. The lint message for `unknown-palette` lists
   every valid name.
 - **Register reference**: `lattice layouts docs registers` — every register,
   its values and default.
@@ -92,9 +92,9 @@ for that slide.
   `no-pagination`, tone tokens, `tint-*` / `mark-*`) and § Switches (`no-X` /
   `with-X`).
 - **In the Studio**: the Deck panel (activity rail, "Deck") opens on a short
-  list — theme, preset, color mode, size, venue, page numbers, logo — and its
-  Look section adds Mode and Finish. The preset row previews all four presets on one sample
-  slide in the deck's theme and color mode. "Slide settings" (rail,
+  list — palette, theme, color mode, size, venue, page numbers, logo — and its
+  Look section adds Mode and Finish. The theme row previews all four themes on one sample
+  slide in the deck's palette and color mode. "Slide settings" (rail,
   "Slide") holds one slide's look. The chat can set a key with
   `set_front_matter` after reading it with `read_front_matter`.
 - **Commands**: `lattice lint <file>`; `npx @laticent/lattice deck.md deck.pdf`.
@@ -107,15 +107,15 @@ for that slide.
    projector", "on-brand for Harbor", "a sketch feel for a workshop".
 
 2. **Pick the deck-level keys that deliver it**, cheapest first:
-   - Palette → `theme:`.
+   - Palette → `palette:`.
    - Light or dark → `color-mode:`. (The Studio's "Switch light / dark mode"
      command changes the Studio's own display preference, not the deck file;
      only a deck set to follow the site — `color-mode: inherited`, "Match
      site" in the Deck panel — moves with it.)
-   - Overall feel → `preset:`, then override single registers if one is wrong.
+   - Overall feel → `theme:`, then override single registers if one is wrong.
    - Atmosphere → `finish:`. Leave it at `none` unless the deck earns it; see
      the `finish` skill for what each one is for.
-   - Room size → `venue:`. Each component's docs (`lattice layouts docs <name>`)
+   - Room size → `venue:`. Each layout's docs (`lattice layouts docs <name>`)
      say how many items it holds per venue.
 
 3. **Then the exceptions.** Only for a slide that must differ: `light` / `dark`,
@@ -124,7 +124,7 @@ for that slide.
 
 4. **Swap a layout only when the content's shape calls for it.** Count the
    items, match the shape (parallel set, sequence, two options, one number) to a
-   component in `lattice layouts`, and read that component's docs with
+   layout in `lattice layouts`, and read that layout's docs with
    `lattice layouts docs <name>` (HARD RULE #6). Then re-pour the same words
    into the new skeleton — no word added, none dropped. If it does not fit, that is a split
    (the `edit-deck` skill), not a restyle.
@@ -143,9 +143,9 @@ Deck-level restyle — the content below the front matter did not change:
 ```yaml
 ---
 size: 4k
-theme: cuoio
+palette: cuoio
 color-mode: dark
-preset: editorial
+theme: editorial
 venue: conference
 pagination: true
 header: "Harbor Analytics · Pricing review"
@@ -187,9 +187,9 @@ A full restyled deck (lint-clean):
 ```markdown
 ---
 size: 4k
-theme: cuoio
+palette: cuoio
 color-mode: dark
-preset: editorial
+theme: editorial
 venue: conference
 pagination: true
 header: "Harbor Analytics · Pricing review"
@@ -252,7 +252,7 @@ We recommend a monthly cap before renewals open in March.
 ## What good looks like
 
 - "Make it dark" is one line: `color-mode: dark`. No slide's `@meta` record changed.
-- "More editorial, but no heading rule" is two lines: `preset: editorial` and
+- "More editorial, but no heading rule" is two lines: `theme: editorial` and
   `heading-rule: none`.
 - A finish was chosen for a reason the author can repeat ("the ledger lines
   suit a finance review"), and the closing slide still reads cleanly over it.
@@ -267,18 +267,18 @@ We recommend a monthly cap before renewals open in March.
 
 - `<!-- @meta{content, class=dark} -->` on all 14 slides. Fix: `color-mode: dark`
   once, and drop the per-slide tokens.
-- `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
+- `finish: atriumm` — warned as `unknown-finish`, renders no finish. Fix the
   spelling; the warning lists the valid names.
-- `theme: gaia` carried over from another tool — `unknown-theme`. The CLI warns
-  "theme not found: gaia; rendering with the default theme, cuoio" and renders in
-  cuoio. Pick a name the warning lists.
+- `theme: gaia` carried over from another tool: the old key is renamed (`key-renamed`), and
+  `lint --fix` writes `palette: gaia`. Then `unknown-palette` says gaia is not a Lattice palette, and
+  the deck renders in cuoio. Pick a name the message lists.
 - `drawing: dark` — `drawing:` is the hand (`clean`, `sketch`, `sketch-headings`),
   not the canvas. Fix: `color-mode: dark`.
-- `preset: brand` plus five explicit registers that undo it. Fix: pick the
-  preset closest to the goal and override one or two keys, or drop the preset.
+- `theme: brand` plus five explicit registers that undo it. Fix: pick the
+  theme closest to the goal and override one or two keys, or drop the theme.
 - A swap from `cards-grid` to `split-compare` on a slide with three options.
   `split-compare` takes exactly two. Fix: pick by item count, read the
-  component's capacity first.
+  layout's capacity first.
 - `venue: hall` on a deck of five-bullet slides. Every slide now clips. Fix:
   split the slides first, or pick the venue that matches the real room.
 
@@ -289,9 +289,9 @@ We recommend a monthly cap before renewals open in March.
 - [ ] Slide text, numbers and notes byte-identical to before.
 - [ ] Each look decision is one deck-level key; per-slide modifiers are named
       exceptions.
-- [ ] No register is set twice (once by a preset, once by hand) unless the
+- [ ] No register is set twice (once by a theme, once by hand) unless the
       override is the point.
-- [ ] Any layout swap: the new component's docs (`lattice layouts docs <name>`)
+- [ ] Any layout swap: the new layout's docs (`lattice layouts docs <name>`)
       read, item count within its `capacity`, every word kept.
 - [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at; in both color modes if color changed.
@@ -309,20 +309,20 @@ We recommend a monthly cap before renewals open in March.
    `color-mode:` to change the deck everywhere it renders.
 4. **Setting color in the deck-wide `class:`.** `class: dark` does nothing; the
    deck's color is `color-mode:`. A slide's own `@meta{class=dark}` still works.
-5. **Treating a layout swap as free.** A different component has different
+5. **Treating a layout swap as free.** A different layout has different
    slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
-6. **Adding a finish to fix a weak slide.** A backdrop never rescues a slide
+6. **Adding a finish to fix a weak slide.** A finish never rescues a slide
    that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
-8. **Editing a theme's CSS to restyle one deck.** Pick a different `theme:`, or
-   build a palette with the `theme` skill. Never hand-edit `dist/`.
+8. **Editing a palette's CSS to restyle one deck.** Pick a different `palette:`, or
+   build a palette with the `palette` skill. Never hand-edit `dist/`.
 
 ---
 
 ## Canonical sources
 
-- `lattice layouts docs registers` — every front-matter register: `preset:`,
+- `lattice layouts docs registers` — every front-matter register: `theme:`,
   `drawing:`, `finish:`, `fit:`, `split:`, `heading-rule:`, `eyebrow:`, `headline-align:`,
   `card-lift:`, `venue:`, `slide-corners:` and the rest.
 - `lattice layouts docs base` § Common modifiers and § Switches — per-slide modifiers.
@@ -330,8 +330,8 @@ We recommend a monthly cap before renewals open in March.
 - `design/theming.md` — palettes and the four ways to a dark canvas.
 - `lib/core/deck-settings.js` — the list of front-matter keys the linter knows.
 - `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md` — why
-  presets work the way they do.
+  themes work the way they do.
 <!-- /repo-only -->
-- `lattice layouts` — choosing a component for a layout swap.
-- The `finish` and `theme` skills — creating a new backdrop
+- `lattice layouts` — choosing the layout to swap in.
+- The `finish` and `palette` skills — creating a new finish
   or palette.

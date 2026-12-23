@@ -70,7 +70,7 @@ registration are **named follow-up slices below**, each its own PR.
 
 Every reader lens in Lattice today runs through `presentationPairs` in
 `docs/src/components/studio/lint.ts:92`: a pure heuristic that keeps slides whose `_class` is a
-"headline" component (`title`, `kpi`, `stats`, `big-number`, `closing`). It is **already
+"headline" layout (`title`, `kpi`, `stats`, `big-number`, `closing`). It is **already
 deterministic** — same deck in, same subset out, no AI. Three things are wrong with it:
 
 1. **The author cannot control it.** Membership is hard-coded in the function. There is no way to
@@ -106,7 +106,7 @@ Minto/BLUF, one on Duarte narrative, one on Information Foraging — converged o
 lenses from unrelated theories. That convergence tells us the lenses are **pre-theoretical folk
 categories that decks are actually consumed as**, and the science is reassurance that they're
 sound, not the thing that generated them. The per-slide *membership rules* in §4 have **no
-scientific backing at all** — they are transparent heuristics about component meaning, judged by
+scientific backing at all** — they are transparent heuristics about layout meaning, judged by
 one metric: **how many cells the author has to fix**. The doc says this plainly so a domain-aware
 reader is not sold rigor the rules don't have.
 
@@ -194,8 +194,8 @@ reader-eligible. **`includes:` is NOT in v1** (§5, deferred).
 
 ## 4. Default lens set + deterministic suggester
 
-Each rule is a **pure function of `_class` + slide structure**, keyed off the component catalog at
-`dist/docs/components.json`, whose `function` field is a verified 7-value axis
+Each rule is a **pure function of `_class` + slide structure**, keyed off the layout catalog at
+`dist/docs/layouts.json`, whose `function` field is a verified 7-value axis
 (`anchor · statement · evidence · comparison · inventory · progression · imagery`). **No AI, no
 model call.** Determinism is scoped to a catalog version (§6, finding m5).
 
@@ -206,7 +206,7 @@ model call.** Determinism is scoped to a catalog version (§6, finding m5).
   finding m4/checker), OR name ∈ {`kpi`, `stats`}. Exclude dividers and all detail. (Superset of
   today's `exec` set; the review grid surfaces the *added* cells.)
 - **ask** — `base: none, single: true`. Suggest exactly one, first match: last `closing`, else a
-  `decision` component, else top metric (`big-number` > `kpi` > `stats`), else — **nothing**.
+  `decision` layout, else top metric (`big-number` > `kpi` > `stats`), else — **nothing**.
   **If no confident match, the suggester emits NO slide and the UI shows "no clear ask found — tag
   one," never a default-to-title guess** (finding, inversion R5). Generalizes today's `onepager`.
 - **story** — `base: none`. Suggest if: `function == anchor` (adds `divider` — the one lens that
@@ -354,7 +354,7 @@ export function lensSlides(slides: string[], reg: LensRegistry, lensId: string):
 export function lensIndices(slides: string[], reg: LensRegistry, lensId: string): number[];
 export function readerLenses(slides: string[], reg: LensRegistry): LensDef[];
 export function validateRegistry(slides: string[], reg: LensRegistry): Diagnostic[];
-export function unknownLensTokens(src: string, reg: LensRegistry): string[]; // Graft 3 — mirrors unknownComponents
+export function unknownLensTokens(src: string, reg: LensRegistry): string[]; // Graft 3 — mirrors unknownLayouts
 
 // ── suggest path — a SEPARATE module; pure, NO AI, returns proposals, writes nothing ──
 export interface Suggestion { index: number; lensId: string; member: boolean; reason: string; }
@@ -436,7 +436,7 @@ Slices, each its own PR (HARD RULE #17):
 
 1. **Engine touch** — the three allowlist edits (`KNOWN_DIRECTIVES`, `DIRECTIVE_KEYS`,
    `FLAG_DIRECTIVES`) + lowercase lock, shipped with the **export-byte sign-off** (§7). Add a
-   `version`/content hash to `dist/docs/components.json` (it has none today — red-team m5) so the
+   `version`/content hash to `dist/docs/layouts.json` (it has none today — red-team m5) so the
    suggester's determinism-at-approval story is implementable.
 2. **Land `lente`** — read core (eligibility + content-hash + fail-closed rules), suggester,
    writers, `unknownLensTokens`, with co-located tests: the predicate-filter/author-index invariant,
@@ -512,7 +512,7 @@ Then hardened by the full trio (HARD RULE #25) against the shippable spec. Findi
 | R6 | inversion | per-slide tag maintenance can exceed making a 2nd deck | **target user named** (reused-with-edits deck); fewer lenses shrink the tax (§10) |
 | m1 | red-team | `+brief` and `-brief` on one slide is a silent no-op | validator flags the contradiction (§10 slice 2) |
 | m4 | red-team / checker | `brief` sweeps in `connect` logistics (wifi/contact) | `brief` carries the `bucket == connect` carve-out (§4) |
-| m5 | red-team | `components.json` has no version/hash → determinism story unimplementable | add a content hash to the artifact (§10 slice 1) |
+| m5 | red-team | `layouts.json` has no version/hash → determinism story unimplementable | add a content hash to the artifact (§10 slice 1) |
 | m6 | red-team | no atomic lens-id rename → orphaned tags | id is **fixed**; only `label` editable; rename ships as a migration (§9.1) |
 | m7 | red-team | `lens-default` validated only at approve | **re-validate at read** (§6) |
 | m9 | checker | example uses non-existent `timeline` | corrected to `timeline-list` (§4) |

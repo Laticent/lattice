@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · charts"
 footer: "Chart lead paragraphs — every paragraph before the figure renders"

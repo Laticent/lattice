@@ -9,8 +9,8 @@ deferred: large — a keep-out hook on the finish layer plus three new finishes
 source: https://github.com/Laticent/lattice/pull/3335
 ---
 
-# WP-clear and N2: extend backdrop clear; grid, halftone, ruled and glow recipes
+# WP-clear and N2: extend finish clear; grid, halftone, ruled and glow recipes
 
 why now   — Blueprint, Riso and Field Notes hand-place background plates; a true halftone needs dot size to follow tone; ruled paper needs to snap to the body line-height.
-where     — base.finish.css (the clear-mask region), resolve-backdrop.js, lib/finishes/ recipes and finish-generate.js.
-done when — `backdrop: clear` also clears the footer box and hero stack; the four recipes render as vector in light and dark; the presets that use them clear the judging gate (§8).
+where     — base.finish.css (the clear-mask region), resolve-finish.js, lib/finishes/ recipes and finish-generate.js.
+done when — `clear` on `finish:` also clears the footer box and hero stack; the four recipes render as vector in light and dark; the themes that use them clear the judging gate (§8).

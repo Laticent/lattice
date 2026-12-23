@@ -87,7 +87,7 @@ test('EXPORT: --player ships the plot baked, and the kept .html still carries th
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-locked-'));
   try {
     const deck = path.join(dir, 'deck.md');
-    fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n## Plot\n\n```functionplot\n{ "data": [{ "fn": "x^2" }] }\n```\n');
+    fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n## Plot\n\n```functionplot\n{ "data": [{ "fn": "x^2" }] }\n```\n');
     // Counts the browsers each export launches, at `child_process.spawn`: puppeteer 25 is an ES module
     // whose namespace `launch` cannot be wrapped (math-walled.test.js has the long form).
     const probe = path.join(dir, 'probe.cjs');

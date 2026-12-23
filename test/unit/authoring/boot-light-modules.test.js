@@ -32,7 +32,7 @@ test('lint-core re-exports the split modules\' own functions: one source', () =>
 test('the pane split still splits: a story deck splits a columns slide at its second pane, a 16:9 deck keeps two that fit', () => {
   const slide = '<!-- @meta{columns} -->\n\n## Two panes\n\n<!-- @meta{pane=list} -->\n\n- One\n- Two\n\n<!-- @meta{pane=list} -->\n\n- Three\n- Four';
   assert.equal(paneSplit.paneSplitLine(slide, '---\nsize: story\n---\n'), 9);
-  assert.equal(paneSplit.paneSplitLine(slide, '---\ntheme: indaco\n---\n'), -1);
+  assert.equal(paneSplit.paneSplitLine(slide, '---\npalette: indaco\n---\n'), -1);
   assert.deepEqual(paneSplit.paneStarts(slide), [4, 9]);
   assert.equal(paneSplit.deckFamily('---\nsize: story\n---\n'), 'tall');
 });

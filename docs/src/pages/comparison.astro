@@ -44,11 +44,11 @@ const pageDescription =
 const docsRoot = process.cwd();
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
-// Counted from the manifests at build time, like the components index, so the page never states a stale number.
+// Counted from the manifests at build time, like the layouts index, so the page never states a stale number.
 const require = createRequire(import.meta.url);
-const { loadAll, manifestBucket } = require(join(docsRoot, '..', 'lib/components', 'index.js'));
+const { loadAll, manifestBucket } = require(join(docsRoot, '..', 'lib/layouts', 'index.js'));
 const manifests = loadAll();
-const componentCount = manifests.length;
+const layoutCount = manifests.length;
 const bucketCount = new Set(manifests.map((m) => manifestBucket(m))).size;
 
 const SOURCE_DOC = `${GITHUB_URL}/blob/main/engineering/decisions/2026-06-14-competitive-analysis.md`;
@@ -207,7 +207,7 @@ const RECEIPTS = [
 const WEAKNESSES = [
 	{
 		head: 'No free-form canvas',
-		body: 'Compose lets you write a deck without any Markdown, but you still fill components rather than drag boxes around a page. A slide’s layout comes from the component you pick, not from where you drop things. If you think in pictures instead of structure, that grates.',
+		body: 'Compose lets you write a deck without any Markdown, but you still fill layouts rather than drag boxes around a page. A slide’s shape comes from the layout you pick, not from where you drop things. If you think in pictures instead of structure, that grates.',
 	},
 	{
 		head: 'A vocabulary to learn',
@@ -219,7 +219,7 @@ const WEAKNESSES = [
 	},
 	{
 		head: 'A young ecosystem',
-		body: 'The Studio runs in a browser tab, installs as an app, lets you keep writing offline once you’ve used it, and exports PDF and PowerPoint right in the browser. The command line still needs Node and a browser, and the desktop app hasn’t shipped. The engine hasn’t reached 1.0: components and tokens are stable, and the tooling around them is young. You’re early.',
+		body: 'The Studio runs in a browser tab, installs as an app, lets you keep writing offline once you’ve used it, and exports PDF and PowerPoint right in the browser. The command line still needs Node and a browser, and the desktop app hasn’t shipped. The engine hasn’t reached 1.0: layouts and tokens are stable, and the tooling around them is young. You’re early.',
 	},
 	{
 		head: 'Editable PowerPoint keeps charts as pictures',
@@ -419,8 +419,8 @@ const ROADMAP = [
 						<div class="flex flex-col rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">A slide is four decisions</h3>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
-								Function, Form, Substance, Finish — what the slide is for, the shape that holds it, what fills the
-								shape, and the palette and mood. You make them one at a time instead of fighting all four at once on a
+								Purpose, Layout, Content, Theme — what the slide is for, the shape that holds it, what fills the
+								shape, and the whole look. You make them one at a time instead of fighting all four at once on a
 								blank canvas. Change one without disturbing the rest.
 							</p>
 						</div>
@@ -434,7 +434,7 @@ const ROADMAP = [
 						</div>
 					</div>
 					<!-- Shared showcase render (docs/public/showcase/), generated from the funnel
-					     component's committed gallery PDF by docs/scripts/rasterize-showcase.mjs and
+					     layout's committed gallery PDF by docs/scripts/rasterize-showcase.mjs and
 					     freshness-gated by `npm run showcase:check` (part of the docs build) against
 					     scripts/showcase-sources.json — so the "rendered by the engine" caption below
 					     cannot rot. Regenerate: `npm run showcase` under docs/. -->
@@ -448,14 +448,14 @@ const ROADMAP = [
 						/>
 						<img
 							src={url('showcase/funnel.dark.webp')}
-							alt="The same slide rendered in a dark palette — identical layout and content, one theme switch apart"
+							alt="The same slide rendered in a dark palette — identical layout and content, one palette switch apart"
 							class="h-auto w-full rounded-xl border border-border shadow-sm"
 							width="1600" height="900"
 							loading="lazy"
 						/>
 						<figcaption class="text-[13px] leading-[1.5] text-muted-foreground sm:col-span-2">
 							Not a mockup: the same slide, rendered by the engine in a light and a dark palette — identical layout, one
-							theme line apart. <a class="font-semibold text-primary hover:underline" href={url('components/')}>Browse all {componentCount} components →</a>
+							theme line apart. <a class="font-semibold text-primary hover:underline" href={url('layouts/')}>Browse all {layoutCount} layouts →</a>
 						</figcaption>
 					</figure>
 				</div>
@@ -665,13 +665,13 @@ const ROADMAP = [
 					<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 						<h3 class="m-0 mb-3 t-body text-[17px] font-semibold text-[var(--text-heading)]">What Lattice is now</h3>
 						<ul class="m-0 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.55] text-foreground lg:columns-2 lg:gap-10 [&>li]:break-inside-avoid">
-							<li><strong>{componentCount} components</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
+							<li><strong>{layoutCount} layouts</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
 							<li>A <strong>design-token system</strong> and <strong>14 editorial palettes + 4 color-blind-safe</strong>. Layouts never name a color.</li>
 							<li><strong>Boardroom-grade defaults</strong> and WCAG-AA contrast in every palette, light and dark.</li>
 							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and layout holds across browsers.</li>
 							<li><strong>Agent authoring.</strong> A machine catalog and a shared linter give an LLM rails, so it composes valid, on-brand decks.</li>
 							<li><strong>The Studio.</strong> The whole loop in a browser tab — write in Compose or in Markdown, edit live with your team, comment, get coached, apply fixes from chat, present, export — nothing to install.</li>
-							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, backdrops — applied with one line and tuned visually in Foundry, the Studio’s finish designer.</li>
+							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, glows — applied with one line and tuned visually in Foundry, the Studio’s finish designer.</li>
 						</ul>
 					</div>
 				</div>
@@ -828,7 +828,7 @@ const ROADMAP = [
 					<a href={url('playground/')}>Playground</a>
 					<a href={url('studio/')}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
-					<a href={url('components/')}>Components</a>
+					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href="https://github.com/Laticent/lattice">GitHub</a>
 				</nav>

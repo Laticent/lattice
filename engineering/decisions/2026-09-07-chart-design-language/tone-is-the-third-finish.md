@@ -51,7 +51,7 @@ third volume.
 
 **1. Every mark carries an ink EDGE in every finish.** Measured: no body clears
 the 3:1 graphical floor against its own canvas at any depth (82% bottoms out at
-2.45:1; 30% clears it in 0 of 224 theme × mode × slot combinations) while the ink
+2.45:1; 30% clears it in 0 of 224 palette × mode × slot combinations) while the ink
 clears it everywhere (worst 4.65:1). Under `tone` this edge is doing double duty,
 because it is the **only** place the categorical hue survives.
 
@@ -70,7 +70,7 @@ resolve their own mark's ink: measured on the rendered deck, `sbar-name` 3 disti
 and its names keep the categorical ink, and that is what makes the finish readable
 rather than merely monochrome.
 
-*(One gap, and it is the component's not the finish's: `.chart-key-label` renders
+*(One gap, and it is the layout's not the finish's: `.chart-key-label` renders
 one colour for all 16 instances in the baseline too. A legend label names a mark
 and by the floor should wear its ink. Logged, not fixed here.)*
 

@@ -23,7 +23,7 @@ const domTilesIn = (d) => [...d.querySelectorAll('.tile-meta')].map((n) => n.out
 describe('meta Tile — readFrontMatter', () => {
   test('reads `meta:`, trims quotes, null when unset / no front matter', () => {
     assert.equal(meta.readFrontMatter('---\nmeta: "Q2 · Board"\n---\n'), 'Q2 · Board');
-    assert.equal(meta.readFrontMatter('---\ntheme: cuoio\n---\n'), null);
+    assert.equal(meta.readFrontMatter('---\npalette: cuoio\n---\n'), null);
     assert.equal(meta.readFrontMatter('no front matter'), null);
     assert.equal(meta.readFrontMatter(''), null);
   });
@@ -42,7 +42,7 @@ describe('meta Tile — applyToHtml (HTML-string path)', () => {
 
   test('no-op without `meta:` front matter', () => {
     const html = bay();
-    assert.equal(meta.applyToHtml(html, '---\ntheme: cuoio\n---\n'), html);
+    assert.equal(meta.applyToHtml(html, '---\npalette: cuoio\n---\n'), html);
   });
 
   test('idempotent — only an EMPTY bay matches', () => {

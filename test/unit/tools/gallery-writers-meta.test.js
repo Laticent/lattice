@@ -11,8 +11,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { injectDark } = require('../../../tools/build-galleries.js');
-const { galleryPlan } = require('../../../tools/build-component-docs.js');
-const { loadAll } = require('../../../lib/components');
+const { galleryPlan } = require('../../../tools/build-layout-docs.js');
+const { loadAll } = require('../../../lib/layouts');
 const { createEngine } = require('../../../lib/engine');
 
 test('every slide setting a generator writes is a record', () => {
@@ -37,7 +37,7 @@ test('injectDark darkens a record slide and leaves a footer-only record alone', 
 
 test('the failing arm: a comment-only dark pass leaves a record slide light', () => {
   const engine = createEngine();
-  const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# T\n';
+  const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# T\n';
   const commentOnly = (md) => md.replace(/<!--\s*_class:\s*([^>]+?)\s*-->/g, (w, c) => `<!-- _class: ${c} dark -->`);
   const lit = engine.render(commentOnly(deck)).html;
   const dark = engine.render(injectDark(deck)).html;

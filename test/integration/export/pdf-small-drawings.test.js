@@ -21,7 +21,7 @@ const { spawnSync, execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
-const DECK = ['---', 'theme: indaco', '---', '',
+const DECK = ['---', 'palette: indaco', '---', '',
 	'## Avatars', '', 'Alpha `!{Ada Okafor}` Bravo `!{Ben Liu, lg}` Charlie `!{Cy Diaz, rounded, border=c3}` Delta', '',
 	'---', '', '## Sparks', '', 'Echo `~{0.8 0.9 1.1 1.2 1.4 1.5 1.7 1.9, end}` Foxtrot `~{1.9/1.6, bullet}` Golf', '',
 	'---', '', '<!-- @meta{layout=verdict-grid} -->', '', '## Cards', '', '- Option one', '  - [x] Residency', '  - Fine.', '- Option Hotel', '  - [x] Residency', '  - Better.', ''].join('\n');
@@ -107,7 +107,7 @@ describe('pdf-small-drawings: what stays in the photo', () => {
 		".m::after { content:''; position:absolute; top:0; left:0; width:40px; height:40px; background:#0a5; -webkit-mask:var(--shape-spark) center / contain no-repeat; mask:var(--shape-spark) center / contain no-repeat; }",
 		'.m { position:relative; width:60px; height:60px; background:#dde; }', '.m.tr::after { translate: 120px 0; }', '.m.zn::after { z-index:-1; }',
 		'.cv { position:absolute; inset:0; background:white; z-index:5; }', '</style>'].join('\n');
-	const deck = ['---', 'theme: indaco', '---', '', css, '', '## Refused', '',
+	const deck = ['---', 'palette: indaco', '---', '', css, '', '## Refused', '',
 		'<div style="position:relative">', '', 'Echo `~{0.8 0.9 1.1 1.2 1.4 1.5 1.7 1.9, end}` Foxtrot', '', '<div class="cv"></div></div>', '',
 		'<div class="m tr"></div>', '', '<div class="m zn"></div>', ''].join('\n');
 	const md = path.join(dir, 'deck.md'), report = path.join(dir, 'report.json');

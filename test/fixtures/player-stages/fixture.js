@@ -142,7 +142,7 @@ ${slide(5, 'photo', '<h2>Second, again</h2>', b)}
 </body></html>`;
 	return {
 		docHtml,
-		source: '---\ntheme: indaco\n---\n\n# Every stage\n',
+		source: '---\npalette: indaco\n---\n\n# Every stage\n',
 		title: 'Stages',
 		now: 0,
 		build: 'GOLDEN',

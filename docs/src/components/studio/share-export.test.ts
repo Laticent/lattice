@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { embedFinishInMarkdown, marpExportNote, withoutStampNonce } from './share-export';
 
@@ -8,7 +9,7 @@ describe('embedFinishInMarkdown', () => {
 	const CSS = 'section.finish.finish-shu { --fin-wash: radial-gradient(circle, red, transparent); }';
 
 	it('embeds the finish CSS as a global <style> after the front matter — PER-SLIDE (no deck-wide class)', () => {
-		const src = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title, class=finish-shu} -->\n\n# Hi\n';
+		const src = '---\npalette: indaco\n---\n\n<!-- @meta{layout=title, class=finish-shu} -->\n\n# Hi\n';
 		// finishClass is empty (the finish is applied per-slide, not deck-wide).
 		const out = embedFinishInMarkdown(src, '', CSS);
 		expect(out).toContain('<style>');
@@ -32,11 +33,25 @@ describe('embedFinishInMarkdown', () => {
 		expect(out).not.toMatch(/^finish:\s*finish-shu/m);
 	});
 
+	it('strips only the NAME: the strength and mask on the same finish: line still reach the recipient', () => {
+		// Failing arm: delete the whole line (`writeFrontMatterLine(…, 'finish', null)`) and the recipient's deck renders
+		// the finish unrestrained: no finish-40, no finish-clear.
+		const require = createRequire(import.meta.url);
+		const { finishAxisClassesFromFrontMatter } = require('../../../../lib/core/resolve-finish.js');
+		const out = embedFinishInMarkdown('---\npalette: indaco\nfinish: finish-shu 40 clear\n---\n\n# Hi\n', 'finish finish-shu', CSS);
+		expect(out).toMatch(/^finish: "?40 clear"?$/m);
+		expect(out).not.toMatch(/finish-shu 40/);
+		const fm = out.split('\n---\n')[0].replace(/^---\n/, '');
+		expect(finishAxisClassesFromFrontMatter(fm)).toEqual(['finish-40', 'finish-clear']);
+		// A line that is all name goes whole.
+		expect(embedFinishInMarkdown('---\nfinish: finish-shu\n---\n\n# Hi\n', 'finish finish-shu', CSS)).not.toMatch(/^finish:/m);
+	});
+
 	it('does not corrupt the sender\u2019s front matter on the way out (#1256)', () => {
 		// The worst of the 24 whole-block writers: this one damages the artifact you HAND
 		// SOMEONE ELSE. The drawer controls hit your own copy, where Undo is one click away;
 		// this one shipped the recipient a silently shredded `.md` and surfaced nothing.
-		const rich = ['---', '# legal signed off on this footer', 'theme: indaco', '_class: lead', 'style: |', '  section.title h1 { color: red; }', 'tags: [alpha, beta]', 'finish: finish-shu', '---', '', '# Q4', ''].join('\n');
+		const rich = ['---', '# legal signed off on this footer', 'palette: indaco', '_class: lead', 'style: |', '  section.title h1 { color: red; }', 'tags: [alpha, beta]', 'finish: finish-shu', '---', '', '# Q4', ''].join('\n');
 		const out = embedFinishInMarkdown(rich, 'finish finish-shu', CSS);
 		expect(out).toContain('# legal signed off on this footer'); // the YAML comment
 		expect(out).toContain('_class: lead');
@@ -50,14 +65,14 @@ describe('embedFinishInMarkdown', () => {
 	});
 
 	it('is a no-op when the deck references no saved finish (nothing to embed)', () => {
-		const src = '---\ntheme: indaco\n---\n\n# Plain\n';
+		const src = '---\npalette: indaco\n---\n\n# Plain\n';
 		expect(embedFinishInMarkdown(src, '', undefined)).toBe(src);
 		expect(embedFinishInMarkdown(src, '', '')).toBe(src);
 	});
 
 	it('embeds combined CSS for multiple per-slide finishes', () => {
 		const combined = `${CSS}\n\nsection.finish.finish-oct { --fin-texture: none; }`;
-		const src = '---\ntheme: indaco\n---\n\n<!-- @meta{class=a finish-shu} -->\n\n# A\n\n---\n\n<!-- @meta{class=b finish-oct} -->\n\n# B\n';
+		const src = '---\npalette: indaco\n---\n\n<!-- @meta{class=a finish-shu} -->\n\n# A\n\n---\n\n<!-- @meta{class=b finish-oct} -->\n\n# B\n';
 		const out = embedFinishInMarkdown(src, '', combined);
 		expect(out).toContain('finish-shu');
 		expect(out).toContain('finish-oct'); // both finishes' CSS present
@@ -75,7 +90,7 @@ describe('embedFinishInMarkdown', () => {
 //
 // The trio's red team found this gap by reading the call graph; this pins it.
 describe('buildDeckRender — KaTeX faces on the export path', () => {
-	const options = { themeBase: '/themes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
+	const options = { themeBase: '/palettes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
 
 	async function exportWith(source: string) {
 		const ensurePluginFaces = vi.fn(async () => {});
@@ -151,7 +166,7 @@ describe('savedLooksNote (2026-11-16-markdown-export-is-the-source.md)', () => {
 	it('names each saved look the .md leaves out, and points at .lattice', async () => {
 		const { savedLooksNote } = await import('./share-export');
 		const note = savedLooksNote({ theme: 'brand', finish: true, components: ['mybox'] });
-		expect(note).toContain('the saved theme “brand”, a saved finish and the saved component “mybox”');
+		expect(note).toContain('the saved palette “brand”, a saved finish and the saved layout “mybox”');
 		expect(note).toContain('.lattice');
 	});
 });
@@ -164,7 +179,7 @@ describe('the code-package stamp an export writes (#3292)', () => {
 		const stamp = codePackagesStamp();
 		const nonce = /^\/\* lattice code packages ([0-9a-z]+): /.exec(stamp)?.[1] as string;
 		expect(nonce).toBeTruthy();
-		// The stamp rides after a Library component's CSS and a finish, as in the Studio's extra CSS.
+		// The stamp rides after a Library layout's CSS and a finish, as in the Studio's extra CSS.
 		const extra = `.card { color: red }\n\n${stamp}`;
 		const written = withoutStampNonce(extra);
 		expect(written).toMatch(/\/\* lattice code packages: acme@[0-9a-f]{16}- \*\//);

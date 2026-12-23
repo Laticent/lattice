@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const { trailWordBudget } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
 
-const deck = ({ fm = [], cls = 'authority-chain trail', tiers }) => ['---', 'theme: indaco', ...fm, '---', '',
+const deck = ({ fm = [], cls = 'authority-chain trail', tiers }) => ['---', 'palette: indaco', ...fm, '---', '',
   `<!-- @meta{class=${cls}} -->`, '', '## Trail.', '',
   ...tiers.flatMap(([label, cite], i) => [`${i + 1}. ${label}`, `   - \`${cite}\``, '   - Gloss.']), ''].join('\n');
 const found = (opts) => lintText(deck(opts)).filter((f) => f.rule === 'trail-budget');
@@ -73,7 +73,7 @@ test('trail-budget: only the trail, only the wide stage', () => {
 
 test('trail-budget: reads the tiers the engine renders', () => {
   const long = 'X'.repeat(14);
-  const fm = ['---', 'theme: indaco', 'venue: hall'];
+  const fm = ['---', 'palette: indaco', 'venue: hall'];
   const lint = (lines, extra = []) => lintText([...fm, ...extra, '---', '', ...lines, ''].join('\n'))
     .filter((f) => f.rule === 'trail-budget');
   // A second list after the tiers is not more tiers: two tiers hold 30 at hall.

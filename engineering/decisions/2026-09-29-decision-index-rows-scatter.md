@@ -119,7 +119,7 @@ notes (`<slug>-v2`). The base is this change's head for the slug arm, and `main`
 |---|---|---|---|
 | `playground-virtual-filmstrip` · `say-not-caption` | shipped | #2487 `dirty` | #2483 **`clean`** |
 | `card-tag-register` · `trama-graph-chart-library` | active | #2488 `dirty` | #2484 **`clean`** |
-| `backdrop-register` · `studio-panel-lazy-loading` | active | #2489 `dirty` | #2485 **`clean`** |
+| `finish-register` · `studio-panel-lazy-loading` | active | #2489 `dirty` | #2485 **`clean`** |
 | `fit-policy` · `one-slide-frame` | shipped | #2490 `dirty` | #2486 **`clean`** |
 
 `git --attr-source=<empty tree> merge-tree` predicted all eight before the PRs were

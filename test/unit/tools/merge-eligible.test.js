@@ -136,7 +136,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lattice.js',
     'docs/package.json',
     'docs/src/components/studio/Studio.tsx',
-    'themes/indaco/indaco.css',
+    'palettes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
     'engineering/workflow/merging.md',
@@ -149,7 +149,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lib/authoring/lint-core.js',
     'lib/core/sanitize-style-text.mjs',
     'lib/export/marp-bundle.js',
-    'lib/components/chart/bar/bar.css',
+    'lib/layouts/chart/bar/bar.css',
     'lib/engine/x.css',
     'test/fixtures/golden.png',
     'test/unit/tools/owner-merge-gate.test.js',
@@ -329,7 +329,7 @@ test('a HIGH card merges without the owner only when its ceiling names the owner
   // Without --allow-high (the gate always passes it) the same card waits.
   assert.match(reasons(good({ comments: [comment(CEILED('owner'))] })).join(' | '), /not VERY HIGH/);
   // A visual HIGH is refused by the path rule, ceiling or not.
-  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/components/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
+  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/layouts/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
   // Every other rule still holds.
   assert.match(high(CEILED('owner').replace('checker agent (Opus), 2 rounds', 'the maker')), /not graded by a checker/);
 });

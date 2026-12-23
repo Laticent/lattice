@@ -21,7 +21,7 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 // base64 the WHOLE envelope so no deck field can break out of the <script>).
 
 const sampleDeck = {
-	source: '---\ntheme: indaco\n---\n\n# Hello\n\nA line with `code` and a <!-- note -->.\n',
+	source: '---\npalette: indaco\n---\n\n# Hello\n\nA line with `code` and a <!-- note -->.\n',
 	title: 'Q3 board review',
 	theme: { name: 'indaco', palette: 'indaco', mode: 'dark', css: null },
 	config: { paginate: true },

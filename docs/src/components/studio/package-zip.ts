@@ -27,7 +27,7 @@ import type { StudioTheme } from './theme-library';
 
 const { PLUGIN_PROJECT_REFUSAL } = pluginRefusal;
 
-export type PackageType = 'theme' | 'component' | 'finish' | 'motion' | 'plugin';
+export type PackageType = 'palette' | 'component' | 'finish' | 'motion' | 'plugin';
 /** One package as files: file name (`<name>.<role>`) → text. */
 export type PackageFiles = { type: PackageType; name: string; files: Record<string, string> };
 
@@ -73,7 +73,7 @@ const deepEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
 export function themePackage(t: StudioTheme): PackageFiles {
 	const n = t.name;
 	const files: Record<string, string> = {
-		[`${n}.manifest.json`]: json(manifestFor('theme', n, t.pkg, { label: t.label })),
+		[`${n}.manifest.json`]: json(manifestFor('palette', n, t.pkg, { label: t.label })),
 		[`${n}.css`]: t.css,
 	};
 	// essentials.json is what reopens the theme for editing in Foundry.
@@ -81,7 +81,7 @@ export function themePackage(t: StudioTheme): PackageFiles {
 		const state = { essentials: t.essentials, ...(t.overrides ? { overrides: t.overrides } : {}), ...(t.rampStrategy ? { rampStrategy: t.rampStrategy } : {}) };
 		files[`${n}.essentials.json`] = carried(t.pkg, 'essentials.json', json(state), (x) => deepEqual(jsonGuard.parseJsonCapped(x, TOO_MANY), state));
 	}
-	return { type: 'theme', name: n, files };
+	return { type: 'palette', name: n, files };
 }
 
 export function componentPackage(c: StudioComponent): PackageFiles {
@@ -184,7 +184,7 @@ function overridesMap(v: unknown): Record<string, { light?: string; dark?: strin
 	return Object.keys(out).length ? out : null;
 }
 
-const TYPES: readonly string[] = ['theme', 'component', 'finish', 'motion'];
+const TYPES: readonly string[] = ['palette', 'component', 'finish', 'motion'];
 
 /**
  * Why a code package is refused: its shape first (`refuseCode`, light, in the eager bundle), then its
@@ -245,14 +245,18 @@ export async function readPackagesFromZip(zip: Zip, read: (path: string) => Prom
 	for (const dir of dirs) {
 		const segs = dir ? dir.split('/') : [];
 		const folder = segs.length ? segs[segs.length - 1] : undefined;
-		const typeHint = segs.length >= 2 && TYPES.includes(segs[segs.length - 2]) ? segs[segs.length - 2] : undefined;
+		// A zip saved before the vocabulary rename says `theme` for a palette, in its folder and its manifest: it reads as
+		// `palette`, once, here (lib/packages/legacy.js); the spine itself knows `palette` only.
+		const typeDir = segs.length >= 2 ? spine.upgradeType(segs[segs.length - 2]) : undefined;
+		const typeHint = typeDir && TYPES.includes(typeDir) ? typeDir : undefined;
 		const prefix = dir ? `${dir}/` : '';
-		const files: Record<string, string> = {};
+		let files: Record<string, string> = {};
 		for (const p of paths) {
 			const rest = p.slice(prefix.length);
 			// At the root, only the package's own files: a README or a showcase PDF is not one.
 			if (p.startsWith(prefix) && !rest.includes('/') && (dir || /\.(manifest\.json|css|md|json|svg|js)$/.test(rest))) files[rest] = (await read(p)) ?? '';
 		}
+		files = spine.upgradePackageFiles(files) as Record<string, string>;
 		const r = spine.readPackage(files, { type: typeHint, ...(folder ? { folder } : {}) });
 		if (!r.ok || !r.pkg) {
 			refused.push({ name: folder ?? 'the zip', why: r.errors.join('; ') });

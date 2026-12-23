@@ -26,7 +26,7 @@ builds-on: 2026-08-18-status-trio-own-hue-tints.md, 2026-08-19-palette-swap-swee
 
 **2026-08-23 · #1698 (second pass)**
 
-**Area:** `themes/*.css` (18), `tools/composed-contrast.js`,
+**Area:** `palettes/*.css` (18), `tools/composed-contrast.js`,
 `tools/check-slide-contrast.js`, `tools/check-ownership.js`,
 `tools/build-docs-portal.js`, `test/integration/invariants/palette-sweep.test.js`,
 `test/unit/palette/cvd-trio-floor.test.js`
@@ -44,7 +44,7 @@ Three readings, taken on a real export of `test/integration/baseline-decks/galle
 | | |
 |---|---|
 | `getComputedStyle(:root)['--pass']`, palette `indaco` | `light-dark(#2D6A3F, #4ADE80)` |
-| `themes/indaco.css:130` declares | `light-dark(#276305, #6FCC4D)` |
+| `palettes/indaco.css:130` declares | `light-dark(#276305, #6FCC4D)` |
 | `<ins>` ink painted, on indaco / concrete / atelier / mustard alike | `rgb(45,106,63)` = `#2D6A3F` |
 
 `lattice-emulator.js:806` composes `paletteCSS + '\n' + layoutCSS`. Both files declare
@@ -56,7 +56,7 @@ flip is deliberately parked on a human gate. None of that is new here.
 
 What is new is what it did to *this* slice's two gates:
 
-- `tools/composed-contrast.js` scores `mergedVars(theme)` — palette-wins, which is
+- `tools/composed-contrast.js` scores `mergedVars(palette)` — palette-wins, which is
   `lib/engine/css.js`'s order and therefore the Studio and the docs Playground. Real,
   and not the export.
 - `test/integration/invariants/palette-sweep.test.js` renders through the emulator, so
@@ -64,13 +64,13 @@ What is new is what it did to *this* slice's two gates:
 
 They were measuring different documents. Their agreement about the size of the debt —
 108 analytic pairs against 113 rendered runs — was arithmetic coincidence, and it read
-as corroboration. A re-tune of `themes/*.css` would have closed the first number and
+as corroboration. A re-tune of `palettes/*.css` would have closed the first number and
 moved the second by nothing at all.
 
 ## 2. The fix needs BOTH selector forms, and finding that out cost a round
 
 `:root:root` is (0,2,0) and beats the bundle's (0,1,0) whatever the source order.
-`themes/ardesia.css:328` (and atelier, concrete, onyx) already reach for it, with the
+`palettes/ardesia.css:328` (and atelier, concrete, onyx) already reach for it, with the
 reason written out in the file:
 
 > `:root:root`, NOT `:root`, and that is load-bearing. The export path concatenates
@@ -82,7 +82,7 @@ So the first cut of this change promoted the trio to `:root:root` alone, in all 
 palettes. **Every gate went green and it was wrong**, in the mirror image of the defect it
 was fixing. An independent checker caught it before it shipped.
 
-`lib/engine/css.js` packs a theme the way Marpit does, rewriting `:root` onto the slide
+`lib/engine/css.js` packs a palette the way Marpit does, rewriting `:root` onto the slide
 `<section>`. The rewrite only touches a `:root` preceded by a combinator or start-of-string,
 so the SECOND `:root` survives literally:
 
@@ -121,7 +121,7 @@ reasoned — `--pass` read off a real render on each path:
 | CLI export (unpacked) | **base ✗** | palette ✓ | palette ✓ |
 | `--player` dual-mode block | base | **split ✗** | palette ✓ |
 
-`:root` wins the packed paths on source order (`composeCss` inlines the base at the theme's
+`:root` wins the packed paths on source order (`composeCss` inlines the base at the palette's
 own `@import 'lattice'`, above); `:root:root` wins the unpacked CLI path on specificity and
 is harmlessly dead on the others. `checkStatusTrioParity` in `tools/check-ownership.js`
 failed the build if the two blocks drifted, because a palette shipping two different greens
@@ -139,7 +139,7 @@ untouched.
 
 The table above says the engine path works. That claim was first made by composing the
 stylesheet in a harness, which is a proxy (HARD RULE #23). It is now read off the real
-docs site — `npm run dev`, the component reference at `/components/comparison/redline/`,
+docs site — `npm run dev`, the layout reference at `/components/comparison/redline/`,
 default palette `cuoio` — on the exact tree this change ships:
 
 ```
@@ -264,7 +264,7 @@ between the merge-base and `origin/main`:
 `--text-secondary` sits within OKLab 0.030 of `--text-body`. Cuoio's badge wants the ink
 DARKER; the tier floor wants it FURTHER from a body ink that is already dark. The two are
 opposed, so the badge cannot be fixed from `--text-secondary` at all on that palette — it
-needs the badge's own tint tuned, which is a component change. The four `defer-badge`
+needs the badge's own tint tuned, which is a layout change. The four `defer-badge`
 entries that DID clear (brina, laguna, x2 for the -dark variants) are deleted from
 `KNOWN_SUB_THRESHOLD` rather than re-frozen; cuoio's two remain.
 
@@ -440,7 +440,7 @@ it went into two records here before a second checker caught it.
   STATUS sub-bullets, which `gallery.md` does not, so the `[data-s]` card takes a
   status-tinted fill and the card title's `--text-heading` lands on a colored wash instead
   of the neutral card. Recorded as a ceiling on the new deck and tracked, not fixed here:
-  it is a component-level tune of two wash percentages across all 32 palettes.
+  it is a layout-level tune of two wash percentages across all 32 palettes.
   **The general lesson is the one worth keeping:** a run that no deck WRITES is a run no
   probe can score, and no amount of palette-axis coverage substitutes for it.
 - **`--panel-edge-mark` is inert on the packed paths (#1797).** Four palettes declare it at

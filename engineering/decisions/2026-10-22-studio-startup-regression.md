@@ -52,7 +52,7 @@ Main-thread work before the first slide, one representative trace each: 2.4 s on
 |---|---|---|
 | React (`client`) | 0.90 s | 1.17 s |
 | The engine (one `lattice-playground.js` then; `esm/engine.js` + chunks now) | ~0.3 s | ~1.2 s |
-| Theme registration and the render it drives (`theme-fetch`) | 0.01 s | 0.45 s |
+| Palette registration and the render it drives (`theme-fetch`) | 0.01 s | 0.45 s |
 | The Studio island (`StudioIsland`) | 0.29 s | 0.56 s |
 | Third-party packages (`dist.*`: CodeMirror, Radix, Motion) | 0.39 s | 0.55 s |
 | The lint core (`esm/lint.js`) | 0 | 0.32 s |
@@ -160,7 +160,7 @@ this adds what the regression and Lighthouse show.
 4. **The engine back to one file on the Studio's startup path**, or its chunk graph measured against one file on the
    same harness before deciding.
 5. **Panes and other feature subsystems installed on demand** in the engine, not on every render.
-6. **React work before the slide**: fewer components mounted at startup; measure each.
+6. **React work before the slide**: fewer components mounted at startup; measure each. <!-- rename-vocabulary: keep (a React component) -->
 7. **A budget that measures time**: first slide on the phone profile and Lighthouse score, per route, with the 2026-09-22
    numbers as the floor to return to. Adding it is a CI change, so the owner decides.
 8. **Hosting that serves the split well.** Production (`lattice.style`) is on GitHub Pages: HTTP/2, gzip, a 600 s
@@ -173,15 +173,15 @@ this adds what the regression and Lighthouse show.
 
 The owner asked whether the browser can fetch many files at once without one bundle. It can: HTTP/2 already
 multiplexes every request on one connection, and `<link rel="modulepreload">` starts a module before the code that
-imports it runs. The Studio's HTML had 122 such hints and none for the engine. A component in `studio.astro` added
-`modulepreload` for `esm/engine.js`, a `preload` for `themes/lattice.css`, and an inline script that read
+imports it runs. The Studio's HTML had 122 such hints and none for the engine. A layout in `studio.astro` added
+`modulepreload` for `esm/engine.js`, a `preload` for `palettes/lattice.css`, and an inline script that read
 `esm/chunks.json` and preloaded the engine's 37 chunks. Measured on PR #2870's head, back to back on one machine:
 
 | Build | Phone first slide, median of 5 | Lighthouse score | LCP | TBT |
 |---|---|---|---|---|
 | No preload | 5.97 s | 46-50 | 11.2-11.3 s | 0.97-1.25 s |
-| Engine, theme and 37 chunks | 6.52 s | 52 | 13.8-14.0 s | 0.63-0.80 s |
-| Engine and theme only | 6.38 s | 42-45 | 12.7-12.9 s | 1.14-1.37 s |
+| Engine, palette and 37 chunks | 6.52 s | 52 | 13.8-14.0 s | 0.63-0.80 s |
+| Engine and palette only | 6.38 s | 42-45 | 12.7-12.9 s | 1.14-1.37 s |
 
 Both forms made the first slide and the largest paint later, so neither shipped. The preloads compete with the
 Studio's own boot code for the throttled link and the main thread, and the engine is not what the first paint waits

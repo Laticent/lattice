@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
-const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
+const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/layouts')));
 const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`;
 const found = (src) => lintCore.lintTextWith(src, vocab).filter((f) => f.rule === 'chart-series-name-inconsistent');
 

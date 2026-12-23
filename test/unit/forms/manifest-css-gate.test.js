@@ -131,7 +131,7 @@ describe('§4.3 — the manifest plane and the CSS plane are the same plane', ()
   test('the watermark defect fails now, where the old monotonicity test passed it', () => {
     // `"z": 1` in the manifest, `z-index: -1` in the CSS. Monotonic against the only other
     // co-located declaration in the repo at the time, and wrong: it put the ghost numeral
-    // below the finish backdrop, and under `finish: savile` the pinstripes ruled across it.
+    // below the finish layer, and under `finish: savile` the pinstripes ruled across it.
     // This is the regression case the check was rewritten for.
     const errors = checkZPlaneZIndex([
       { id: 'tile/watermark', plane: 1, token: null, zindex: -1 },

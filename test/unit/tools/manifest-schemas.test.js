@@ -21,7 +21,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const components = require('../../../lib/components/index.js');
+const components = require('../../../lib/layouts/index.js');
 const forms = require('../../../lib/forms/index.js');
 const ownership = require('../../../tools/check-ownership.js');
 
@@ -108,10 +108,10 @@ test('BITES: the frame `slicing` -> `slicng` typo that every previous checker pa
   );
 });
 
-test('BITES: a NESTED undeclared field, which the flat component validator cannot see', () => {
+test('BITES: a NESTED undeclared field, which the flat layout validator cannot see', () => {
   // The real find: three shipped manifests carried prose two levels down, in
-  // `adapt.capacity`, where `validate()` in lib/components/index.js never looks.
-  const kpi = read('lib/components/evidence/kpi/kpi.manifest.json');
+  // `adapt.capacity`, where `validate()` in lib/layouts/index.js never looks.
+  const kpi = read('lib/layouts/evidence/kpi/kpi.manifest.json');
   kpi.adapt.capacity.wide.nonsense = 1;
   const errors = biteWith('component', 'probe.manifest.json', kpi);
   assert.ok(
@@ -174,19 +174,19 @@ test('BITES: a typo\'d KEYWORD inside a schema file — the same disease one lev
 test('BITES: an unregistered manifest family, and a `$schema` pointing at the wrong one', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-root-'));
   try {
-    // A minimal but REAL root: the small families copied whole, components stubbed
+    // A minimal but REAL root: the small families copied whole, layouts stubbed
     // with one genuine manifest so every family is non-empty.
-    for (const d of ['themes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
+    for (const d of ['palettes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
     fs.mkdirSync(path.join(tmp, 'lib/base'), { recursive: true });
     for (const f of ['base.manifest.json', 'base.manifest.schema.json']) fs.copyFileSync(path.join(ROOT, 'lib/base', f), path.join(tmp, 'lib/base', f));
-    fs.mkdirSync(path.join(tmp, 'lib/components/anchor/title'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'lib/layouts/anchor/title'), { recursive: true });
     fs.copyFileSync(
-      path.join(ROOT, 'lib/components/manifest.schema.json'),
-      path.join(tmp, 'lib/components/manifest.schema.json'),
+      path.join(ROOT, 'lib/layouts/manifest.schema.json'),
+      path.join(tmp, 'lib/layouts/manifest.schema.json'),
     );
     fs.copyFileSync(
-      path.join(ROOT, 'lib/components/anchor/title/title.manifest.json'),
-      path.join(tmp, 'lib/components/anchor/title/title.manifest.json'),
+      path.join(ROOT, 'lib/layouts/anchor/title/title.manifest.json'),
+      path.join(tmp, 'lib/layouts/anchor/title/title.manifest.json'),
     );
     fs.mkdirSync(path.join(tmp, 'docs/src/components/ui'), { recursive: true });
     for (const f of ['ui.manifest.schema.json', 'button.manifest.json']) fs.copyFileSync(path.join(ROOT, 'docs/src/components/ui', f), path.join(tmp, 'docs/src/components/ui', f));
@@ -225,13 +225,13 @@ test('BITES: an unregistered manifest family, and a `$schema` pointing at the wr
 // ── The two fields the gate found on its first run ───────────────────────────
 
 test('the prose fields the gate found are DECLARED, not silently tolerated', () => {
-  const schema = read('lib/components/manifest.schema.json');
+  const schema = read('lib/layouts/manifest.schema.json');
   const cap = schema.properties.adapt.properties.capacity;
   const perFamily = cap.patternProperties['^(wide|square|tall|strip)$'];
 
   // `axisRetired` is a tombstone whose ABSENCE of `axis` is the behavior:
   // splitFactsFor() reads `adapt.capacity.axis` as a split opt-in, so restoring
-  // the key re-enrolls a component its own design resolution excluded.
+  // the key re-enrolls a layout its own design resolution excluded.
   assert.ok(cap.properties.axisRetired, 'adapt.capacity.axisRetired must be declared');
   assert.match(cap.properties.axisRetired.description, /tombstone/i);
 
@@ -244,11 +244,11 @@ test('the prose fields the gate found are DECLARED, not silently tolerated', () 
   assert.equal(perFamily.additionalProperties, false);
 });
 
-test('the components that carry those fields still validate', () => {
+test('the layouts that carry those fields still validate', () => {
   for (const rel of [
-    'lib/components/comparison/matrix-2x2/matrix-2x2.manifest.json',
-    'lib/components/comparison/split-compare/split-compare.manifest.json',
-    'lib/components/evidence/kpi/kpi.manifest.json',
+    'lib/layouts/comparison/matrix-2x2/matrix-2x2.manifest.json',
+    'lib/layouts/comparison/split-compare/split-compare.manifest.json',
+    'lib/layouts/evidence/kpi/kpi.manifest.json',
   ]) {
     const errors = biteWith('component', 'probe.manifest.json', read(rel));
     assert.deepEqual(errors, [], `${rel} must pass: ${errors.join('; ')}`);
@@ -271,7 +271,7 @@ test('the components that carry those fields still validate', () => {
  * theirs disagree, one of them is wrong and a human should look. This is what
  * caught nothing today and will catch the sixth family.
  */
-test('the registry claims exactly what the component loader loads', () => {
+test('the registry claims exactly what the layout loader loads', () => {
   const loaded = new Set(components.loadAll().map((m) => m.name));
   const claimed = new Set(
     listFamilyManifests(family('component')).map((f) => path.basename(path.dirname(f))),
@@ -279,12 +279,12 @@ test('the registry claims exactly what the component loader loads', () => {
   assert.deepEqual(
     [...loaded].filter((n) => !claimed.has(n)),
     [],
-    'loadAll() loads a component the schema gate never checks',
+    'loadAll() loads a layout the schema gate never checks',
   );
   assert.deepEqual(
     [...claimed].filter((n) => !loaded.has(n)),
     [],
-    'the gate checks a component the engine never loads',
+    'the gate checks a layout the engine never loads',
   );
 });
 
@@ -316,11 +316,11 @@ test('the registry claims exactly the theme manifests the theme gates enumerate'
 // ── Regressions found by the adversarial trio ────────────────────────────────
 
 test('BITES: a typo inside a SLOT — 61 manifests set slots.*.required', () => {
-  // `build-component-docs.js:264` reads `slot.required` to write the "required"
+  // `build-layout-docs.js:264` reads `slot.required` to write the "required"
   // column of every Agent contract. `slots.additionalProperties` had no
   // `additionalProperties: false`, so `required` -> `requird` silently flipped that
   // column to "no" — the slicng failure mode, in the family the gate covers most.
-  const kpi = read('lib/components/evidence/kpi/kpi.manifest.json');
+  const kpi = read('lib/layouts/evidence/kpi/kpi.manifest.json');
   kpi.slots.title.requird = kpi.slots.title.required;
   delete kpi.slots.title.required;
   const errors = biteWith('component', 'probe.manifest.json', kpi);
@@ -331,7 +331,7 @@ test('BITES: a typo inside a SLOT — 61 manifests set slots.*.required', () => 
 });
 
 test('the slots subschema is closed, and every slot uses only its four keys', () => {
-  const slot = read('lib/components/manifest.schema.json').properties.slots.additionalProperties;
+  const slot = read('lib/layouts/manifest.schema.json').properties.slots.additionalProperties;
   assert.equal(slot.additionalProperties, false, 'slots.<name> must reject undeclared keys');
   const used = new Set();
   for (const f of listFamilyManifests(family('component'))) {
@@ -374,23 +374,23 @@ test('the swept filename set is DERIVED from the registry, not hardcoded', () =>
 
 test('BITES: a `$schema` that is absolute, or missing entirely', () => {
   // `http://json-schema.org/draft-07/schema#` is the likeliest wrong paste — it is
-  // what themes/theme.schema.json itself carried until this change — and an editor
+  // what palettes/theme.schema.json itself carried until this change — and an editor
   // following it gets the META-schema, not the theme contract.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ref-'));
   try {
-    fs.cpSync(path.join(ROOT, 'themes'), path.join(tmp, 'themes'), { recursive: true });
+    fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
     for (const [label, mutate, pattern] of [
       ['absolute', (j) => { j.$schema = 'http://json-schema.org/draft-07/schema#'; }, /an absolute URL/],
       ['missing', (j) => { delete j.$schema; }, /declares no `\$schema`/],
     ]) {
-      const p = path.join(tmp, 'themes/indaco/indaco.manifest.json');
+      const p = path.join(tmp, 'palettes/indaco/indaco.manifest.json');
       const j = JSON.parse(fs.readFileSync(p, 'utf8'));
       mutate(j);
       fs.writeFileSync(p, JSON.stringify(j, null, 2));
       const errors = [];
       checkFamily(errors, family('theme'), { root: tmp });
       assert.ok(errors.some((e) => pattern.test(e)), `${label}: got ${JSON.stringify(errors)}`);
-      fs.copyFileSync(path.join(ROOT, 'themes/indaco/indaco.manifest.json'), p);
+      fs.copyFileSync(path.join(ROOT, 'palettes/indaco/indaco.manifest.json'), p);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -398,26 +398,26 @@ test('BITES: a `$schema` that is absolute, or missing entirely', () => {
 });
 
 test('one typo in a schema reports ONE cause, not one error per shipped manifest', () => {
-  // Returning [] on compile failure dropped all 61 component manifests out of
+  // Returning [] on compile failure dropped all 61 layout manifests out of
   // `claimed`, so the coverage arm then told a reviewer to DELETE each of them.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-compile-'));
   try {
-    fs.cpSync(path.join(ROOT, 'lib/components'), path.join(tmp, 'lib/components'), { recursive: true });
-    const sp = path.join(tmp, 'lib/components/manifest.schema.json');
+    fs.cpSync(path.join(ROOT, 'lib/layouts'), path.join(tmp, 'lib/layouts'), { recursive: true });
+    const sp = path.join(tmp, 'lib/layouts/manifest.schema.json');
     const schema = JSON.parse(fs.readFileSync(sp, 'utf8'));
     schema.properties.name.patttern = '^x$';
     fs.writeFileSync(sp, JSON.stringify(schema, null, 2));
     const errors = [];
     checkManifestSchemas(errors, tmp);
-    // Only lib/components is copied here, so the other four families correctly
-    // report "governs zero files"; scope the assertion to the component family.
-    const componentErrors = errors.filter((e) => /lib\/components/.test(e));
+    // Only lib/layouts is copied here, so the other four families correctly
+    // report "governs zero files"; scope the assertion to the layout family.
+    const layoutErrors = errors.filter((e) => /lib\/layouts/.test(e));
     assert.equal(
-      componentErrors.length,
+      layoutErrors.length,
       1,
-      `expected one cause, got ${componentErrors.length}:\n${componentErrors.join('\n')}`,
+      `expected one cause, got ${layoutErrors.length}:\n${layoutErrors.join('\n')}`,
     );
-    assert.match(componentErrors[0], /unknown keyword: "patttern"/);
+    assert.match(layoutErrors[0], /unknown keyword: "patttern"/);
     assert.deepEqual(errors.filter((e) => /delete the file/.test(e)), [], 'must not tell anyone to delete a shipped manifest');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -430,7 +430,7 @@ test('a failing `if`/`else` arm reports the missing field ONCE', () => {
   // a regression. The schema's one conditional requires `extends` of every theme that is not a `base` (its `base`
   // arm requires nothing since THEME 1.0 moved the picker fields out of the contract), so the probe is a dark variant
   // without one.
-  const noExtends = read('themes/indaco-dark/indaco-dark.manifest.json');
+  const noExtends = read('palettes/indaco-dark/indaco-dark.manifest.json');
   delete noExtends.extends;
   const errors = biteWith('theme', 'probe.manifest.json', noExtends);
   assert.equal(errors.length, 1, `expected one line, got ${JSON.stringify(errors)}`);
@@ -479,13 +479,13 @@ test('a nested dot-directory is NOT skipped — loadAll does not skip one either
   try {
     fs.mkdirSync(path.join(tmp, '.claude/worktrees/feat'), { recursive: true });
     fs.writeFileSync(path.join(tmp, '.claude/worktrees/feat/a.manifest.json'), '{}');
-    fs.mkdirSync(path.join(tmp, 'lib/components/anchor/.hidden'), { recursive: true });
-    fs.writeFileSync(path.join(tmp, 'lib/components/anchor/.hidden/.hidden.manifest.json'), '{}');
+    fs.mkdirSync(path.join(tmp, 'lib/layouts/anchor/.hidden'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'lib/layouts/anchor/.hidden/.hidden.manifest.json'), '{}');
 
     const swept = listAllManifests(tmp);
     assert.ok(!swept.some((f) => f.startsWith('.claude/')), 'a root dot-directory must be skipped');
     assert.ok(
-      swept.includes('lib/components/anchor/.hidden/.hidden.manifest.json'),
+      swept.includes('lib/layouts/anchor/.hidden/.hidden.manifest.json'),
       'a NESTED dot-directory must still be swept — the engine loads it',
     );
   } finally {
@@ -493,8 +493,8 @@ test('a nested dot-directory is NOT skipped — loadAll does not skip one either
   }
 });
 
-test('a parked `themes/_name/` folder is skipped by the schema lister AND by listThemeManifests', () => {
-  // Themes were the one flat family, and a parked `themes/_wip.manifest.json` was a theme
+test('a parked `palettes/_name/` folder is skipped by the schema lister AND by listThemeManifests', () => {
+  // Themes were the one flat family, and a parked `palettes/_wip.manifest.json` was a theme
   // every theme gate read, so the lister had to claim it too. Since themes moved into
   // folders (portable-packages phase 5), both walks skip a `_` folder, as every other
   // package walk does: the two must still agree, or the sweep reports a manifest no
@@ -502,14 +502,14 @@ test('a parked `themes/_name/` folder is skipped by the schema lister AND by lis
   const { listThemeManifests } = require('../../../tools/check-ownership.js');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-parked-'));
   try {
-    fs.cpSync(path.join(ROOT, 'themes'), path.join(tmp, 'themes'), { recursive: true });
-    fs.mkdirSync(path.join(tmp, 'themes/_parked'));
-    fs.copyFileSync(path.join(ROOT, 'themes/indaco/indaco.manifest.json'), path.join(tmp, 'themes/_parked/_parked.manifest.json'));
+    fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'palettes/_parked'));
+    fs.copyFileSync(path.join(ROOT, 'palettes/indaco/indaco.manifest.json'), path.join(tmp, 'palettes/_parked/_parked.manifest.json'));
     const claimed = listFamilyManifests(family('theme'), tmp);
-    assert.ok(claimed.includes('themes/indaco/indaco.manifest.json'), 'the lister reads the folders');
+    assert.ok(claimed.includes('palettes/indaco/indaco.manifest.json'), 'the lister reads the folders');
     assert.ok(!claimed.some((f) => f.includes('_parked')), 'the lister skips the parked folder');
     assert.ok(!listAllManifests(tmp).some((f) => f.includes('_parked')), 'and so does the sweep');
-    assert.ok(!listThemeManifests(path.join(tmp, 'themes')).has('_parked'), 'and so does listThemeManifests');
+    assert.ok(!listThemeManifests(path.join(tmp, 'palettes')).has('_parked'), 'and so does listThemeManifests');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -121,138 +121,138 @@
    }
   },
   {
-   "name": "backdrop: 20",
-   "source": "---\nbackdrop: 20\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium 20",
+   "source": "---\nfinish: atrium 20\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: 40",
-   "source": "---\nbackdrop: 40\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium 40",
+   "source": "---\nfinish: atrium 40\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: 60",
-   "source": "---\nbackdrop: 60\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium 60",
+   "source": "---\nfinish: atrium 60\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: 80",
-   "source": "---\nbackdrop: 80\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium 80",
+   "source": "---\nfinish: atrium 80\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: full",
-   "source": "---\nbackdrop: full\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium full",
+   "source": "---\nfinish: atrium full\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: clear",
-   "source": "---\nbackdrop: clear\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium clear",
+   "source": "---\nfinish: atrium clear\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: open",
-   "source": "---\nbackdrop: open\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium open",
+   "source": "---\nfinish: atrium open\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-tl",
-   "source": "---\nbackdrop: spot-tl\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-tl",
+   "source": "---\nfinish: atrium spot-tl\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-t",
-   "source": "---\nbackdrop: spot-t\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-t",
+   "source": "---\nfinish: atrium spot-t\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-tr",
-   "source": "---\nbackdrop: spot-tr\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-tr",
+   "source": "---\nfinish: atrium spot-tr\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-l",
-   "source": "---\nbackdrop: spot-l\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-l",
+   "source": "---\nfinish: atrium spot-l\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-c",
-   "source": "---\nbackdrop: spot-c\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-c",
+   "source": "---\nfinish: atrium spot-c\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-r",
-   "source": "---\nbackdrop: spot-r\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-r",
+   "source": "---\nfinish: atrium spot-r\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-bl",
-   "source": "---\nbackdrop: spot-bl\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-bl",
+   "source": "---\nfinish: atrium spot-bl\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-b",
-   "source": "---\nbackdrop: spot-b\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-b",
+   "source": "---\nfinish: atrium spot-b\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: spot-br",
-   "source": "---\nbackdrop: spot-br\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium spot-br",
+   "source": "---\nfinish: atrium spot-br\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: clear-footer",
-   "source": "---\nbackdrop: clear-footer\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium clear-footer",
+   "source": "---\nfinish: atrium clear-footer\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: clear-hero",
-   "source": "---\nbackdrop: clear-hero\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium clear-hero",
+   "source": "---\nfinish: atrium clear-hero\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "backdrop: (unknown)",
-   "source": "---\nbackdrop: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "finish: atrium (unknown axis word)",
+   "source": "---\nfinish: atrium not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-backdrop",
+      "rule": "unknown-finish",
       "severity": "warning",
       "slide": 0
      }
@@ -260,40 +260,53 @@
    }
   },
   {
-   "name": "preset: classic",
-   "source": "---\npreset: classic\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: classic",
+   "source": "---\ntheme: classic\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: editorial",
-   "source": "---\npreset: editorial\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: editorial",
+   "source": "---\ntheme: editorial\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: brand",
-   "source": "---\npreset: brand\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: brand",
+   "source": "---\ntheme: brand\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: minimal",
-   "source": "---\npreset: minimal\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: minimal",
+   "source": "---\ntheme: minimal\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: (unknown)",
-   "source": "---\npreset: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: (unknown)",
+   "source": "---\ntheme: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-preset",
+      "rule": "key-renamed",
+      "severity": "error",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "theme: (near miss)",
+   "source": "---\ntheme: editoral\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-theme",
       "severity": "warning",
       "slide": 0
      }
@@ -1680,6 +1693,19 @@
      {
       "rule": "unknown-typography",
       "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "backdrop: 40 (the old key, folded into finish:)",
+   "source": "---\nfinish: atrium\nbackdrop: 40\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "key-renamed",
+      "severity": "error",
       "slide": 0
      }
     ]

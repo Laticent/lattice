@@ -23,9 +23,9 @@ stated; the tolerance change itself is the owner's call, with the numbers below
 
 `lattice-emulator.js` reports a slide as clipped on one of two lines — `⚠ OVERFLOW` (content
 exceeds the frame) or `⚠ CONTENT CLIPPED` (a bearer crossed a clipping box without exceeding the
-frame). Several components cite the second as their whole enforcement story. `gantt` is the
+frame). Several layouts cite the second as their whole enforcement story. `gantt` is the
 sharpest case: it deliberately declares no machine-readable `capacity` block, because the schema
-requires `capacity.axis` and an axis enrolls a component in an auto-split it provably does not do
+requires `capacity.axis` and an axis enrolls a layout in an auto-split it provably does not do
 (`splitFactsFor`, `lib/core/split-facts.js:411` — seven lanes at portrait with `autosplit: on`
 render one clipped page). Its budget lives in prose and its enforcement is the render.
 

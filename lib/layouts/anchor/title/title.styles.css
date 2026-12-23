@@ -1,0 +1,254 @@
+/* title — anchor.bookend.title
+ *
+ * Dark canvas, centered. Inline-code paragraph after h1 becomes the
+ * eyebrow (overrides the general subtitle rule).
+ *
+ * See lib/layouts/title/title.manifest.json for the component contract.
+ */
+
+/* align-items (the flex cross-axis = horizontal, this is a column) + the h1/p text-align read
+ * the headline-alignment seam (`headline-align:` register). `auto`/no register → the fallback `center`
+ * applies, byte-identical to the centered title bookend. headline-align-left/right re-anchor the whole
+ * cluster (heading, eyebrow, hr, dek) as one. */
+/* THE SCHEME TRAVELS WITH THE SURFACE. Painting `--bg-inverse` without also declaring
+ * `color-scheme: dark` leaves every `light-dark()` token on this slide resolving to its
+ * LIGHT-canvas side — light-canvas ink on a dark field. That is a silent, per-element
+ * failure: whatever the base layer did not name explicitly disappears. Measured on indaco
+ * before this line: bold body text 1.61:1, an off-grammar eyebrow 1.65:1, table body cells
+ * 1.02:1, all against a 3:1/4.5:1 floor.
+ *
+ * It used to be answered one element at a time — the eyebrow, bookend tables, the
+ * inline-code chip and the status-stamp pseudo each carry a hand-written rebind, each with
+ * its own measurement, and each found only when somebody noticed a bad slide. That list is
+ * opt-in, so every element nobody has thought of yet is still broken. Declaring the scheme
+ * beside the surface makes the whole class resolve correctly by default and turns those
+ * rebinds into belt-and-braces rather than the only thing holding.
+ * See engineering/decisions/2026-08-17-dark-surface-ink.md. */
+section.title { justify-content:center; align-items:var(--headline-justify, center); background:var(--bg-inverse); color-scheme: dark; }
+section.title { border-top: none; --_edge-t: 1; --_bar-t: 0px; --_bar-room-t: 0px; /* owns its top edge: no bar room to hold */ }
+/* A measure on the deck title: uncapped, a long title runs the full frame width
+ * as one thin line that reads as a banner rather than a title block. Capped, it
+ * breaks into a centered stack with the subtitle beneath — the bookend
+ * proportion. Closing and divider carry the matching cap.
+ * `text-wrap: balance` does the OTHER half, and the two are independent: the
+ * cap decides HOW WIDE the block is, balance decides WHERE the breaks fall
+ * inside it. Without balance a capped title orphans its last word onto a stub
+ * line ("From Remembering to / Creating"); with it the lines come out even. */
+section.title h1 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; padding-bottom:var(--sp-xs); text-align:var(--headline-align, center); }
+section.title hr { background:var(--accent); height:1px; width:64px; margin:0; }
+section.title p  { color:var(--on-bg-inverse-secondary); font-size:var(--fs-message); font-weight:300; margin:0; padding-top:0; text-align:var(--headline-align, center); }
+/* Title layout: inline-code after h1 = eyebrow, rendered visually above h1 via flex order.
+ * Overrides the general subtitle rule (italic, body font) for section.title only. */
+section.title h1 + p:has(> code:only-child):not(:where([data-prose])) { order:-1; margin:0; padding-top:0; padding-bottom:0.3125cqi; }
+section.title h1 + p:has(> code:only-child):not(:where([data-prose])) > code {
+  /* The eyebrow's voice (lib/base/base.typography.css), at half the heading's size: a bookend
+   * eyebrow at label size is stranded above display type (type-hierarchy-study §4 rule 7). */
+  font-family: var(--eyebrow-face);
+  font-size: max(var(--fs-meta), calc(var(--fs-h1) * var(--eyebrow-anchor-scale)));
+  font-style: var(--eyebrow-style);
+  font-weight: var(--eyebrow-weight);
+  letter-spacing: var(--eyebrow-tracking);
+  text-transform: var(--eyebrow-case);
+  color: var(--on-bg-inverse-secondary);
+  background: none;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* ── spectrum — a generated gradient bar below the subtitle, stitched from
+ * the theme's own chart-family categorical palette, never a deck's own
+ * literal hex ramp. Two things ruled out --chart-cat-N-hue directly:
+ *   1. Deliberately NOT --cat-N-edge: that family is contrast-tuned for
+ *      TEXT on the theme's natural surface, so on a dark bookend canvas
+ *      its dark-mode branch collapses to near-white pastel swatches
+ *      (indaco: #D4DFE8, #E7D5D6, …) — a washed-out bar, empirically
+ *      confirmed by rendering it.
+ *   2. --chart-cat-N-hue itself is scoped to `.chart-frame` (chart-
+ *      family.css) — reading it from `section.title` resolves to nothing,
+ *      not a fallback (empirically confirmed: the bar vanished entirely).
+ *      `--cat-N` (the theme's OWN input to that scoped var, indaco:
+ *      palettes/indaco.css) is what's actually declared at `:root`, so this
+ *      reads that directly with the SAME literal fallback chart-family.styles.css
+ *      itself falls back to for a theme that sets no chart palette at all
+ *      — `var(--token, #fallback)` is the documented hex-literal-gate
+ *      exemption (HARD RULE #3), not a hand-rolled color.
+ * No authoring hook exists for a REAL <hr> here — every top-level `hr`
+ * token in a slide body is the Marp-style slide separator
+ * (lib/engine/slides.js splitOnHr), so a generated element is the only way
+ * to render this; a plain markdown `hr` here would ship the wrong shape
+ * entirely (a slide break, not a rule). Opt-in: most decks using `title`
+ * have no six-part color story to reference.
+ *
+ * `::before` + `order`, not `::after`: the universal `silent`/`no-pagination`
+ * modifiers suppress `section::after` at matched specificity to hide the
+ * engine's own pagination pseudo (base.variants.css) — reusing `::after`
+ * here would collide and silently vanish under `silent` (title/closing's
+ * own recommended pairing). `::before` is unclaimed; `order` moves it past
+ * every real child in visual flow despite being first in the DOM. */
+section.title.spectrum::before {
+  content: '';
+  display: block;
+  order: 1;
+  width: 200px;
+  height: 4px;
+  /* padding-top (not margin-top — HARD RULE #20) reserves the gap above the
+   * bar; background-clip keeps the gradient painted only in the content
+   * box, so the padding area stays blank instead of tinting the gap. */
+  padding-top: var(--sp-lg);
+  background: linear-gradient(
+    90deg,
+    var(--cat-1, light-dark(#0A6CE0, #2E8BFF)),
+    var(--cat-2, light-dark(#C2670A, #FFA630)),
+    var(--cat-3, light-dark(#1E9E48, #34D058)),
+    var(--cat-4, light-dark(#9333D6, #BE5AF2)),
+    var(--cat-5, light-dark(#0E96AE, #3FC8E0)),
+    var(--cat-6, light-dark(#E11D48, #FF4D6A))
+  );
+  background-clip: content-box;
+  border-radius: 2px;
+}
+
+/* Two lede paragraphs read as two: the second keeps a line of air above it. They touched before (0px
+   between them, on a whole title and on its lede page alike). A lede paragraph is one after the title
+   that is not the eyebrow (a paragraph holding only code), so the eyebrow's spacing is untouched, wherever
+   it is authored. Padding, not margin (HARD RULE #20). */
+section.title > h1 ~ p:not(:has(> code:only-child):not(:where([data-prose]))) + p:not(:has(> code:only-child):not(:where([data-prose]))) { padding-top: var(--sp-md); }
+
+/* THE LEDE PAGE (owner, 2026-11-15; fit-everywhere-model.md §25): a title whose lede overflows the page
+   splits into its cover (`title-cover`: eyebrow and title) and this page, which carries the lede
+   paragraphs on the same canvas (lib/core/carousel.js `title-lede`). The wrapper is a plain block, so the
+   paragraphs take their own widths and stack in order. */
+section.title-lede > .title-lede-page { display: block; }
+/* The `spectrum` bar is the cover's accent; the lede page does not repeat it. */
+section.title-lede.spectrum::before { display: none; }
+/* The prose stamp (`data-prose`) runs after the split, so the lede page spaces its paragraphs by position. */
+section.title-lede > .title-lede-page > p + p { padding-top: var(--sp-md); }
+
+/* ── COVER COMPOSITIONS — `cover-masthead` … `cover-poster` (component variants) ─────────────
+ * How the heading block sits on the cover. The deck writes them through the `cover-layout:` register's
+ * composition axis (`cover-layout: light column`, lib/core/resolve-cover-layout.js), which stamps the class on
+ * title and closing alike; a slide may also name one in `_class:`. closing.styles.css mirrors this
+ * block rule for rule, so the front and back cover always compose the same way.
+ *
+ * WHY VARIANTS AND NOT MODIFIERS. `stage` and `poster` set the heading in `--fs-hero` and `label`
+ * in `--fs-h2`. A cross-component modifier may never change a type role's size, but a component's
+ * own variant may assign its elements to roles (engineering/typography.md, "One size across
+ * modifiers"), so these are declared in title.manifest.json and `checkTypeSizeModifiers` passes
+ * them. Every size here is a role token, never a length (HARD RULE #4).
+ *
+ * PALETTE-BLIND AND SURFACE-BLIND. Every rule and bar is drawn in `--text-display` (the heading's
+ * own ink) or `--accent`, both of which `cover-light` repoints for the light canvas
+ * (base.modifiers.css, the light-cover block), so each composition reads on either surface in
+ * either color mode without a rule of its own.
+ *
+ * ALIGNMENT IS A DEFAULT, NOT AN ORDER. A left-set composition sets the `headline-align:` seam's two
+ * tokens inside `:where()`, at (0,0,1), so the deck's `headline-align:` register (`section.headline-align-center`,
+ * (0,1,1)) still wins: `headline-align: center` centers a masthead. No margin (HARD RULE #20): every gap
+ * is padding. */
+/* The four left-set compositions. */
+section:where(.title.cover-masthead), section:where(.title.cover-column), section:where(.title.cover-label), section:where(.title.cover-poster) { --headline-align: left; --headline-justify: flex-start; }
+
+/* masthead — a heavy rule over the title, set left, the rule as wide as the heading's measure so
+ * it does not grow and shrink with the words. */
+section.title.cover-masthead h1 {
+  align-self: stretch;
+  border-top: calc(var(--_sec-1cqi, 1cqi) * 0.55) solid var(--text-display);
+  padding-top: var(--sp-md);
+}
+
+/* ledger — a small-caps title over a double rule, centered. The rule needs three device pixels or
+ * more to draw as two lines; 0.47cqi is 6px at the 1280px slide. */
+section.title.cover-ledger h1 {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  border-bottom: calc(var(--_sec-1cqi, 1cqi) * 0.47) double var(--text-display);
+  padding-bottom: var(--sp-sm);
+}
+
+/* column — an accent column at the right edge. It runs between the two chrome bands rather than
+ * edge to edge, so it never sits under the footer, the header or a top-right logo, and the
+ * section gives up its width on the right so a long title wraps short of it. Drawn on the
+ * heading's `::after`, never the section's: `section::after` is the page number that `silent`
+ * nulls, and `section::before` is the `spectrum` bar and the state stamps. */
+section.title.cover-column {
+  --_cover-col-w: calc(var(--_sec-1cqi, 1cqi) * 8);
+  padding-inline-end: calc(var(--_inline-inset) - var(--_bar-r, 0px) + var(--_cover-col-w) + var(--sp-xl));
+}
+section.title.cover-column h1::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--_sec-1cqi, 1cqi) * 6.875);
+  bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875);
+  inset-inline-end: 0;
+  width: var(--_cover-col-w);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* label — a gallery wall label: a smaller title low on the left under a hairline, with a quiet
+ * caption. The heading takes the slide-title role and the subtitle the reading role, so the
+ * eyebrow steps down with them. */
+section.title.cover-label { justify-content: flex-end; }
+section.title.cover-label h1 {
+  font-size: var(--fs-h2);
+  border-top: max(1px, calc(var(--_sec-1cqi, 1cqi) * 0.08)) solid var(--text-display);
+  padding-top: var(--sp-sm);
+}
+section.title.cover-label h1 ~ p { font-size: var(--fs-body); }
+/* The eyebrow steps down with the heading, in either source order: written after the heading
+ * (this sheet's rule) or before it (base.modifiers.css, the `:has(+ h1)` / `:has(+ h2)` rules),
+ * so this names the code-only paragraph alone. (0,3,4) beats both (found by the checker: an
+ * eyebrow written first kept the `--fs-h1` scale and came out larger than the heading). */
+section.title.cover-label p:has(> code:only-child):not(:where([data-prose])) > code {
+  font-size: max(var(--fs-meta), calc(var(--fs-h2) * var(--eyebrow-anchor-scale)));
+}
+
+/* stage — the title at stage size, centered: the display role, set tight. */
+/* stage and poster: the display role holds three lines (about 60 characters) clear of the bands,
+ * and a longer heading must never meet a band silently. Two parts:
+ *   1. `safe center`: a centered block grows both ways, so a long heading climbed into the top band
+ *      and under a top-right logo. Safe, it holds the top of the content box and grows down.
+ *   2. THE FOOTER BAND IS A KEEP-OUT THE OVERFLOW PROBE CAN SEE. The probe (lib/core/overflow-probe.js)
+ *      measures the flowed children against the SECTION's edge, so the section's own bottom padding
+ *      is invisible to it, and a heading 6px into the footer band read as fitting. So the reserve
+ *      `--_cover-foot` (the footer's inset plus two meta lines, which tracks a venue's lift) moves
+ *      OUT of the section's padding and ONTO the last flowed child's padding: the content box and the
+ *      content both grow by it, so a slide that fits renders exactly as before, and a heading that
+ *      reaches the band pushes that padding past the slide edge, where the probe reports it (the
+ *      export's overflow line, the Studio ring). The eyebrow is excluded: it renders first (`order`).
+ * Padding, never margin (HARD RULE #20). Measured with `npm run check:jank` and a real render,
+ * 2026-11-21. */
+section.title:is(.cover-stage, .cover-poster) {
+  justify-content: safe center;
+  --_cover-foot: calc(var(--frame-inset-y) + 2 * var(--fs-meta));
+  padding-bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875 - var(--_bar-b, 0px) - var(--_cover-foot));
+}
+section.title:is(.cover-stage, .cover-poster) > :nth-last-child(1 of h1, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) { padding-bottom: var(--_cover-foot); }
+section.title:is(.cover-stage, .cover-poster) > :nth-last-child(1 of h1, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1) { padding-bottom: calc(var(--sp-xs) + var(--_cover-foot)); }
+section.title.cover-stage h1 {
+  font-size: var(--fs-hero);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+/* frame — the title boxed in a keyline. The box follows the preset's rule hooks (weight and
+ * style), drawn in the heading's ink. */
+section.title.cover-frame h1 {
+  border: max(1px, var(--rule-w, calc(var(--_sec-1cqi, 1cqi) * 0.16))) var(--rule-style, solid) var(--text-display);
+  padding: var(--sp-md) var(--sp-lg);
+}
+
+/* poster — a giant title set left: the display role, heavy and tight. */
+section.title.cover-poster h1 {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  max-width: 11em;
+}
+
+/* The subtitle under a ruled, boxed or poster heading: title's subtitle sits flush (padding-top 0,
+ * above), which reads as crowding once the heading carries a rule or a box. The eyebrow keeps its
+ * own zero: its rule (0,2,4) outweighs this (0,2,3). */
+section.title:is(.cover-ledger, .cover-frame, .cover-poster) h1 ~ p { padding-top: var(--sp-md); }

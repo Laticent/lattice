@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · word-cloud"
 ---
@@ -195,7 +195,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — the weights need precise visual comparison
 - `stats` — the headline metrics are independent numbers, not a corpus

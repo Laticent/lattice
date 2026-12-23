@@ -187,7 +187,7 @@ describe('an escaped span is literal text, never an axis', () => {
   });
 });
 
-describe('axisAcceptor — a list the component cannot fully read is not its axis', () => {
+describe('axisAcceptor — a list the layout cannot fully read is not its axis', () => {
   const { axisAcceptor } = require('../../../lib/core/lift-bracket-span');
   const two = axisAcceptor({ members: ['x', 'y'] });
   test('accepts up to the declared member count', () => {

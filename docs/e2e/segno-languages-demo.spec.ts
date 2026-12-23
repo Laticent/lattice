@@ -17,7 +17,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the demo re-reads only the
 	await expect(page.locator('#s-slides')).toHaveText('5');
 	await expect(slides.locator('.title')).toHaveText(['Quarterly review', 'Two ways to ship', 'A fence keeps its dashes', 'Under a line of text', 'Next steps']);
 	await expect(page.locator('#breaks')).toHaveText(/^Slide breaks on lines \d+, \d+, \d+, \d+\.$/);
-	await expect(page.locator('#fm')).toContainText('theme: indaco');
+	await expect(page.locator('#fm')).toContainText('palette: indaco');
 
 	// Typing in slide 3 reads slide 3 again and reuses the other four.
 	await page.getByRole('button', { name: 'Type in slide 3' }).click();
