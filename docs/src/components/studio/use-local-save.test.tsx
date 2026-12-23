@@ -12,7 +12,9 @@ const store = vi.hoisted(() => ({
 	loadTabDeck: vi.fn(() => null),
 	settle: { resolve: () => {} },
 	deckVaultSettled: vi.fn(),
+	factsSaved: vi.fn(),
 }));
+vi.mock('./deck-facts-store', () => ({ factsSaved: store.factsSaved }));
 vi.mock('./studio-store', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./studio-store')>()),
 	saveSource: store.saveSource,
@@ -59,7 +61,7 @@ const pagesSaved = () => store.saveSource.mock.calls.map(([id, src, o]) => `${id
 
 beforeEach(() => {
 	vi.useFakeTimers();
-	for (const fn of [store.saveSource, store.saveSourceSum, store.syncDerivedTitle, store.saveActiveDeck]) fn.mockClear();
+	for (const fn of [store.saveSource, store.saveSourceSum, store.syncDerivedTitle, store.saveActiveDeck, store.factsSaved]) fn.mockClear();
 	store.saveSource.mockImplementation(() => true);
 	store.deckVaultSettled.mockImplementation(() => new Promise<void>((resolve) => { store.settle.resolve = resolve; }));
 });
@@ -185,16 +187,33 @@ describe('useLocalSave', () => {
 		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', expect.any(Number));
 	});
 
-	it('the open deck\'s save carries the page count of exactly the text the hub outlines', () => {
-		// The hub outlines THREE (three pages); a newer text, or another deck with the same text, stores no count.
-		const THREE = '# A\n\n---\n\n# B\n\n---\n\n# C';
-		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { outlined: THREE });
-		type(THREE);
+	// The hub outlines THREE (three pages). Three saves: THREE itself; a pending keystroke the hub has not outlined; another
+	// deck with the same text. Only the first is of exactly the text the hub outlines, as the open deck's.
+	const THREE = '# A\n\n---\n\n# B\n\n---\n\n# C';
+	function saveThreeWays() {
+		const saves = setup({ deckId: 'd1', source: '# A' }, { outlined: THREE });
+		saves.type(THREE);
 		act(() => void vi.advanceTimersByTime(400));
-		type(`${THREE}!`); // a pending keystroke the hub has not outlined: saved with no count
-		act(() => result.current.flushActiveDeck());
-		act(() => void result.current.saveSourceGuarded('d2', THREE)); // another deck, same text: not the open deck's count
+		saves.type(`${THREE}!`);
+		act(() => saves.result.current.flushActiveDeck());
+		act(() => void saves.result.current.saveSourceGuarded('d2', THREE));
+		return saves;
+	}
+
+	it('the open deck\'s save carries the page count of exactly the text the hub outlines', () => {
+		saveThreeWays();
 		expect(pagesSaved()).toEqual([`d1:${THREE}:3`, `d1:${THREE}!:undefined`, `d2:${THREE}:undefined`]);
+	});
+
+	it('hands the deck facts store the save of exactly the text the hub outlines, and nothing else', async () => {
+		// The same rule as the page count: the lazy store (deck-facts-store.ts) hears the open deck's save with the index of
+		// the very text saved; a pending keystroke, another deck and a refused write hand it nothing.
+		const { type, result } = saveThreeWays();
+		store.saveSource.mockImplementation(() => false);
+		type(THREE);
+		act(() => result.current.flushActiveDeck());
+		await vi.dynamicImportSettled();
+		expect(store.factsSaved.mock.calls.map(([id, ix]) => `${id}:${(ix as { source: string }).source}`)).toEqual([`d1:${THREE}`]);
 	});
 
 	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the hub outlines', () => {
