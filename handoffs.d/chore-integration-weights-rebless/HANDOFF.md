@@ -6,9 +6,9 @@ pr: 4520
 role: worker
 desk: none
 tags: []
-line: chore-integration-weights-rebless
+line: integ-rebless
 state: working
-updated: 2026-12-23T23:42:39Z
+updated: 2026-12-23T23:44:18Z
 budget: 0 agent runs (Opus)
 goal: integration shard weights re-blessed, every file weighted
 waits_on: none
