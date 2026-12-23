@@ -30,7 +30,7 @@ test('every skill carries name, description and the Apache-2.0 license, and the 
   const { assembleKit, parseFrontMatter } = await load();
   const { skills } = assembleKit();
   const names = skills.map((s) => s.name);
-  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout']) {
+  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout', 'web-motion']) {
     assert.ok(names.includes(want), `missing ${want}`);
   }
   for (const s of skills) {
@@ -123,4 +123,16 @@ test('every web z-index plane implements a depth plane design-space names', asyn
   for (const [name, , , plane] of WEB_Z_PLANES) assert.ok(planes.has(plane), `--z-${name} maps to "${plane}", which design-space does not list`);
   const zs = WEB_Z_PLANES.map(([, z]) => z);
   assert.deepEqual(zs, [...zs].sort((a, b) => a - b), 'the web planes are not in ascending z-index order');
+});
+
+test('web-motion names only motion tokens the UI kit stylesheet defines, and quotes motion.md', async () => {
+  const { assembleKit } = await load();
+  const text = assembleKit().skills.find((s) => s.name === 'web-motion').text;
+  const kitCss = fs.readFileSync(path.join(ROOT, 'docs/src/components/ui/tokens.css'), 'utf8');
+  const motion = [...text.matchAll(/`(--(?:ease|dur)-[a-z0-9-]+)`/g)].map((m) => m[1]);
+  assert.ok(motion.length >= 9, 'the token table is in the skill');
+  for (const t of motion) assert.match(kitCss, new RegExp(`${t}\\s*:`), `${t} is not defined in ui/tokens.css`);
+  // Word for word from the contract, so the kit cannot drift from the rules the code is held to.
+  assert.match(text, /Exits run at about 80% of the enter time/);
+  assert.match(text, /Reduced motion keeps the fade/);
 });

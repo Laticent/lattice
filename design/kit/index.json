@@ -86,6 +86,13 @@
       "description": "Use when laying out a web app: rem spacing tokens, padding and gap instead of margin, container queries, reflow at 320px and 200% zoom, 44px touch targets, and named z-index planes."
     },
     {
+      "name": "web-motion",
+      "group": "Web",
+      "studio": false,
+      "file": "design/kit/skills/web-motion/SKILL.md",
+      "description": "Use when UI chrome moves on the web: sheets, dialogs, menus, toasts, hover and press. Whether it should move at all, the motion tokens, ease-out timing, transform and opacity only, reduced motion."
+    },
+    {
       "name": "web-tokens",
       "group": "Web",
       "studio": false,
