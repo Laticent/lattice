@@ -109,8 +109,11 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // (+107 bytes), and the vocabulary rename (#4403), where the stages fixture's deck names its colors with `palette:
 // indaco` and the player embeds the deck's source as base64 (+4 bytes). 125,868 -> 125,979 bytes, both hosts. No
 // packer stage changed.
-const GOLDEN_SHA = '93cdd2b2c50edb261e4d86c4d94099b8be9e74e0b8ec62d8f19ae0ae3dd974df';
-const GOLDEN_BYTES = 125979;
+// Re-blessed 2026-12-23 (the player takes the house curves, engineering/motion.md §3): --ctl-ease is --ease-out's
+// value, and the progress line moves on a new --ctl-ease-move, --ease-in-out's (rule 1). 125,979 -> 125,984 bytes,
+// both hosts. No packer stage changed.
+const GOLDEN_SHA = '14861ed965782b572253621161e7e30b9ac8693e859b599fe6267195346039fe';
+const GOLDEN_BYTES = 125984;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

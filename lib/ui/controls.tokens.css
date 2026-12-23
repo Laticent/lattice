@@ -91,7 +91,10 @@
 	/* State. */
 	--ctl-disabled-opacity: 0.5;
 	--ctl-duration: 150ms;
-	--ctl-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	/* The house curves (engineering/motion.md §3), the same values as the UI kit's --ease-out and --ease-in-out, which
+	 * the Studio's controls run: a control's fade enters and leaves; the progress line moves along the bar. */
+	--ctl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+	--ctl-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
 
 	/* Menu: the panel and its rows. */
 	--ctl-menu-pad: calc(var(--ctl-space) * 1);
