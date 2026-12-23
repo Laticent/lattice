@@ -9,7 +9,7 @@ tags:
   - line:deck-facts
 line: deck-facts
 state: working
-updated: 2026-12-23T04:40:27Z
+updated: 2026-12-23T04:59:48Z
 budget: 0 agent runs (Opus)
 goal: store each deck's layouts, classes and panes under its fingerprint
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Plan comment posted on #4491 (issuecomment-7979580933) and sent to the command center; checker a78845cd6366939f7 reviewed it, and its holes are fixed. Code starts on the defaults: image list = shown slides' image sources, once each; no background fill. Prototype in .scratch/facts-*.mjs (not committed).
+Code done in two commits (e67c4ec store + stub, a067394 checker fixes: catalog key, stale-mirror drop). Unit 33/33, failing arms, repeat and load green; route budget +168 B declared; built-Studio browser check passed (.scratch/studio-facts-check.mjs). Next: push, ci:run label, CI green, same checker (a78845cd6366939f7) grades the card, close handoff, 🚦 card.
 
 ## Open questions
 None.
