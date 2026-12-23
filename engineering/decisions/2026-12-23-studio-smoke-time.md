@@ -1,8 +1,8 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   studio-smoke hit its 20-minute cap on a slow runner. 15 green runs and a local sweep show the tests are 73%
-  of the job and one 4-core runner is saturated at 2 workers; a 2-way shard would bring a normal run to ~9.4 min
+  of the job and one 4-core runner is saturated at 2 workers; a 2-way shard would bring a normal run to ~9.3 min
   and a slow one to ~12.1 min, for +3.8 runner-minutes a run.
 ---
 
@@ -56,8 +56,8 @@ full suite, so it deals 81 and 138 tests (510 vs 700 s).
 
 | Option | Normal run | Slow runner (×1.3) | Extra runner time per run | Notes |
 |---|---:|---:|---:|---|
-| **2 shards** (matrix, `--shard=K/2`) | ~9.4 min | ~12.1 min | +3.8 min (+27%) | Recommended. One more job per PR run |
-| 3 shards | ~7.6 min | ~9.9 min | +7.6 min (+53%) | Twice the cost of 2 shards for 1.8 min more |
+| **2 shards** (matrix, `--shard=K/2`) | ~9.3 min | ~12.1 min | +3.8 min (+27%) | Recommended. One more job per PR run |
+| 3 shards (extrapolated: setup + a third of 623 s, not run) | ~7.6 min | ~9.9 min | +7.6 min (+53%) | Twice the cost of 2 shards for 1.8 min more |
 | 3 workers on one box | ~12.9 min | ~16.8 min | none | Misses the target on a slow runner; CI load would rise from 2 to 3 workers, so testing.md's 4-worker margin over CI load falls from 2× to 1.33× |
 | Shared docs build (one build job, artifact to the test jobs) | slower | slower | saves ~2 min only with shards | Adds a serial job and one more runner wait (p50 4.5 min, `2026-11-21-ci-load-plan.md`) |
 | Cache `build:e2e` keyed on its inputs | no change | no change | none | Almost never hits: the job runs only when `docs/**`, `lib/**`, `palettes/**` change, which are the build's inputs |

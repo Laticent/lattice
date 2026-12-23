@@ -117,7 +117,7 @@ permissions:
 #
 #   studio-smoke (two legs since 2026-12-23, owner's call): 15 green one-leg runs on 2026-12-23 took a median 856 s
 #     (setup ~230 s, tests 623 s) and 18.0 min at worst; each leg now runs half the tests. Cap 20m is ~2x a leg's
-#     projected ~9.4 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
+#     projected ~9.3 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
 #
 #   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
 #     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
