@@ -138,6 +138,10 @@ from the token and changed with it.
     changes (`{open && <Panel />}`) kills its exit: it just vanishes. Keep it mounted and mark it
     leaving, then remove it on `animationend` or `transitionend`, with a timer a little past the
     exit as a backstop. Radix parts do this for their own content, but only for an *animation* (rule 8).
+    A panel you keep mounted and slide off screen still takes room in the page: clip its parent
+    (`overflow: hidden`) and hide it once the exit ends (`visibility: hidden`, delayed by the exit's
+    time). Otherwise the page grows sideways, and a dialog's scroll lock, which measures the
+    scrollbar, can squeeze the whole layout to nothing on a phone.
 
 ## 5. The gate
 
