@@ -63,8 +63,10 @@ notice.
      longer than before.
 4. **The move** (`deck-vault-move.ts`). At the first idle moment after slice 2's photo move, and under the same lock,
    each deck still in its key moves into the vault. The move reads the deck back, compares it with the key's text,
-   then drops the key in one synchronous step if nothing saved to the key in between. A key always wins a read until
-   that step, so a dead move leaves the deck where it was.
+   then drops the key in one synchronous step if nothing saved to the key in between. A save that did land sends the
+   deck round again with the key's new text, for three tries in all, so a deck typed into during the boot still moves in
+   that session (2026-12-23: before, it waited for the next start). A key always wins a read until that step, so a
+   dead move leaves the deck where it was.
 5. **Another tab's edit to the open deck** arrives as one undo step ("Changes from another tab") when the editor still
    shows the text it was merged from. If the person typed since, the shell saves at once, and the merge comes back
    with their typing folded in.

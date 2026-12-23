@@ -231,14 +231,19 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate) waiting.set(id, mine);
 	return mine.done;
 }
-/** `keep`: the text of a deck that has no file in the vault, written first so the remove sends it to the Trash
- *  (studio-store `purgeDeckDelete`). A write that fails (a full disk) still lets the delete finish: the deck goes, as it
- *  did before it could reach the Trash, never half-deleted. */
-export function removeDeck(id: string, keep?: string): void {
+/** `keep`: the text of a deck with no vault file of its own, written first so the remove sends it to the Trash
+ *  (studio-store `purgeDeckDelete`). `typed`: the text is the deck's own (its key or shelf), not a canonical stand-in.
+ *  A write that fails (a full disk) still lets the delete finish: the deck goes, as it did before it could reach the
+ *  Trash, never half-deleted. */
+export function removeDeck(id: string, keep?: { text: string; typed: boolean }): void {
 	void queue(id, async (dv) => {
 		if (keep) {
 			try {
-				if ((await dv.readDeck(id)) === null) await dv.save(id, keep, keep);
+				const was = await dv.readDeck(id);
+				// No file: the text goes in. A file older than the deck's own text (a boot move's copy whose swap a save
+				// refused) takes that text, so the Trash holds what the person last saw. A stand-in never replaces a file.
+				if (was === null) await dv.save(id, keep.text, keep.text);
+				else if (keep.typed && was !== keep.text) await dv.save(id, was, keep.text);
 			} catch (err) {
 				console.error('[deck-shelf] a deleted deck could not be kept in the Trash', err);
 			}
@@ -607,9 +612,22 @@ export function legacyDecks(): { id: string; raw: string }[] {
 	}
 	return out;
 }
+/** The raw text in `id`'s localStorage key now, as `legacyDecks` reads it: null when the key is gone, or when the deck is
+ *  off the list (deleted, or staged for delete with its key kept for Undo), so the move leaves it alone. */
+export function legacyRaw(id: string): string | null {
+	if (!shelfOf().loadIndex().some((e) => e.id === id)) return null;
+	try {
+		return localStorage.getItem(shelfOf().SRC_PREFIX + id);
+	} catch {
+		return null;
+	}
+}
 /** The vault has `text` for `id`, read back and checked. If the key still holds `raw` (nothing saved meanwhile), the
  *  deck becomes a vault deck and its key goes. Synchronous, so no save can land between the check and the swap. */
 export function takeDeckIntoVault(id: string, raw: string, text: string): boolean {
+	// A deck that left the list meanwhile (staged for delete, its key kept for Undo) stays as it is: its stage says it has no
+	// vault file, and a later purge in another tab, or after a reload, must find the deck where the stage says it is.
+	if (!shelfOf().loadIndex().some((e) => e.id === id)) return false;
 	try {
 		if (localStorage.getItem(shelfOf().SRC_PREFIX + id) !== raw) return false;
 	} catch {
