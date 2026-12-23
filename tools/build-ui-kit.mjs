@@ -323,6 +323,23 @@ function demoSection(name, codeHtml) {
 	].join('\n');
 }
 
+/** A component page's "What it needs": its file, exports, packages, sibling kit files and theme hooks. */
+function needsFacts(name, m, sibling) {
+	const codes = (xs) => xs.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none';
+	const file = esc(path.basename(sourceOf(name)));
+	return [
+		'<h2>What it needs</h2>',
+		'<dl class="facts">',
+		`<dt>File</dt><dd><a href="https://github.com/Laticent/kits/blob/main/ui/components/ui/${file}"><code>components/ui/${file}</code></a></dd>`,
+		`<dt>Exports</dt><dd>${codes(m.exports)}</dd>`,
+		`<dt>npm packages</dt><dd>${codes(m.dependencies.npm)}</dd>`,
+		`<dt>Kit files</dt><dd>${m.dependencies.ui.map(sibling).join(', ') || 'none'}</dd>`,
+		`<dt>CSS variables</dt><dd>${codes(m.cssVars)}</dd>`,
+		`<dt>Theme colors</dt><dd>${codes(m.themeColors)}</dd>`,
+		'</dl>',
+	].join('\n');
+}
+
 function componentPage(name, names, demo) {
 	const m = manifestOf(name);
 	const list = (items, fn) => (items?.length ? `<ul class="plain">${items.map((i) => `<li>${fn(i)}</li>`).join('')}</ul>` : '');
@@ -342,15 +359,7 @@ function componentPage(name, names, demo) {
 		list(m.a11y.notes, prose),
 		m.states?.length ? `<h2>States</h2>${list(m.states, prose)}` : '',
 		m.motion ? `<h2>Motion</h2><p>${prose(m.motion)}</p>` : '',
-		'<h2>What it needs</h2>',
-		'<dl class="facts">',
-		`<dt>File</dt><dd><a href="https://github.com/Laticent/kits/blob/main/ui/components/ui/${esc(path.basename(sourceOf(name)))}"><code>components/ui/${esc(path.basename(sourceOf(name)))}</code></a></dd>`,
-		`<dt>Exports</dt><dd>${m.exports.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>npm packages</dt><dd>${m.dependencies.npm.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>Kit files</dt><dd>${m.dependencies.ui.map(sibling).join(', ') || 'none'}</dd>`,
-		`<dt>CSS variables</dt><dd>${m.cssVars.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>Theme colors</dt><dd>${m.themeColors.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		'</dl>',
+		needsFacts(name, m, sibling),
 		m.related?.length ? `<h2>Related</h2>${list(m.related, (r) => `${sibling(r.name)}: ${prose(r.when)}`)}` : '',
 	];
 	const head = demo ? `\n<link rel="stylesheet" href="../demos/${name}.css">\n<script type="module" src="../demos/${name}.js"></script>` : '';
