@@ -238,7 +238,10 @@ export function removeDeck(id: string, keep?: string): void {
 	void queue(id, async (dv) => {
 		if (keep) {
 			try {
-				if ((await dv.readDeck(id)) === null) await dv.save(id, keep, keep);
+				// A file the vault already holds may be older than `keep` (a boot move's copy whose swap a save refused): the
+				// Trash gets the text the person last saw, merged over it.
+				const was = await dv.readDeck(id);
+				if (was !== keep) await dv.save(id, was ?? keep, keep);
 			} catch (err) {
 				console.error('[deck-shelf] a deleted deck could not be kept in the Trash', err);
 			}
@@ -607,8 +610,10 @@ export function legacyDecks(): { id: string; raw: string }[] {
 	}
 	return out;
 }
-/** The raw text in `id`'s localStorage key now, or null when it has none (a deck the move may take, `legacyDecks`). */
+/** The raw text in `id`'s localStorage key now, as `legacyDecks` reads it: null when the key is gone, or when the deck is
+ *  off the list (deleted, or staged for delete with its key kept for Undo), so the move leaves it alone. */
 export function legacyRaw(id: string): string | null {
+	if (!shelfOf().loadIndex().some((e) => e.id === id)) return null;
 	try {
 		return localStorage.getItem(shelfOf().SRC_PREFIX + id);
 	} catch {

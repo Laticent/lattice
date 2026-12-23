@@ -11,7 +11,7 @@
 //      backup, no new one is written (they chose to have none). Once per device (`DECK_BACKUP_KEY`).
 //   2. PER DECK: write its doc files and `Decks/<id>.md` (deck-vault.ts `moveIn`), read the text back, compare it
 //      with the key's text, then, in one synchronous step, drop the key if nothing saved to it meanwhile (a save that
-//      did land sends the deck round again with its new text, up to `SAVED_DECK_TRIES` times). A tab
+//      did land sends the deck round again with its new text, for `SAVED_DECK_TRIES` tries in all). A tab
 //      that dies before that leaves the key in place, and the key still wins every read; the rerun brings the
 //      vault copy level and tries again.
 
@@ -170,7 +170,7 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 						if (back !== text) fail(report, id, back === null ? 'the vault read back nothing' : 'the vault read back different text');
 						else if (takeDeckIntoVault(id, raw, text)) report.moved++;
 						else if (tries < SAVED_DECK_TRIES) {
-							raw = legacyRaw(id); // null: the deck went meanwhile (a delete), and nothing is left to move
+							raw = legacyRaw(id); // null: the deck left the list meanwhile (a delete), and the move leaves it alone
 							continue;
 						} else fail(report, id, 'its key changed during the move (a save landed)');
 					} catch (err) {

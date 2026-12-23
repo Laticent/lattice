@@ -367,9 +367,38 @@ describe('a move that leaves decks behind says why (#33)', () => {
 			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
 			const live = (await vault.list('Decks')).map((e) => e.path);
 			expect(live).not.toContain(deckPath('deck-a'));
+			// The Trash holds the text as last typed, not the first try's older copy.
+			expect(await (await vault.readDeleted(deckPath('deck-a'))).text()).toBe(`${deckA}- typed meanwhile\n`);
 			reload();
 			await decksReady();
 			expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-a')).toBe(false);
+		} finally {
+			DeckVault.prototype.moveIn = real;
+		}
+	});
+
+	// Staged for delete between tries (a save landed, then the person deleted it, the Undo still open): the key stays for
+	// the Undo, but the deck is off the list, so the move leaves it as it found it.
+	it('leaves a deck staged for delete between tries in its key, for its Undo', async () => {
+		const real = DeckVault.prototype.moveIn;
+		let done = false;
+		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+			const back = await real.call(this, id, text);
+			if (id === 'deck-a' && !done) {
+				done = true;
+				mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
+				expect(stageDeckDelete(id)).toBe(true);
+			}
+			return back;
+		};
+		try {
+			seedLegacy();
+			await decksReady();
+			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 1, failed: 0 });
+			expect(mem.get(SRC_PREFIX + 'deck-a')).toBe(JSON.stringify(`${deckA}- typed meanwhile\n`));
+			expect(stagedDecks().map((d) => d.id)).toEqual(['deck-a']);
+			expect(restoreDeckDelete('deck-a')).toBe(true);
+			expect(loadSource('deck-a')).toBe(`${deckA}- typed meanwhile\n`); // the Undo brings back what was typed
 		} finally {
 			DeckVault.prototype.moveIn = real;
 		}
