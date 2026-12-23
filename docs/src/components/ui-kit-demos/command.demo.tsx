@@ -57,7 +57,6 @@ export default function CommandDemo() {
             </CommandItem>
             <CommandItem onSelect={() => run("Share")}>
               <Share2Icon /> Share
-              <CommandShortcut>F5</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => run("Export PDF")}>
               <FileTextIcon /> Export PDF

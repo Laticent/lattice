@@ -96,6 +96,8 @@ const STATES = [
 	[/^(success|error|info|warning)$/, null],
 	[/selected/, /"selected"/],
 ];
+/** The four sides, for a `side` prop whose manifest names Radix's placement instead of listing them. */
+const SIDES = ['top', 'right', 'bottom', 'left'];
 /** What a component's manifest lists that none of its page's `code` shows. */
 function unshown(manifest, code) {
 	const out = [];
@@ -104,7 +106,8 @@ function unshown(manifest, code) {
 		const name = p.name.split(' ')[0];
 		// Written out (`size="sm"`, `size: "sm"`), or mapped from a list named for the prop (`SIZES = [… "sm" …]`).
 		const lists = [...code.matchAll(new RegExp(`const ${name.toUpperCase()}S?\\b[^=]*= \\[([^\\]]*)\\]`, 'g'))].map((m) => m[1]).join(',');
-		for (const v of literals(p.type)) if (v !== p.default && !new RegExp(`\\b${name}(=|: )"${v.replace('.', '\\.')}"`).test(code) && !lists.includes(`"${v}"`)) out.push(`${p.name}="${v}"`);
+		const values = name === 'side' && /^Radix placement/.test(p.type) ? SIDES : literals(p.type);
+		for (const v of values) if (v !== p.default && !new RegExp(`\\b${name}(=|: )"${v.replace('.', '\\.')}"`).test(code) && !lists.includes(`"${v}"`)) out.push(`${p.name}="${v}"`);
 	}
 	for (const s of manifest.states ?? []) {
 		const rule = STATES.find(([listed]) => listed.test(s.replace(/\(.*?\)/g, ''))); // "spent (disabled)" is about spent
@@ -135,6 +138,8 @@ describe('the variations', () => {
 		assert.deepEqual(unshown(manifest('button'), without), ['size="xs"', 'size="lg"']);
 		const align = demos.demoKeys('stack').map((k) => demos.demoCode(k)).join('\n').replace(/JUSTIFY: StackJustify\[\] = .*/, 'JUSTIFY: StackJustify[] = []');
 		assert.deepEqual(unshown(manifest('stack'), align), ['justify="center"', 'justify="end"'], 'a value counts only for its own prop');
+		const placed = demos.demoKeys('popover').filter((k) => k !== 'popover.place').map((k) => demos.demoCode(k)).join('\n');
+		assert.equal(unshown(manifest('popover'), placed).length, 4, 'a side the manifest gives as Radix placement still needs its example');
 		assert.deepEqual(unshown({ states: ['disabled', 'success'] }, '<Button />'), ['state "disabled"', 'state "success"']);
 	});
 

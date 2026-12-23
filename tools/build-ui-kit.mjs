@@ -17,8 +17,8 @@
  *   ui/lib/utils.ts      the `cn` helper every kit file imports as `@/lib/utils`.
  *   site/                the Pages site: an index of the kit, the guide (SKILL.md), one page per kit file from its
  *                        manifest, and the license. Static, palette-themed in light and dark. Every page carries the
- *                        grouped list of parts (GROUPS), the light/dark switch and one small script (site.js). Each UI
- *                        component page runs that UI component live, with its variants (tools/build-ui-kit-demos.mjs):
+ *                        grouped list of parts (GROUPS), the light/dark switch and one small script (site.js). Each
+ *                        UI component page runs that UI component live, with its variants (tools/build-ui-kit-demos.mjs):
  *                        it loads its own demo bundle and no other page's.
  *
  * Pure parts are exported for the tests (test/unit/ui-kit/tokens.test.js, build.test.js).

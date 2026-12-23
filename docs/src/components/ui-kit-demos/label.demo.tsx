@@ -10,8 +10,8 @@ export default function LabelDemo() {
         <Input id="author" placeholder="Your name" />
       </div>
       <div className="flex items-center gap-2">
-        <Checkbox id="terms" />
-        <Label htmlFor="terms">Show the author on the page</Label>
+        <Checkbox id="show-author" />
+        <Label htmlFor="show-author">Show the author on the page</Label>
       </div>
     </div>
   )

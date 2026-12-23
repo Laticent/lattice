@@ -19,7 +19,7 @@ export default function CheckboxDemo() {
         <Label htmlFor="some">Some sections</Label>
       </div>
       <div className="flex items-center gap-2">
-        <Checkbox id="locked" disabled />
+        <Checkbox id="locked" checked disabled />
         <Label htmlFor="locked">Embed fonts (always on)</Label>
       </div>
     </div>

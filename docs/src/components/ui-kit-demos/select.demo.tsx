@@ -32,7 +32,7 @@ export default function SelectDemo() {
             <SelectItem value="tokyo">Tokyo</SelectItem>
             <SelectItem value="seoul">Seoul</SelectItem>
             <SelectItem value="mumbai" disabled>
-              Mumbai (coming soon)
+              Mumbai (not available)
             </SelectItem>
           </SelectGroup>
         </SelectContent>
