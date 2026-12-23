@@ -124,35 +124,34 @@ test.describe('on a touch screen', () => {
 	});
 });
 
+/** Drag 100px left to right across the middle of a stage: 0.4 degrees per pixel turns its graph 40 degrees. */
+async function dragAcross(page: Page, stage: string) {
+	const box = (await page.locator(stage).boundingBox())!;
+	const y = box.y + box.height / 2;
+	await page.mouse.move(box.x + box.width / 2 - 50, y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 50, y, { steps: 4 });
+	await page.mouse.up();
+}
+
 test('@crosswidth the graphs face every node card to the reader, on its point, as they turn', async ({ page }) => {
 	await page.goto('/model/concepts/');
-	const stage = page.locator('.cg-stage');
-	await expect(stage.locator('.cg-gnode')).toHaveCount(8);
+	await expect(page.locator('.cg-stage .cg-gnode')).toHaveCount(8);
 	await page.locator('[data-orbit]').click(); // pause the auto-orbit so each angle is the one the drag set
-	await stage.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-	const box = (await stage.boundingBox())!;
-	const cx = box.x + box.width / 2;
-	const cy = box.y + box.height / 2;
-	// 0.4 degrees per dragged pixel: five drags of 100px turn the graph 200 degrees, through side-on and past it.
+	await page.locator('.cg-stage').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	// Five drags turn the graph 200 degrees, through side-on and past it.
 	for (let turn = 0; turn < 5; turn++) {
-		await page.mouse.move(cx - 50, cy);
-		await page.mouse.down();
-		await page.mouse.move(cx + 50, cy, { steps: 4 });
-		await page.mouse.up();
+		await dragAcross(page, '.cg-stage');
 		expect(await mirroredLabels(page, '.cg-graph[data-graph]', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
 		expect(await offTheirPoint(page, '.cg-graph[data-graph]', '.cg-gnode'), `explorable graph, turn ${turn}`).toEqual([]);
 	}
 	// The hero turns the same way: drag its stage while the graph is on screen at the top of the page.
 	await page.evaluate(() => scrollTo(0, 0));
-	const hero = (await page.locator('[data-cw] [data-stage]').boundingBox())!;
 	const heroTurn = () =>
 		page.evaluate(() => Number(/rotateY\(([-\d.]+)deg\)/.exec(document.querySelector<HTMLElement>('[data-cw] [data-graph]')!.style.transform)![1]));
 	const turn0 = await heroTurn();
 	for (let turn = 0; turn < 5; turn++) {
-		await page.mouse.move(hero.x + hero.width / 2 - 50, hero.y + hero.height / 2);
-		await page.mouse.down();
-		await page.mouse.move(hero.x + hero.width / 2 + 50, hero.y + hero.height / 2, { steps: 4 });
-		await page.mouse.up();
+		await dragAcross(page, '[data-cw] [data-stage]');
 		expect(await mirroredLabels(page, '[data-cw] [data-graph]', '[data-cw] .cw-gnode'), `hero graph, turn ${turn}`).toEqual([]);
 		expect(await offTheirPoint(page, '[data-cw] [data-graph]', '[data-cw] .cw-gnode'), `hero graph, turn ${turn}`).toEqual([]);
 	}
