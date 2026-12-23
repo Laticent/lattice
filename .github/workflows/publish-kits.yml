@@ -117,12 +117,13 @@ on:
       # A dependency bump can change a bundled third-party asset.
       - 'package-lock.json'
       # The ui kit (ui/) and its Pages site (docs/), with a live demo on every UI component page:
-      # the kit's files, the demos, their builders, and the palette and packages they are built from.
+      # the kit's files, the demos, their builders, and the palette and packages (with their patches) they are built from.
       - 'docs/src/components/ui/**'
       - 'docs/src/components/ui-kit-demos/**'
       - 'docs/src/lib/utils.ts'
       - 'docs/src/styles/lattice-tokens.generated.css'
       - 'docs/package-lock.json'
+      - 'docs/patches/**'
       - 'tools/build-ui-kit.mjs'
       - 'tools/build-ui-kit-demos.mjs'
   schedule:
@@ -159,6 +160,7 @@ jobs:
       # site installs; without them the build skips the demos and the assembly below refuses.
       - name: Install the docs site's packages (the ui kit's live demos)
         run: npm ci --prefix docs
+        timeout-minutes: 10
       - name: Build the kits
         run: npm run build
       - name: Assemble the kit repositories
