@@ -297,6 +297,31 @@ describe('a move that leaves decks behind says why (#33)', () => {
 		}
 	});
 
+	// studio-deleted.spec.ts's setup (`newDeckInVault`, 1 in 25 under load): a new deck typed into in the boot's first
+	// seconds had a save land mid-move, and stayed in its key until the next start. It goes round again now.
+	it('moves a deck whose key a save changed mid-move on the next try, with the saved text', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const real = DeckVault.prototype.moveIn;
+		let saves = 0;
+		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+			const back = await real.call(this, id, text);
+			if (id === 'deck-a' && saves++ === 0) mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
+			return back;
+		};
+		try {
+			seedLegacy();
+			const r = await moveDecksIntoVault({ pack: pack('today') });
+			expect(r).toMatchObject({ moved: 2, failed: 0 });
+			expect(saves).toBe(2); // deck-a went round twice: the refused swap, then the one that took
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false); // a vault deck now
+			expect(loadSource('deck-a')).toBe(`${deckA}- typed meanwhile\n`);
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([]);
+		} finally {
+			DeckVault.prototype.moveIn = real;
+			warn.mockRestore();
+		}
+	});
+
 	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {

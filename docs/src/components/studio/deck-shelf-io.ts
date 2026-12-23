@@ -607,6 +607,14 @@ export function legacyDecks(): { id: string; raw: string }[] {
 	}
 	return out;
 }
+/** The raw text in `id`'s localStorage key now, or null when it has none (a deck the move may take, `legacyDecks`). */
+export function legacyRaw(id: string): string | null {
+	try {
+		return localStorage.getItem(shelfOf().SRC_PREFIX + id);
+	} catch {
+		return null;
+	}
+}
 /** The vault has `text` for `id`, read back and checked. If the key still holds `raw` (nothing saved meanwhile), the
  *  deck becomes a vault deck and its key goes. Synchronous, so no save can land between the check and the swap. */
 export function takeDeckIntoVault(id: string, raw: string, text: string): boolean {
