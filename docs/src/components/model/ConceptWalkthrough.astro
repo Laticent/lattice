@@ -27,7 +27,9 @@
 
       <!-- Act 1: the concept-lattice constellation (nodes + edges built in JS) -->
       <div class="cw-gscene" data-gscene>
-        <div class="cw-graph" data-graph></div>
+        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the JS-built nodes and edges: it
+             shifted every one but the first (Purpose) 12px off its graph point (as in ConceptGraph.astro). -->
+        <div class="cw-graph not-content" data-graph></div>
       </div>
 
       <!-- Act 2: the slide -->
@@ -71,7 +73,10 @@
 
 <style>
   .cw { position: relative; height: 340vh; margin: 0 0 1rem; }
-  .cw-sticky { position: sticky; top: 0; height: 100vh; box-sizing: border-box;
+  /* Pin below Starlight's header and its mobile "On this page" bar, or the top of
+     the stage (Act 1's top row of nodes) sits under that chrome on a phone. */
+  .cw-sticky { --cw-chrome: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+    position: sticky; top: var(--cw-chrome); height: calc(100svh - var(--cw-chrome)); box-sizing: border-box;
     padding-top: clamp(20px, 7vh, 84px); padding-bottom: 24px;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     gap: clamp(16px, 3vh, 40px); overflow: hidden;
@@ -82,7 +87,7 @@
      all slide content scales in em. */
   .cw-stage { position: relative; width: min(460px, 74vw);
     height: calc(min(460px, 74vw) * 0.5625 + clamp(90px, 16vh, 160px));
-    font-size: min(11px, 1.78vw); touch-action: none; }
+    font-size: min(11px, 1.78vw); touch-action: pan-y; }
 
   .cw-gscene, .cw-scene { position: absolute; inset: 0; will-change: opacity; }
   .cw-gscene { display: grid; place-items: center; perspective: 1600px; perspective-origin: 50% 44%; }
@@ -93,7 +98,8 @@
   /* Nodes + edges are built in JS (createElement), so they never carry Astro's
      scope hash: anchor under the scoped .cw-graph and mark the dynamic subtree
      :global() so the card/edge chrome applies (as ConceptGraph.astro does). */
-  .cw-graph :global(.cw-gnode) { position: absolute; top: 0; left: 0; transform-style: preserve-3d; white-space: nowrap;
+  /* transform-origin 0 0 keeps the card's center on its graph point through the billboard turn (see the script). */
+  .cw-graph :global(.cw-gnode) { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; white-space: nowrap;
     will-change: transform, opacity; display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 7px 12px; border-radius: 10px; background: var(--bg); border: 1.5px solid var(--border);
     box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--text-heading) 50%, transparent); }
@@ -224,7 +230,12 @@
     let yaw = 0, pitch = 0;     // drag-orbit offsets
     let idle = 0;               // gentle idle turn of the graph at the top
     let gscaleBase = 0.74;      // graph fit-scale, tracks the stage width (set in measure)
-    const measure = () => { gscaleBase = Math.max(0.4, Math.min(0.8, stage!.clientWidth / 620)); };
+    const sticky = root.querySelector('.cw-sticky') as HTMLElement;
+    let pin = 0, stickyH = innerHeight;   // the pinned box's top + height (set in measure)
+    const measure = () => {
+      gscaleBase = Math.max(0.4, Math.min(0.8, stage!.clientWidth / 620));
+      pin = parseFloat(getComputedStyle(sticky).top) || 0; stickyH = sticky.offsetHeight;
+    };
     if (reduce) slider.value = '55';
 
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -232,10 +243,12 @@
     const ease = (a: number) => (a < 0.5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2);
     const gpos = (n: N, d: number) => ({ x: n.x + (n.dx - n.x) * d, y: n.y + (n.dy - n.y) * d, z: n.z + (n.dz - n.z) * d });
 
+    // Progress through the pinned run: 0 when the stage pins below the site chrome,
+    // 1 when it unpins (the sticky box's own top and height, not the viewport's).
     function scrollS() {
       const r = root!.getBoundingClientRect();
-      const track = r.height - innerHeight;
-      return clamp(track > 0 ? -r.top / track : 0);
+      const track = r.height - stickyH;
+      return clamp(track > 0 ? (pin - r.top) / track : 0);
     }
 
     let phase = -1;
@@ -267,11 +280,13 @@
       gscene!.style.opacity = String(gop);
       gscene!.style.pointerEvents = gop > 0.5 ? 'auto' : 'none';
       const gz = gscaleBase * (1 + gd * 0.5);   // zoom in while drilling (fit-scaled to stage)
-      graph!.style.transform = `rotateX(${-8 + pitch}deg) rotateY(${18 + gd * 30 + yaw + idle}deg) scale(${gz})`;
+      const grx = -8 + pitch, gry = 18 + gd * 30 + yaw + idle;
+      graph!.style.transform = `rotateX(${grx}deg) rotateY(${gry}deg) scale(${gz})`;
       if (gop > 0.001) {
         for (const id in NODES) { const n = NODES[id], q = gpos(n, gd);
           n.el!.style.opacity = String(n.keep ? 1 : (1 - gd) * (1 - gd));
-          n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%)`; }
+          // counter-rotate (billboard) so a card faces the viewer: the idle turn would carry it past 90° and mirror it
+          n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) rotateY(${-gry}deg) rotateX(${-grx}deg) translate(-50%,-50%)`; }
         for (const e of edgeEls) { const A = gpos(NODES[e.a], gd), B = gpos(NODES[e.b], gd);
           const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.hypot(dx, dy, dz), lenXZ = Math.hypot(dx, dz);
           e.el.style.width = len + 'px';
@@ -289,7 +304,9 @@
 
     let ticking = false;
     const schedule = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; render(); }); };
-    if (!reduce) addEventListener('scroll', () => { if (mode === 'scroll') schedule(); }, { passive: true });
+    // Scrolling always hands control back to the page: the slider is a detour, not a
+    // one-way door, so scrolling up after using it returns to the graph.
+    if (!reduce) addEventListener('scroll', () => { mode = 'scroll'; schedule(); }, { passive: true });
     addEventListener('resize', () => { measure(); schedule(); }, { passive: true });
     measure();
 
@@ -308,7 +325,6 @@
     stage.addEventListener('pointermove', (e: PointerEvent) => { if (!down) return; yaw += (e.clientX - lx) * 0.4; pitch += (e.clientY - ly) * 0.4; lx = e.clientX; ly = e.clientY; schedule(); });
     const up = () => { down = false; };
     stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-    stage.addEventListener('touchmove', (e: TouchEvent) => { if (down) e.preventDefault(); }, { passive: false });
 
     render();
   }
