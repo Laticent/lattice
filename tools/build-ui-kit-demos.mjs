@@ -1,0 +1,178 @@
+/**
+ * The ui kit site's live demos: each component page runs the real component from docs/src/components/ui/, with the
+ * demo's own source beside it as the copy-paste code. Called by tools/build-ui-kit.mjs; the page markup is there.
+ *
+ *   docs/src/components/ui-kit-demos/<name>.demo.tsx   one demo per component (`export default function …`). Its source
+ *                                                     is what the page shows: the code that runs is the code you copy.
+ *   docs/src/components/ui-kit-demos/mount.tsx         mounts a demo and wires the page's light/dark switch and copy button.
+ *
+ * Output, in the site folder:
+ *   demos/<name>.js     the page's entry, an ES module; it imports the shared chunks it needs, nothing else
+ *   demos/chunk-*.js    React, Radix and the kit files two or more demos share, cached across pages
+ *   demos/<name>.css    Tailwind's theme and utilities for exactly the classes that page's bundle uses, then the
+ *                       kit's published tokens.css (the same file an app imports), so the demo proves that file
+ *
+ * The bundle needs React, Radix and Tailwind, which the docs site installs (docs/package.json), not the repository root.
+ * Without docs/node_modules the demos are skipped with a warning, and tools/build-kit-repos.mjs refuses to assemble a
+ * kits repository whose site has none, so a publish never ships a site without them.
+ */
+
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const DOCS = path.join(ROOT, 'docs');
+export const DEMO_SRC = path.join(DOCS, 'src/components/ui-kit-demos');
+const MOUNT = path.join(DEMO_SRC, 'mount.tsx');
+
+/** Components with a demo, by name, sorted. */
+export function demoNames(dir = DEMO_SRC) {
+	if (!fs.existsSync(dir)) return [];
+	return fs
+		.readdirSync(dir)
+		.filter((f) => f.endsWith('.demo.tsx'))
+		.map((f) => f.slice(0, -'.demo.tsx'.length))
+		.sort();
+}
+
+/** The code a page shows beside its demo: the demo file, verbatim. A repo file, so already LF (.gitattributes). */
+export function demoCode(name, dir = DEMO_SRC) {
+	return fs.readFileSync(path.join(dir, `${name}.demo.tsx`), 'utf8').trimEnd();
+}
+
+/** Whether the docs site's packages are installed, so the demos can be bundled. */
+export function demosBuildable() {
+	// Every package the demo build loads (docs/package.json declares each), so a partial install skips, not crashes.
+	return ['react-dom', 'esbuild', '@tailwindcss/node', '@tailwindcss/oxide', 'shiki', 'radix-ui'].every((p) => fs.existsSync(path.join(DOCS, 'node_modules', p, 'package.json')));
+}
+
+const gz = (buf) => zlib.gzipSync(buf, { level: 9 }).length;
+
+/** `import { Dialog as DialogPrimitive, Slot } from "radix-ui"`, one statement (the kit writes no type imports here). */
+const RADIX_IMPORT = /import\s*\{([^}]*)\}\s*from\s*["']radix-ui["'];?/g;
+
+/**
+ * Rewrites the kit's `radix-ui` imports to the one package each name comes from, at bundle time only: the kit's files
+ * and the code a page shows are unchanged. WHY: `radix-ui` is a barrel of `export * as Dialog from
+ * "@radix-ui/react-dialog"` lines, and with code splitting esbuild keeps every namespace the barrel builds, so all
+ * of Radix landed in one 175 KB chunk that every page loaded, a badge's included (measured 2026-12-23). The map is
+ * read from the barrel itself, so a Radix release that adds or renames a part needs no change here.
+ */
+export function radixDirect(docsRequire) {
+	const barrel = fs.readFileSync(docsRequire.resolve('radix-ui').replace(/index\.js$/, 'index.mjs'), 'utf8');
+	const pkg = new Map([...barrel.matchAll(/import \* as (\w+) from "(@radix-ui\/[^"]+)"/g)].map((m) => [m[1], m[2]]));
+	if (!pkg.size) throw new Error('ui kit demos: could not read the radix-ui barrel');
+	return {
+		name: 'radix-direct',
+		setup(build) {
+			build.onLoad({ filter: /[\\/]docs[\\/]src[\\/].*\.tsx?$/ }, (a) => {
+				const src = fs.readFileSync(a.path, 'utf8');
+				if (!src.includes('radix-ui')) return undefined;
+				const contents = src.replace(RADIX_IMPORT, (_, names) =>
+					names
+						.split(',')
+						.map((n) => n.trim())
+						.filter(Boolean)
+						.map((n) => {
+							const [name, local = name] = n.split(/\s+as\s+/);
+							const from = pkg.get(name);
+							if (!from) throw new Error(`ui kit demos: ${a.path} imports ${name} from radix-ui, which the barrel does not export`);
+							return `import * as ${local} from ${JSON.stringify(from)};`;
+						})
+						.join('\n'),
+				);
+				return { contents, loader: a.path.endsWith('.tsx') ? 'tsx' : 'ts' };
+			});
+		},
+	};
+}
+
+/**
+ * Bundle every demo into `outDir` (the site's `demos/`). `tokensCss` is the kit's published stylesheet text.
+ * Returns { names, sizes: { [name]: { js, jsGzip, css, cssGzip } } }, where js counts the entry plus every chunk it
+ * loads, transitively: what a first visit to that page downloads.
+ */
+export async function buildDemos(outDir, tokensCss, names = demoNames()) {
+	const docsRequire = createRequire(path.join(DOCS, 'package.json'));
+	const esbuild = docsRequire('esbuild');
+	const { compile, optimize } = docsRequire('@tailwindcss/node');
+	const { Scanner } = docsRequire('@tailwindcss/oxide');
+
+	fs.rmSync(outDir, { recursive: true, force: true });
+	fs.mkdirSync(outDir, { recursive: true });
+
+	// One virtual entry per demo: import the demo and mount it.
+	const entry = {
+		name: 'demo-entries',
+		setup(build) {
+			build.onResolve({ filter: /^demo-entry:/ }, (a) => ({ path: a.path.slice('demo-entry:'.length), namespace: 'demo-entry' }));
+			build.onLoad({ filter: /.*/, namespace: 'demo-entry' }, (a) => ({
+				contents: `import Demo from ${JSON.stringify(path.join(DEMO_SRC, `${a.path}.demo.tsx`))};\nimport { mount } from ${JSON.stringify(MOUNT)};\nmount(Demo);\n`,
+				loader: 'tsx',
+				resolveDir: DEMO_SRC,
+			}));
+		},
+	};
+	const result = await esbuild.build({
+		entryPoints: Object.fromEntries(names.map((n) => [n, `demo-entry:${n}`])),
+		outdir: outDir,
+		bundle: true,
+		splitting: true,
+		format: 'esm',
+		target: 'es2022',
+		minify: true,
+		legalComments: 'none',
+		jsx: 'automatic',
+		alias: { '@': path.join(DOCS, 'src') },
+		nodePaths: [path.join(DOCS, 'node_modules')],
+		define: { 'process.env.NODE_ENV': '"production"' },
+		chunkNames: 'chunk-[hash]',
+		metafile: true,
+		absWorkingDir: ROOT,
+		logLevel: 'silent',
+		plugins: [entry, radixDirect(docsRequire)],
+	});
+
+	// What each entry loads: itself plus its static chunk imports, transitively.
+	const outputs = result.metafile.outputs;
+	const rel = (abs) => path.relative(outDir, path.resolve(ROOT, abs)).split(path.sep).join('/');
+	const byRel = new Map(Object.entries(outputs).map(([k, v]) => [k, v]));
+	const closure = (key, seen = new Set()) => {
+		if (seen.has(key)) return seen;
+		seen.add(key);
+		for (const imp of byRel.get(key)?.imports ?? []) if (imp.kind === 'import-statement') closure(imp.path, seen);
+		return seen;
+	};
+
+	const tailwindInput = `@layer theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities);\n`;
+	const sizes = {};
+	for (const n of names) {
+		const key = Object.keys(outputs).find((k) => outputs[k].entryPoint === `demo-entry:${n}`);
+		if (!key) throw new Error(`ui kit demos: no bundle for ${n}`);
+		const files = closure(key);
+		// Every source file this page's bundle holds, for Tailwind to scan: the demo, the kit files it imports, and the
+		// packages whose class names render (none today, but scanning them costs nothing).
+		const sources = new Set();
+		for (const f of files) for (const input of Object.keys(outputs[f].inputs)) if (!input.startsWith('demo-entry:')) sources.add(path.resolve(ROOT, input));
+		const scanner = new Scanner({});
+		const candidates = scanner.scanFiles(
+			[...sources].filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f) && !f.includes(`${path.sep}node_modules${path.sep}`)).map((f) => ({ content: fs.readFileSync(f, 'utf8'), extension: path.extname(f).slice(1) })),
+		);
+		// The kit's tokens.css after Tailwind, as SKILL.md tells an app to load it.
+		const compiler = await compile(`${tailwindInput}${tokensCss}`, { base: DOCS, onDependency: () => {} });
+		const css = optimize(compiler.build(candidates), { minify: true }).code;
+		fs.writeFileSync(path.join(outDir, `${n}.css`), css);
+		const js = [...files].map((f) => fs.readFileSync(path.resolve(ROOT, f)));
+		sizes[n] = {
+			js: js.reduce((a, b) => a + b.length, 0),
+			jsGzip: js.reduce((a, b) => a + gz(b), 0),
+			css: Buffer.byteLength(css),
+			cssGzip: gz(Buffer.from(css)),
+			files: [...files].map(rel),
+		};
+	}
+	return { names, sizes };
+}

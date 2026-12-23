@@ -338,6 +338,18 @@ export function kitsRepo() {
   return { text, copy };
 }
 
+/**
+ * The ui kit's site runs each component live (tools/build-ui-kit-demos.mjs). The build skips the demos when the docs
+ * site's packages are not installed, so a publish checks here that every demo is in the site, and refuses rather than
+ * ship pages whose demos never load.
+ */
+export function requireDemos(ui) {
+  const demos = fs.existsSync(DEMO_SRC) ? fs.readdirSync(DEMO_SRC).filter((f) => f.endsWith('.demo.tsx')).map((f) => f.slice(0, -'.demo.tsx'.length)) : [];
+  const missing = demos.filter((n) => !fs.existsSync(path.join(ui, 'site/demos', `${n}.js`)) || !fs.existsSync(path.join(ui, 'site/demos', `${n}.css`)));
+  if (missing.length) throw new Error(`dist/ui-kit/site has no live demo for ${missing.join(', ')}: install the docs site's packages (cd docs && npm ci), then \`npm run build\``);
+}
+const DEMO_SRC = path.join(ROOT, 'docs/src/components/ui-kit-demos');
+
 function writeRepo(dir, { text, copy }) {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [rel, abs] of Object.entries(copy)) {
@@ -354,6 +366,8 @@ function writeRepo(dir, { text, copy }) {
 }
 
 function main() {
+  // The publish only, not kitsRepo(): a unit run without the docs site's packages still assembles the kits.
+  requireDemos(requireKit('ui-kit'));
   const skills = writeRepo(path.join(OUT, 'skills'), skillsRepo());
   const kits = writeRepo(path.join(OUT, 'kits'), kitsRepo());
   // The publish pushes each folder dist/kit-repos/ holds, so a held-back repository has no folder.
