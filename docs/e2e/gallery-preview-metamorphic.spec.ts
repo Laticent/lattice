@@ -600,9 +600,17 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 		await expect.poll(() => galleryShown(page), { timeout: 20_000 }).toBe(false);
 		const before = await documentsMade(page);
 		const size = page.viewportSize() ?? { width: 1440, height: 900 };
-		// Wait on the gallery's own re-dress, not a clock: the kept box draws the phone sheet
-		// (`bottom-0`) or the centered dialog (`top-[50%]`).
-		const dressedAs = () => page.evaluate(() => document.querySelector('[data-slot="persistent-surface-box"]')?.className.includes('top-[50%]') ? 'dialog' : 'sheet');
+		// Wait on the gallery's own re-dress, not a clock. The kept box carries the house class of
+		// the form it is dressed as: `lx-sheet` for the phone sheet (ui/sheet.tsx), `lx-dialog-motion`
+		// for the centered dialog (ui/dialog.tsx). Named classes, not layout utilities: this used to
+		// read `top-[50%]`, which #4421 replaced with a visual-viewport transform, so every run read
+		// "sheet" (20 of 20 on main). A missing box reads `none`, so neither poll can pass on nothing.
+		const dressedAs = () =>
+			page.evaluate(() => {
+				const box = document.querySelector('[data-slot="persistent-surface-box"]');
+				return box?.classList.contains('lx-sheet') ? 'sheet' : box?.classList.contains('lx-dialog-motion') ? 'dialog' : 'none';
+			});
+		expect(await dressedAs(), 'the gallery was not dressed as the dialog before the crossing').toBe('dialog');
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect.poll(dressedAs, { message: 'the gallery was not re-dressed as the phone sheet' }).toBe('sheet');
 		await page.setViewportSize(size);
