@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/cvd.js — the Machado-2009 color-vision-deficiency simulation
+ * Unit: lib/palette/cvd.js — the Machado-2009 color-vision-deficiency simulation
  * the accessibility audit is built on. Asserts the algorithm's load-bearing
  * properties (achromatic preservation, valid-hex output, type aliasing) and the
  * physiological behavior the whole feature relies on: that the confusion axes
@@ -9,7 +9,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { simulate, distanceUnder, canonicalType, CVD_TYPES, ACHROMATOPSIA, SIMULATED_TYPES } = require('../../../lib/theme/cvd.js');
+const { simulate, distanceUnder, canonicalType, CVD_TYPES, ACHROMATOPSIA, SIMULATED_TYPES } = require('../../../lib/palette/cvd.js');
 const { oklabDistance, normalizeHex } = require('../../../lib/core/color.js');
 
 const isHex = v => /^#[0-9a-f]{6}$/.test(v);

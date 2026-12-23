@@ -25,7 +25,7 @@ builds-on: 2026-08-23-measurement-primitives-reach-the-reader.md
 
 **2026-08-24 · branch `claude/measurement-primitives-followup-vkpqab`**
 
-**Area:** `themes/*.css`, `lib/theme/derive.js`, `lib/components/chart/_chart-family/`,
+**Area:** `palettes/*.css`, `lib/palette/derive.js`, `lib/layouts/chart/_chart-family/`,
 `tools/check-ownership.js`, `tools/bless-palette-baselines.js`, `tools/cvd-audit.js`
 
 ## 1. What #1776 left on the table, and the fork
@@ -154,7 +154,7 @@ The escape route was tested and does not exist:
   puts the red on the light side.
 - Taking the remaining option — an argued write-down of cuoio's `pass^fail` protanopia
   entry, which sits at 0.1388 and is ALREADY below the 0.15 collapse floor — buys `#002a0f`
-  in place of `#001305`. Rendered side by side on the tint the components paint, that is not
+  in place of `#001305`. Rendered side by side on the tint the layouts paint, that is not
   a green either: chroma 0.068 against 0.043, both reading black at body size. A floor a
   real reader stands on is not worth spending for a difference that is not visible.
 
@@ -181,7 +181,7 @@ the canvas broke it two ways, and **only one was visible to a separation predica
   muted lifted the LIGHT-mode seed toward white, and against a near-black canvas that is the
   **loudest ink in the ramp**: dusk's muted read **10.30:1** where body read 7.46:1, on all
   four starters. Not in #1776's log, and not findable by the row it was reasoning about —
-  found by asking a different question (order, not distance) of the same four themes.
+  found by asking a different question (order, not distance) of the same four palettes.
 
 Both tiers are derived FROM the ladder now: muted is the author's seed where it clears AA
 *and* is already quieter than body, else the quietest ink the canvas admits; secondary is
@@ -257,7 +257,7 @@ blind to it in exactly the same way.
 ## 6a. The re-tune is LIVE on the engine path and INERT on the export path
 
 This is the most important limitation in the note, and it was found by rebuilding the
-component goldens rather than by reasoning: **five of 122 changed.**
+layout goldens rather than by reasoning: **five of 122 changed.**
 
 The galleries render through the export path, where `lib/base/base.tokens.css` still wins
 the cascade over the palette for the status trio (#1527). Measured, not inferred:

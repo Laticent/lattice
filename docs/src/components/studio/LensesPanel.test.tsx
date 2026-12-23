@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { approvalHash, approvalHashV2, catalogFromComponents, openDoc, parseLensRegistry } from '@/lib/lente';
+import { approvalHash, approvalHashV2, catalogFromLayouts, openDoc, parseLensRegistry } from '@/lib/lente';
 import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 
 /** The deck the panel reads: front matter `fm` and the slides. */
@@ -16,11 +16,11 @@ import { LensesPanel } from './LensesPanel';
 // APPROVE — and only an approved view is readable. Writes are asserted at the callback boundary (the
 // shell funnels them to the library + undo); the panel is pure presentation over @laticent/lente.
 
-const catalog = catalogFromComponents([
-	{ name: 'title', bucket: 'anchor', function: 'anchor', form: 'bookend' },
-	{ name: 'kpi', bucket: 'evidence', function: 'evidence', form: 'metric' },
-	{ name: 'quote', bucket: 'connect', function: 'statement', form: 'pull' },
-	{ name: 'closing', bucket: 'anchor', function: 'anchor', form: 'bookend' },
+const catalog = catalogFromLayouts([
+	{ name: 'title', bucket: 'anchor', purpose: 'anchor', frame: 'bookend' },
+	{ name: 'kpi', bucket: 'evidence', purpose: 'evidence', frame: 'metric' },
+	{ name: 'quote', bucket: 'connect', purpose: 'statement', frame: 'pull' },
+	{ name: 'closing', bucket: 'anchor', purpose: 'anchor', frame: 'bookend' },
 ]);
 const slides = [
 	'<!-- @meta{layout=title} -->\n# Cover',

@@ -5,7 +5,7 @@ import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, 
 
 const COMPOSE = 'Compose — rich editor';
 
-const DECK = ['---', 'marp: true', 'theme: indaco', '---', '', '## Address.', '', 'Line one', 'Line two', 'Line three', ''].join('\n');
+const DECK = ['---', 'marp: true', 'palette: indaco', '---', '', '## Address.', '', 'Line one', 'Line two', 'Line three', ''].join('\n');
 
 // The stored value is a JSON string, so its newlines come back escaped.
 const stored = async (page: import('@playwright/test').Page): Promise<string> => JSON.parse(await persistedSource(page));

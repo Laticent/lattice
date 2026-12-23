@@ -73,7 +73,7 @@ describe('scopeReHostedCss', () => {
         '@property --background{syntax:"<color>";inherits:false;initial-value:red}' + // recolors app chrome
         '@counter-style c{system:cyclic;symbols:x}@font-feature-values F{@styleset{a:1}}' +
         '@media screen{@keyframes k{to{a:b}}.x{c:d}}' + // nested is still document-global
-        '@layer base,components;@import url(x.css);@page{margin:0}.y{e:f}',
+        '@layer base,layouts;@import url(x.css);@page{margin:0}.y{e:f}',
       all,
       O,
     );

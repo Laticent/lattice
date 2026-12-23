@@ -5,7 +5,7 @@ import { deckClassTokens, deckMotionOf, judge, markCount, readTargets, tally } f
 
 const deck = (fm: string, ...slides: string[]) => `---\n${fm}\n---\n\n${slides.join('\n\n---\n\n')}`;
 
-// A chart is authored as a MARKDOWN LIST — every chart component's data slot is `ul > li`. An
+// A chart is authored as a MARKDOWN LIST — every chart layout's data slot is `ul > li`. An
 // earlier version of this file used a ``` fence, which is the shape no chart uses: those slides
 // render as code blocks, so every assertion below was about a deck that could not animate at all.
 const funnel = (tokens = '', rows = 4) =>
@@ -13,7 +13,7 @@ const funnel = (tokens = '', rows = 4) =>
 
 describe('target discovery', () => {
 	it('finds the animatable components and ignores the rest', () => {
-		const src = deck('theme: indaco', funnel(), '<!-- @meta{layout=content} -->\n\n## Just words\n\nNothing to animate.', '<!-- @meta{layout=piechart} -->\n\n## Mix\n\n- Direct `1`\n- Partner `2`');
+		const src = deck('palette: indaco', funnel(), '<!-- @meta{layout=content} -->\n\n## Just words\n\nNothing to animate.', '<!-- @meta{layout=piechart} -->\n\n## Mix\n\n- Direct `1`\n- Partner `2`');
 		const targets = readTargets(src);
 		expect(targets.map((t) => t.component)).toEqual(['funnel', 'piechart']);
 		// Slide numbers are what an author counts, 1-based, and skip nothing.
@@ -21,11 +21,11 @@ describe('target discovery', () => {
 	});
 
 	it('reads the slide heading as the row label', () => {
-		expect(readTargets(deck('theme: indaco', funnel()))[0].title).toBe('Where deals stall');
+		expect(readTargets(deck('palette: indaco', funnel()))[0].title).toBe('Where deals stall');
 	});
 
 	it('keeps the heading\'s marks for the row to draw, and its plain text for the label', () => {
-		const t = readTargets(deck('theme: indaco', funnel().replace('## Where deals stall', '## Where deals *stall*')))[0];
+		const t = readTargets(deck('palette: indaco', funnel().replace('## Where deals stall', '## Where deals *stall*')))[0];
 		expect(t.title).toBe('Where deals stall');
 		expect(t.titleRuns).toEqual([{ t: 'Where deals ' }, { t: 'stall', m: ['em'] }]);
 	});
@@ -57,14 +57,14 @@ describe('the cascade matches resolveMotion exactly', () => {
 		expect({ style: mine.style, speed: mine.speed }).toEqual({ style: theirs?.style, speed: theirs?.speed });
 	};
 
-	it('built-in default — Play off', () => check('theme: indaco', ''));
+	it('built-in default — Play off', () => check('palette: indaco', ''));
 	it('deck Play on, everything else built-in', () => check('motion: on', ''));
-	it('slide Play on against a silent deck', () => check('theme: indaco', 'with-motion'));
+	it('slide Play on against a silent deck', () => check('palette: indaco', 'with-motion'));
 	it('slide no-motion overrides a deck default of on', () => check('motion: on', 'no-motion'));
 	it('deck style + speed reach a class-less slide', () => check('motion: on\nmotion-style: rise\nmotion-speed: slow', ''));
 	it('a slide token beats the deck on its own axis only', () => check('motion: on\nmotion-style: rise\nmotion-speed: slow', 'motion-together'));
-	it('a style token does NOT switch Play on by itself', () => check('theme: indaco', 'motion-build'));
-	it('the legacy chart-anima alias still reads as on + build', () => check('theme: indaco', 'chart-anima'));
+	it('a style token does NOT switch Play on by itself', () => check('palette: indaco', 'motion-build'));
+	it('the legacy chart-anima alias still reads as on + build', () => check('palette: indaco', 'chart-anima'));
 	// The four shapes the sheet used to get backwards, now run through the real resolveMotion.
 	it('deck `class: with-motion` against a silent deck', () => check('class: with-motion', ''));
 	it('deck `class: no-motion` beats a slide with-motion', () => check('motion: on\nclass: no-motion', 'with-motion'));
@@ -79,7 +79,7 @@ describe('provenance — which scope decided each axis', () => {
 	});
 
 	it('falls to built-in when neither scope speaks', () => {
-		expect(readTargets(deck('theme: indaco', funnel('with-motion')))[0].provenance).toEqual({ play: 'slide', style: 'built-in', speed: 'built-in' });
+		expect(readTargets(deck('palette: indaco', funnel('with-motion')))[0].provenance).toEqual({ play: 'slide', style: 'built-in', speed: 'built-in' });
 	});
 });
 
@@ -180,7 +180,7 @@ describe('the documented deck-wide alias switches motion on', () => {
 	});
 
 	it('a deck with neither key is still off', () => {
-		expect(readTargets(deck('theme: indaco', funnel()))[0].play).toBe(false);
+		expect(readTargets(deck('palette: indaco', funnel()))[0].play).toBe(false);
 	});
 });
 

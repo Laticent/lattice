@@ -211,7 +211,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#1966](https://github.com/Laticent/lattice/issues/1966) spike(exemplars): the style judges are calibrated on a corpus nobody has validated — break the circularity before deriving more — medium · docs
 - [#1975](https://github.com/Laticent/lattice/issues/1975) studio: a disabled Save explains itself to a pointer only — keyboard and screen readers get nothing — medium · website
 - [#1994](https://github.com/Laticent/lattice/issues/1994) engine(themes): a Studio theme named after a built-in palette replaces it in the store, and the render memo keys on that name — medium · theming
-- [#2010](https://github.com/Laticent/lattice/issues/2010) test(infra): check-lint-coverage's JSON probe lands in lib/components/, so a concurrent render throws "Invalid manifest" — medium · infra
+- [#2010](https://github.com/Laticent/lattice/issues/2010) test(infra): check-lint-coverage's JSON probe lands in lib/layouts/, so a concurrent render throws "Invalid manifest" — medium · infra
 - [#2012](https://github.com/Laticent/lattice/issues/2012) `maskCodeRegions` has three holes, and `--strip-notes` deletes code through them — medium · engine
 - [#2032](https://github.com/Laticent/lattice/issues/2032) read-aloud's arming-window test flakes ~50% under full-suite load — likely a real race in resume() — medium · website
 - [#2033](https://github.com/Laticent/lattice/issues/2033) docs(read-aloud): the voice-arming test races a real dynamic import against the fake clock — medium · docs
@@ -297,7 +297,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#1898](https://github.com/Laticent/lattice/issues/1898) spike: the pick surface has never been tested on briefs its author did not write — and the `see also` fix cannot be verified on the briefs that produced it — low · infra
 - [#1900](https://github.com/Laticent/lattice/issues/1900) gotchas: `studio-playground.md` is now the largest topic file (18.7k tokens) — split it at the seam the refile note already named — low · docs
 - [#1903](https://github.com/Laticent/lattice/issues/1903) coda.dock cannot express a per-variant structure — video and scene each compute two different shapes — low · engine
-- [#1908](https://github.com/Laticent/lattice/issues/1908) `themes/palette-audit.md` still presents carbone as a dark-only palette — low · theming
+- [#1908](https://github.com/Laticent/lattice/issues/1908) `palettes/palette-audit.md` still presents carbone as a dark-only palette — low · theming
 - [#1910](https://github.com/Laticent/lattice/issues/1910) Decision note 2026-08-25 §9.5 cites the wrong rule for why two gate gaps were left unfixed — low · docs
 - [#1913](https://github.com/Laticent/lattice/issues/1913) spike: red-team the typed-glyph gate — a text matcher with hand-rolled escape decoding that nobody has attacked — low · infra
 - [#1915](https://github.com/Laticent/lattice/issues/1915) test(nightly): prove the e2e-ai rolling-issue alarm end-to-end in Actions — it has only ever been run locally — low · infra

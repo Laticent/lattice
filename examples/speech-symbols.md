@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Laticent · speech symbols"
 footer: "Speech Symbol Commons · read-aloud stress test"

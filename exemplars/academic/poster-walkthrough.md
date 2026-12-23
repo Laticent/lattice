@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Self-healing polymer · Poster walkthrough"
 ---
@@ -31,7 +31,7 @@ Most self-healing polymers are soft gels or need an oven to recover. Ours is a r
 
 ## The problem: structural plastics fail at invisible micro-cracks.
 
-In load-bearing components, fracture starts as micro-cracks far below the surface, invisible until the part snaps. A material that closes those cracks as they form would extend service life dramatically — but the chemistry that allows healing usually makes the material too soft to bear load.
+In load-bearing layouts, fracture starts as micro-cracks far below the surface, invisible until the part snaps. A material that closes those cracks as they form would extend service life dramatically — but the chemistry that allows healing usually makes the material too soft to bear load.
 
 - Micro-cracks nucleate failure long before anything is visible.
 - Healing chemistry and structural stiffness normally trade off.
@@ -122,9 +122,9 @@ Above 60°C the reversible network loosens and the material creeps under sustain
 <!-- @meta{layout=content} -->
 <!-- tier: full -->
 
-## Where this goes: components that report and repair their own fatigue.
+## Where this goes: layouts that report and repair their own fatigue.
 
-We are blending the healing chemistry with a strain-responsive dye so a part changes color where it has healed — a visual fatigue log. The aim is structural components that both repair micro-damage and show their repair history at a glance.
+We are blending the healing chemistry with a strain-responsive dye so a part changes color where it has healed — a visual fatigue log. The aim is structural layouts that both repair micro-damage and show their repair history at a glance.
 
 - A strain-responsive dye marks healed regions.
 - The part becomes its own maintenance record.

@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 paginate: true
 ---
 

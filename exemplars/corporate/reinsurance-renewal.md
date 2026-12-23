@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Halcyon Re · Northwind Mutual 2027 renewal"
 terms:

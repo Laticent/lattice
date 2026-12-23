@@ -17,13 +17,13 @@ summary: >
   border `2026-09-03-table-outer-edge-rules.md` retired. `check:jank` reported DRIFT on both
   BEFORE this branch and both were false leads: the marks held position and the stage
   moved under them. kpi's mark has since been retired here, so `--anchors` now reports
-  that the component draws no placeable pseudo at all.
+  that the layout draws no placeable pseudo at all.
 ---
 
 # kpi and inventory: the budget is only true one number at a time, and the box is not filled
 
 `kpi` and `inventory` both feel wrong to author and both waste their stage, and
-the two symptoms share one cause. Each component declares a `capacity` (how many
+the two symptoms share one cause. Each layout declares a `capacity` (how many
 items) and a `density` (how many words per item) as INDEPENDENT numbers, and each
 is measured on its own. Spend both at once and the slide overflows. On top of
 that, three of the four `inventory` looks and every `kpi` modifier center a
@@ -41,11 +41,11 @@ re-derivation for each is in § How to re-derive.
 ## 1. `check:jank` finds no jank here, and that is the finding
 
 **Everything in this section describes the tree BEFORE this branch.** Run `--anchors`
-on either component there and it names a mark and says it does not hold position.
+on either layout there and it names a mark and says it does not hold position.
 Both were false leads, and it is worth writing down why, because the tool warns about
 exactly this case and someone will hit it again. On kpi the reading is now moot for a
 different reason: this branch retires the mark, so `node tools/check-jank.js kpi
---anchors` reports "none. This component draws no positioned pseudo the walk can
+--anchors` reports "none. This layout draws no positioned pseudo the walk can
 place". The inventory half still reproduces as written.
 
 **kpi.** The only generated box the walk could place was `li::after`, the hero
@@ -65,10 +65,10 @@ boxes per slide — the tool tells you to narrow it. Narrowed to
 is the stage's `justify-content: safe center` re-centering a growing ledger, not
 a mark drifting inside its row.
 
-No sweep on either component, on any axis, at any count, produced a COLLISION.
+No sweep on either layout, on any axis, at any count, produced a COLLISION.
 
 So the two rungs that can fail a `check:jank` run — DRIFT and COLLISION — report
-nothing actionable on either component. What the runs DO produce is the advisory
+nothing actionable on either layout. What the runs DO produce is the advisory
 CROWDING row and the `probe` column, and those are where the real defects are.
 `engineering/jank.md` § "What a green run does NOT mean" already says a green run
 is narrower than the word suggests; this is a worked example of the other half:
@@ -188,7 +188,7 @@ record, not a measurement taken for this note. Neither was driven. Treat the
 tall table as a description of the pre-split shape and nothing more until
 someone drives one of those two surfaces (#23).
 
-| component | declared tall hard | measured pre-split (max fitting count) |
+| layout | declared tall hard | measured pre-split (max fitting count) |
 |---|---|---|
 | kpi | 5 | 3 |
 | inventory | 8 | 2 |
@@ -272,7 +272,7 @@ measure — how much of the stage's HEIGHT the list leaves unused — is the wro
 question for it. The waste is a whole column. The stage is `1fr 1.25fr`, so the
 insight column takes 483.5px and the items 604.5px; the insight itself is an
 89.6px block in a 400.4px-tall stage, leaving **77.6% of that column's height
-empty** while the component overflows at four items. Half the slide's width is
+empty** while the layout overflows at four items. Half the slide's width is
 reserved for one sentence.
 
 (Read that 77.6% as 89.6px against the stage's 400.4px height. It is NOT 89.6
@@ -347,7 +347,7 @@ painted ink, at 400dpi and again at 1x (the resolution the deck is read and prin
 at): an **accented capital** — `Ärlig`, an ordinary Nordic label — leaves **0.00px**
 of white at both resolutions; the umlaut sits on the line. A `$` value leads by
 **1.2px** at 400dpi and merges into the rule at 1x. Neither is exotic; `$` is the
-value style the component's own docs use.
+value style the layout's own docs use.
 
 **Three drafts, and the first two were wrong in opposite directions, for one reason.**
 `Range.getClientRects()` returns the FONT-METRIC box, which stands about 0.2em above
@@ -552,18 +552,18 @@ against them.
 
 ---
 
-## 5. Does inventory duplicate other components?
+## 5. Does inventory duplicate other layouts?
 
 Largely, yes, and the corpus has already voted.
 
 **Usage.** Counted as SLIDES — a `<!-- _class: X … -->` directive whose first token
-is the component — over the committed decks that actually render: `examples/`, the
-baseline decks, and the component and integration galleries. Not `.docs.md`
+is the layout — over the committed decks that actually render: `examples/`, the
+baseline decks, and the layout and integration galleries. Not `.docs.md`
 (authoring examples set in prose) and not manifests (skeleton strings inside JSON),
 neither of which is a slide anyone sees. The script is reproduced in full in § How
 to re-derive; run it and the table reproduces.
 
-| component | slides | distinct decks |
+| layout | slides | distinct decks |
 |---|---|---|
 | cards-stack | 102 | **70** |
 | cards-grid | 101 | **45** |
@@ -574,11 +574,11 @@ to re-derive; run it and the table reproduces.
 | **inventory** | **15** | **5** |
 
 **The deck column is the one that matters**, and it is the one an earlier draft did
-not have. Slide count rewards a component with a long gallery; deck count says how
+not have. Slide count rewards a layout with a long gallery; deck count says how
 many separate decks reached for it. `inventory`'s five are `examples/inventory.md`
-(its own demo deck), its own component gallery, its bucket's survey gallery,
+(its own demo deck), its own layout gallery, its bucket's survey gallery,
 `test/integration/baseline-decks/gallery.md` (the catalog), and
-`examples/split-envelope.md`. Four of the five exist to exhibit the component. **One
+`examples/split-envelope.md`. Four of the five exist to exhibit the layout. **One
 deck uses it for its own sake.** `cards-stack` is in seventy.
 
 An earlier draft of this paragraph gave seven counts — 25 for inventory, 105 for
@@ -599,7 +599,7 @@ HARD RULE #5's gate requires the nested `- Title` / `  - body` shape. `inventory
 is deliberately NOT in that set and its docs mandate the inline `- **Lead.**
 body` shape, listing the nested form as an anti-pattern. That is not a rule
 violation — inventory does not auto-bold its `li`, so the ransom-note bug the gate
-exists to catch does not apply — but it does mean the one promise the component
+exists to catch does not apply — but it does mean the one promise the layout
 is built on ("write the items once, switch the variant, no re-authoring") stops at
 its own boundary. An author on `cards-grid` who wants inventory's timeline look
 must re-author every item, which is the exact cost inventory says it removes.
@@ -669,7 +669,7 @@ probe.
 **A SIXTH pass then caught the fix the fifth pass had prompted.** Sweeping the
 unreached surfaces did produce something — the spotlight value sits very close to its
 rule once the rail top-aligns — but the maker measured a font-metric box, called it
-ink, and shipped a padding that clipped the component's documented 4-metric ceiling.
+ink, and shipped a padding that clipped the layout's documented 4-metric ceiling.
 The sixth checker reproduced the pixel scan and the
 overflow the padding causes, and both reverted.
 
@@ -715,7 +715,7 @@ that *"a blanket re-render rewrites every file whose golden was blessed on ANOTH
 — 185 rewritten files to land ~20 real changes, burying the review in noise."*
 
 **Eleven passes.** The lesson the file keeps teaching, sharpened each round: on this
-component every claim that was *reasoned* rather than *rendered* has been wrong — and
+layout every claim that was *reasoned* rather than *rendered* has been wrong — and
 several that WERE rendered were wrong too, because the instrument was pointed at the wrong
 pixels, or at a page that does not ship. A raster is only as good as its window, its
 resolution, its direction, the reality of the page under it, and the machine that drew
@@ -733,7 +733,7 @@ quoted "+8.0px clearance in every one"; that was the padding-era number, and it 
 a font-metric figure besides.) The square and tall
 families, rule by rule, against main. The PPTX export, unzipped and looked at
 (`ppt/media/image-7-1.png`, 2560x1440). The live docs site at `/components/evidence/kpi/`,
-which renders the component through the browser runtime rather than the export path,
+which renders the layout through the browser runtime rather than the export path,
 in `cuoio` rather than `indaco`. And a five-support `spotlight`, whose fix is confirmed on a
 real render: `li5` lands at column 2 (x=2288) where main auto-placed it under the hero
 (x=192). An earlier draft of this section said such a slide "overflows at EVERY size —
@@ -820,9 +820,9 @@ node tools/check-jank.js "inventory editorial" --axis count --max 8 --advisory
 node tools/check-jank.js inventory --axis count --max 9 --family tall --advisory
 
 # The geometry (fill ratios, column widths, pill slack, dead space) is measured
-# off the component's own gallery render. Render it, then read the boxes in
+# off the layout's own gallery render. Render it, then read the boxes in
 # Chromium:
-node lattice-emulator.js lib/components/evidence/kpi/kpi.gallery.md out.pdf
+node lattice-emulator.js lib/layouts/evidence/kpi/kpi.gallery.md out.pdf
 ```
 
 The usage table in § 5 is this, in full — paste it into a file and run it. There is
@@ -833,7 +833,7 @@ must be re-runnable:
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
 const files = execSync('git ls-files "examples/*.md" "test/integration/baseline-decks/*.md"'
-  + ' "lib/components/**/*.gallery.md" "lib/integrations/**/*.gallery.md"',
+  + ' "lib/layouts/**/*.gallery.md" "lib/integrations/**/*.gallery.md"',
   { encoding: 'utf8' }).split('\n').filter(Boolean);
 const slides = new Map(); const decks = new Map();
 for (const f of files) {
@@ -865,7 +865,7 @@ because it is the one thing that distinguishes "the layout is balanced" from
 - `engineering/jank.md` — the method, and § "What a green run does NOT mean".
 - `engineering/decisions/2026-09-03-table-outer-edge-rules.md` — the outer-edge
   rule decision kpi has not had applied.
-- `lib/components/evidence/kpi/kpi.styles.css` — the briefing row-count and
+- `lib/layouts/evidence/kpi/kpi.styles.css` — the briefing row-count and
   stranded-hairline notes, which already name half of § 4.
-- `lib/components/inventory/inventory/inventory.styles.css` — the `li + li`
+- `lib/layouts/inventory/inventory/inventory.styles.css` — the `li + li`
   separator note, and the `flex: 1` note that explains § 3's dead space.

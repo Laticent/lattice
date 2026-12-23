@@ -14,7 +14,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const FM = (extra = '') => `---\nmarp: true\ntheme: indaco\n${extra}---\n\n# deck\n`;
+const FM = (extra = '') => `---\nmarp: true\npalette: indaco\n${extra}---\n\n# deck\n`;
 
 async function core() {
 	return import('../../../lib/export/player-core.mjs');

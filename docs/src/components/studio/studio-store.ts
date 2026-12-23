@@ -43,7 +43,7 @@ export const LIST_TITLES_LS = 'lattice-studio-list-titles';
 const ACTIVE_LS = 'lattice-studio-active';
 // THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
 const TAB_SS = 'lattice-studio-tab-deck';
-const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
+export const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
 const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
 const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
 
@@ -357,7 +357,7 @@ export function loadSource(id: string): string | null {
 	// A deck's stored bytes are author text arriving from outside the running app: written by
 	// an older build, by a hand-edited `localStorage`, or by any import path that reached the
 	// store without passing the file-open door. A leading U+FEFF there defeats the `^---`
-	// front-matter anchor, so the block renders AS the first slide with `theme:`/`size:`/
+	// front-matter anchor, so the block renders AS the first slide with `palette:`/`size:`/
 	// `paginate:` ignored — measured on the built Studio.
 	//
 	// IT HAS TO BE HERE rather than in the editor, and that is worth stating because the fix
@@ -703,12 +703,15 @@ const deckOf = (raw: string | null) => {
 		return undefined;
 	}
 };
-/** The last-used key changed in another tab. It changes on every slide and caret move there, so only a change of DECK, off
+/** A key another tab changed. The last-used key changes on every slide and caret move there, so only a change of DECK, off
  *  this tab's deck, copies anything (a big deck's copy costs milliseconds). */
 function heardActive(e: { key: string | null; oldValue: string | null; newValue: string | null }): void {
 	const was = e.key === ACTIVE_LS ? deckOf(e.oldValue) : undefined;
 	// A clear (`key` null) ends the shared slot too.
 	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
+	// Settings another tab wrote (the tab that syncs applies the ones that roam from Drive): this tab's listeners hear them
+	// as their own, since the native event fires only in other tabs.
+	if (e.key === SETTINGS_LS) window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
 }
 if (typeof window !== 'undefined') {
 	window.addEventListener('storage', heardActive);
@@ -823,6 +826,8 @@ export const shelfInternals = {
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	awayDeck: (id: string) => awayDeck(id),
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
+	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
+	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,

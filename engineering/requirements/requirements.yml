@@ -144,12 +144,12 @@ requirements:
     sources: [/spec/lfm/]
   - id: FR-AUTH-002
     title: Slides use a fixed catalog of layouts
-    guarantee: Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
-    value: "{{count:lib/components/*/*/*.manifest.json}} components and {{count:lib/plugins/chart-family/kinds/*/*.manifest.json}} chart types"
+    guarantee: Each slide picks a layout or a chart type from a fixed catalog. Every sample of every layout passes the linter.
+    value: "{{count:lib/layouts/*/*/*.manifest.json}} layouts and {{count:lib/plugins/chart-family/kinds/*/*.manifest.json}} chart types"
     tests:
       - file: test/unit/components/skeletons-lint-clean.test.js
-        name: every component skeleton and variant sample lints with no errors or warnings
-    sources: [lib/components]
+        name: every layout skeleton and variant sample lints with no errors or warnings
+    sources: [lib/layouts]
   - id: FR-AUTH-003
     title: The linter reports in one published format
     guarantee: The linter reports its findings in one published format, so editors and other tools can show them.
@@ -180,7 +180,7 @@ requirements:
   # ------------------------------------------------------------------ FR-RND
   - id: FR-RND-001
     title: A deck with no palette uses the default
-    guarantee: "A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's)."
+    guarantee: "A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `palette:` setting (or its preset's)."
     value: "Default palette: `cuoio`"
     tests:
       - file: test/unit/palette/default-palette.test.js
@@ -193,11 +193,11 @@ requirements:
   - id: FR-RND-002
     title: Every brand palette comes in light and dark
     guarantee: Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, fix the light scheme, so a deck's dark setting doesn't change them. The HTML player's light and dark toggle still does.
-    value: "{{count:themes/*-dark/*.css}} brand palettes in light and dark, plus 4 color-blind palettes"
+    value: "{{count:palettes/*-dark/*.css}} brand palettes in light and dark, plus 4 color-blind palettes"
     tests:
       - file: test/unit/palette/theme-contract.test.js
         name: there are themes to score, and the contract is not empty
-    sources: [themes/README.md]
+    sources: [palettes/README.md]
   - id: FR-RND-003
     title: The command line and the Studio pack the same player
     guarantee: The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either, in Chromium. The two still render slides separately, and those renders are not byte-identical.
@@ -215,9 +215,9 @@ requirements:
         name: every shipped deck, written in the old comment form and migrated, renders byte-identical HTML and CSS
     sources: [/reference/cli/]
   - id: FR-RND-005
-    title: Every component renders in light and dark
-    guarantee: Lattice keeps a sample deck for each group of components. Each generated one renders one slide per component plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
-    value: Slides = components + 1, in each mode.
+    title: Every layout renders in light and dark
+    guarantee: Lattice keeps a sample deck for each group of layouts. Each generated one renders one slide per layout plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
+    value: Slides = layouts + 1, in each mode.
     tests:
       - file: test/integration/components/bucket-galleries.test.js
         name: PDF page count = members + 1
@@ -423,7 +423,7 @@ requirements:
   # ------------------------------------------------------------------ NFR-PERF
   - id: NFR-PERF-001
     title: Key website pages have a JavaScript size limit
-    guarantee: Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
+    guarantee: Five key pages of the Lattice website (the Studio, the playground, home, the layouts page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
     value: "Studio {{docs/route-budget.json#routes.studio.eagerJsGz.hard}} bytes; home {{docs/route-budget.json#routes.home.eagerJsGz.hard}} bytes (gzip)"
     checks:
       - file: docs/scripts/check-route-budget.mjs
@@ -541,7 +541,7 @@ requirements:
     sources: [/guides/themes/, engineering/decisions/2026-12-18-palette-text-aa.md]
   - id: NFR-A11Y-003
     title: Text contrast on exported slides is watched
-    guarantee: "Text in the exported HTML player is checked for contrast: nightly for the component galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`."
+    guarantee: "Text in the exported HTML player is checked for contrast: nightly for the layout galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`."
     value: "{{count-entries:test/oracle/player-contrast.json}} known misses recorded"
     checks:
       - file: tools/check-player-contrast.js

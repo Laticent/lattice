@@ -127,7 +127,7 @@ disagreed with what shipped is the point of running five.
 | **E — Frames in Compose** | Retire it; a pinnable filmstrip in the Inspector's Motion tab | No |
 
 **The strongest argument against what shipped** is E's, and it deserves to be stated in full:
-*Fabricate's test is whether the output outlives the deck.* A theme, a component and a finish are
+*Fabricate's test is whether the output outlives the deck.* A palette, a layout and a finish are
 each a named file another deck can reference. Motion's register is 24 possible states reproducible
 in three clicks, and a frame set is **derived** from content that lives in the deck — so saving one
 recreates the very defect §7c is about. By that test motion has no artifact, and a tab whose
@@ -135,7 +135,7 @@ siblings are defined by making one does not belong beside them.
 
 **Why the tab kept the slot anyway.** Fabricate's four tabs share a *surface* contract — a 50px
 header, a live view of the thing, and a generated artifact you can read but not hand-edit — and
-the sheet keeps that contract in full. It fails only the *file* half. Theme is color, Component is
+the sheet keeps that contract in full. It fails only the *file* half. Palette is color, Layout is
 layout, Finish is surface, Motion is **time**; three of them produce a file because three of them
 are CSS, which is a property of CSS rather than the definition of Fabricate. Its Export is a
 **generated review record** (`Copy review`) given the same treatment `FinishStudio` gives its
@@ -165,7 +165,7 @@ So a chart yields **zero** notes, not "at most one". The bar existed and nothing
 
 The sheet's verdicts replace it: **carries** · **review** (one mark is a fade wearing a build's
 name; `together` reveals every mark in one window, so it arrives rather than sequences) · **still**
-(a decision, not a defect — no warning) · **no roles** (the component renders SVG but emits no
+(a decision, not a defect — no warning) · **no roles** (the layout renders SVG but emits no
 `data-anima-role`, so the register cannot reach it however it resolves). Every non-carrying verdict
 carries a sentence explaining itself, because a status you cannot act on is a colored dot.
 
@@ -236,10 +236,10 @@ Found while building, fixed here:
   play / replay)" and said reduced motion drops it "to the safe, legible build". The chart path
   passes `chrome: false`, so no control is ever attached; and the live host mounts a
   reduced-motion chart **settled** — the finished still, not a reduced build.
-- **`lib/components/imagery/scene/scene.manifest.json`** claimed four times that the Motion faculty
+- **`lib/layouts/imagery/scene/scene.manifest.json`** claimed four times that the Motion faculty
   inlines a saved scene's poster and writes the `anima` block for you. It never did — the old tab
   never called `Renderer.poster()` and never wrote `poster`.
-- **`2026-09-02-frame-model-for-motion.md`** contradicted itself: its summary said **9** components
+- **`2026-09-02-frame-model-for-motion.md`** contradicted itself: its summary said **9** layouts
   declare `render: svg`; its own §4 says 7 charts + `diagram`. Measured: **8**. The summary likely
   collided with the *other* 8 in that same row — the count of files emitting `data-anima-role`,
   which is a different set. Three of the five design tracks independently caught this.
@@ -252,7 +252,7 @@ moved the design rather than polishing it. The findings that changed code:
 | Finding | What was wrong | Now |
 |---|---|---|
 | **Charts are lists, not fences** | `markCount` read rows inside a ``` fence. **No chart uses that shape** — every chart's data slot is `ul > li`. On a real deck every row read "marks not countable", the one-mark verdict was unreachable, and the unit and e2e fixtures were all written in the fenced form, so they asserted over decks that could not animate at all | Counts the first contiguous top-level list, fence- and detail-aware. Every fixture rewritten in the real shape |
-| **`diagram` and `state-chart` were backwards** | Keyed on `render: svg` in the manifest. `diagram` declares SVG and emits NO role (its markup is third-party Mermaid); `state-chart` is `render: hybrid` and DOES emit one. So the sheet said "Carries" on the most common animatable class in the repo's decks and told the author to go fix a component that was already fine | Keyed on `data-anima-role`, measured by grep |
+| **`diagram` and `state-chart` were backwards** | Keyed on `render: svg` in the manifest. `diagram` declares SVG and emits NO role (its markup is third-party Mermaid); `state-chart` is `render: hybrid` and DOES emit one. So the sheet said "Carries" on the most common animatable class in the repo's decks and told the author to go fix a layout that was already fine | Keyed on `data-anima-role`, measured by grep |
 | **Deck `class:` tokens were invisible** | The engine appends front-matter `class:` to **every** section, so `class: motion-off` really does silence a deck. Reading only the `motion:` key made the sheet report the exact opposite on four documented shapes — including a full green board for a deck the author had turned off | Slide and deck-class tokens resolve as one union, with the engine's own precedence. Four new parity cases drive the real `resolveMotion` |
 | **A leading modifier hid a whole target** | `component = tokens[0]`, but the engine's dispatch is `CHART_LAYOUTS.find(l => classTokens.includes(l))` — position-independent. `_class: dark funnel` produced no row at all | Position-independent, like the engine |
 | **The bulk pickers were dead on two of seven values** | A controlled Radix `Select` only fires when the picked value differs from the one shown, and they showed `Build` and `Auto` — exactly what an author picks to normalize a deck back to default | One-shot pickers with a placeholder, so every pick fires |

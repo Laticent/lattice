@@ -2,7 +2,7 @@
 status: proposed
 summary: >
   A docs-site deploy deletes every previous `playground/v/<hash>/` directory, so a page that
-  was open when the deploy landed 404s on the first asset it asks for afterwards. Theme CSS is
+  was open when the deploy landed 404s on the first asset it asks for afterwards. Palette CSS is
   fetched lazily per palette, so switching palette in a long-lived tab is exactly that first
   ask — the unexplained `theme crepuscolo (404)` from the original settings-panel report. The
   fetcher caches a 404 negatively on purpose (many palettes ship no `-dark` companion), so the
@@ -10,7 +10,7 @@ summary: >
   probed assets under the previous hash return 404. Three options costed here — retain the
   previous N hash dirs (12 MB / 437 files each, and it needs an `assetVersion()` fix first),
   teach the fetcher to recover from a stale base via an unversioned pointer file, or stage an
-  unversioned fallback copy of the theme CSS. Not decided — retention is shared state outside
+  unversioned fallback copy of the palette CSS. Not decided — retention is shared state outside
   the branch, so the call is the human's.
 ---
 
@@ -81,19 +81,19 @@ dirs present under public/playground/v/ after the deploy:  3aa59a241df8
 
 | asset (under `playground/v/<hash>/`) | hash A after deploy | hash B after deploy |
 |---|---|---|
-| `themes/crepuscolo.css` | **404** | 200 |
-| `themes/lattice.css` | **404** | 200 |
+| `palettes/crepuscolo.css` | **404** | 200 |
+| `palettes/lattice.css` | **404** | 200 |
 | `lattice-runtime.js` | **404** | 200 |
 | `lattice-playground.js` | **404** | 200 |
 | `lattice-katex.js` | **404** | 200 |
-| `themes/fonts/caveat-400.woff2` | **404** | 200 |
+| `palettes/fonts/caveat-400.woff2` | **404** | 200 |
 
 Every asset under the previous hash is gone. Before the deploy, the same six probes
-under hash A returned 200 (`themes/fonts/` was probed once with a wrong filename and
+under hash A returned 200 (`palettes/fonts/` was probed once with a wrong filename and
 re-probed with a real one).
 
 **Scale, measured on the current tree:** one hash directory is **12 MB / 437 files**;
-its `themes/` subtree alone is **1.6 MB / 51 files**.
+its `palettes/` subtree alone is **1.6 MB / 51 files**.
 
 ## What is NOT wrong
 
@@ -157,13 +157,13 @@ N directories.
 
   | session | ASSETS entries | of which `/_astro/` | versioned | other | PAGES |
   |---|---:|---:|---:|---:|---:|
-  | typical — home, two guides, five components, Playground, Studio (12 pages) | **186** | 139 | 43 | 4 | 13 |
+  | typical — home, two guides, five layouts, Playground, Studio (12 pages) | **186** | 139 | 43 | 4 | 13 |
   | every sitemap URL, plus Playground and Studio (132 pages) | **217** | 160 | 47 | 10 | 60 (cap) |
   | one deploy's whole inventory, if a session fetched every file | 755 | 317 | 438 | — | — |
 
   So Option A's doubling of the versioned half costs about +45 entries in the heaviest
   crawl (217 → ~264 of 800), and the 800 cap is breached only by a session that fetches
-  nearly every file in two deploys. Not driven: a Studio session that opens many themes,
+  nearly every file in two deploys. Not driven: a Studio session that opens many palettes,
   samples and exemplars, which is where the versioned count would grow. **Surface:** a
   local production build, not lattice.style — the sandbox's browser cannot complete TLS
   to the deployed site. The script is `.scratch/perf/sw-occupancy.mjs` on the branch
@@ -185,18 +185,18 @@ reads the pointer, re-points `themeBase` at the live hash, and retries once.
   built with" rather than on the status alone. The pointer file is itself a
   fixed-URL asset, so it must be served no-store or it reintroduces the staleness the
   hashing exists to prevent — but it is one small JSON, not 12 MB of CSS.
-- **Scope note:** recovery is per-asset-kind. This fixes the lazy theme fetch, which
+- **Scope note:** recovery is per-asset-kind. This fixes the lazy palette fetch, which
   is the reported failure; a lazily-loaded runtime or KaTeX bundle would each need the
   same treatment, or a shared resolver.
 
-### Option C — stage an unversioned fallback copy of the theme CSS
+### Option C — stage an unversioned fallback copy of the palette CSS
 
 Keep the delete, and additionally stage the palette CSS at the legacy unversioned
 `playground/themes/<name>.css`. The fetcher falls back there on a 404.
 
 - **Cost:** **1.6 MB / 51 files** added to the deploy artifact — the cheapest of the
   three in bytes.
-- **Covers:** every deploy depth, for theme CSS only.
+- **Covers:** every deploy depth, for palette CSS only.
 - **Why it is listed last:** the fallback copy is a fixed-URL asset again, which is
   the exact shape the 2026-06 incident punished. It is reached only after a versioned
   404, so a CDN-stale copy would be served only to a page that would otherwise get
@@ -235,10 +235,10 @@ this tab loaded, the tab swaps onto it once (at most once a minute; never withou
 sessionStorage). The Studio writes the deck and the slide on `pagehide`, so nothing is lost.
 It covers every deploy depth, for the three loads that report a missing module: the chart
 kernels, the callout layer and the engine entry. KaTeX and the fence grammars fail quietly
-(`render-engine.ts`), and a theme 404 is not a module error, so none of those reach it. It is
+(`render-engine.ts`), and a palette 404 is not a module error, so none of those reach it. It is
 off while a live session, a lesson, a guided tour or a practice deck is running, since a swap
 would end them (StudioShell computes `reloadSafe`). Hosts that hold unsaved input in the page
-(the theme editor, the component lab, palette switching, Studio panels, exports) keep their
+(the palette editor, the layout lab, palette switching, Studio panels, exports) keep their
 card, so retention stays open for them. A tab whose probe found it current asks again at most
 once a minute, and the probe never swaps onto a redirect or a page that is not the app, such as
 a captive portal's sign-in page.

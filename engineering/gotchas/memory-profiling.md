@@ -106,7 +106,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fewer across: `lib/core/screen-canvas.mjs` `screenCanvas`, applied by `single-slide-render.ts` (the `size:` line
   rewritten with `withSize`, re-rendered when a resize crosses the line) and by the exported player (`lpCanvas` in
   `lib/export/player-core.mjs`, which switches the box and the slide's `--_sec-1cqi` together). A 4K display presenting
-  full screen keeps 4K. This is the fix that holds against content: author CSS and future components can still make
+  full screen keeps 4K. This is the fix that holds against content: author CSS and future layouts can still make
   layers, and at HD each costs about an eighth. (2) Keep compositing out of slide frames anyway: the frame fades through
   its display-sized slot (`frameSlot`, `fadeInSlot`) with its own opacity set in one step; Present hides the editor's
   preview (`display: none`, StudioShell `presentOpen`); Guide steps its dims' opacity in script; the Underpainting brush

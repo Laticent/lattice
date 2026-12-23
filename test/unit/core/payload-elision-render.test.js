@@ -84,7 +84,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 	test('a plugin that packs its fence gets the whole payload', () => {
 		const fences = [`\`\`\`anima\n{"scenes":[{"image":"data:image/png;base64,${LONG}"}]}\n\`\`\``, `\`\`\`functionplot\n{"title":"data:image/png;base64,${LONG}"}\n\`\`\``, `\`\`\`anima\n![bg](data:image/png;base64,${LONG})\n\`\`\``];
 		for (const fence of fences) {
-			const deck = `---\ntheme: indaco\nplugins: [anima, function-plot]\n---\n\n## Hi\n\n${FORMS[0](LONG)}\n\n${fence}\n`;
+			const deck = `---\npalette: indaco\nplugins: [anima, function-plot]\n---\n\n## Hi\n\n${FORMS[0](LONG)}\n\n${fence}\n`;
 			const { on, off } = bothWays(() => engine.render(deck));
 			assert.deepEqual(on, off, fence.slice(0, 20));
 		}
@@ -105,7 +105,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 			[`## Hi\n\n$x\n${img}\ny$\n`, 'inline math across lines'],
 			[`## Hi\n\nCosts $5\n${img}\n`, 'a $ in the paragraph'],
 		]) {
-			const full = `---\ntheme: indaco\n---\n\n${deck}`;
+			const full = `---\npalette: indaco\n---\n\n${deck}`;
 			assert.equal(imageLineRanges(full).length, 0, why);
 			const { on, off } = bothWays(() => engine.render(full));
 			assert.deepEqual(on, off, why);
@@ -128,14 +128,14 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 			[`\`\`\`a\`b\n\n\`\`\`\`anima\n\`\`\`\n${img}\n\`\`\`\`\n`, 'a line that is no opener (a backtick in its info string) does not pair with a longer fence\'s content'],
 		]) {
 			assert.equal(imageLineRanges(deck).length, 0, why);
-			const full = `---\ntheme: indaco\nplugins: [anima]\n---\n\n${deck}`;
+			const full = `---\npalette: indaco\nplugins: [anima]\n---\n\n${deck}`;
 			const { on, off } = bothWays(() => engine.render(full));
 			assert.deepEqual(on, off, why);
 		}
 	});
 
 	test('the flat sheet, a deck that already holds the marker, and the code door are read whole or identically', () => {
-		const deck = `---\ntheme: indaco\n---\n\n<!-- _class: image -->\n\n## One\n\n${FORMS[0](LONG)}`;
+		const deck = `---\npalette: indaco\n---\n\n<!-- _class: image -->\n\n## One\n\n${FORMS[0](LONG)}`;
 		const flat = bothWays(() => engine.render(deck, undefined, { styles: 'flat' }));
 		assert.deepEqual(flat.on, flat.off);
 		const marked = bothWays(() => engine.render(`${deck}\n\nLatticeElidedPayload0x`));

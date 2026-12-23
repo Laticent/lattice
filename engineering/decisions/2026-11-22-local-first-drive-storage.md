@@ -60,7 +60,7 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
 | Versions | IndexedDB `lattice-studio-versions/checkpoints`, a full copy of the deck per version, 25 per deck | `S/checkpoint-store.ts:50` |
 | Undo history (Filo) | IndexedDB `lattice-filo` | `S/studio-filo-persist.ts:51` |
 | Chats | IndexedDB `lattice-studio-chats/chats`, one record per deck | `S/chat-store.ts:55` |
-| Photos, videos, themes, components, finishes, motion scenes, reference PDFs, plugins | IndexedDB `lattice-workbench/assets`, **each record holds its Blob** | `S/library/asset-db.js:23`, `S/media-store.ts`, `S/library/asset-store.js` |
+| Photos, videos, palettes, layouts, finishes, motion scenes, reference PDFs, plugins | IndexedDB `lattice-workbench/assets`, **each record holds its Blob** | `S/library/asset-db.js:23`, `S/media-store.ts`, `S/library/asset-store.js` |
 | Fonts | No user font files. Only a per-deck embedding choice in localStorage | `S/FontsControl.tsx:35` |
 | Narration audio | IndexedDB `lattice-narration`, an LRU cache | `docs/src/playground/narration-store.js:24` |
 | Settings and preferences | localStorage, about 30 keys | `S/studio-store.ts:1320-1388` |
@@ -305,7 +305,7 @@ Lattice/
     Themes/  Components/  Finishes/  Motion/
   .lattice/                             Lattice's own records; safe to ignore
     index/<device-id>.json              stable ids ↔ paths, titles, kinds, content hashes; one file per device
-    chats/<deck-id>.yjs                 after #3147
+    chats/<deck-id>.yjs                 a deck's chat, its Yjs state (slice 8, built)
     decks/<deck-id>/                    base-<sha256>.yjs, updates/, and the state-vector sidecar (§6.4)
     settings.json                       settings that roam (not per-device ones)
 ```
@@ -341,7 +341,7 @@ interface Vault {
 | Desktop | The real `Lattice/` folder, through Tauri commands, added to `platform.js` as a capability | A JSON index in the app's data folder |
 | Tests | Memory | Memory |
 
-- **Settings that must be read before the first paint stay in localStorage** (the deck-index cache, theme, mode). The
+- **Settings that must be read before the first paint stay in localStorage** (the deck-index cache, palette, mode). The
   pre-paint shell has no time to open a database. localStorage becomes a cache of the vault, never its source.
 - **Blobs leave IndexedDB.** That closes `3148-p2`, whose open question was whether to move them. The reason to move
   is the folder shape, not the boot cost, because the boot cost measured zero.
@@ -543,7 +543,7 @@ Lattice/
 
 ## 7. The Library as the front door (axis F)
 
-**Sections:** All · **Decks** (new; takes over `3356-p1`) · Design (Themes, Components, Finishes, Motion) · Media
+**Sections:** All · **Decks** (new; takes over `3356-p1`) · Design (Palettes, Layouts, Finishes, Motion) · Media
 (Images, Videos, **Audio**) · **Fonts** (new; files a deck can embed) · Files · Plugins (local only).
 
 **The layout is Track 4.** The owner picked Track 4 of the `design-competition` run after seeing all five tracks built
@@ -648,12 +648,12 @@ Google. Publishing the Google app "In production" is a gate before slice 9 or sl
 |---|---|---|
 | 0 | **Spike** (throwaway, not merged): a real sign-in, a real test Drive, two devices, one compaction, iOS Safari | Confirms the Google facts in §12: the Picker API key and app id, folder grants under `drive.file`, the size limit of `appProperties`, uploads into a trashed folder, and the quota units each call costs (§6.3) |
 | 1 | **The vault.** The interface plus the OPFS/IndexedDB and memory backings; no caller moves yet | Unit tests over all backings; e2e write → reload → read on `chromium`, `webkit-phone` and `gecko` in persistent profiles, including WebKit's worker write path; a visible `VaultError('unavailable')` where OPFS is refused (#3442) |
-| 2 | **Assets into the vault.** Photos, videos, PDFs, themes and other kinds; narration audio; closes `3148-p2` | The 2026-11-11 bench extended to 50 photos: boot, photo open, backup export, before and after. iOS eviction on a real device, or UNVERIFIED and handed to the devices desk |
+| 2 | **Assets into the vault.** Photos, videos, PDFs, palettes and other kinds; narration audio; closes `3148-p2` | The 2026-11-11 bench extended to 50 photos: boot, photo open, backup export, before and after. iOS eviction on a real device, or UNVERIFIED and handed to the devices desk |
 | 3 | **Decks into the vault, in their final form:** text plus the per-device update files, so there is no second migration. The pre-paint cache stays; fixes the silent quota failure | `storage-bench.cjs` rows 1–3: first slide, blocked time and heap within the repeated runs' spread; an e2e proving a full disk shows a notice |
 | 4 | **The Library, local, with the Track 4 layout** (§7). Includes icon-only pills and the mask tokens added to the Studio sheet; shipping seven labeled pills first would wrap at 320 px. Takes over `3356-p1` after #3356 merges | e2e on three projects; `tools/screenshot.js` at 1440, 820 and 390 |
 | 5 | **Auth.** GIS token client, the `getAccessToken()` seam, Connect and Disconnect in the Library, the privacy page. **Gated on both §9.2 requirements** | The adversarial trio; e2e against a stubbed GIS; a real sign-in on a test Google account, otherwise UNVERIFIED (HARD RULE #23) |
 | 6 | **Sync v1, plus the review and every failure state, behind a flag.** Push and pull; changes polling; journal; retries; per-device update files and compaction; outside-edit adoption; the per-slide review; the copy rewrite (§9.1); the quota guardrails (§6.3, Quotas and cost). The hold and its way out ship together | A fake Drive server covering the API calls the engine uses, driven by e2e on three projects, with two browser contexts as two devices, offline and back; a seeded property test of the merge; the quota units an hour of editing spends; real Drive on a test account, otherwise UNVERIFIED |
-| 8 | **Chats and roaming settings sync**, after #3147 | Two-context e2e; Yjs merge test |
+| 8 | **Chats and roaming settings sync**, after #3147. **Built** (2026-12-22): mergeable files in the engine, a chat as `.lattice/chats/<id>.yjs`, the roaming settings as `.lattice/settings.json` with an allowlist (`docs/src/lib/drive-sync/README.md` §Chats and settings) | Two-context e2e; Yjs merge test |
 | 9 | **Broker.** The stateless Worker (§4.2); a later decision before sync goes public, not built now (§4.4) | The adversarial trio; e2e against a stubbed Google token endpoint; a real renewal on a test account, otherwise UNVERIFIED |
 | 10 | **Desktop:** the file-system vault plus loopback PKCE and the keychain. Waits on #2354 landing (5 weeks quiet, no merge base) | The desktop app under Xvfb: a deck edited on disk shows in the app, and the reverse |
 

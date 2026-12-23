@@ -139,7 +139,7 @@ record stays true to the code (HARD RULE #6 / #18).
   (`section.overflow`) after it settles and patched onto the recorded sample
   without re-timing the render — no export-path `overflow-probe.js` needed.
 - **Active-transform presence. BUILT (as deck-context chips).** Rather than a raw
-  fired-transform count (which counts transformers, not the components an author
+  fired-transform count (which counts transformers, not the layouts an author
   reasons about — dropped as misleading during the build), the panel shows the
   heavy content that drove the cost: chart-layout and Mermaid counts (from the
   engine HTML string) and whether the source triggers KaTeX (the engine's own
@@ -220,7 +220,7 @@ second UI tech onto the script.
   telemetry bus (`render-metrics.ts`) — are plain framework-agnostic TS modules
   (a store + an event bus), because non-React callers use them too: the render
   path (`single-slide-render.ts`) records into the bus, and the frozen Drawing
-  Board reads the pref. They're libraries, not components — the correct shape for
+  Board reads the pref. They're libraries, not layouts — the correct shape for
   shared state in an all-React app, not a vanilla/React hybrid.
 - **Verified** on the real Studio at 390 / 820 / 1440px in light AND dark (HARD
   RULE #23): popover on desktop + tablet, bottom sheet on mobile, panel + detail

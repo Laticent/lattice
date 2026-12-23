@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 // Four authored slides; the second heading-splits into two rendered slides: five parts.
-const DECK = '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n## Two B\n\n---\n\n# Three\n\n---\n\n# Four\n';
+const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n## Two B\n\n---\n\n# Three\n\n---\n\n# Four\n';
 
 function setup(view?: number[], deck = DECK) {
 	const hub = createFocusHub({ outliner: deckOutliner });
@@ -61,7 +61,7 @@ describe('StudioMap', () => {
 			expect(f).not.toBeNull();
 			return f;
 		});
-		expect(first?.getAttribute('data-md')).toContain('theme: indaco');
+		expect(first?.getAttribute('data-md')).toContain('palette: indaco');
 		expect(first?.getAttribute('data-md')).toContain('# One');
 	});
 
@@ -85,7 +85,7 @@ describe('StudioMap', () => {
 		pool.capturing = true;
 		URL.createObjectURL ??= () => 'blob:poster';
 		URL.revokeObjectURL ??= () => {};
-		render(setup(undefined, '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n![](asset:hero)\n').ui);
+		render(setup(undefined, '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n![](asset:hero)\n').ui);
 		const tile = (u: number) => document.querySelector<HTMLElement>(`button[data-unit="${u}"]`);
 		await waitFor(() => {
 			expect(tile(0)?.dataset.shows).toBe('poster');
@@ -99,7 +99,7 @@ describe('StudioMap', () => {
 		pool.capturing = true;
 		URL.createObjectURL ??= () => 'blob:poster';
 		URL.revokeObjectURL ??= () => {};
-		render(setup(undefined, '---\ntheme: indaco\nbackgroundImage: url(Asset:hero)\n---\n\n# One\n\n---\n\n# Two\n').ui);
+		render(setup(undefined, '---\npalette: indaco\nbackgroundImage: url(Asset:hero)\n---\n\n# One\n\n---\n\n# Two\n').ui);
 		const tile = (u: number) => document.querySelector<HTMLElement>(`button[data-unit="${u}"]`);
 		await waitFor(() => {
 			expect(tile(0)?.dataset.shows).toBe('live');
@@ -113,7 +113,7 @@ describe('StudioMap', () => {
 		pool.capturing = true;
 		URL.createObjectURL ??= () => 'blob:poster';
 		URL.revokeObjectURL ??= () => {};
-		render(setup(undefined, '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n![bg](Asset:hero)\n').ui);
+		render(setup(undefined, '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n![bg](Asset:hero)\n').ui);
 		const tile = (u: number) => document.querySelector<HTMLElement>(`button[data-unit="${u}"]`);
 		// Once its poster exists (an img under the frame), a plain slide would switch to it; this one must stay live.
 		await waitFor(() => expect(tile(1)?.querySelector('img')).not.toBeNull());
@@ -125,7 +125,7 @@ describe('StudioMap', () => {
 		pool.capturing = true;
 		URL.createObjectURL ??= () => 'blob:poster';
 		URL.revokeObjectURL ??= () => {};
-		const { ui } = setup(undefined, '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n');
+		const { ui } = setup(undefined, '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n');
 		render(React.cloneElement(ui, { extraTheme: { name: 'mine', css: 'section { background: url(asset:hero) center / cover; }' } }));
 		const tile = (u: number) => document.querySelector<HTMLElement>(`button[data-unit="${u}"]`);
 		await waitFor(() => {
@@ -139,7 +139,7 @@ describe('StudioMap', () => {
 		pool.capturing = true;
 		URL.createObjectURL ??= () => 'blob:poster';
 		URL.revokeObjectURL ??= () => {};
-		render(setup(undefined, '---\ntheme: indaco\n---\n\n# One\n\n---\n\n<!-- @meta{background-image="url(asset:hero)", carry} -->\n\n# Two\n\n---\n\n# Three\n').ui);
+		render(setup(undefined, '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- @meta{background-image="url(asset:hero)", carry} -->\n\n# Two\n\n---\n\n# Three\n').ui);
 		const tile = (u: number) => document.querySelector<HTMLElement>(`button[data-unit="${u}"]`);
 		// Slide three's text names no photo; the directive carried from slide two does. Once its poster exists it must stay live.
 		await waitFor(() => expect(tile(2)?.querySelector('img')).not.toBeNull());

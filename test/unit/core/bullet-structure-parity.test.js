@@ -572,7 +572,7 @@ test('the fence boundary is not a bullet-only rule', () => {
   // `parseDataRows` is shared, and the fence indices are passed at FOUR call sites. Only
   // the `bullet` one was pinned, so dropping the argument at the word-cloud or
   // data-series site left every cell green — a checker's own mutants proved it. These
-  // two components read the same interrupted list and must stop at the same place.
+  // two layouts read the same interrupted list and must stop at the same place.
   const cloud = '<!-- @meta{layout=word-cloud} -->\n\n## Themes.\n\n- alpha `9`\n- beta `7`\n\n```\nformat: term count\n```\n\n- delta `20`\n- epsilon `1`';
   const said = narrateChart(cloud) || '';
   // The canvas is built from the first list, so `delta` at twenty is not in the picture

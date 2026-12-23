@@ -10,7 +10,7 @@
  * to open (`unavailable`, as WebKit does in an ephemeral session) is a failed step that names the reason, not a hang.
  * Plain browser JS on purpose: WebDriver's execute-script sends source text.
  */
-const VAULT_DECK = '﻿---\r\ntheme: cuoio\r\n---\r\n# iOS vault\r\n';
+const VAULT_DECK = '﻿---\r\npalette: cuoio\r\n---\r\n# iOS vault\r\n';
 const VAULT_SMALL = 20;
 
 /** Wait for the harness to say ready or failed (a signal the page sets, polled because WebDriver cannot await it). */
@@ -59,7 +59,7 @@ async function latticeVaultAfterReload(seed) {
 		if (!ready.ok) return out;
 		const h = window.vaultHarness;
 		const deck = await h.readText('Decks/iOS vault.md');
-		step('deck reads back, LF and no BOM', deck === '---\ntheme: cuoio\n---\n# iOS vault\n', JSON.stringify(deck));
+		step('deck reads back, LF and no BOM', deck === '---\npalette: cuoio\n---\n# iOS vault\n', JSON.stringify(deck));
 		step('1 MB file reads back whole', (await h.readSize('Library/Images/big.png')) === 1024 * 1024, String(await h.readSize('Library/Images/big.png')));
 		step('small file reads back', (await h.readText('Library/Documents/n7.txt')) === 'note 7', 'n7');
 		const all = await h.list('');

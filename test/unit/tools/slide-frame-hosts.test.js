@@ -193,7 +193,7 @@ test('every rule that moves or drops the spectrum bar says which edge it now own
 	// so a selector inside `:is()`, a rule inside `@media`, `border-top: 0` and a bar painted
 	// as a section BACKGROUND are all seen — the shapes an earlier regex version missed.
 	const csstree = require('css-tree');
-	const files = [...walk('lib/base'), ...walk('lib/components'), ...walk('lib/shared'), ...walk('lib/forms'), ...walk('lib/integrations'), ...walk('lib/plugins'), ...walk('themes')].filter((f) => f.endsWith('.css'));
+	const files = [...walk('lib/base'), ...walk('lib/layouts'), ...walk('lib/shared'), ...walk('lib/forms'), ...walk('lib/integrations'), ...walk('lib/plugins'), ...walk('palettes')].filter((f) => f.endsWith('.css'));
 	const offenders = [];
 	let rulesSeen = 0;
 	const targetsSection = (sel) => {
@@ -244,7 +244,7 @@ test('a slide canvas is 100% opaque in every theme', () => {
 	// resolves `--bg` through its own `light-dark()` arm. None of them may carry alpha.
 	const TOKENS = /(?:^|[{;\s])--(bg|scheme-dark-bg|brand-canvas|bg-inverse|print-bg|print-bg-inverse)\s*:\s*([^;}]+)[;}]/gm;
 	const ALPHA = /transparent|#[0-9a-f]{4}\b|#[0-9a-f]{8}\b|rgba\(|hsla\(|\/\s*[\d.]+%?\s*\)|color-mix\([^)]*transparent/i;
-	const files = [...walk('themes'), ...walk('lib/base'), ...walk('lib/tokens')].filter((f) => f.endsWith('.css'));
+	const files = [...walk('palettes'), ...walk('lib/base'), ...walk('lib/tokens')].filter((f) => f.endsWith('.css'));
 	let seen = 0;
 	const offenders = [];
 	for (const rel of files) {

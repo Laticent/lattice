@@ -7,7 +7,7 @@ import { CHROME, expect, gotoStudio, livePreview, openInspector, openSection, pe
 // What loads a plugin is decided per deck (lib/plugins/host-grammar.mjs `admitPlugins`,
 // plugin-system §9 decisions 6 and 9): the default set, the deck's `plugins:` import list, or
 // a slide class that requires it. The tab shows that answer for the open deck and writes the
-// list. The unit tests pin the kernel and the component; this pins the two things only the real
+// list. The unit tests pin the kernel and the layout; this pins the two things only the real
 // Studio has: the tab is REACHABLE at every width the Studio ships, and its checkbox writes the
 // deck's front matter through the same path every other deck setting does (the persisted
 // source), with the preview still drawing what the deck asks for.

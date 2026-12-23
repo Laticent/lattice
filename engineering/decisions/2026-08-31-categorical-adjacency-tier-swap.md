@@ -48,7 +48,7 @@ code in the other**, and the error is not small:
 | indaco-dark | 0.1050 | 0.0335 |
 
 A factor of twelve, and the difference between "the ramp is broken" and "the ramp is the
-healthiest in the catalog". So the gate derives the tier per theme, **by chroma**, and never
+healthiest in the catalog". So the gate derives the tier per palette, **by chroma**, and never
 names it.
 
 ## The gate was already specified — this implements it
@@ -163,7 +163,7 @@ Found while measuring, outside this change's path:
    inline (`<rect style="fill: rgb(223,221,221); …">`), which beats the stylesheet, and no
    `.legend rect` rule exists. So on `concrete` the wedges carry twelve distinct patterns and all
    twelve legend swatches are the same gray — the key is unreadable. The tree already solved this
-   for the **native** `piechart` (`themes/a11y-base.css` textures `.chart-key-swatch[data-cat]`,
+   for the **native** `piechart` (`palettes/a11y-base.css` textures `.chart-key-swatch[data-cat]`,
    "so the key matches by pattern, not just value") and never for the Mermaid one.
 2. **`--cat-N-texture` is an SVG paint server** (`url(#…)`), so it cannot reach a DOM consumer. It
    cannot rescue `list-steps` badges or any CSS `background`. "Texture is the remedy past hue

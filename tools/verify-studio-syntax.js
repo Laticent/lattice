@@ -10,12 +10,12 @@
  * is that the next person does not rediscover them. See dist/engineering/capabilities.md.
  *
  * Not a harness and not jsdom: `astro preview` serving the actual built docs site, a real
- * Chromium, the real Foundry → Component → "Component CSS" field (which is where
+ * Chromium, the real Foundry → Layout → "Component CSS" field (which is where
  * `studioHighlight` actually renders — see the note below), driven through the real topbar
  * Theme MENU and the real dark-mode button.
  *
  * WHERE studioHighlight ACTUALLY RENDERS, because I got this wrong first and it matters:
- * `CodeField` (CodeField.tsx:69), reached at Craft → Foundry → Component. That is the
+ * `CodeField` (CodeField.tsx:69), reached at Craft → Foundry → Layout. That is the
  * surface this file drives.
  *
  * UPDATED BY #1715: the deck editor renders it TOO, and did not when this was written.
@@ -136,7 +136,7 @@ async function clickLabel(page, label, idx = 0) {
  *  `aria-label="Theme"` is carried by (a) the topbar palette MENU — the one we want,
  *  (b) Foundry's own "Theme" TAB, and (c) the pre-paint skeleton's decoy, which opens
  *  nothing. The first cut clicked each in turn until a menu appeared; that clicked
- *  Foundry's tab on the way, which navigates OFF the Component panel and destroys the
+ *  Foundry's tab on the way, which navigates OFF the Layout panel and destroys the
  *  CSS field being measured — the run then failed on the next palette with a misleading
  *  "decoy" message. So: pick by POSITION (the topbar sits at the top of the viewport),
  *  confirm a menu opened, and cache the coordinates once it has.
@@ -186,7 +186,7 @@ async function main() {
   // Craft exposes the real topbar Theme menu + mode button (Write mode hides both).
   if (!(await clickLabel(page, 'Craft — every panel'))) throw new Error('no Craft tab — the topbar never hydrated');
 
-  // Foundry → Component → the CodeField that studioHighlight actually paints.
+  // Foundry → Layout → the CodeField that studioHighlight actually paints.
   await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control');
   await sleep(1300);
   const fab = await page.evaluate(() => {
@@ -198,7 +198,7 @@ async function main() {
   if (!fab) throw new Error('no Foundry entry in the command menu');
   await page.mouse.click(fab.x, fab.y);
   await sleep(3000);
-  if (!(await clickLabel(page, 'Component'))) throw new Error('no Component tab in Foundry');
+  if (!(await clickLabel(page, 'Component'))) throw new Error('no Layout tab in Foundry');
   await sleep(2000);
 
   const field = await page.$('[aria-label="Component CSS"]');
@@ -259,10 +259,10 @@ async function main() {
       const want = expected[key];
       if (!want) throw new Error(`no expected block for ${key}`);
 
-      // The field must still be mounted. A stray click that navigates off the Component
+      // The field must still be mounted. A stray click that navigates off the Layout
       // panel would otherwise turn every later comparison into "the span never rendered",
       // which reads as a product failure instead of a harness one.
-      if (!(await page.$('[aria-label="Component CSS"]'))) throw new Error(`${key}: the Component CSS field is gone — the harness navigated away`);
+      if (!(await page.$('[aria-label="Component CSS"]'))) throw new Error(`${key}: the Layout CSS field is gone — the harness navigated away`);
       const got = await page.evaluate(() => {
         const host = document.querySelector('[aria-label="Component CSS"]');
         const spans = [...host.querySelectorAll('span')];

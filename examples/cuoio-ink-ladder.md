@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: cuoio
+palette: cuoio
 pagination: true
 header: "Lumen · Festival of light"
 footer: "Lumen 2027 · Riverside, 14–23 May"

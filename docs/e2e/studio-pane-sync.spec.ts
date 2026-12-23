@@ -209,7 +209,7 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 // THE TRIO'S CASES (2026-11-11): slide 1 behind front matter, a move inside a slide after a navigation, and a Source caret
 // on a line Compose does not show. Desktop: a fine pointer takes the keyboard on a switch.
 const SYNC_DECK =
-	'---\ntheme: indaco\n---\n\n# First\n\nOpening words here.\n\n---\n\n# Second\n\n- Revenue grew twelve percent\n- Costs fell\n\nA closing line.\n\n<!--\nRevenue grew twelve percent\n-->\n';
+	'---\npalette: indaco\n---\n\n# First\n\nOpening words here.\n\n---\n\n# Second\n\n- Revenue grew twelve percent\n- Costs fell\n\nA closing line.\n\n<!--\nRevenue grew twelve percent\n-->\n';
 
 async function openSeeded(page: Page): Promise<void> {
 	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SYNC_DECK);

@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-10-20-callout-placement.md § 7 P5
 source: https://github.com/Laticent/lattice/pull/2855
 ---
 
-# Keys through `@legend` on every component that already draws one
+# Keys through `@legend` on every layout that already draws one
 
 Plan item P5. Authors cannot rename or reorder a chart's key entries today: the key is derived from the data. The brief for this PR stopped at callouts on the charts and on the journey and risk matrix (P1 to P4); this is the part that lets an author write `@legend{[{Fast, c1}, {Slow, c2}], key}` on a bar, a pie, a map, a radar, a quadrant, a tower or a line.
 

@@ -7,7 +7,7 @@ import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 // followups.d/2336-p3-packages-trio-followups.md items 2 and 3).
 //
 // Two packages go through the real Library import, the door a person uses:
-//   - a component whose sample slide (`gallery.md`) carries a remote <img>, a markdown image and
+//   - a layout whose sample slide (`gallery.md`) carries a remote <img>, a markdown image and
 //     a url() — refused on import, so Insert can never put it in a deck. The gate RENDERS the
 //     slide to decide, so this also proves that check fetches nothing itself;
 //   - a motion scene whose art carries <image href>, <feImage href> and a remote fill url() —

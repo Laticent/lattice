@@ -92,7 +92,7 @@ const {
 } = require('../lib/plugins/chart-family/shared/svg-label');
 // hub-spoke's MIXED-CASE hand table measures the same pinned Shantell Sans 700 bytes, so a
 // face swap that trips checkFontMetricsPin owes it a re-measure too. lib/core may not import
-// lib/components (.dependency-cruiser.cjs), which is why it lives in its own kernel and not
+// lib/layouts (.dependency-cruiser.cjs), which is why it lives in its own kernel and not
 // beside GLYPH_UPPER.
 const { handAdvanceTable } = require('../lib/core/hub-spoke-model');
 

@@ -156,8 +156,8 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.ok(!offered(['layouts', 'skeleton'], 'plugin/').size, 'skeleton offers plugins');
     assert.ok(offered(['layouts', 'docs'], 'plugin/').has('plugin/mermaid'));
     assert.ok(offered(['layouts', 'docs'], '').has('registers'));
-    assert.ok(offered(['layouts', '--function'], '').has('comparison'));
-    assert.ok(offered(['layouts'], '--function=comp').has('--function=comparison'));
+    assert.ok(offered(['layouts', '--purpose'], '').has('comparison'));
+    assert.ok(offered(['layouts'], '--purpose=comp').has('--purpose=comparison'));
     // --charts and --no-charts exclude each other.
     assert.ok(!offered(['layouts', 'list', '--charts'], '-').has('--no-charts'), 'offers --no-charts after --charts');
     // One name only: nothing after it.
@@ -238,7 +238,7 @@ describe('values', () => {
   let home;
   before(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-complete-'));
-    for (const d of ['packages/theme/my-brand', 'packages/component/kpi-strip', 'other/theme/elsewhere']) {
+    for (const d of ['packages/palette/my-brand', 'packages/component/kpi-strip', 'other/palette/elsewhere']) {
       fs.mkdirSync(path.join(home, d), { recursive: true });
     }
     process.env.LATTICE_HOME = home;
@@ -292,9 +292,9 @@ describe('values', () => {
   test('subcommands and installed package names', () => {
     assert.deepEqual([...offered([], 'pa')], ['packages']);
     assert.deepEqual([...offered(['packages'], 'ex')], ['export']);
-    assert.deepEqual([...offered(['packages', 'remove'], '')], ['theme/my-brand', 'component/kpi-strip']);
+    assert.deepEqual([...offered(['packages', 'remove'], '')], ['palette/my-brand', 'component/kpi-strip']);
     assert.deepEqual([...offered(['packages', 'trust'], '')], ['component/kpi-strip']);
-    assert.ok(offered(['packages', 'export'], 'theme/').has('theme/indaco'), 'export also takes shipped packages');
+    assert.ok(offered(['packages', 'export'], 'palette/').has('palette/indaco'), 'export also takes shipped packages');
     assert.deepEqual([...offered(['packages', '--type'], '')], require('../../../lib/packages/kinds.js').TYPES);
     assert.deepEqual([...offered(['completion'], '')], ['bash', 'zsh', 'fish', 'powershell']);
     assert.deepEqual([...offered([], 'mi')], ['migrate']);

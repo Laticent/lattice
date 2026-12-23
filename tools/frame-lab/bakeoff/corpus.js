@@ -21,7 +21,7 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const KEEP = new Set(['', 'table', 'content', 'columns', 'rows', 'split', 'split-panel', 'compare-prose', 'lead']);
 const SKIP = /^(engineering|design|changelog\.d|followups\.d|node_modules)\/|docs\.md$|README|CHANGELOG|AGENTS|CLAUDE|RELEASE|^docs\/route-budget\.history\.md$|^test\/unit|^test\/fixtures\/lint/;
-const DECK = /^(examples|lib\/components|lib\/plugins|test\/integration)/;
+const DECK = /^(examples|lib\/layouts|lib\/plugins|test\/integration)/;
 
 const files = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter((f) => f && !SKIP.test(f));
 const cells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());

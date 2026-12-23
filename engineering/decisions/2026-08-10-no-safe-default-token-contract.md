@@ -1,21 +1,21 @@
 ---
 status: shipped
 summary: >
-  A Studio-generated theme painted solid black Mermaid subgraph boxes and lost the
-  canvas of every dark/divider slide in the real export, because lib/theme/derive.js's
+  A Studio-generated palette painted solid black Mermaid subgraph boxes and lost the
+  canvas of every dark/divider slide in the real export, because lib/palette/derive.js's
   REQUIRED_TOKENS omitted tokens the engine reads with NO SAFE DEFAULT — no :root
   default in the base layer and no var() fallback at the read — and no gate could see
-  it, since every theme gate scans themes/ and a generated theme never lands there.
+  it, since every palette gate scans palettes/ and a generated palette never lands there.
   Fixed by deriving the three missing families (12 --cat-N-ink, 6 --c-* containment,
   --spectrum/-vertical/-end; 83 → 104 tokens) and, more importantly, by replacing the
   hand-kept list with a COMPUTED obligation: checkNoSafeDefaultTokens derives the set
   from the shipped palettes' vocabulary, the engine's :root declarations, and the
   fallback-free reads in lib/**, so the next such token is caught by the machine. The
-  ink solve moved out of tools/derive-cat-ink.js into lib/theme/cat-ink.js and is now
+  ink solve moved out of tools/derive-cat-ink.js into lib/palette/cat-ink.js and is now
   shared, with the failure policy as the caller's parameter: the committed generator
   throws, the browser-facing one degrades and reports. Two corrections to #1457's own
   numbers, both measured: the ink arm IS a shipping contrast defect for generated
-  themes — sampling 200 essential sets per ramp strategy, 23-34 of 200 carry a sub-AA
+  palettes — sampling 200 essential sets per ramp strategy, 23-34 of 200 carry a sub-AA
   label under the four hue-spread ramps and 176 of 200 under brand-mono, worst 2.99:1;
   the fact-check that found "zero" measured only the four curated starters at the
   default ramp — and the
@@ -31,8 +31,8 @@ was off that PR's path (HARD RULE #18).
 
 ## 1. What actually shipped, on the real export path
 
-Generated a theme exactly as the Studio does — `deriveTheme(essentials)` →
-`serializeTheme()` — dropped it in `themes/`, and rendered committed decks through
+Generated a palette exactly as the Studio does — `deriveTheme(essentials)` →
+`serializeTheme()` — dropped it in `palettes/`, and rendered committed decks through
 `node lattice-emulator.js` to PNG in Chromium 131. Two distinct failures, one of
 which was not in the issue.
 
@@ -41,7 +41,7 @@ which was not in the issue.
 | | slides with a large near-black area | black pixels |
 |---|---|---|
 | indaco (hand-authored) | 0 of 8 | 0 |
-| Studio-shaped theme | **5 of 8** | **2,853,031** |
+| Studio-shaped palette | **5 of 8** | **2,853,031** |
 
 Up to 23.9% of a slide is a solid black box with its own labels rendered dark-on-black.
 The mechanism is documented in the module that causes it: `lattice-emulator.js`'s
@@ -65,15 +65,15 @@ losing the ribbon, and it was riding underneath the box everyone was looking at.
 
 Both measured; both change how the work is sized.
 
-**The ink arm is a real contrast defect for generated themes.** The fact-check on #1457
+**The ink arm is a real contrast defect for generated palettes.** The fact-check on #1457
 refuted this, and it was right about what it measured and wrong about the population.
 It swept the four shipped starters at the default ramp and found zero sub-AA slots
 (worst 5.86:1). Sweeping the same starters across **all five ramp strategies** the AI
 can pick already finds one (pine/`brand-mono`, 4.47:1). Sampling 200 essential sets per
-strategy — measuring what `var(--cat-N-ink, var(--cat-N-mark))` resolves to when a theme
+strategy — measuring what `var(--cat-N-ink, var(--cat-N-mark))` resolves to when a palette
 omits the tier — finds this:
 
-| ramp strategy | themes with ≥1 sub-AA label | worst | with the tier |
+| ramp strategy | palettes with ≥1 sub-AA label | worst | with the tier |
 |---|---|---|---|
 | `spectrum` | 34 of 200 | 3.95:1 | **0 of 200** |
 | `analogous` | 23 of 200 | 4.00:1 | **0 of 200** |
@@ -119,7 +119,7 @@ const e = {
 ```
 
 So the ink tier is not merely a contract gap. It is a fallback that degrades onto the
-wrong floor, and on one of the five ramps the AI can pick it does so on 88% of themes.
+wrong floor, and on one of the five ramps the AI can pick it does so on 88% of palettes.
 
 **The `--spectrum` family is two tokens, not one.** The issue named `--spectrum`. The
 computed gate (below) also names `--spectrum-vertical`, read bare at
@@ -129,8 +129,8 @@ was one short before it was even written down.
 ## 3. The class, and why no gate could see it
 
 `REQUIRED_TOKENS` is what the Studio's generator promises to emit. It shipped 21 tokens
-short, and every theme gate in `tools/check-ownership.js` was blind to it for one
-structural reason: **they all scan `themes/`**, and a generated theme never lands there.
+short, and every palette gate in `tools/check-ownership.js` was blind to it for one
+structural reason: **they all scan `palettes/`**, and a generated palette never lands there.
 It lands in a browser, in an asset bundle, in someone's export.
 
 The three families, and what a miss does:
@@ -143,7 +143,7 @@ The three families, and what a miss does:
 
 The `--cat-N-ink` row is worth stating precisely, because the issue's phrasing ("no safe
 default") reads as "resolves to nothing" and that is not accurate. The absent `:root`
-default is deliberate and documented: the export bundle concatenates the theme *before*
+default is deliberate and documented: the export bundle concatenates the palette *before*
 `base.tokens.css`, so a base default would win on equal specificity and silently revert
 every curated ink to its mark on the PDF path. The fallback lives at each consumer
 instead, which is order-independent and correct. That family therefore **degrades**
@@ -164,16 +164,16 @@ in the contract now regardless.
   hair when the canvas is chromatic and the rung is not.
 - `--spectrum` / `--spectrum-vertical` / `--spectrum-end` — a three-stop ribbon whose
   endpoint hue comes from the **same ramp strategy** as the categorical cycle, so a
-  `brand-mono` theme gets a single-hue ribbon instead of a rainbow contradicting the
+  `brand-mono` palette gets a single-hue ribbon instead of a rainbow contradicting the
   rest of it.
 
-Measured across every starter × every ramp strategy (40 themes, both modes): worst
+Measured across every starter × every ramp strategy (40 palettes, both modes): worst
 containment ink **10.69:1** (floor 4.5), worst edge **3.38:1** (floor 3.0), ladder
 failures **0**, worst `--cat-N-ink` on canvas **4.68:1** (floor 4.5).
 
 **(b) The ink solve is shared, not copied.** `solveInk` / `feasibleRange` /
 `armCollapsed` / `separateArm` moved from `tools/derive-cat-ink.js` into
-`lib/theme/cat-ink.js` (pure, fs-free, browser-bundlable). #1457 proposed *porting* them
+`lib/palette/cat-ink.js` (pure, fs-free, browser-bundlable). #1457 proposed *porting* them
 into `derive.js`; copying 150 lines of two-pole OKLCH search into a second caller is
 what HARD RULE #1 exists to stop. The tool re-exports `solveInk` so its tests keep their
 import path, and `derive-cat-ink --check` reports all 15 palettes byte-identical after
@@ -186,11 +186,11 @@ policy is now the **caller's parameter**, the same seam `lib/core/mermaid-theme-
 already documents for its token reader:
 
 - `strict: true` — the committed generator. It writes tracked source, so an unsolvable
-  palette must throw and name the theme, the slot and the two surfaces. Unchanged.
+  palette must throw and name the palette, the slot and the two surfaces. Unchanged.
 - `strict: false` — the Studio. It runs in a browser on a color a user just picked, and
   `deriveTheme` has never thrown for a valid essential set. An unsolvable slot degrades
   to its most legible available shade and is recorded in `degraded[]`; an arm that runs
-  out of axis parks the slot at the pole rather than aborting the theme.
+  out of axis parks the slot at the pole rather than aborting the palette.
 
 A modal stack trace mid-edit is a worse answer than a best-effort ink the audit can
 report. The guarantee `bestEffortInk` carries is deliberately modest and stated as such:
@@ -211,7 +211,7 @@ against the current one, nothing.
 **It computes 8 of the 21 tokens that were missing, and that limit is the honest
 headline.** The other 13 — the twelve `--cat-N-ink` and `--spectrum-end` — are outside
 its reach *because they carry fallbacks*, and by this record's own measurements the
-ink family is the LARGER half of the defect (176 of 200 `brand-mono` themes). So the
+ink family is the LARGER half of the defect (176 of 200 `brand-mono` palettes). So the
 gate closes the hard-break subclass — a miss that reaches a renderer as a black box or
 a dropped declaration — and the silent-degrade subclass is still carried by human
 judgment. Saying it "makes the class impossible to reintroduce" would be false.
@@ -219,9 +219,9 @@ judgment. Saying it "makes the class impossible to reintroduce" would be false.
 That matters most because of what the second exit is. **Adding a fallback is the exact
 construction that produced the ink defect**: it is a two-character edit that turns a
 red gate permanently green and removes the token from the gate's view for good, and
-with no allowlist there is no trace that anyone took it. 17 theme tokens sit in that
+with no allowlist there is no trace that anyone took it. 17 palette tokens sit in that
 blind spot today, including all twelve `--cat-N-texture` — which matter most for
-precisely the near-monochrome themes that are already the worst case. The gate's error
+precisely the near-monochrome palettes that are already the worst case. The gate's error
 message now names that history so the next person takes the exit deliberately; making
 the exit itself auditable (a sanctioned-fallback list with a justification per entry)
 is the obvious next move and is deliberately not in this change.
@@ -236,9 +236,9 @@ resolve rather than parse.
 **"A default the reader can reach" is per-reader, and collapsing that produces a false
 positive the engine's own comment invites.** The first cut counted only `:root`
 declarations. But the engine defaults `--spectrum-quiet` on the bare `section` slide
-root, and `base.variants.css` says in as many words that *"a theme may override
+root, and `base.variants.css` says in as many words that *"a palette may override
 `--spectrum-quiet`"* — so the moment a palette accepted that invitation, the token would
-enter the theme vocabulary with no `:root` default and a bare read, and the gate would
+enter the palette vocabulary with no `:root` default and a bare read, and the gate would
 demand a contract row for a token that IS defaulted. Neither of its two exits would be
 correct. So the model is split by reader: a CSS `var()` read is satisfied by `:root` OR
 by the bare `section` (every slide is one, and slide content inherits from it); a
@@ -256,7 +256,7 @@ Verified in Chromium: default on `section`, read at `:root`, and the whole `back
 shorthand computes to `none`. Sizing, since an earlier draft of this paragraph cited
 "153 tokens" and that number reproduces under no reading anyone could find: **12**
 tokens are declared on the bare `section` root and not at `:root`, **9** of those are
-read bare, and **0** are theme vocabulary absent from the contract — so the widening is
+read bare, and **0** are palette vocabulary absent from the contract — so the widening is
 currently inert with respect to the verdict, and says so.
 
 **There is deliberately no allowlist.** Every other gate in that file has one because
@@ -295,7 +295,7 @@ on a purpose-built three-slide probe (a default slide, a `_class: dark` slide, a
 | divider probe | divider canvas / left rail | `#FFFFFF` / none | `#0B0D13` / the ribbon |
 
 The probe is three slides — a default, a `_class: dark`, and a `divider` — rendered
-under a theme derived from the `dusk` starter. Exact hexes are starter-dependent and
+under a palette derived from the `dusk` starter. Exact hexes are starter-dependent and
 deliberately not quoted for the dark slide: an independent reproduction with a
 different starter matched the divider at `#0B0D13` exactly and differed on the dark
 slide, which is the correct behavior and would have read as a discrepancy against a
@@ -305,7 +305,7 @@ Both renders were also opened and looked at, not merely pixel-counted: the conta
 slide shows the two-rung nested ladder with a legible blue edge, and the divider shows
 its dark canvas with the vertical ribbon on the left.
 
-An independent checker reproduced both, from its own generated theme, to within 35
+An independent checker reproduced both, from its own generated palette, to within 35
 pixels of the black-pixel total, and measured the divider headline at **1.02:1 before,
 19.11:1 after**.
 
@@ -332,7 +332,7 @@ the code did not actually make good on.**
   `--spectrum-quiet` case now written up in §4(d). A gate with no allowlist has to be
   *right*, because there is no relief valve.
 - **"It degrades and reports" had no reporter.** `deriveTheme` drops the solver's
-  `degraded[]`, and `lib/theme/contrast.js` carried no `--cat-N-ink` pair at all, so the
+  `degraded[]`, and `lib/palette/contrast.js` carried no `--cat-N-ink` pair at all, so the
   whole non-strict policy reported a best-effort ink to nobody. The audit now carries a
   `categorical-ink` row per slot per surface; on a straddling canvas it reports all 12.
 - **The headline test bit by 0.03:1.** Mutating the tier away entirely failed it on ONE
@@ -344,8 +344,8 @@ Two more, folded in as corrections rather than fixes: the containment derivation
 step-widening loop **has never fired** in 20,000 random canvases (its comment now says
 so instead of selling it as a check), and the anti-collapse guard's "18 of 4224" figures
 are true of the shipped palettes and *not* of the derived path — 4 in 2,000 derived
-themes keep an ink pair below the collapse floor on a `brand-mono` ramp, which is now
-stated in `lib/theme/cat-ink.js` as a known limit of a lightness-only guard rather than
+palettes keep an ink pair below the collapse floor on a `brand-mono` ramp, which is now
+stated in `lib/palette/cat-ink.js` as a known limit of a lightness-only guard rather than
 implied away.
 
 The checker also verified what held: 8,000 differential trials proving the extraction
@@ -375,7 +375,7 @@ this change had introduced.
   including the audit added in the same commit, because a collapse is not a contrast
   failure. The walk now checks every already-placed slot. Unguarded separation loss
   across the shipped palettes: 83 of 1,980 pairs; with the old walk, 18; **with this
-  one, 0.** Derived themes carrying a sub-floor pair: 21 of 2,000 → **0**. Seven
+  one, 0.** Derived palettes carrying a sub-floor pair: 21 of 2,000 → **0**. Seven
   palettes' generated blocks were regenerated (24 declarations).
   *The "18 of 4224 … different hues, not repeats" the module previously documented as
   an accepted floor was not a floor. It was this bug, one order of magnitude milder.*
@@ -403,7 +403,7 @@ this change had introduced.
   failures first, which makes the cap harmless whatever the contract grows to next.
 - **RED TEAM: four ways to hide a token from the gate, two to make it false-fire.**
   `var(--x, )` and `var(--x, var(--undefined))` are invalid at computed-value time and
-  were treated as safe fallbacks; a theme `:root` inside `@media`, a nested rule inside
+  were treated as safe fallbacks; a palette `:root` inside `@media`, a nested rule inside
   `:root`, `:is(:root)` and `@supports { :root { … } }` were each mis-read. All six are
   closed: at-rule bodies are recursed, nested rules are excluded from a block's own
   declarations, and a fallback is resolved rather than parsed. **Inversion measured the
@@ -441,11 +441,11 @@ number in the sampler table, which reproduced exactly.
 - **The Studio preview still cannot show this class.** `lib/runtime/index.js` returns the
   empty string on a token miss — deliberately, so a slow webview does not paint a deck
   black — while the export path substitutes the sentinel. So a user importing a
-  *third-party* theme that is short a `--c-*` still sees nothing wrong until they export.
-  This change removes the Studio as a source of such themes; it does not make the
+  *third-party* palette that is short a `--c-*` still sees nothing wrong until they export.
+  This change removes the Studio as a source of such palettes; it does not make the
   preview report one.
 - **`serializeTheme` still interpolates `description`/`label` raw into the CSS comment
-  header**, and imported asset-bundle theme CSS still reaches the preview verbatim.
+  header**, and imported asset-bundle palette CSS still reaches the preview verbatim.
   Out of scope here, tracked in #1458.
 - **The 95-vs-91 `CONTRACT` drift** between `token-parity.test.js` and
   `theme-scorecard.js` (#1459) is untouched.
@@ -456,20 +456,20 @@ number in the sampler table, which reproduced exactly.
   trying.** The row-ordering fix is pinned by `docs/src/components/studio/audit-meter.test.ts`
   — the reduction was extracted out of `Fabricate.tsx` specifically so it could be —
   and the reordering is provably correct on the data. But I could not photograph the
-  panel: reaching it in the built Studio needs the Library with a saved theme, and
-  driving Chromium through Build → Library → Themes never surfaced a Fabricate entry
+  panel: reaching it in the built Studio needs the Library with a saved palette, and
+  driving Chromium through Build → Library → Palettes never surfaced a Fabricate entry
   on a fresh profile. So the QUALITY BAR's three-width evidence is **not** in hand for
   this surface. The change adds no DOM, no CSS and no layout — it reorders an array
   before an existing `.slice(0, 6)` — so the risk of visual jank is as close to zero as
   a UI change gets, but that is an argument, not an artifact, and it is recorded as one.
 - **The two follow-up issues this opened are not fixed here**: #1527 (≈150 palette
-  declarations dead on the export path, because the bundle concatenates the theme
+  declarations dead on the export path, because the bundle concatenates the palette
   before the base and the base's `:root` block wins at equal specificity) and #1528
   (hoist `var(--spectrum)` out of the `background:` shorthand, so a missing ribbon
   drops the ribbon instead of the canvas — the source-agnostic half of this fix, which
-  protects third-party and hand-edited themes the contract will never reach).
+  protects third-party and hand-edited palettes the contract will never reach).
 - **The fallback exit is now signposted but not audited.** The gate's message names the
   history so the cheap exit is taken deliberately; making it *traceable* — a sanctioned
   list with a justification per entry — is the obvious next move and is deliberately
-  not in this change. 17 theme tokens sit in that blind spot today, the twelve
+  not in this change. 17 palette tokens sit in that blind spot today, the twelve
   `--cat-N-texture` among them.

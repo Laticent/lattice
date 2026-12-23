@@ -41,7 +41,7 @@ Two items stood out of that tail:
 | Module | Cost at 4x CPU | Why it ran at boot |
 |---|---|---|
 | `lib/plugins/sparks/sparks.inline.js` | 62 ms (self time at its top level) | `new Intl.NumberFormat(...)` at import, for the spoken label of a spark whose values are below 1. The first construction loads locale data: about 35 ms at 4x on a fresh page |
-| `qrcode`, through `lib/components/connect/_qr-card/qr.js` | about 8 ms | `require('qrcode')` at import; the wifi and contact transforms load `qr.js`, and the transformer registry loads them |
+| `qrcode`, through `lib/layouts/connect/_qr-card/qr.js` | about 8 ms | `require('qrcode')` at import; the wifi and contact transforms load `qr.js`, and the transformer registry loads them |
 
 ## What changed
 

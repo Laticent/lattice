@@ -203,7 +203,7 @@ differently here (a separate archive file) and the second is untouched by design
 - **No merge of the duplicate category blocks.** §2 — 99 tokens, and in the archive it would
   reorder frozen history to get them.
 - **The published 1.0.0 release is not corrected.** Its notes describe two palettes and 25
-  layouts; the engine now ships 14 palettes and 61 components. Off-path here (HARD RULE #18) —
+  layouts; the engine now ships 14 palettes and 61 layouts. Off-path here (HARD RULE #18) —
   logged, not swept in.
 - **No `--version=<literal>` for `tools/release.js`.** Proposed by the inversion as the
   durable answer to encoding a target version as bump arithmetic. It is a good idea and it is

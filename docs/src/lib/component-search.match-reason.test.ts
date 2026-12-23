@@ -8,13 +8,13 @@ import { type CatalogItem, makeSearchIndex, matchReason, rankedHitsFor } from '.
 // that matched. Against the REAL catalog, because the point is what an author sees for the
 // queries they actually type. "timeline" showed no confidence at all before this.
 const require = createRequire(import.meta.url);
-const manifest = require(join(process.cwd(), '..', 'dist/docs/components.json')) as { components: (Omit<CatalogItem, 'family' | 'familyLabel'> & { tags?: string[]; variants?: string[] })[] };
-const catalog: CatalogItem[] = manifest.components.map((c) => ({ ...c, family: '', familyLabel: '', description: c.description ?? '', purpose: c.purpose ?? '', tags: c.tags ?? [], variants: c.variants ?? [] }));
+const manifest = require(join(process.cwd(), '..', 'dist/docs/layouts.json')) as { layouts: (Omit<CatalogItem, 'family' | 'familyLabel'> & { tags?: string[]; variants?: string[] })[] };
+const catalog: CatalogItem[] = manifest.layouts.map((c) => ({ ...c, family: '', familyLabel: '', description: c.description ?? '', lead: c.lead ?? '', tags: c.tags ?? [], variants: c.variants ?? [] }));
 const index = makeSearchIndex(catalog);
 const reasons = (q: string) => Object.fromEntries((rankedHitsFor(catalog, index, q) ?? []).map((h) => [h.item.name, matchReason(h, q)]));
 
 describe('matchReason', () => {
-	it('a name query: the named component matches on its name', () => {
+	it('a name query: the named layout matches on its name', () => {
 		expect(reasons('timeline')['timeline-list']).toBe('name');
 	});
 
@@ -28,7 +28,7 @@ describe('matchReason', () => {
 
 	it('"description" only when the description holds the query: a query spanning two fields says so', () => {
 		// The substring pass matches the fields joined, so two adjacent tags can match together.
-		const item: CatalogItem = { name: 'zz-probe', bucket: 'b', function: 'f', form: '', substance: '', family: '', familyLabel: '', description: 'nothing relevant', purpose: '', tags: ['alpha', 'beta'], variants: [] };
+		const item: CatalogItem = { name: 'zz-probe', bucket: 'b', purpose: 'f', frame: '', content: '', family: '', familyLabel: '', description: 'nothing relevant', lead: '', tags: ['alpha', 'beta'], variants: [] };
 		expect(matchReason({ item, via: 'substring', match: null }, 'alpha beta')).toBe('several');
 		expect(matchReason({ item: { ...item, description: 'an alpha beta pairing' }, via: 'substring', match: null }, 'alpha beta')).toBe('description');
 	});

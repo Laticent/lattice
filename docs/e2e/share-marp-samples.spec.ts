@@ -12,7 +12,7 @@ import { addedNote, expect, gotoStudio, openAddSlide, setEditorContent, shareExp
 // template names two sample portraits. The oracle is the downloaded zip.
 
 const DECK = `---
-theme: indaco
+palette: indaco
 logo: sample:logo-acme-mark.svg
 ---
 

@@ -18,7 +18,7 @@ outside presets:
 
 1. `tools/build-chart-finish-css.js` writes `chart-family.styles.generated.css` (#3349 extended it).
 2. The finish generator (`lib/finishes/`, checked by `checkFinishPackages`) turns recipes into CSS;
-   N2 and N5 of preset Waves 2 and 3 are planned on it.
+   N2 and N5 of theme Waves 2 and 3 are planned on it.
 
 done when — both ship hand-written, checked-in CSS that a gate keeps in step with its data, with no
 generated stylesheet left, or the owner records an exception with its reason.

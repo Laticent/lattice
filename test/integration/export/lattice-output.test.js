@@ -55,7 +55,7 @@ const tmp = (p) => {
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
-const DECK = '---\ntheme: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n';
+const DECK = '---\npalette: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n';
 const ROW = { name: 'pic', kind: 'image', scope: 'library', mime: 'image/jpeg', bytes: PHOTO.length, width: 320, height: 200, sourceName: 'pic.jpg', original: true, addedAt: 0, file: 'pic.jpg', caption: 'A gradient' };
 const COMMENTS = [{ id: 'c1', slide: 1, text: 'Tighten the title', author: 'Ann', ts: 5 }];
 /** No browser can start at this path: an arm that launches one fails. */
@@ -120,7 +120,7 @@ for (const [label, bin] of CLIS) {
 
     test('--strip-notes and --strip-say scrub a .lattice copy, and its review comments stay out', { timeout: TIMEOUT }, async () => {
       const dir = tmp('strip');
-      const source = '---\ntheme: indaco\n---\n\n## A slide\n\nBody text.\n\n<!-- @note{Private note 51f0} -->\n\n<!-- my own comment 3e1b -->\n\n<!-- @say{private narration 7c2a} -->\n';
+      const source = '---\npalette: indaco\n---\n\n## A slide\n\nBody text.\n\n<!-- @note{Private note 51f0} -->\n\n<!-- my own comment 3e1b -->\n\n<!-- @say{private narration 7c2a} -->\n';
       const input = await studioLattice(dir, { source });
       const out = path.join(dir, 'out.lattice');
       const r = cli([input, out, '--strip-notes', '--strip-say'], tmp('home'), NO_BROWSER);
@@ -140,12 +140,12 @@ for (const [label, bin] of CLIS) {
       const r = cli([path.join(dir, 'deck.md'), out, '-p', 'indaco'], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
       assert.ok(fs.existsSync(out), 'written into a folder that did not exist');
-      assert.match(r.stderr, /\.lattice: -p indaco does not change the deck this \.lattice carries, which re-opens in the default theme, cuoio/);
+      assert.match(r.stderr, /\.lattice: -p indaco does not change the deck this \.lattice carries, which re-opens in the default palette, cuoio/);
     });
 
     test('a .lattice output carries a deck whose size this CLI does not know, and says nothing about a browser', { timeout: TIMEOUT }, async () => {
       const dir = tmp('size');
-      const deck = '---\nsize: 32:9\ntheme: indaco\n---\n\n## Wide\n';
+      const deck = '---\nsize: 32:9\npalette: indaco\n---\n\n## Wide\n';
       fs.writeFileSync(path.join(dir, 'deck.md'), deck);
       const out = path.join(dir, 'deck.lattice');
       const r = cli([path.join(dir, 'deck.md'), out], tmp('home'), NO_BROWSER);
@@ -158,7 +158,7 @@ for (const [label, bin] of CLIS) {
     test('a .lattice output starts no browser and runs no package code: an unapproved code package is carried', { timeout: TIMEOUT }, async () => {
       const dir = tmp('nocode');
       const code = { 'ticker.manifest.json': JSON.stringify({ name: 'ticker', type: 'component', format: 1, facts: 1 }), 'ticker.styles.css': 'section.ticker h2 { color: red; }\n', 'ticker.gallery.md': '<!-- @meta{class=ticker} -->\n\n## T\n', 'ticker.transform.js': 'function t(s) { return s.html; }\nexport { t as default };\n' };
-      const input = await studioLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Ticker\n', packages: [{ type: 'component', name: 'ticker', files: code }] });
+      const input = await studioLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Ticker\n', packages: [{ type: 'component', name: 'ticker', files: code }] });
       const out = path.join(dir, 'out.lattice');
       const r = cli([input, out], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
@@ -194,15 +194,15 @@ for (const [label, bin] of CLIS) {
     test('a .md with assets/: photos go cleaned as the Studio keeps an original, a refused one is named, the theme travels', { timeout: TIMEOUT }, async () => {
       const dir = tmp('md');
       const home = tmp('home');
-      const theme = path.join(home, 'packages', 'theme', 'probe-brand');
+      const theme = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(theme, { recursive: true });
-      fs.writeFileSync(path.join(theme, 'probe-brand.manifest.json'), JSON.stringify({ name: 'probe-brand', type: 'theme', format: 1, label: 'probe-brand' }));
+      fs.writeFileSync(path.join(theme, 'probe-brand.manifest.json'), JSON.stringify({ name: 'probe-brand', type: 'palette', format: 1, label: 'probe-brand' }));
       fs.writeFileSync(path.join(theme, 'probe-brand.css'), "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n");
       fs.mkdirSync(path.join(dir, 'assets'));
       fs.copyFileSync(path.join(FIXTURES, 'gps.jpg'), path.join(dir, 'assets', 'gps.jpg'));
       fs.copyFileSync(path.join(FIXTURES, 'text.png'), path.join(dir, 'assets', 'note.png'));
       fs.copyFileSync(path.join(FIXTURES, 'garbage.jpg'), path.join(dir, 'assets', 'junk.jpg'));
-      fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: probe-brand\n---\n\n## Photos\n\n![](asset:gps)\n\n![](asset:note)\n\n![](asset:junk)\n');
+      fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: probe-brand\n---\n\n## Photos\n\n![](asset:gps)\n\n![](asset:note)\n\n![](asset:junk)\n');
       const out = path.join(dir, 'deck.lattice');
       const r = cli([path.join(dir, 'deck.md'), out], home, NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
@@ -224,7 +224,7 @@ for (const [label, bin] of CLIS) {
         ['gps', 'image/jpeg', jpeg.length, 40, 64, true, 'gps.jpg', 'gps.jpg'],
         ['note', 'image/png', png.length, 32, 20, true, 'note.png', 'note.png'],
       ], "the Library's row for a photo kept as it was added");
-      assert.ok(zip.file('packages/theme/probe-brand/probe-brand.css'), 'the installed theme travels');
+      assert.ok(zip.file('packages/palette/probe-brand/probe-brand.css'), 'the installed palette travels');
       // The round trip: on a machine with an EMPTY store, the file renders with the theme it carries.
       const html = path.join(dir, 'elsewhere.html');
       const elsewhere = cli([out, html], tmp('empty-home'));
@@ -240,7 +240,7 @@ for (const [label, bin] of CLIS) {
       const home = tmp('home');
       fs.mkdirSync(path.join(dir, 'assets'));
       fs.writeFileSync(path.join(dir, 'assets', 'pic.jpg'), PHOTO);
-      fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: indaco\n---\n\n## A photo\n\n`@image{asset:pic, title="A gradient", sm}`\n');
+      fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: indaco\n---\n\n## A photo\n\n`@image{asset:pic, title="A gradient", sm}`\n');
       const out = path.join(dir, 'deck.lattice');
       const r = cli([path.join(dir, 'deck.md'), out], home, NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
@@ -272,7 +272,7 @@ for (const [label, bin] of CLIS) {
       fs.copyFileSync(path.join(FIXTURES, 'gps.jpg'), path.join(outside, 'private-home.jpg'));
       fs.mkdirSync(path.join(dir, 'deck', 'assets'), { recursive: true });
       fs.symlinkSync(path.join(outside, 'private-home.jpg'), path.join(dir, 'deck', 'assets', 'logo.jpg'));
-      fs.writeFileSync(path.join(dir, 'deck', 'deck.md'), '---\ntheme: indaco\n---\n\n## Logo\n\n![](asset:logo)\n');
+      fs.writeFileSync(path.join(dir, 'deck', 'deck.md'), '---\npalette: indaco\n---\n\n## Logo\n\n![](asset:logo)\n');
       const out = path.join(dir, 'deck.lattice');
       const r = cli([path.join(dir, 'deck', 'deck.md'), out], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
@@ -288,7 +288,7 @@ for (const [label, bin] of CLIS) {
       const clean = Buffer.from(require('@laticent/lastra').cleanJpeg(new Uint8Array(raw)));
       const row = (name, bytes) => ({ name, kind: 'image', scope: 'library', mime: 'image/jpeg', bytes: bytes.length, width: 40, height: 64, sourceName: `${name}.jpg`, original: true, addedAt: 0, file: `${name}.jpg` });
       const input = path.join(dir, 'in.lattice');
-      fs.writeFileSync(input, await reopenable.buildLatticeZip(JSZip, { source: '---\ntheme: indaco\n---\n\n## Two\n\n![](asset:raw)\n\n![](asset:clean)\n', title: 'T', media: { index: JSON.stringify([row('raw', raw), row('clean', clean)]), files: { 'media/raw.jpg': new Uint8Array(raw), 'media/clean.jpg': new Uint8Array(clean) } } }));
+      fs.writeFileSync(input, await reopenable.buildLatticeZip(JSZip, { source: '---\npalette: indaco\n---\n\n## Two\n\n![](asset:raw)\n\n![](asset:clean)\n', title: 'T', media: { index: JSON.stringify([row('raw', raw), row('clean', clean)]), files: { 'media/raw.jpg': new Uint8Array(raw), 'media/clean.jpg': new Uint8Array(clean) } } }));
       const out = path.join(dir, 'out.lattice');
       const r = cli([input, out], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
@@ -310,7 +310,7 @@ for (const [label, bin] of CLIS) {
       const dir = tmp('reopen-md');
       fs.mkdirSync(path.join(dir, 'assets'));
       fs.copyFileSync(path.join(FIXTURES, 'gps.jpg'), path.join(dir, 'assets', 'gps.jpg'));
-      fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: indaco\n---\n\n## A photo\n\n![](asset:gps)\n');
+      fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: indaco\n---\n\n## A photo\n\n![](asset:gps)\n');
       const pdf = path.join(dir, 'deck.pdf');
       const r = cli([path.join(dir, 'deck.md'), pdf, '--reopenable'], tmp('home'));
       assert.equal(r.status, 0, r.stderr);

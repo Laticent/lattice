@@ -10,7 +10,7 @@
 //   • fence language     — after ``` : the plugin fences (from the registry, loaded on first use), then code languages
 //   • `_focusStyle:`     — its enum values
 //   • `_focus:` axis     — narrowed by the slide's layout (`focusAxes`)
-//   • nested `backdrop:` — its axis keys
+//   • nested `restraint:` — its axis keys
 //   • mermaid            — keywords inside a ```mermaid fence
 //   • flowchart          — on a `flowchart` slide: arrow forms after a name, the chart's own names after an arrow,
 //                          and the span words (outline, color, status, line) inside a backtick; the grammar kernel
@@ -19,7 +19,7 @@
 //   • skeleton           — a one-shot slot scaffold on an empty classed slide body
 //   • insert list        — Ctrl-Space on a blank body line: a layout directive, a record, a note, a heading, a list,
 //                          a fence, a new slide (never while typing: a blank line stays a blank line)
-//   • data sources       — literal body values per component (map regions), passed in,
+//   • data sources       — literal body values per layout (map regions), passed in,
 //                          so the Studio can load them lazily (the basemaps are ~100 KB)
 //
 // Each source returns null outside its own context, so they never compete with each
@@ -30,7 +30,6 @@ import { KNOWN_KEYS } from '../../../lib/core/meta-keys.mjs';
 import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, NOTE_KEYS } from './grammar-vocab.js';
 import {
-	backdropAxisPosition,
 	blankBodyPartial,
 	directiveNameAt,
 	fenceLangAt,
@@ -39,6 +38,7 @@ import {
 	identifierBefore,
 	inFencedLang,
 	inFrontMatter,
+	restraintAxisPosition,
 	skeletonBody,
 	slideBodyEmpty,
 	slideClassAt,
@@ -83,7 +83,7 @@ const FENCE_KEYWORDS = new Map(
 	EDITOR_GRAMMARS.map((g) => [g.fence, [...g.keywords.declare, ...g.keywords.flow].map((k) => ({ label: k, type: 'keyword', detail: g.fence }))]),
 );
 
-// Completes a plugin's keywords inside its fence — the authoring surface of the component it draws. Walks up to the
+// Completes a plugin's keywords inside its fence — the authoring surface of the layout it draws. Walks up to the
 // enclosing fence and reads its language.
 function fenceKeywordSource(context) {
 	const doc = context.state.doc;
@@ -112,31 +112,31 @@ export function lineLocalSource(detect, options, validFor = TOKEN) {
 	};
 }
 
-// Completes the axes of the nested `backdrop:` front-matter map. Offers the SHIPPED
+// Completes the axes of the nested `restraint:` front-matter map. Offers the SHIPPED
 // axes (`strength`, `clearance`); `spotlight` joins when that slice lands.
-// Gated on the enclosing block header actually being `backdrop:` (scans upward
+// Gated on the enclosing block header actually being `restraint:` (scans upward
 // for the nearest less-indented line) so it never fires under an unrelated map.
-function backdropAxisSource() {
+function restraintAxisSource() {
 	const options = [
-		{ label: 'strength', type: 'property', detail: 'backdrop', info: 'Dim the whole finish (0–1; 1 = full)' },
-		{ label: 'clearance', type: 'property', detail: 'backdrop', info: 'Recede the finish behind the content box (on / off)' },
+		{ label: 'strength', type: 'property', detail: 'restraint', info: 'Dim the whole finish (0–1; 1 = full)' },
+		{ label: 'clearance', type: 'property', detail: 'restraint', info: 'Recede the finish behind the content box (on / off)' },
 	];
 	return (context) => {
 		const doc = context.state.doc;
 		const line = doc.lineAt(context.pos);
 		if (!inFrontMatter((n) => doc.line(n).text, line.number)) return null;
 		const before = context.state.sliceDoc(line.from, context.pos);
-		const spot = backdropAxisPosition(before);
+		const spot = restraintAxisPosition(before);
 		if (!spot) return null;
-		// Confirm we're inside a `backdrop:` map: the nearest non-blank line above
-		// with LESS indentation must be exactly `backdrop:`.
+		// Confirm we're inside a `restraint:` map: the nearest non-blank line above
+		// with LESS indentation must be exactly `restraint:`.
 		let header = null;
 		for (let n = line.number - 1; n >= 2; n--) {
 			const t = doc.line(n).text;
 			if (!t.trim()) continue;
 			if (t.match(/^(\s*)/)[1].length < spot.indent) { header = t.trim(); break; }
 		}
-		if (header !== 'backdrop:') return null;
+		if (header !== 'restraint:') return null;
 		if (!spot.typed && !context.explicit) return null;
 		return { from: line.from + spot.from, options, validFor: TOKEN };
 	};
@@ -225,7 +225,7 @@ function directiveValueSource(registers) {
 // with the caret where the author types next (`at`, an offset into `text`; the end when absent), and the ones whose
 // next word completes (`opensMenu`) open that menu at once: a layout's names, a record's fields, a fence's languages.
 const INSERTS = [
-	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the component
+	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the layout
 	// names first (a layout is its bare word, LFM §2.3), then the fields. The old `<!-- _class: -->` and the bare
 	// `<!-- {} -->` are not offered.
 	{ label: '<!-- @meta{} -->', detail: 'layout and settings for this slide', text: '<!-- @meta{} -->', at: 11, opensMenu: true },
@@ -473,8 +473,8 @@ function fenceLanguageSource(context) {
 }
 
 /**
- * The shared sources, in order. `catalog` is the compact component catalog (`name`, `skeleton`,
- * `focusAxes`); `dataSources` the per-component body completers (complete.js passes the static
+ * The shared sources, in order. `catalog` is the compact layout catalog (`name`, `skeleton`,
+ * `focusAxes`); `dataSources` the per-layout body completers (complete.js passes the static
  * registry, the Studio a lazy one); `registers` the key → words lists for directive values. All optional.
  * @param {{ catalog?: { name: string, skeleton?: string, focusAxes?: string[] }[], dataSources?: import('@codemirror/autocomplete').CompletionSource[], registers?: Record<string, string[]>, loadFlowchart?: () => Promise<{ flowchartCompletions: (md: string) => { names: string[], spanWords: { label: string, axis: string }[] } }> }} [opts]
  * @returns {import('@codemirror/autocomplete').CompletionSource[]}
@@ -486,7 +486,7 @@ export function contextSources({ catalog, dataSources = [], registers, loadFlowc
 		fenceLanguageSource,
 		lineLocalSource(focusStyleValuePosition, FOCUS_STYLE_OPTIONS),
 		focusAxisSource(catalog),
-		backdropAxisSource(),
+		restraintAxisSource(),
 		fenceKeywordSource,
 		flowchartSource(loadFlowchart),
 		mathSource,

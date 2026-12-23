@@ -65,7 +65,7 @@ and says so on the console, and `--strip-notes` removes it (N5). A markdown file
 
 - **The codemod turns every plain comment that ships as a speaker note today into `@note{…}`**, so no deck's output
   changes, in `examples/` and the test fixtures (57 decks). The galleries (HARD RULE #8) are left as written: once pane
-  markers were held out (§6), their only plain comments were the "Import Mermaid and the Lattice runtime theme for VS
+  markers were held out (§6), their only plain comments were the "Import Mermaid and the Lattice runtime palette for VS
   Code" boilerplate in `diagram.gallery.md` and the baseline gallery. That was never a presenter note, and under the new
   rule it stops shipping as one with no edit.
 - **Export to Marp:** `@note` becomes a plain Marp note, `@handout` a note labeled `Handout:`, and `@say` and `@alt`

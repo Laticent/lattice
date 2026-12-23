@@ -14,7 +14,7 @@ why now   — lib/core/css-comments.js says no caller should strip comments with
             /\/\*[\s\S]*?\*\//, because it reads "/*" inside a string or an
             unquoted url() as an opener; #2611 fixed minify-css, rootSpecificity
             and isRootIsh, and the tier 1 checker on #2611 found these still on it
-where     — lib/components/surfaces.js:82; lib/export/cli-deck-sheet.js:64;
+where     — lib/layouts/surfaces.js:82; lib/export/cli-deck-sheet.js:64;
             lib/export/player-core.mjs:1180, 1223; lib/plugins/resolve.js:456;
             tools/build-forms.js:61, 124, 182; tools/build-packages-index.js:148;
             tools/palette-slide-parity.js:64; tools/cvd-audit.js:196, 209

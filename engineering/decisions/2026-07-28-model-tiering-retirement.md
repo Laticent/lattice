@@ -75,7 +75,7 @@ un-banned in #12 and why. What was filed as lookup was judgment wearing a
 lookup-shaped prompt.
 
 **2. Context demand, not token price, is the binding constraint.** A useful
-sweep pulls in component manifests, theme tokens, layout CSS, and the docs that
+sweep pulls in layout manifests, palette tokens, layout CSS, and the docs that
 govern them at once. Haiku's 200K window could not hold it; the tiering doc's
 own answer — "move it to Sonnet, do not shard" — conceded the point for one tier
 and should have been followed to its conclusion for the other.
@@ -224,7 +224,7 @@ retirement is the position that those claims were not reliably true here.
 | Test writing against a defined spec | sonnet | medium | The suite verifies it |
 | Mechanical refactor following an existing pattern | sonnet | medium | Pattern already established |
 | Bug fix with a clean repro and localized cause | sonnet | medium | The test proves the fix |
-| Deck authoring from an existing component | sonnet | medium | `lint:deck` is the gate |
+| Deck authoring from an existing layout | sonnet | medium | `lint:deck` is the gate |
 | Structural docs, `CHANGELOG`, doc fixes | sonnet | medium | Reviewable; gated |
 | Folding a critique back into a draft | sonnet | low | Explicitly a mechanical pass |
 | Visual review **maker** pass | sonnet | medium | Matching slides to a written rubric |

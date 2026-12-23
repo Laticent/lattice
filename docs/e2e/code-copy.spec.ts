@@ -154,7 +154,7 @@ test('the Playground draws the buttons, and its frame takes the click itself', a
 		} catch {
 			/* a private-mode profile gets the default deck, and the count below fails loudly */
 		}
-	}, `---\nmarp: true\ntheme: indaco\n---\n\n${DECK}`);
+	}, `---\nmarp: true\npalette: indaco\n---\n\n${DECK}`);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	const preview = page.frameLocator('#preview');
 	const pre = preview.locator('pre[data-copy]').first();

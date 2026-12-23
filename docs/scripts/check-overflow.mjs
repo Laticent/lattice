@@ -46,11 +46,11 @@ const BREAKPOINTS = [
 const CASES = [
 	{ name: 'landing', path: '/lattice/' },
 	{
-		name: 'components',
-		path: '/lattice/components/',
-		steps: [{ label: 'nav-drawer', find: () => [...document.querySelectorAll('button')].find((b) => /components|menu/i.test(b.getAttribute('aria-label') || b.textContent || '')) }],
+		name: 'layouts',
+		path: '/lattice/layouts/',
+		steps: [{ label: 'nav-drawer', find: () => [...document.querySelectorAll('button')].find((b) => /layouts|menu/i.test(b.getAttribute('aria-label') || b.textContent || '')) }],
 	},
-	{ name: 'component-page', path: '/lattice/components/comparison/verdict-grid/' },
+	{ name: 'component-page', path: '/lattice/layouts/comparison/verdict-grid/' },
 	{
 		name: 'playground',
 		path: '/lattice/playground/',

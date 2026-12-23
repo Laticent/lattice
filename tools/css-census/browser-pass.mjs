@@ -27,8 +27,8 @@ const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modul
 
 const GALLERY = 'test/integration/baseline-decks/gallery.md';
 const palettes = fs
-  .readdirSync(path.join(ROOT, 'themes'))
-  .filter((p) => fs.existsSync(path.join(ROOT, 'themes', p, `${p}.css`)));
+  .readdirSync(path.join(ROOT, 'palettes'))
+  .filter((p) => fs.existsSync(path.join(ROOT, 'palettes', p, `${p}.css`)));
 const jobs = [
   ...decks.map((d) => ({ deck: d, args: [] })),
   ...palettes.map((p) => ({ deck: GALLERY, args: ['--palette', p] })),

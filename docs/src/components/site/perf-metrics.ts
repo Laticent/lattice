@@ -187,7 +187,7 @@ export const RENDER: MetricMeta[] = [
 		// restyle bands calibrated from a real 4× capture (median ~186ms, max ~565ms).
 		regimeBands: { patch: { good: 100, ni: 200 }, restyle: { good: 250, ni: 600 }, write: { good: 300, ni: 700 } },
 		what: 'The whole edit→paint span: from render start to the slide appearing on screen.',
-		why: 'What you actually feel after an edit. On a normal edit it’s the engine plus a near-instant in-place patch; on a theme/mode change it’s a restyle (the sheet re-parses off-frame); on a size change it’s a full rebuild (reparse + runtime reload).',
+		why: 'What you actually feel after an edit. On a normal edit it’s the engine plus a near-instant in-place patch; on a palette/mode change it’s a restyle (the sheet re-parses off-frame); on a size change it’s a full rebuild (reparse + runtime reload).',
 	},
 	{
 		key: 'frameMs', label: 'FRAME', title: 'Frame parse & layout', group: 'render',
@@ -202,7 +202,7 @@ export const RENDER: MetricMeta[] = [
 		// tens–hundreds of ms and can NEVER meet a 16ms frame budget — judging it by one was the
 		// panel's central lie. Bands roomier still on a slow phone.
 		regimeBands: { patch: { good: 16, ni: 50 }, restyle: { good: 60, ni: 180 }, write: { good: 250, ni: 600 } },
-		what: 'How the edited slide reached the screen. Normally its body is swapped in place — a patch, near-instant. A theme/mode change is a restyle (still a quick in-place <style> swap); it climbs to a full rebuild only on a size change, when the browser re-parses the whole stylesheet AND reloads the runtime.',
+		what: 'How the edited slide reached the screen. Normally its body is swapped in place — a patch, near-instant. A palette/mode change is a restyle (still a quick in-place <style> swap); it climbs to a full rebuild only on a size change, when the browser re-parses the whole stylesheet AND reloads the runtime.',
 		why: 'A patch skips the stylesheet reparse; a restyle swaps the sheet in place (the reparse lands off-frame, so FRAME stays low and TOTAL carries it); a rebuild pays the reparse plus a runtime reload on-frame. All are one-offs, not something you hit while typing.',
 	},
 	{

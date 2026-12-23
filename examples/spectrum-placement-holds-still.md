@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · spectrum placement"
 footer: "Placement never moves the slide"
@@ -10,7 +10,7 @@ footer: "Placement never moves the slide"
      must not move anything else. Each slide below is the same `content` slide with a different
      `spectrum-<edge>` class (top is the default and carries none). Flip through them: the heading,
      list, header, footer and page number hold still, light and dark.
-     `npm run check:edge-shift` measures the same thing across every component.} -->
+     `npm run check:edge-shift` measures the same thing across every layout.} -->
 
 <!-- @meta{layout=content} -->
 

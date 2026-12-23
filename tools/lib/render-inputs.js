@@ -10,7 +10,7 @@
  * decision note as evidence the committed PDFs matched the render, which it could not
  * support.
  *
- * WHY NOT MTIMES. The obvious widening — take the newest mtime over `lib` + `themes` and
+ * WHY NOT MTIMES. The obvious widening — take the newest mtime over `lib` + `palettes` and
  * compare — was built first and it is unusable, because an mtime records filesystem
  * churn rather than content change, and it is wrong in BOTH directions:
  *
@@ -32,9 +32,9 @@
  * clone, and is immune to checkout churn.
  *
  * WHICH FILES COUNT. Only what a render actually consumes: stylesheets and engine code
- * under `lib` and `themes`, the renderer entry point, and the built bundle. Not theme
- * `.manifest.json`, not `*.docs.md`, not `themes/palette-audit.pdf` — those change
- * without changing a pixel. And not a component's own `*.gallery.md`, which is that
+ * under `lib` and `palettes`, the renderer entry point, and the built bundle. Not theme
+ * `.manifest.json`, not `*.docs.md`, not `palettes/palette-audit.pdf` — those change
+ * without changing a pixel. And not a layout's own `*.gallery.md`, which is that
  * PDF's deck source and is checked separately by the caller.
  *
  * WHAT IT STILL CANNOT DO. It cannot see a change that was committed WITHOUT rebuilding
@@ -53,18 +53,18 @@ const ROOT = path.join(__dirname, '..', '..');
 // Prefixes under which a changed file is a render input. `lib` carries the CSS that
 // `dist/lattice.css` is built from AND the transform kernel that shapes the DOM (a
 // change in `lib/core` or `lib/transformers` moves the render with no CSS diff at all);
-// `themes` carries the palettes.
+// `palettes` carries the palettes.
 //
 // `dist/` IS UNREACHABLE TODAY and is kept anyway: it is gitignored, and `git status
 // --porcelain` never lists an ignored path, so no `dist/` file reaches this classifier.
 // The entry is correct again the day `dist/` is tracked, and the blind spot it leaves
 // is the stale-bundle case `npm run build:check` already covers. What must not happen
 // is prose claiming the coverage is live.
-const INPUT_DIRS = ['lib/', 'themes/', 'dist/'];
+const INPUT_DIRS = ['lib/', 'palettes/', 'dist/'];
 const INPUT_FILES = ['lattice.js'];
 const INPUT_EXT = new Set(['.css', '.js', '.mjs', '.cjs']);
 
-// A component's own gallery deck is not a shared input — the caller compares it
+// A layout's own gallery deck is not a shared input — the caller compares it
 // directly, and counting it here would mark every OTHER gallery stale alongside it.
 const isGalleryDeck = (p) => p.endsWith('.gallery.md');
 
@@ -160,7 +160,7 @@ function stalenessAgainstInputs(pdfPath, deckPath) {
   // freshness from the artifact being DIRTY, which only holds if nothing changed AFTER
   // the rebuild. So edit → build → edit again answers `fresh` while the artifact shows
   // the first edit. A HARD RULE #25 checker reproduced that loop on the showcase gallery,
-  // and it is reachable for the component and bucket gates too, where their PDFs have
+  // and it is reachable for the layout and bucket gates too, where their PDFs have
   // always been inside the query's reach.
   //
   // AN MTIME COMPARISON WAS TRIED HERE AND REVERTED, because it is unsound in both

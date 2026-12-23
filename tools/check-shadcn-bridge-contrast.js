@@ -23,7 +23,7 @@
  *
  * Distinct from tools/contrast-audit.js (which audits the *theme* token pairs
  * used in slides/Mermaid): this gate validates the *website* shadcn-bridge
- * mappings in docs/src/components/ui/tokens.css, not themes/.
+ * mappings in docs/src/components/ui/tokens.css, not palettes/.
  */
 
 const fs = require('node:fs');
@@ -99,7 +99,7 @@ function main() {
 		// surface), not a bridge-derived token. The bridge maps shadcn's muted
 		// onto the palette's existing muted tone, so a low ratio there is the
 		// theme's intentional choice — out of the bridge's scope to police
-		// (themes/ is off-limits). Report it as a warning; never fail on it.
+		// (palettes/ is off-limits). Report it as a warning; never fail on it.
 		const checks = [
 			['primary btn (on-accent/accent)', t('--on-accent'), t('--accent'), AA, false],
 			['accent hover text (heading/lx-ui-accent)', t('--text-heading'), lxAccent, AA, false],
@@ -133,7 +133,7 @@ function main() {
 			// (shadcn primary = the palette --accent) on `bg-accent` (the derived hover
 			// surface, a 14% oklab tint of that same --accent) — an undeclared pairing the
 			// bridge never sanctioned and this gate never scored, shipping at 4.47:1 in the
-			// component reference. Tuning cannot rescue it: an accent-tinted ground cannot
+			// layout reference. Tuning cannot rescue it: an accent-tinted ground cannot
 			// carry accent-colored ink, and at ACCENT_MIX 0.14 it is sub-AA on 7 of the 36
 			// palette x mode blocks (worst mustard/light at 3.29:1), while lowering the mix
 			// to buy contrast collapses the hover surface into the card (the HOVER_DL check
@@ -143,7 +143,7 @@ function main() {
 			// it is a standing reason not to reintroduce the pairing, not a failure.
 			['(non-pair) accent ink on the accent surface — see note', t('--accent'), lxAccent, AA, true],
 			// The SAME lesson from the other side, and the reason the row above is not a
-			// one-off. --text-muted is gated AA on the two backdrops a palette declares —
+			// one-off. --text-muted is gated AA on the two backgrounds a palette declares —
 			// the canvas and the card (tools/contrast-audit.js PAIRS) — and clears both in
 			// all 32 themes. It is NOT gated on the bridge's derived accent surface, and
 			// there it is sub-AA on 33 of the 36 palette x mode blocks (3.05:1 at worst).

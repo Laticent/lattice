@@ -69,7 +69,7 @@ CLI, the owner's 35-slide deck, same machine (plain `.pptx`):
 | **JPEG first for continuous tone** | **15.5 s** | **16 MB** |
 
 Other CLI decks (flat slides): `cards-stats-actors-kpi` and `chart-finish` stay all PNG;
-`accent-finishes` and `card-tags` turn 3 and 1 gradient title slides into JPEG; `finish-backdrops`
+`accent-finishes` and `card-tags` turn 3 and 1 gradient title slides into JPEG; `finish-showcase`
 (a wash on every slide) turns 11 of 15 into JPEG, 3.3 MB for the file.
 
 **The real Studio**, 8 photo slides to PowerPoint, click to download, two runs each: **`main` 7.3 and

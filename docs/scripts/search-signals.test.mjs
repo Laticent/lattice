@@ -7,10 +7,10 @@ const page = (title, desc, canonical) =>
 
 describe('selfCanonicalProblems', () => {
 	it('passes a page whose canonical is itself', () => {
-		expect(selfCanonicalProblems(page('a', 'b', `${O}/components/anchor/title/`), '/components/anchor/title/', O)).toEqual([]);
+		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/anchor/title/`), '/layouts/anchor/title/', O)).toEqual([]);
 	});
-	it('fails a component page whose canonical points at /components/', () => {
-		expect(selfCanonicalProblems(page('a', 'b', `${O}/components/`), '/components/anchor/title/', O)).toHaveLength(1);
+	it('fails a layout page whose canonical points at /layouts/', () => {
+		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/`), '/layouts/anchor/title/', O)).toHaveLength(1);
 	});
 	it('fails a page with no canonical, and ignores one inside a comment', () => {
 		expect(selfCanonicalProblems(`<head><!-- <link rel="canonical" href="${O}/x/"> --></head>`, '/x/', O)).toEqual(['/x/ has no canonical link']);
@@ -40,25 +40,25 @@ describe('siteSchemaProblems', () => {
 		expect(siteSchemaProblems(ld({ '@type': 'Article', headline: 'x' }), O)).toHaveLength(1);
 	});
 	it('fails a record whose url is another page', () => {
-		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Lattice', url: `${O}/components/` }), O)).toHaveLength(1);
+		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Lattice', url: `${O}/layouts/` }), O)).toHaveLength(1);
 	});
 });
 
 describe('catalogLinkProblems', () => {
-	const routes = ['/components/anchor/title/', '/components/chart/bar/'];
+	const routes = ['/layouts/anchor/title/', '/layouts/chart/bar/'];
 	it('passes a catalog whose cards are plain links', () => {
-		const html = '<body><main><a href="/components/anchor/title/">title</a><a href="/components/chart/bar/">bar</a></main></body>';
+		const html = '<body><main><a href="/layouts/anchor/title/">title</a><a href="/layouts/chart/bar/">bar</a></main></body>';
 		expect(catalogLinkProblems(html, routes)).toEqual([]);
 	});
 	it('fails a card that is not a link even when the nav links its page', () => {
-		const html = '<body><nav><a href="/components/chart/bar/">bar</a></nav><main><a href="/components/anchor/title/">t</a><div onclick="go()">bar</div></main></body>';
+		const html = '<body><nav><a href="/layouts/chart/bar/">bar</a></nav><main><a href="/layouts/anchor/title/">t</a><div onclick="go()">bar</div></main></body>';
 		expect(catalogLinkProblems(html, routes)).toHaveLength(1);
 	});
 	it('fails when there are no routes to check', () => {
 		expect(catalogLinkProblems('<main></main>', [])).toHaveLength(1);
 	});
 	it('fails a card that is only a click handler, and a link inside a <template>', () => {
-		const html = '<body><main><a href="/components/anchor/title/">t</a><div data-href="/components/chart/bar/" onclick="open()">bar</div><template><a href="/components/chart/bar/">bar</a></template></main></body>';
+		const html = '<body><main><a href="/layouts/anchor/title/">t</a><div data-href="/layouts/chart/bar/" onclick="open()">bar</div><template><a href="/layouts/chart/bar/">bar</a></template></main></body>';
 		expect(catalogLinkProblems(html, routes)).toHaveLength(1);
 	});
 });

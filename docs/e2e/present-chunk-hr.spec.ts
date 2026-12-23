@@ -1,5 +1,5 @@
 import { documentSettled } from './barriers';
-import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { enterPresent, expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // #1551 — a preview frame holds ONE slide, or says why it cannot.
 //
@@ -25,13 +25,13 @@ import { expect, gotoStudio, railButtons, setEditorContent, test } from './studi
 // the thing under test is what lands in the frame.
 
 const PASTED_BELOW_FRONT_MATTER = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Pasted deck"
 ---
@@ -75,20 +75,25 @@ test('a preview frame never stacks two slides, and says so when it cannot show o
 	// Typing leaves the caret at the end of the deck, so Present would otherwise open
 	// on the last slide — and slide 1 is the one that carries the stray block.
 	await railButtons(page).nth(0).click();
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
+	const dialog = await enterPresent(page);
 
-	const total = 2;
-	for (let i = 0; i < total; i++) {
+	// Present steps through every PAGE (#4456, Lente's `pageRuns`): slide 1 makes two, because the pasted block's
+	// setext heading splits it, and the counter names the written slide, so it reads "1 / 2" on both. Each step
+	// waits for its own page in the presented frame, not only the counter, which does not change between them.
+	const steps = [
+		{ counter: '1 / 2', heading: 'header: "Pasted deck"' },
+		{ counter: '1 / 2', heading: 'A quadrant that should be reachable.' },
+		{ counter: '2 / 2', heading: 'An ordinary second slide.' },
+	];
+	for (const [i, step] of steps.entries()) {
 		if (i > 0) {
 			await dialog.getByRole('button', { name: 'Next slide' }).click();
 		}
 		// The render (and, on slide 1, the narrowing) has landed: the counter names this slide, the presented frame
-		// has painted a section (a frame's sections arrive in ONE write, so a second one would be in by now), and that
-		// frame has settled. Was a 1500 ms wait (HARD RULE #32).
-		await expect(dialog.getByText(`${i + 1} / ${total}`, { exact: true })).toBeVisible();
-		await expect(page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('section').first()).toBeVisible();
+		// paints this page's heading (a frame's sections arrive in ONE write, so a second one would be in by now), and
+		// that frame has settled. Was a 1500 ms wait (HARD RULE #32).
+		await expect(dialog.getByText(step.counter, { exact: true })).toBeVisible();
+		await expect(page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('section').first()).toContainText(step.heading);
 		const presented = await (await page.locator('[aria-label="Presented slide"] iframe.live').elementHandle())?.contentFrame();
 		if (presented) await documentSettled(presented);
 
@@ -99,9 +104,9 @@ test('a preview frame never stacks two slides, and says so when it cannot show o
 		// default, `glossary: auto` appends a slide, `_focusSteps` expands), and an
 		// error card over an ordinary deck is not an improvement on a stacked one.
 		const frames = await slideFrames(page);
-		expect(frames.length, `slide ${i + 1}: a slide frame should be present`).toBeGreaterThan(0);
+		expect(frames.length, `page ${i + 1}: a slide frame should be present`).toBeGreaterThan(0);
 		for (const f of frames) {
-			expect(f.sections, `slide ${i + 1}: frame ${f.name} holds ${f.sections} sections`).toBe(1);
+			expect(f.sections, `page ${i + 1}: frame ${f.name} holds ${f.sections} sections`).toBe(1);
 		}
 
 		// …and it still RENDERS. The narrowing must leave a painted slide, not an empty
@@ -109,7 +114,7 @@ test('a preview frame never stacks two slides, and says so when it cannot show o
 		// is the same silence the issue was filed about wearing a different hat.
 		await expect(
 			page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('section').first(),
-			`slide ${i + 1}: the narrowed frame must still paint a slide`,
+			`page ${i + 1}: the narrowed frame must still paint a slide`,
 		).toBeVisible();
 	}
 });

@@ -12,7 +12,7 @@ import { CHROME, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, o
 // Attach popover reaches y 787, into the same band.
 
 const SONNER_Z = '999999999';
-const DECK = '---\nmarp: true\ntheme: indaco\nlogo: lattice\n---\n\n# Layers\n\nBody\n';
+const DECK = '---\nmarp: true\npalette: indaco\nlogo: lattice\n---\n\n# Layers\n\nBody\n';
 
 /** Lay a toast-like element over the middle of `popup`, and return what a tap at that point would hit. */
 async function topmostOverToast(page: Page, popup: string): Promise<'popup' | 'toast' | 'other'> {

@@ -14,7 +14,7 @@ import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '.
 
 const SOURCE = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'<!-- @meta{layout=title} -->',

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 inline-code: literal
 header: "Lattice · `{DEMO}` and `[x]` stay text up here too"
@@ -50,7 +50,7 @@ One line of front matter, and every backtick span goes back to being text.
 - Rich — the default
   - Set `inline-code: rich`, or omit the key entirely. `{STABLE, c2}` draws a capsule and `[x]` draws a disc. Every deck we ship renders this way.
 - Literal — this deck
-  - Set `inline-code: literal`. `{STABLE, c2}` and `[x]` are characters. Nothing else changes: same theme, same layouts, same everything.
+  - Set `inline-code: literal`. `{STABLE, c2}` and `[x]` are characters. Nothing else changes: same palette, same layouts, same everything.
 
 ---
 

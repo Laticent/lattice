@@ -62,10 +62,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   path's; the live preview gets the same guarantee from Mermaid's own merge over
   `mermaid.initialize` and calls no kernel.
 - **Still expected, ON THE PDF PATH:** `%%{init: {'theme': 'forest'}}%%` — any
-  theme name Mermaid actually resolves, other than `base` — is an explicit
+  palette name Mermaid actually resolves, other than `base` — is an explicit
   opt-out, and the engine stands down. The live preview does NOT honor that pin:
   Mermaid folds the palette from `mermaid.initialize` back in as overrides, so a
-  pinned diagram previews on-theme and exports stock. Known divergence. If that is NOT what you wanted, drop the `theme:`
+  pinned diagram previews on-theme and exports stock. Known divergence. If that is NOT what you wanted, drop the `palette:`
   key; every other key in your directive keeps working.
 - **Related:** `layout: 'elk'` looks like it works and doesn't. Mermaid falls
   back to dagre for an unregistered layout with a `log.warn` you never see, so
@@ -107,7 +107,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   surface tokens are stored as `light-dark(<light>, <dark>)`. Mermaid's
   color parser only accepts hex / rgb / hsl / named colors and throws
   on the function form.
-- **Mitigation:** `openVoiceReader` in `lib/theme/voice-reader.js` (was
+- **Mitigation:** `openVoiceReader` in `lib/palette/voice-reader.js` (was
   `openSectionReader` in the Mermaid pass until #3666 S5 moved it to the host, and
   `buildMermaidThemeVars` before #1332 step 4 made the reader the port)
   attaches a hidden probe element to the SECTION being rendered, sets its
@@ -130,7 +130,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   result.
 - **Cause:** Mermaid's kanban renderer internally lightens the cScale
   inputs by ~10-15 lightness points before painting swimlane headers.
-- **Mitigation:** The cat-* tokens in [themes/indaco/indaco.css:286-294](../themes/indaco/indaco.css#L286-L294)
+- **Mitigation:** The cat-* tokens in [palettes/indaco/indaco.css:286-294](../palettes/indaco/indaco.css#L286-L294)
   are pinned at L≈60 specifically so kanban's lighten step lands at
   L≈70 (where dark text reads cleanly). Mindmap and other diagrams
   that read cScale directly get a CSS override in the per-diagram
@@ -274,15 +274,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## Mermaid `themeVariables` must come from a `<section>`, not `:root`
 
 - **Symptom:** the runtime's diagram token reader gets empty strings for
-  every theme token when it reads from `document.documentElement`. Mermaid
+  every palette token when it reads from `document.documentElement`. Mermaid
   falls back to its yellow/orange built-in defaults; preview shows wrong
   cluster colors and broken cScale.
-- **Cause:** Marp scopes theme custom properties to `<section>`
+- **Cause:** Marp scopes palette custom properties to `<section>`
   elements, not `:root` / `<html>`. The themeSet rules become
   `div#:$p > svg > foreignobject > section { --bg: …; }`, never
   `:root { --bg: …; }`. Reading from `documentElement` returns the
   unset value (empty string).
-- **Mitigation:** `openVoiceReader(win, scopeEl)` in `lib/theme/voice-reader.js` (the host's `ctx.voice`)
+- **Mitigation:** `openVoiceReader(win, scopeEl)` in `lib/palette/voice-reader.js` (the host's `ctx.voice`)
   reads from **the section being rendered**, which the shared kernel
   hands it per slide (`renderDiagrams`, `lib/plugins/mermaid/shared/render-diagrams.js`).
   `document.documentElement` survives only as a last-resort fallback for
@@ -297,8 +297,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   including a `_class: dark` one. Ink is baked, the chip under it is live
   CSS, and the two must describe the same slide.
 - **Triggered by:** Any deck through Marp preview where the JS reads
-  theme tokens.
-- **Removable when:** Marpit hoists theme variables to `:root`.
+  palette tokens.
+- **Removable when:** Marpit hoists palette variables to `:root`.
 - **Commits:** `f7f6558c`, `7079e65c`, #1332.
 
 ## `:where(:root)` token blocks are dropped from every rendered slide
@@ -310,7 +310,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   sibling plain `:root { … }` block works. A no-fallback consumer like `color:
   var(--on-bg-inverse-secondary)` then inherits whatever the cascade gives
   (dark body ink), so title/closing/divider eyebrows + subtitles and
-  every split-* dark panel go invisible — on every theme except the
+  every split-* dark panel go invisible — on every palette except the
   one that locally redefines the token (cuoio masked this for the
   whole `--on-dark-*` ramp). The emulator path is immune: it injects
   the bundle into a global `<style>` with no scoping, so `:where(:root)`
@@ -329,7 +329,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Declare universal token defaults in a **plain
   `:root`** block (see `lib/base/base.tokens.css` `--on-dark-*` / hljs
   ramp). A palette's own `:root` override is the identical selector at
-  equal specificity and loads after the base bundle (themes
+  equal specificity and loads after the base bundle (palettes
   `@import 'lattice'` first), so source order — not zero-specificity
   `:where()` — resolves "any palette override wins". Do NOT reach for
   `:where(:root)`/`:where(section)` to get low specificity; neither

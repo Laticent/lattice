@@ -1,5 +1,5 @@
 // The label-set key transformer — the missing place a key could be built for a
-// component that has no section transform of its own.
+// layout that has no section transform of its own.
 //
 // obligation-matrix is the case it was written for: before this, its "key" was a
 // prose paragraph the author retyped on every slide, bound to nothing, and its
@@ -34,20 +34,20 @@ const setPara = (s) => `<p><code>${s}</code></p>`;
 describe('who it serves', () => {
   test('the served set is read from the manifest, not listed in the module', () => {
     // A hand-maintained list inside the transformer is the shape this whole
-    // construct replaced; it drifts when a component grows its own key and
+    // construct replaced; it drifts when a layout grows its own key and
     // leaves its name behind here.
     assert.equal(labelSetFor('obligation-matrix').keyedBy, 'transformer');
     assert.match(t.selector, /section\.obligation-matrix/);
   });
 
-  test('a component that draws its own key is not served', () => {
+  test('a layout that draws its own key is not served', () => {
     // roadmap builds its key inside its own transform. If it were also served
     // here the slide would carry two.
     assert.notEqual(labelSetFor('roadmap')?.keyedBy, 'transformer');
     assert.ok(!t.selector.includes('section.roadmap'));
   });
 
-  test('a section of an unserved component is returned untouched', () => {
+  test('a section of an unserved layout is returned untouched', () => {
     const html = '<section id="1" class="compare-table"><table><tbody><tr>'
       + FULL + '</tr></tbody></table></section>';
     assert.equal(t.applyToHtml(html), html);
@@ -98,7 +98,7 @@ describe('the swatch takes the CELL\'s own classes', () => {
 
   test('each marker keys the one state it means in every layout', () => {
     // `[ ]` is open (undetermined, here) and "does not apply" is `[!]`; exempt moved to
-    // `[/]`. No component reads a marker its own way any more.
+    // `[/]`. No layout reads a marker its own way any more.
     assert.equal(t.MARKER_STATE['[ ]'].sem, 'todo');
     assert.equal(t.MARKER_STATE['[!]'].sem, 'fail');
     assert.equal(t.MARKER_STATE['[?]'].sem, 'unknown');

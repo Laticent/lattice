@@ -81,7 +81,7 @@ renderer** produces a file the author asked for. Exports load what the deck refe
 both paths. See "What this does not do".
 
 And the cost to this repo's own content is **zero**: no deck under `examples/**`,
-`exemplars/**`, the baseline decks, or the component galleries references a remote image or
+`exemplars/**`, the baseline decks, or the layout galleries references a remote image or
 media file.
 
 ## The decision

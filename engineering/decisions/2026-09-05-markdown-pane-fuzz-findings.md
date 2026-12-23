@@ -9,7 +9,7 @@ summary: >
   with `theme:`/`size:`/`paginate:` ignored — and it persisted and survived a reload. The
   Studio's file-open door called the sanctioned normalizer and its PASTE door called nothing. Also:
   the rail read a `_class` comment anywhere on a line, so one stray character after the
-  `-->` left it naming a component the engine ignores, and it took the FIRST directive on a
+  `-->` left it naming a layout the engine ignores, and it took the FIRST directive on a
   slide where the engine applies the LAST, so merging two slides made the rail name the one
   that was absorbed; "Fix all issues" was gated on the unknown-component count while it runs
   a different repair, making it enabled-and-dead in one direction and disabled-over-a-
@@ -77,7 +77,7 @@ Measured on the built Studio with the SAME deck pasted twice:
 | | slide 1 renders | `paginate: true` |
 |---|---|---|
 | clean | `One / body` | pagination mark painted |
-| BOM | `theme: indaco paginate: true` — the YAML, set as the slide | no mark; the directive was never read |
+| BOM | `palette: indaco paginate: true` — the YAML, set as the slide | no mark; the directive was never read |
 
 It then persisted and survived a reload, so this was durable corruption of the author's source
 rather than a transient paint, and it would ride into every export.
@@ -144,7 +144,7 @@ deleted the first character of the OLD document and the two changes merged into 
 paste over a select-all left the document EMPTY. Nothing in a code review would have caught it;
 driving the real surface did, on the first run.
 
-## 2. The rail named a component the engine ignores
+## 2. The rail named a layout the engine ignores
 
 `lint.ts`'s `_class` regex was unanchored, so it matched a directive comment anywhere on any
 line. The engine requires the comment to own its line. Measured against `lib/engine/index.js`
@@ -175,13 +175,13 @@ silent and in the direction of less coverage than before.
 reason down** — its docblock says exactly this, in the repo's own words. It is the kernel that
 answers "which class governs this slide?" the way the renderer answers it, it was already in
 the docs browser bundle, and `lint.ts` already imports a sibling from `lib/core/`. So the fix
-is a delegation, not a regex: `usedComponents` and `slideClass` now ask it (HARD RULE #1, #15).
+is a delegation, not a regex: `usedLayouts` and `slideClass` now ask it (HARD RULE #1, #15).
 That also settles the indent question the first cut hedged on — a tab- or four-space-indented
 directive is an indented code block, the kernel says so, and the rail now agrees with the
 linter and the export rather than with the preview.
 
 **One consequence to know:** the kernel resolves the class in force per chunk, so an
-OVERRIDDEN directive is not reported. `usedComponents` dedupes on the winning directive's own
+OVERRIDDEN directive is not reported. `usedLayouts` dedupes on the winning directive's own
 line, which keeps a running global counted once rather than once per slide it governs — the
 count `issues` displays is a count of things an author has to go and fix.
 
@@ -204,7 +204,7 @@ DIFFERENTIAL table whose expected column is the engine's own output.
 
 ## 4. "Fix all issues" was gated on a count that is not its own
 
-The shell gated the button on `unknownComponents(source, lintKnown).length` while the button
+The shell gated the button on `unknownLayouts(source, lintKnown).length` while the button
 runs lint-core's `applyAllFixes`, which repairs a different set. Wrong in both directions, both
 reproduced on the built Studio:
 
@@ -215,8 +215,8 @@ reproduced on the built Studio:
 | `<!-- _class: kpii -->` | 1 | 1 | enabled, and it works |
 
 `withTokenSuggestion` in `lint-core.js` attaches a machine fix only when `nearestRegion` finds a
-candidate inside a length-scaled edit distance, so an unknown component is autofixable
-*sometimes*. A count of unknown components can therefore never answer "is there anything to
+candidate inside a length-scaled edit distance, so an unknown layout is autofixable
+*sometimes*. A count of unknown layouts can therefore never answer "is there anything to
 apply?".
 
 **Fix.** The editor reports what its own lint pass found — `{ total, fixable }` — from the pass
@@ -255,7 +255,7 @@ caught before it shipped only because the checker pass ran.
 
 The carry was guarded on `carried.doc === value`: byte-equality of the document, with no deck
 identity. `newDeckSource()` is deterministic, so **every new deck starts from the same template
-bytes** and the guard matched across decks. Reproduced end to end against the real component
+bytes** and the guard matched across decks. Reproduced end to end against the real layout
 and the real CodeMirror: type in deck A, undo, switch to Compose, create deck B, switch back —
 deck A's history was restored into deck B, and one ⌘⇧Z inserted text that had never been typed
 there, out through `onChange` and into the autosave as deck B's content.
@@ -382,12 +382,12 @@ with the sweep's twelve op families above is a coincidence, not a correspondence
 |---|---|---|---|
 | 1 | BOM `transactionFilter` removed | `@smoke a pasted BOM never reaches the deck source` | document differs |
 | 2 | `loadSource` normalization removed | `a deck already STORED with a BOM opens canonical` | the BOM survives |
-| 3 | `CLASS_RE` unanchored + fence-blind | `@smoke the rail names the component…` | `Expected "text", Received "kpi"` |
-| 4 | " | the 34-step walk | `the engine painted a component the slide does not name` |
-| 5 | `slideClass` back to first-wins | `@smoke the rail names the component…` | `Expected "quote", Received "big-number"` |
+| 3 | `CLASS_RE` unanchored + fence-blind | `@smoke the rail names the layout…` | `Expected "text", Received "kpi"` |
+| 4 | " | the 34-step walk | `the engine painted a layout the slide does not name` |
+| 5 | `slideClass` back to first-wins | `@smoke the rail names the layout…` | `Expected "quote", Received "big-number"` |
 | 6 | editor-state carry removed | `@smoke undo still works after a trip through Compose` | `⌘Z did nothing` |
 | 7 | carry guard loses its DECK KEY | `editor-carry.test.ts` | the predicate admits a foreign deck |
-| 8 | Fix-all gated on `unknownComponents` | `Fix all is offered exactly when…` | `a fixable finding must offer Fix all` |
+| 8 | Fix-all gated on `unknownLayouts` | `Fix all is offered exactly when…` | `a fixable finding must offer Fix all` |
 | 9 | carry guard loses its DOCUMENT check (`state.doc === value`) | `a Compose edit deliberately drops the carried history` | `a stale history must not be replayed over a Compose edit` — the pre-Compose deck came back and wiped `COMPOSEMARK` |
 | 10 | `onFix` computes its repair and drops the dispatch | `the inline Quick fix applies the repair its underline promised` | `the Quick fix did not repair the directive` (`kpii` still there) |
 | 11 | `loadSource` trims one trailing `\n` | `the deck source survives a reload byte for byte` | one character short, byte for byte |
@@ -474,7 +474,7 @@ inside a live view is just another history entry, which is why one ⌘Z pulled d
 1,933-character document into deck B and `onChange` carried it into B's saved source.
 
 **Three defects came out of that rebuild, and none was in the fix itself.** They are all the
-same shape — a channel that belonged to the COMPONENT rather than to the view, left holding the
+same shape — a channel that belonged to the LAYOUT rather than to the view, left holding the
 old view's answer after a rebuild:
 
 1. **The carry stamped the wrong deck id.** The teardown read `carryKeyRef.current`, which by
@@ -518,7 +518,7 @@ by an independent checker after this section had already been written as though 
 | 14 | " | `an undo history does not cross decks WITHOUT a Compose detour` |
 | 15 | the post-build selection re-statement removed | `coming back from Compose restores the control its selection gates` |
 | 16 | the teardown's selection withdrawal removed | `leaving the markdown pane withdraws the control its selection was gating` |
-| 17 | the carry stamps a component-level live ref (`carryKeyRef`, the shape this diff deletes) instead of the effect's closure | `an undo history does not cross decks WITHOUT a Compose detour` |
+| 17 | the carry stamps a layout-level live ref (`carryKeyRef`, the shape this diff deletes) instead of the effect's closure | `an undo history does not cross decks WITHOUT a Compose detour` |
 | 18 | `carryApplies` loses its deck key | that one **and** `the carried history does not cross decks either` |
 | 19 | BOTH selection channels removed together | `a deck switch withdraws a control that pointed at the deck you left` |
 | 20 | the cursor-slide re-statement removed | `the caret still drives the rail after a deck switch` |

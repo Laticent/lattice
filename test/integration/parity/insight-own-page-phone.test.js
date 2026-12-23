@@ -29,7 +29,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const LONG = 'The drop starts the month the onboarding call moved from week three to week one, and it holds across every cohort we tracked since, including the enterprise accounts that historically churned at twice the base rate; the pattern survives controlling for seat count, contract length and region, which is why we now treat the first-week call as a retention lever rather than a courtesy, and staff it accordingly every quarter.';
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 size: square
 ---

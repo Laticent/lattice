@@ -29,7 +29,7 @@ const TALL_BOARD = lane('Backlog') + lane('In progress') + lane('Review');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const chart = (caption) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=state-chart, class=lr} -->\n\n## Machine\n\n- Draft \`start\`\n  - -submit-> Live\n- Live \`done\`\n\n${caption}\n`;
+const chart = (caption) => `---\npalette: indaco\n---\n\n<!-- @meta{layout=state-chart, class=lr} -->\n\n## Machine\n\n- Draft \`start\`\n  - -submit-> Live\n- Live \`done\`\n\n${caption}\n`;
 const captionOf = (md) => new JSDOM(render(md).html).window.document.querySelector('.chart-caption');
 
 describe('chart caption — the lift keeps the prose mark', () => {
@@ -99,7 +99,7 @@ describe('chart caption — the CSS keeps it one inline formatting context', () 
 // the figure.
 describe('chart lead — every paragraph before the figure renders', () => {
   const bars = '- Licenses `42`\n- Services `47`\n- Support `18`\n';
-  const docOf = (md) => new JSDOM(render(`---\ntheme: indaco\n---\n\n${md}`).html).window.document;
+  const docOf = (md) => new JSDOM(render(`---\npalette: indaco\n---\n\n${md}`).html).window.document;
 
   test('on a chart slide: the first is the subtitle, the rest are leads, in order', () => {
     const doc = docOf(`<!-- @meta{layout=bar} -->\n\n## Mix\n\nFirst line.\n\nSecond, with \`code\` in it.\n\nThird.\n\n${bars}`);
@@ -136,7 +136,7 @@ describe('chart lead — every paragraph before the figure renders', () => {
 
   test('a split chart carries its leads on the cover, never on every body page', () => {
     const { carouselize } = require('../../../lib/core/carousel');
-    const md = '---\ntheme: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=kanban} -->\n\n## Board\n\nFirst line.\n\nSecond LEADX line.\n\n'
+    const md = '---\npalette: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=kanban} -->\n\n## Board\n\nFirst line.\n\nSecond LEADX line.\n\n'
       + TALL_BOARD;
     const m = render(md).html.match(/(<section[^>]*>)([\s\S]*?)<\/section>/);
     const pages = carouselize(m[1], m[2], { strategy: 'kanban-lanes' }, 2, 'kanban');
@@ -156,7 +156,7 @@ describe('chart lead — every paragraph before the figure renders', () => {
 // renders now, whole and in order, in a `div.chart-lead-block` above the figure.
 describe('chart lead blocks — every block before the figure renders', () => {
   const bars = '- Licenses `42`\n- Services `47`\n- Support `18`\n';
-  const docOf = (md) => new JSDOM(render(`---\ntheme: indaco\n---\n\n${md}`).html).window.document;
+  const docOf = (md) => new JSDOM(render(`---\npalette: indaco\n---\n\n${md}`).html).window.document;
   const kinds = (doc, scope = '') => [...doc.querySelectorAll(`${scope} .chart-lead, ${scope} .chart-lead-block`)]
     .map((el) => (el.classList.contains('chart-lead') ? `p:${el.textContent}` : el.firstElementChild.tagName.toLowerCase()));
 
@@ -195,7 +195,7 @@ describe('chart lead blocks — every block before the figure renders', () => {
 
   test('a split chart keeps a lead block on its first body page only, never on every page', () => {
     const { carouselize } = require('../../../lib/core/carousel');
-    const md = '---\ntheme: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=kanban} -->\n\n## Board\n\nFirst line.\n\n```js\nBLOCKX = 1\n```\n\n'
+    const md = '---\npalette: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=kanban} -->\n\n## Board\n\nFirst line.\n\n```js\nBLOCKX = 1\n```\n\n'
       + TALL_BOARD;
     const m = render(md).html.match(/(<section[^>]*>)([\s\S]*?)<\/section>/);
     const pages = carouselize(m[1], m[2], { strategy: 'kanban-lanes' }, 2, 'kanban');

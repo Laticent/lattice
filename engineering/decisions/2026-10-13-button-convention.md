@@ -5,7 +5,7 @@ summary: >
   means what. `secondary` fills with `--bg-alt`, 1.09:1 against a dialog surface in
   Cuoio light, so it all but disappears; `outline` is used for Cancel, for supporting
   actions and, by look, for form fields; 242 raw `<button>` elements bypass the
-  component. Proposed: Primary `default`, Secondary `outline`, Cancel `ghost`,
+  layout. Proposed: Primary `default`, Secondary `outline`, Cancel `ghost`,
   Destructive `destructive`, Tertiary `link`; retune `secondary`; add a lint gate for
   hand-styled buttons. Proposal only. Nothing here is built.
 ---
@@ -17,7 +17,7 @@ summary: >
 Building the Library's photo detail view, we could not say which button variant a
 "Suggest with AI" action should use, and the first two choices read wrongly:
 
-- `secondary` (a filled button) nearly vanished against the dialog in light theme.
+- `secondary` (a filled button) nearly vanished against the dialog in light palette.
 - A small `outline` button on a label row read as a pill, not a button, on a phone.
 
 The owner asked whether Lattice and shadcn have the usual primary, secondary and

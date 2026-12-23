@@ -83,7 +83,7 @@ A slide says revenue is $1.9M. The reader's next question is whether that is up 
 
 - **A full chart** is too big for a table cell or a KPI tile, and ten of them crowd out the point.
 - **An arrow or a percentage** gives the direction, but not the shape: steady growth and one lucky quarter look the same.
-- **A pasted image** of a chart doesn't take the theme's colors and goes stale the moment the numbers change.
+- **A pasted image** of a chart doesn't take the palette's colors and goes stale the moment the numbers change.
 
 What you want is the shape of the history, the size of a word, right where the number is.
 

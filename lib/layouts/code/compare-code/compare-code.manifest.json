@@ -1,0 +1,235 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "compare-code",
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "priority": [
+      "title",
+      "left",
+      "right"
+    ],
+    "keepTogether": [
+      "left+right"
+    ]
+  },
+  "split": {
+    "strategy": "cover-code",
+    "family": "narrative",
+    "roles": [
+      "cover",
+      "block"
+    ],
+    "note": "Title cover → one code block per page at full width. lib/core/carousel.js.",
+    "intro": "Both implementations"
+  },
+  "focusAxes": [
+    "line"
+  ],
+  "purpose": "comparison",
+  "bucket": "code",
+  "frame": "split",
+  "plugins": { "requires": ["code"] },
+  "content": "structure",
+  "tags": [
+    "snippet",
+    "contrast",
+    "tradeoff"
+  ],
+  "searchTerms": ["before and after code", "diff", "refactor", "code comparison"],
+  "description": "Two fenced code blocks side-by-side, each with a label.",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading framing the comparison."
+    },
+    "left": {
+      "selector": "p:has(> code:only-child):first-of-type + pre",
+      "match": { "kind": "fence", "nth": 1 },
+      "required": true,
+      "description": "Left label (an inline-code-only paragraph, e.g. `` `Before` ``) and the code block right after it."
+    },
+    "right": {
+      "selector": "p:has(> code:only-child):nth-of-type(2) + pre",
+      "match": { "kind": "fence", "nth": 2 },
+      "required": true,
+      "description": "Right label (an inline-code-only paragraph, e.g. `` `After` ``) and the code block right after it."
+    }
+  },
+  "skeleton": "<!-- @meta{compare-code} -->\n\n## Heading framing the comparison.\n\n`Before`\n\n```js\nfunction before() {\n  return 'old';\n}\n```\n\n`After`\n\n```js\nfunction after() {\n  return 'new';\n}\n```\n",
+  "anatomyBlock": "compare-code",
+  "sample": "<!-- @meta{compare-code} -->\n\n`Query path · report generation`\n\n## Before and after, the diff you can read aloud.\n\n`Before · one query per row`\n\n```js\nconst signals = await db.signals.findAll();\nfor (const s of signals) {\n  s.owner = await db.users.find(s.ownerId);\n}\nreturn signals;\n```\n\n`After · one batched join`\n\n```js\nconst signals = await db.signals.findAll({\n  include: { owner: true },\n});\nreturn signals;\n```\n",
+  "stressDoc": {
+    "summary": "Two ten-line panes — the side-by-side ceiling.",
+    "sample": "<!-- @meta{compare-code} -->\n\n`compare-code · stress`\n\n## Ten lines a side is the ceiling.\n\n`Before · at the pane budget`\n\n```js\nfunction beforePane(rows) {\n  const out = [];\n  for (const row of rows) {\n    // ten lines per pane is the most\n    // a side-by-side diff can hold\n    // before the type drops below\n    // back-row legibility\n    out.push(transform(row));\n  }\n  return out;\n}\n```\n\n`After · same budget, same shape`\n\n```js\nfunction afterPane(rows) {\n  // the panes must stay line-comparable:\n  // the eye pairs line N with line N\n  // across the gutter — pad or trim\n  // until the shapes align\n  return rows.map(transform);\n}\n// past ten lines a side, split the\n// comparison across two slides\n```\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use to contrast a before/after refactor, two API styles, or two configurations. Each side gets an h3 label and one fenced block."
+    },
+    {
+      "title": "Concrete code on both sides",
+      "body": "Both sides hold short, readable snippets — refactor before/after, two API styles, two configurations. The diff is the point of the slide."
+    },
+    {
+      "title": "Equal-length snippets",
+      "body": "Snippets render side-by-side. Wildly different lengths break the visual balance — trim aggressively or split into two slides."
+    },
+    {
+      "title": "Names the change",
+      "body": "The inline-code label on each side names what the reader is looking at (`` `Before` ``, `` `After` ``, `` `v1` ``, `` `v2` ``). Without labels the audience has to infer."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "One side is prose",
+      "body": "If one column is code and the other is description, use a single fenced block with surrounding prose. compare-code is for code-versus-code."
+    },
+    {
+      "title": "Snippets longer than 14 lines",
+      "body": "The text shrinks below readability past 14 lines per side. Split into two slides or extract the key delta into a smaller diff."
+    },
+    {
+      "title": "Three-way comparison",
+      "body": "compare-code is binary. For three configurations or three implementations, use prose with successive fenced blocks or a `table`."
+    },
+    {
+      "title": "Lines wider than the pane",
+      "body": "A landscape half-pane fits about 57 characters and does not wrap, so a longer line is clipped. Trim it, or use a full-width `code` slide."
+    }
+  ],
+  "related": [
+    {
+      "name": "compare-prose",
+      "when": "the change is state, not code"
+    },
+    {
+      "name": "redline",
+      "when": "the comparison is prose-versus-prose"
+    },
+    {
+      "name": "redline",
+      "when": "the change is in verbatim text or legal language"
+    },
+    {
+      "name": "table",
+      "when": "three or more variants on shared dimensions"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Using a markdown heading (`### Before`) for a column label instead of an inline-code paragraph.",
+      "fix": "The transform splits columns on `<p><code>` boundaries only — a heading isn't recognized at all, so both fenced blocks collapse into one lopsided column instead of two. Label each side with a backtick-wrapped paragraph (`` `Before` ``), matching the sample."
+    },
+    {
+      "mistake": "Omitting the second column's label.",
+      "fix": "The split happens at each label boundary — a missing second label leaves the second fenced block trailing inside the first column instead of starting a new one. Every side needs its own inline-code label."
+    },
+    {
+      "mistake": "Letting a fenced line run past the pane width.",
+      "fix": "It is clipped, not wrapped — the tail is cut at the pane edge. Keep fenced lines under ~55 characters so each source line renders whole and lines up with its counterpart across the gutter. Portrait and square decks DO wrap instead, because they stack the panes into one column where there is no pairing to preserve."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "axis": "line",
+    "at": "wide",
+    "lines": {
+      "bare": {
+        "laptop": 17,
+        "huddle": 14,
+        "conference": 10,
+        "hall": 9
+      },
+      "eyebrow": {
+        "laptop": 15,
+        "huddle": 13,
+        "conference": 9,
+        "hall": 8
+      },
+      "insight": {
+        "laptop": 13,
+        "huddle": 11,
+        "conference": 8,
+        "hall": 6
+      },
+      "eyebrowInsight": {
+        "laptop": 12,
+        "huddle": 9,
+        "conference": 6,
+        "hall": 5
+      },
+      "headed": {
+        "2": {
+          "bare": {
+            "laptop": 15,
+            "huddle": 12,
+            "conference": 9,
+            "hall": 7
+          },
+          "eyebrow": {
+            "laptop": 14,
+            "huddle": 11,
+            "conference": 8,
+            "hall": 6
+          },
+          "insight": {
+            "laptop": 11,
+            "huddle": 9,
+            "conference": 6,
+            "hall": 4
+          },
+          "eyebrowInsight": {
+            "laptop": 10,
+            "huddle": 8,
+            "conference": 5,
+            "hall": 3
+          }
+        },
+        "3": {
+          "bare": {
+            "laptop": 13,
+            "huddle": 11,
+            "conference": 8,
+            "hall": 6
+          },
+          "eyebrow": {
+            "laptop": 12,
+            "huddle": 10,
+            "conference": 7,
+            "hall": 5
+          },
+          "insight": {
+            "laptop": 10,
+            "huddle": 8,
+            "conference": 5,
+            "hall": 3
+          },
+          "eyebrowInsight": {
+            "laptop": 9,
+            "huddle": 6,
+            "conference": 4,
+            "hall": 2
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "compare",
+    "units": {
+      "side": {
+        "select": ".code-col"
+      }
+    }
+  }
+}

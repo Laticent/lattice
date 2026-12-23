@@ -5,7 +5,7 @@ import { createFocusHub } from './fuoco/hub';
 import { createPlaygroundSync, type ScrolledLayout, type SyncPorts } from './playground-sync';
 import { buildRenderedIndex } from './rendered-index';
 
-const deck = ['---', 'theme: indaco', '---', '', '# One', 'alpha', '', '---', '', '# Two', 'beta', '', '---', '', '# Three', 'gamma', '', '---', '', '# Four', 'delta', '', '---', '', '# Five', 'epsilon', ''].join('\n');
+const deck = ['---', 'palette: indaco', '---', '', '# One', 'alpha', '', '---', '', '# Two', 'beta', '', '---', '', '# Three', 'gamma', '', '---', '', '# Four', 'delta', '', '---', '', '# Five', 'epsilon', ''].join('\n');
 const SLIDES = 5;
 const pageOf = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
 const at = (needle: string, from = 0) => deck.indexOf(needle, from);

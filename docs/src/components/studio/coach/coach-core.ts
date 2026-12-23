@@ -28,7 +28,7 @@ export type CoachAssessment = {
 	findings: Finding[];
 };
 
-export type CoachComponent = { name: string; bucket?: string; density?: unknown };
+export type CoachLayout = { name: string; bucket?: string; density?: unknown };
 
 // biome-ignore lint/suspicious/noExplicitAny: authoring-core is an untyped generated bundle.
 let coreMod: any = null;
@@ -62,7 +62,7 @@ export function hasContent(src: string): boolean {
  *  Never throws into render. Runs in the Studio's lint worker (lint/lint-client.js), where it shares the editor's lint
  *  pass, and on the main thread where no worker can run. Resolves null when a newer assessment replaced this one before
  *  it started: its deck is already stale, and the caller drops it. */
-export async function assessDeck(source: string, lintVocab: unknown, components: CoachComponent[] = [], extraNames: string[] = [], extraFinishes: string[] = [], profileOverride?: string, extraThemes: string[] = [], lane: string | null = 'coach'): Promise<CoachAssessment | null> {
+export async function assessDeck(source: string, lintVocab: unknown, components: CoachLayout[] = [], extraNames: string[] = [], extraFinishes: string[] = [], profileOverride?: string, extraThemes: string[] = [], lane: string | null = 'coach'): Promise<CoachAssessment | null> {
 	const src = String(source ?? '');
 	if (!hasContent(src)) return { hasContent: false, scorecard: null, findings: [] };
 	const v = lintVocab as { names?: unknown } | null;
@@ -76,8 +76,8 @@ export async function assessDeck(source: string, lintVocab: unknown, components:
 		for (const n of extraNames) if (n) vocab.names.add(n);
 		if (extraFinishes.length) vocab.finishNames = [...(vocab.finishNames || []), ...extraFinishes];
 		// A saved theme is a theme this deck can name; the page vocab carries only the shipped ones,
-		// so without these `unknown-theme` would dock the Craft score of a deck on a saved theme.
-		if (extraThemes.length) vocab.themeNames = [...(vocab.themeNames || []), ...extraThemes];
+		// so without these `unknown-palette` would dock the Craft score of a deck on a saved theme.
+		if (extraThemes.length) vocab.paletteNames = [...(vocab.paletteNames || []), ...extraThemes];
 	}
 	try {
 		// Loaded on the first assessment, which waits for the first slide: off the Studio's startup path.

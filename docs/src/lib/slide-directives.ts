@@ -68,7 +68,7 @@ export function isPaneMarkerBody(body: string): boolean {
 	const p = parsePaneMarker(`<!-- ${t} -->`);
 	if (!p) return false;
 	if (p.panes !== null) return true;
-	// The alias is one component (plus `no-title`), as lib/core/pane-spec.js `parseMarker` reads it:
+	// The alias is one layout (plus `no-title`), as lib/core/pane-spec.js `parseMarker` reads it:
 	// `pane: check the numbers` is a plain comment.
 	return !p.pane?.legacy || /^[a-z][\w-]*(?:\s+no-title)*$/.test(p.pane.value);
 }

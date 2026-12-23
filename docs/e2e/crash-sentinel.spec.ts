@@ -222,12 +222,12 @@ async function expectReportReadsWell(page: Parameters<typeof gotoStudio>[0]) {
 				if (opaque(getComputedStyle(chain[i]).backgroundColor)) base = i;
 			}
 			if (base < 0) return null; // nothing opaque anywhere — refuse to guess
-			let backdrop = px(getComputedStyle(chain[base]).backgroundColor);
+			let background = px(getComputedStyle(chain[base]).backgroundColor);
 			for (const layer of chain.slice(base + 1)) {
-				backdrop = px(getComputedStyle(layer).backgroundColor, `rgb(${backdrop[0]},${backdrop[1]},${backdrop[2]})`);
+				background = px(getComputedStyle(layer).backgroundColor, `rgb(${background[0]},${background[1]},${background[2]})`);
 			}
-			const a = lum(px(getComputedStyle(node).color, `rgb(${backdrop[0]},${backdrop[1]},${backdrop[2]})`));
-			const b = lum(backdrop);
+			const a = lum(px(getComputedStyle(node).color, `rgb(${background[0]},${background[1]},${background[2]})`));
+			const b = lum(background);
 			return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 		};
 		const layers: Record<string, number | null> = {};
@@ -242,7 +242,7 @@ async function expectReportReadsWell(page: Parameters<typeof gotoStudio>[0]) {
 		// `null` means the walk found nothing opaque to stand on, so the ratio is
 		// unknowable rather than bad. It fails — an unmeasurable contrast is not a
 		// passing one, and this is the branch that would otherwise quietly return to
-		// guessing a backdrop.
+		// guessing a background.
 		expect(
 			ratio,
 			`${layer} contrast against the surface it is painted on (null = no opaque layer beneath it, so this could not be measured)`,

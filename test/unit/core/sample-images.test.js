@@ -206,8 +206,8 @@ describe('sample: — every reference the repo ships names a real file', () => {
     assert.deepEqual(missing, []);
   });
 
-  test('every insert template in a component manifest shows real pictures, not invented paths', () => {
-    const { loadAll } = require('../../../lib/components');
+  test('every insert template in a layout manifest shows real pictures, not invented paths', () => {
+    const { loadAll } = require('../../../lib/layouts');
     const bad = [];
     for (const m of loadAll()) {
       for (const [field, md] of [['skeleton', m.skeleton], ['sample', m.sample]]) {

@@ -22,7 +22,7 @@ const sectionsOf = (html) => html.match(/<section[\s\S]*?<\/section>/g) || [];
 const attr = (s, name) => (s.match(new RegExp(`<section[^>]*\\s${name}="([^"]*)"`)) || [])[1];
 const rail = (html) => (html.match(/<div class="tile-progress"[\s\S]*?<\/div>/) || [''])[0];
 const glyph = (html) => (html.match(/class="tile-watermark[^"]*"[^>]*>([^<]*)</) || ['', ''])[1];
-const deckOf = (slides, fm = '') => `---\ntheme: indaco\npagination: true\n${fm}---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deckOf = (slides, fm = '') => `---\npalette: indaco\npagination: true\n${fm}---\n\n${slides.join('\n\n---\n\n')}\n`;
 // `progress-track: on` draws the rail from two sections, so a six-slide fixture has one to compare.
 const RAIL_ON = 'progress-track: on\n';
 const marker = (html) => (html.match(/<span class="divider-marker-count">([^<]*)</) || ['', ''])[1];
@@ -99,12 +99,12 @@ describe('the checker\'s findings, pinned', () => {
   const marks = (md) => sectionsOf(createEngine().render(md, 'lattice').html).map((x) => (attr(x, 'data-lattice-hidden') ? 'H' : attr(x, 'data-lattice-pagination') ?? '-'));
 
   test('split: headings — a hide anywhere in a `---` block hides every part of it', () => {
-    const md = '---\ntheme: indaco\nsplit: headings\npagination: true\n---\n\n## A\n\n---\n\n<!-- @meta{hide} -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\n<!-- @meta{hide} -->\n## D2\n\n---\n\n## E\n';
+    const md = '---\npalette: indaco\nsplit: headings\npagination: true\n---\n\n## A\n\n---\n\n<!-- @meta{hide} -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\n<!-- @meta{hide} -->\n## D2\n\n---\n\n## E\n';
     assert.deepEqual(marks(md), ['1', 'H', 'H', 'H', 'H', '2']);
   });
 
   test('a hidden pane-split slide hides every pane page', () => {
-    const md = '---\ntheme: indaco\npagination: true\nsize: square\n---\n\n# A\n\n---\n\n<!-- @meta{hide} -->\n## Panes.\n\n<!-- @meta{layout=columns, class=ratio-55-45} -->\n<!-- @meta{pane=bar} -->\n\np95.\n\n- Before `840`\n- After `190`\n\n<!-- @meta{pane=list} -->\n\n- one\n- two\n\n---\n\n# C\n';
+    const md = '---\npalette: indaco\npagination: true\nsize: square\n---\n\n# A\n\n---\n\n<!-- @meta{hide} -->\n## Panes.\n\n<!-- @meta{layout=columns, class=ratio-55-45} -->\n<!-- @meta{pane=bar} -->\n\np95.\n\n- Before `840`\n- After `190`\n\n<!-- @meta{pane=list} -->\n\n- one\n- two\n\n---\n\n# C\n';
     const m = marks(md);
     assert.deepEqual([m[0], m[m.length - 1]], ['1', '2']);
     assert.ok(m.slice(1, -1).length >= 1 && m.slice(1, -1).every((x) => x === 'H'), m.join(' '));
@@ -130,7 +130,7 @@ describe('the checker\'s findings, pinned', () => {
   });
 
   test('front-matter `hide:` hides nothing: hide is a slide key', () => {
-    const md = '---\ntheme: indaco\npagination: true\nhide: true\n---\n\n## A\n\n---\n\n## B\n';
+    const md = '---\npalette: indaco\npagination: true\nhide: true\n---\n\n## A\n\n---\n\n## B\n';
     assert.deepEqual(marks(md), ['1', '2']);
   });
 
@@ -150,7 +150,7 @@ describe('the second checker\'s findings, pinned', () => {
   });
 
   test('split: headings — a block is shown or hidden WHOLE, whichever part its comments sit in', () => {
-    const md = '---\ntheme: indaco\nsplit: headings\npagination: true\n---\n\n<!-- @meta{hide} -->\n## B1\n\nb\n\n<!-- @meta{hide=false} -->\n## B2\n\n---\n\n## C\n';
+    const md = '---\npalette: indaco\nsplit: headings\npagination: true\n---\n\n<!-- @meta{hide} -->\n## B1\n\nb\n\n<!-- @meta{hide=false} -->\n## B2\n\n---\n\n## C\n';
     assert.deepEqual(marks(md), ['1', '2', '3']);
   });
 
@@ -170,6 +170,8 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     ['explicitly shown', [BODY(1), hide(BODY(2), '<!-- @meta{hide=false} -->'), BODY(3)]],
     ['hidden divider', [DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)]],
     ['hidden divider, rail on', [DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)], RAIL_ON],
+    // A slide picked by its place (lib/engine/positional.js): the place counts the hidden slide, alone as in the deck.
+    ['positional rules, a slide hidden', [BODY(1), hide(BODY(2)), BODY(3), BODY(4), BODY(5)], 'style: "section:nth-of-type(3) h2 { outline: 1px solid } section:last-child { outline: 0 } section:nth-of-type(odd) { x: 1 }"\n'],
   ];
 
   test('a `hide` shown inside code is not a directive, and the slice path still positions every slide', () => {
@@ -180,7 +182,7 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     const full = sectionsOf(createEngine().render(deck, 'lattice').html);
     assert.deepEqual(full.map((x) => attr(x, 'data-lattice-pagination')), ['1', '2', '3']);
     assert.equal(attr(full[1], 'data-lattice-hidden'), undefined);
-    assert.deepEqual(core.supplyablePosition(deck, 1, slides.length), { offset: 1, total: 3, deckSection: undefined });
+    assert.deepEqual(core.supplyablePosition(deck, 1, slides.length), { offset: 1, total: 3, at: 2, of: 3, deckSection: undefined });
   });
 
   for (const [label, slides, fm = ''] of cases) {
@@ -197,6 +199,9 @@ describe('slice path: the supplied position == the whole-deck render', () => {
           assert.equal(attr(alone, a), attr(full[k], a), `${label}: ${a} differs on slide ${k + 1}`);
         }
         assert.equal(rail(alone), rail(full[k]), `${label}: rail differs on slide ${k + 1}`);
+        // A slide's place in the deck (lib/engine/positional.js): alone, it earns the classes it earns in its deck.
+        const pos = (x) => (attr(x, 'class') || '').split(/\s+/).filter((c) => c.startsWith('lattice-pos-')).join(' ');
+        assert.equal(pos(alone), pos(full[k]), `${label}: position classes differ on slide ${k + 1}`);
         assert.equal(glyph(alone), glyph(full[k]), `${label}: glyph differs on slide ${k + 1}`);
       });
     });

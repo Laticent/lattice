@@ -59,7 +59,7 @@ function proseDeck(n: number): string {
  * gating the deck render helped at all.
  */
 function defaultDeck(n: number): string {
-	return `---\ntheme: indaco\n---\n\n${proseSlides(n)}\n`;
+	return `---\npalette: indaco\n---\n\n${proseSlides(n)}\n`;
 }
 /** The first `n` slides of the real gallery — the heavy end of what authors actually write. */
 function galleryDeck(n: number): string {

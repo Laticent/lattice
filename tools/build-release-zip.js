@@ -5,7 +5,7 @@
  * GitHub's auto-generated "Source code" archive (the whole repo) and the
  * npm tarball (`files` allowlist). This zip is the "download, unzip, use
  * Lattice" bundle, including the things npm deliberately drops — the
- * gallery PDFs and example-deck PDFs — so the component reference and
+ * gallery PDFs and example-deck PDFs — so the layout reference and
  * showcase are browsable offline.
  *
  * Built with `git archive` from HEAD, which makes the zip:
@@ -15,8 +15,8 @@
  * Because it archives HEAD (not the working tree), uncommitted changes are
  * NOT included — the tool refuses to run on a dirty tree unless
  * --allow-dirty. The repo layout is preserved under a `lattice-v<x.y.z>/`
- * prefix so the relative PDF links in dist/docs/components.md
- * (../../lib/components/...) resolve inside the unzipped tree.
+ * prefix so the relative PDF links in dist/docs/layouts.md
+ * (../../lib/layouts/...) resolve inside the unzipped tree.
  *
  * Output: release/lattice-v<version>.zip (release/ is gitignored — the zip
  * is uploaded to the GitHub Release, never committed).
@@ -44,8 +44,8 @@ const OUT_FILE = path.join(OUT_DIR, `lattice-v${VERSION}.zip`);
 // Curated full-showcase set, repo-relative. `git archive` includes only
 // tracked files under each path, so untracked HTML / *.tmp.md renders are
 // excluded for free. lib/ carries both the engine runtime deps
-// (lib/transformers, lib/core, lib/components/**/*.transform.js,
-// lib/integrations) and the 142 gallery PDFs the component reference links.
+// (lib/transformers, lib/core, lib/layouts/**/*.transform.js,
+// lib/integrations) and the 142 gallery PDFs the layout reference links.
 // NOT 'dist' — see DISK_PATHS below. `git archive` is tracked-only, and dist/ is
 // built, not committed, so listing it here made the whole command exit 128 with
 // `fatal: pathspec 'dist' did not match any files`, and merely dropping it would
@@ -54,8 +54,8 @@ const OUT_FILE = path.join(OUT_DIR, `lattice-v${VERSION}.zip`);
 const LICENSE_FILES = ['LICENSE', 'LICENSE-EXCEPTIONS', 'LICENSING.md', 'TRADEMARKS.md'];
 
 const PATHSPECS = [
-  'lib',                   // engine deps + per-component css/docs/manifests + gallery PDFs
-  'themes',                // all palette files
+  'lib',                   // engine deps + per-layout css/docs/manifests + gallery PDFs
+  'palettes',              // all palette files
   'examples',              // showcase decks + their PDFs
   'design/skill.md',       // authoring contract
   'design/design-system.md',
@@ -114,7 +114,7 @@ function main() {
 
   // dist/ is BUILT, not committed, so `git archive` cannot see it — it has to be
   // added from the working tree. Without this the zip is an engine-less showcase:
-  // no lattice.css, no emulator, no marp-kit, and dist/docs/components.md's
+  // no lattice.css, no emulator, no marp-kit, and dist/docs/layouts.md's
   // relative PDF links (the reason the lattice-v<x>/ prefix exists) resolve to
   // nothing. `zip -r` appends into the archive git archive just wrote, under the
   // same prefix, so the layout is identical to what shipped before.

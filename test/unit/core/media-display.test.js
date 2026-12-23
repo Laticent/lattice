@@ -95,7 +95,7 @@ describe('narration speaks the stamped words, never the visible caption or a for
   test('title then description, two sentences, whatever show= made visible', async () => {
     const { projectDeckToScript } = await import('../../../lib/transformers/prose-projection.mjs');
     const engine = require('../../../lib/engine');
-    const deck = (rec) => `---\ntheme: indaco\n---\n\n<!-- _class: content -->\n\n## Tour\n\n${rec}\n`;
+    const deck = (rec) => `---\npalette: indaco\n---\n\n<!-- _class: content -->\n\n## Tour\n\n${rec}\n`;
     for (const show of ['none', 'title', 'all']) {
       const { html } = engine.render(deck(`\`>{"https://youtu.be/dQw4w9WgXcQ", title="Q3 offsite", description="The field team at Lake Louise", show=${show}}\``));
       const dom = new JSDOM(`<!doctype html><body>${html}</body>`);
@@ -108,7 +108,7 @@ describe('narration speaks the stamped words, never the visible caption or a for
 
   test('author HTML cannot stamp a figure\'s words', () => {
     const engine = require('../../../lib/engine');
-    const { html } = engine.render('---\ntheme: indaco\n---\n\n<figure data-lattice-media="image" data-lattice-title="Forged"></figure>\n');
+    const { html } = engine.render('---\npalette: indaco\n---\n\n<figure data-lattice-media="image" data-lattice-title="Forged"></figure>\n');
     assert.doesNotMatch(html, / data-lattice-title="Forged"/);
     assert.doesNotMatch(html, / data-lattice-media="image"/);
   });

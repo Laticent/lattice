@@ -31,7 +31,7 @@
 // (studios + library themes), content-visibility + cursor + active outline + the
 // print page + the cursor↔slide SYNC agent (Drawing Board), and the vendored
 // @font-face CSS (Drawing Board). Everything host-specific — which deck to render,
-// theme resolution, the component bridge, the editor wiring — stays in the host
+// theme resolution, the layout bridge, the editor wiring — stays in the host
 // controller; this module owns only HOW a rendered deck becomes a live preview.
 //
 // GRACEFUL DEGRADATION: the height clamp uses `overflow:clip` + `overflow-clip-
@@ -77,7 +77,7 @@ export { previewCspMeta, splitSections };
 // a FLOATING major, so jsdelivr served whatever 11.x was current — with no `integrity`
 // attribute, inside the preview frame, on the surface that holds the user's OpenRouter
 // key (HARD RULE #22's threat model exactly). The landing page was live on that path:
-// index.astro gates its `diagram` field card on ```mermaid (via CARD_COMPONENTS) and passed no URL.
+// index.astro gates its `diagram` field card on ```mermaid (via CARD_LAYOUTS) and passed no URL.
 //
 // A plugin's document stylesheet (KaTeX's, the math plugin's `assets`) is no longer threaded
 // either: it is read from beside `runtimeUrl` (lib/plugins/plugin-assets.mjs), where
@@ -184,7 +184,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 	return (
 		'html,body{margin:0;padding:' + padding + 'px;background:' + bg + ';}' +
 		// Center a short deck in the viewport instead of pinning it to the top with a
-		// large void below (a single-component preview should sit centered, like the
+		// large void below (a single-layout preview should sit centered, like the
 		// component-page specimens). `safe center` falls back to top-alignment the
 		// moment the deck is taller than the viewport, so it never clips or fights the
 		// scroll. Off for the cursor-sync filmstrip (Drawing Board), whose scroll math

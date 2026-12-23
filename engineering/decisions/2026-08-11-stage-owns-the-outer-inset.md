@@ -65,7 +65,7 @@ Distance from the slide edge to the body box:
 | **chart** | `.chart-body` | stage **+ a width calc + padding** | 128 | **192** ⚠️⚠️ |
 
 Both violators re-derived the inset with the *same* expression,
-`calc(100cqi - 2 * var(--sp-2xl))`, which appeared in exactly two components and
+`calc(100cqi - 2 * var(--sp-2xl))`, which appeared in exactly two layouts and
 nowhere else in `lib/`. The shape is invisible as a defect because it reads as
 **sizing**: it takes the container's own width in container units and subtracts a
 spacing token, and the box it produces is centered, inside the frame, and
@@ -346,7 +346,7 @@ Only the TOP token has a seam to sit in on the `no-form` path; that section's ow
   threshold moving again, in the strict direction, when it zeroes that
   `--chart-inset-*`.** `chart-overflow-preserved.test.js` is 7/7 green.
 
-### 7.1 The corpus sweep, and the two components it condemned
+### 7.1 The corpus sweep, and the two layouts it condemned
 
 `npm run overflow:check` renders all 268 committed decks and ratchets clipped
 pages against `test/integration/overflow-baseline.json`. It is the instrument
@@ -363,7 +363,7 @@ QUALITY BAR's rebuild-and-actually-look-at-it earning its keep — every automat
 gate in the repo was green on that page.
 
 Scoping to the inline axis took nine decks to four. The remaining four were one
-component each, both latent for as long as they had existed and both tipped into
+layout each, both latent for as long as they had existed and both tipped into
 failure by the inline reclaim — HARD RULE #18's "a pre-existing fragility your
 change merely tipped into failure" case, which is fixed, not filed:
 
@@ -541,7 +541,7 @@ so it is genuinely safe at the trim.
 
 **The CSS floor is the second half of the fix, not the whole of it — the first
 half already existed and had never been wired up.** The house answer to "this
-layout must not bleed" is authoring-level: a prose-dense component declares
+layout must not bleed" is authoring-level: a prose-dense layout declares
 `"excludes": ["claim-bleed"]` in its manifest and `lint-core`'s
 `claim-bleed-unsafe` warns the author off to `claim-hero` (2026-07-03 claim
 decision §8, and `base.docs.md` states it plainly — *"`claim-bleed` is a
@@ -615,13 +615,13 @@ bundle through an entirely different path (no print box, no page box, a scaled
 container).
 
 So it was driven. `cd docs && npm run dev`, then a real browser that **clicks the
-Playground's own component picker** and selects each chart in turn — not a
+Playground's own layout picker** and selects each chart in turn — not a
 synthetic harness, not a hand-built document. Measured inside the live preview
 iframe, normalizing out the preview's own scale (1.045):
 
 | | |
 |---|---|
-| components driven through the real picker | **14 / 14** |
+| layouts driven through the real picker | **14 / 14** |
 | chart slides measured in the live preview | **105** |
 | inset violations (body vs holder content box) | **0** |
 | chart body misaligned with its own masthead | **0** |
@@ -690,7 +690,7 @@ split:
   realistic gallery-sized matrix overflows the slide at portrait — measured on
   `origin/main`, on **both** the Form and `no-form` paths, with the same content.
   It is pre-existing and matrix-grid has no adaptive arm to tune; a real fix is
-  explicit column tracks, which is a component redesign, not this diff. **What
+  explicit column tracks, which is a layout redesign, not this diff. **What
   this change does do is move the threshold**: `no-form` at portrait went from a
   26.325px margin to the frame's 54px (see below), so content sitting between the
   two now clips where it did not. That is the "latent fragility your change tipped

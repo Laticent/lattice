@@ -2,7 +2,7 @@
  * (Until 2026-11-10 all of this was scoped to `section.video`, so `@video{…}` on any other slide drew a bare text link:
  * engineering/decisions/2026-10-16-media-plugins.md §9.) The frame, the finish, the tone, the size and the words under the
  * poster are the shared display layer's (lib/base/base.media.css); the `video` slide's compositions are the component's
- * (lib/components/imagery/video/video.styles.css), which sets this figure's exposed properties from outside and never
+ * (lib/layouts/imagery/video/video.styles.css), which sets this figure's exposed properties from outside and never
  * reaches into it for its text (§4.11).
  *
  * The figure, as lib/plugins/video/video.inline.js draws it:

@@ -38,7 +38,7 @@ export function slideBox(w = DEFAULT_W, h = DEFAULT_H) {
 	return '.lattice>section{width:' + w + 'px;height:' + h + 'px}';
 }
 
-// Single-slide hosts (landing hero, component specimens) render ONE slide and
+// Single-slide hosts (landing hero, layout specimens) render ONE slide and
 // scale the whole iframe ELEMENT to fit, so they also lock the viewport + the
 // `.lattice` wrapper to one slide. The playground renders a multi-slide deck
 // and scales each `<section>` individually, so it uses slideBox() alone.

@@ -9,7 +9,7 @@ const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const { render } = require('../../../lib/engine');
 
 const vocab = buildVocab();
-const deck = (fm, body = '## B.\n\nText.\n') => `---\ntheme: indaco\n${fm}\n---\n\n# A\n\n---\n\n${body}`;
+const deck = (fm, body = '## B.\n\nText.\n') => `---\npalette: indaco\n${fm}\n---\n\n# A\n\n---\n\n${body}`;
 const rules = (src) => lintText(src, { vocab }).filter((f) => /key-renamed|unknown-status-shape|unknown-class/.test(f.rule));
 
 test('progress-rail: is a key-renamed error, and the fix keeps the words', () => {

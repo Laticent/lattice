@@ -99,7 +99,7 @@ first fence was inside the control.
   `overflow-hidden rounded-xl`; the field's wrapper does not need a clip at all.
 
 The rule worth carrying out of this: **an absolutely-positioned child has to clear
-every clipping context between it and its containing block, and a component's own
+every clipping context between it and its containing block, and a layout's own
 base classes are one of them.** When a popover does not paint, walk the chain from
 the card outward and read the *computed* styles — including the element you just
 wrote — before concluding the architecture is at fault. Two clips in series, each
@@ -699,7 +699,7 @@ tablet, and `scrollWidth === clientWidth` at both — the reclaim is intact.
 
 **What goes in is "everything the row hides"** — the owner's call over a narrower
 Present/Share/feedback set. That is a different list per tier, and the gates are load-bearing:
-desktop displaces theme, light/dark, tours, Present, Share, feedback and Workspace; tablet
+desktop displaces palette, light/dark, tours, Present, Share, feedback and Workspace; tablet
 displaces Coach, Chat, Settings and the ⋯ menu itself, so everything reachable THROUGH that ⋯
 (Library, Reader views) is displaced too and belongs in here. Measured: 28 rows at desktop,
 33 at tablet. The one row deliberately omitted is the ⋯ menu's "Search / commands" — it opens
@@ -775,7 +775,7 @@ Everything else overflows, in row order, into a permanent "More controls" menu:
 
 | leaves at | control |
 |---|---|
-| below `xl` (1280) | theme + light/dark segment, tours, and the rules bracketing them |
+| below `xl` (1280) | palette + light/dark segment, tours, and the rules bracketing them |
 | below `lg` (1024) | Send feedback |
 | below `md` (768) | Present, Share |
 | removed from the row entirely | Coach, Chat, Settings (tablet-only inline buttons; the menu carries them at every width) |
@@ -797,7 +797,7 @@ The Studio renders a SLIM header at Read/Write ≥1100 and a FULL one elsewhere.
 drew a bare `LatticeMark`; the full one drew the workspace-launcher dropdown. So resizing a
 desktop window across 1099 made the launcher appear out of nowhere — the first item on the
 owner's persist list, behaving as a tier artifact. It is now one hoisted `workspaceLauncher`
-used by both. The two headers still differ above `xl` at Craft (it keeps theme and tours),
+used by both. The two headers still differ above `xl` at Craft (it keeps palette and tours),
 which is a STOP difference and intended; below that they are the same row.
 
 ### What the guards had to learn

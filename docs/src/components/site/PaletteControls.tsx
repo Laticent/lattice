@@ -7,7 +7,7 @@ import { paletteLabel } from '@/lib/palette-label';
 import { CHROME_CHANGE_EVENT, cycleModePref, DEFAULT_PALETTE, MODE_KEY, MODE_PREF_ATTR, type Mode, type ModePref, PALETTE_KEY, setPalette, syncFromStorage, watchSystemMode } from '@/lib/site-chrome';
 
 // The Drawing Board's deck-theme-writing chrome bus (present ONLY on that route).
-// When it exists, a pick WRITES the deck's `theme:` front matter (authoring) and
+// When it exists, a pick WRITES the deck's `palette:` front matter (authoring) and
 // the controller mirrors it back via `db-chrome-sync`; elsewhere a pick just sets
 // the site palette via site-chrome.ts. Same component, context-aware behavior.
 type ChromeBus = {
@@ -39,13 +39,13 @@ function seeded(attr: string, allowed: readonly string[], fallback: string): str
 
 /**
  * THE theme dropdown + light/dark toggle — one global chrome component mounted on
- * every surface (landing, playground, workbench, component pages, Drawing Board).
+ * every surface (landing, playground, workbench, layout pages, Drawing Board).
  * Items render through the shared <PaletteSelectItems> so the list is identical
  * everywhere (brand palettes, then a labeled Accessibility group for the a11y-*
  * themes). It never owns first paint — the pre-paint <head> script does.
  *
  * Behavior is context-aware via the Drawing Board chrome bus (window.__dbChrome):
- *   - Drawing Board: picking writes the deck's `theme:` (authoring); state is
+ *   - Drawing Board: picking writes the deck's `palette:` (authoring); state is
  *     pulled from the bus and pushed by `db-chrome-ready` / `db-chrome-sync`.
  *   - Everywhere else: picking sets the site palette (data-palette + localStorage)
  *     via site-chrome.ts; state syncs from storage + cross-tab `storage` events.
@@ -185,7 +185,7 @@ export default function PaletteControls({ palettes, compact = false }: { palette
 				<Select value={opts.includes(palette) ? palette : ''} onValueChange={onPalette}>
 					<SelectTrigger
 						size="sm"
-						aria-label="Theme"
+						aria-label="Palette"
 						// Room for the a11y group's longest name ("Achromatopsia") from sm up;
 						// 8.5rem on mobile so the topbar can't overflow ≤390px; truncate (not
 						// clip) a long name — the primitive's display:flex defeats line-clamp.
@@ -205,7 +205,7 @@ export default function PaletteControls({ palettes, compact = false }: { palette
 						    on a non-default palette; this way the same markup is produced on both
 						    sides and the answer comes from an attribute that is set before the
 						    header is parsed, so the first frame is already right. */}
-						<SelectValue placeholder="Theme">
+						<SelectValue placeholder="Palette">
 							{opts.map((p) => (
 								<span key={p} data-palette-label={p}>
 									{paletteLabel(p)}

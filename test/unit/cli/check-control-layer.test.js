@@ -19,7 +19,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const PLAYER = read('lib/export/player-core.mjs');
 
 describe('the live tree passes', () => {
-	test('layer, player, Studio components and the Tailwind bridge', () => {
+	test('layer, player, Studio layouts and the Tailwind bridge', () => {
 		assert.deepEqual(ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }), []);
 		assert.deepEqual(ccl.playerProblems(PLAYER), []);
 		for (const n of ['button', 'dropdown-menu', 'toolbar']) assert.deepEqual(ccl.studioProblems(n, read(`docs/src/components/ui/${n}.tsx`)), [], n);
@@ -94,7 +94,7 @@ describe('failing arms', () => {
 		assert.match(p[0], /lp-full.*carries no class="lx-ctl"/);
 	});
 
-	test('a Studio component: an arbitrary literal, a Tailwind scale for an owned value, a hex', () => {
+	test('a Studio layout: an arbitrary literal, a Tailwind scale for an owned value, a hex', () => {
 		const p = ccl.studioProblems('x.tsx', 'const c = "rounded-[6px] focus-visible:ring-[3px] shadow-md disabled:opacity-50 text-[#333]"');
 		assert.equal(p.length, 6, p.join('\n'));
 		// An opacity mix of a layer role; spacing steps pass, since Tailwind's spacing unit is the layer's.
@@ -107,7 +107,7 @@ describe('failing arms', () => {
 		assert.ok(p.some((m) => /hex color/.test(m)));
 	});
 
-	test('a Studio component: comments are prose, not classes (no false red on an issue number or a note)', () => {
+	test('a Studio layout: comments are prose, not classes (no false red on an issue number or a note)', () => {
 		assert.deepEqual(ccl.studioProblems('x.tsx', '// see #4109 for why; this was shadow-md before\n/* h-9 once */\nconst c = "h-(--ctl-h)"'), []);
 	});
 

@@ -41,7 +41,7 @@ const SANCTIONED = [
        + 'slide, read as texture rather than text, and several are watermark-scale (16cqi).',
   },
   {
-    file: 'lib/components/statement/split-panel/split-panel.styles.css',
+    file: 'lib/layouts/statement/split-panel/split-panel.styles.css',
     count: 4,
     why: 'oversized decorative open-quote glyph (17.2cqi) and a counter numeral inside a '
        + 'fixed accent disc.',

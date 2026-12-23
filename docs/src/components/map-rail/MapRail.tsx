@@ -68,7 +68,7 @@ export interface MapRailProps {
 	 *  (Veduta README, "Why the Studio's stage is one frame"), so in production this price binds nothing. Omit it
 	 *  when the stage is not priced. */
 	stage?: { cost: number };
-	/** A short visible caption beside a tile's number (the Studio's component class, which the pill navigator showed
+	/** A short visible caption beside a tile's number (the Studio's layout class, which the pill navigator showed
 	 *  and no slide renders). Called only for mounted tiles. Return '' for none. Passing it moves the number and the
 	 *  caption off the picture into a pill-shaped row under it (CAPTION_BAND), which adds to each tile's length. */
 	caption?: (unit: number) => string;

@@ -1,5 +1,5 @@
 /**
- * The component gate's rule walk (lib/layout/gate.js `eachRule`, behind `findUnscopedSelectors` and `gateCss`) reads the
+ * The layout gate's rule walk (lib/layout/gate.js `eachRule`, behind `findUnscopedSelectors` and `gateCss`) reads the
  * CSS tokenizer's tokens (Segno P5c), so a rule boundary is one only where CSS draws it. The hand-written walk matched
  * braces by count: an escaped `\{` opened a block and a `}` inside a `(` block closed one, so a top-level rule was read as
  * nested and passed. Chromium applied it to every slide (the P5c scope oracle: 315 of 3,000 accepted sheets escaped their
@@ -85,7 +85,7 @@ test('a rule nested in a style rule is read as the selectors it resolves to, so 
   assert.equal(gateCss(`section.xq { ${deep} }`, 'xq').ok, false);
 });
 
-test('@scope rooted at the component confines its rules; any other root is entered (the #3746 inversion)', () => {
+test('@scope rooted at the layout confines its rules; any other root is entered (the #3746 inversion)', () => {
   assert.deepEqual(unscoped('@scope (section.xq) { :scope { padding: var(--sp) } img { width: 100% } }'), []);
   assert.deepEqual(unscoped('@scope (section.xq) to (.stop) { :scope ~ section { x: y } }'), []);
   assert.deepEqual(unscoped('@scope (section.xq, body) { img { width: 100% } }'), ['img'], 'every root must carry the class');
@@ -94,9 +94,9 @@ test('@scope rooted at the component confines its rules; any other root is enter
   assert.equal(gateCss('@scope (section.xq) { @page { size: a3 } }', 'xq').ok, false);
 });
 
-test('an at-rule that names something every slide shares needs the component prefix; @page fails closed (round 2)', () => {
+test('an at-rule that names something every slide shares needs the layout prefix; @page fails closed (round 2)', () => {
   // `@property --color-text { … initial-value: red }` turned every slide red in Chromium.
-  // A dashed registration is refused even with the prefix: a component named `fs` would own `--fs-body` (round 3).
+  // A dashed registration is refused even with the prefix: a layout named `fs` would own `--fs-body` (round 3).
   const refused = ['@property --color-text { syntax: "<color>"; inherits: false; initial-value: red }',
     '@property --xq-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg }', '@property --x\\71-a { syntax: "*"; inherits: false }',
     '@keyframes spin { from { opacity: 0 } }', '@-webkit-keyframes spin { from { opacity: 0 } }', '@keyframes "spin" { to { opacity: 0 } }',
@@ -114,7 +114,7 @@ test('an at-rule that names something every slide shares needs the component pre
   assert.match(named.message, /start the name with xq-/);
   const [at] = gateCss('section.xq{} @function --f() { result: 1px }', 'xq').findings.filter((f) => f.rule === 'scope');
   assert.match(at.message, /^at-rule "@function --f\(\)" is not one the gate can scope/);
-  // A component named after a house namespace, or under one, cannot own it: `lattice-…` keyframes are Lattice's own.
+  // A layout named after a house namespace, or under one, cannot own it: `lattice-…` keyframes are Lattice's own.
   assert.equal(gateCss('section.lattice{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice').ok, false);
   assert.equal(gateCss('section.lattice-image{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice-image').ok, false);
   assert.equal(gateCss('section.fa-solid{} @font-face { font-family: fa-solid-900; src: url(data:,) }', 'fa-solid').ok, false);
@@ -123,7 +123,7 @@ test('an at-rule that names something every slide shares needs the component pre
 });
 
 test('every dashed shared name Lattice ships sits in a house namespace the gate reserves', () => {
-  // A new `@keyframes acme-x` in a shipped sheet would let a component named `acme` override it: add `acme` to
+  // A new `@keyframes acme-x` in a shipped sheet would let a layout named `acme` override it: add `acme` to
   // HOUSE_NAMESPACES (lib/layout/gate.js) in the same change.
   const fs = require('node:fs');
   const { execFileSync } = require('node:child_process');

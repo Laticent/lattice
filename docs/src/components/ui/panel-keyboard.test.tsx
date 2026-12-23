@@ -199,7 +199,7 @@ describe('PINNED_FIELD_ROW', () => {
 
 // ── The refcount, which the hook's own note said a third caller would need ──────────
 //
-// The Playground's component picker is that third caller. Before the count, whichever
+// The Playground's layout picker is that third caller. Before the count, whichever
 // consumer unmounted FIRST removed `--kb`/`--vvh` outright, dropping any still-open
 // surface back to the `100dvh` fallback with a keyboard still up.
 describe('useKeyboardInset — refcounted across concurrent callers', () => {

@@ -72,11 +72,11 @@ A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published
 
 #### <span id="fr-auth-002">FR-AUTH-002</span> Slides use a fixed catalog of layouts
 
-Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
+Each slide picks a layout or a chart type from a fixed catalog. Every sample of every layout passes the linter.
 
-- **Value:** 52 components and 28 chart types
+- **Value:** 52 layouts and 28 chart types
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [components](https://github.com/Laticent/lattice/blob/main/lib/components)
+- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [layouts](https://github.com/Laticent/lattice/blob/main/lib/layouts)
 
 #### <span id="fr-auth-003">FR-AUTH-003</span> The linter reports in one published format
 
@@ -112,11 +112,11 @@ Turning Markdown into slides.
 | [FR-RND-002](#fr-rnd-002) Every brand palette comes in light and dark | Gated |
 | [FR-RND-003](#fr-rnd-003) The command line and the Studio pack the same player | Gated |
 | [FR-RND-004](#fr-rnd-004) Old decks render the same once migrated | Gated |
-| [FR-RND-005](#fr-rnd-005) Every component renders in light and dark | Nightly |
+| [FR-RND-005](#fr-rnd-005) Every layout renders in light and dark | Nightly |
 
 #### <span id="fr-rnd-001">FR-RND-001</span> A deck with no palette uses the default
 
-A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's).
+A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `palette:` setting (or its preset's).
 
 - **Value:** Default palette: `cuoio`
 - **Enforced:** Gated
@@ -128,7 +128,7 @@ Each brand palette ships a light and a dark version. Four more palettes, one for
 
 - **Value:** 14 brand palettes in light and dark, plus 4 color-blind palettes
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/themes/README.md)
+- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/palettes/README.md)
 
 #### <span id="fr-rnd-003">FR-RND-003</span> The command line and the Studio pack the same player
 
@@ -146,11 +146,11 @@ Every shipped deck, written in the older `<!-- @meta -->` comment syntax and mig
 - **Enforced:** Gated
 - **Evidence:** Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/meta-record-identity.test.js); Source: [reference/cli](/reference/cli/)
 
-#### <span id="fr-rnd-005">FR-RND-005</span> Every component renders in light and dark
+#### <span id="fr-rnd-005">FR-RND-005</span> Every layout renders in light and dark
 
-Lattice keeps a sample deck for each group of components. Each generated one renders one slide per component plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
+Lattice keeps a sample deck for each group of layouts. Each generated one renders one slide per layout plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
 
-- **Value:** Slides = components + 1, in each mode.
+- **Value:** Slides = layouts + 1, in each mode.
 - **Enforced:** Nightly
 - **Evidence:** Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/components/bucket-galleries.test.js)
 
@@ -367,9 +367,9 @@ How fast Lattice renders, and how light its website pages are.
 
 #### <span id="nfr-perf-001">NFR-PERF-001</span> Key website pages have a JavaScript size limit
 
-Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
+Five key pages of the Lattice website (the Studio, the playground, home, the layouts page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
 
-- **Value:** Studio 650,668 bytes; home 163,263 bytes (gzip)
+- **Value:** Studio 657,836 bytes; home 163,263 bytes (gzip)
 - **Enforced:** Gated
 - **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
 
@@ -385,7 +385,7 @@ The Studio's live preview stays under fixed limits while you move between slides
 
 The engine's render time for a set of reference decks is recorded as a baseline, with the machine it ran on and the condition that machine was in. A result more than the band slower counts as a regression.
 
-- **Value:** p95 142.9 ms for 58 slides and 447.2 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-19 on one machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 CPUs, 16 GiB RAM, Linux 6.18.44-fc-v3140 (linux/x64), Node v22.23.5, Claude Code cloud sandbox. While it ran, a fixed Markdown-parse speed check took 4.891 ms, the one-minute load average read 1.07 as the timed runs began and 1.19 as they ended, and the CPU quota was unknown. That is one machine's measurement, not a promise for yours. `npm run bench:check` compares a later run's mean render time on the same machine with the baseline means (139.39 ms and 404.53 ms). A result more than 12% slower (a wider margin when the runs are noisy) that repeats on a second pass counts as a regression. On another machine it reports and does not fail.
+- **Value:** p95 116.8 ms for 58 slides and 346.4 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-22 on one machine: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 CPUs, 16 GiB RAM, Linux 6.18.44-fc-v4990 (linux/x64), Node v22.23.5, Claude Code cloud sandbox. While it ran, a fixed Markdown-parse speed check took 3.796 ms, the one-minute load average read 0.69 as the timed runs began and 0.85 as they ended, and the CPU quota was unknown. That is one machine's measurement, not a promise for yours. `npm run bench:check` compares a later run's mean render time on the same machine with the baseline means (124.6 ms and 377.4 ms). A result more than 12% slower (a wider margin when the runs are noisy) that repeats on a second pass counts as a regression. On another machine it reports and does not fail.
 - **Enforced:** Documented
 - **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [bench-record.mjs](https://github.com/Laticent/lattice/blob/main/test/benchmark/bench-record.mjs); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
@@ -506,7 +506,7 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 
 #### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
-Text in the exported HTML player is checked for contrast: nightly for the component galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
+Text in the exported HTML player is checked for contrast: nightly for the layout galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
 
 - **Value:** 66 known misses recorded
 - **Enforced:** Nightly

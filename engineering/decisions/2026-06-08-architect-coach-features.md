@@ -175,14 +175,14 @@ reference, minus "Write a reply"):
 
 A rehearsal / presenter surface — mostly deterministic:
 
-- **Per-slide target dwell** from content density (word count + component type).
+- **Per-slide target dwell** from content density (word count + layout type).
 - **Pacing timer.** Ask "how long is your talk?" → distribute the target across
   slides by density → a live **ahead/behind** indicator while you rehearse, plus a
   total elapsed/remaining clock.
 - **"When to pause — let it land."** A heuristic pause cue keyed to the slide's
-  component / magnitude:
+  layout / magnitude:
 
-  | Cue | Trigger (component / signal) |
+  | Cue | Trigger (layout / signal) |
   |---|---|
   | *Let the number land* | `big-number`; `kpi`/`stats` with a large value or delta |
   | *Hold for the visual* | `featured` hero, `image`, a full-bleed `diagram`/chart |

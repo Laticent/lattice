@@ -10,7 +10,7 @@ source: https://github.com/Laticent/lattice/pull/2553
 
 # The Studio on a phone: search in one tap, an action row per pane, a 44px floor, lessons that work
 
-why now   — on a 390px phone search is two taps deep (☰ → Search / commands), Theme / Fix all /
+why now   — on a 390px phone search is two taps deep (☰ → Search / commands), Palette / Fix all /
             Reshape have no button, and four lessons stop or fall back while one ("Write a slide")
             names a control a phone does not have. Plan: engineering/decisions/2026-10-06-studio-phone-chrome.md.
 where     — docs/src/components/studio/StudioShell.tsx (header, pane bar, strip, phone menu), the

@@ -14,9 +14,9 @@ function slides(n: number): string {
 	return Array.from({ length: n }, (_, i) => `## Heading ${i + 1}\n\nBody text for slide ${i + 1}.`).join('\n\n---\n\n');
 }
 /** No deck-scoped state — the gate renders the SLICE. The shipped default shape. */
-const DEFAULT_DECK = `---\ntheme: indaco\n---\n\n${slides(5)}\n`;
+const DEFAULT_DECK = `---\npalette: indaco\n---\n\n${slides(5)}\n`;
 /** `paginate` on — the gate renders the DECK and narrows to one section. */
-const PAGINATED_DECK = `---\ntheme: indaco\npagination: true\n---\n\n${slides(5)}\n`;
+const PAGINATED_DECK = `---\npalette: indaco\npagination: true\n---\n\n${slides(5)}\n`;
 
 /** The visible text of the one section the preview frame is showing. */
 async function previewText(page: import('@playwright/test').Page): Promise<string> {

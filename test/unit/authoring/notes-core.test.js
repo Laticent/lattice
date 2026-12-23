@@ -352,7 +352,7 @@ describe('notes-core: malformed input is linear (no ReDoS)', () => {
     // 2x per added pair, which is 48 characters for a second and a half. The first cut of this
     // arm tested a long run of SPACES instead, which is only the polynomial half and would have
     // passed at these sizes on the exponential bug.
-    const src = `---\ntheme: x\nsay:\n  1: a\n${'\r\n'.repeat(100000)}---\n\n# S\n`;
+    const src = `---\npalette: x\nsay:\n  1: a\n${'\r\n'.repeat(100000)}---\n\n# S\n`;
     const out = linearWork(() => core.stripSayFromSource(src), src.length, 24, 'a CRLF run');
     assert.doesNotMatch(out, /1: a/, 'the caption still goes');
   });
@@ -366,7 +366,7 @@ describe('notes-core: malformed input is linear (no ReDoS)', () => {
     // 10k spaces 163ms, 20k 627ms, 40k 2.5s, 80k 10s — 4x for every 2x, a render-DoS on a
     // malformed deck. `stripSayFrontMatter` trims the line ARRAY instead, which is linear.
     // Same generous bound and the same reason as the arm above.
-    const src = `---\ntheme: x\nsay:\n  1: a\n${' '.repeat(200000)}\n---\n\n# S\n`;
+    const src = `---\npalette: x\nsay:\n  1: a\n${' '.repeat(200000)}\n---\n\n# S\n`;
     const out = linearWork(() => core.stripSayFromSource(src), src.length, 24, 'a whitespace run');
     assert.doesNotMatch(out, /1: a/, 'the caption still goes');
   });
@@ -603,7 +603,7 @@ describe('notes-core: the say channel (@say)', () => {
   test('stripSayFromSource removes say lines + a retired front-matter say: block — notes, alt text, directives, other keys survive', () => {
     const source = [
       '---',
-      'theme: indaco',
+      'palette: indaco',
       'say:',
       '  1: Front matter secret caption one.',
       '  3: Another front-matter caption, keyed by slide.',
@@ -630,7 +630,7 @@ describe('notes-core: the say channel (@say)', () => {
     assert.doesNotMatch(out, /keyed by slide/, 'every front-matter caption line is gone');
     assert.doesNotMatch(out, /^say:/m, 'the captions: key itself is gone');
     // everything else survives
-    assert.match(out, /theme: indaco/, 'a sibling front-matter key before captions survives');
+    assert.match(out, /palette: indaco/, 'a sibling front-matter key before captions survives');
     assert.match(out, /terms:/, 'a sibling front-matter key after captions survives');
     assert.match(out, /ARR: annual recurring revenue/, "the terms block's body survives");
     assert.match(out, /Remember to pause/, 'the private comment is left to --strip-notes');
@@ -648,7 +648,7 @@ describe('notes-core: the say channel (@say)', () => {
     // `--strip-notes` takes the comments; `--strip-say` takes them too, so a script that runs only `--strip-say` on an
     // unmigrated deck does not ship its old public lines. A capitalized one goes as well: scrubbing more is the safe side.
     const src = [
-      '---', 'theme: indaco', 'captions:', '  1: OLD MAP LINE', 'say:', '  2: SAY MAP LINE', '---', '',
+      '---', 'palette: indaco', 'captions:', '  1: OLD MAP LINE', 'say:', '  2: SAY MAP LINE', '---', '',
       '# S', '', '<!-- caption: OLD INLINE LINE -->', '<!-- Caption: OLD CAPITALIZED LINE -->',
       '<!-- say: OLD SAY LINE -->', '<!-- Say: OLD CAPITALIZED SAY -->', '<!-- @say{NEW SAY LINE} -->', '<!-- @note{a private note} -->', '', 'Body.',
     ].join('\n');
@@ -657,16 +657,16 @@ describe('notes-core: the say channel (@say)', () => {
       assert.doesNotMatch(out, new RegExp(gone), `${gone} is scrubbed`);
     }
     assert.match(out, /@note\{a private note\}/, 'the speaker note is left to --strip-notes');
-    assert.match(out, /theme: indaco/);
+    assert.match(out, /palette: indaco/);
   });
 
   test('stripSayFrontMatter removes ONLY the captions: block; a captions word in the BODY is safe', () => {
-    const src = '---\ntheme: indaco\nsay:\n  2: read this\n---\n\n# S\n\nThen say: the feature is great.\n';
+    const src = '---\npalette: indaco\nsay:\n  2: read this\n---\n\n# S\n\nThen say: the feature is great.\n';
     const out = core.stripSayFrontMatter(src);
     assert.doesNotMatch(out, /2: read this/, 'the front-matter caption line is gone');
     assert.doesNotMatch(out, /^say:/m, 'the captions: key is gone from front matter');
     assert.match(out, /Then say: the feature is great\./, 'a captions: mention in the BODY is untouched');
-    assert.match(out, /theme: indaco/, 'sibling keys survive');
+    assert.match(out, /palette: indaco/, 'sibling keys survive');
   });
 
   test('stripSayFrontMatter is TOP-LEVEL only — a NESTED key named captions is preserved', () => {
@@ -682,14 +682,14 @@ describe('notes-core: the say channel (@say)', () => {
 
   test('stripSayFrontMatter preserves CRLF line endings — byte-identical, and a no-op on a CRLF deck with no captions', () => {
     // The trio caught this: split(/\r?\n/)+join('\n') rewrote every CRLF body line to LF.
-    const withCaps = '---\r\ntheme: indaco\r\nsay:\r\n  1: x\r\ntitle: y\r\n---\r\n\r\n# S\r\n';
+    const withCaps = '---\r\npalette: indaco\r\nsay:\r\n  1: x\r\ntitle: y\r\n---\r\n\r\n# S\r\n';
     const out = core.stripSayFrontMatter(withCaps);
     assert.doesNotMatch(out, /1: x/, 'the caption line is gone');
-    assert.match(out, /theme: indaco\r\n/, 'a CRLF sibling BEFORE captions keeps its CRLF');
+    assert.match(out, /palette: indaco\r\n/, 'a CRLF sibling BEFORE captions keeps its CRLF');
     assert.match(out, /title: y\r\n/, 'a CRLF sibling AFTER captions keeps its CRLF');
-    assert.doesNotMatch(out, /theme: indaco\n(?!\r)/, 'no CRLF→LF rewrite (no mixed endings)');
+    assert.doesNotMatch(out, /palette: indaco\n(?!\r)/, 'no CRLF→LF rewrite (no mixed endings)');
     // and with NO captions key, a CRLF deck is returned byte-identical
-    const noCaps = '---\r\ntheme: indaco\r\ntitle: y\r\n---\r\n\r\n# S\r\n';
+    const noCaps = '---\r\npalette: indaco\r\ntitle: y\r\n---\r\n\r\n# S\r\n';
     assert.equal(core.stripSayFrontMatter(noCaps), noCaps, 'no-captions CRLF deck round-trips unchanged');
   });
 
@@ -698,13 +698,13 @@ describe('notes-core: the say channel (@say)', () => {
     // a key was removed there. It has two shapes and both come out of how FRONT_MATTER_BLOCK
     // splits the fence — the close fence carries the LAST body line's terminator.
     assert.equal(
-      core.stripSayFrontMatter('---\ntheme: indaco\nsay:\n  3: x\n---\n\n# S\n'),
-      '---\ntheme: indaco\n---\n\n# S\n',
+      core.stripSayFrontMatter('---\npalette: indaco\nsay:\n  3: x\n---\n\n# S\n'),
+      '---\npalette: indaco\n---\n\n# S\n',
       'captions: as the LAST key leaves no blank line before the close fence'
     );
     assert.equal(
-      core.stripSayFrontMatter('---\r\ntheme: indaco\r\nsay:\r\n  1: x\r\n---\r\n\r\n# S\r\n'),
-      '---\r\ntheme: indaco\r\n---\r\n\r\n# S\r\n',
+      core.stripSayFrontMatter('---\r\npalette: indaco\r\nsay:\r\n  1: x\r\n---\r\n\r\n# S\r\n'),
+      '---\r\npalette: indaco\r\n---\r\n\r\n# S\r\n',
       'and on a CRLF deck, still byte-exact'
     );
     // captions: as the ONLY key empties the fence. An empty fence cannot be emitted: measured,
@@ -748,10 +748,10 @@ describe('notes-core: the say channel (@say)', () => {
     // whole fence. Neither changes the render, so the export's fidelity guard could not see it,
     // and the envelope's "verbatim source for lossless re-import" quietly was not.
     for (const src of [
-      '---\ntheme: indaco\npagination: true\n\n---\n\n# Slide one\n',       // blank line before the fence
+      '---\npalette: indaco\npagination: true\n\n---\n\n# Slide one\n',       // blank line before the fence
       '---\n\n---\n\nIntro paragraph.\n\n---\n\n# Slide two\n',            // empty front matter
-      '---\ntheme: indaco\n---\n\n# S\n',                                  // ordinary
-      '---\r\ntheme: indaco\r\n\r\n---\r\n\r\n# S\r\n',                    // CRLF, blank before the fence
+      '---\npalette: indaco\n---\n\n# S\n',                                  // ordinary
+      '---\r\npalette: indaco\r\n\r\n---\r\n\r\n# S\r\n',                    // CRLF, blank before the fence
       '---\nspeaker:\n  say: a stage direction\n---\n\n# S\n',        // only a NESTED captions key
     ]) {
       assert.equal(core.stripSayFrontMatter(src), src, `no captions key — verbatim: ${JSON.stringify(src)}`);
@@ -761,8 +761,8 @@ describe('notes-core: the say channel (@say)', () => {
     // its closing fence. It went one byte shorter through the first cut of the fix.
     const fs = require('node:fs');
     const path = require('node:path');
-    const shipped = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'themes', 'palette-audit.md'), 'utf8');
-    assert.equal(core.stripSayFromSource(shipped), shipped, 'themes/palette-audit.md round-trips unchanged');
+    const shipped = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'palettes', 'palette-audit.md'), 'utf8');
+    assert.equal(core.stripSayFromSource(shipped), shipped, 'palettes/palette-audit.md round-trips unchanged');
   });
 
   test('reverse orthogonality: stripNotesFromSource PRESERVES the say line', () => {
@@ -1827,7 +1827,7 @@ describe('notes-core: a directive is never a note', () => {
     // The bare form is real directive syntax, but it is indistinguishable from prose that happens to open with the
     // word: `<!-- color: we should discuss the palette -->`. `isDirectiveComment` takes only the unambiguous `_`-prefixed
     // spot form. The scrub keeps the deck-scope form all the same, because the engine consumes it as a directive and
-    // deleting `<!-- theme: cuoio -->` would change the recipient's deck; a value that reads as prose is the audit's
+    // deleting `<!-- palette: cuoio -->` would change the recipient's deck; a value that reads as prose is the audit's
     // to report (`directiveShapedProse`), and lint's.
     assert.ok(!core.isDirectiveComment('color: we should discuss the palette'));
     assert.ok(!core.isDirectiveComment('class: title'));
@@ -1909,7 +1909,7 @@ describe('notes-core: auditStrippedSource', () => {
     // is to stop trusting the strip. Anything whose value fits the directive stays silent.
     assert.deepEqual(core.auditStrippedSource('<!-- color: crimson -->'), []);
     assert.deepEqual(core.auditStrippedSource('<!-- color: color-mix(in srgb, red 40%, blue) -->'), []);
-    assert.deepEqual(core.auditStrippedSource('<!-- size: 4K -->\n<!-- theme: cuoio -->'), []);
+    assert.deepEqual(core.auditStrippedSource('<!-- size: 4K -->\n<!-- palette: cuoio -->'), []);
     // Free-text directives can never be told from prose, so they are never reported.
     assert.deepEqual(core.auditStrippedSource('<!-- header: the quarter everyone is waiting for -->'), []);
   });
@@ -1919,7 +1919,7 @@ describe('notes-core: auditStrippedSource', () => {
     // directive test accepts ANY value, so this is consumed as a directive: it never reaches
     // rendered HTML, never enters the note set, and the scrub has nothing to match — the text
     // ships. Reporting is the whole fix available here: removing it from the source would
-    // corrupt every deck using the ordinary `<!-- theme: cuoio -->` idiom, and would not
+    // corrupt every deck using the ordinary `<!-- palette: cuoio -->` idiom, and would not
     // close the leak anyway, since the engine also bakes the value onto the section as
     // `data-color` / `--color`. Only the author can fix it, by rewriting the note.
     const found = core.auditStrippedSource('<!-- color: we should discuss the palette -->');
@@ -1941,7 +1941,7 @@ describe('notes-core: auditStrippedSource', () => {
     assert.equal(core.directiveShapedProse('color: "a quoted literal"'), null, 'a quoted value is an author, not prose');
     // The engine cuts an unquoted value at the first whitespace-preceded `#`, so these are
     // values it applies perfectly — reporting them would be the false alarm to end all.
-    assert.equal(core.directiveShapedProse('theme: cuoio  # brand'), null);
+    assert.equal(core.directiveShapedProse('palette: cuoio  # brand'), null);
     assert.equal(core.directiveShapedProse('pagination: true # only after the break'), null);
     assert.equal(core.directiveShapedProse('color: #A1B2C3 # brand blue'), null);
     assert.equal(core.directiveShapedProse('footer: three whole words'), null, 'free-text directive');
@@ -2091,7 +2091,7 @@ describe('notes-core: isPrivateComment', () => {
   test('what the engine reads or what is meant to ship is never private', () => {
     const kept = {
       'a spot directive': ' _class: lead ',
-      'a deck-scope directive': ' theme: cuoio ',
+      'a deck-scope directive': ' palette: cuoio ',
       'a pane marker': ' _pane: bar ',
       'a pane layout marker': ' panes: 60/40 ',
       'a record': ' {layout=cards} ',

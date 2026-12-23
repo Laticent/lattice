@@ -15,7 +15,7 @@ const { splitSections } = require('@laticent/ordito');
 const { soleCodeBlock } = require('../../../lib/core/split-envelope');
 
 const inner = (body) => {
-  const { html } = createEngine().render(`---\ntheme: indaco\n---\n\n${body}\n`, 'indaco');
+  const { html } = createEngine().render(`---\npalette: indaco\n---\n\n${body}\n`, 'indaco');
   return splitSections(html).filter((p) => p.type === 'section')[0].inner;
 };
 const FENCE = '```js\nconst a = 1;\nconst b = 2;\n```';

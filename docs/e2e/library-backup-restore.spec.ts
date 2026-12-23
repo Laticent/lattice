@@ -24,7 +24,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 async function probeZip(): Promise<Buffer> {
-	const dir = path.join(ROOT, 'lib/components/statement/content');
+	const dir = path.join(ROOT, 'lib/layouts/statement/content');
 	const files: Record<string, string> = {};
 	for (const f of ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']) files[f] = fs.readFileSync(path.join(dir, f), 'utf8');
 	const r = spine.readPackage(files, { type: 'component', strict: true });
@@ -79,7 +79,7 @@ test('a real backup restored on an empty device brings back every Library item @
 	const backupPath = (await (await pending).path()) as string;
 	const zip = await JSZip.loadAsync(fs.readFileSync(backupPath));
 	const manifest = JSON.parse(await (zip.file('manifest.json') as JSZip.JSZipObject).async('string'));
-	expect(manifest.counts.components, 'the package component is in the backup').toBe(1);
+	expect(manifest.counts.components, 'the package layout is in the backup').toBe(1);
 	expect(manifest.counts.media, 'the photo is in the backup').toBe(1);
 
 	// An empty device: a fresh context has its own empty IndexedDB.

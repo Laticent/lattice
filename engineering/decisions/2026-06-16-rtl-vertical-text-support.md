@@ -60,7 +60,7 @@ Naming the axes is the design — each is an independent decision.
 | **A. Author control surface** | How does a deck declare direction? New `dir:` directive? Reuse `lang:`? Auto-detect from script? |
 | **B. Granularity** | Deck-wide only, or per-slide (spot `_dir:`), or per-element (a single RTL pull-quote inside an LTR deck)? |
 | **C. Layout mechanism** | Logical CSS properties (mirror for free) vs. an explicit `[dir=rtl]` override sheet vs. JS-driven? |
-| **D. Vertical (tb) mechanism** | `writing-mode` on the whole section vs. opt-in per component vs. a separate vertical layout family? |
+| **D. Vertical (tb) mechanism** | `writing-mode` on the whole section vs. opt-in per layout vs. a separate vertical layout family? |
 | **E. Fonts** | Which scripts to cover, and self-host vs. CDN (the sandbox MITMs CDN webfonts)? |
 | **F. Verification** | How do we prove mirrored/vertical layouts are correct when the sandbox can't load the webfonts? |
 
@@ -118,13 +118,13 @@ This is the expensive, correct path and the one HARD RULE-adjacent choice.
 - **Guardrail:** add a lint (extending `tools/check-ownership.js` or a new
   `tools/check-logical-css.js`) that flags *new* physical inline-axis properties
   in layout CSS, the way HARD RULE #3 polices hex literals. Otherwise the
-  refactor rots the moment someone adds a component.
+  refactor rots the moment someone adds a layout.
 
 The alternative — an `[dir=rtl] { ... }` override sheet — was rejected: it
-doubles every rule, drifts, and silently misses new components. Logical
+doubles every rule, drifts, and silently misses new layouts. Logical
 properties are the modern, single-source answer.
 
-### D. Vertical (tb) mechanism — **per-section `writing-mode`, opt-in component support**
+### D. Vertical (tb) mechanism — **per-section `writing-mode`, opt-in layout support**
 
 Vertical is genuinely harder than RTL and must be scoped honestly:
 
@@ -135,12 +135,12 @@ Vertical is genuinely harder than RTL and must be scoped honestly:
 - **But** many card/grid layouts assume a horizontal main axis (fixed-height
   rows, `grid-template-rows`, aspect-locked media). These will **not** survive a
   blind pivot. **Decision (owner, 2026-06-16): attempt-all + blocklist** — every
-  component renders vertical by default, and a component is added to a
+  layout renders vertical by default, and a layout is added to a
   `verticalBlocked` list (manifest flag) only once a reviewer confirms it breaks.
   This trades a faster, broader rollout for the risk that an un-reviewed grid
-  ships pivoted-and-broken — mitigated by the demo deck and per-component
+  ships pivoted-and-broken — mitigated by the demo deck and per-layout
   invariant tests catching breakage before merge. (The rejected alternative was
-  opt-in `verticalReady`: safer but it gates every component behind a sign-off,
+  opt-in `verticalReady`: safer but it gates every layout behind a sign-off,
   stalling coverage.)
 - Review order still leads with the **text-forward buckets** (anchor, statement,
   content, quote) where vertical CJK is most idiomatic and least likely to break
@@ -218,7 +218,7 @@ suite stays meaningful rather than exhaustive.
 - **Demo deck** per HARD RULE #9: `examples/directional-text.md` carries one
   slide per matrix row (+ a **mixed-bidi** slide: Arabic prose with an inline
   English product name and a number), rendered to committed PDF in light + dark.
-- **Per-component semantic-invariant tests** assert the section carries the
+- **Per-layout semantic-invariant tests** assert the section carries the
   right `dir`/`lang` and that mirrored layouts keep their structural invariants
   (eyebrow on the inline-start, redline gutter mirrored). These run **per matrix
   language** so a regression in any one script is caught.
@@ -248,7 +248,7 @@ RTL is the high-value, tractable win and the logical-CSS refactor it requires is
 *also* the foundation vertical text needs — so the expensive step is paid once
 and serves both. Vertical renders by default (attempt-all) with breakage caught
 by the per-language invariant tests + demo deck before merge, and a
-`verticalBlocked` entry added only for a reviewer-confirmed broken component.
+`verticalBlocked` entry added only for a reviewer-confirmed broken layout.
 
 ### Phasing
 

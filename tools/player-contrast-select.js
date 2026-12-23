@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * player-contrast-select — which component galleries does the player-contrast sweep need to open?
+ * player-contrast-select — which layout galleries does the player-contrast sweep need to open?
  *
  * `tools/check-player-contrast.js` exports each deck to a player and scores it from rendered
  * pixels, about 24 seconds a deck. Opening every gallery every night repeats work whose input
@@ -8,7 +8,7 @@
  * since the last green night, and runs the whole set only on the weekly full sweep.
  *
  *   node tools/player-contrast-select.js --since <sha>   # galleries a diff <sha>..HEAD could move
- *   node tools/player-contrast-select.js --full          # every component gallery
+ *   node tools/player-contrast-select.js --full          # every layout gallery
  *   node tools/player-contrast-select.js --examples [N]  # the weekly sample of examples/ (default 40)
  *
  * Prints one gallery path per line on stdout (nothing at all when nothing render-affecting
@@ -17,15 +17,15 @@
  * THE RULE IS CONSERVATIVE BY CONSTRUCTION. A changed path is classified by the first match of:
  *   1. a known non-render path (docs, tests, notes, CI config, examples) → selects nothing;
  *   2. a file under a gallery's own directory → that gallery;
- *   3. a theme (`themes/<name>/`) → the galleries whose `theme:` is that theme or its dark/light
+ *   3. a theme (`palettes/<name>/`) → the galleries whose `palette:` is that theme or its dark/light
  *      partner (the player toggles between the pair, so both are scored);
  *   4. ANYTHING ELSE → every gallery.
  * An unclassified path costs a full sweep; it can never cost a missed regression. That
  * asymmetry is why rule 4 is the default and rule 1 is an explicit list.
  *
- * WHAT THIS CAN MISS, stated because the weekly full sweep exists for it: a component whose CSS
- * leaks into a slide in ANOTHER component's gallery (a gallery that embeds a `cards` grid is not
- * re-opened when `cards` changes). Galleries are meant to be isolated per component (HARD RULE
+ * WHAT THIS CAN MISS, stated because the weekly full sweep exists for it: a layout whose CSS
+ * leaks into a slide in ANOTHER layout's gallery (a gallery that embeds a `cards` grid is not
+ * re-opened when `cards` changes). Galleries are meant to be isolated per layout (HARD RULE
  * #8); the weekly sweep is the backstop if one is not.
  */
 const fs = require('node:fs');
@@ -42,7 +42,7 @@ const { NON_RENDER, classifyPath } = require('../lib/conformance/changed-paths')
 /** A gallery, as the selector sees it: file, owning directory, theme pair key. */
 function readGalleries(root = ROOT) {
 	const out = [];
-	const base = path.join(root, 'lib', 'components');
+	const base = path.join(root, 'lib', 'layouts');
 	for (const bucket of fs.readdirSync(base, { withFileTypes: true })) {
 		if (!bucket.isDirectory() || bucket.name.startsWith('_')) continue;
 		for (const comp of fs.readdirSync(path.join(base, bucket.name), { withFileTypes: true })) {
@@ -50,7 +50,7 @@ function readGalleries(root = ROOT) {
 			const file = path.join(base, bucket.name, comp.name, `${comp.name}.gallery.md`);
 			if (!fs.existsSync(file)) continue;
 			const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || DEFAULT_PALETTE;
-			out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir: `lib/components/${bucket.name}/${comp.name}/`, theme });
+			out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir: `lib/layouts/${bucket.name}/${comp.name}/`, theme });
 		}
 	}
 	// A plugin's kinds keep their galleries beside them (lib/plugins/<plugin>/kinds/<name>/).
@@ -100,7 +100,7 @@ function selectGalleries(changed, galleries, { full = false } = {}) {
 
 /**
  * A deterministic sample of `examples/*.md` for the weekly composed-deck sweep (owner ruling
- * 2026-10-17: sampled, not all 280; the galleries cover every component on indaco, so this covers
+ * 2026-10-17: sampled, not all 280; the galleries cover every layout on indaco, so this covers
  * what they cannot: other themes and composed finish and register mixes). Three strata, in order:
  * (1) every deck on a theme other than indaco, (2) every deck that sets `finish:` or `drawing:`,
  * (3) the rest, taken at an even stride until `n` is reached. No randomness, so the baseline's keys
@@ -117,7 +117,7 @@ function sampleExamples(root = ROOT, n = 40) {
 	const rest = [];
 	for (const f of decks) {
 		const h = head(f);
-		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
+		const theme = [...h.matchAll(/^palette[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
 		// `indaco` here is the theme most examples DECLARE (376 of 413), not the default palette: the
 		// sample keeps every deck in a rarer theme, and fills the rest from the common one.
 		if (theme !== 'indaco' || /^(?:finish|mode):/m.test(h)) chosen.add(f);

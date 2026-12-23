@@ -27,7 +27,7 @@ const { narrateBullet } = require('../../../lib/core/chart-narration.js');
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * A deterministic generator over every CHILD shape the component admits. The two
+ * A deterministic generator over every CHILD shape the layout admits. The two
  * that mattered are the last three entries: a key written as a code span, which
  * `plainText` resolves for the transform, and a structural line with something
  * nested under it, which markdown-it puts INSIDE the same `<li>` so the code span

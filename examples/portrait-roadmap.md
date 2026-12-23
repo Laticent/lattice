@@ -1,7 +1,7 @@
 ---
 marp: true
 size: story
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · roadmap portrait"
 ---

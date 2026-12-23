@@ -30,7 +30,7 @@ const URL = 'https://example.com/lattice';
 const TIP = 'Opens the API reference';
 
 const DECK = [
-  '---', 'theme: indaco', '---', '',
+  '---', 'palette: indaco', '---', '',
   '<!-- @meta{layout=diagram} -->', '',
   '## Linked', '',
   '```mermaid', 'flowchart LR',
@@ -119,7 +119,7 @@ const gantt = (v, name, task, url) => [
   '  dateFormat YYYY-MM-DD', `  title ${name}`, '  section S', `  ${task} :${task}, 2024-01-01, 3d`,
   `  ${v.click} ${task} href "${url}"`, '```', '',
 ];
-const ganttDeck = (v) => ['---', 'theme: indaco', '---', '',
+const ganttDeck = (v) => ['---', 'palette: indaco', '---', '',
   ...gantt(v, 'One', 'ta', 'https://one.example/'), '---', '', ...gantt(v, 'Two', 'tb', 'https://two.example/')].join('\n');
 
 /** Click every linked task's bar AND label; return, per element, the URLs `window.open` got. */

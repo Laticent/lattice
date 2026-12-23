@@ -1,5 +1,5 @@
 /**
- * Unit: the design voice (lib/theme/voice.js, lib/plugins/host-voice.js; #3666 S5).
+ * Unit: the design voice (lib/palette/voice.js, lib/plugins/host-voice.js; #3666 S5).
  *
  * What a library adapter is handed as `ctx.voice`: color roles the theme contract promises, faces by token, and text
  * roles whose px is the product the slide's own `--fs-*` token computes to (the coefficient and the venue-type table).
@@ -9,8 +9,8 @@
  */
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { VOICE_COLOR, VOICE_TEXT, VOICE_FACE, REFERENCE_WIDTH, textPx, resolveVoice, firstFamily, bodyFamilyOf } = require('../../../lib/theme/voice.js');
-const { contractPairs } = require('../../../lib/theme/contract.js');
+const { VOICE_COLOR, VOICE_TEXT, VOICE_FACE, REFERENCE_WIDTH, textPx, resolveVoice, firstFamily, bodyFamilyOf } = require('../../../lib/palette/voice.js');
+const { contractPairs } = require('../../../lib/palette/contract.js');
 const { SCALES } = require('../../../lib/typography/scale.js');
 const { TYPOGRAPHY_SETS } = require('../../../lib/core/resolve-typography.js');
 const { VENUE_TYPE, SCALE_STEPS, typeVenue, typeScale } = require('../../../lib/typography/venue-type.js');

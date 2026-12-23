@@ -88,7 +88,7 @@ describe('photoUrl', () => {
 		const boot = document.createElement('script');
 		boot.type = 'application/json';
 		boot.setAttribute('data-studio-boot', '');
-		boot.textContent = JSON.stringify({ themeBase: 'https://site.test/playground/v/abc/themes/' });
+		boot.textContent = JSON.stringify({ themeBase: 'https://site.test/playground/v/abc/palettes/' });
 		document.body.append(boot);
 		expect(await photoUrl('sample:photo-wide.svg')).toBe('https://site.test/playground/v/abc/samples/photo-wide.svg');
 		boot.remove();

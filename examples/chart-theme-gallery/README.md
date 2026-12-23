@@ -1,9 +1,9 @@
-# Chart gallery × 3 themes
+# Chart gallery × 3 palettes
 
-The chart bucket's nine layouts (`lib/components/chart/chart.gallery.md`), rendered under
-each theme's **curated chart palette**, light and dark:
+The chart bucket's nine layouts (`lib/layouts/chart/chart.gallery.md`), rendered under
+each palette's **curated chart palette**, light and dark:
 
-| Theme | Character | Light | Dark |
+| Palette | Character | Light | Dark |
 |---|---|---|---|
 | **cuoio** | warm brand triad (the default, #51) | [light](./chart-cuoio-light.pdf) | [dark](./chart-cuoio-dark.pdf) |
 | **onyx** | slate · red · green triad | [light](./chart-onyx-light.pdf) | [dark](./chart-onyx-dark.pdf) |
@@ -20,7 +20,7 @@ state-chart · pie · quadrant · radar · timeline · word-cloud**.
 - The **indaco** decks preview the curation that lands in its companion PR
   (`chart(indaco): re-curate chart palette under the unified token system`).
   This branch carries onyx's curation and the canvas-aware fill engine work;
-  indaco's `themes/indaco/indaco.css` curation is intentionally kept in the separate
+  indaco's `palettes/indaco/indaco.css` curation is intentionally kept in the separate
   PR. Once both merge, regenerating these decks reproduces them exactly.
 - Rendered through the owned engine (`node lattice.js`). The marp-cli
   path these decks were first rendered through was retired in P4.

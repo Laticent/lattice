@@ -26,7 +26,7 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 // A plain pictograph, a ZWJ sequence, a flag, a keycap, one in a pill, one in a heading, and a © the text
 // font draws itself (it must stay ordinary text, not a picture).
 const CLUSTERS = ['🚀', '👩‍💻', '🇨🇦', '1️⃣'];
-const DECK = ['---', 'theme: indaco', '---', '', '## Launch day 🎉', '',
+const DECK = ['---', 'palette: indaco', '---', '', '## Launch day 🎉', '',
 	`Ship ${CLUSTERS[0]} now, with ${CLUSTERS[1]} Ana in ${CLUSTERS[2]} Canada, step ${CLUSTERS[3]} first.`, '',
 	'A pill `{Rocket 🚀}` and a mark © Acme.', ''].join('\n');
 
@@ -61,7 +61,7 @@ describe('pdf-emoji-text', () => {
 // and `capitalize` reaches the first letter even after a leading emoji.
 describe('pdf-emoji-text: ink and case', () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-emoji-ink-'));
-	const deck = ['---', 'theme: indaco', '---', '', '## Ink', '',
+	const deck = ['---', 'palette: indaco', '---', '', '## Ink', '',
 		'<p><span style="color:#c00000">☀︎</span> red <span style="color:#00a000">☀︎</span> green</p>', '',
 		'<p style="text-transform:capitalize">🚀launch day</p>', ''].join('\n');
 	fs.writeFileSync(path.join(dir, 'deck.md'), deck);

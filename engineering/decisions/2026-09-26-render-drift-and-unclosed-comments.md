@@ -89,7 +89,7 @@ proved by reverting the fix it covers.
 wider than recorded. The preview pool (`2026-09-13-gallery-preview-memory.md`) stops churn
 *inside* an open grid. But the pool lived in the grid, so closing a surface destroyed its frames,
 and WebKit never gives a destroyed preview document back. Add slide stranded ~45 MB per reopen
-(its frames rebuilt every time), the deck panel's preset tiles ~30 MB. Chromium reclaims them and
+(its frames rebuilt every time), the deck panel's theme tiles ~30 MB. Chromium reclaims them and
 stays flat.
 
 ### What shipped
@@ -124,7 +124,7 @@ It sits inside a Radix `Dialog.Root`, which renders no DOM, so the shared `Dialo
 
 The adversarial trio reviewed it, and three of its findings changed the design:
 
-- **One host for both layouts.** The phone sheet and the desktop dialog were two components, so
+- **One host for both layouts.** The phone sheet and the desktop dialog were two layouts, so
   crossing the breakpoint unmounted one. A phone rotated, or an iPad in Split View, destroyed
   every frame, and the next open minted 12–14 documents. `PanelSheet` now draws the centered
   dialog off the phone (`dialogClassName`), the chrome around the grid is keyed, and the grid
@@ -199,7 +199,7 @@ different memory manager.
 ### The deck settings and the slide overview stay mounted too
 
 The follow-up (`followups.d/2391-p3`, now deleted). The same WebKit cost, on two more surfaces:
-the deck settings' preset tiles, and the grid Present opens on `g`. Both now mount on their first
+the deck settings' theme tiles, and the grid Present opens on `g`. Both now mount on their first
 open and are only hidden after that. The shared pieces are in `docs/src/components/ui/keep-mounted.tsx`.
 
 - **The overview** (`SlideOverview.tsx`) is the simple case. It is an absolute layer inside

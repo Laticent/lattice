@@ -8,7 +8,7 @@ import { expect, gotoStudio, railButtons, setEditorContent, test, writeDeck } fr
 // and every reopen after the presenter moved somewhere else. This walks that cycle from each way a person opens
 // Present: open on the editor's slide, move on, close, pick another slide in the editor, reopen, and land on it.
 
-const DECK = ['---', 'theme: indaco', '---', '', '# Alpha', '', '---', '', '# Bravo', '', '---', '', '# Charlie', '', '---', '', '# Delta', ''].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '# Alpha', '', '---', '', '# Bravo', '', '---', '', '# Charlie', '', '---', '', '# Delta', ''].join('\n');
 
 type Door = { name: string; width: number; open: (page: Page) => Promise<void> };
 

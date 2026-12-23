@@ -8,8 +8,8 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { qrSvg, QUIET_ZONE } = require('../../../lib/components/connect/_qr-card/qr');
-const { encode } = require('../../../lib/components/connect/_qr-card/qr-card');
+const { qrSvg, QUIET_ZONE } = require('../../../lib/layouts/connect/_qr-card/qr');
+const { encode } = require('../../../lib/layouts/connect/_qr-card/qr-card');
 
 const PAYLOADS = ['https://example.com/qr-test', 'WIFI:T:WPA;S:Test;P:test-pass;;', 'x'.repeat(120)];
 const width = (svg) => Number(svg.match(/viewBox="0 0 (\d+) \d+"/)[1]);

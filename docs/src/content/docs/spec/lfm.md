@@ -10,7 +10,7 @@ This page is generated from [`spec/LFM-1.0.md`](https://github.com/Laticent/latt
 :::
 
 <!-- spec-parts
-schema: tools/build-docs-portal.js lib/components/index.js tools/build-front-matter-schema.js
+schema: tools/build-docs-portal.js lib/layouts/index.js tools/build-front-matter-schema.js
 reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs lib/core/note-grammar.mjs docs/src/lib/segno/ docs/src/lib/lente/tags.ts
 tests: spec/conformance/lfm/ tools/lfm-conformance.js
 -->
@@ -52,7 +52,7 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 | Part | What it covers | Sections | Who needs it |
 |---|---|---|---|
 | **Core** | front matter and its rules, slides, the slide record, the four asides, the card grammar, state markers, fences as a rule | §2, §3 | every reader |
-| **Presentation** | the component and modifier vocabulary, the front-matter registers and settings | §4 | a renderer that draws slides |
+| **Presentation** | the layout and modifier vocabulary, the front-matter registers and settings | §4 | a renderer that draws slides |
 | **Notation** | pills, state marks, sparks and icons inside inline code | §5 | a renderer that draws them |
 | **Lens** | which slides an audience sees | §6.1 | a tool that projects a deck for an audience |
 | **Timing** | how `@say` is voiced and timed; specified by [LTT](/spec/ltt/) | §6.2 | a narrator, a video export |
@@ -63,7 +63,7 @@ Lattice construct it uses. A **conformant LFM reader** implements the core, and 
 with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A **conformant LFM writer** (an editor, an
 export, an upgrade) keeps every key, field, aside and fence it does not know, as
 [EXTENDING §5](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md) requires. A search indexer that implements the core alone reads
-every slide, record and aside correctly; it has nothing to do with charts, themes or timing.
+every slide, record and aside correctly; it has nothing to do with charts, palettes or timing.
 
 In this document, *a renderer* is a reader that draws slides, and *an L2 tool* is one that implements the Diagnostics
 profile.
@@ -135,12 +135,12 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
 <!-- @meta{split-compare, class=dark, lens="brief -evidence"} -->
 ```
 
-- `layout` names one component (§4.1) and `class` the modifier tokens after it; the slide's class is the two joined.
+- `layout` names one layout (§4.1) and `class` the modifier tokens after it; the slide's class is the two joined.
   The other fields are the slide's other settings: a front-matter key written in kebab case (`footer`, `header`,
   `background-image` for `backgroundImage`), or a record-only field the registry lists under `x-lattice-record-fields`
   (`focus-steps`, `pane`, `lens`, …).
-- **The layout's short form.** A bare word that names a registered layout (a component, chart kind or frame in the
-  component registry, §4.1) is the record's `layout`: `@meta{title}` reads as `@meta{layout=title}`, and
+- **The layout's short form.** A bare word that names a registered layout (a slide layout, a chart kind or a frame in
+  the layout registry, §4.1) is the record's `layout`: `@meta{title}` reads as `@meta{layout=title}`, and
   `@meta{title, class=dark}` as `@meta{layout=title, class=dark}`. A reader MUST accept both forms and MUST resolve
   them to the same slide. A writer SHOULD emit the short form. Every other bare word keeps its meaning (a flag such as
   `build` or `hide`, `carry`, a marker), and a reader MUST read a `name=value` item as a field, never as the layout: `closing="Q3"` names the
@@ -275,7 +275,7 @@ A single-character marker at the start of a list item (or alone in a table cell,
 or inside single-backtick inline code) encodes an answer. The grammar is
 **shared** across `checklist`, `verdict-grid`, `obligation-matrix`, `roadmap`,
 `pricing`, `state-cells` tables and inline marks, and each marker MUST carry the
-same answer in every one of them. A component MAY name an answer in its own
+same answer in every one of them. A layout MAY name an answer in its own
 words (a roadmap's *missed* for `[!]`); it MUST NOT change the answer.
 
 | Marker | Answer | Notes |
@@ -301,15 +301,15 @@ is its own mini-spec; it MUST degrade to a code block, and LFM requires nothing 
 
 | Info string | Sub-language | Degrades to |
 |---|---|---|
-| `functionplot` | A [function-plot](https://mauriciopoppe.github.io/function-plot/) graph spec (JSON body: mathematical functions + axes). Used by the `math` component's `canvas` variant to draw a curve beside an equation. | A code block showing the JSON config. **L0-clean.** |
-| `mermaid` | Mermaid (passthrough), used by the `diagram` component. | A code block. **L0-clean** (and Mermaid-aware hosts render the diagram). |
-| `math` | A TeX display equation, used by the `math` component, written as a fence instead of `$$…$$`. | A code block showing the TeX. **L0-clean.** |
-| `anima` | An Anima motion-scene spec (JSON body), used by the `scene` component to animate its poster still on the HTML and present surfaces. The PDF keeps the poster. | A code block showing the JSON spec. **L0-clean.** |
+| `functionplot` | A [function-plot](https://mauriciopoppe.github.io/function-plot/) graph spec (JSON body: mathematical functions + axes). Used by the `math` layout's `canvas` variant to draw a curve beside an equation. | A code block showing the JSON config. **L0-clean.** |
+| `mermaid` | Mermaid (passthrough), used by the `diagram` layout. | A code block. **L0-clean** (and Mermaid-aware hosts render the diagram). |
+| `math` | A TeX display equation, used by the `math` layout, written as a fence instead of `$$…$$`. | A code block showing the TeX. **L0-clean.** |
+| `anima` | An Anima motion-scene spec (JSON body), used by the `scene` layout to animate its poster still on the HTML and present surfaces. The PDF keeps the poster. | A code block showing the JSON spec. **L0-clean.** |
 
 Each fence is **named after the library that renders it**: `functionplot` for
 function-plot, `mermaid` for Mermaid, `anima` for Anima, Lattice's own motion
 host. This matches how the equation half of the
-`math` component uses standard `$$…$$` to pass through to KaTeX. LFM does
+`math` layout uses standard `$$…$$` to pass through to KaTeX. LFM does
 **not** rebrand these libraries or claim to own their config languages.
 
 What LFM owns is narrow and consistent across every fence: the fence
@@ -319,7 +319,7 @@ renderer library's own configuration language, not Markdown, and LFM does not
 own its schema, Anima's included: that schema belongs to the Anima host, not to
 this spec.
 [`dist/docs/grammar.json`](https://github.com/Laticent/lattice/blob/main/dist/docs/grammar.json) records
-each fence's library and component; the config schema stays
+each fence's library and layout; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
 
 Anything after a fence's name on its opening line is reserved for a later version: a `{…}` value there
@@ -335,13 +335,13 @@ A layout reads some ordinary Markdown as structure: a leading inline-code line i
 eyebrow, a trailing blockquote is a key insight. Every such read MUST be **declared** in
 `grammar.json`, and the rule for everything else is simple:
 
-> **An ordinary Markdown construct MUST keep its ordinary meaning unless the component's grammar
+> **An ordinary Markdown construct MUST keep its ordinary meaning unless the layout's grammar
 > declares that it reads it.** `**bold**` is strong importance and `*italic*` is stress, on
 > every slide, except where a declaration below says otherwise.
 
 So a second renderer that draws plain CommonMark gets every slide right except at the
 declared points, and a linter can tell an author exactly where their emphasis carries
-meaning. The declarations, all published per component in `grammar.json`:
+meaning. The declarations, all published per layout in `grammar.json`:
 
 | Read | Where it is declared | Example |
 |---|---|---|
@@ -352,7 +352,7 @@ meaning. The declarations, all published per component in `grammar.json`:
 | The trailing beats | `beats` | see below |
 | Bold or italic read as structure | `inlineReads` | on `pricing`, `*Recommended*` in a tier is its ribbon |
 
-**The trailing beats.** A slide MAY end with editorial beats that belong to no component.
+**The trailing beats.** A slide MAY end with editorial beats that belong to no layout.
 A layout MUST render a beat unless it claims that trailing element for its own anatomy, and
 `beats` lists the ones it renders:
 
@@ -364,41 +364,41 @@ A layout MUST render a beat unless it claims that trailing element for its own a
 
 **Inline reads.** Each `inlineReads` entry names a selector, the variant it applies to (if
 only one), and its effect: `meaning` (the construct changes what the slide shows) or
-`ignored` (the component draws it upright or plain, so the author's emphasis has no visible
+`ignored` (the layout draws it upright or plain, so the author's emphasis has no visible
 effect there). A restyle that leaves emphasis as emphasis (a muted italic
 tail) is not a read, so it has no declaration: its meaning has not changed.
 
 **Adding a read** is adding a declaration, which is a registry change (EXTENDING §3), never a
-spec change. A read on a component the registry adds in the same version is a registry minor. A
-`meaning` read MUST NOT be added to a component that already exists: it would change what an existing deck shows
-(EXTENDING §7). A new meaning MUST get a new spelling, a new component or a new variant, which is a registry minor. A read that is not declared is a defect in the component, not a
+spec change. A read on a layout the registry adds in the same version is a registry minor. A
+`meaning` read MUST NOT be added to a layout that already exists: it would change what an existing deck shows
+(EXTENDING §7). A new meaning MUST get a new spelling, a new layout or a new variant, which is a registry minor. A read that is not declared is a defect in the layout, not a
 convention.
 
 **Which part reads what.** The rule above is core: a Core-only reader MUST keep every construct's
-ordinary meaning, which is what it already does. The declarations belong to the components, so a
+ordinary meaning, which is what it already does. The declarations belong to the layouts, so a
 reader that implements the Presentation profile MUST honor them. A declaration's `selector` is an
 informative read-out over the reference renderer's output; its `reads` sentence and the
-component's documentation are what a second implementation follows.
+layout's documentation are what a second implementation follows.
 
 - **Degrades to:** the ordinary Markdown it is written in: an eyebrow is inline code, a key
   insight is a blockquote, a ribbon is italic text. **L0-clean** by construction.
 
 ## 4. The Presentation profile
 
-### 4.1 The component and modifier vocabulary
+### 4.1 The layout and modifier vocabulary
 
-A record's `layout` field names one **component**, and its `class` field the **modifier** tokens (§2.3). The full list
+A record's `layout` field names one **layout**, and its `class` field the **modifier** tokens (§2.3). The full list
 is generated, not enumerated here, so it cannot drift:
 
-- **Component names** — `dist/docs/components.json` (`vocabularies.buckets` and
-  the per-component entries) and the human catalog `dist/docs/components.md`.
-- **Per-component grammar** — `dist/docs/grammar.json`: for each component, its
-  component name, its required and optional **slots** (CSS selector +
+- **Layout names** — `dist/docs/layouts.json` (`vocabularies.buckets` and
+  the per-layout entries) and the human catalog `dist/docs/layouts.md`.
+- **Per-layout grammar** — `dist/docs/grammar.json`: for each layout, its
+  layout name, its required and optional **slots** (CSS selector +
   description), its **skeleton**, the **fences/state-markers** it reads, and its
   **data slots** (`dataSlots`, §5.1 rule 4).
 - **Modifiers** — recognized by set membership or by a prefix family (`tint-`,
-  `mark-`, `with-`, `no-`, …), plus the universal/semi-universal variant sets. The component registry,
-  `dist/docs/components.json`, lists the prefixes in `vocabularies.modifierPrefixes`, the variant sets in
+  `mark-`, `with-`, `no-`, …), plus the universal/semi-universal variant sets. The layout registry,
+  `dist/docs/layouts.json`, lists the prefixes in `vocabularies.modifierPrefixes`, the variant sets in
   `vocabularies.universalVariants` and `vocabularies.semiUniversalVariants`, and every modifier family in
   `vocabularies.modifierGroups`.
 
@@ -415,15 +415,27 @@ replacement.
 **Registers** set one deck-wide choice from a list of values. Each value is a word, and a renderer MUST match it
 without regard to case (`drawing: Sketch` is `sketch`). A renderer MUST apply the register to every
 slide. A single-word register whose value is not in the list MUST NOT change the render. A
-register that takes one word per axis (`backdrop:`, `card-tag:`, `spark:`, `icon:`) MUST apply each word
+register that takes one word per axis (`finish:`, `card-tag:`, `spark:`, `icon:`) MUST apply each word
 it knows and ignore the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2
 tool SHOULD report an unknown word, or a second word for one axis.
 
-**An unknown theme** MUST render with the default theme, `cuoio`. A renderer MUST NOT refuse a deck over its `theme:`
-value, and an L2 tool SHOULD report the unknown value as a warning.
+**`finish:`** takes up to three words, one per axis: the finish's name, a strength (`20`, `40`, `60`, `80`, `full`)
+and a mask (`clear`, `open`, `clear-footer`, `clear-hero`, or a window `spot-tl` … `spot-br`), so `finish: atrium 40
+clear` draws atrium at 40% behind a clear panel. An axis the deck leaves out MUST fall back to the theme's word on that
+axis, then the default, so `finish: 40` under a theme that sets a finish dims that finish. A word on no axis reads as a
+finish name the renderer does not know, so it MUST draw no finish. A finish MUST NOT be named for a strength or mask word.
+
+**An unknown palette** MUST render with the default palette, `cuoio`. A renderer MUST NOT refuse a deck over its
+`palette:` value, and an L2 tool SHOULD report the unknown value as a warning.
+
+**A theme** (`theme:`) names the deck's whole look in one word: a default palette, its typography, its finish and the
+other registers it sets. A key the deck writes itself MUST win over the theme's value for that key, so a theme is a
+starting point and the keys are its overrides. A renderer MUST read `theme:` in front matter only. An unknown theme
+MUST NOT change the render, and an L2 tool SHOULD report it as a warning. The settings registry (§2.1) lists each theme
+and the values it sets.
 
 Many registers also have a per-slide token a slide's `class` field can carry (`card-lift-on`, `slide-corners-rounded`,
-`inline-code-literal`). The component registry lists them in `vocabularies.modifierGroups` (§4.1); `split:` and `preset:` have none.
+`inline-code-literal`). The layout registry lists them in `vocabularies.modifierGroups` (§4.1); `split:` and `theme:` have none.
 
 **`header` and `footer` are set for every slide only in front matter.** In a slide's record (`header=`,
 `footer=`) a renderer MUST apply them to that slide only, unless the record carries `carry`. A renderer MUST drop the
@@ -431,7 +443,7 @@ deck's chrome from a slide with the `no-header` or `no-footer` class.
 
 **`pagination` is a front-matter key only, and on unless it says off.** A renderer MUST ignore it in a record. A renderer MUST drop a slide's page number
 for the `no-pagination` class and keep it for `with-pagination`; a
-component MAY opt out in its manifest.
+layout MAY opt out in its manifest.
 
 **Settings** carry a value that is not one word from a list (`logo:`, `plugins:`); the registry gives each
 one's shape. `plugins:` names the plugins a deck needs loaded; it only adds, so a renderer MUST still load the
@@ -482,8 +494,8 @@ Four rules hold for every form:
    be left alone.
 3. **Only inline code.** A renderer MUST NOT read a fenced or indented code block as notation,
    nor any span when the deck sets `inline-code: literal` (§4.2).
-4. **A chart's list and table are its data.** On a chart (a component in the `chart` bucket of
-   `components.json`), the slide's list and table carry the chart's data at every depth, and every
+4. **A chart's list and table are its data.** On a chart (a layout in the `chart` bucket of
+   `layouts.json`), the slide's list and table carry the chart's data at every depth, and every
    span of inline code in them is part of that data: a further value the chart reads, never inline
    notation. Such a span MUST NOT render as a pill, mark, spark or icon, even when it would parse
    as one: on a flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A
@@ -550,7 +562,7 @@ shows. If a construct cannot degrade readably, it MUST be rejected or redesigned
 LFM 1.0 has exactly one: the **`[-]`, `[!]`, `[?]` and `[/]` state markers**
 (§3.2). GFM task-list syntax covers only `[x]` and `[ ]`, so the other four
 render as literal text in a vanilla GFM host. They are retained because the
-six-answer grammar is load-bearing across every stateful component and the
+six-answer grammar is load-bearing across every stateful layout and the
 literal-text fallback is readable.
 A future LFM version MAY introduce GFM-clean aliases. Until then, this is a
 documented exception, not a conformance failure.
@@ -578,8 +590,8 @@ Every LFM version MUST follow EXTENDING §7's two rules: no version changes what
 only with the owner's consent. A reader MUST NOT read a deck written for an older major except by first upgrading it
 ([EXTENDING §8](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)).
 
-A new component, modifier, register, record field or fence is a **registry** change, not a version of this document.
-The registries (`dist/docs/grammar.json`, `dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are
+A new layout, modifier, register, record field or fence is a **registry** change, not a version of this document.
+The registries (`dist/docs/grammar.json`, `dist/docs/layouts.json`, `dist/schemas/front-matter.schema.json`) are
 published beside this document. Each MUST state its version and each entry its `since` ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)),
 and an entry 1.0 listed MUST be retired, never dropped, in a 1.x: `spec/conformance/registry/1.0.json` holds the names 1.0
 listed.
@@ -589,7 +601,7 @@ listed.
 The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Laticent/lattice/blob/main/spec/conformance/lfm/README.md): small decks, each with its expected
 result, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader can run the cases for the parts it claims. A degradation case pairs a fragment with the
-readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the components, slots, records
+readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the layouts, slots, records
 and asides a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
 a case and this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
 
@@ -625,7 +637,7 @@ LFM 1.0 deliberately does **not**:
   projection (selectors and skeletons), not a parser grammar. The one formal grammar LFM relies on is Segno's (§2.3).
 - **Re-encode the `[-]` / `[!]` / `[?]` / `[/]` state markers** into GFM-clean glyphs (§7.1).
 - **Read prefixed asides.** They are reserved for plugins (§2.3, EXTENDING §4); reading them is a 1.x addition. A slide record MUST NOT carry a prefixed field.
-- **Open a registration path** for out-of-tree components, modifiers or fences: new vocabulary enters through the
+- **Open a registration path** for out-of-tree layouts, modifiers or fences: new vocabulary enters through the
   published registries ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)).
 - **Ship a Language Server or character-precise diagnostic ranges**; the Diagnostic Protocol is their foundation.
 
@@ -651,6 +663,7 @@ LFM 1.0 deliberately does **not**:
 | Version | Date | Change |
 |---|---|---|
 | **1.0** | 2026-11-27 | First published version. Design record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
+| **1.0** | 2026-12-20 | The vocabulary rename, edited into 1.0 before it is published: `palette:` names the colors (was `theme:`), `theme:` names the whole look (was `preset:`), `finish:` takes the strength and mask `backdrop:` took, and the per-slide pick is named a layout. No retired entries: the names were never published (EXTENDING §3). Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
 
 ## Appendix A — A worked example (informative)
 
@@ -658,7 +671,7 @@ A three-slide LFM deck, and how the same source reads in each environment:
 
 ````markdown
 ---
-theme: indaco
+palette: indaco
 drawing: clean
 lfm: 1.0
 ---
@@ -710,7 +723,7 @@ document is **completely readable** with no Lattice support.
 
 **In Lattice (Core and Presentation):**
 
-- Slide 1 renders the `title` component: display headline, eyebrow, standfirst. Its
+- Slide 1 renders the `title` layout: display headline, eyebrow, standfirst. Its
   `@note` reaches the presenter view and nowhere else.
 - Slide 2 renders `checklist`, mapping `[x]` / `[-]` / `[ ]` to pass / partial /
   todo states.
@@ -723,5 +736,5 @@ leaks up into the degraded view.
 ---
 
 *This prose is the stable contract. The registries it cites (`dist/docs/grammar.json`,
-`dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are the
+`dist/docs/layouts.json`, `dist/schemas/front-matter.schema.json`) are the
 always-current detail.*

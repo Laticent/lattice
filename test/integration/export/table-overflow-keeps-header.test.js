@@ -1,6 +1,6 @@
 /**
  * Integration: an overflowing table keeps its HEADER and clips at the bottom, on a slide and in a
- * pane (lib/components/comparison/table/table.styles.css).
+ * pane (lib/layouts/comparison/table/table.styles.css).
  *
  * The table centers its stage with `justify-content`, and plain `center` spills an overflowing box
  * equally off BOTH ends of the clipping stage: a 24-row table lost its header row and first five
@@ -28,7 +28,7 @@ describe('export: an overflowing table keeps its header, on a slide and in a pan
 	const rows = (n) => Array.from({ length: n }, (_, i) => `| Region ${i + 1} | ${(i + 1) * 3} |`).join('\n');
 	const items = Array.from({ length: 16 }, (_, i) => `- Point ${i + 1} on the regional pipeline`).join('\n');
 	const DECK = [
-		'---\ntheme: indaco\n---',
+		'---\npalette: indaco\n---',
 		`## A table pane that overflows.\n\n<!-- @meta{panes=35/65} -->\n<!-- @meta{pane=list} -->\n\n- One point\n\n<!-- @meta{pane=table} -->\n\n| Region | Value |\n|---|---|\n${rows(24)}\n`,
 		`## A list pane that overflows.\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=list} -->\n\n${items}\n\n<!-- @meta{pane=table} -->\n\n| Region | Value |\n|---|---|\n${rows(2)}\n`,
 		`<!-- @meta{layout=table} -->\n\n## A table slide that overflows.\n\n| Region | Value |\n|---|---|\n${rows(24)}\n`,

@@ -62,7 +62,7 @@ describe('IconPanel — every pick is one change', () => {
 		const { user, onEdit } = setup('^{database, c3}');
 		await user.click(screen.getByRole('radio', { name: 'Color 5' }));
 		expect(onEdit).toHaveBeenLastCalledWith({ color: 'c5' });
-		await user.click(screen.getByRole('radio', { name: 'Color: theme default' }));
+		await user.click(screen.getByRole('radio', { name: 'Color: palette default' }));
 		expect(onEdit).toHaveBeenLastCalledWith({ color: null });
 	});
 

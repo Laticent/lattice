@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The `journey` stage ribbon painted 92%-white labels on a fill that is only dark on one of the three canvases it renders on — 1.87:1 in indaco, and 31 of 64 palette x scheme pairs below the 3:1 floor, EVERY light-mode pair. Two fixes were legitimate (darken the ink, or push the fill dark); the ink won, because the fill is canvas-derived by construction and `section.print` had already made exactly this fix one layer down by remapping `--on-dark-primary` to print's heading ink. Print output is byte-identical (verified on a real print render); dark mode was never the defect but is NOT unchanged either - 17 palettes now use their own tinted heading ink and 10 of 64 rows lose a little contrast at an altitude where it cannot matter (worst 15.26 -> 14.09, lowest dark row 11.30). Then the follow-through from `2026-08-17-dark-surface-ink.md` - `tools/check-slide-contrast.js` becomes a per-PR gate over three rendered galleries, with a two-entry allowlist that fails both ways. Adjudicating the 8 "prober artifacts" that gate was scoped to absorb found that 4 were a bug IN THE PROBER, not an inherent limit - it approximated paint order by DOM order and discarded a split rail as the backdrop for chrome emitted before it. Fixed instead of allowlisted; the allowlist is 2 entries, not 8. The predecessor record's explanation of those 4 runs (sibling-not-ancestor) was ALSO wrong and is corrected there. Then the adversarial trio found a REAL hole and I invented a fake one chasing it. The real one: 21.6% of runs were skipped before any assertion because their ink matched the `--text-muted`/`--border` tier, which a red team exploited two ways (soften the token: 297 runs to 1.17:1; or just point a component's ink at it) with every gate in the repo green - now closed by holding the tier to a 3:1 floor AND pinning its size. The fake one: acting on a reported "4 deck-px per point", I raised the WCAG large-text threshold 3x and wrote a cascade of derived claims ("68.6% mis-graded", "14 real AA failures") into the code, the changelog, this record and the PR. The ratio is 1.333 on every deck size - it is just the CSS unit conversion - and the number came from dividing one deck's page size by another deck's canvas. Reverted; two phantom backlog entries deleted. The gate had gone GREEN on the bad threshold because its ledger was retuned to match, which is the sharpest illustration in this record of why CI green is not verification. The backlog ratchet was also reversed to ceiling-only after the inversion measured that failing-downward would red unrelated PRs for improving the repo.
+summary: The `journey` stage ribbon painted 92%-white labels on a fill that is only dark on one of the three canvases it renders on — 1.87:1 in indaco, and 31 of 64 palette x scheme pairs below the 3:1 floor, EVERY light-mode pair. Two fixes were legitimate (darken the ink, or push the fill dark); the ink won, because the fill is canvas-derived by construction and `section.print` had already made exactly this fix one layer down by remapping `--on-dark-primary` to print's heading ink. Print output is byte-identical (verified on a real print render); dark mode was never the defect but is NOT unchanged either - 17 palettes now use their own tinted heading ink and 10 of 64 rows lose a little contrast at an altitude where it cannot matter (worst 15.26 -> 14.09, lowest dark row 11.30). Then the follow-through from `2026-08-17-dark-surface-ink.md` - `tools/check-slide-contrast.js` becomes a per-PR gate over three rendered galleries, with a two-entry allowlist that fails both ways. Adjudicating the 8 "prober artifacts" that gate was scoped to absorb found that 4 were a bug IN THE PROBER, not an inherent limit - it approximated paint order by DOM order and discarded a split rail as the backdrop for chrome emitted before it. Fixed instead of allowlisted; the allowlist is 2 entries, not 8. The predecessor record's explanation of those 4 runs (sibling-not-ancestor) was ALSO wrong and is corrected there. Then the adversarial trio found a REAL hole and I invented a fake one chasing it. The real one: 21.6% of runs were skipped before any assertion because their ink matched the `--text-muted`/`--border` tier, which a red team exploited two ways (soften the token: 297 runs to 1.17:1; or just point a layout's ink at it) with every gate in the repo green - now closed by holding the tier to a 3:1 floor AND pinning its size. The fake one: acting on a reported "4 deck-px per point", I raised the WCAG large-text threshold 3x and wrote a cascade of derived claims ("68.6% mis-graded", "14 real AA failures") into the code, the changelog, this record and the PR. The ratio is 1.333 on every deck size - it is just the CSS unit conversion - and the number came from dividing one deck's page size by another deck's canvas. Reverted; two phantom backlog entries deleted. The gate had gone GREEN on the bad threshold because its ledger was retuned to match, which is the sharpest illustration in this record of why CI green is not verification. The backlog ratchet was also reversed to ceiling-only after the inversion measured that failing-downward would red unrelated PRs for improving the repo.
 builds-on: 2026-08-17-dark-surface-ink.md, 2026-08-11-on-dark-ink-tiers.md, 2026-07-03-semantic-html-accessibility.md
 ---
 
@@ -91,11 +91,11 @@ construction, which is the strongest evidence it is the right one.
 
 **Dark mode is NOT unchanged, and the first draft of this record said it was.**
 The two tokens are different values on every palette: `--on-dark-primary` is white
-at 92% alpha, `--text-heading` on a dark canvas is the theme's own heading ink —
+at 92% alpha, `--text-heading` on a dark canvas is the palette's own heading ink —
 pure white on 15 palettes and a deliberately tinted off-white on 17 (burgundy
 `#f0e2ce`, mustard `#f0e5c8`, brina `#e6edf4`, …). So 17 palettes now ink the stage
 label with the same color as every other heading on the slide instead of neutral
-white, which is a small improvement in theme coherence rather than a cost.
+white, which is a small improvement in palette coherence rather than a cost.
 
 Ten of the 64 rows lose a little contrast as a result. Measured, worst first:
 burgundy 15.26 → 14.09, mustard 14.89 → 13.92, laguna 13.45 → 12.85, concrete
@@ -131,10 +131,10 @@ on-demand, so the only detector that ever fired was a person being bothered by a
 slide.
 
 It now runs in `test/integration/invariants/`, which `test:integration:pr` gates
-on every PR. Three surfaces: the component catalog on a light canvas, the same
+on every PR. Three surfaces: the layout catalog on a light canvas, the same
 catalog on a dark one (not redundant — #1702 was light-only and the comment that
 caused it was fixing a dark-only defect), and an editorial deck, because a
-component catalog is explicitly not representative prose. The gate imports `PROBE`
+layout catalog is explicitly not representative prose. The gate imports `PROBE`
 from the tool rather than reimplementing it: `axe-a11y.test.js` disables its own
 `color-contrast` rule on the grounds that one gate should own contrast, and a
 second copy of the WCAG arithmetic here would be exactly the thing it avoided.
@@ -210,7 +210,7 @@ floor). An entry that reaches zero is stale and must be deleted, which is what f
 the ratchet to close rather than idle.
 
 This is deliberately *not* the "bare numeric budget" the handoff ruled out. Nothing is
-absorbed anonymously: each entry names its component, its CSS rule, the design question
+absorbed anonymously: each entry names its layout, its CSS rule, the design question
 blocking it, and its exact count. The distinction from the exemption list above is the
 one that matters — an exemption is permanent because no contrast change could satisfy
 it; a backlog entry is a debt with a number on it.
@@ -219,7 +219,7 @@ Tracked as **#1717**. It is the obvious next slice, and it is now impossible to
 forget, because the gate recites it on every run.
 
 **(Closed 2026-08-18, same record.** Both entries are deleted rather than lowered. It was
-one mechanism in three components, not two: `compare-prose`'s `.decision`/`.rejected` cards
+one mechanism in three layouts, not two: `compare-prose`'s `.decision`/`.rejected` cards
 carried the identical `opacity` wash and were found while fixing the other two. All three
 now de-emphasize with a role ink. What replaced them in the ledger is `redline`, which
 carries no wash at all — its 4.25:1 is a `--fail`/`--fail-bg` palette pair, logged rather
@@ -323,16 +323,16 @@ list, the backlog, and the share cap. That is **841 of 3888 runs (21.6%)**.
 
 The red team turned it into two working attacks, both green on every gate in the repo:
 
-1. **Soften the token.** One line in `themes/indaco.css` put **297 runs at 1.17:1** — wifi
+1. **Soften the token.** One line in `palettes/indaco.css` put **297 runs at 1.17:1** — wifi
    field labels and logo-wall captions visibly gone from the render. `npm test`,
    `build:check`, the palette suite and this gate all passed.
-2. **Adopt the token.** No theme edit at all: point a component's ink at `--text-muted`
+2. **Adopt the token.** No palette edit at all: point a layout's ink at `--text-muted`
    (one `var()` swap) and its runs leave the measured population at ~4.10:1, above any
    floor. `glossary td` dropped 14 body runs out of the gate silently.
 
 The "chrome only" justification — stated in three places — is also false: **136 of 330**
 exempt runs are real content, and 44 `color: var(--text-muted)` sites exist across 31
-components.
+layouts.
 
 `EXEMPT_TIER_FLOOR` closes both. The tier may sit under the 4.5:1 TEXT threshold by
 palette contract (that is what the contract means), but nothing in it may fall through the

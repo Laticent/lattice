@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 logo: ./acme-logo.svg
 ---
 
@@ -31,7 +31,7 @@ Divider slide — also tagged for the same reason.
 
 ## Slide Four
 
-A FINISH slide, which is the case that caught a duplicate: the finish `.backdrop`
+A FINISH slide, which is the case that caught a duplicate: the finish `.finish-layer`
 wrapper is injected into the same first-child slot, so a logo pass that identifies
 "already has a mark" by position alone misses one that is sitting behind the wrapper
 and stacks a second on top of it. Every deck in the corpus that regressed carried a

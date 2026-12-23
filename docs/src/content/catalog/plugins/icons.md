@@ -2,7 +2,7 @@
 kind: plugin
 name: Icons
 order: 6
-promise: Icons the size of a word, drawn in your theme's colors.
+promise: Icons the size of a word, drawn in your palette's colors.
 intro: Write `^{database, c3}` in a sentence and a crisp, single-color icon appears at text size, in the deck's own palette — never an emoji, never a font glyph. About 250 icons, chosen for architecture and business slides, also go inside labels and on Lattice's chart nodes.
 useWhen: Your slides show systems, pipelines or teams, and you want icons that match the deck instead of emoji or pasted vendor logos.
 syntax: '`^{database, c3}`'
@@ -73,7 +73,7 @@ examples:
 
 Architecture, operations and business slides lean on icons. Authors usually reach for one of two things, and both go wrong:
 
-- **Emoji** look different on every machine, ignore the theme, and carry a tone a board slide doesn't want.
+- **Emoji** look different on every machine, ignore the palette, and carry a tone a board slide doesn't want.
 - **Pasted vendor logos** are multicolored pictures that clash with the palette, blur when printed, and come with their own license terms.
 
 What you want is a small, clean drawing that says "database" or "queue", in the slide's colors, at the size of the words around it.
@@ -81,7 +81,7 @@ What you want is a small, clean drawing that says "database" or "queue", in the 
 ## The idea
 
 - **You write a word in inline code.** `` `^{database}` `` draws a database icon. A few more words, in any order, style it: `c3` picks a color from the deck's chart palette, `lg` makes it bigger, `etch` switches to an outline.
-- **It's drawn, not typed.** Every icon is an SVG drawing, so it's sharp at any size and takes its color from the theme — light, dark or print.
+- **It's drawn, not typed.** Every icon is an SVG drawing, so it's sharp at any size and takes its color from the palette — light, dark or print.
 - **Roles, not brands.** The set is about 250 icons from Tabler, an open-source (MIT) icon library, curated for architecture and business slides: compute, storage, data, network, security, delivery, people and more. There are deliberately no vendor logos. A service is a role icon beside its name: S3 is a `bucket`, Lambda a `function`.
 - **It goes where labels go.** Inside a pill — one of Lattice's small inline labels, written `{S3, c4}` — `icon=bucket` leads the label. On a flowchart, hub-and-spoke or state-chart node, it sits beside the node's name.
 - **It costs nothing until you use it.** The drawings load only for a deck that writes an icon.

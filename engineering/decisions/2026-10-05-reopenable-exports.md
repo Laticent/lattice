@@ -151,7 +151,7 @@ Studio's import and the CLI's `.lattice` input (`lattice deck.lattice deck.pdf`)
   edits the deck, not this export's settings. `--strip-notes` / `--strip-say` scrub it with the
   same measured cut `--embed-source` uses (`attachableSource`, shared by both flags).
 - *Comments:* none, as in the Studio (§3.5).
-- *Packages:* the installed theme and the installed components this render used, read from the
+- *Packages:* the installed palette and the installed layouts this render used, read from the
   package store as folders. The Studio's import gates them exactly as it gates a Studio
   `.lattice`.
 - *Clock:* the manifest's `generatedAt` and every zip entry date come from the pinned PDF epoch
@@ -160,13 +160,13 @@ Studio's import and the CLI's `.lattice` input (`lattice deck.lattice deck.pdf`)
   `lib/core/pdf-timestamps.js` exists for. Tested: two renders seconds apart write identical
   files, and `SOURCE_DATE_EPOCH` sets the entry dates and `generatedAt`. (JSZip writes zip
   dates in UTC, so the time zone never entered.)
-- *Known gap:* `-p` / `--palette` picks this render's theme without editing the deck. The
+- *Known gap:* `-p` / `--palette` picks this render's palette without editing the deck. The
   payload carries the deck as written, so a deck with no `theme:` line re-opens in the default
-  theme, not the one the PDF shows, even though an installed `-p` theme rides along as a
-  package. Same for `--size` / `--print`, deliberately. Put the theme in the deck's front matter
-  to make it travel. The CLI says so: when `-p` or `LATTICE_PALETTE` picked a theme the deck
+  palette, not the one the PDF shows, even though an installed `-p` palette rides along as a
+  package. Same for `--size` / `--print`, deliberately. Put the palette in the deck's front matter
+  to make it travel. The CLI says so: when `-p` or `LATTICE_PALETTE` picked a palette the deck
   will not re-open in (its own `theme:`, else the default), `--reopenable` prints one warning
-  naming both themes and the `theme:` line that fixes it. It stays silent when the two agree,
+  naming both palettes and the `theme:` line that fixes it. It stays silent when the two agree,
   and both arms are in `test/integration/export/reopenable.test.js`. A warning, not a rewrite of
   the payload: the `.lattice` is the deck as written, and editing its front matter behind the
   author's back would make the payload stop matching their file.
@@ -184,7 +184,7 @@ exists.
 
 **Verified on** the real CLI (`test/integration/export/reopenable.test.js`: source byte for
 byte, PDF and PPTX payloads identical, `--strip-notes` scrubs it, a pinned payload clock, an
-installed component rides along, `--strip-notes --strip-say` scrub a PPTX payload, a warning
+installed layout rides along, `--strip-notes --strip-say` scrub a PPTX payload, a warning
 on `.png`) and in the real Studio
 (`docs/e2e/deck-import-roundtrip.spec.ts`: the CLI renders a PDF and a PPTX, the built Studio
 imports both through the deck switcher and stores the exact source).

@@ -100,7 +100,7 @@ export function withHidden(content, hidden) {
   return slideHidden(removed) ? `${removed}\n\n<!-- @meta{hide=false} -->` : removed;
 }
 
-// ── Panes (lib/base/base.docs.md §Two components on one slide) ────────────────────────────────────────────────────────
+// ── Panes (lib/base/base.docs.md §Two layouts on one slide) ───────────────────────────────────────────────────────────
 
 const { splitPaneMarkdown, mayHavePanes, isPillLine } = paneSpec;
 

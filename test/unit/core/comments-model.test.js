@@ -85,7 +85,7 @@ const ATOMS = [
 ];
 
 function deck(rand, n) {
-  let s = rand(4) === 0 ? '---\ntheme: x <!-- fm -->\n---\n\n' : '';
+  let s = rand(4) === 0 ? '---\npalette: x <!-- fm -->\n---\n\n' : '';
   for (let i = 0; i < n; i++) s += ATOMS[rand(ATOMS.length)];
   return s;
 }

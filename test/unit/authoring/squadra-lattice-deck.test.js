@@ -17,7 +17,7 @@ const shape = (n) => (n.kids.length ? [n.kind, n.kids.map(shape)] : n.kind);
 describe('lattice-deck: the tree', () => {
   test('a slide holds its blocks, nested in their containers, and its comments with directives and plain comments', () => {
     // An old comment is still a directive node, so a rule can name it; `record: false` says it sets nothing.
-    const text = '---\ntheme: indaco\n---\n<!-- _class: lead -->\n# Hi\n\n- a\n  > q\n\n<!-- a speaker note -->\n';
+    const text = '---\npalette: indaco\n---\n<!-- _class: lead -->\n# Hi\n\n- a\n  > q\n\n<!-- a speaker note -->\n';
     const tree = parse(text);
     assert.deepEqual(tree.kids.map((k) => k.kind), ['front-matter', 'slide']);
     assert.deepEqual(tree.kids[1].kids.map(shape), [['comment', ['directive']], 'heading', ['list', [['item', ['paragraph', ['quote', ['paragraph']]]]]], ['comment', ['comment']]]);
@@ -93,7 +93,7 @@ describe('lattice-deck: the tree', () => {
 });
 
 describe('lattice-deck: facts and location', () => {
-  const text = '---\ntheme: indaco\n---\n<!-- @meta{layout=kpi, class=wide, carry} -->\n# One\n\n---\n\n<!-- @meta{class=lead} -->\n# Two\n\n---\n\n<!-- @meta{footer=f} -->\n# Three\n';
+  const text = '---\npalette: indaco\n---\n<!-- @meta{layout=kpi, class=wide, carry} -->\n# One\n\n---\n\n<!-- @meta{class=lead} -->\n# Two\n\n---\n\n<!-- @meta{footer=f} -->\n# Three\n';
   const tree = parse(text);
   const fact = (name, i) => latticeDeck.facts[name](tree, null, tree.slideNodes[i]);
 
@@ -153,7 +153,7 @@ describe('the Lattice entry', () => {
   test('lintDeck and fixDeck run a verified rule; the finding carries span, slide and a fix', () => {
     compileRuleset(input);
     const ruleset = deckRuleset({}, { rules: [shout], verified: digestRuleset(input) });
-    const text = '---\ntheme: indaco\n---\n# Fine\n\n---\n\n# LOUD\n';
+    const text = '---\npalette: indaco\n---\n# Fine\n\n---\n\n# LOUD\n';
     const [f] = lintDeck(text, { ruleset });
     assert.equal(f.rule, 'deck/test-shout');
     assert.equal(text.slice(f.span.from, f.span.to), '# LOUD');
@@ -179,7 +179,7 @@ describe('the Lattice entry', () => {
   });
 
   test('the vocab bridge carries string lists, sorted, keeps a register\'s names in order, and drops structured fields', () => {
-    assert.deepEqual(squadraVocab({ names: new Set(['b', 'a']), capacity: { x: 1 }, finishNames: ['z', 'y'], themeNames: ['z', 'y'], n: 3 }), { names: ['a', 'b'], finishNames: ['z', 'y'], themeNames: ['y', 'z'] });
+    assert.deepEqual(squadraVocab({ names: new Set(['b', 'a']), capacity: { x: 1 }, finishNames: ['z', 'y'], paletteNames: ['z', 'y'], n: 3 }), { names: ['a', 'b'], finishNames: ['z', 'y'], paletteNames: ['y', 'z'] });
   });
 });
 

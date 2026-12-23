@@ -33,7 +33,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
  * TWO OF THE FIVE ARMS ARE `@smoke`, AND THE SPLIT IS DELIBERATE.
  *
  * `ci.yml`'s `studio-smoke` job runs `test:e2e:smoke` on every PR that touches `docs`,
- * `lib`, `themes` or `exemplars`; everything else here runs in the 04:41 nightly, AFTER
+ * `lib`, `palettes` or `exemplars`; everything else here runs in the 04:41 nightly, AFTER
  * merge. The two tagged arms are the ones carrying the claim #2147 actually makes — the
  * export's give-up releasing an un-settled fence as source, and a diagram landing between
  * the two waits still baking as a drawing. Neither was re-derivable from a PR before this.
@@ -92,7 +92,7 @@ const SENTINEL = 'UNRENDERABLEFENCESENTINEL';
 const F = String.fromCharCode(96, 96, 96);
 
 const DECK = [
-	'---', 'theme: indaco', '---', '',
+	'---', 'palette: indaco', '---', '',
 	'# Cover', '',
 	'---', '', '<!-- @meta{layout=diagram} -->', '', '## The diagram', '',
 	`${F}mermaid`, 'flowchart LR', `  A["${SENTINEL}"] --> B["Second"]`, F, '',

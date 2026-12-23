@@ -1,14 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-// Slide ownership in the component render matrix. The first nightly run in CI (2026-10-16) found
-// two components credited with ZERO slides: a layout consumes its own class, so the section the
+// Slide ownership in the layout render matrix. The first nightly run in CI (2026-10-16) found
+// two layouts credited with ZERO slides: a layout consumes its own class, so the section the
 // browser sees never carries `columns` or `rows`.
 const { ownerOf, summarize } = require('../../../tools/conformance-render.js');
 
 const headers = new Map([['Lattice · columns', 'columns'], ['Lattice · bar', 'bar']]);
 
-test('a slide that kept its component class is owned by it', () => {
+test('a slide that kept its layout class is owned by it', () => {
   assert.equal(ownerOf({ header: 'Lattice · bar', cls: ['bar', 'dark'] }, headers), 'bar');
 });
 

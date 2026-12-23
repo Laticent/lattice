@@ -285,8 +285,8 @@ describe('runtime mirror: isOwnedRecordElement measures the span\'s place in the
 describe('the paths agree on the data row', () => {
   const lintCore = require('../../../lib/authoring/lint-core.js');
   const { buildVocab } = require('../../../lib/authoring/lint');
-  const { loadAll } = require('../../../lib/components');
-  const vocab = buildVocab(loadAll(path.join(ROOT, 'lib/components')));
+  const { loadAll } = require('../../../lib/layouts');
+  const vocab = buildVocab(loadAll(path.join(ROOT, 'lib/layouts')));
   const findings = (src) => lintCore.lintTextWith(src, vocab).filter((f) => f.rule === 'chart-row-record-unread');
   const same = (cls, old, rec, why) => assert.equal(render(deck(cls, rec)), render(deck(cls, old)), why);
 

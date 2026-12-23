@@ -9,7 +9,7 @@ import { approvalHash, approvalHashV2, approvedUnderOldRule, docLensEligibility,
 import { latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
 
 const open = (text) => openDoc(latticeCutAdapter, text);
-const FRONT = (lens) => `---\ntheme: indaco\nlenses:\n  brief: { ${lens} }\n---\n\n`;
+const FRONT = (lens) => `---\npalette: indaco\nlenses:\n  brief: { ${lens} }\n---\n\n`;
 const BODY = ['# Cover', '<!-- @meta{lens=brief} -->\n# Revenue\n\nUp 38%.', '# Backstage', '<!-- @meta{lens=brief} -->\n# The ask\n\nFund the pilot.'];
 const deck = (lens, body = BODY) => FRONT(lens) + body.join('\n\n---\n\n') + '\n';
 
@@ -54,7 +54,7 @@ describe('F14: what drifts a v2 approval, and what does not', () => {
     const parts = v2().split('\n\n---\n\n');
     [parts[1], parts[3]] = [parts[3], parts[1]];
     assert.deepEqual(status(parts.join('\n\n---\n\n')), { status: 'unavailable', reason: 'drifted' });
-    assert.deepEqual(status(v2().replace('theme: indaco', 'theme: cuoio')), { status: 'unavailable', reason: 'drifted' });
+    assert.deepEqual(status(v2().replace('palette: indaco', 'palette: cuoio')), { status: 'unavailable', reason: 'drifted' });
   });
 
   it('a link definition a member uses, redefined on another slide, drifts it', () => {
@@ -115,7 +115,7 @@ describe('select: sections (§3.2)', () => {
 
 describe('layout (§3.3)', () => {
   it('is bound resolved: a lens with no layout of its own binds the deck\'s size, so changing it drifts the lens', () => {
-    assert.deepEqual(status(v2().replace('theme: indaco', 'theme: indaco\nsize: portrait')), { status: 'unavailable', reason: 'drifted' });
+    assert.deepEqual(status(v2().replace('palette: indaco', 'palette: indaco\nsize: portrait')), { status: 'unavailable', reason: 'drifted' });
     // Resolved, not as written: a lens that names the deck's own size hashes the same layout as one that names none.
     const named = open(deck('label: Brief, base: none, layout: { size: default, split: headings }'));
     assert.equal(approvalHashV2(named, 'brief'), approvalHashV2(open(deck('label: Brief, base: none')), 'brief'));
@@ -126,7 +126,7 @@ describe('layout (§3.3)', () => {
   it('the lens deck renders at the lens\'s own size and split', () => {
     const r = materialize(open(v2('label: Brief, base: none, layout: { size: square, split: rule }')), 'brief');
     assert.equal(r.ok, true);
-    assert.match(r.text, /^---\ntheme: indaco\nsize: square\nsplit: rule\n---\n/);
+    assert.match(r.text, /^---\npalette: indaco\nsize: square\nsplit: rule\n---\n/);
   });
 
   it('the registry keeps select and layout through a round trip', () => {
@@ -150,7 +150,7 @@ describe('the committed demo deck stays approved', () => {
 describe('a section lens on a deck with a hidden divider (the owner, 2026-12-18, event 9c99e86f)', () => {
   // A hidden divider opens no section, so its slides belong to the section before, and a lens naming its title selects
   // nothing (lib/core/section-boundary.mjs; engineering/decisions/2026-12-11-lente-deck-state-machine.md §2.1).
-  const front = '---\ntheme: indaco\nlenses:\n  a: { label: A, base: none, select: { sections: ["Part 1"] } }\n  b: { label: B, base: none, select: { sections: ["Part 2"] } }\n---\n\n';
+  const front = '---\npalette: indaco\nlenses:\n  a: { label: A, base: none, select: { sections: ["Part 1"] } }\n  b: { label: B, base: none, select: { sections: ["Part 2"] } }\n---\n\n';
   const body = ['<!-- @meta{layout=divider} -->\n\n# Part 1', '## a', '<!-- @meta{layout=divider, hide} -->\n\n# Part 2', '## b', '<!-- @meta{layout=divider} -->\n\n# Part 3', '## c'];
   const d = open(front + body.join('\n\n---\n\n') + '\n');
   it('the section before takes the hidden divider and its slides; the hidden title selects nothing', () => {

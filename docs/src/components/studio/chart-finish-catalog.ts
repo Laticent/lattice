@@ -81,7 +81,7 @@ export const CHART_FINISHES: MarksEntry[] = [
 export type MarksSourceEntry = { name: string; label: string; blurb: string };
 export const CHART_FINISH_SOURCE_ENTRIES: MarksSourceEntry[] = [
 	{ name: 'ink', label: 'Ink', blurb: 'Tone in the heading ink: every chart in the deck\'s own ink, in stepped shades.' },
-	{ name: 'accent', label: 'Accent', blurb: 'Tone in the theme\'s accent: every chart in the brand color, in stepped shades.' },
+	{ name: 'accent', label: 'Accent', blurb: 'Tone in the palette\'s accent: every chart in the brand color, in stepped shades.' },
 ];
 
 export const MARKSES_BY_NAME: Record<string, MarksEntry> = Object.fromEntries(

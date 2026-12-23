@@ -60,15 +60,15 @@ import { everySlideHidden } from '../../../../../lib/diagnostics/slice-equivalen
 // A DEFAULT import, destructured below: a CommonJS leaf, served in dev by the shim that emits
 // only `export default` (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import emojiFacesCore from '../../../../../lib/fonts/emoji-faces.js';
+import { themeChain } from '../../../../../lib/palette/chain.mjs';
+import { THEME_EDGES } from '../../../../../lib/palette/edges.generated.mjs';
 import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs';
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
-import { themeChain } from '../../../../../lib/theme/chain.mjs';
-import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, nUpCells } from '../../../playground/deck-preview.js';
-import { embedComponentsInMarkdown } from '../../../playground/layout-core.generated.js';
+import { embedLayoutsInMarkdown } from '../../../playground/layout-core.generated.js';
 import { addPageStickyNotes } from '../../../playground/pdf-sticky-notes.js';
 import { downloadBlob } from '../download.js';
 import { handoutPrintSheet } from './handout-sheet.mjs';
@@ -279,13 +279,16 @@ function bleedInkHost(dir, source) {
 // palette CSS, then zip + download. The bundle spec (templates + the asset
 // manifest) and the split baker come from the playground engine
 // (window.LatticePlayground.loadMarp()), shared with the CLI so the two can't drift.
-// `themeBase` is the hashed `…/playground/v/<hash>/themes/` URL the Drawing Board
+// `themeBase` is the hashed `…/playground/v/<hash>/palettes/` URL the Drawing Board
 // already fetches palettes from; the static assets sit beside it under export/.
+/** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
+const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
+
 /**
  * @param {string} source deck markdown
  * @param {string} name deck name (slugged for every path in the bundle)
  * @param {string} palette theme name
- * @param {string} themeBase hashed `…/playground/v/<hash>/themes/` URL
+ * @param {string} themeBase hashed `…/playground/v/<hash>/palettes/` URL
  * @param {{includeAgent?: boolean, version?: string,
  *          overflowMarker?: 'author'|'reader'|'off', pluginsOff?: string[],
  *          extraTheme?: {name: string, css: string},
@@ -297,7 +300,7 @@ function bleedInkHost(dir, source) {
  *   settings, and an inferred signature dropped it, so a real wiring change
  *   type-errored at the call site instead of being checked here.
  *   `extraTheme` is a SAVED library theme: it has no file under `themeBase`, so the
- *   bundle writes its CSS directly. `components` are the saved components the deck
+ *   bundle writes its CSS directly. `components` are the saved layouts the deck
  *   uses, embedded as `<style>` blocks exactly as the Markdown export embeds them.
  */
 export async function exportMarp(source, name, palette, themeBase, { includeAgent = true, version, overflowMarker, extraTheme, components = [], pluginsOff = [], files = {} } = {}) {
@@ -305,9 +308,11 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
 	const marp = PG?.marp ?? (await PG?.loadMarp?.());
 	if (!marp) throw new Error('engine not ready — try again in a moment');
-	const { bakeSplits, bakeHidden, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
+	const { bakeSplits, bakeHidden, bakePositional, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
 	// An engine bundle from before hidden slides has no `bakeHidden`: the export still runs, as it did then.
-	const bakeHiddenOrSame = typeof bakeHidden === 'function' ? bakeHidden : (src) => src;
+	const bakeHiddenOrSame = orSame(bakeHidden);
+	// The positional bake (bake-splits.js `bakePositional`) is newer still; a cached bundle without it exports as before.
+	const bakePositionalOrSame = orSame(bakePositional);
 	// The agenda fill (lib/core/agenda-autofill.js) is newer than some cached bundles, as `bakeHidden` once was.
 	const fillAutoAgendaOrSame = typeof fillAutoAgenda === 'function' ? fillAutoAgenda : (src) => src;
 	// Every slide hidden (after `glossary: auto` appends its shown slides): the bundle would render nothing, as every
@@ -348,7 +353,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// (lib/export/marp-bundle.js `withImageRecordsAsMarp`). A cached bundle from before the image plugin has none to rewrite.
 	if (typeof marp.withImageRecordsAsMarp === 'function') source = marp.withImageRecordsAsMarp(source, pluginsOff);
 	const samplePaths = new Map();
-	const samplesBase = themeBase.replace(/themes\/$/, 'samples/');
+	const samplesBase = themeBase.replace(/palettes\/$/, 'samples/');
 	await Promise.all(sampleAssetNames(source).map(async (sample) => {
 		try {
 			const r = await fetch(samplesBase + sample);
@@ -404,7 +409,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// One pass per line, in the shared order. The lift runs on the UNSPLIT body, before the split bake, as the CLI's does:
 	// run last (as it was), an image slide with two headings had its `_class` and its `![bg]` in different parts, and Marp's
 	// own background took the photo (record note §7).
-	const embedded = embedComponentsInMarkdown(localized, components);
+	const embedded = embedLayoutsInMarkdown(localized, components);
 	// Both run on the deck in Marp's comments: the agenda reads Marp's `_class:`, and the glossary slide is written
 	// in Marp's comment like every other (the cut, record note §15 slice E).
 	const agendaFilled = fillAutoAgendaOrSame(embedded, { marp: true });
@@ -414,7 +419,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// The pane markers go after the split bake (bake-splits.js `stripPaneMarkers`): Marp cannot
 	// carve a pane and would read each marker as a speaker note.
 	const unpaned = stripPaneMarkers(split);
-	const shown = bakeHiddenOrSame(unpaned);
+	const unhidden = bakeHiddenOrSame(unpaned);
+	const shown = bakePositionalOrSame(unhidden);
 	// Marp shows a comment of Lattice-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
 	const marpOnlyReport = withMarpDirectivesOnly(shown);
 	const marpOnly = marpOnlyReport.markdown;
@@ -438,7 +444,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// deck's theme wasn't a served built-in, so a deck in a saved theme shipped in
 	// indaco without a word (2026-09-23-portable-packages.md §1). A theme we can't
 	// bundle now fails the export with its name.
-	const exportBase = themeBase.replace(/themes\/$/, 'export/');
+	const exportBase = themeBase.replace(/palettes\/$/, 'export/');
 	const bundledThemes = [];
 	{
 		// Bundle the palette, its -dark companion, AND the transitive theme-name
@@ -451,8 +457,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			// #22 — a saved theme is user- or model-authored CSS, and the recipient's Marp
 			// wraps this file in a `<style>`; a `</style>` inside it would end that element.
 			const css = marpScopableCss(sanitizeStyleText(String(saved.css)));
-			dir.file(`themes/${chosen}.css`, css);
-			bundledThemes.push(`themes/${chosen}.css`);
+			dir.file(`palettes/${chosen}.css`, css);
+			bundledThemes.push(`palettes/${chosen}.css`);
 			seen.add(`${chosen}.css`);
 			// A saved theme may extend a shipped one by name; its parents are served files.
 			for (const dep of await importedThemeNames(css)) if (dep !== 'lattice') queue.push(`${dep}.css`);
@@ -469,8 +475,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			// Through marpScopableCss like every stylesheet in the bundle — a palette
 			// can lead a rule with the same dual-surface `:is(section.x, figure.x)` head
 			// marp-core's scoper cannot handle.
-			dir.file(`themes/${tf}`, marpScopableCss(text));
-			bundledThemes.push(`themes/${tf}`);
+			dir.file(`palettes/${tf}`, marpScopableCss(text));
+			bundledThemes.push(`palettes/${tf}`);
 			// Bundle the whole declared chain: the recipient runs real Marp, which
 			// resolves `@import 'parent'` against its own theme set, so every ancestor
 			// has to be in the bundle or the palette renders stripped on their machine.
@@ -479,7 +485,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			}
 		}
 	}
-	if (!bundledThemes.includes(`themes/${chosen}.css`)) {
+	if (!bundledThemes.includes(`palettes/${chosen}.css`)) {
 		throw new Error(`Theme “${chosen}” couldn't be bundled — it isn't a shipped theme or one in your library.`);
 	}
 
@@ -510,11 +516,11 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 		if (r?.ok) dir.file(to, await r.blob());
 	}));
 
-	// the agent kit (default on): the component catalog under agent/ + a
+	// the agent kit (default on): the layout catalog under agent/ + a
 	// bundle-tailored AGENTS.md, so a recipient's AI agent can extend the deck
 	// with full Lattice knowledge (capacity included). Fetched from the SAME
 	// staged export/ dir as the static assets (sync-playground-assets.mjs stages
-	// components.json there too). If the catalog can't be fetched, the bundle is
+	// layouts.json there too). If the catalog can't be fetched, the bundle is
 	// still emitted without the kit rather than failing the whole export.
 	let agentOk = false;
 	if (includeAgent && Array.isArray(AGENT_ASSETS) && agentsMd) {
@@ -1043,7 +1049,7 @@ const FIT_INLINE_PROPS = ['transform', 'transform-origin', 'margin-bottom', 'vis
 /**
  * Wait for the frame's measuring lists (`collage`, `logo-wall`: lib/core/measure-kit.js) to pack, for at
  * most `ms`, then finish any still measuring with the shapes known so far. A list the runtime left
- * `measuring` is hidden by the component's CSS and, in the webpage export (which strips the runtime),
+ * `measuring` is hidden by the layout's CSS and, in the webpage export (which strips the runtime),
  * would stay hidden for good. Returns whether it all packed before the cap.
  * @param {Document} doc the capture frame's document
  * @param {number} [ms]
@@ -2936,7 +2942,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 					}
 				},
 			};
-			const captured = await calco.captureOfficeSlides(host, sections.length, { backdrop: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
+			const captured = await calco.captureOfficeSlides(host, sections.length, { paintBehind: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
 			slides = captured.slides.map((sl, i) => ({ ...sl, notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null }));
 			backgrounds = captured.backgrounds;
 			theme = captured.theme;

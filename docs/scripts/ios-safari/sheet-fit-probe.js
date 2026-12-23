@@ -8,7 +8,7 @@
  *
  * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
  *   'prepare'      — scroll a long page to 600px (30px before the swipe) and note where a row sits;
- *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the backdrop covering the screen, the drawer full width on
+ *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the scrim covering the screen, the drawer full width on
  *                    the visible bottom with rounded top corners;
  *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held and not pinned;
  *   'blur'         — let the field go: back on the visible bottom;
@@ -77,7 +77,7 @@ async function latticeSheetFitProbe(step) {
 	const scrimCovers = (slot) => {
 		const s = rect(q(`[data-slot=${slot}]`));
 		const v = visible();
-		check('the backdrop covers the whole screen', s.top <= 0 && s.left <= 0 && s.right >= innerWidth - 0.5 && s.bottom >= Math.max(innerHeight, v.bottom) - 0.5, JSON.stringify(s));
+		check('the scrim covers the whole screen', s.top <= 0 && s.left <= 0 && s.right >= innerWidth - 0.5 && s.bottom >= Math.max(innerHeight, v.bottom) - 0.5, JSON.stringify(s));
 	};
 	const oneRing = (field, atRest) => {
 		const cs = getComputedStyle(field);
@@ -90,7 +90,7 @@ async function latticeSheetFitProbe(step) {
 		check('stands on the visible bottom', Math.abs(r.bottom - v.bottom) <= 2, `bottom ${r.bottom}, visible bottom ${v.bottom}`);
 		check('spans the width', r.left === 0 && Math.abs(r.right - innerWidth) <= 1, `${r.left}–${r.right} of ${innerWidth}`);
 	};
-	/** What every open shares: no field focused, the page held and not pinned, the backdrop covering. */
+	/** What every open shares: no field focused, the page held and not pinned, the scrim covering. */
 	const openChecks = (scrim) => {
 		check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
 		const ring = getComputedStyle(document.activeElement);

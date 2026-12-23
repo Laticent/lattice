@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · the slide's depth axis"
 footer: "Every layer on this deck names its plane"
@@ -58,7 +58,7 @@ The seal in the corner is a mark: above this slide's header, footer and page num
 
 `INSIDE AN OCCUPANT`
 
-## A component's internals never touch the slide's planes.
+## A layout's internals never touch the slide's planes.
 
 - The local band is 0–9
   - A rail behind a node, a counter over a fill.

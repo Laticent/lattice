@@ -197,7 +197,7 @@ describe('legendHtml: the key layout', () => {
   // colored label is WORDS, so its slot's ink must be one the theme contract promises as text (4.5:1) on the
   // canvas and the card. `--cat-N-edge` is promised only at 3:1 and was sub-AA on 31 theme × mode canvases.
   test('a bare colored label is inked with a contract TEXT pair, on the canvas and the card, for every slot', () => {
-    const { contractPairs } = require('../../../lib/theme/contract');
+    const { contractPairs } = require('../../../lib/palette/contract');
     const text = new Set(contractPairs().filter((p) => p[4] === 'text').map(([ink, ground]) => `${ink}|${ground}`));
     const read = (file) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../..', file), 'utf8');
     const html = read('lib/plugins/legend/legend.styles.css');

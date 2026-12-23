@@ -2,7 +2,7 @@
  * Unit: tools/check-ownership.js `writesMarkIdentity` — the mark-identity ledger counts files that
  * WRITE `data-label` / `data-value`, and a `readAttr(tag, 'data-label')` call is a read.
  *
- * lib/core/relationship.js names a split's next page by the `data-label` a component already put
+ * lib/core/relationship.js names a split's next page by the `data-label` a layout already put
  * on its heading (roadmap's phase head). Booked as a write, that reader would have to join a
  * ledger whose "stopped writing" check then holds it to keep mentioning the attribute.
  */

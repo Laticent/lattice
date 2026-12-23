@@ -1,6 +1,6 @@
 ---
 name: review-screen
-description: Use for visual QA before calling any screen, slide, PDF, page or component done: capture it at every size and mode, look, score on the 10/10 rubric, fix, and look again.
+description: Use for visual QA before calling any screen, slide, PDF, page or layout done: capture it at every size and mode, look, score on the 10/10 rubric, fix, and look again.
 ---
 
 # Review a screen to 10/10
@@ -46,7 +46,7 @@ python3 <skill>/scripts/capture.py web ./index.html --full # same flags; --full 
   runs**, so the only change you see is your change.
 - **Web flags:** `--widths`, `--modes light,dark` (sets `prefers-color-scheme`), `--zoom 2` (the
   page reflows as it would at 200% browser zoom), `--wait <selector>`, `--delay <ms>`, `--height`,
-  `--storage key=value` (seeds `localStorage` before the page loads, for a saved theme or a dismissed
+  `--storage key=value` (seeds `localStorage` before the page loads, for a saved palette or a dismissed
   banner). Node and Python produce pixel-identical web captures in the same browser.
 - **Install once**, then run `doctor` again:
 

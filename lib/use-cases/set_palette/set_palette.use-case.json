@@ -1,0 +1,40 @@
+{
+	"$schema": "../use-case.schema.json",
+	"id": "set_palette",
+	"title": "Set the palette",
+	"describe": {
+		"chat": "Change the deck's palette (its colors) on the draft. Same as setting the `palette:` front-matter key."
+	},
+	"tier": "draft",
+	"effects": [
+		"deck.frontmatter"
+	],
+	"destructive": true,
+	"idempotent": true,
+	"confirm": "never",
+	"input": {
+		"type": "object",
+		"properties": {
+			"name": {
+				"type": "string",
+				"enum": ["{{...themes}}"]
+			},
+			"summary": {
+				"type": "string"
+			}
+		},
+		"required": [
+			"name"
+		]
+	},
+	"requires": [],
+	"hosts": [
+		"chat"
+	],
+	"toolset": "look",
+	"legacy": true,
+	"chat": {
+		"position": 120,
+		"activity": "Changing the palette…"
+	}
+}

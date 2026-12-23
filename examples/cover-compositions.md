@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Cover compositions"
 footer: "Lattice · cover compositions"

@@ -3,7 +3,7 @@
  *
  * `ThemeStore.resolveThemeImports` splices a theme's parent by finding
  * `@import 'name'` in the registered stylesheet. It used to find them inside comments
- * too, and that is reachable from a real surface: `lib/theme/serialize.js` interpolates
+ * too, and that is reachable from a real surface: `lib/palette/serialize.js` interpolates
  * a Theme Studio user's free-text description straight into the header comment. A
  * description reading *"a calm blue palette, like @import 'onyx'; but warmer"* spliced
  * onyx — and, through onyx's own `@import 'lattice';`, the base scaffold behind it, 768

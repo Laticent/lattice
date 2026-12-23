@@ -135,7 +135,7 @@ hybrids.
 - **The radial dome is dead** on pie and quadrant (measured: 0.214 self-range against
   0.071 separation; 2.9× on onyx).
 - **Radar keeps its alpha** — it is the family's only layered member.
-- **The palette itself.** Curated across 13 themes and gated. Spend it; do not
+- **The palette itself.** Curated across 13 palettes and gated. Spend it; do not
   redesign it.
 - **The taxonomy's axes**, with B1 restated as the grouping rule above.
 

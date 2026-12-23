@@ -18,7 +18,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-player-canvas-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const deck = path.join(tmp, 'four-k.md');
-fs.writeFileSync(deck, '---\nsize: 4k\ntheme: indaco\n---\n\n# Four K\n\nOne slide.\n');
+fs.writeFileSync(deck, '---\nsize: 4k\npalette: indaco\n---\n\n# Four K\n\nOne slide.\n');
 
 function render(out, extra = ['--quiet']) {
   const r = spawnSync(process.execPath, ['lattice.js', deck, out, ...extra], { cwd: ROOT, encoding: 'utf8' });

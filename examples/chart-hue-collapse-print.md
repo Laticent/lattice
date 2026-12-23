@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: print
 pagination: true
 header: "Lattice · One hue in grayscale"

@@ -46,7 +46,7 @@ const progress = require(path.join(ROOT, 'lib/forms/tile/progress/progress.trans
 const topicTrack = require(path.join(ROOT, 'lib/transformers/topic-track'));
 const splitPanels = require(path.join(ROOT, 'lib/transformers/split-panels'));
 
-const CAPACITY = ss.splitCapacityFrom(require(path.join(ROOT, 'lib/components')).loadAll(path.join(ROOT, 'lib/components')));
+const CAPACITY = ss.splitCapacityFrom(require(path.join(ROOT, 'lib/layouts')).loadAll(path.join(ROOT, 'lib/layouts')));
 const FIXTURES = path.join(__dirname, 'mark-agreement', 'fixtures');
 
 // The committed decks: the same set the 2026-11-09 measurement rendered.
@@ -182,9 +182,9 @@ const noDot = (t) => (/[^.]\.$/.test(t) ? t.slice(0, -1) : t);
 const plain = (t) => noDot(strip(String(t).replace(/`([^`]*)`/g, '$1').replace(/\*\*?|__?/g, '')));
 const isProof = (s) => s.tok.includes('split-panel') && (s.tok.includes('proof') || s.tok.includes('capstone'));
 const RAIL_OFF = ['no-progress', 'silent', 'progress-track-off'];
-// The anchor components (title, divider, topic, closing) frame the deck and carry no page number by design. The
+// The anchor layouts (title, divider, topic, closing) frame the deck and carry no page number by design. The
 // catalog's own bucket says which they are.
-const ANCHORS = fs.readdirSync(path.join(ROOT, 'lib/components/anchor'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+const ANCHORS = fs.readdirSync(path.join(ROOT, 'lib/layouts/anchor'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
 /** Every disagreement between the marks in `html` and the deck `src`, as `{ check, page, got, want }`. */
 function check(html, src) {

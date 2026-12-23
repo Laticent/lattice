@@ -15,15 +15,15 @@ why now   — tested on the agentic-practices talk (PR #2399), lint vs the expor
             • FALSE, and worded as a clip: every false warning is a `list takeaway` slide. The `list`
               row is measured on the default register, and at 14 words it says "holds about 3 … even
               at the designed size … it is clipped" (10 such claims per venue) — the laptop export
-              clips none of them. The variant holds more than the bare component.
+              clips none of them. The variant holds more than the bare layout.
             • MISSED: 13 of the 14 missed slides at conference carry an `insight-*` callout
               (list-steps, cards-grid, code, compare-prose, …), whose height the bare-component rows
               never saw; the rest have no count row (compare-prose, matrix-2x2 lint no count).
 progress  — 2026-09-27 (PR #2410, font-scale-fit.md Amendment (4)): interpolated word lengths,
             a `list takeaway` row, measured callout costs (keyed on the trailing blockquote), and
-            venue-only components (compare-prose) judged. Talk, right/false/missed: huddle 16/3/1,
+            venue-only layouts (compare-prose) judged. Talk, right/false/missed: huddle 16/3/1,
             conference 25/4/6, hall 38/1/9 (was 9/10/8, 18/6/13, 29/4/18); no finding claims a
-            designed-size clip. LEFT: components with no venue row (roadmap, diagram, divider,
+            designed-size clip. LEFT: layouts with no venue row (roadmap, diagram, divider,
             mermaid), pessimistic rows for some `list takeaway` / `glossary` slides (false 21, 28,
             58, 66), and "length in characters, not words" (not attempted). The 11-slide test deck
             named in the brief was not found in the tree, so it was not scored.
@@ -46,7 +46,7 @@ progress  — 2026-09-27 (2): two more measured rows. `list takeaway` with a tra
             Still false: list-steps / cards-grid with a callout (5, 7, 36), long-item `list takeaway`
             (21, 28, 58), glossary (66).
             SECOND DECK, 2026-09-27: test/integration/baseline-decks/gallery.md (116 pages, every
-            component) forced to each venue, scored the same way. Clipped 18 / 41 / 71 (laptop 0).
+            layout) forced to each venue, scored the same way. Clipped 18 / 41 / 71 (laptop 0).
             Right/false/missed, identical on main and after PR #2425: huddle 7/0/11, conference
             14/3/27, hall 29/1/42. So the rows above cost nothing there, and lint still misses most
             clips on a broad deck — the target this item's `done when` sets should be scored on it
@@ -55,7 +55,7 @@ progress  — 2026-09-27 (2): two more measured rows. `list takeaway` with a tra
             seven-steps-problem-to-code (17), kaizen-craftsmanship (16), each forced to huddle /
             conference / hall. Clipped 1/3/4, 1/3/7, 0/5/12. Lint, identical on main and after #2425:
             bloom 0/0/1, 0/0/3, 0/0/4; seven-steps 0/0/1, 1/0/2, 1/0/6; kaizen 0/0/0, 3/1/2, 5/0/7.
-            By component, the 17 misses at hall: split-panel 6, compare-prose 3, premise 2, and one
+            By layout, the 17 misses at hall: split-panel 6, compare-prose 3, premise 2, and one
             each of matrix-grid, list-steps, content, quote, stats, cycle. split-panel has no venue
             row at all, so it is the next row to measure.
 progress  — 2026-09-28 (font-scale-fit.md Amendment (5)): two fixes. (1) The rig measured at
@@ -93,7 +93,7 @@ progress  — 2026-09-28 (font-scale-fit.md Amendment (6)): the LINE model, for 
             character count at each font's measured average advance wraps 56/60 headings,
             51/52 questions and 56/60 ledes right.
             LEFT: seven-steps 11 at hall (a heading that fills its line to half a character); every
-            other miss is a component with no line model. By count at hall, the misses are in
+            other miss is a layout with no line model. By count at hall, the misses are in
             `gallery.md` (39) and the talk (9). A line model for the COUNT rows (cards, lists) is the
             next step if the owner wants the hall numbers to move further, and it would need its own
             bundle budget.
@@ -106,7 +106,7 @@ progress  — 2026-09-29 (font-scale-fit.md Amendment (7)): the LINE model for t
             (bare, `takeaway`, `takeaway numbered`), `cards-grid` (bare, `three`, `four`) and
             `list-steps` (`1.`, two to five steps, one row) are judged by the lines their eyebrow,
             heading, items and callout wrap to (`venueCapacity.rows`, measured by
-            `calibrate-capacity <component> --rows`), each glyph weighed by its width. Five decks,
+            `calibrate-capacity <layout> --rows`), each glyph weighed by its width. Five decks,
             right/false/missed: huddle 26/3/16 → 28/0/14, conference 48/8/42 → 55/5/35, hall
             86/2/61 → 91/1/56; no slide lost, no new false warning. The talk at `venue: huddle`
             (d7be56f): 4 false warnings → 0. 22 more decks (the checker's): no new false warning;
@@ -121,7 +121,7 @@ progress  — 2026-09-29 (font-scale-fit.md Amendment (7)): the LINE model for t
             not found). Still false, as before this change: talk 5 at conference (a 65-character
             heading on the edge of one line) and talk 72 (`glossary`). Next: the same rows for
             `compare-prose` and `cycle`, both a title over a body, and the split-panel POINTS
-            column (the two slides above); each component adds geometry to the Studio bundle, so
+            column (the two slides above); each layout adds geometry to the Studio bundle, so
             price it the same way.
 progress  — 2026-10-05 (font-scale-fit.md Amendment (8)): the scorer is in the tree
             (`tools/score-venue-lint.js`). Re-baselined after #2492 (reading text at --fs-body),
@@ -130,7 +130,7 @@ progress  — 2026-10-05 (font-scale-fit.md Amendment (8)): the scorer is in the
             under a 2- and 3-line heading (`--heading-lines`, on a 4k deck: `--size 4k`);
             compare-code is judged at all; glossary and list-tabular read length in characters
             against rows measured at their wrap step and under an eyebrow; a designed-size clip is
-            claimed only for LAPTOP_JUDGED components (gallery 66 `kpi` was the one false claim).
+            claimed only for LAPTOP_JUDGED layouts (gallery 66 `kpi` was the one false claim).
             Out of sample (330 decks): 34 new warnings, all clip; 3 false warnings gone; none lost
             (`list-tabular fixed` has its own measured row).
             LEFT, by misses across the three venues: compare-prose 21, split-panel 16, list-steps

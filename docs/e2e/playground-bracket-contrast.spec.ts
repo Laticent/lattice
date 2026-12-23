@@ -128,8 +128,8 @@ for (const scheme of ['dark', 'light'] as const) {
 				expect(mark.style, `${where}: the ring's line style`).toBe(wantStyle);
 
 				// What the reader gets. A marked bracket is always on the active line, so the
-				// ink's backdrop is the active-line band — and because the ring adds no fill,
-				// that backdrop is exactly what it would be with no mark at all. A bracket is
+				// ink's background is the active-line band — and because the ring adds no fill,
+				// that background is exactly what it would be with no mark at all. A bracket is
 				// punctuation, so `--text-muted` is the ink and AA-large 3:1 is its bar (the
 				// bar the selection sweep set); `--text-body` is held to full AA because a
 				// match can fall inside a fenced code block where body ink paints strings.

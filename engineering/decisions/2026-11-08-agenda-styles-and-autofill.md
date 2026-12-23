@@ -13,12 +13,12 @@ summary: >
 **Date:** 2026-11-08 · **Decided by:** the owner, in session ("I find it odd that for glossary we can auto generate it
 but we can't for agenda. We also have too many agenda looks."), choosing among scored options · **Code:**
 `lib/core/agenda-autofill.js`, `lib/engine/index.js` (`render`), `lib/authoring/lint-core.js` (`findAgendaIssues`),
-`lib/components/inventory/agenda/agenda.styles.css`, `lib/base/base.sketch.css` · **Docs:**
-`lib/components/inventory/agenda/agenda.manifest.json` → `agenda.docs.md` · **Demo:** `examples/agenda-autofill.md`
+`lib/layouts/inventory/agenda/agenda.styles.css`, `lib/base/base.sketch.css` · **Docs:**
+`lib/layouts/inventory/agenda/agenda.manifest.json` → `agenda.docs.md` · **Demo:** `examples/agenda-autofill.md`
 
 ## The question
 
-Two complaints, one component. A glossary can be generated (`glossary: auto`) but an agenda cannot, and the agenda had
+Two complaints, one layout. A glossary can be generated (`glossary: auto`) but an agenda cannot, and the agenda had
 five looks: the default `ledger`, `circles`, `rail`, `cards` and `checks`. The owner wanted the weak looks cut, and the
 agenda made easier to write without taking it away from the author.
 
@@ -49,7 +49,7 @@ Two scores rested on fixable faults, and both were fixed here rather than carrie
   take the circles height.
 
 **Retired, not deleted from decks.** A slide that still names `rail` or `cards` renders as the ledger: the ledger's
-`:not()` chains no longer exclude them. Both words are still known (other components own a `cards` and a `rail`), so
+`:not()` chains no longer exclude them. Both words are still known (other layouts own a `cards` and a `rail`), so
 `unknown-class` stays quiet; `agenda-retired-style` names the change with a one-click fix (`rail` → `circles`, `cards`
 removed). The `cards:` register no longer governs the agenda, since it only ever applied to `agenda cards`. The
 changelog marks this **Breaking**, because a deck that used either style changes how it looks.
@@ -90,7 +90,7 @@ Options put to the owner: fill an empty agenda (recommended); a front-matter `ag
   inside the quotes when the value is quoted. A running global `<!-- class: agenda -->` is filled but never given a
   progress token, which would carry to every later slide. An author's own `progress-N` is kept.
 - A directive counts only where the ENGINE reads one: a whole comment block (`lib/engine/slides.js`), so two comments on
-  one line or a comment with text after it fill nothing. The front matter's `class:` never names a component (the
+  one line or a comment with text after it fill nothing. The front matter's `class:` never names a layout (the
   engine refuses one there), so it cannot make a slide an agenda.
 - A divider heading that starts with a block marker (`1. Intro`, `- Draft`, `# Hash`) is escaped, so it stays one
   item of text.

@@ -1,6 +1,6 @@
 name: Component matrix nightly
 
-# The whole component matrix (tools/conformance-render.js --profiles): every profile, every size,
+# The whole layout matrix (tools/conformance-render.js --profiles): every profile, every size,
 # unpruned. engineering/decisions/2026-11-29-check-the-seam.md §6 C3, option D: the owner's pick on
 # 2026-12-01 (command center event c5090ba1), with a typed OK for this file.
 #

@@ -70,7 +70,7 @@ Read from the code on `9dc7f3ed`.
 | A Live session started, someone knocked, joined, left, reconnected, or a remote edit arrived | Tavola (`docs/src/lib/tavola/session.ts`: `onPeerJoin` :923, `onPeerLeave` :947, `onMessage` :983) and the Studio's controller (`live/live-controller.ts`, 3,103 lines); Follow has its own small seam (`live/follow-bus.ts`, `useViewKey` / `useAppliedKey`) | The Live panel and pill, through the controller's own React state. A remote edit reaches the hub as an ordinary `update` from the shell, so the change flash cannot tell a collaborator's edit from the Architect's |
 | The Architect was asked, used a tool, streamed, replied, was stopped, failed or compacted | `ArchitectChat.tsx` (Stop through its `AbortController`, :391), `chat-agent.ts`, `chat-activity.ts`, `chat-compact-run.ts`; the in-browser model's worker posts `progress` / `loaded` / `token` / `done` (`ai/architect-model.js` :617-628) | The chat panel's own state, plus `window` `lattice-spend-changed` (5 senders) and `lattice-chat-agent-ready` |
 | The Coach assessed the deck, a finding was opened or fixed, the deck profile changed | `coach/coach-core.ts` (`assessDeck` :54, `applyProfileToSource` :116), `coach/FindingCard.tsx`, `coach/photo-contrast-watch.ts` | The Coach panel only. It re-runs its assessment on its own schedule; the rail cannot mark a slide the Coach has a finding on |
-| The Library changed: an asset saved, deleted, restored to a version, imported or refused | One IndexedDB store, `library/asset-store.js` (`putAsset` :188, `deleteAsset` :379, `restoreAssetVersion` :360), holding seven kinds: `theme`, `component`, `finish`, `plugin`, `scene` and `refdoc`, and media, which writes to the same object store through its own module (`media-store.ts`: `saveMedia`, `deleteMedia`, `setMediaScope`, `setMediaCaption`). Imports go through `importParsedBundle` (`library/import-parsed.ts`), refusals through `refuseGallery` and the name guards (`save-guard.ts`, `reserved-names.ts`) | Nobody. Twelve call sites read the store with `listAssets` (eleven outside `asset-store.js`, mostly the per-kind `list*` loaders), and their callers re-ask after their own write, so a theme saved in Finish Studio reaches an open Library panel only when it is re-opened. Another tab's save is never seen |
+| The Library changed: an asset saved, deleted, restored to a version, imported or refused | One IndexedDB store, `library/asset-store.js` (`putAsset` :188, `deleteAsset` :379, `restoreAssetVersion` :360), holding seven kinds: `theme`, `component`, `finish`, `plugin`, `scene` and `refdoc`, and media, which writes to the same object store through its own module (`media-store.ts`: `saveMedia`, `deleteMedia`, `setMediaScope`, `setMediaCaption`). Imports go through `importParsedBundle` (`library/import-parsed.ts`), refusals through `refuseGallery` and the name guards (`save-guard.ts`, `reserved-names.ts`) | Nobody. Twelve call sites read the store with `listAssets` (eleven outside `asset-store.js`, mostly the per-kind `list*` loaders), and their callers re-ask after their own write, so a palette saved in Finish Studio reaches an open Library panel only when it is re-opened. Another tab's save is never seen |
 | A chart drew, or fell back | Engine-drawn SVG for most of the 28 kinds; the runtime lays out `state-chart` and `flowchart` with dagre (`index.js:52-80`) | Nobody. When dagre is missing, the chart falls back to the reading-order grid and the only signal is a `console.warn` (`index.js:197`) |
 | A slide's orientation changed | `stampOrientation` writes `data-orientation` from the slide's measured aspect (`index.js:2710`); the fluid-view toggle flips it (`index.js:3838`) | CSS and the chart transforms, through markup. The host is never told |
 | The view resized | `window` `resize` (`index.js:2798`, `3687`) and a `ResizeObserver` on the slide box (`index.js:284`) | In-frame re-measure and the fit sweep only |
@@ -98,7 +98,7 @@ it re-entrantly inside the sender's call.
 
 The pattern under the table: **the facts exist, they are just trapped.** Most are trapped in the
 preview frame, which has internal signals (`onContentSettled`, the settle markup, the fit
-generation) and no way to tell the host. The rest are trapped in the component that made them.
+generation) and no way to tell the host. The rest are trapped in the layout that made them.
 
 ## 3. The axes
 
@@ -244,7 +244,7 @@ that leaves out:
 | `editor.mode-changed` | `from`, `to` (`markdown` \| `compose`, the shell's `editMode`) | 3 | — |
 | `editor.pasted` | Folded into `clipboard.pasted` (below) | — | — |
 | `editor.completed` | `editor`, `kind: 'component' \| 'modifier' \| 'asset' \| …`, `label` (SENSITIVE: an asset label is the author's) | 3 | — (ranking completions by what authors pick) |
-| `compose.block-inserted` | `kind` (`image`, `table`, `code`, `raw`, a component), `unit` | 3 | — |
+| `compose.block-inserted` | `kind` (`image`, `table`, `code`, `raw`, a layout), `unit` | 3 | — |
 | `compose.resync-parked` / `compose.resync-applied` | `rev`, `waitedMs` | 3 | The change flash, and an "outside change waiting" cue while the caret is in a note |
 
 **Commands and shortcuts.** The verbs are defined in one list, but today only lessons run them
@@ -288,8 +288,8 @@ client's numbers; a listener that needs the text reads it from the editor that h
 
 | Event | Payload | Slice | Consumer on day one |
 |---|---|---|---|
-| `library.saved` | `kind`, `id`, `name` (SENSITIVE, §10.5), `created` (new, or an overwrite), `changed[]` (for an edit in place: a photo's `scope` or `caption`), `version` (for the three versioned kinds: theme, component, finish) | 3 | The per-kind `list*` loaders' callers re-read on the event instead of on mount: an open Library panel, the theme picker, the fence catalog and Compose's insert menu (for a plugin) |
-| `library.deleted` | `kind`, `id`, `name` (SENSITIVE) | 3 | The same readers; a deck that names the deleted theme can warn |
+| `library.saved` | `kind`, `id`, `name` (SENSITIVE, §10.5), `created` (new, or an overwrite), `changed[]` (for an edit in place: a photo's `scope` or `caption`), `version` (for the three versioned kinds: palette, layout, finish) | 3 | The per-kind `list*` loaders' callers re-read on the event instead of on mount: an open Library panel, the palette picker, the fence catalog and Compose's insert menu (for a plugin) |
+| `library.deleted` | `kind`, `id`, `name` (SENSITIVE) | 3 | The same readers; a deck that names the deleted palette can warn |
 | `library.restored` | `kind`, `id`, `version` | 3 | The same readers, and the version list |
 | `library.imported` | `counts` (per kind), `renamed[]` and `skipped[]` (asset names, SENSITIVE) | 3 | One import summary for the Library's drop, the package zip and an import from a deck |
 | `library.refused` | `kind`, `name` (SENSITIVE), `reason: 'name-clash' \| 'reserved' \| 'remote-refs' \| 'quota' \| 'too-large'` | 3 | One refusal notice, the same one `drag.dropped` uses |
@@ -603,7 +603,7 @@ builds on the lie. **Rule:** `docs/src/lib/lattice-events.test.ts`, in the style
 - the count of entries with no consumer is a ratchet that may only fall;
 - no file in `docs/src/lib/fuoco/` contains a dotted event name, which `checkFuocoBoundary`
   (imports only) cannot see; the core's one reserved shape, `{ missed }` (§10.4), is not dotted.
-The human-readable catalog is generated from the map into `dist/`, like `components.pick.md`; once
+The human-readable catalog is generated from the map into `dist/`, like `layouts.pick.md`; once
 slice 1 lands, §5 here becomes the record of the design and the generated file the live list.
 
 **10.3 Hub integrity.** Demonstrated on the built hub (§8): a listener that throws escapes into an

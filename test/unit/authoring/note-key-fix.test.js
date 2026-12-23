@@ -52,7 +52,7 @@ describe('note-key-retired: each old comment, fixed alone, is what the migration
 describe('note-key-retired: the fix touches its own comment only', () => {
   const deck = [
     '---',
-    'theme: lattice',
+    'palette: lattice',
     '---',
     '',
     '# One',
@@ -96,7 +96,7 @@ describe('note-key-retired: the fix touches its own comment only', () => {
 });
 
 describe('note-key-retired: the front-matter say: map', () => {
-  const deck = ['---', 'theme: lattice', 'say:', '  2: "Second slide line"', '---', '', '# One', '', '```md', 'quoted', '```', '', '---', '', '# Two', ''].join('\n');
+  const deck = ['---', 'palette: lattice', 'say:', '  2: "Second slide line"', '---', '', '# One', '', '```md', 'quoted', '```', '', '---', '', '# Two', ''].join('\n');
 
   test('moves onto its slide past a code fence, as the migration does', () => {
     const [f] = of(deck, 'note-key-retired');
@@ -117,7 +117,7 @@ describe('note-key-retired: the front-matter say: map', () => {
 // The checker's cases on PR 3928: each wrote the wrong text, or offered a fix that did nothing.
 describe('note fixes: the checker cases', () => {
   test('a say: map and an old say: comment on one slide: the slide line wins, as the migration writes', () => {
-    const deck = '---\ntheme: lattice\nsay:\n  1: From the map\n---\n\n# A\n\n<!-- say: From the slide -->\n';
+    const deck = '---\npalette: lattice\nsay:\n  1: From the map\n---\n\n# A\n\n<!-- say: From the slide -->\n';
     const res = lint.fixAllDetailed(deck, {});
     assert.equal(res.text, migrate(deck));
     assert.doesNotMatch(res.text, /From the map/);
@@ -144,14 +144,14 @@ describe('note fixes: the checker cases', () => {
   });
 
   test('a CRLF say: map is offered no fix, since the migration changes nothing there', () => {
-    const [f] = of('---\r\ntheme: lattice\r\nsay:\r\n  1: Hi\r\n---\r\n\r\n# A\r\n', 'note-key-retired');
+    const [f] = of('---\r\npalette: lattice\r\nsay:\r\n  1: Hi\r\n---\r\n\r\n# A\r\n', 'note-key-retired');
     assert.ok(f && !f.autofixable);
   });
 
   test('a BOM say: map moves, and the deck keeps its BOM', () => {
-    const deck = '\uFEFF---\ntheme: lattice\nsay:\n  1: Hi\n---\n\n# A\n';
+    const deck = '\uFEFF---\npalette: lattice\nsay:\n  1: Hi\n---\n\n# A\n';
     const [f] = of(deck, 'note-key-retired');
-    assert.equal(lint.applyFix(deck, f, {}), '\uFEFF---\ntheme: lattice\n---\n\n# A\n\n<!-- @say{Hi} -->\n');
+    assert.equal(lint.applyFix(deck, f, {}), '\uFEFF---\npalette: lattice\n---\n\n# A\n\n<!-- @say{Hi} -->\n');
   });
 
   test('an emptied note inside a line takes one space with it', () => {
@@ -174,9 +174,9 @@ describe('note fixes: the checker cases', () => {
 
 describe('the other retired lines', () => {
   const cases = [
-    ['pagination-unsupported-value', '---\ntheme: lattice\npagination: skip # x\n---\n\n# A\n', '---\ntheme: lattice\npagination: false # x\n---\n\n# A\n'],
-    ['autosplit-retired', '---\ntheme: lattice\nautosplit: on\n---\n\n# A\n', '---\ntheme: lattice\n---\n\n# A\n'],
-    ['stray-overflow-marker', '---\ntheme: lattice\noverflow-marker: dot\n---\n\n# A\n', '---\ntheme: lattice\n---\n\n# A\n'],
+    ['pagination-unsupported-value', '---\npalette: lattice\npagination: skip # x\n---\n\n# A\n', '---\npalette: lattice\npagination: false # x\n---\n\n# A\n'],
+    ['autosplit-retired', '---\npalette: lattice\nautosplit: on\n---\n\n# A\n', '---\npalette: lattice\n---\n\n# A\n'],
+    ['stray-overflow-marker', '---\npalette: lattice\noverflow-marker: dot\n---\n\n# A\n', '---\npalette: lattice\n---\n\n# A\n'],
     ['note-malformed', '# A\n\nText <!-- @Say{Hello there} --> more\n', '# A\n\nText <!-- @say{Hello there} --> more\n'],
   ];
   for (const [rule, before, hand] of cases) {

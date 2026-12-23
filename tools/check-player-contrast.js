@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * check-player-contrast — WCAG AA audit of an EXPORTED HTML PLAYER, in BOTH of its
- * scheme states, with every backdrop sampled from RENDERED PIXELS.
+ * scheme states, with every background sampled from RENDERED PIXELS.
  *
  * Complements `tools/check-slide-contrast.js` rather than duplicating it (HARD RULE
  * #15) — and it reuses that file's `PROBE` verbatim, so the two can never disagree
@@ -16,7 +16,7 @@
  *      That split is the point: an "as exported" failure is in the PDF too (a deck
  *      or theme defect), while an "after the toggle" failure exists only in the
  *      player (a scheme defect, and one no static check can reach).
- *   3. PIXELS, NOT ANCESTORS. `check-slide-contrast` resolves a backdrop by climbing
+ *   3. PIXELS, NOT ANCESTORS. `check-slide-contrast` resolves a background by climbing
  *      the ancestor chain through transparent paints — exact for flat fills, and
  *      openly documented as noise over a gradient or a photograph. This one makes
  *      every glyph transparent, screenshots the slide, and reads the pixels the
@@ -35,13 +35,13 @@
  * here, never counted as failures. Nothing else is excluded.
  *
  * KNOWN LIMITATIONS, inherited and added:
- *   · a pseudo-element has no rect in CSS, so its row keeps the MODELED backdrop
+ *   · a pseudo-element has no rect in CSS, so its row keeps the MODELED background
  *     (`rectIsOwner`) — a sample taken from the owner's box may land beside the
  *     pseudo rather than under it, and a wrong number is worse than a modeled one.
  *     THAT MODEL CAN STILL BE WRONG, and those rows are the ones to distrust first: 10 of
  *     the 285 oracle entries are pseudo-elements, and a spot audit found the `scene`
  *     play-control glyph (`button::before`, the ⏸) scored 1.00:1 while rendering as light
- *     gray on a dark circular button, plainly legible. The modeled backdrop misses a
+ *     gray on a dark circular button, plainly legible. The modeled background misses a
  *     translucent control floating over a canvas. Treat a pseudo row as a lead, not a
  *     measurement, until someone has looked at the slide;
  *   · an occluded run is still scored, exactly as in `check-slide-contrast` — with
@@ -56,7 +56,7 @@
  *   node tools/check-player-contrast.js examples/a11y.md      # one deck, full verdict
  *   node tools/check-player-contrast.js --concurrency auto --json out.json <galleries...>
  *   node tools/check-player-contrast.js already-exported-player.html
- *   npm run contrast:player                                   # the 75 component galleries, vs the baseline
+ *   npm run contrast:player                                   # the 75 layout galleries, vs the baseline
  *   npm run contrast:player:bless                             # re-record the baseline (ratchet-only)
  *   npm run contrast:player:bless -- --allow-loosen           # …and accept a WORSE ratio, with a reason
  *
@@ -70,7 +70,7 @@
  * ~16s to export and ~8s to audit, and the pipeline half is already gated per-PR by the
  * real-surface test in `test/integration/export/html-player.test.js`.
  *
- * THE CORPUS IS THE 75 COMPONENT GALLERIES (`lib/components/<bucket>/<name>/<name>.gallery.md`),
+ * THE CORPUS IS THE 75 LAYOUT GALLERIES (`lib/layouts/<bucket>/<name>/<name>.gallery.md`),
  * not `examples/` (owner ruling 2026-10-16). `--concurrency N|auto` audits N decks at once, each
  * worker with its own browser; results are reported in input order. A sweep over a SUBSET of
  * the baseline's decks (the nightly audits only what changed, `tools/player-contrast-select.js`)
@@ -86,7 +86,7 @@ const { PNG } = require('pngjs');
 const { PROBE } = require('./check-slide-contrast.js');
 
 const ROOT = path.join(__dirname, '..');
-/** Grid points sampled per glyph box — see `sampleBackdrop`. */
+/** Grid points sampled per glyph box — see `sampleBackground`. */
 const SAMPLE_POINTS = 24;
 /** Where `--bless` writes and `--baseline` reads when neither is given a path. */
 const DEFAULT_BASELINE = path.join(ROOT, 'test', 'oracle', 'player-contrast.json');
@@ -168,7 +168,7 @@ async function playerFor(input) {
  * `fill` / `stroke` are erased ONLY on `text` / `tspan` / `textPath`, never globally, and
  * that scoping is the whole correctness of the sample inside an SVG. A blanket
  * `*{fill:transparent}` erases the SHAPES too — the boxes of an ER diagram, the wedges of a
- * pie, the bars of a chart — so the "backdrop" screenshotted is whatever sits behind the
+ * pie, the bars of a chart — so the "background" screenshotted is whatever sits behind the
  * erased geometry rather than the surface the glyphs are actually on. Measured on
  * `mermaid-sketch-labels` p5 after a toggle: white labels on hatched blue boxes sampled as
  * pure WHITE and scored 1.00:1, because the blue boxes had been erased along with the text.
@@ -185,7 +185,7 @@ const HIDE_INK = `*,*::before,*::after{color:transparent!important;-webkit-text-
 	text,tspan,textPath{fill:transparent!important;stroke:transparent!important}`;
 
 /**
- * Sample a run's backdrop from a decoded screenshot.
+ * Sample a run's background from a decoded screenshot.
  *
  * A GRID, not a center pixel. An inline run's box can extend past the paint behind it
  * (a `<code>` chip inside a paragraph, a label straddling a panel edge), and a center
@@ -194,7 +194,7 @@ const HIDE_INK = `*,*::before,*::after{color:transparent!important;-webkit-text-
  * so a gradient can be reported as a gradient instead of averaged into a number that
  * describes no pixel on screen.
  */
-function sampleBackdrop(png, rect, dpr) {
+function sampleBackground(png, rect, dpr) {
 	const at = (x, y) => {
 		const px = Math.round(x * dpr);
 		const py = Math.round(y * dpr);
@@ -209,7 +209,7 @@ function sampleBackdrop(png, rect, dpr) {
 	for (let r = 0; r < ROWS; r++) {
 		for (let c = 0; c < COLS; c++) {
 			// Inset by half a cell so the grid never lands on the box's own boundary, where a
-			// one-pixel border would masquerade as the backdrop.
+			// one-pixel border would masquerade as the background.
 			const x = rect.x + (rect.w * (c + 0.5)) / COLS;
 			const y = rect.y + (rect.h * (r + 0.5)) / ROWS;
 			const px = at(x, y);
@@ -260,15 +260,15 @@ async function auditState(page, label) {
 				rows.push({ ...row, state: label, sampled: false });
 				continue;
 			}
-			const bg = sampleBackdrop(png, row.rect, meta.dpr);
+			const bg = sampleBackground(png, row.rect, meta.dpr);
 			if (!bg) {
 				rows.push({ ...row, state: label, sampled: false });
 				continue;
 			}
 			// COMPOSITE THE INK OVER THE SAMPLED PIXEL, never over the modeled one. `PROBE`
-			// hands back `fg` already flattened against the backdrop IT resolved, which is right
-			// for that tool and wrong here: scoring an ink composited over backdrop A against
-			// backdrop B describes no pixel on screen. It is not an edge case — the whole
+			// hands back `fg` already flattened against the background IT resolved, which is right
+			// for that tool and wrong here: scoring an ink composited over background A against
+			// background B describes no pixel on screen. It is not an edge case — the whole
 			// `--on-*-secondary` / `-ghost` / `-watermark` ramp is `color-mix(… N%, transparent)`,
 			// and that ramp is exactly what inks a panel's chrome.
 			const fg = row.ink ? over(row.ink.rgb, bg.mode, row.ink.a) : row.fg;
@@ -294,7 +294,7 @@ async function auditState(page, label) {
 				// they would have been the first thing the nightly ever said.
 				//
 				// Reported in its own bucket rather than scored, for the same reason
-				// check-slide-contrast excludes a raster backdrop: a confident wrong number is
+				// check-slide-contrast excludes a raster background: a confident wrong number is
 				// worse than an admitted gap. WCAG has no ratio for text on a pattern either.
 				patterned: bg.distinct > SAMPLE_POINTS / 3,
 			});
@@ -325,9 +325,9 @@ async function auditState(page, label) {
  *     A pulsing control is then measured at a fixed phase instead of a random one.
  *
  * `document.fonts.ready` is awaited first because a font swap changes glyph geometry, and the
- * backdrop sample is taken from the glyph's box. The two rAFs let the settled state paint
+ * background sample is taken from the glyph's box. The two rAFs let the settled state paint
  * before the screenshot. The old sleep is kept AFTER all of that, as a floor for work this
- * cannot see (a JS-driven layout, a deferred component bake) — it is now a margin rather than
+ * cannot see (a JS-driven layout, a deferred layout bake) — it is now a margin rather than
  * the mechanism.
  */
 async function settle(page, floorMs) {
@@ -507,7 +507,7 @@ function diffBaseline(rows, baseline, { decks } = {}) {
 	const worse = [];
 	for (const [key, row] of seen) {
 		if (!(key in baseline)) added.push(row);
-		// A 0.05 band, not equality: the backdrop is sampled from rendered pixels, so a
+		// A 0.05 band, not equality: the background is sampled from rendered pixels, so a
 		// sub-pixel layout shift between runs can move a ratio in the third decimal without
 		// anything having changed. Below that band this would cry wolf every night.
 		else if (row.r < baseline[key] - 0.05) worse.push({ ...row, was: baseline[key] });
@@ -589,7 +589,7 @@ function report(name, rows) {
 	for (const [state, list] of byState) {
 		console.log(`\n  ── ${state} ── ${list.length} below AA`);
 		for (const b of list.sort((p, q) => p.r - q.r)) {
-			const flags = [b.gradient ? `gradient, worst ${b.worst}:1` : '', b.sampled ? '' : 'modeled backdrop', b.imgBackdrop ? 'image backdrop' : '']
+			const flags = [b.gradient ? `gradient, worst ${b.worst}:1` : '', b.sampled ? '' : 'modeled background', b.imgBackground ? 'image background' : '']
 				.filter(Boolean)
 				.join(', ');
 			console.log(
@@ -766,6 +766,6 @@ async function main() {
  */
 const sweepExitCode = ({ added, worse, errored }) => (added || worse || errored ? 1 : 0);
 
-module.exports = { sweepExitCode, auditDecks, resolveWidth, deckOfKey, sampleBackdrop, ratio, over, HIDE_INK, findingKey, collapse, diffBaseline, blessRatchet, DEFAULT_BASELINE };
+module.exports = { sweepExitCode, auditDecks, resolveWidth, deckOfKey, sampleBackground, ratio, over, HIDE_INK, findingKey, collapse, diffBaseline, blessRatchet, DEFAULT_BASELINE };
 
 if (require.main === module) main();

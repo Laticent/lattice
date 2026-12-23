@@ -128,7 +128,7 @@ test('the Studio webpage export carries a deck declared canvas (#1577)', async (
 	// cannot coincidentally match either one.
 	await setEditorContent(
 		page,
-		['---', 'theme: indaco', 'size: story', '---', '', '# A nine by sixteen deck', '', '---', '', '## Second slide', '', 'Body copy.', ''].join('\n'),
+		['---', 'palette: indaco', 'size: story', '---', '', '# A nine by sixteen deck', '', '---', '', '## Second slide', '', 'Body copy.', ''].join('\n'),
 	);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await page.getByRole('dialog').getByRole('button', { name: /^Webpage \(\.html\)/ }).click();
@@ -178,7 +178,7 @@ test('the Studio webpage export honors Strip speaker notes, including on a slide
 	await setEditorContent(
 		page,
 		[
-			'---', 'theme: indaco', '---', '',
+			'---', 'palette: indaco', '---', '',
 			'# Cover', '',
 			'<section class="inner"><p>nested</p></section>', '',
 			'Tail copy.', '',
@@ -243,11 +243,11 @@ test('the Studio webpage export keeps the deck the author wrote — the note was
 	// `Some text` / note / `---`: the author gets TWO slides, because `---` after an HTML block
 	// is a slide break. Delete the comment LINE and `Some text\n---` is a setext H2 — one slide,
 	// and a heading the author never wrote. So the `preserve` cut has to win here.
-	const DECK = ['---', 'theme: indaco', '---', '', '# Cover', '', '---', '', 'Some text', '<!-- Board only. -->', '---', '', 'Tail.', ''];
+	const DECK = ['---', 'palette: indaco', '---', '', '# Cover', '', '---', '', 'Some text', '<!-- Board only. -->', '---', '', 'Tail.', ''];
 	// The same deck as an author who never wrote a note would type it. Committed here rather than
 	// derived from the deck above, so this asserts the scrub agrees with a HUMAN's file — deriving
 	// it in the test would only assert the scrub agrees with a copy of itself.
-	const TWIN = ['---', 'theme: indaco', '---', '', '# Cover', '', '---', '', 'Some text', '', '---', '', 'Tail.', ''];
+	const TWIN = ['---', 'palette: indaco', '---', '', '# Cover', '', '---', '', 'Some text', '', '---', '', 'Tail.', ''];
 
 	const sectionsOf = (file: string) => exportedSections(page, file);
 
@@ -279,8 +279,8 @@ test('the Studio webpage export keeps a tight list tight — the note was inside
 	// line where it was and the tight list turns LOOSE (`<li>Revenue…` becomes `<li><p>Revenue…`),
 	// a visible change to a deck that did nothing unusual. Taking the line reproduces it exactly,
 	// so the `drop` cut has to win. A single-cut export gets one of these two cells wrong.
-	const DECK = ['---', 'theme: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', '  <!-- Board only. -->', '- Costs flat', ''];
-	const TWIN = ['---', 'theme: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', '- Costs flat', ''];
+	const DECK = ['---', 'palette: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', '  <!-- Board only. -->', '- Costs flat', ''];
+	const TWIN = ['---', 'palette: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', '- Costs flat', ''];
 
 	const listShape = async (file: string) => {
 		const viewer = await page.context().newPage();
@@ -326,7 +326,7 @@ test('the Studio webpage export stands down loudly when NO cut reproduces the de
 	// What must still hold is the privacy half. The note text goes from the DOM and from the
 	// envelope either way; what is given up is only the concealment of WHICH slide carried one.
 	const SECRET = 'BOARDONLYFIGURE99';
-	const DECK = ['---', 'theme: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', `<!-- ${SECRET} -->`, '- Costs flat', ''];
+	const DECK = ['---', 'palette: indaco', '---', '', '# Numbers', '', '- Revenue up 12 percent', `<!-- ${SECRET} -->`, '- Costs flat', ''];
 
 	const warnings: string[] = [];
 	page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
@@ -374,7 +374,7 @@ test('the Studio webpage export keeps an author <section> inside its slide, and 
 	//    1280x720 box, `overflow:hidden` and, in a `dark` slide, the light tokens. It now runs the CLI's
 	//    `unwrapFlatSheet` (lib/export/unwrap-flat-sheet.mjs). No author can nest one any more (1.), so
 	//    the section is placed in the exported page's DOM directly, under the shipped sheet.
-	const DECK = ['---', 'theme: indaco', '---', '', '<!-- @meta{class=dark} -->', '', '# Dark slide', '', '<section class="note">', 'A nested panel.', '</section>', ''];
+	const DECK = ['---', 'palette: indaco', '---', '', '<!-- @meta{class=dark} -->', '', '# Dark slide', '', '<section class="note">', 'A nested panel.', '</section>', ''];
 	const file = await exportWebpage(page, testInfo, DECK.join('\n'), { as: 'nested-section.html' });
 	const viewer = await page.context().newPage();
 	await viewer.goto(`file://${file}`);
@@ -408,7 +408,7 @@ test('the Studio webpage export embeds same-origin pictures and reports the rest
 	test.setTimeout(180_000);
 	const DECK = [
 		'---',
-		'theme: indaco',
+		'palette: indaco',
 		'---',
 		'',
 		'<!-- @meta{layout=image, class=mirror} -->',
@@ -481,7 +481,7 @@ test('the Studio webpage export embeds another site’s picture when the author 
 	await page.route('https://pictures.example/**', (route) =>
 		route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }),
 	);
-	const DECK = ['---', 'theme: indaco', '---', '', '## Another site’s picture', '', '![Web](https://pictures.example/icon.png)', ''].join('\n');
+	const DECK = ['---', 'palette: indaco', '---', '', '## Another site’s picture', '', '![Web](https://pictures.example/icon.png)', ''].join('\n');
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
@@ -517,7 +517,7 @@ test('the Studio webpage export embeds another site’s picture when the author 
 test('the Studio webpage export carries the reader overflow marker, never the authoring one', async ({ page }, testInfo) => {
 	test.setTimeout(180_000);
 	const long = Array.from({ length: 14 }, (_, i) => `- item ${i + 1}: a long line of text that keeps going so the slide holds far too much to fit`).join('\n');
-	const file = await exportWebpage(page, testInfo, `---\ntheme: indaco\n---\n\n# Fits\n\nA short slide.\n\n---\n\n# Overflows\n\n${long}\n`, { as: 'overflow.html' });
+	const file = await exportWebpage(page, testInfo, `---\npalette: indaco\n---\n\n# Fits\n\nA short slide.\n\n---\n\n# Overflows\n\n${long}\n`, { as: 'overflow.html' });
 	const html = await readFile(file, 'utf8');
 	expect(html).not.toContain('data-lattice-overflow-marker="author"');
 	expect(html).not.toContain('class="illegible-tab"');

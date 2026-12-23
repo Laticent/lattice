@@ -7,7 +7,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const t = require('../../../lib/components/inventory/team-profile/team-profile.transform');
+const t = require('../../../lib/layouts/inventory/team-profile/team-profile.transform');
 const { tagsOf } = require('../../helpers/svg-tags.js');
 
 const wrap = (cls, inner) => `<section id="1" class="${cls}"><div class="cell-stage">${inner}</div></section>`;

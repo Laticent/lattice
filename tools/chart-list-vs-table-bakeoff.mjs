@@ -36,7 +36,7 @@ const CHARTS = ['radar', 'bullet', 'progress'];
 function slidesByChart() {
   const out = Object.fromEntries(CHARTS.map((c) => [c, []]));
   for (const f of corpus()) {
-    if (f.file.includes('components/inventory/')) continue; // the `list` component's own `bullet` modifier
+    if (f.file.includes('layouts/inventory/')) continue; // the `list` layout's own `bullet` modifier
     const deck = (f.source.match(FRONT)?.[1].match(/^class:\s*(.+)$/m)?.[1] ?? '').replace(/["']/g, '').trim();
     let secs;
     try { secs = partSlides(f.source); } catch { secs = [f.source]; }

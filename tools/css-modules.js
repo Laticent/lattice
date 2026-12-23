@@ -9,7 +9,7 @@
  * is why a module here never reorders a rule.
  *
  * Two kinds of cut:
- *   - SOURCE cuts. Every source the bundler emits (a component's stylesheet, a base file, a
+ *   - SOURCE cuts. Every source the bundler emits (a layout's stylesheet, a base file, a
  *     plugin's sheet) is its own module. The bundler names them; this file never guesses.
  *   - RUN cuts, inside the few base files that are too big to ship whole (base.modifiers.css is
  *     290 KB, base.tokens.css 116 KB, base.finish.css 82 KB, base.sketch.css 56 KB, base.variants.css

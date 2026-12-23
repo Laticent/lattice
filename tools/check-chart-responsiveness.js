@@ -8,7 +8,7 @@
  * it. The cqi-first conversions (radar/quadrant caps, hairlines, state-chart,
  * word-cloud) removed every such hazard from the chart family; this lint is the
  * guardrail that keeps it that way — it fails the build if a NEW fixed-px
- * layout-box length lands in any chart component's CSS.
+ * layout-box length lands in any chart layout's CSS.
  *
  * What it flags: a px literal on a LAYOUT-BOX property (see LAYOUT_PROPS) in
  * `lib/plugins/chart-family/**\/*.css`.

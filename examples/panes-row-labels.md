@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · panes"
 footer: "Row labels in a pane — the label column keeps its slide width"

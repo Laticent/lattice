@@ -76,7 +76,7 @@ test('a runtime-valued keyword is left to the handler, and named; descriptions n
 	});
 	// The five manifests that name a runtime value say which keyword they left out.
 	const left = manifests.filter((m) => validatorSchema(m.input).dropped.length).map((m) => m.id);
-	assert.deepEqual(left.sort(), ['chart_from_data', 'read_guide', 'set_finish', 'set_theme', 'view_asset']);
+	assert.deepEqual(left.sort(), ['chart_from_data', 'read_guide', 'set_finish', 'set_palette', 'view_asset']);
 });
 
 test('the gate passes the live tree, and a clean probe tree', () => {

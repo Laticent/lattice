@@ -20,10 +20,10 @@ That inert-but-active-looking declaration is a **footgun**, especially for
 an agent reading `dist/lattice.css`:
 
 - It looks like the cascade is layer-governed, so a contributor reasons
-  "later layer wins / components beats scaffold" — backwards for a bundle
+  "later layer wins / layouts beats scaffold" — backwards for a bundle
   where every rule is unlayered.
 - The dangerous move it invites: "following the convention" by wrapping a
-  component file in `@layer components { … }`. Per cascade **rule 3**
+  layout file in `@layer components { … }`. Per cascade **rule 3**
   (unlayered beats layered regardless of specificity) that rule now
   silently loses to every unlayered rule — the exact Phase-3.5b breakage
   (100% of canary pages), which is documented but **ungated**.

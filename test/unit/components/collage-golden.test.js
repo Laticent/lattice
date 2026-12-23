@@ -11,7 +11,7 @@
 // the golden to make this pass: it is a record of the old packer, which no longer exists here.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { packCollage } = require('../../../lib/components/imagery/collage/collage.pack');
+const { packCollage } = require('../../../lib/layouts/imagery/collage/collage.pack');
 const { cases, hash, SETS } = require('../../fixtures/collage-golden/cases');
 const golden = require('../../fixtures/collage-golden/golden.json');
 

@@ -112,7 +112,7 @@ The bet inherits three dependencies the review confirmed do not exist:
   action shows its estimated cost and respects the existing budget gate *before* spending; no auto-draft on
   load, no background regeneration.
 
-**One AI kernel, not a fifth.** Five AI generators already exist (architect/component, theme, finish,
+**One AI kernel, not a fifth.** Five AI generators already exist (architect/component, palette, finish,
 rehearsal-merge, `describe:`), all sharing `architectModel()` + a pure prompt/coerce module + the
 `cloudBudgetBlock` gate. The narrative drafter is a **new pure module + prompt + one action** on that same
 kernel — it must not fork a new one (HARD RULE #15).
@@ -155,7 +155,7 @@ source).
   dependency of this bet, never the reverse; the import-boundary gate enforces it).
 - **Generalizes** `2026-07-04-accessible-descriptions.md` — the author-owned/AI-accelerated/human-confirmed
   model, and reads its objective `describe:` channel as the non-suppressible factual floor (§3).
-- **Reuses** the one AI kernel (`architect.ts` + `lib/layout/ai.js` / `lib/theme/ai.js` pattern + the
+- **Reuses** the one AI kernel (`architect.ts` + `lib/layout/ai.js` / `lib/palette/ai.js` pattern + the
   budget gate) and the rehearsal planner's two-tier discipline (`drawing-board-rehearsal.js`) — as prior
   art, not foundation.
 

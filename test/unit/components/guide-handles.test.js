@@ -1,32 +1,32 @@
 /**
- * Census: a component that renders a NAMEABLE PART declares one, and every declaration
+ * Census: a layout that renders a NAMEABLE PART declares one, and every declaration
  * resolves against real rendered DOM.
  *
  * THE FAILURE THIS EXISTS TO PREVENT IS `slots`. Every manifest declares a `slots` map —
  * 220 selectors, one per content role — and nothing that renders has ever read it. A
- * quarter of those selectors stopped matching the DOM when their component grew a
+ * quarter of those selectors stopped matching the DOM when their layout grew a
  * transform, and not one test went red, because a declaration nobody resolves cannot
  * fail. `handles` is read by the Present Guide (docs/src/components/studio/
  * present-guide.ts), so a rotted selector here does not throw — it quietly un-points a
- * component, which is worse. Hence both arms below.
+ * layout, which is worse. Hence both arms below.
  *
- * ARM 1 — EVERY DECLARED ROW RESOLVES, on a surface the component OWNS: its manifest
+ * ARM 1 — EVERY DECLARED ROW RESOLVES, on a surface the layout OWNS: its manifest
  * `sample`, its `stressDoc.sample`, and its gallery deck, each at BOTH canvas
  * orientations. Owning the surface is the point. A row that only resolves on some deck in
- * `examples/` is a claim about that deck rather than about the component, and
+ * `examples/` is a claim about that deck rather than about the layout, and
  * `list-tabular` lost its row that way — it declared a table row and renders a list; a
  * corpus deck had simply put a markdown table on one of its slides.
  *
  * ARM 2 — THE ALL-OR-NOTHING HALF. #1945's own words are that a half-enriched catalog is
- * "worse than either end state": a consumer cannot tell "this component declares no
+ * "worse than either end state": a consumer cannot tell "this layout declares no
  * parts" from "nobody got to it yet". Rather than pin a hand-written list of all 71
- * components, this DERIVES the set that needs a declaration from the render — a part is
- * repeated, composite, and carries a name — so a component added next year is measured
- * by the same rule rather than by whether someone remembered it. A component the rule
+ * layouts, this DERIVES the set that needs a declaration from the render — a part is
+ * repeated, composite, and carries a name — so a layout added next year is measured
+ * by the same rule rather than by whether someone remembered it. A layout the rule
  * catches either declares, or sits in SANCTIONED_NO_HANDLE with the reason.
  *
  * WHAT ARM 2 CANNOT SEE, stated so the coverage claim is not read wider than it is. It
- * walks the component's own sample surfaces at two orientations, so a part that appears
+ * walks the layout's own sample surfaces at two orientations, so a part that appears
  * only under a MODIFIER none of them names is invisible to it. It also only recognizes two
  * shapes (a span-composite box and a multi-row table body); a third shape would need a
  * third arm.
@@ -46,7 +46,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { catalogArray, ownSections } = require('../../helpers/owned-surfaces');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -59,7 +59,7 @@ const catalogRows = () => catalogArray('GUIDE_HANDLES');
 const NESTED_BLOCK = new Set(['UL', 'OL', 'P', 'DL', 'BLOCKQUOTE', 'TABLE', 'DIV', 'FIGURE', 'PRE']);
 
 /**
- * Components that render a nameable part and deliberately declare none.
+ * Layouts that render a nameable part and deliberately declare none.
  *
  * Each row carries a MEASUREMENT or a mechanism, never an opinion — the same bar the other
  * sanctioned lists in this repo carry. The gate fails on a stale row, so the list cannot rot
@@ -102,7 +102,7 @@ describe('guide handles — every declaration resolves against real rendered DOM
 				assert.ok(
 					hits > 0,
 					`${m.name}: \`handles\` declares { part: "${h.part}", names: "${h.names}" } and no surface ` +
-						`this component ships renders it — not its sample, not its stress slide, not its gallery. ` +
+						`this layout ships renders it — not its sample, not its stress slide, not its gallery. ` +
 						`The Guide resolves this against a live slide, so an unverifiable row is the \`slots\` ` +
 						`failure with a new name. Drop the row, or ship a surface that exercises the variant.`,
 				);
@@ -111,8 +111,8 @@ describe('guide handles — every declaration resolves against real rendered DOM
 	}
 });
 
-describe('guide handles — a component that renders a nameable part declares one', () => {
-	/** The two shapes the Guide's own heuristics cannot handle, found in this component's DOM. */
+describe('guide handles — a layout that renders a nameable part declares one', () => {
+	/** The two shapes the Guide's own heuristics cannot handle, found in this layout's DOM. */
 	function nameableParts(sec) {
 		const found = [];
 		for (const el of sec.querySelectorAll('*')) {
@@ -150,7 +150,7 @@ describe('guide handles — a component that renders a nameable part declares on
 		if (parts.size) needing.set(m.name, [...parts]);
 	}
 
-	test('every component rendering a nameable part either declares handles or is sanctioned', () => {
+	test('every layout rendering a nameable part either declares handles or is sanctioned', () => {
 		const undeclared = [];
 		for (const [name, parts] of needing) {
 			const m = manifests.find((x) => x.name === name);
@@ -161,7 +161,7 @@ describe('guide handles — a component that renders a nameable part declares on
 		assert.deepEqual(
 			undeclared,
 			[],
-			`these components render a repeated part with a name inside it and declare no \`handles\`, so ` +
+			`these layouts render a repeated part with a name inside it and declare no \`handles\`, so ` +
 				`the Present Guide draws on the whole part instead of the name — and a cue the projection ` +
 				`composed across that part's children resolves to nothing at all. Add a \`handles\` block, or ` +
 				`a SANCTIONED_NO_HANDLE row in this file saying what was measured:\n  ${undeclared.join('\n  ')}`,

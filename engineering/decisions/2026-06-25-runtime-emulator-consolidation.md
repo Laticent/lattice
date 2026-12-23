@@ -47,7 +47,7 @@ Both paths `require()` the *same files* for every transform that matters:
   (HARD RULE #1; `marp-independence.md` §"render path" table).
 - **Transform kernels**, each exposing **both** adapters in one file:
   - `lib/core/*` — split-panels, below-note, resolve-finish, … (structural primitives)
-  - `lib/components/<bucket>/<name>/<name>.transform.js` — roadmap, charts, compare-code, …
+  - `lib/layouts/<bucket>/<name>/<name>.transform.js` — roadmap, charts, compare-code, …
   - `lib/forms/tile/*` — `meta` / `progress` / `watermark`, self-contained Tiles (#356)
 - **The registry** — `lib/transformers/` — the wiring layer both consume through one interface.
 
@@ -79,7 +79,7 @@ investigation in an environment where marp-core can actually be installed and
 its native background-image DOM shape observed directly, before writing the
 `applyToDom` sibling. See `engineering/decisions/2026-07-09-form-migration-audit.md`.
 
-So a new component or a behaviour change is authored **once**, in one kernel, and
+So a new layout or a behaviour change is authored **once**, in one kernel, and
 both paths pick it up — the engine via `applyToHtml`, the runtime via `applyToDom`.
 This is the architecture `2026-05-17-shared-transformer-registry.md` set out to
 build, and it's holding.

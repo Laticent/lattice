@@ -54,7 +54,7 @@ describe('resolve-eyebrow', () => {
     assert.equal(readFrontMatterEyebrow(md), 'dot');
     assert.equal(eyebrowClassFromSource(md), 'eyebrow-dot');
     assert.equal(readFrontMatterEyebrow('---\neyebrow: "underline"\n---\n'), 'underline');
-    assert.equal(readFrontMatterEyebrow('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterEyebrow('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterEyebrow(''), null);
   });
 

@@ -56,7 +56,7 @@ test('tally reads complexity, cycles and hubs per area, and skips vendored modul
       {
         owns: () => true,
         cruise: {
-        summary: { violations: [{ rule: { name: 'no-circular' }, from: 'docs/src/lib/lente/doc.ts', to: 'docs/src/lib/lente/apply.ts' }, { rule: { name: 'core-no-component-imports' }, from: 'lib/core/a.js', to: 'lib/components/b.js' }] },
+        summary: { violations: [{ rule: { name: 'no-circular' }, from: 'docs/src/lib/lente/doc.ts', to: 'docs/src/lib/lente/apply.ts' }, { rule: { name: 'core-no-component-imports' }, from: 'lib/core/a.js', to: 'lib/layouts/b.js' }] },
         modules: [
           { source: 'lib/runtime/index.js', dependencies: deps(HUB_FAN_OUT + 1, 'lib/core') },
           { source: 'lib/runtime/small.js', dependencies: deps(HUB_FAN_OUT, 'lib/core') },

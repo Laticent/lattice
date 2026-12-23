@@ -25,7 +25,7 @@ textarea and sheet manifests). The rest, each with where it goes:
 | 6 | Slider drops unlisted props (`aria-describedby`, `aria-valuetext`, `name`) | slice 5 |
 | 7, 8 | The toast action is 28px on a phone; the toaster's phone layout starts at 600px, the kit's at 768px | slice 5 |
 | 9 | SKILL.md does not show the dark palette's selector | typography slice's SKILL.md pass |
-| 12 | Resizable sizes: the manifest's percent format disagrees with the component | slice 5 |
+| 12 | Resizable sizes: the manifest's percent format disagrees with the UI part | slice 5 |
 | 13 | No manifest names `clsx`, `tailwind-merge` or `tw-animate-css` (SKILL.md does) | slice 5 |
 | 16–22 | settings-window's host, dialog and sheet title color, pill-tabs as folders, toolbar roving, `alt+` shortcuts on macOS, CommandDialog on a phone | typography (18), slice 5 (the rest) |
 | 23 | Portaled menus trip axe's `region` rule (moderate) | slice 5 |

@@ -127,7 +127,7 @@ frame says nothing about whether a trailing sentence is a footnote.
 ### Token-exact, unlike the list beside it
 
 `isExcluded` tests the layout list with `cls.includes(x)`. That substring test is safe for
-component names — a real class list does not contain `quote` as a fragment of another token —
+layout names — a real class list does not contain `quote` as a fragment of another token —
 but it is not safe for a suppression flag, where a false positive silently turns a treatment
 off. `hasOptOut` splits the class string and compares tokens, so `no-notebook` and `notes-on`
 do not disable notes. Both are pinned by a test.

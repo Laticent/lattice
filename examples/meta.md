@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · slide records"
 footer: "One record per slide"

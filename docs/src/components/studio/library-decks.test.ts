@@ -12,7 +12,7 @@ describe('Decks section membership (followups.d/3356-p1)', () => {
 
 	it('lists a byte-exact Markdown file only when it has slides, using the import rule', async () => {
 		const docs = [
-			rec({ id: 'front', sourceExact: true, text: '---\ntheme: indaco\n---\n\n# One' }),
+			rec({ id: 'front', sourceExact: true, text: '---\npalette: indaco\n---\n\n# One' }),
 			rec({ id: 'break', sourceExact: true, text: '# One\n\n---\n\n# Two' }),
 			rec({ id: 'notes', sourceExact: true, text: '# Notes\n\nNo slides here.' }),
 		];

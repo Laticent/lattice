@@ -57,8 +57,8 @@ export const AUTO_VALUE = '__auto__';
  * THE list shape for every Settings picker, in both scopes: one `Auto — <resolved>` head
  * wearing the Auto glyph, then every other option.
  *
- * `resolved` is what the reader gets by leaving the control alone: the preset's value for
- * a preset register, the engine default for any other key, the deck's value on a slide.
+ * `resolved` is what the reader gets by leaving the control alone: the theme's value for
+ * a theme register, the engine default for any other key, the deck's value on a slide.
  * Name it by `value` when Auto lands on one of the options, and that option leaves the
  * rest of the list, since choosing it would write nothing new (`writeRegister` drops a key
  * at its baseline). Name it by `label` when Auto lands on no single option ("Component":

@@ -1,5 +1,5 @@
 ---
-theme: cuoio
+palette: cuoio
 finish: gallery
 cover-layout: poster
 venue: huddle

@@ -10,7 +10,7 @@ import { CHROME, expect, gotoStudio, openDeckSettingsAt, openSection, persistedS
 const DECK = [
 	'---',
 	'# legal signed off on this footer',
-	'theme: indaco',
+	'palette: indaco',
 	'terms:',
 	'  CRO: { expansion: chief revenue officer }',
 	'  Derby: Darby',
@@ -67,7 +67,7 @@ for (const width of [1440, 820, 390]) {
 		await say.press('Enter');
 		await expect.poll(() => savedDeck(page)).toContain('pronounce: "C R O"');
 		const saved = await savedDeck(page);
-		expect(saved).toContain('# legal signed off on this footer\ntheme: indaco\nterms:');
+		expect(saved).toContain('# legal signed off on this footer\npalette: indaco\nterms:');
 		expect(saved).toContain('expansion: "chief revenue officer"');
 		expect(saved).toContain('Derby: Darby');
 		expect(saved).not.toMatch(/^acronyms:|^lexicon:/m);

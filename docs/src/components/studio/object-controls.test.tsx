@@ -52,7 +52,7 @@ describe('ColorRow', () => {
 		expect(screen.getByRole('radio', { name: 'Color 2' }).getAttribute('aria-checked')).toBe('true');
 		await userEvent.click(screen.getByRole('radio', { name: 'Color 3' }));
 		expect(onPick).toHaveBeenLastCalledWith('c3');
-		await userEvent.click(screen.getByRole('radio', { name: 'Color: theme default' }));
+		await userEvent.click(screen.getByRole('radio', { name: 'Color: palette default' }));
 		expect(onPick).toHaveBeenLastCalledWith(null);
 	});
 });

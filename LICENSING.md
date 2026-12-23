@@ -50,7 +50,7 @@ under AGPL-3.0-only.
 Everything in this repository that is not listed above or under "CC-BY-4.0" below is licensed
 under the [GNU Affero General Public License, version 3 only](LICENSE). That includes:
 
-- the engine: `lib/`, `themes/`, the CLI (`lattice.js`), and the npm package `@laticent/lattice`
+- the engine: `lib/`, `palettes/`, the CLI (`lattice.js`), and the npm package `@laticent/lattice`
   (`packages/lattice/`);
 - the plugins in `lib/plugins/`;
 - Lattice Studio, the docs site and the Playground (`docs/`, outside the library folders above);
@@ -60,7 +60,7 @@ under the [GNU Affero General Public License, version 3 only](LICENSE). That inc
 - `@laticent/fluido` (`docs/src/lib/fluido/`). Its pagination defaults (a wide slide never paginates,
   one item per page, the 64-page cap) come from Lattice's own layout decisions (2026-11-28);
 - `@laticent/lente` (`docs/src/lib/lente/`). Its suggestion rules (`suggest.ts`) encode which
-  Lattice components belong in which reader lens, which is Lattice's own design policy;
+  Lattice layouts belong in which reader lens, which is Lattice's own design policy;
 - `@laticent/cenno` (`docs/src/lib/cenno/`), which is private and not published.
 - `@laticent/anima` (`docs/src/lib/anima/`), which is private and not published. It was packaged as a
   library in #3666 S7 with its license unchanged.

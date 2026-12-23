@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Design record for making TTS/read-along captions sound natural by teaching narration the slide's semantics. A five-lens review (linguist + phonetician personas, red-team + Munger-inversion + independent-checker trio) reframed the ask — a `speech` field on all 56 manifests. A SECOND adversarial trio, run against this doc itself, then found load-bearing errors in the synthesis (see §11) and corrected the recommendation: the verifiable win is a component-blind normalizer lexicon fix; the natural value→label reorder lives on the DOM projection path keyed on `data-class` (no manifest field); a per-component `speech` field is NOT recommended. A first-pass census (§12), then a full 27-agent maker→checker→judge authoring-semantics census of all 56 manifests + their docs (§13), then CONFIRMED recommendation C (no per-component manifest field) across all 13 buckets — forcing three refinements (key the DOM projection on the full variant class, generalize its primitive to reorder/inject/skip/verbatim-guard, broaden the Phase-1 lexicon) and an explicitly-scoped JS narration tail (table-walkers, state-marker class-readers, math/diagram/video narrators). Audio naturalness remains UNVERIFIED; only the spoken-string behavior is claimed.
+summary: Design record for making TTS/read-along captions sound natural by teaching narration the slide's semantics. A five-lens review (linguist + phonetician personas, red-team + Munger-inversion + independent-checker trio) reframed the ask — a `speech` field on all 56 manifests. A SECOND adversarial trio, run against this doc itself, then found load-bearing errors in the synthesis (see §11) and corrected the recommendation: the verifiable win is a layout-blind normalizer lexicon fix; the natural value→label reorder lives on the DOM projection path keyed on `data-class` (no manifest field); a per-layout `speech` field is NOT recommended. A first-pass census (§12), then a full 27-agent maker→checker→judge authoring-semantics census of all 56 manifests + their docs (§13), then CONFIRMED recommendation C (no per-layout manifest field) across all 13 buckets — forcing three refinements (key the DOM projection on the full variant class, generalize its primitive to reorder/inject/skip/verbatim-guard, broaden the Phase-1 lexicon) and an explicitly-scoped JS narration tail (table-walkers, state-marker class-readers, math/diagram/video narrators). Audio naturalness remains UNVERIFIED; only the spoken-string behavior is claimed.
 companion:
   - ./2026-07-09-cadenza-narration-quality.md
   - ./2026-07-07-cadenza-caption-timeline.md
@@ -23,7 +23,7 @@ companion:
 > record and the corrected plan; the forks at the end await a scope call.
 
 This doc records a design; it ships no code. It is the deliverable of the design request
-("adding a caption entry to each component manifest … I need a red team on this, inversion and
+("adding a caption entry to each layout manifest … I need a red team on this, inversion and
 independent checker … personas of linguist and phonics experts") — and of the follow-up request to
 red-team, invert, and independently check **this doc itself** (§11).
 
@@ -65,18 +65,18 @@ here) — HARD RULE #23. We may claim what the spoken *string* is; never how it 
 Linguist + phonetician personas and a red-team + Munger-inversion + independent-checker trio verified
 against source. Convergence, as later corrected by the second pass (§11):
 
-1. **The deterministically-fixable win is a component-blind `normalize.ts` lexicon gap.** `spokenCore`'s
+1. **The deterministically-fixable win is a layout-blind `normalize.ts` lexicon gap.** `spokenCore`'s
    matchers (`normalize.ts:99-127`) are all whole-token anchored (`^…$`), so any token carrying a stray
    glyph matches nothing and is returned **unchanged** (`:127`): `4.2×`, `+9%` (leading sign fails the
    percent branch), `−18d` (U+2212, not ASCII `-`), `·`, `§`, `pp`, `bps` all reach the voice as raw
    glyphs. Mapping them to words ("times", "up nine percent", "down eighteen days", "section") is
-   component-blind, one file, and **unit-testable on the string** (no audio dependency). This is the
+   layout-blind, one file, and **unit-testable on the string** (no audio dependency). This is the
    honest first win. **It fixes tokens, not order** (corrected in §11 — the original draft overstated it
    as also fixing the value/label order).
-2. **The order/treatment genuinely differs per component, and it is NOT inferable from the generic
+2. **The order/treatment genuinely differs per layout, and it is NOT inferable from the generic
    markdown flatten.** The same `1.` is a drop-me tile ordinal in kpi/stats but a speak-me "First…" step
    ordinal in list-steps; a legal `§` number is a reference string, a kpi number is a quantity. Which
-   applies depends on **component identity** — available on the rendered DOM (`data-class`), not to the
+   applies depends on **layout identity** — available on the rendered DOM (`data-class`), not to the
    markdown-only `slideToSpeech`.
 3. **The inline-code two-kinds distinction is not derivable from a slot selector** (a status pill
    `` `On plan` `` = speak; a coordinate `` `5, 60` `` = suppress; a transition `` `submit => 2` `` =
@@ -89,7 +89,7 @@ against source. Convergence, as later corrected by the second pass (§11):
 - **"The transform emits the spoken form once, both SVG and speech consume it."** Two parts, and only
   the first survives as an absolute:
   - **The manifest `transform` DSL is an unwired prototype** — *"PROTOTYPE: not yet wired into the render
-    pipeline"* (`manifest.schema.json:471`; confirmed unwired at `lib/components/index.js:431-433`, only
+    pipeline"* (`manifest.schema.json:471`; confirmed unwired at `lib/layouts/index.js:431-433`, only
     `validateTransform` runs at load). So there is no transform-output stage to tag with a spoken form.
     This kill stands.
   - **"No channel from rendered output to EITHER narrator" was too strong** (§11/F5). True for the
@@ -107,8 +107,8 @@ against source. Convergence, as later corrected by the second pass (§11):
   `projectDeckToProse()` (`prose-projection.mjs`); the projector documents "the caller MUST sanitize"
   and the caller passes `sanitizeSlideHtml` (`share-export.ts:336`). HARD RULE #22 is satisfied by that
   caller-sanitizes pattern; the projector adds no new sink.
-- **`prose-projection.mjs` already keys on component identity** — `componentOf(section)` reads
-  `data-class` (`:45-46`) and branches `if (component === 'kpi' || component === 'stats')` (`:189`),
+- **`prose-projection.mjs` already keys on layout identity** — `componentOf(section)` reads
+  `data-class` (`:45-46`) and branches `if (layout === 'kpi' || layout === 'stats')` (`:189`),
   emitting `<dt>value</dt><dd>label</dd>` (`:104`). **This is the load-bearing reuse:** a
   `projectDeckToSpeech(sections)` sibling can key number-mode AND speech-order on `data-class`, exactly
   as `projectStats` already does — so the value→label reorder needs **no manifest field** (§11/F2).
@@ -138,14 +138,14 @@ against source. Convergence, as later corrected by the second pass (§11):
    resolves — never across siblings.
 4. **One narration source before one semantic layer** — unify Present and export, or a semantic layer
    silently no-ops for the export consumer.
-5. **Prove one component end-to-end, verified, before the second.** The spoken *string* (unit tests) and
+5. **Prove one layout end-to-end, verified, before the second.** The spoken *string* (unit tests) and
    the caption *text* in the real overlay (Playwright) are the only claims; audio is UNVERIFIED.
 6. **Any HTML speech consumer routes through the shared sanitizer** (the caller-sanitizes contract),
    and a CLI export builder extends the HARD RULE #22 allowlist.
 
 ## 6. Recommended plan — corrected, verifiable-first
 
-**Phase 1 — the component-blind normalizer lexicon (the one deterministically-verifiable win).**
+**Phase 1 — the layout-blind normalizer lexicon (the one deterministically-verifiable win).**
 In Cadenza `normalize.ts`, add a units/deltas/symbols layer so raw-glyph passthroughs become words:
 `×`→"times", signed `+`/`−` (incl. U+2212)→"up"/"down", `pp`→"percentage points", `bps`→"basis points",
 `Nd`→"days", `§`→"section", `·`→a light break; and a layered, data-not-code pronunciation lexicon
@@ -165,7 +165,7 @@ domain-unambiguous tokens — `h1`/`h2`/`coo`/`tam` were kept OUT after the revi
 verb/name collisions). *Deferred normalizer refinements, logged not done (HARD RULE #18):* digit-GROUPED
 citation reading ("seventeen ninety-eight"), section ranges (`§§1-5`), span `..`→"to", page refs
 `p.15`→"page fifteen", `at-risk` de-hyphenation and size badges `S/M/L/XL` (these last two are component-
-aware → belong to Phase 2/3, not the component-blind normalizer), and a sentence-terminator restore after
+aware → belong to Phase 2/3, not the layout-blind normalizer), and a sentence-terminator restore after
 a period-bearing legal abbreviation at a true sentence end.
 
 **Phase 2 — producer unification + the natural reorder, on the DOM projection.** Add
@@ -173,37 +173,37 @@ a period-bearing legal abbreviation at a true sentence end.
 `componentOf(data-class)` (the `projectStats` precedent): a kpi/stats section narrates **label then
 value** ("Total revenue: two point four billion dollars"); a legal citation narrates its number as a
 reference; chrome is skipped via `SKIP_SELECTOR`. Derive the export's `slideTexts[i]` from it (not
-notes-only). This is where the motivating KPI reorder actually lives — because component identity lives
+notes-only). This is where the motivating KPI reorder actually lives — because layout identity lives
 on the DOM, not in the markdown flatten — and it serves BOTH the article export and the captions. Honest
 caveat: the live Present path is markdown-only today, so giving *it* the DOM-projected narration (so live
 and export match) is the real work of unification, not a free rename.
 
 **Phase 2 — SHIPPED (2026-07-11), adversarially reviewed.** `projectDeckToSpeech(sections)` +
 the export producer (`writeCaptionsSidecar`, now async): a note-free deck now narrates its slides. Primitive
-by component: kpi/stats reorder to label-first (the metric NAME fronted, value focal, secondary lines
+by layout: kpi/stats reorder to label-first (the metric NAME fronted, value focal, secondary lines
 trailing); quote reads verbatim + attribution; a `<dl>` ledger (wifi/contact) reads "term: definition"; a
 table reads header-bound ONLY when a real header row exists (else linear, no fabricated binding); a
 chart/diagram/math visual is SKIPPED (heading + eyebrow + figcaption only, never the SVG). The export
 sanitizes each section (HARD RULE #22) before projecting, and merges `note ?? projected` via the shared,
 tested `mergeNarration` only when the projection aligns 1:1 with the authored slides. *Scope honesty
-(a review finding):* this makes the **export** narrate component prose — it is NOT full producer
+(a review finding):* this makes the **export** narrate layout prose — it is NOT full producer
 unification. The live Present path still narrates from markdown (`slideToSpeech`/`narrateChart`), so the
 same deck narrates differently in Present vs. the exported `.vtt`, and for the 5 chart narrators the export
 (which skips the visual) is *poorer* than Present until Phase 3 gives Present the DOM projection and adds
 the chart narrators to the export. *F-B (variant keying) is deferred to Phase 3*, where the
 variant-sensitive narrators (state markers, list-tabular pills, obligation-matrix `heat`) live; Phase 2's
-primitives key on the component only. Trio findings folded: WebVTT payload escaping (`&`/`<`/`>`, so deck
+primitives key on the layout only. Trio findings folded: WebVTT payload escaping (`&`/`<`/`>`, so deck
 prose like "R&D"/"5<10" can't corrupt a cue), the delta-first / value-in-wrapper KPI reorder bugs, the
 headerless-table fabrication, dropped `<dl>`/figcaption prose, the 3-level list text-mash, `--strip-notes`
 suppressing projection too, and surfacing the misalignment fallback + swallowed projection errors.
 
-**Phase 3 — a per-component `speech` field: NOT recommended.** A first-pass census of all 56 manifests
-(§12) tested the case that would justify it — a component mixing a reference number and a quantity number.
+**Phase 3 — a per-layout `speech` field: NOT recommended.** A first-pass census of all 56 manifests
+(§12) tested the case that would justify it — a layout mixing a reference number and a quantity number.
 That case DOES exist (`authority-chain`, `regulatory-update`, `statute-stack`, `redline`), refuting the
 draft's "not shown to exist" claim. But reading them shows it does NOT justify a manifest field: the
 distinction is carried by the **token glyph** (`§`/`U.S.C.`/`C.F.R.`/`Art.` = reference vs `$`/`%` =
-quantity), so it belongs in the Phase 1 **legal/finance domain lexicon** (component-blind), not a
-per-component field. The one genuinely unresolvable residual — a **bare** number that is a year vs a
+quantity), so it belongs in the Phase 1 **legal/finance domain lexicon** (layout-blind), not a
+per-layout field. The one genuinely unresolvable residual — a **bare** number that is a year vs a
 quantity (`Congress, 1998`), intermixed with quantities in a single `ol > li` slot — is **per-item**, so a
 per-slot/per-component `number-mode` field would not fix it either; it needs a token heuristic (4-digit
 19xx/20xx → year) or is left to the voice and flagged. Net: the census **strengthens Phase 1's lexicon and
@@ -226,7 +226,7 @@ from the authored structure present, never emitted unconditionally.
 
 ## 8. Per-semantic-part taxonomy & before→after
 
-Order/treatment differs per component; the "after" strings are **targets, not verified output** (audio
+Order/treatment differs per layout; the "after" strings are **targets, not verified output** (audio
 UNVERIFIED, §9), and the reorder ones are Phase 2 (projection), not Phase 1.
 
 | Part | Manifest anchor | Rule | Today (string) → Target |
@@ -264,7 +264,7 @@ Owner's answers to the three scope forks:
 
 The first draft recommended **A** (a minimal role-hint) on a "decisive discriminator": a legal citation
 (`p:first-of-type > code`) and an eyebrow (`p > code`) are structurally near-identical, so number-mode
-must be declared. **The second trio refuted that** (§11/F2): number-mode is inferable from **component
+must be declared. **The second trio refuted that** (§11/F2): number-mode is inferable from **layout
 identity** — `componentOf(data-class)` on the export path already tells a `citation-card` from a `kpi`
 (`prose-projection.mjs:45,189`), exactly as `projectStats` keys on it. So C covers the discriminator's
 case with no new field.
@@ -272,7 +272,7 @@ case with no new field.
 | | **A. Minimal role-hint** | **B. Fuller `speech` DSL** | **C. No manifest field (RECOMMENDED)** |
 |---|---|---|---|
 | Shape | `lead` + `number-mode` + `machine`/`chrome` on manifests | full closed vocabulary ×56 | narrators stay JS; normalizer + `projectDeckToSpeech` keyed on `data-class` carry the rest |
-| Pros | small surface | most expressive | zero new schema/migration/rot; number-mode & order come from `data-class` (verified reuse); a computed-fact component just adds a JS narrator |
+| Pros | small surface | most expressive | zero new schema/migration/rot; number-mode & order come from `data-class` (verified reuse); a computed-fact layout just adds a JS narrator |
 | Cons | its justifying discriminator is refuted (§11/F2 + §12: the real mixed case is token-glyph-driven or per-item, neither of which a per-slot field fixes); still needs JS walkers for table/legal-gloss | the §3.2 "speculative genericity" the war-diary deferred, ×56; monolingual baked connectives; still doesn't remove JS | the residual it can't fully cover — a bare year-vs-quantity number intermixed in one slot (§12) — is per-item, so A wouldn't fix it either; a token heuristic + domain lexicon is the answer |
 
 **Recommendation: C** (reinforced by the §12 census). Build number-mode and the value→label reorder into
@@ -293,12 +293,12 @@ synthesis directionally sound but with load-bearing errors, all fixed above:
 
 - **F1 (CRITICAL, red team + inversion converged) — "Phase 0+1 banks the motivating KPI example" was
   false.** A generic-path connective change cannot *reorder*; the value→label reorder is
-  component-semantic (kpi reverses, a normal `- **Title**`/`  - body` card does not) and needs component
+  component-semantic (kpi reverses, a normal `- **Title**`/`  - body` card does not) and needs layout
   identity the markdown-only `slideToSpeech` lacks. Best case Phase 1 could produce was "two point four
   billion dollars **:** total revenue" — still value-first. **Fix:** the reorder moved to Phase 2 (DOM
   projection, `data-class`); Phase 1 is now the token lexicon only, explicitly NOT claiming the reorder.
 - **F2 (HIGH, red team; inversion + checker converged) — recommendation A's discriminator was refuted.**
-  `prose-projection.mjs` already resolves component identity from `data-class` (`:45,:189`), so number-
+  `prose-projection.mjs` already resolves layout identity from `data-class` (`:45,:189`), so number-
   mode is inferable without a manifest field. **Fix:** recommendation flipped A → **C**; A reserved for
   an unproven intra-component mixed-number case.
 - **F3 (HIGH, checker + red team) — the Phase 0 "latent bugs" were mostly misdiagnosed.** `normalize.ts`'s
@@ -323,7 +323,7 @@ synthesis directionally sound but with load-bearing errors, all fixed above:
 too — which is why each correction above was re-verified against source before being folded in, not
 taken on the reviewer's word.
 
-**Net:** the doc's *direction* (component-blind lexicon fix + producer unification on the DOM projection)
+**Net:** the doc's *direction* (layout-blind lexicon fix + producer unification on the DOM projection)
 is verified and sound; the first draft's *headline sell* ("Phase 0+1 banks the KPI example") and its
 *Phase-3 = A* recommendation were wrong and are corrected here. The honest, verifiable win is the
 normalizer lexicon; the natural reorder is a Phase-2 projection keyed on `data-class`; no manifest field
@@ -331,7 +331,7 @@ is recommended.
 
 ## 12. Census gap — the design rests on a partial sample (open)
 
-Asked whether these decisions rest on a full profile of all component manifests and their authoring
+Asked whether these decisions rest on a full profile of all layout manifests and their authoring
 semantics, the honest answer is **no.** The design was built from the schema, the 5 hardened narrators,
 the shared narration code, and ~6–8 manifests (kpi, stats, big-number, compare-table, citation-card,
 list-steps, list-tabular) across 5 of 13 buckets. The other ~48 and whole buckets (math, code, diagram,
@@ -341,7 +341,7 @@ not read.
 A **first-pass mechanical census** (slot inventory + a token-class scan of every manifest's
 skeleton/sample/variant samples across all 56) was then run, and it immediately moved the design:
 
-- **It refuted a shipped claim.** "No component mixes a reference and a quantity number" was false —
+- **It refuted a shipped claim.** "No layout mixes a reference and a quantity number" was false —
   `authority-chain`, `regulatory-update`, `statute-stack` (legal) and `redline` (comparison) all do.
 - **It re-scoped Phase 1.** The reference/quantity distinction is token-glyph-driven (`§`, `U.S.C.`,
   `C.F.R.`, `Art.`, `·`, date forms), so Phase 1's normalizer needs a real **legal/finance domain
@@ -351,7 +351,7 @@ skeleton/sample/variant samples across all 56) was then run, and it immediately 
   per-*item*, so option A (a per-slot field) would not fix it. It needs a token heuristic or is flagged.
 
 **This census is now COMPLETE — see §13.** It was run as a 27-agent maker→checker→judge fan-out (one
-maker + one independent checker per bucket, one judge). It **confirmed recommendation C** (no per-component
+maker + one independent checker per bucket, one judge). It **confirmed recommendation C** (no per-layout
 manifest field) across all 13 buckets and forced three refinements + an explicitly-scoped JS narration
 tail. §8 and the phase scoping below should be read together with §13.
 
@@ -359,7 +359,7 @@ tail. §8 and the phase scoping below should be read together with §13.
 
 This closes the §12 census gap: every manifest AND its `<name>.docs.md` was profiled across all 13 buckets
 (maker + independent checker per bucket; checker corrections treated as authoritative). The verdict on the
-§10 recommendation: **C (no per-component manifest field) SURVIVES and is strengthened** — no component
+§10 recommendation: **C (no per-layout manifest field) SURVIVES and is strengthened** — no layout
 needs a field. What the census *does* force is a broader lexicon, a variant-aware projection key, a
 generalized set of Phase-2 projection ops, and explicit acknowledgment of a JS narration **tail** (tables,
 state-markers, math, diagram, video, connect) that C anticipates but the §6 phasing does not yet scope.
@@ -384,7 +384,7 @@ state-markers, math, diagram, video, connect) that C anticipates but the §6 pha
 
 ### 13.2 Cross-cutting findings
 
-**F-A — C's core is confirmed.** No component in any bucket needs a per-component manifest field. The
+**F-A — C's core is confirmed.** No layout in any bucket needs a per-layout manifest field. The
 reference/quantity/role discriminator is always carried by data-class + variant + token-glyph + the
 transform's shipped DOM. The bare-year-vs-quantity residual (§12) recurs across legal but stays
 **per-item** (a 19xx/20xx→year token heuristic), which a per-slot field would not fix either.
@@ -409,7 +409,7 @@ roadmap — the [x]/[-]/[ ]/[/] semantic is dropped to a CSS class then the mark
 (verified: `stateClassesFor` + "strips the marker", `plugins.js:530-630`); the map is
 **component/variant-keyed** ([ ]=fail vs todo; heat inverts). (3) **Dedicated narrators/skip-rules**: math
 (equation), diagram (mermaid), video (provider). Each is a JS narrator/walker keyed on data-class —
-consistent with C ("a computed-fact component adds a JS narrator"), so the plan should state the tail
+consistent with C ("a computed-fact layout adds a JS narrator"), so the plan should state the tail
 explicitly rather than imply the 5 narrators + Phase-1/2 cover the deck.
 
 **F-E — the domain lexicon is broader than "legal/finance."** Beyond §/U.S.C./C.F.R./Art./bill-ids/$/%, the
@@ -423,7 +423,7 @@ ordinals (`01`→"one", never "oh-one"). The full kind list is in the workflow j
 **F-F — two producers narrate different content until unified.** The markdown path (slideToSpeech reads raw
 markdown) and the DOM projection diverge in BOTH directions: pull-quote (citation-card) visually HIDES a
 gloss the flatten speaks; QR variants keep the URL in markdown but strip it in the DOM. This confirms the
-doc's Phase-2 direction (narrate the sanitized, component-aware DOM) and reinforces that giving the live
+doc's Phase-2 direction (narrate the sanitized, layout-aware DOM) and reinforces that giving the live
 Present path the DOM projection is the real unification work, not a rename.
 
 ### 13.3 Corrected plan deltas (fold into §6/§8 when built) and the honest caveat
@@ -449,7 +449,7 @@ The first tail item — **state-marker class-reading** — is implemented in `pr
 via a **COMPONENT-KEYED** `WORD_MAPS` (F-D.2's non-negotiable). The Munger-inversion + red-team pass proved
 a *flat* map was confidently wrong: obligation-matrix `[ ]` = **exempt** (relief) rendered to the SAME
 `state-todo` class as checklist `[ ]` = "not started", and a global `todo → "pending"` narrated exempt as
-its near-antonym — worse than the silent drop. Fixed by keying the register per component: checklist
+its near-antonym — worse than the silent drop. Fixed by keying the register per layout: checklist
 completion (`done`/`to do`/`partial`), verdict-grid & pricing inclusion (`yes`/`no` · `included`/`not
 included`), obligation-matrix obligation (`applies`/`exempt`/`partial`). The `heat` variant only recolors —
 marker MEANINGS are identical — so it reads the same words (the earlier "suppress heat" special-case was
@@ -477,13 +477,13 @@ narrating diagrams/charts heading-only, tracked not fixed.
 ### 13.5 Producer unification — the live Present path (SHIPPED, 2026-07-11)
 
 The "real unification work" §13.3 flagged is done for **prose**: Studio Present's read-aloud
-now narrates the **component-aware DOM projection**, not the raw-markdown flatten, so live and
+now narrates the **layout-aware DOM projection**, not the raw-markdown flatten, so live and
 export speak a deck identically (the KPI reorder, the citation-card hidden gloss, and the QR
 URL-strip all resolve to the DOM's version). The **same shared kernel** runs on both surfaces —
 `projectDeckToSpeech` is exposed at the top level of the browser `player-core` bundle (it was
 already bundled, only reachable internally via `buildArticle`) and driven from a new
 `docs/src/components/studio/narration-projection.ts` that reuses the export's `buildDeckRender`
-(engine + theme glue) → `splitSections` → sanitize (HARD RULE #22) → project. So no projection
+(engine + palette glue) → `splitSections` → sanitize (HARD RULE #22) → project. So no projection
 byte lives twice (HARD RULE #1/#15). Present precomputes the deck's narration `string[]` on open,
 index-aligned to the presented set, async with the markdown flatten as the instant fallback until
 it lands; a length mismatch (autosplit) drops the projection wholesale, the same guard the export's
@@ -597,7 +597,7 @@ blocks browser egress) is UNVERIFIED for this change — the shared kernel guara
 identical to the CLI's, which IS verified.
 
 *Tracked follow-up (not in this change):* `niceCeil` now has a third copy (`radar.transform.js`,
-`quadrant.transform.js`, and the narrator kernel) — deliberate here (importing from `lib/components`
+`quadrant.transform.js`, and the narrator kernel) — deliberate here (importing from `lib/layouts`
 would invert the `lib/core` layering) and cross-checked only via the narrators' scale-expectation
 tests, not a byte-diff. The clean resolution is to hoist `niceCeil` into `lib/core` and have all three
 import it (the same #1 pattern the rest of this change applies); logged as off-path for its own branch
@@ -747,7 +747,7 @@ slide reads. Both narration producers now resolve a single precedence chain, hig
    comment channel alongside `note:`/`describe:`;
 2. **a front-matter `captions:` entry** for that slide (keyed by 1-based author slide number);
 3. **the speaker note**;
-4. **the component-aware DOM projection**.
+4. **the layout-aware DOM projection**.
 
 **One boundary, both producers (HARD RULE #1).** The channel is defined once in
 `lib/authoring/notes-core.js` (`isCaptionComment`/`captionFromHtml`/`extractSlideCaptions`) —
@@ -919,10 +919,10 @@ the `expansion`. This gives `definition` a home.
 **The design model — the two open axes and the confirmed picks.**
 
 *Axis 1 — the surface (where a definition appears).* Candidates: (a) a generated glossary appendix
-slide reusing the shipped `glossary` component; (b) an on-hover tooltip / `<abbr title>` on first use;
+slide reusing the shipped `glossary` layout; (b) an on-hover tooltip / `<abbr title>` on first use;
 (c) an `<abbr>`/`aria-description` on first use; (d) an export-manifest field only. **Confirmed: (a) +
 (d) — a generated glossary slide AND the manifest field.** (a) is highest-value/lowest-risk and reuses
-a shipped component (HARD RULE #15); because it's a *source* transform → a normal slide, every surface
+a shipped layout (HARD RULE #15); because it's a *source* transform → a normal slide, every surface
 (PDF/PPTX/HTML/Studio) renders it by construction — no per-surface work. (d) rides along cheaply: the
 term→definition map in the export manifest lets a downstream tool read it without parsing the slide.
 Rejected (b)/(c): they reach only interactive HTML (not the PDF/PPTX a boardroom deck ships as) and
@@ -947,7 +947,7 @@ broken on a deck without one.
 **Shape.** A shared source transform `lib/core/glossary-auto` (ESM, reusing `resolve-captions`'s
 `parseNarrationFrontMatter`): when the deck's front-matter carries `glossary: auto` AND the registry
 has ≥1 entry with a `definition`, it appends a `<!-- _class: glossary -->` slide whose body is the
-entries — sorted alphabetically by term — as the component's nested `- Term` / `  - Definition` list
+entries — sorted alphabetically by term — as the layout's nested `- Term` / `  - Definition` list
 (the runtime auto-derives the A–Z range pill). Entries with only an `expansion` (no `definition`) are
 omitted — there's nothing to define. No qualifying entries → no slide (a no-op, never an empty
 glossary). Wired at the two render chokepoints so BOTH surfaces get it from one transform (HARD RULE
@@ -958,7 +958,7 @@ optional `glossary` projection carrying the term→definition entries.
 
 *Verification plan (HARD RULE #23):* unit tests on the transform (the append fires only on `glossary:
 auto` + definitions; alphabetical sort; expansion-only entries omitted; the emitted markdown renders
-through the real `glossary` component to a term/definition table) and the manifest field; an
+through the real `glossary` layout to a term/definition table) and the manifest field; an
 end-to-end real-CLI render of a demo deck showing the generated glossary slide. Live Studio Present is
 UNVERIFIED in the sandbox (blocks browser egress); the shared transform makes its output identical to
 the CLI's, which is verified. Out of scope (noted): a placed mid-deck marker; the manifest projection
@@ -1011,7 +1011,7 @@ is **UNVERIFIED here** and is tracked as separate work, not folded into this tex
 *Logged off-path gap (HARD RULE #18, from the maker-checker pass — not fixed here).* A slide authored
 with a lifted **subtitle** (a second code-only `<p>` after the `<h2>`, the documented "Subtitle labels"
 pattern) drops that subtitle from narration/`.vtt`: `eyebrowOf` reads only the *first* `.masthead-lede`
-`<p>`, and the subtitle sits in the sibling masthead band, not `.cell-stage`, so a component walker's
+`<p>`, and the subtitle sits in the sibling masthead band, not `.cell-stage`, so a layout walker's
 `pre` scan never sees it either. Pre-existing (unchanged by this fix) and off the big-number path, so
 it's recorded here rather than pulled into this PR.
 
@@ -1111,8 +1111,8 @@ case (#938) — but the earlier scope note was WRONG to confine it to tiny token
 claimed "a `stats` tile reads `components: 53`, a colon after a full word, which is correct
 label:value grammar and NOT the tiny-token hard-stop." The device disproves that: Kokoro hard-stops
 after ANY trailing colon, full word or not. Verified in-sandbox — `projectDeckToSpeech` on the
-Welcome `stats` slide yields `"… components: 53. themes: 14. export formats: 4. source file: 1."`;
-every tile is `label: value`, so the voice speaks `components / themes / export formats / source
+Welcome `stats` slide yields `"… layouts: 53. themes: 14. export formats: 4. source file: 1."`;
+every tile is `label: value`, so the voice speaks `components / palettes / export formats / source
 file` and drops every NUMBER.
 
 **This is ONE root cause for BOTH reported symptoms, and it explains every clue:**
@@ -1156,7 +1156,7 @@ residual between-sentence drift; it is removed once this fix is confirmed clean 
 ### Follow-up (2026-07-12): doubled punctuation in `label: value` captions ("Write.: …")
 
 On-device caption review surfaced a second, related defect: a card title that ends in an
-authored period ("- Write.", "- Choose a component." on the Welcome `cards-grid` slide) rendered
+authored period ("- Write.", "- Choose a layout." on the Welcome `cards-grid` slide) rendered
 as **"Write.: value"** — the projection composes `${label}: ${value}`, and when the label already
 carries a terminator the colon doubles it. The prior `renderListItems` lead-strip
 (`replace(/[:—–-]\s*$/, '')`) removed a trailing colon/dash but NOT a period, so the period
@@ -1174,7 +1174,7 @@ caption text and therefore the exported `.vtt` display glyphs — flagged for ex
 `prose-projection.test.js` (the "Write." card asserts no `Write.:` and a clean `Write: …`).
 
 *Refinement (maker-checker, same day).* The first cut of `labelValue` stripped `?`/`!` too, which
-silently muted the `q-and-a` component — its pairs author the lead as a literal QUESTION ("Will the
+silently muted the `q-and-a` layout — its pairs author the lead as a literal QUESTION ("Will the
 board raise cost?"), and dropping the `?` both lost the question and (had it been kept) doubled as
 "raise?:". Fixed: a label ending in a STRONG terminator (`?`/`!`) is kept and the value follows as its
 own sentence ("…raise cost? Yes, and here is the plan."), no colon; only a period/separator run strips

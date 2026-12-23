@@ -266,7 +266,7 @@ section .lat-media[data-frame="corners"] > .lat-media-frame {
 section .lat-media[data-frame="corners"] .lat-media-pic { border-radius: 0; }
 
 /* ── THE OVERLAYS ── a tone and a finish are each a layer over the picture, at the strength the record asked for
- * (`nimbus=40`: the `backdrop:` scale, 20 … 80 and full). */
+ * (`nimbus=40`: the `finish:` strength scale, 20 … 80 and full). */
 section [data-lattice-media] :is(.lat-media-tone, .lat-media-finish) {
   /* NO z-index and NO opacity here: either makes this span a stacking context of its own, and a blend layer inside one blends
    * with nothing (the first render painted a flat accent where the duotone should be). The picture (`isolation: isolate`) is

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # The playground stages engine assets at build time (sync-playground-assets:
-    # dist/lattice.css, dist/lattice-runtime.js, themes/*.css) and bundles
+    # dist/lattice.css, dist/lattice-runtime.js, palettes/*.css) and bundles
     # lib/playground + its imports (lib/integrations, lib/transformers). A change
     # to any of those alters what the live playground renders WITHOUT touching
     # docs/, so they must trigger a redeploy too — otherwise an engine/theme PR
@@ -12,7 +12,7 @@ on:
     paths:
       - 'docs/**'
       - 'dist/**'
-      - 'themes/**'
+      - 'palettes/**'
       - 'lib/**'
       # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
       - 'tools/build-*-core.js'

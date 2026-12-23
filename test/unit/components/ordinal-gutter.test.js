@@ -1,7 +1,7 @@
 /**
  * Unit: an absolutely-positioned ORDINAL must reserve its own room.
  *
- * A component that numbers its rows with a counter `::before` has two choices. Make the
+ * A layout that numbers its rows with a counter `::before` has two choices. Make the
  * ordinal a FLEX ITEM (list, list-tabular, authority-chain, agenda,
  * regulatory-update) and the row's own layout keeps the text clear of it — nothing to get
  * wrong. Or position it ABSOLUTELY, which `inventory` must do because its row stacks a
@@ -14,12 +14,12 @@
  * the pairing only held at some widths — in a landscape box 5cqi is ~96px and cleared the
  * 34px numeral, but in a PORTRAIT box it collapses to 50px while `01` still renders 69px,
  * and the ordinal sat 19px inside the title on every portrait inventory slide. It shipped
- * that way because the component's own demo and gallery are landscape.
+ * that way because the layout's own demo and gallery are landscape.
  *
  * The fix is structural — one custom property sizes the ordinal's box, and the row's
  * gutter is that plus a gap — so the two CANNOT drift apart again. This test pins that
  * structure. It is a SOURCE check, not a geometric one: measuring the real overlap needs a
- * browser at a portrait size, and the rendered-invariant tier frames every component at
+ * browser at a portrait size, and the rendered-invariant tier frames every layout at
  * 1280×720, the one orientation where this bug does not reproduce. So it guards the exact
  * regression (re-hardcoding one side in units the other doesn't share) and claims nothing
  * more. See engineering/decisions/2026-07-22-structure-derived-split-patterns.md.
@@ -31,7 +31,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const INVENTORY_CSS = path.join(ROOT, 'lib', 'components', 'inventory', 'inventory', 'inventory.styles.css');
+const INVENTORY_CSS = path.join(ROOT, 'lib', 'layouts', 'inventory', 'inventory', 'inventory.styles.css');
 
 describe('components: an absolutely-positioned ordinal reserves its own gutter', () => {
   const css = fs.readFileSync(INVENTORY_CSS, 'utf8');

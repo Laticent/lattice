@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The follow-through on the 2026-07-05 quality baseline — every finding actioned in one refactor pass. One canonical home for the depth-aware HTML list walkers (lib/core/html-lists.js) and the <section> walker (lib/core/section-walk.js, replacing five pasted copies); the quadrant↔radar 71-line clone extracted to _chart-family/transform-utils.js; the core→component boundary violation fixed by inverting the import direction; validate() (cyclomatic complexity 209) decomposed into 18 single-concern checkers with differential-tested identical behavior; d3-geo declared; a README in every structural folder for junior engineers. Verified by the full unit suite, a 1,381-input differential harness, a same-machine A/B render (branch vs main — byte-identical HTML, 0 differing PDF pixels), and docs-site screenshots at three widths.
+summary: The follow-through on the 2026-07-05 quality baseline — every finding actioned in one refactor pass. One canonical home for the depth-aware HTML list walkers (lib/core/html-lists.js) and the <section> walker (lib/core/section-walk.js, replacing five pasted copies); the quadrant↔radar 71-line clone extracted to _chart-family/transform-utils.js; the core→layout boundary violation fixed by inverting the import direction; validate() (cyclomatic complexity 209) decomposed into 18 single-concern checkers with differential-tested identical behavior; d3-geo declared; a README in every structural folder for junior engineers. Verified by the full unit suite, a 1,381-input differential harness, a same-machine A/B render (branch vs main — byte-identical HTML, 0 differing PDF pixels), and docs-site screenshots at three widths.
 ---
 
 # The quality-driven refactor — acting on the baseline's findings
@@ -16,8 +16,8 @@ that nothing broke in the rendered output or the website.
 ### 1. Boundary violation (1 → 0): the walkers move to core
 
 `lib/core/split-panels.js` imported `parseTopLevelLis` / `extractFirstList`
-from the chart-family component kernel — a core primitive depending on a
-component, inverting the documented direction. Root cause: those two
+from the chart-family layout kernel — a core primitive depending on a
+layout, inverting the documented direction. Root cause: those two
 functions are generic HTML-walking primitives that merely happened to be
 BORN in chart-family; three other files ("kept local to keep the kernel
 self-contained") carried byte-identical copies.
@@ -35,7 +35,7 @@ symptom.
   split-panels, and masthead each pasted (~30 lines × 5; the masthead
   copy literally said "Mirrors the walker in lib/core/split-panels.js").
   Each `applyToRenderedHtml` is now a small match-and-transform callback.
-- `lib/components/chart/_chart-family/transform-utils.js` — the
+- `lib/layouts/chart/_chart-family/transform-utils.js` — the
   quadrant↔radar 71-line exact clone (escHtml, escAttr, stripTags,
   fmtNum, findOuterUL, splitTopLevelLI), now imported by both.
 
@@ -46,7 +46,7 @@ long ago; consolidating means behavior review, logged as follow-up).
 
 ### 3. Complexity (worst 209 → 51): validate() decomposed
 
-`lib/components/index.js`'s `validate()` — 507 lines, cyclomatic
+`lib/layouts/index.js`'s `validate()` — 507 lines, cyclomatic
 complexity 209, the single worst function in the codebase by 4× — is now
 a `MANIFEST_CHECKS` pipeline of 18 named single-concern checkers
 (`checkIdentity`, `checkTags`, `checkCapacity`, …) run in the original
@@ -80,8 +80,8 @@ assets/, design/, engineering/, examples/, exemplars/) aimed at a junior
 engineer: what the folder is, key files, who consumes it, the canonical
 doc it defers to, and the gotcha most likely to bite (browser-bundle
 purity, generated files, the `node --test` glob form, …). Skipped where a
-good README already exists (themes/, lib/theme/), where it's generated
-(dist/), and per-component folders (each has `<name>.docs.md`).
+good README already exists (palettes/, lib/palette/), where it's generated
+(dist/), and per-layout folders (each has `<name>.docs.md`).
 
 ## Verification (surfaces + artifacts)
 
@@ -102,7 +102,7 @@ good README already exists (themes/, lib/theme/), where it's generated
   from a foreign render environment would be churn, not signal —
   logged below instead).
 - **Website (the real site):** docs site built and screenshotted at
-  1440/820/390 (landing, components index, quadrant + radar live
+  1440/820/390 (landing, layouts index, quadrant + radar live
   previews — which render through the rebuilt playground bundle
   containing the refactored transforms — and the Studio).
 - **Structure:** dependency-cruiser 0 violations / 0 cycles;
@@ -138,7 +138,7 @@ commits; 616 non-merge commits with ≥2 source files). First full-history
 run exposed a tool defect — committed gallery PDFs (generated artifacts)
 dominated the pair list — fixed by excluding `*.pdf` / `*.generated.js`
 from the default scope. The cleaned signal's one standout: 
-`lib/components/index.js` ↔ `lib/components/manifest.schema.json`
+`lib/layouts/index.js` ↔ `lib/layouts/manifest.schema.json`
 co-change 21 times (37% confidence) — the validator and the JSON schema
 encode the manifest contract twice and are hand-synced. Logged as the
 next structural question (generate one from the other, or gate their
@@ -157,7 +157,7 @@ Ladder carousel recipe, 13 manifests, validated by NOTHING — plus
 `additionalProperties: false` promise was never enforced.
 
 What shipped: the schema trued up (+`split`/`families`/`dataCompletion`
-definitions); `lib/components/index.js` and `lib/layout/gate.js` now derive
+definitions); `lib/layouts/index.js` and `lib/layout/gate.js` now derive
 FUNCTIONS/BUCKETS/FORMS/SUBSTANCES/axes/name-pattern/allowed-key-sets from
 the schema (a JSON require — fs-free, esbuild-inlined for the browser);
 two new checkers enforce what the schema declares (`checkSplit` — closing
@@ -185,7 +185,7 @@ three; the folded-back findings: the first two sync tests were TAUTOLOGIES
 is now FIXTURE-PINNED (widen/delete/reorder/un-anchor all fail a literal
 fixture, making schema edits as loud in review as validator edits were); a
 disk↔enum gate (deleting a bucket from the enum silently orphaned that
-whole component family — loadAll only walks listed buckets); an
+whole layout family — loadAll only walks listed buckets); an
 intra-schema agreement test (the axis enum exists in FIVE copies inside the
 schema itself); gate.js now deep-freezes its browser copy too; the
 emulator's WIDTH_REDUCING_STRATEGIES subset is gated against the strategy
@@ -200,7 +200,7 @@ item):
   npm-shipped bundle resolved `loadAll()` against `<pkg>/dist/` (its own
   `__dirname`), which ships no manifests, so `SPLIT_CAP` was empty and
   `autosplit: on` did nothing for `npx lattice` users. Fixed: the emulator
-  resolves the manifest tree from `PKG_ROOT/lib/components` (correct in
+  resolves the manifest tree from `PKG_ROOT/lib/layouts` (correct in
   the repo AND the tarball), and an empty registry under `autosplit: on`
   now warns instead of staying silent. Verified on the REAL surface:
   `npm pack` → clean-room install → the installed CLI ran the measured

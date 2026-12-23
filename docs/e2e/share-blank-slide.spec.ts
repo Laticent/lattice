@@ -13,7 +13,7 @@ test.setTimeout(240000);
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe

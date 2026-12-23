@@ -182,7 +182,7 @@ test('@smoke a provider name in a URL fragment wears no provider badge', async (
 	// the FRAGMENT, so the parsed host is evil.example and no provider owns it.
 	const preview = await openDeck(page, deck('https://evil.example/#instagram.com/reel/DaStLQkuN3Q'));
 
-	// ANTI-VACUITY: the deck rendered and the slide is the `video` component — so a zero
+	// ANTI-VACUITY: the deck rendered and the slide is the `video` layout — so a zero
 	// count below means the transform DECLINED, not that the page failed to paint.
 	await expect(preview.locator('section.video')).toHaveCount(1, { timeout: 30_000 });
 

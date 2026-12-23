@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Four residues from #1563/#1581, closed together, and the one shape they turn out to share — plus the claim the adversarial trio refuted, which is the most useful thing in the note. The pre-paint split seed spent a saved PERCENTAGE without the panes' PIXEL minimum, so a share saved at 1920 painted a 298.3px preview and settled at 320px at 1194, and took the instant shell with it because the shell's slide is placed at a rect measured in a box that no longer existed. The first fix declared the minimum once and applied it pre-paint as a min-width, on the claim that for a two-panel flex row min-width IS the library's clamp. IT IS NOT: react-resizable-panels resolves an under-minimum size in TWO branches, snapping a collapsible pane below the MIDPOINT of collapsedSize and minSize to the 28px rail and only clamping above it — so the clamp-only model painted 320px where the app was about to show 28, 292px wrong for ~1.3s, worse than the defect it fixed, and preview-rect.ts had that rule written down since #1553. The sessionStorage collapse guard could not cover it either, because the marker is per-tab and the sub-minimum share is permanent — a guard is only as good as the shortest-lived thing it reads. What ships models both branches: PG_SPLIT_RAIL and a derived midpoint join PG_SPLIT_MIN, and the seed emits the clamp inside a viewport media query covering only the band where the library clamps. The Explore walk bar took ~100px off the deck a second after the deck was on screen (pane 720 → 619 at 1194x834, 680 → 571 at 390x844); the reserve #1581 built and withdrew is NOT rebuilt — the bar is chrome rather than walk state, rendered from the SSR'd markup with a height its contents cannot change, hidden by default so a boot that cannot resolve a view shows nothing rather than a dead nav, and its row rigid everywhere except the one item that truncates (nowrap stops a ROW wrapping, not a BUTTON — a long cross-component label grew the bar 20.8px at 390px and the first verification used a label too short to trip it). The collapsed-pane capture #1581 reasoned about was finally RUN and is safe for two independent reasons rather than the one the argument had. The shared header's palette select and mode toggle now resolve before paint on every page, painted from html attributes rather than written into the markup by a script racing the first frame. And the reason the worst defect got through: the oracle counts DISTINCT rects, so a first paint wrong by 292px for 1.3s scores better than a right one with an 86ms blip.
+summary: Four residues from #1563/#1581, closed together, and the one shape they turn out to share — plus the claim the adversarial trio refuted, which is the most useful thing in the note. The pre-paint split seed spent a saved PERCENTAGE without the panes' PIXEL minimum, so a share saved at 1920 painted a 298.3px preview and settled at 320px at 1194, and took the instant shell with it because the shell's slide is placed at a rect measured in a box that no longer existed. The first fix declared the minimum once and applied it pre-paint as a min-width, on the claim that for a two-panel flex row min-width IS the library's clamp. IT IS NOT: react-resizable-panels resolves an under-minimum size in TWO branches, snapping a collapsible pane below the MIDPOINT of collapsedSize and minSize to the 28px rail and only clamping above it — so the clamp-only model painted 320px where the app was about to show 28, 292px wrong for ~1.3s, worse than the defect it fixed, and preview-rect.ts had that rule written down since #1553. The sessionStorage collapse guard could not cover it either, because the marker is per-tab and the sub-minimum share is permanent — a guard is only as good as the shortest-lived thing it reads. What ships models both branches: PG_SPLIT_RAIL and a derived midpoint join PG_SPLIT_MIN, and the seed emits the clamp inside a viewport media query covering only the band where the library clamps. The Explore walk bar took ~100px off the deck a second after the deck was on screen (pane 720 → 619 at 1194x834, 680 → 571 at 390x844); the reserve #1581 built and withdrew is NOT rebuilt — the bar is chrome rather than walk state, rendered from the SSR'd markup with a height its contents cannot change, hidden by default so a boot that cannot resolve a view shows nothing rather than a dead nav, and its row rigid everywhere except the one item that truncates (nowrap stops a ROW wrapping, not a BUTTON — a long cross-layout label grew the bar 20.8px at 390px and the first verification used a label too short to trip it). The collapsed-pane capture #1581 reasoned about was finally RUN and is safe for two independent reasons rather than the one the argument had. The shared header's palette select and mode toggle now resolve before paint on every page, painted from html attributes rather than written into the markup by a script racing the first frame. And the reason the worst defect got through: the oracle counts DISTINCT rects, so a first paint wrong by 292px for 1.3s scores better than a right one with an 86ms blip.
 ---
 
 # Four first-paint residues, and the shape they share
@@ -129,7 +129,7 @@ Three mechanics that cost a round each:
 
 ## #1588 — the walk bar, by removing the thing that had to be reserved
 
-In Explore the bar mounts only once the component's plan has been fetched, and takes ~100px
+In Explore the bar mounts only once the layout's plan has been fetched, and takes ~100px
 off the preview when it does. Measured at CPU 6x: the pane 720px until t=1366ms and 619px
 after at 1194x834; 680 → 571 at t=1564ms at 390x844.
 
@@ -142,7 +142,7 @@ permanent dead band.
 **So do not answer the question better — delete it.** In Explore the walk bar is *chrome*, not
 walk state. It is now rendered unconditionally, in the server-rendered markup, before any plan
 exists, and only its CONTENTS wait for the network: the steppers are disabled and the position
-reads nothing, which is the `pending` shape #1581 gave the component picker, applied to a box
+reads nothing, which is the `pending` shape #1581 gave the layout picker, applied to a box
 rather than to a value.
 
 Two things had to be true for that to work, and the first draft got both of them only
@@ -162,12 +162,12 @@ reveals it; the same experiment now records the bar at 0px throughout and one pa
 
 **And the height was still not invariant.** `flex-wrap: nowrap` stops the ROW wrapping; it
 does nothing about text wrapping INSIDE a shrinkable item, and only `.next` had been hardened.
-A long cross-component label squeezed Prev — which kept the default `flex-shrink: 1` — until
+A long cross-layout label squeezed Prev — which kept the default `flex-shrink: 1` — until
 "‹ Prev" broke onto two lines: measured at 390x844 on the `matrix-grid` plan's last slide
-("Next component: obligation-matrix →", 237px), the bar **101.48 → 122.28px** and the preview
+("Next layout: obligation-matrix →", 237px), the bar **101.48 → 122.28px** and the preview
 pane 578.52 → 557.72, mid-read, at the exact moment the CSS comment names. The whole ≤390px
 band was affected. **The first verification cleared this case with a shorter label** (`agenda`,
-213.9px, below the ≈220px threshold) and reported "no height change when the cross-component
+213.9px, below the ≈220px threshold) and reported "no height change when the cross-layout
 label appears at 390px" — a claim that was false when written. Prev and the position are rigid
 now; re-measured Δ0 at 320 · 360 · 375 · 390 · 414 · 428 · 480 · 560 · 600 · 768 · 820.
 
@@ -198,7 +198,7 @@ populated. *A pending state has to be pending to assistive tech too, not just to
 
 Verified: one preview-pane geometry for the whole load at both reference conditions, one on a
 plan fetch that 404s (an inert bar, honestly empty, instead of a dead band), one with storage
-denied, and Δ0 bar height across eleven widths when the cross-component label appears.
+denied, and Δ0 bar height across eleven widths when the cross-layout label appears.
 
 ## #1590 — the case that needed running, not fixing
 
@@ -225,12 +225,12 @@ is only one of them.**
 
 ## #1592 — the same defect in shared chrome, plus the one nobody had noticed
 
-The header's theme `<select>` rendered empty and filled in with the persisted palette; and the
+The header's palette `<select>` rendered empty and filled in with the persisted palette; and the
 light/dark button rendered the Monitor ("System") icon at a visitor who had **pinned dark** —
 a control naming the WRONG stop, which is worse than one naming none, and which was not in the
 report. Measured at 1440x900, CPU 6x: both wrong from t≈145ms, corrected at t≈1.9s on the
-component reference, t≈3.8s on the landing, t≈5.1s on the Playground. Three page families, one
-shared component, on every page of the site.
+layout reference, t≈3.8s on the landing, t≈5.1s on the Playground. Three page families, one
+shared layout, on every page of the site.
 
 Both answers were in `localStorage` before paint. Only the controls waited — and one of them
 could not have spoken anyway:
@@ -265,7 +265,7 @@ Two more defects the trio found on this surface, both created by making the trig
 
 - **The seed normalized an unshippable palette without CLEARING it.** `syncFromStorage`
   re-reads the key at mount with no validation of its own and stamps it straight back, so a
-  retired palette made the page paint the fallback and then flip to a theme whose CSS 404s — a
+  retired palette made the page paint the fallback and then flip to a palette whose CSS 404s — a
   flash that did not exist before, on every route except the Playground (whose head seed has
   always cleared the key, for the "blank in my browser, fine in private browsing" report). The
   seed clears it now.
@@ -280,7 +280,7 @@ Two more defects the trio found on this surface, both created by making the trig
 
 Two mechanics that cost a round each and are worth writing down:
 
-- **A `<style set:html>` in an `.astro` component is not bundled into the head.** Astro emits
+- **A `<style set:html>` in an `.astro` layout is not bundled into the head.** Astro emits
   it at the END of the body — after the header it styles. That reopened the same window in a
   different colour (no label at all, t≈165ms → t≈365ms). The per-palette rules are therefore
   handed to the seed through `define:vars` and appended to `<head>` by it, before the header
@@ -301,7 +301,7 @@ Two things this taught that are not obvious:
   client's first render — a hydration mismatch React 19 does not patch, which is the failure
   mode #1553 spent a whole section on. Rendering the same three on both sides moves the choice
   to an attribute the seed has already written. Where the DOM can be corrected in place (the
-  select's label) the seed does that; where it cannot (which component renders), the choice
+  select's label) the seed does that; where it cannot (which layout renders), the choice
   moves out of React entirely.
 
 `paletteLabel` moved to a React-free `lib/palette-label.ts` so the Astro seed shares the
@@ -428,11 +428,11 @@ were. If you add a case to this file, ask what it counts and what it would let t
 - **The header seed still runs at body-parse rather than in `<head>`.** It no longer needs the
   markup (it writes `<html>` attributes and appends a stylesheet), so it sits above the header
   and the measured flash is gone across eight consecutive runs — but it is above the header in
-  ONE component, and a future page that renders header-shaped chrome before `<SiteHeader>`
+  ONE layout, and a future page that renders header-shaped chrome before `<SiteHeader>`
   would be outside it. A head-level seed shared by every route would close that properly; the
   reason it is not done here is that `data-palette`'s head seeds are per-route today and
   unifying them is its own change.
-- **With scripting off the theme select shows no label**, because the rules that reveal one are
+- **With scripting off the palette select shows no label**, because the rules that reveal one are
   injected by the seed. It showed none before this change either — radix needs JS to portal the
   item text — so it is not a regression, but it is not the fix either.
 - **A palette added to `PaletteControls`' `opts` at RUNTIME would render a blank trigger**, as

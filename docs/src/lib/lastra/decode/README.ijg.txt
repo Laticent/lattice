@@ -106,7 +106,7 @@ REFERENCES section for introductory material.)  Rather, it is intended to
 be reliable, portable, industrial-strength code.  We do not claim to have
 achieved that goal in every aspect of the software, but we strive for it.
 
-We welcome the use of this software as a component of commercial products.
+We welcome the use of this software as a layout of commercial products.
 No royalty is required, but we do ask for an acknowledgement in product
 documentation, as described under LEGAL ISSUES.
 

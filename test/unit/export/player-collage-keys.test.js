@@ -16,7 +16,7 @@ const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><tit
 <section data-lattice-slide="3" id="3"><h2>C</h2></section></body></html>`;
 
 async function player() {
-  const { html } = await buildPlayerHtml({ docHtml, source: '---\ntheme: indaco\n---\n\n# A\n', now: 0 });
+  const { html } = await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\n---\n\n# A\n', now: 0 });
   const errs = [];
   let clock;
   const dom = new JSDOM(html, {

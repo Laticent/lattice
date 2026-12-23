@@ -17,8 +17,8 @@ const path = require('node:path');
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'kit', 'Sample-Deck.md'), 'utf8');
 
 describe('the Marp kit sample deck — stated numbers', () => {
-  test('the layout count matches the live component catalog, everywhere the deck states it', () => {
-    const live = require('../../../lib/components/index.js').loadAll().length;
+  test('the layout count matches the live layout catalog, everywhere the deck states it', () => {
+    const live = require('../../../lib/layouts/index.js').loadAll().length;
     const stat = /^\d+\. (\d+)\n\s+- layouts available$/m.exec(SOURCE);
     const prose = /Picks the layout\. (\d+) to choose from\./.exec(SOURCE);
     assert.ok(stat && prose, 'could not find the two layout counts in kit/Sample-Deck.md — did a slide change shape?');

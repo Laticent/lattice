@@ -34,7 +34,7 @@ The braid has three strands. One is cut by modern CSS. Two are not.
 
 The historical reason for the iframe is mutual style contamination:
 
-- The **deck CSS** (`lattice.css` + a theme) is deliberately aggressive: element
+- The **deck CSS** (`lattice.css` + a palette) is deliberately aggressive: element
   selectors (`section`, `h1`, `ul`, bare `body`), resets, `!important`, `@page`, a
   fixed 1280×720 geometry, custom properties, `@font-face`.
 - The **docs site** is Tailwind + shadcn: a preflight reset and utility classes that

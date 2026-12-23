@@ -46,7 +46,7 @@
 //     turn on that deck, never by time; a broadcast pill cannot express it.
 //
 // And a surface with no `<Toaster>` mounted on its route — the landing page, the
-// docs, the component reference, and any ErrorBoundary catching the tree that OWNS
+// docs, the layout reference, and any ErrorBoundary catching the tree that OWNS
 // the Toaster — cannot be reached from here at all. Those render their own message.
 // `engineering/decisions/2026-09-13-one-status-pill.md` carries the full census.
 //

@@ -14,7 +14,7 @@ be written by name, `{BETA, shape=tag, color=c4}`. Design: `engineering/decision
 the notation is Segno's (`engineering/decisions/2026-09-28-segno-unified-inline-notation.md`).
 
 This is an **embedded plugin**: part of how Lattice draws a slide, so it loads on every render and has no off
-switch. No `plugins:` entry, host narrowing or `disabled` setting turns it off. The one switch is the author's, and it is for the grammar, not the plugin: `inline-code: literal` in a deck's front matter (or `inline-code-literal` on a slide) makes every backtick span literal, so a `{…}` shows as code and a component that takes a pill shows plain code. The other classes of plugin
+switch. No `plugins:` entry, host narrowing or `disabled` setting turns it off. The one switch is the author's, and it is for the grammar, not the plugin: `inline-code: literal` in a deck's front matter (or `inline-code-literal` on a slide) makes every backtick span literal, so a `{…}` shows as code and a layout that takes a pill shows plain code. The other classes of plugin
 (essential, external) and what each can do are in `lib/plugins/README.md`.
 
 ## The author's contract
@@ -35,9 +35,9 @@ Colors: `c1` to `c12`, ordinal slots and not color names. Sizes: `sm`, `md`, `lg
 the text around it. The spellings `{x}`, `{-}`, `{/}` and `{ }` are reserved for the state marks and render as
 literal text; `lattice lint` points at the bare `[x]` form.
 
-## For components
+## For layouts
 
-A component never draws its own pill. It either has the author write one, or translates its own content into one
+A layout never draws its own pill. It either has the author write one, or translates its own content into one
 through this plugin (the glossary's range pill is built with `pillHtml` / `pillElement`), and passes in only what it
 knows, through custom properties set on the pill or on an ancestor:
 
@@ -46,22 +46,22 @@ knows, through custom properties set on the pill or on an ancestor:
 | `--lat-pill-edge`, `--lat-pill-bg`, `--lat-pill-ink` | Border color, fill, text color |
 | `--lat-pill-case` | `uppercase` (the default keeps the text's own case) |
 | `--lat-pill-tracking` | Letter spacing; the optical-centering indent follows it |
-| `--lat-pill-size` | The font size outright, for a component whose type follows something other than the surrounding text (a chart label sized from its grid cell) |
+| `--lat-pill-size` | The font size outright, for a layout whose type follows something other than the surrounding text (a chart label sized from its grid cell) |
 | `--lat-pill-cap` | How much of the surrounding text a pill may fill, `0.85` by default; `1` matches a caption instead of undercutting it |
 | `--lat-pill-scale` | A multiplier on the size the plugin chose |
 
 **A pill holds what it is handed.** `pillHtml(text, off, lead)` and `pillElement(doc, text, off, lead)` take an
-optional `lead`: content the component built (on the string path, markup a kernel produced, never author text; on the
+optional `lead`: content the layout built (on the string path, markup a kernel produced, never author text; on the
 DOM path, a node). The pill puts it first, in a `.lat-pill-lead` span spaced `0.35em` from the label, and zeroes the
 lead's own inline margin, so that gap and the pill's padding are the only spacing. The pill never reads what the lead
 is: a drawn check, a mark or a dot all go through the same door. `pillHtmlFrom(parts, off, lead)` and
 `pillElementFrom(doc, parts, off, lead)` take the pill's parts (`{value, shape, c, size, icon}`) instead of its
-`{…}` text, so a component that already has a label never quotes it. Narration reads a check that leads a pill
+`{…}` text, so a layout that already has a label never quotes it. Narration reads a check that leads a pill
 sitting directly in a list item or cell, and leading it, as that item's answer, in the layout's own words
 (`lib/transformers/prose-projection.mjs`). Elsewhere the lead is spoken as its own word before the
 label. Why: `engineering/decisions/2026-10-18-checks.md` §6 and §16.
 
-A component may place a pill (`position`, `align-self`, `flex`) and may ring it (`box-shadow`). It never sets the pill's
+A layout may place a pill (`position`, `align-self`, `flex`) and may ring it (`box-shadow`). It never sets the pill's
 border, background, padding, radius or font from `--pill-*`, and no stylesheet outside this plugin may read a
 `--pill-*` token: `checkHandRolledPills` (`tools/check-ownership.js`) counts reads per file against an allowlist that
 only shrinks. An element that merely looks like a pill (a chip an engine builds, a counter drawn in a pseudo-element)
@@ -197,7 +197,7 @@ measured:
 
 ### Editing a pill without typing it — the Studio
 
-In the Studio's Compose editor a pill is **drawn as the slide draws it**, in your theme's own
+In the Studio's Compose editor a pill is **drawn as the slide draws it**, in your palette's own
 colors, and it is **one object**: its `{…}` text is not on the page, and there is no caret inside
 it. **Tap or click the pill** to change its label, shape, color and size from one editor (a popover
 on a desktop or tablet, a sheet on a phone). Each pick rewrites **only the word you changed** in the

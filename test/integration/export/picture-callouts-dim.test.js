@@ -17,7 +17,7 @@ const { PNG } = require('pngjs');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-spot-dim-'));
 const deck = (callout) =>
-  `---\ntheme: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n![A shore](sample:photo-square.jpg)\n\n\`${callout}\`\n`;
+  `---\npalette: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n![A shore](sample:photo-square.jpg)\n\n\`${callout}\`\n`;
 const DECKS = {
   unlit: '@callout{[{The figure, x=24-34, y=30-62}, {The moon, x=62-82, y=18-42}]}',
   picture: '@callout{[{The figure, x=24-34, y=30-62, spotlight}, {The moon, x=62-82, y=18-42}]}',
@@ -169,7 +169,7 @@ test('a spotlit slide keeps back only the callouts\' picture; another image keep
   const src = path.join(tmp, 'mixed.md');
   fs.writeFileSync(
     src,
-    '---\ntheme: indaco\nhtml: true\npagination: false\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n<img src="blue.png" style="width:40px;height:40px">\n\n![A shore](sample:photo-square.jpg)\n\n`@callout{[{The figure, x=24-34, y=30-62, spotlight}]}`\n',
+    '---\npalette: indaco\nhtml: true\npagination: false\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n<img src="blue.png" style="width:40px;height:40px">\n\n![A shore](sample:photo-square.jpg)\n\n`@callout{[{The figure, x=24-34, y=30-62, spotlight}]}`\n',
   );
   const report = path.join(tmp, 'mixed-report.json');
   const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, path.join(tmp, 'mixed.pdf'), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report } });

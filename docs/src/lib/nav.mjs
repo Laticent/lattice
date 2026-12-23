@@ -12,7 +12,7 @@
 //                succession doc's P4 "nav demotion" slice). They used to sit
 //                behind a "Tools" disclosure alongside the Drawing Board and
 //                the Workbench; that disclosure is gone — one hop, not two.
-//   • content  — Docs (the whole learning track), Components (the reference),
+//   • content  — Docs (the whole learning track), Layouts (the reference),
 //                Features, Comparison. Always inline on desktop.
 //   • catalog  — Libraries and Plugins: two plain links to the two hubs, which
 //                introduce every library and plugin. The menus never list the
@@ -41,7 +41,7 @@ export function contentNav(url) {
 			match: ['overview', 'introduction', 'principles', 'pentimento', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy', 'trust'],
 			desc: 'Guides, the model, the LFM spec',
 		},
-		{ label: 'Components', href: url('components/'), match: ['components'], desc: 'Every layout, live' },
+		{ label: 'Layouts', href: url('layouts/'), match: ['layouts'], desc: 'Every layout, live' },
 		{ label: 'Features', href: url('features/'), match: ['features'], desc: 'What the engine does' },
 		{ label: 'Comparison', href: url('comparison/'), match: ['comparison'], desc: 'Lattice vs the field' },
 	];
@@ -149,7 +149,7 @@ export function specsNav(url) {
 	];
 }
 
-// The flat ordered list (Studio · Playground · Docs · Components · Features ·
+// The flat ordered list (Studio · Playground · Docs · Layouts · Features ·
 // Comparison · Libraries · Plugins), kept for surfaces that present one undivided
 // menu — the Starlight mobile sidebar, the mobile Sheet and the command palette.
 // The apps lead here too, so "first link" means the same thing on every
@@ -169,7 +169,7 @@ export function findableNav(url) {
 // same logic drives "you are here" on every surface (docs pages light up Docs).
 // A `match` entry is a path PREFIX after the deploy base (`guides`, or
 // `libraries/suono`), never a segment anywhere in the path: `/craft/components/…`
-// is Docs, not Components, and `/components/comparison/…` is Components, not
+// is Docs, not Layouts, and `/layouts/comparison/…` is Layouts, not
 // Comparison.
 export function isCurrent(item, pathname, base = '/') {
 	const root = base.endsWith('/') ? base : `${base}/`;

@@ -44,7 +44,7 @@ recommend for a non-modal editor, and the model Nielsen Norman Group backs: undo
 5. **Two live changes have no Undo on their toast**: Library Apply and Insert (`Library.tsx:1097-1247`, a plain `notify`),
    and chat Auto mode (`MastroChat.tsx:740`, which says "restore from History to undo"). The layout menu already shows how
    to do it right (`LayoutMenu.tsx:388`, `notifyAction(..., { label: 'Undo' })`).
-6. **Three delete patterns for one job** in the Library: a two-tap "Sure?" (`delete-btn.tsx`) for themes and components, a
+6. **Three delete patterns for one job** in the Library: a two-tap "Sure?" (`delete-btn.tsx`) for palettes and layouts, a
    native confirm for photos in use, and nothing for photos not in use.
 
 **The fix is a rule, not a redesign:** four models with fixed words (§4), one sentence for `design/editorial.md` (§6), a
@@ -72,7 +72,7 @@ Surfaces:
 | Slide editor popup (`InlineObjectEditor.tsx:256-279`), a Popover on desktop and a PanelSheet on a phone | Done | live (`editObject` on each change) | closes, keeps | closes, keeps | phone: closes, keeps | yes |
 | Compose text field (`ComposeView.tsx:2053`) | none (blur or ⌘↵) | staged until blur | commits | restores the old text | n/a | yes |
 | Lint card "title missing" (`Editor.tsx:841`, `editor-diagnostics.js` `titleFieldNode`) | Done | staged; Done or Enter writes it, and nothing else does | closes, **drops the typed title** (from the code: no blur or Escape handler; not reproduced) | closes, **drops the typed title** (same) | n/a | yes |
-| Compose "Title · not shown" field (#4150, `ComposeView.tsx`), on a slide whose component draws no title | none | live; typing writes after a short pause | keeps | puts back what it held | n/a | yes |
+| Compose "Title · not shown" field (#4150, `ComposeView.tsx`), on a slide whose layout draws no title | none | live; typing writes after a short pause | keeps | puts back what it held | n/a | yes |
 | Link editor (`LinkPanel.tsx:105-178`) | Add link (new), Done (existing), Remove link | staged draft | closes, **drops the draft** | closes, **drops the draft** | not wired | yes, once written |
 | Deck and slide settings (`StudioShell.tsx:7858`) | Reset deck settings, Reset slide settings | live | Panel | closes | closes | yes |
 | Finish editor (`FinishStudio.tsx:390,479`) | Reset, Save, Export CSS | live tuning, explicit save to the Library | unknown | unknown | unknown | unknown |
@@ -80,7 +80,7 @@ Surfaces:
 | Photo format on add (`PhotoFormatDialog.tsx:94`) | Cancel + a confirm button | staged | cancels | cancels | not wired | n/a |
 | Asset versions (`AssetVersions.tsx:143,151`) | Restore (per row), Close | Restore acts at once | closes | closes | not wired | asset history |
 | History checkpoint (`StudioShell.tsx:9810`) | Restore | live | — | — | — | yes |
-| Library cards (`Library.tsx:1097-1247`) | Apply (theme, finish), Insert (component, scene, drawing) | live | Panel | Panel | Panel | yes, but **no Undo on the toast** |
+| Library cards (`Library.tsx:1097-1247`) | Apply (palette, finish), Insert (layout, scene, drawing) | live | Panel | Panel | Panel | yes, but **no Undo on the toast** |
 | Layout menu (`LayoutMenu.tsx:388`) | layout name; toast Undo | live | closes | closes | — | toast Undo + Filo |
 | Table menu (`table-controls.tsx:94`) | Insert…, Delete… | live | closes | closes | — | yes |
 | Chat change card (`ChangeCard.tsx:143-160`) | Apply, Discard, Preview; then Undo, Apply again, Bring back; Apply all, Undo all | proposal; Apply writes | inline | inline | inline | card Undo + Filo |
@@ -91,7 +91,7 @@ Surfaces:
 | Delete slide in Compose (`ComposeView.tsx:1207`); from the rail, deletes at once unless others are live (`StudioShell.tsx` `requestDelete`) | "Delete slide 4?" ✓ Confirm, ✗ Keep slide; resets after 4 s | asks, then acts | — | — | — | **yes, as well** (Filo records `remove()`; reasoned, not reproduced) |
 | Delete deck (`StudioShell.tsx:3798,8935`) | trash icon; a browser confirm only when the deck owns photos | acts at once | — | — | — | **none** |
 | Delete Library photo (`Library.tsx:724`) | browser confirm only when a deck uses it: **OK, Cancel** | acts | — | — | — | none |
-| Delete theme or component (`Library.tsx:1203,1226`) | two-tap "Sure?"; resets after 3 s | acts on the 2nd tap | cancels | — | — | none |
+| Delete palette or layout (`Library.tsx:1203,1226`) | two-tap "Sure?"; resets after 3 s | acts on the 2nd tap | cancels | — | — | none |
 | Delete everything (`WorkspaceSheet.tsx:1300-1321`) | Cancel + **Delete everything**, enabled once you type "delete" | staged | closes, cancels (Radix default; `alert` only sets the role) | closes, cancels | unknown | none |
 | Delete a comment (`SlideComments.tsx:119`) | Delete | acts at once | — | — | — | unknown |
 | Restore a backup (`BackupRestore.tsx:114`) | Restore backup (file pick) | adds decks and copies, then reloads | — | — | — | none needed, per the help text at line 138 ("Restoring never overwrites"); whether settings and the Library merge the same way is UNVERIFIED |
@@ -173,7 +173,7 @@ surface that edits anything (it is Done).
 | Delete slide | Compose asks, then Undo too; the rail and menus delete at once, with no Undo on the toast, and ask only when others are in a live session (`StudioShell.tsx` `requestDelete`) | delete at once from every door; toast "Deleted slide 4." with Undo; keep the live-session question, since a co-author's work is at stake | Filo already covers it; two doors, two behaviors | inconsistent |
 | Delete deck | no ask, no undo (no photos); browser confirm (photos) | delete at once; toast "Deleted deck X." with Undo; hold the deck, its history and its photos outside Filo (Filo drops a deleted deck's history) until the toast ends or the tab closes | the one data-loss path; an undo is cheaper than a question | inconsistent (data loss) |
 | Delete Library photo | browser confirm when used; no undo | delete at once with toast Undo, holding the bytes; or, if holding is too costly, an in-app dialog with **Delete photo** | the same rule as decks | wrong word |
-| Delete theme or component | two-tap "Sure?" | toast Undo | a third delete pattern; "Sure?" is not a verb | inconsistent |
+| Delete palette or layout | two-tap "Sure?" | toast Undo | a third delete pattern; "Sure?" is not a verb | inconsistent |
 | Delete everything | typed confirm | keep | the one action that earns friction | fine |
 | Delete a comment | acts at once | add toast Undo if Filo does not cover it | whether Undo covers it is UNVERIFIED | unknown |
 | Restore backup | adds, then reloads | keep | it never overwrites | fine |
@@ -199,8 +199,8 @@ keeps no draft. The behavior itself is best held by one e2e spec per model, late
 
 Ordered by harm.
 
-1. **Deletes get Undo** (shipped in #4210; `StudioShell.tsx` delete deck, `ComposeView.tsx` delete slide, `Library.tsx` photo, theme and
-   component). Soft-delete a deck and its photos until the toast ends or the session closes; drop the slide question and
+1. **Deletes get Undo** (shipped in #4210; `StudioShell.tsx` delete deck, `ComposeView.tsx` delete slide, `Library.tsx` photo, palette and
+   layout). Soft-delete a deck and its photos until the toast ends or the session closes; drop the slide question and
    the "Sure?" step. The biggest fix, and the only one that closes a data-loss path. About a day.
 2. **No lost work on dismiss** (shipped in #4263; `MediaDetailDialog.tsx`, `Editor.tsx` lint card; `LinkPanel.tsx` shipped in #4244). A
    kept draft on a staged form, the lint card's title as an inline field like Compose's. As built, the lint card keeps a

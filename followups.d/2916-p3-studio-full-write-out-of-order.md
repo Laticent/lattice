@@ -5,7 +5,7 @@ recorded: 2026-10-29
 area: website
 severity: low
 swimlane: engineering/workflow.md
-deferred: off-path — the full-write path never checked for a newer render before this PR either, and guarding it changes first mounts and every theme switch
+deferred: off-path — the full-write path never checked for a newer render before this PR either, and guarding it changes first mounts and every palette switch
 source: https://github.com/Laticent/lattice/pull/2916
 ---
 
@@ -23,7 +23,7 @@ where     — the full-write branch of `renderInto` in `docs/src/lib/single-slid
             (after the restyle fast path), and `newerOwns()` / `claim()`.
 done when — the full-write branch returns the same `renderer disposed` sentinel when
             `newerOwns()`, with a test next to 'two overlapping restyle renders on one
-            frame' in `single-slide-render.shared-sheet.test.ts`, and a first mount, a theme
+            frame' in `single-slide-render.shared-sheet.test.ts`, and a first mount, a palette
             switch and a mode switch still write.
 evidence  — a failing test first: an older full write started before, and finishing after, a
             newer restyle on the same host.

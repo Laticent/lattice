@@ -2,7 +2,7 @@
 
 > Two ordered axes as an N×M chart-family grid — each cell marks a position (filled / reachable / not applicable), colored by its row's category from the theme's chart palette.
 
-**Function** comparison · **Form** matrix · **Substance** structure
+**Purpose** comparison · **Frame** matrix · **Content** structure
 
 **Drawn with** `html` — HTML/CSS all the way down, no `<svg>` anywhere: a real `<table>` whose cells carry the positional grammar (filled/outlined/empty spans), colored via CSS custom properties per row. Nothing is positioned by numeric value — the grid is text and color in a semantic table, same reasoning as roadmap.
 
@@ -89,14 +89,14 @@ Your position is the diagonal — depth and reach meet at one cell.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
-- [`obligation-matrix`](../../../../components/legal/obligation-matrix/obligation-matrix.docs.md) — rows × columns of pass/partial/exempt status, not a single position
+- [`obligation-matrix`](../../../../layouts/legal/obligation-matrix/obligation-matrix.docs.md) — rows × columns of pass/partial/exempt status, not a single position
 - [`roadmap`](../roadmap/roadmap.docs.md) — phases × workstreams delivery status
-- [`matrix-2x2`](../../../../components/comparison/matrix-2x2/matrix-2x2.docs.md) — two free axes, four cells, qualitative placement
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, one card per option
+- [`matrix-2x2`](../../../../layouts/comparison/matrix-2x2/matrix-2x2.docs.md) — two free axes, four cells, qualitative placement
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, one card per option
 
 ## Demo deck
 

@@ -21,7 +21,7 @@ import { openDeck } from '../../../lib/core/lente-host.mjs';
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../docs/src/lib/lente/dist');
 // The class, as esbuild writes it (`var DocImpl = class _DocImpl`) or as written (`class DocImpl`).
 const DOC_IMPL = /\bDocImpl = class\b|\bclass DocImpl\b/;
-const DECK = '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n---\n\n# Three\n';
+const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n---\n\n# Three\n';
 
 describe('Lente: the apply entry and the index share one Doc', () => {
   it('a Doc from `openDoc` (the index) passes `applyOps` from `@laticent/lente/apply`', () => {

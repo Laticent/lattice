@@ -30,14 +30,14 @@ LPM covers **in-tree** plugins: folders under `lib/plugins/`, resolved at build 
 from a zip (the Studio Library, `lattice packages add`) and a plugin from npm are later channels
 (§10); their manifest is this one, and what they may carry is narrower.
 
-A plugin is **not** a slide layout. A layout is a **component** (`lib/components/`), and a
-component that is designed around a plugin declares it in its own manifest:
+A plugin is **not** a layout. A layout lives in `lib/layouts/`, and a layout that is
+designed around a plugin declares it in its own manifest:
 
 ```jsonc
 "plugins": { "requires": ["math"], "optional": ["function-plot"] }
 ```
 
-A plugin MUST NOT name a component.
+A plugin MUST NOT name a layout.
 
 ## 2. The package
 
@@ -76,8 +76,8 @@ lib/plugins/<name>/
                                     and a README.md), imported by its role modules
   vendor/                 optional  IN-TREE ONLY: the third-party libraries the plugin owns a
                                     copy of (its `payload.vendored` and `vendor`, §3.4)
-  kinds/<kind>/           optional  IN-TREE ONLY: component packages the plugin owns, one whole
-                                    component per folder, read and gated as a component (the
+  kinds/<kind>/           optional  IN-TREE ONLY: layout packages the plugin owns, one whole
+                                    layout per folder, read and gated as a layout (the
                                     chart-family plugin's 28 chart kinds)
 ```
 
@@ -115,7 +115,7 @@ at every level: an unknown field is an error.
 | `name` | yes | the plugin's identity (§2) |
 | `api` | yes | `1` — the host API this plugin is written for (§5). An unknown value is a build error |
 | `title`, `description` | yes | one line each, for people |
-| `icon` | no | the plugin's mark, as data: `{ "viewBox": "0 0 W H", "paths": [{ "ink", "d", "width"? }] }`, no other keys. `W` and `H` are 1–9999; 1–24 paths. `ink` is `line` (stroked in the heading ink), `accent` (stroked in the accent) or `fill` (filled with the accent); `d` is SVG path data and nothing else, 2–2000 characters of commands and plain numbers (no exponent); `width` a stroke width, 0.5–16, default 6. The host draws it and colors each ink from the active theme, so a mark can carry no color, element, script or style of its own, and holds its contrast on every palette. A plugin with none is shown by its name |
+| `icon` | no | the plugin's mark, as data: `{ "viewBox": "0 0 W H", "paths": [{ "ink", "d", "width"? }] }`, no other keys. `W` and `H` are 1–9999; 1–24 paths. `ink` is `line` (stroked in the heading ink), `accent` (stroked in the accent) or `fill` (filled with the accent); `d` is SVG path data and nothing else, 2–2000 characters of commands and plain numbers (no exponent); `width` a stroke width, 0.5–16, default 6. The host draws it and colors each ink from the active palette, so a mark can carry no color, element, script or style of its own, and holds its contrast on every palette. A plugin with none is shown by its name |
 | `draw` | no | IN-TREE ONLY. `{ frame, host?: true, shim?: true }`: the plugin's figures may be drawn in a sandboxed draw frame by a page whose host offers one (the Studio's and the Playground's previews). Needs `payload` and a browser half; the three files are `draw-frame.js`, `draw-host.mjs`, `draw-shim.mjs` (§2) |
 | `hostApi` | no | IN-TREE ONLY, a bridge that only shrinks: the plugin's own files that host tools (the linter, the inline editors, the Marp export, the Studio) may still import. `tools/structure.js` fails on any other import into the folder, on an entry nothing imports, and when the lists together pass `HOST_API_CEILING`. Emptied by `followups.d/2630-p2-host-tools-read-plugins-as-data.md` |
 
@@ -149,7 +149,7 @@ Every plugin is loaded EXPLICITLY, by one of four routes, and nothing else admit
 | embedded | an embedded plugin (§3.1a): admitted first, on every render, and cannot be narrowed away |
 | default | the host's default set — every essential plugin (one that comes with Lattice), unless the host narrows it |
 | listed | the deck's front-matter `plugins:` import list (`plugins: [math, mermaid]`) |
-| component | a slide class the deck uses, whose component manifest declares `plugins.requires` — or FILLS one of the plugin's extension points (§3.3): filling a slot is requiring the plugin |
+| layout | a slide class the deck uses, whose layout manifest declares `plugins.requires` — or FILLS one of the plugin's extension points (§3.3): filling a slot is requiring the plugin |
 
 A loaded plugin loads what it `requires`, transitively; `optional` loads nothing. The list only
 adds: listing a default plugin changes nothing, there is no removal syntax, and a name no plugin
@@ -208,7 +208,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | Key | Declares | Needs |
 |---|---|---|
 | `syntax` | markdown-it rules, keyed by the TOKEN TYPE each emits: `{ kind: "inline" \| "block", anchor: { before \| after: <host rule> }, triggers: [<char>…], opaque?, scansAhead?, atomic?, editor?, marker? }` (the last three are the inline contract, §3.5). A block rule MUST declare `scansAhead`: `false`, or a pattern (a regex string) for the lines it reads ahead for, so an incremental re-parse knows what an edit can reach; an inline rule MUST NOT | a rule export per key in `syntax.mjs`, `detect`, and a renderer per key in `render.js` `renderers` |
-| `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a component; a fence's `editor` may set `grammar: true` (IN-TREE ONLY, §12, 0.19-draft): its plugin's `editor.mjs` brings how a source editor highlights the fence and completes its keywords (§4.11) | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
+| `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a layout; a fence's `editor` may set `grammar: true` (IN-TREE ONLY, §12, 0.19-draft): its plugin's `editor.mjs` brings how a source editor highlights the fence and completes its keywords (§4.11) | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
 | `inline` | inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: "<char>"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). In-tree, a kind may add `label` and `insert: { order, hint, icon }`, an Insert-menu entry (§12, 0.14-draft). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Lattice draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is | in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: "inline", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line |
 | `bake` | `true` — the plugin draws its figures into the deck's Markdown on the CLI, before the engine renders | `bake.js` exporting `bake`, and `render.exec.bake` |
 | `hydrate` | a browser half: `{ budgetMs? }` — an integer 100–30000, default 4000 (ignored by a pass) | `hydrate.js` exporting `hydrate` — or, with `render.exec.hydrate: "pass"`, exporting `createPass` |
@@ -217,7 +217,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | `figure` | IN-TREE ONLY (§12, 0.16-draft). `true` — how the Studio's Webpage export turns the plugin's LIVE figure into the shape its CLI bake writes (§4.9) | `figure.mjs` exporting `figure` (`openTag`, `finishRoot`), and `render.surfaces.pdf` or `.player` set to `figure-baked` |
 | `narrate` | IN-TREE ONLY (§12, 0.19-draft). `true` — how the host's narrator reads one of the plugin's fences aloud on a `diagram` slide: read-aloud, the narrated player and the spoken track (§4.10) | `narrate.js` exporting `createNarrator`, and at least one fence |
 | `styles` | `true` | `styles.css` |
-| `extensionPoints` | slots the plugin OFFERS and components FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A component fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the component manifest schema defines, and which only one plugin reads. Every component in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree components; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
+| `extensionPoints` | slots the plugin OFFERS and layouts FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A layout fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the layout manifest schema defines, and which only one plugin reads. Every layout in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree layouts; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
 | `meta` | a DATA PROVIDER for the slide-metadata vocabulary (design note 2026-10-17-meta-record.md §5.0): `{ fields: { <key>: { type, values?, scope?, bare?, local?, applied?, customProp?, complete?, describe? } }, markers?: [<name>…], comments?: { <key>: { kind: "structure" \| "channel" } } }`. It renders nothing; the build freezes it into `lib/plugins/meta.generated.mjs`, and every reader of a slide comment derives its key lists from there. A plugin that contributes it must be **embedded** (§3.1a: the host drops it from any `disabled` list and admits it whatever the default set says), at most one plugin may, and no `registers` key may repeat a field. **In-tree only** (§10). Additive: it changes no api 1 plugin | — (no role module) |
 | `returns` | `{ fields: { <field>: { type, values?, min?, max? } } }` — values a renderer may hand back besides its drawing. `type` is `word` (one of `values`), `number` (inside `min`/`max`), `flag`, `text` (control and bidi characters removed, no markup, 256 characters at most) or `markdown` (emphasis, lists, tables, code and quotes; no HTML, link, image or fence; 2,000 at most). At most 16 fields, named `[a-z][a-z0-9-]{0,31}` with no `--` and no trailing hyphen. The HOST writes each value as `data-returned-<plugin>--<field>` on the slide's own `<section>`, and fills `${field}` in the drawing's visible text (never inside a tag, comment, `<style>` or `<script>`; a markdown value as the host's own bare-tag HTML); a value its field does not admit disables the plugin for the render, with an alert (§4.2). Pinned into consent. No URL and no CSS-valued type | — (the renderer returns it) |
 | `diagnostics` | `{ "<name>/<id>": "message" }` — every ID reported on the plugin's behalf. A renderer reports through `ctx.report(id, detail)` (§5.1), which records a declared ID and throws on an undeclared one; the host itself reports `<name>/deprecated-alias` (a deprecated fence alias was used) | — |
@@ -275,7 +275,7 @@ spelling matters to a plugin.
 |---|---|
 | `payload` | `{ <key>: { from: "npm:<package>/<path>.js", vendored?, global, when: "used" } }` — at most one file in api 1: the library the plugin's browser half waits for, loaded only for a deck that uses the plugin. REQUIRES `hydrate` (a pass asks the host for it — `ensureLibrary`, §6). `vendored: { file: "vendor/<name>.js", version, sha256 }` means the plugin OWNS a committed copy in its `vendor/` folder (in-tree only): every surface — browser pages, the CLI bake, exported bundles — reads that copy, so no user fetches the library and no install changes what ships; `from` is then only the source it is refreshed from, and the host fails a copy that does not match its `sha256`, and any file in `vendor/` that no copy names (the source gates skip that folder, so it holds only declared copies) |
 | `vendor` | `{ <key>: { from, file, version, sha256 } }` — IN-TREE ONLY: every OTHER third-party library the plugin owns a copy of, the ones no browser surface loads as the payload: a renderer's library (the math plugin's KaTeX, with its stylesheet and fonts) or the bake's (Mermaid's ZenUML and mermaid-cli's render page). Held to the same rules as `payload.vendored`: every surface reads the copy (`vendorPath`, lib/core/payload-path.js), `package.json` pins `from`'s package at exactly `version`, and the build fails a copy that does not match `sha256`. A copy is one file, a whole directory (`from` and `file` end in `/`), or one directory's files of one extension (`from` ends in `/*.<ext>`, `file` in `/`); a directory's `sha256` hashes one `<path> <sha256>` line per file, sorted. Each source package's `LICENSE` is a `vendor` copy too (`from` ends in `/LICENSE`), so the notice an MIT library requires travels with every copy we ship |
-| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…], library? }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs`. The fonts' shared file-name prefix (four characters or more, or the build fails) is how a surface tells the plugin's faces in a theme sheet from the theme's own. `library` (0.18-draft) names the plugin's BROWSER LIBRARY: a script staged beside the runtime as `lattice-<library>.js`, which a surface loads before it renders a deck that uses the plugin and which sets `window.__latticeLibraryReady[<library>]`; one loader serves every plugin, so no page names a library |
+| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…], library? }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs`. The fonts' shared file-name prefix (four characters or more, or the build fails) is how a surface tells the plugin's faces in a palette sheet from the palette's own. `library` (0.18-draft) names the plugin's BROWSER LIBRARY: a script staged beside the runtime as `lattice-<library>.js`, which a surface loads before it renders a deck that uses the plugin and which sets `window.__latticeLibraryReady[<library>]`; one loader serves every plugin, so no page names a library |
 | `live` | `{ module: "@laticent/<library>/<entry>" }` — IN-TREE ONLY (§12, 0.18-draft): the plugin's LIVE HOST for a preview frame, run by the page around the frame (never inside it, never in an export). `module` is a subpath a private workspace library lists in its `exports`; it exports `createLiveHost(options)`, which returns `{ sync, pause, dispose, watch }`. The page lends every live host the same options: the frame, the deck's front-matter values, and the host's services (its sanitizer among them). The build lists live hosts in `docs/src/lib/plugin-live.generated.ts`, so no page names the plugin |
 | `remoteRefs` | `{ noun, decode?: { named? }, forbidden: [{ what, pattern, flags, before?, refuses }…] }` — IN-TREE ONLY (§12, 0.17-draft), and only for a plugin whose runtime pass draws its fences from their TEXT. What its library adds to the HOST'S FLOOR for that text in a sample slide (a gallery, a Library sample, a pasted deck, a code package's output). Three guarantees hold whatever a manifest says: (1) **the host owns enforcement**: its floor (`lib/core/web-ref-readers.js` `BASE_FENCE_FORBIDDEN`: HTML media tags, fetch attributes, Markdown images, `url()`, `image-set()`, `@import`, `//` paths, entity codes) runs for every block a runtime pass draws from its text, whether its plugin declares anything, nothing, or is switched off, and reads it as such a library would (numeric and named codes in HTML's spelling and the ampersand-less `#58;`, `#colon;`); (2) **a manifest only narrows**: a row with a floor row's `what` widens that row, a new row is added (named `before` a floor row, or after them all), a decode name the floor reads keeps the floor's reading, and nothing removes or relaxes a floor row; (3) **the host validates every pattern**: the resolver refuses one that does not compile, reads back differently, carries a flag other than `i`, repeats a group, or uses a back-reference (where catastrophic backtracking lives: `(a+)+$`, `(a|a)*`); the regex census, which must decide every literal the build writes, is the wall for every other slow pattern (HARD RULE #32). The build writes the rows as regex literals into `lib/core/fence-refs.generated.js`, which the code door's sanitizer page, the Studio and the CLI load. Each row's `refuses` examples are read through every reader by a unit test. Front matter, which Insert turns into a slide, is read against the floor and every plugin's rows at once. The zip door refuses it. A plugin whose library draws in the browser instead (`render.exec.hydrate: "browser"`, and every plugin that arrives as a zip or npm package) gets no such scan: the host never reads its fence text, and only the page's content security policy (`lib/core/subresource-csp.mjs`) stands between that text and the network, so such a plugin must not hand its library text that can name an address. |
 | `tokens` | every design token `styles.css` reads — exactly the set of its `var(--…)` reads |
@@ -422,7 +422,7 @@ into the preview frame (`SANCTIONED_RUNTIME_MARKUP_SINKS`).
 
 ### 4.4 `styles.css`
 
-Token-only CSS: every color through `var(--token)`, and it passes every gate component CSS
+Token-only CSS: every color through `var(--token)`, and it passes every gate layout CSS
 passes — no hex, no spacing `margin` (a bare `margin: 0` reset is fine), no `@layer`, no typed
 glyphs, and monospace only where `tools/check-ownership.js` sanctions it. Type sizes SHOULD use the
 `--fs-*` roles; no gate enforces that yet. It is
@@ -716,10 +716,10 @@ plugin, when:
 - a `hydrate.js` that is not a pass requires or imports a module, or holds code outside `hydrate()`;
 - two plugins' payload files share a file name, or one is a file the runtime host serves;
 - a diagnostic ID is outside the plugin's `<name>/` namespace;
-- a component `requires` a plugin that does not exist, or its gallery uses a plugin's syntax or
+- a layout `requires` a plugin that does not exist, or its gallery uses a plugin's syntax or
   fence without declaring it;
 - two plugins read one extension-point block, two slots claim one bucket, a slot's block is not
-  an object block the component manifest schema defines, or a component declares a slot's block
+  an object block the layout manifest schema defines, or a layout declares a slot's block
   outside the slot's bucket.
 
 ## 8. Fail-soft
@@ -754,7 +754,7 @@ inside the host's time budget for one paragraph.
 | Channel | May carry |
 |---|---|
 | In-tree (`lib/plugins/`) | every contribution |
-| Zip — the Studio Library, `lattice packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip COMPONENT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
+| Zip — the Studio Library, `lattice packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip LAYOUT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
 | npm, by an explicit list (later phase) | every contribution, after the license grant |
 
 An embedded or essential plugin's name is reserved.
@@ -869,9 +869,9 @@ highlight.js language or alias, and at most 64 characters.
   allowlist includes neither. Additive: no api 1 plugin changes
   (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3, §3.4, §8.6).
 - **0.16-draft, the design voice (2026-12-05).** The host hands every library adapter its type and color as
-  `ctx.voice` (lib/plugins/host-voice.js over lib/theme/voice.js): to a pass, `voice(section)` with the section's
+  `ctx.voice` (lib/plugins/host-voice.js over lib/palette/voice.js): to a pass, `voice(section)` with the section's
   reader open (§4.3); to a bake, `voice(scope)` and `voiceOver(palette, hand, at)`, and `slideAt` gains `family`,
-  `venue` and `scale`, where the slide's type sits as the cascade resolves it (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the theme contract
+  `venue` and `scale`, where the slide's type sits as the cascade resolves it (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the palette contract
   promises, faces read by token, and text roles named by their `--fs-*` role whose px is what the slide's own token
   computes: the role's coefficient at the shape's reference width × `--fs-scale` × the role's venue lift
   (lib/typography/venue-type.js, the table the CSS rules are generated from). It reports one of three states: `resolved`, `pending` (the
@@ -896,7 +896,7 @@ highlight.js language or alias, and at most 64 characters.
   `icon`). They are what the Studio's Insert menu, its Compose language picker and the chat's figures show, read from
   `lib/plugins/studio.generated.mjs` rather than from lists that name each plugin
   (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.1). `icon` names a drawn shape, never
-  a typed glyph; a layout must name a component; an `insert` needs a `label`. In-tree only: the zip door refuses a fence
+  a typed glyph; an insert's `layout` must name a layout; an `insert` needs a `label`. In-tree only: the zip door refuses a fence
   that carries one (`lib/core/code-shape.mjs`). Additive: no api 1 plugin changes. LPM stays a 0.x draft, outside 1.0
   (the owner, 2026-12-04).
 
@@ -948,7 +948,7 @@ highlight.js language or alias, and at most 64 characters.
   vocabulary as manifest data, always on, in-tree only, additive (no api bump). The first user is
   `lib/plugins/meta/`, which replaces five hand-kept lists of comment-directive keys.
 - **0.6-draft, the plugin's icon (2026-10-15).** §3.1 gains an optional `icon`: path data
-  tagged by ink, drawn by the host (`lib/plugins/plugin-icon.mjs`) in the theme's colors. Data
+  tagged by ink, drawn by the host (`lib/plugins/plugin-icon.mjs`) in the palette's colors. Data
   rather than an SVG file, so it travels on every channel (§10), a zip included, with nothing
   to sanitize. The website's Plugins hub is its only reader so far; no Studio or zip-channel
   surface draws it yet.
@@ -982,7 +982,7 @@ highlight.js language or alias, and at most 64 characters.
   Marp bundle carries `pluginsOff` and its runtime marks from it (§3.2.1); the Studio's lint and
   slide mapping parse under the deck's admission.
 - **0.5-draft, extension points (2026-10-05).** `contributes.extensionPoints` (§3.3): a slot a
-  plugin offers and components fill. The chart family offers `kernel`, filled by every chart in the
+  plugin offers and layouts fill. The chart family offers `kernel`, filled by every chart in the
   `chart` bucket; filling a slot is requiring the plugin (§3.2.1), and a switched-off slot plugin
   marks each filler's section `data-lattice-off`.
 - **0.5-draft, `shared/` (2026-10-05).** An essential or embedded plugin may carry an in-tree-only `shared/`
@@ -996,7 +996,7 @@ highlight.js language or alias, and at most 64 characters.
   figure marker `data-lattice-figure="<name>"` (§3.4): what an export, a capture or a layout
   selects to find a drawn figure on any surface, so none names a plugin's output class.
 - **0.5-draft (2026-10-05).** Explicit loading (§3.2.1): a plugin is admitted by the host's
-  default set, the deck's `plugins:` import list, or a component that requires it — never by the
+  default set, the deck's `plugins:` import list, or a layout that requires it — never by the
   usage probe, which now decides only when a payload loads and a bake runs.
 - **0.4-draft (2026-10-04).** Phase D's browser half, finished: `render.exec.hydrate: "runtime"` is
   gone, and `"pass"` replaces it — Mermaid's diagram pass is the plugin's own `hydrate.js`

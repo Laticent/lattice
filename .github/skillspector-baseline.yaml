@@ -38,7 +38,7 @@ rules:
     path: "*SKILL.md"
     message: "*references/writing-a-deck.md*"
     reason: "Scanner parse limit on a plain-Markdown reference, not evasion"
-  # pick-a-layout.md is the generated 80-row component catalog (from component manifests).
+  # pick-a-layout.md is the generated 80-row layout catalog (from layout manifests).
   # The scanner's obfuscated-text check gives up on it ("could not be fully evaluated").
   # Bisected 2026-11-11: no single passage trips it, only the full table, and the file has
   # no invisible, bidi or non-Latin characters and no encoded blobs. A coverage note, not a hit.

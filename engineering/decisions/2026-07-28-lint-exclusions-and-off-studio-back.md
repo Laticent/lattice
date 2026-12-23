@@ -103,7 +103,7 @@ worth the exercise:
 | `use-resizable-split.ts` — extra dep ×2 | `biome-ignore` with a reason: `configKey` is a **re-run trigger**, documented as such in that file's own header, and removing it is behavior loss |
 
 The a11y pair is the payoff: a keyboard-unreachable `role="link"` had been sitting in a
-shipped component, invisible because the folder was excluded.
+shipped layout, invisible because the folder was excluded.
 
 **Verified** by planting a violation in `panel.tsx` and watching `npm run lint` fail — it
 would have passed silently before. Coverage went 1221 → **1253** files (base measured by

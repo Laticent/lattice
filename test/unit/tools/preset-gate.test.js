@@ -3,7 +3,7 @@
  *
  *  1. THE CORPUS (test/fixtures/preset-corpus.md) is what engineering/decisions/
  *     2026-11-20-deck-preset-study.md §8 says it is: 25 to 30 slides, one or more per
- *     component bucket, the six chart kinds a new mark touches, the dense layouts, a title,
+ *     layout bucket, the six chart kinds a new mark touches, the dense layouts, a title,
  *     a divider and a closing, and no look key in its front matter (a look key would pin
  *     the very thing the gate varies).
  *  2. THE ROWS tools/preset-gate.js renders: own is the recipe, flip inverts the mode, and
@@ -24,14 +24,14 @@ const CORPUS = path.join(ROOT, 'test', 'fixtures', 'preset-corpus.md');
 const { rowValues, deckFor, readRecipe } = require(path.join(ROOT, 'tools', 'preset-gate.js'));
 
 const BUCKETS = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
-  'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'layout'];
-const LOOK_KEYS = ['theme', 'color-mode', 'preset', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
+  'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'];
+const LOOK_KEYS = ['palette', 'color-mode', 'theme', 'finish', 'typography', 'chart-finish', 'color-intensity', 'mode',
   'spectrum', 'heading-rule', 'eyebrow', 'headline-align', 'card-lift', 'slide-corners', 'class', 'style'];
 
-/** The bucket a `_class` (or `_pane`) component lives in, from where its directory is. */
+/** The bucket a `_class` (or `_pane`) layout lives in, from where its directory is. */
 function bucketOf(name) {
-  for (const b of fs.readdirSync(path.join(ROOT, 'lib', 'components'))) {
-    if (fs.existsSync(path.join(ROOT, 'lib', 'components', b, name))) return b;
+  for (const b of fs.readdirSync(path.join(ROOT, 'lib', 'layouts'))) {
+    if (fs.existsSync(path.join(ROOT, 'lib', 'layouts', b, name))) return b;
   }
   if (fs.existsSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'kinds', name))) return 'chart';
   return null;
@@ -46,7 +46,7 @@ function corpus() {
   return { src, fm, classes, panes };
 }
 
-test('the corpus has 25 to 30 slides, each with a component class', () => {
+test('the corpus has 25 to 30 slides, each with a layout class', () => {
   const { src, classes } = corpus();
   const body = src.replace(/^---\n[\s\S]*?\n---\n/, '');
   const slides = body.split(/^---$/m).length;
@@ -54,7 +54,7 @@ test('the corpus has 25 to 30 slides, each with a component class', () => {
   assert.equal(classes.length, slides, 'a slide with no `_class` falls back to content and tests nothing named');
 });
 
-test('the corpus reaches every component bucket', () => {
+test('the corpus reaches every layout bucket', () => {
   const { classes, panes } = corpus();
   const reached = new Set([...classes, ...panes].map(bucketOf));
   for (const name of [...classes, ...panes]) assert.ok(bucketOf(name), `\`${name}\` is not a component`);
@@ -78,24 +78,24 @@ test('the corpus front matter carries no look key, so the recipe is the only var
 });
 
 test('own is the recipe, flip inverts the mode, house is indaco light whatever the recipe says', () => {
-  const recipe = { name: 'x', values: { preset: 'editorial', theme: 'cuoio', 'color-mode': 'dark' } };
+  const recipe = { name: 'x', values: { theme: 'editorial', palette: 'cuoio', 'color-mode': 'dark' } };
   assert.deepEqual(rowValues(recipe, 'own'), recipe.values);
   assert.equal(rowValues(recipe, 'flip')['color-mode'], 'light');
-  assert.equal(rowValues(recipe, 'flip').theme, 'cuoio');
-  assert.deepEqual(rowValues(recipe, 'house'), { preset: 'editorial', theme: 'indaco', 'color-mode': 'light' });
+  assert.equal(rowValues(recipe, 'flip').palette, 'cuoio');
+  assert.deepEqual(rowValues(recipe, 'house'), { theme: 'editorial', palette: 'indaco', 'color-mode': 'light' });
   // a recipe that names no mode is light, so its flip is dark
-  assert.equal(rowValues({ name: 'y', values: { preset: 'classic' } }, 'flip')['color-mode'], 'dark');
+  assert.equal(rowValues({ name: 'y', values: { theme: 'classic' } }, 'flip')['color-mode'], 'dark');
   // a `-dark` theme with no color-mode is dark by default, so its flip is LIGHT (it used to stay dark)
-  assert.equal(rowValues({ name: 'z', values: { theme: 'cuoio-dark' } }, 'flip')['color-mode'], 'light');
+  assert.equal(rowValues({ name: 'z', values: { palette: 'cuoio-dark' } }, 'flip')['color-mode'], 'light');
   // so is a deck pinned dark the legacy way
   assert.equal(rowValues({ name: 'w', values: { class: 'dark' } }, 'flip')['color-mode'], 'light');
 });
 
 test('the recipe lands in the front matter and the slides are untouched', () => {
   const src = fs.readFileSync(CORPUS, 'utf8');
-  const out = deckFor({ preset: 'brand', 'color-mode': 'dark' });
+  const out = deckFor({ theme: 'brand', 'color-mode': 'dark' });
   const fm = out.match(/^---\n([\s\S]*?)\n---\n/)[1];
-  assert.match(fm, /^preset: brand$/m);
+  assert.match(fm, /^theme: brand$/m);
   assert.match(fm, /^color-mode: dark$/m);
   assert.equal(out.slice(out.indexOf('\n---\n', 4)), src.slice(src.indexOf('\n---\n', 4)));
 });
@@ -103,10 +103,10 @@ test('the recipe lands in the front matter and the slides are untouched', () => 
 test('a recipe file reads key: value lines, ignores comments, and survives a BOM, CRLF and quotes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preset-gate-'));
   const file = path.join(dir, 'earnings.yml');
-  fs.writeFileSync(file, '\uFEFF# a candidate\r\npreset: editorial\r\nchart-finish: tone   # one ink\r\n\r\ntheme: "cuoio"\r\naccent: #0a3\r\n');
+  fs.writeFileSync(file, '\uFEFF# a candidate\r\ntheme: editorial\r\nchart-finish: tone   # one ink\r\n\r\npalette: "cuoio"\r\naccent: #0a3\r\n');
   try {
     // BOM and CRLF folded, quotes dropped, and a `#` value is not mistaken for a comment
-    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { preset: 'editorial', 'chart-finish': 'tone', theme: 'cuoio', accent: '#0a3' } });
+    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { theme: 'editorial', 'chart-finish': 'tone', palette: 'cuoio', accent: '#0a3' } });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -185,4 +185,15 @@ test('the judge packet names no preset anywhere, keeps the anchors, drops a fail
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('the jank sweep renders a recipe in its theme\'s palette, or its own palette:', () => {
+  const { jankPalette } = require(path.join(ROOT, 'tools', 'preset-gate.js'));
+  const { withThemeTable, DECK_THEMES } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
+  withThemeTable({ ...DECK_THEMES, probe: { label: 'Probe', desc: '', values: { palette: 'atelier' } } }, () => {
+    assert.equal(jankPalette({ theme: 'probe' }), 'atelier', 'the theme recipe\'s palette');
+    assert.equal(jankPalette({ theme: 'probe', palette: 'laguna' }), 'laguna', 'its own palette: wins');
+  });
+  assert.equal(jankPalette({ theme: 'editorial' }), 'cuoio');
+  assert.equal(jankPalette({}), null);
 });

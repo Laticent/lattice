@@ -122,7 +122,7 @@ test('engine output: a directive background, a bleed photo, an image panel and a
 	const { inlineUrlMedia } = await load();
 	const engine = require('../../../lib/engine');
 	const md = [
-		'---', 'theme: indaco', '---', '',
+		'---', 'palette: indaco', '---', '',
 		'<!-- @meta{background-image="url(/img/directive.webp)"} -->', '', '# Directive', '', '---', '',
 		'<!-- @meta{layout=content, class=bleed} -->', '', '![Full](/img/full.webp)', '', '# Full', '', '---', '',
 		'<!-- @meta{layout=image, class=mirror} -->', '', '![Half](/img/half.webp)', '', '# Half', '', '---', '',

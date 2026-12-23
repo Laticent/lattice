@@ -90,7 +90,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		// Every engine this suite runs must take the sync-access-handle path: it is the one WebKit offers.
 		expect(await page.evaluate(() => window.vaultHarness.probe())).toBe('sync-access-handle');
 
-		const deck = '﻿---\r\ntheme: cuoio\r\n---\r\n# Q3 review\r\n';
+		const deck = '﻿---\r\npalette: cuoio\r\n---\r\n# Q3 review\r\n';
 		const written = await page.evaluate((d) => window.vaultHarness.write('Decks/Q3 review.md', d), deck);
 		const big = await page.evaluate(() => window.vaultHarness.writeBytes('Library/Images/big.png', 1024 * 1024, 7));
 		const smalls = await page.evaluate(async () => {
@@ -118,7 +118,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 				writes: await h.writePaths(),
 			};
 		});
-		expect(after.deck, browserName).toBe('---\ntheme: cuoio\n---\n# Q3 review\n');
+		expect(after.deck, browserName).toBe('---\npalette: cuoio\n---\n# Q3 review\n');
 		expect(after.bigSize).toBe(1024 * 1024);
 		expect(after.note42).toBe('note 42');
 		expect(after.count).toBe(102);

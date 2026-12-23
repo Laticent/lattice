@@ -40,7 +40,7 @@ per cycle, split two ways:
   context.
 
 The **first measured cycle is the warm-up**: the baseline listener snapshot is taken *after* it (growth
-is rated over the remaining `k−1`), so a one-time lazy attach (a handler a component installs on its
+is rated over the remaining `k−1`), so a one-time lazy attach (a handler a layout installs on its
 first interaction, then leaves) folds into the baseline instead of masquerading as per-cycle growth —
 and because that's done in-loop, the heap/node baseline (`series[0]`) is unperturbed, so `--listeners`
 doesn't shift the RISING verdict for the other metrics. `{once:true}` listeners are skipped (they

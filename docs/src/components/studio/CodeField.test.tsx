@@ -8,16 +8,16 @@ import { CodeField, reconcileValue } from './CodeField';
 describe('CodeField — jsdom textarea fallback', () => {
 	it('renders a labeled control seeded with the value and emits edits', () => {
 		const onChange = vi.fn();
-		render(<CodeField language="css" ariaLabel="Component CSS" value="section.x { color: var(--accent); }" onChange={onChange} />);
-		const field = screen.getByLabelText('Component CSS') as HTMLTextAreaElement;
+		render(<CodeField language="css" ariaLabel="Layout CSS" value="section.x { color: var(--accent); }" onChange={onChange} />);
+		const field = screen.getByLabelText('Layout CSS') as HTMLTextAreaElement;
 		expect(field.value).toContain('section.x');
 		fireEvent.change(field, { target: { value: 'section.x { color: var(--bg); }' } });
 		expect(onChange).toHaveBeenCalledWith('section.x { color: var(--bg); }');
 	});
 
 	it('honors the markdown language for the skeleton field', () => {
-		render(<CodeField language="markdown" ariaLabel="Component skeleton" value="<!-- @meta{class=x} -->" onChange={() => {}} />);
-		expect(screen.getByLabelText('Component skeleton')).toBeInTheDocument();
+		render(<CodeField language="markdown" ariaLabel="Layout skeleton" value="<!-- @meta{class=x} -->" onChange={() => {}} />);
+		expect(screen.getByLabelText('Layout skeleton')).toBeInTheDocument();
 	});
 });
 

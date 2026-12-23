@@ -63,8 +63,8 @@ LumoSearch 1.0 (BM25F with trigram typo tolerance, first published April 2026) a
 
 - **decks**: 499 decks. 46 are from `exemplars/` (realistic decks by sector), 452 from `examples/` (feature demos,
   READMEs excluded) and one is the baseline gallery. The vault-scale test is ten copies of the same set: 4,990 decks.
-- **docs**: the 63 docs-site pages plus 52 component reference pages.
-- **catalog**: `dist/docs/components.json`.
+- **docs**: the 63 docs-site pages plus 52 layout reference pages.
+- **catalog**: `dist/docs/layouts.json`.
 
 Every document has the same fields: title (weight 3), headings (2), body (1).
 
@@ -74,7 +74,7 @@ Every document has the same fields: title (weight 3), headings (2), body (1).
   16 topic queries, graded 3, 2 or 1.
 - **Docs set**: 44 queries, graded the same way.
 - **Catalog**: the committed intent-bakeoff sets (everyday, held-out, intent and adversarial), plus one swapped
-  pair of letters in each component name (`name-swap`).
+  pair of letters in each layout name (`name-swap`).
 
 The deck and docs sets were written before the first library ran, and have not been edited since. They landed in the
 same commit as the harness, so git cannot show the order. A document a query does not name counts as not
@@ -142,7 +142,7 @@ one letter at a time. Heap is the index alone, in Node, one process per library 
 
 ## Risks and open points
 
-- **The edit budget differs by instance.** Two edits lift misspelled component names by 25 points and deck typos
+- **The edit budget differs by instance.** Two edits lift misspelled layout names by 25 points and deck typos
   by 6, but cost 2 points on the docs and 5 on deck as-you-type. S2 and S3 each pick their setting against the
   catalog's held-out set and a held-out split of the deck set.
 - **A large vault needs a worker.** The worst keystroke at 4,990 decks on a 4x CPU is 74 ms, over a 50 ms frame

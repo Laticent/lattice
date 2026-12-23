@@ -18,7 +18,7 @@ vi.mock('@/lib/component-search', async (orig) => {
 
 const { ComponentPicker } = await import('./ComponentPicker');
 
-const item = (name: string) => ({ name, bucket: 'evidence', function: 'show', form: 'grid', substance: 'number', family: 'kpi', familyLabel: 'KPI', description: `${name} slide`, tags: [] });
+const item = (name: string) => ({ name, bucket: 'evidence', purpose: 'show', frame: 'grid', content: 'number', family: 'kpi', familyLabel: 'KPI', description: `${name} slide`, tags: [] });
 const props = (query: string) => ({
 	components: [item('kpi'), item('table')],
 	lenses: [{ id: 'az', label: 'A-Z', field: null, order: null }],

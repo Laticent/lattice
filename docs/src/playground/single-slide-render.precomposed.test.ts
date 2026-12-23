@@ -23,11 +23,11 @@ import { renderMarkdown } from '../lib/render-engine';
 import { PREPARED_PREVIEW_FILE, prepareThemeFontUrls } from '../lib/theme-font-urls.mjs';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const engine = () => renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 const DECK = '# Quarterly review\n\nRevenue grew.\n';
 const TEMPLATE = prepareThemeFontUrls('@font-face{src:url(fonts/body.woff2)}');
-const SHEET_CSS = '@font-face{src:url(https://x/themes/fonts/body.woff2)}';
+const SHEET_CSS = '@font-face{src:url(https://x/palettes/fonts/body.woff2)}';
 // The sheet request, as the network would answer it; every other request is not this test's.
 const sheetFetch = vi.fn(async (url: string) => (url === opts.themeBase + PREPARED_PREVIEW_FILE ? new Response(TEMPLATE) : new Response('', { status: 404 })));
 const serve = (ok: boolean) => sheetFetch.mockImplementation(async (url: string) => (ok && url === opts.themeBase + PREPARED_PREVIEW_FILE ? new Response(TEMPLATE) : new Response('', { status: 404 })));

@@ -2,13 +2,13 @@ import { type Completion, type CompletionContext, type CompletionResult, type Co
 import { altFromAssetName } from '@/lib/photo-alt';
 import { PACE_NAMES } from '@/lib/resolve-pace';
 import { contextSources } from '@/playground/context-sources.js';
-import { DATA_SOURCE_COMPONENTS } from '@/playground/data-source-components.js';
+import { DATA_SOURCE_LAYOUTS } from '@/playground/data-source-components.js';
 import { deckSplit, recordCompletion, recordResult, slideBodyAfter, slideClassAt } from '@/playground/slide-context.js';
 import { CHART_FINISH_AXES } from '../../lib/chart-finish-words';
 import { FRONT_MATTER_KEYS, OFFERED_SETTINGS } from '../../lib/front-matter-keys';
 import { AGENDA_AXIS_ORDER, agendaWords } from './agenda';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL } from './align-catalog';
-import { BACKDROP_MASKS, BACKDROP_STRENGTHS, CARD_TAG_AXES, IMAGE_CARD_AXIS_ORDER, imageCardWords } from './deck-axes';
+import { CARD_TAG_AXES, FINISH_MASKS, FINISH_STRENGTHS, IMAGE_CARD_AXIS_ORDER, imageCardWords } from './deck-axes';
 import { LOGO_AXIS_ORDER, logoWordsOf } from './logo-words';
 import { PROGRESS_TRACK_AXIS_ORDER, progressTrackWords } from './progress-track';
 import { SPECTRUM_KEY_AXES } from './spectrum-keys';
@@ -21,8 +21,8 @@ import { STUDIO_LANGUAGES } from './studio-language';
 // Pure factory: returns a CodeMirror CompletionSource; no DOM, unit-testable.
 
 // `variants` onward are the per-component completion data the build-time catalog
-// carries (docs/src/lib/studio-catalog.mjs); a local component has none of them.
-export type CompletionComponent = {
+// carries (docs/src/lib/studio-catalog.mjs); a local layout has none of them.
+export type CompletionLayout = {
 	name: string;
 	bucket: string;
 	description: string;
@@ -69,13 +69,14 @@ const PACE_OPTIONS: Completion[] = PACE_NAMES.map((n: string) => ({ label: n, ty
 // below the Studio, so the docs reference page reads the same lists without importing the editor.
 export { registerValueLists, VOCAB_VALUE_FIELDS } from '../../lib/front-matter-values';
 
-// The keys that take one word per axis on ONE line (`card-tag:`, `backdrop:`, `image-card:`, the plugin
+// The keys that take one word per axis on ONE line (`card-tag:`, `finish:`, `image-card:`, the plugin
 // registers), so completion offers a second word after the first.
 const AXIS_KEYS = new Set(OFFERED_SETTINGS.filter((r) => r.kind === 'axis').map((r) => r.key));
 // The axes of the registers the Studio mirrors (deck-axes.ts and spectrum-keys.ts, each pinned to its kernel
 // by a test). A key not listed still completes, without the filled-axis filter.
 const REGISTER_AXES: Record<string, readonly (readonly string[])[]> = {
-	backdrop: [BACKDROP_STRENGTHS, BACKDROP_MASKS],
+	// `finish:`'s name axis is open (built-in and saved finishes): step 3 fills it, and these two filter it.
+	finish: [FINISH_STRENGTHS, FINISH_MASKS],
 	'card-tag': Object.values(CARD_TAG_AXES),
 	'image-card': IMAGE_CARD_AXIS_ORDER.map(imageCardWords),
 	logo: LOGO_AXIS_ORDER.map(logoWordsOf),
@@ -376,18 +377,18 @@ export function withLazyInlineCore(
 }
 
 /**
- * Build a CodeMirror CompletionSource from the component catalog. Returns null
+ * Build a CodeMirror CompletionSource from the layout catalog. Returns null
  * when nothing applies, so other sources (none, here) can take over.
  */
 export function makeStudioCompletion(
-	components: CompletionComponent[],
+	components: CompletionLayout[],
 	finishValues: string[] = [],
 	finishClasses: string[] = [],
 	// Opt-in vocabularies (existing callers omit → unchanged behavior):
 	//   modifiers — the universal/base modifier tokens valid on any slide (`dark`,
 	//     `light`, `numbered`, `quiet`, `tone-*`, …), from the shared lint vocabulary
 	//     so they can't drift; offered on a record's class value and the deck-wide `class:` value.
-	//   palettes  — theme names (built-in + saved), offered as `theme:` FM values.
+	//   palettes  — palette names (built-in + saved), offered as `palette:` FM values.
 	//   registers — key → accepted values for every fixed-vocabulary FM key
 	//     (`registerValueLists(lintVocab)`), offered on a top-level `key:` line.
 	//   vocab     — the lint vocab's modifier registry; drives the positional
@@ -401,16 +402,20 @@ export function makeStudioCompletion(
 	// `atrium`; the engine adds the prefix) PLUS the user's saved finishes, which
 	// carry their `finish-<slug>` prefix so the deck names them consistently.
 	const finishOptions: Completion[] = finishValues.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
+	const finishAxisOptions: Completion[] = [
+		...FINISH_STRENGTHS.map((w) => ({ label: w, type: 'constant', detail: 'finish strength' })),
+		...FINISH_MASKS.map((w) => ({ label: w, type: 'constant', detail: 'finish mask' })),
+	];
 	// The slide-level CLASS vocabulary — every finish as its `finish-<x>`
 	// class (`@meta{closing, class=finish-brand}`). Built-ins gain the prefix upstream;
-	// saved finishes already carry it. Offered alongside the component names.
+	// saved finishes already carry it. Offered alongside the layout names.
 	const classFinishOptions: Completion[] = finishClasses.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
 	// Universal/base modifiers offered on any record class value or `class:` line — `dark`,
-	// `light`, and the rest of the cross-component vocabulary. Deduped + sorted so
+	// `light`, and the rest of the cross-layout vocabulary. Deduped + sorted so
 	// the menu is stable regardless of the source order.
 	const modifierOptions: Completion[] = [...new Set(opts.modifiers || [])].sort().map((m) => ({ label: m, type: 'keyword', detail: 'modifier' }));
-	// The `theme:` front-matter VALUE vocabulary — the palettes a deck can name.
-	const paletteOptions: Completion[] = (opts.palettes || []).map((p) => ({ label: p, type: 'constant', detail: 'theme' }));
+	// The `palette:` front-matter VALUE vocabulary — the palettes a deck can name.
+	const paletteOptions: Completion[] = (opts.palettes || []).map((p) => ({ label: p, type: 'constant', detail: 'palette' }));
 	const registerOptions: Record<string, Completion[]> = Object.fromEntries(
 		Object.entries(opts.registers || {}).map(([key, values]) => [key, values.map((v) => ({ label: v, type: 'constant', detail: key }))]),
 	);
@@ -426,7 +431,7 @@ export function makeStudioCompletion(
 		key === 'lang' ||
 		key === 'ai-lang' ||
 		key === 'pace' ||
-		(key === 'theme' && paletteOptions.length > 0) ||
+		(key === 'palette' && paletteOptions.length > 0) ||
 		(key === 'finish' && finishOptions.length > 0) ||
 		(key === 'class' && (modifierOptions.length > 0 || classFinishOptions.length > 0));
 
@@ -478,8 +483,8 @@ export function makeStudioCompletion(
 			return { from: word ? word.from : context.pos, options: [...deckWide, ...classFinishOptions], validFor: /^[\w-]*$/ };
 		}
 
-		// 1c. The `theme:` front-matter VALUE — the deck's own palette.
-		if (paletteOptions.length && /^[ \t]*theme:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
+		// 1c. The `palette:` front-matter VALUE — the deck's own palette.
+		if (paletteOptions.length && /^[ \t]*palette:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
 			const word = context.matchBefore(/[\w-]*/);
 			return { from: word ? word.from : context.pos, options: paletteOptions, validFor: /^[\w-]*$/ };
 		}
@@ -522,14 +527,22 @@ export function makeStudioCompletion(
 		// 2. A fence's language is a shared source (context-sources.js `fenceLanguageSource`), which loads the plugin
 		// registry on first use.
 
-		// 3. Finish register value on a `finish:` line — built-ins + saved finishes.
-		if (finishOptions.length && /^[ \t]*finish:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
+		// 3. Finish register value on a `finish:` line — built-ins + saved finishes, then a strength and a mask
+		// (`finish: atrium 40 clear`): one word per axis, so a filled axis drops out of the next word's menu.
+		const finishLine = /^[ \t]*finish:[ \t]*((?:[\w-]+[ \t,]+)*)[\w-]*$/.exec(before);
+		if (finishOptions.length && finishLine && inFrontMatter(context.state.doc.toString(), context.pos)) {
+			const written = finishLine[1].toLowerCase().split(/[\s,]+/).filter(Boolean);
+			const axisWords: readonly string[] = [...FINISH_STRENGTHS, ...FINISH_MASKS];
+			const named = written.some((w) => !axisWords.includes(w));
+			const keep = new Set(nextAxisWords('finish', finishLine[1], axisWords));
+			const options = [...(named ? [] : finishOptions), ...finishAxisOptions.filter((o) => keep.has(o.label))];
+			if (!options.length) return null;
 			const word = context.matchBefore(/[\w-]*/);
-			return { from: word ? word.from : context.pos, options: finishOptions, validFor: /^[\w-]*$/ };
+			return { from: word ? word.from : context.pos, options, validFor: /^[\w-]*$/ };
 		}
 
 		// 4. Front-matter directive key, at column 0 inside the `---` block. An indented line is an entry of a nested
-		// map (`backdrop:` → `  strength:`), whose keys are the map's own (context-sources.js), never the deck's.
+		// map (`restraint:` → `  strength:`), whose keys are the map's own (context-sources.js), never the deck's.
 		if (inFrontMatter(context.state.doc.toString(), context.pos) && /^[\w-]*$/.test(before)) {
 			const word = context.matchBefore(/[\w-]*/);
 			// Don't fire on the `---` fence lines themselves.
@@ -615,7 +628,7 @@ const lazyDataSource: CompletionSource = (context) => {
 	const doc = context.state.doc;
 	const line = doc.lineAt(context.pos);
 	const info = slideClassAt((n: number) => doc.line(n).text, line.number);
-	if (!info || !DATA_SOURCE_COMPONENTS.includes(info.name)) return null;
+	if (!info || !DATA_SOURCE_LAYOUTS.includes(info.name)) return null;
 	return import('@/playground/data-sources.js').then(({ dataSources }) => {
 		if (context.aborted) return null;
 		for (const source of dataSources) {
@@ -637,7 +650,7 @@ export type FlowchartLoader = () => Promise<{ flowchartCompletions: (md: string)
 export function studioCompletionSources(
 	main: CompletionSource,
 	assets: CompletionSource,
-	catalog: CompletionComponent[] = [],
+	catalog: CompletionLayout[] = [],
 	registers: Record<string, string[]> = {},
 	loadFlowchart?: FlowchartLoader,
 ): CompletionSource[] {

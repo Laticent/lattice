@@ -8,9 +8,9 @@ import { foldPills, PillTabs } from './pill-tabs';
 // without measuring. The widths are the gallery's real pills at 390px, rounded.
 // The Settings strip (`SettingsSectionTabs`, settings-view.tsx) solves a neighbor problem with a
 // different rule — leading run, active pinned — and is not this; followups.d says why both exist.
-const VALUES = ['all', 'anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'layout'];
+const VALUES = ['all', 'anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
 const WIDTHS = [40, 67, 85, 80, 95, 92, 76, 74, 64];
-const FOLD_FIRST = ['layout', 'imagery', 'comparison', 'progression', 'inventory', 'statement', 'evidence', 'anchor'];
+const FOLD_FIRST = ['arrangement', 'imagery', 'comparison', 'progression', 'inventory', 'statement', 'evidence', 'anchor'];
 const base = { values: VALUES, widths: WIDTHS, gap: 6, moreWidth: 101, hideFirst: FOLD_FIRST };
 
 describe('foldPills', () => {
@@ -20,7 +20,7 @@ describe('foldPills', () => {
 
 	it('folds the least-used families first and keeps the row inside its room', () => {
 		const folded = foldPills({ ...base, room: 342 });
-		expect([...folded]).toEqual(['layout', 'imagery', 'comparison', 'progression', 'inventory', 'statement']);
+		expect([...folded]).toEqual(['arrangement', 'imagery', 'comparison', 'progression', 'inventory', 'statement']);
 		const shown = VALUES.flatMap((v, i) => (folded.has(v) ? [] : [WIDTHS[i]]));
 		expect(shown.reduce((a, w) => a + w, 0) + base.gap * shown.length + base.moreWidth).toBeLessThanOrEqual(342);
 	});
@@ -32,8 +32,8 @@ describe('foldPills', () => {
 	});
 
 	it('a value missing from hideFirst folds after the listed ones, last tab first', () => {
-		const folded = foldPills({ ...base, hideFirst: ['layout'], room: 600 });
-		expect([...folded][0]).toBe('layout');
+		const folded = foldPills({ ...base, hideFirst: ['arrangement'], room: 600 });
+		expect([...folded][0]).toBe('arrangement');
 		expect([...folded][1]).toBe('imagery');
 	});
 });
@@ -44,7 +44,7 @@ describe('PillTabs overflow', () => {
 		{ value: 'anchor', label: 'Anchor' },
 		{ value: 'evidence', label: 'Evidence' },
 		{ value: 'imagery', label: 'Imagery' },
-		{ value: 'layout', label: 'Layout' },
+		{ value: 'arrangement', label: 'Arrangement' },
 	];
 	// jsdom lays nothing out, so give the strip a layout: every pill 80px, the row 400px. All five
 	// need 424; the More pill budgets for the widest label it could wear (100 + gap), so two fold.
@@ -58,7 +58,7 @@ describe('PillTabs overflow', () => {
 		};
 	});
 	afterEach(() => restore());
-	const strip = (value: string, onValueChange = () => {}) => render(<PillTabs tabs={TABS} value={value} onValueChange={onValueChange} ariaLabel="Slide categories" overflow={{ hideFirst: ['layout', 'imagery'] }} />);
+	const strip = (value: string, onValueChange = () => {}) => render(<PillTabs tabs={TABS} value={value} onValueChange={onValueChange} ariaLabel="Slide categories" overflow={{ hideFirst: ['arrangement', 'imagery'] }} />);
 
 	it('folds what does not fit into a More pill, and keeps the rest as tabs', () => {
 		strip('all');
@@ -84,7 +84,7 @@ describe('PillTabs overflow', () => {
 	it('a row with no width keeps its last fold instead of folding everything', () => {
 		const { rerender } = strip('all');
 		vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(0);
-		rerender(<PillTabs tabs={[...TABS]} value="all" onValueChange={() => {}} ariaLabel="Slide categories" overflow={{ hideFirst: ['layout', 'imagery'] }} />);
+		rerender(<PillTabs tabs={[...TABS]} value="all" onValueChange={() => {}} ariaLabel="Slide categories" overflow={{ hideFirst: ['arrangement', 'imagery'] }} />);
 		expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['All', 'Anchor', 'Evidence']);
 	});
 

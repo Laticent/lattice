@@ -4,28 +4,31 @@ priority: P2
 recorded: 2026-11-17
 area: engine
 severity: medium
-swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
+swimlane: engineering/decisions/2026-12-22-pdf-export-profile.md §5
 source: https://github.com/Laticent/lattice/pull/2988
-deferred: off-path — the vector PDF writer is main's (#2928), measured as slow at PR 2988's merge base as on its branch; speeding it up is its own change, not this PR's
+deferred: large — part 2 of item 8 in the #4277 refactor plan; four fixes, one PR each, ranked in the profile note §5
 ---
 
-# The vector PDF writer is 85% of a large deck's export time
+# A large deck's PDF export is mostly fit grace and capture, not the writer
+
+Re-measured 2026-12-22 (engineering/decisions/2026-12-22-pdf-export-profile.md). This item's first version
+(2026-11-17) put 85% of the export in "the PDF writer". That was the whole compose step; writing the PDF bytes is
+under 1 s.
 
 ```text
-  P2 · [no ticket] make the in-page vector PDF writer (composePdfInPage) faster on large decks
-       why now   — Owner, 2026-11-17: "we want this to be performant". PR 2988's performance pass timed
-                   the CLI export phase by phase (a temporary mark at each phase; same machine). On
-                   lib/components/legal/legal.gallery.md at --size square (40 slides) the export took
-                   about 64 s at the PR's merge base (0e3c72921) and on its branch alike, and the PDF
-                   writer took 54.5 s of it (85%): about 1.4 s a slide. The PR's own fit-and-split loop
-                   took 4.8 s (8%), four rounds of about 1 s, most of it the page reload each round.
-                   On small decks the writer is still the largest step: examples/read-along-captions.md
-                   spends about 4.0 of 6.9 s in it.
-       where     — lattice.js composePdfInPage and the bundle it loads (dist/lattice-pdf-compose-min.js,
-                   built by the build-pdf-compose step).
-       done when — the writer's time per slide is measured, its hot spots named, and the large-deck
-                   export is faster by a measured amount with the PDF bytes unchanged or signed off
-                   (an export change needs the owner's light and dark review).
-       evidence  — before and after timings from `npm run bench -- --cli` plus a large-deck run.
-       verify    — tier 1 checker.
+  P2 · make the CLI's vector PDF export faster on large decks
+       why now   — Owner, 2026-11-17: "we want this to be performant". On lib/layouts/legal/legal.gallery.md
+                   at --size square (125 pages from 40 slides) the export takes 174 s warm: 127 s is fit grace's
+                   31 trial renders (each a fresh lattice.js and browser), 37.6 s is capture (the slide camera,
+                   290 ms a slide), and writing the PDF is 0.46 s. examples/read-along-captions.md: 6.2 s, 3.3 s
+                   of it capture.
+       where     — lib/cli/fit-grace.js (fix A); lib/export/cli-camera.js and lib/core/canvas-encode.mjs (fix B);
+                   lastra encodePng (fix C); lib/core/slide-camera.mjs (fix D). The note's §5 ranks them.
+       done when — fix A landed 2026-12-22 (export 174.9 s to 57.8 s); fix B lands with before and
+                   after timings, and the large deck exports in
+                   about 50 s with the PDF bytes unchanged. C and D are then decided with the owner, because both
+                   change bytes and need dark and light renders signed off.
+       evidence  — node tools/pdf-profile.mjs on both decks before and after, and a large-deck row in
+                   `npm run bench -- --cli`, blessed in the PR.
+       verify    — tier 1 checker per fix; the trio for B, C and D (lib/core).
 ```

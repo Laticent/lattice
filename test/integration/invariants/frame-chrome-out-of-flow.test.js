@@ -6,15 +6,15 @@
  * THE RULE THIS WAS WRITTEN AGAINST NO LONGER EXISTS — read the history below as history.
  * The slide plane model (2026-08-12-slide-plane-model.md) deleted both of the rules quoted
  * here and the gated exclusion list that held them back; the decorative planes are now
- * negative, so nothing has to be lifted off the backdrop and no rule reaches across a
+ * negative, so nothing has to be lifted off the finish layer and no rule reaches across a
  * section's children to set `position`. The INVARIANT is unchanged and still worth
  * asserting: no treatment, present or future, may drag frame chrome into flow. What the
  * history explains is why that is worth a render test rather than a comment.
  *
  * WHY IT WAS WRITTEN. `finish:` did exactly that, and it shipped. To put its content
- * above the backdrop layer, `base.finish.css` declared
+ * above the finish layer, `base.finish.css` declared
  *
- *     section.finish > *:not(.backdrop) { position: relative; z-index: 2; }
+ *     section.finish > *:not(.finish-layer) { position: relative; z-index: 2; }
  *
  * — where only the `z-index` was ever the intent. `position: relative` is merely how
  * a STATIC child earns a z-index, but it is not inert on a child that positions
@@ -26,7 +26,7 @@
  *
  * WHAT IT COST, measured on the shipped corpus:
  *   · The running header rendered at 116px/94px where its berth is 28px/30px, on 11
- *     of the 15 slides of examples/finish-backdrops.md.
+ *     of the 15 slides of examples/finish-showcase.md.
  *   · `logo-x` / `logo-y` stopped meaning anything. The contract is "the logo CENTER
  *     as a % of the slide"; every logo slide in the corpus declares `logo-x: 50` and
  *     rendered at 92.2%, with the y drifting by content height — 84 / 87.1 / 88 / 100%
@@ -67,7 +67,7 @@ const { renderHtml } = require('../../helpers/semantic-render');
 // .scratch/invariant-decks/, hence the climb to the repo's own asset.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Running Header"
 footer: "Footer Text"
 logo: sample:logo-acme-mark.svg
@@ -128,7 +128,7 @@ const PAIRS = [
 // loudly rather than passing vacuously if that ever stops being true.
 const RAIL_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: portrait
 autosplit: on
 finish: atrium
@@ -242,17 +242,17 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
   }
 });
 
-// A broad deck for the DERIVED sweep below. It is not about any one component — it exists to
+// A broad deck for the DERIVED sweep below. It is not about any one layout — it exists to
 // put as many differently-shaped direct children under a section as one render affords, so
 // the toggle has something to find. Every composition of `image` is here on purpose: the
 // `clean` default re-declares `position: relative` on its own photo panel and is immune,
 // which is exactly what hid `.lattice-bg` — `full-bleed` and `statement` lean on the base
 // rule, tie the finish rule at (0,2,1), and lost on source order. Their photo collapsed to
 // height 0 and vanished, and a probe deck that only used the default composition said the
-// component was fine.
+// layout was fine.
 const SWEEP_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Sweep"
 footer: "Sweep"
 pagination: true
@@ -361,7 +361,7 @@ describe('DERIVED: a finish changes NO direct child\'s position, on any layout (
       for (const s of document.querySelectorAll('section')) {
         const kids = [...s.children];
         const had = s.classList.contains('finish');
-        // `.backdrop` is the finish's own layer: it is injected only on finish sections and
+        // `.finish-layer` is the finish's own layer: it is injected only on finish sections and
         // IS meant to be positioned by that rule, so it is the one legitimate difference.
         if (!had) s.classList.add('finish');
         const withFinish = kids.map((k) => getComputedStyle(k).position);
@@ -370,7 +370,7 @@ describe('DERIVED: a finish changes NO direct child\'s position, on any layout (
         if (had) s.classList.add('finish');
         kids.forEach((k, i) => {
           if (withFinish[i] === without[i]) return;
-          if (k.classList.contains('backdrop')) return;
+          if (k.classList.contains('finish-layer')) return;
           // `static → relative` is the rule DOING ITS JOB: a static child has to become
           // positioned before a z-index applies to it, and `relative` costs a static box
           // nothing — it neither moves nor changes what space it takes. The violation is

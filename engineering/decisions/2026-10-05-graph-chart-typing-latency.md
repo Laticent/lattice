@@ -86,7 +86,7 @@ drawings change.
   measuring before it ships. Drawings do not change.
 - **E. The Studio's render** (27 ms a key: React to the preview's effect ~12, a frame wait
   ~7, the patch ~8). This is Studio work rather than Trama work, and it serves every
-  component, not only graph charts. Out of scope here; worth its own note.
+  layout, not only graph charts. Out of scope here; worth its own note.
 
 ## Recommendation
 

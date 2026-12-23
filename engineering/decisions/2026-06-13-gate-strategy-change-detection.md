@@ -85,10 +85,10 @@ explicitly:
 - **L0** — no visual impact: tests, docs, manifests, `tools/`, `package.json`
   (`preview.js:76`). Skip rendering entirely.
 - **L1** — one deck/example source (`preview.js:131`).
-- **L2** — one component's `.styles.css` / `.transform.js` / `.gallery.md`
-  (`preview.js:126`) → that component's gallery **plus every deck that uses the
-  component** (`decksUsingComponent`, `preview.js:159`).
-- **L3 (full)** — shared `lib/_*.css`, `themes/`, `lattice-emulator.js`,
+- **L2** — one layout's `.styles.css` / `.transform.js` / `.gallery.md`
+  (`preview.js:126`) → that layout's gallery **plus every deck that uses the
+  layout** (`decksUsingLayout`, `preview.js:159`).
+- **L3 (full)** — shared `lib/_*.css`, `palettes/`, `lattice-emulator.js`,
   `dist/lattice.css`, `marp.config.js`, the chart-family, the cross-cutting
   `lib/*.js` transforms (`preview.js:106`). **Any one of these fans out to every
   gallery.**
@@ -102,26 +102,26 @@ when in doubt, run everything.
 | Change class | Safe to scope to subset? | Why |
 |---|---|---|
 | One `*.gallery.md` | ✅ that gallery only | self-contained source |
-| One component `.styles.css` / `.transform.js` | ✅ that component's gallery + decks using it | L2 already computes this set |
+| One layout `.styles.css` / `.transform.js` | ✅ that layout's gallery + decks using it | L2 already computes this set |
 | One `examples/<deck>.md` | ✅ that deck | L1 |
 | Shared `lib/_*.css`, `lattice.css`, token edits | ❌ **MUST be full** | fans out to all 65 galleries (L3) |
-| `themes/*` | ❌ **MUST be full** | every slide repalettes (L3) |
+| `palettes/*` | ❌ **MUST be full** | every slide repalettes (L3) |
 | `lattice-emulator.js` / `marp.config.js` / chart-family / `lib/*.js` transforms | ❌ **MUST be full** | the render path itself changed (L3) |
 | `package.json` scripts | ❌ **MUST be full** | the emulator bundle inlines it (`lefthook.yml:77`); a version/script edit re-stales the bundle and can move every render |
 | Unknown `lib/` file | ❌ **default full** | L0–L3 fails closed (`preview.js:211`) |
 
-**Can the regression gate reuse preview.js?** Almost. `preview.js`'s component
-regex (`PATTERNS.componentCss`, `:126`) already extracts the component *name*,
+**Can the regression gate reuse preview.js?** Almost. `preview.js`'s layout
+regex (`PATTERNS.componentCss`, `:126`) already extracts the layout *name*,
 and that name is exactly the token `regression-gate.mjs --only` accepts
 (`regression-gate.mjs:253` filters `deckName(d) === only`, and the gallery
 builders' `--only` take the same name — `build-galleries.js:159`,
 `build-bucket-galleries.js:208`). So a **change→`--only` set** is a thin adapter
 over the existing L2 logic. The two gaps to close before trusting it in CI:
 
-1. **`decksUsingComponent` only scans `examples/` (`ALL_DECKS`, `preview.js:64`,
+1. **`decksUsingLayout` only scans `examples/` (`ALL_DECKS`, `preview.js:64`,
    currently just `gallery-jargon`)** — it does *not* yet enumerate the
-   per-bucket survey galleries, which pull in many components. A naive reuse
-   would under-scope bucket galleries. The map must add: component → its own
+   per-bucket survey galleries, which pull in many layouts. A naive reuse
+   would under-scope bucket galleries. The map must add: layout → its own
    gallery **and** every bucket gallery whose bucket contains it.
 2. **L3 detection must gate the whole thing** — if `detectScope` returns L3, the
    regression gate runs **full**, full stop. No `--only`.
@@ -294,15 +294,15 @@ unstated gap** that an implementer would hit:
 1. **Gallery-name collision the adapter map ignores.** `regression-gate.mjs`
    scopes `--only X` by *gallery file basename* (`deckName`, `:83–85`), and
    `deckName` is **not unique** across the corpus. Three buckets ship a bucket
-   *survey* gallery whose basename equals a same-named component gallery:
-   `code/code.gallery.md` (bucket) vs `code/code/code.gallery.md` (component);
+   *survey* gallery whose basename equals a same-named layout gallery:
+   `code/code.gallery.md` (bucket) vs `code/code/code.gallery.md` (layout);
    ditto `diagram` and `math`. So `--only code` selects **both** files in the
    gate's `decks.filter` (`:253`), and `--bless --only code` re-blesses both
    (the `bless()` try-both-builders loop, `:137–157`). Worse for the adapter:
    `preview.js`'s `componentGallery` regex *also matches the bucket survey
-   files* and extracts `code`/`diagram`/`chart` as if they were component names
+   files* and extracts `code`/`diagram`/`chart` as if they were layout names
    (verified by running the regexes), so an edit to a **bucket** gallery is
-   misclassified as an L2 *component* change. The doc's "the component name is
+   misclassified as an L2 *layout* change. The doc's "the layout name is
    *exactly* the `--only` token" (§B, ~:110) is true by luck for the 3 collision
    cases (both get rebuilt) but the change→`--only` map is **not** the clean 1:1
    the doc presents — it needs an explicit bucket-vs-component disambiguation,

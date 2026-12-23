@@ -11,16 +11,16 @@ import { expect, gotoStudio, persistedSource, setEditorContent, test } from './s
  * the author got another. Only the real picker driving the real store can catch that
  * (HARD RULE #23) — so these read the persisted deck source after each pick.
  *
- * Both branches of the model are exercised on real catalog components:
+ * Both branches of the model are exercised on real catalog layouts:
  *   - `logo-wall` declares two looks (`color`, `dense`), both real modifiers with their own CSS, and NO
  *     `variantAxes`, so they are unclassified and each tile TOGGLES — picking never stacks forever, and
  *     never silently strips. (These tests used `kpi` until #3224 gave its looks an exclusive Layout axis;
- *     an unclassified look needs a component whose looks are still unclassified.)
+ *     an unclassified look needs a layout whose looks are still unclassified.)
  *   - `map` ships real axes (`Basemap` exclusive with a `world` default, plus independent
  *     modifiers), so the basemap swaps while the modifiers survive untouched.
  */
 
-const FM = ['---', 'theme: indaco', 'pagination: true', '---', ''].join('\n');
+const FM = ['---', 'palette: indaco', 'pagination: true', '---', ''].join('\n');
 const WALL_DECK = [FM, '<!-- @meta{layout=logo-wall} -->', '', '`Trusted by`', '', '## Six partners already run the program.', '', ...['acme', 'globex', 'vantage', 'umbra', 'meridian', 'helios'].map((n) => `- ![${n}](sample:logo-${n}.svg)`), ''].join('\n');
 const MAP_DECK = [FM, '<!-- @meta{layout=map, class=world highlight} -->', '', '## Where the program runs.', '', '- Kenya `4.2`', '- Nigeria `3.1`', '- India `2.8`', ''].join('\n');
 
@@ -68,8 +68,8 @@ test('an unclassified look toggles — it never stacks forever @studio', async (
 
 test('Default keeps the universal slide settings it never offered @studio', async ({ page }) => {
 	// `scale-xl` and `no-period` come from the slide drawer's typography/period axes, not
-	// from any Reshape tile. Default used to delete them along with the component's looks —
-	// silent data loss with no affordance to undo it, on all 38 components with variants.
+	// from any Reshape tile. Default used to delete them along with the layout's looks —
+	// silent data loss with no affordance to undo it, on all 38 layouts with variants.
 	await gotoStudio(page);
 	await setEditorContent(page, [FM, '<!-- @meta{layout=kpi, class=ops scale-xl no-period dark} -->', '', '## Revenue ahead of plan.', '', '1. $2.4B', '   - Total revenue', ''].join('\n'));
 	await settled(page).toEqual(['kpi', 'ops', 'scale-xl', 'no-period', 'dark']);
@@ -119,7 +119,7 @@ test('an active toggle warns a SIGHTED author that the click removes @studio', a
 	await expect(tile).toContainText('Current ×');
 });
 
-test('a classified component swaps within its axis and keeps the rest @studio', async ({ page }) => {
+test('a classified layout swaps within its axis and keeps the rest @studio', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, MAP_DECK);
 	await settled(page).toEqual(['map', 'world', 'highlight']);

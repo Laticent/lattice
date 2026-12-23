@@ -21,7 +21,7 @@
  * the network and ~250 downloads, which this tier should not pay per PR.
  *
  * The deck carries a `columns ratio-50-50` slide on purpose: the modifier is what sends the CLI
- * through the deck linter and the component loader (followup 2779-p3).
+ * through the deck linter and the layout loader (followup 2779-p3).
  *
  * Slow tier: two `npm pack` listings and two CLI renders. See engineering/pipeline.md.
  */
@@ -106,12 +106,12 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     }
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'consumer', private: true }));
     fs.writeFileSync(deck(), [
-      '---\ntheme: indaco\n---',
+      '---\npalette: indaco\n---',
       '## Revenue grew\n\n- EMEA leads\n- APAC holds',
       '## A formula\n\n$$ \\sigma(x) = \\frac{1}{1 + e^{-x}} $$',
       '## A diagram\n\n```mermaid\nflowchart LR\n  A --> B\n```',
-      // A pane slide with a split modifier. `ratio-50-50` is not a component or reserved name, so
-      // the CLI runs the deck linter to check it, which loads every component manifest. The
+      // A pane slide with a split modifier. `ratio-50-50` is not a layout or reserved name, so
+      // the CLI runs the deck linter to check it, which loads every layout manifest. The
       // bundled loader once walked `dist/` for them, read `dist/styles/manifest.json` as one and
       // threw (followup 2779-p3); a deck of plain classes never reached that code.
       '<!-- @meta{layout=columns, class=ratio-50-50} -->\n\n## Two panes\n\n<!-- @meta{pane=content} -->\n\n- Left pane\n\n<!-- @meta{pane=content} -->\n\n- Right pane',
@@ -159,23 +159,23 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(r.status, 0, `require('@laticent/lattice') failed:\n${r.stderr}`);
   });
 
-  // 1.0 ships one name per thing (#3776): the root is the engine, `themes/` the palettes,
-  // `components.json` the catalog. The duplicate and leaked paths must not resolve.
+  // 1.0 ships one name per thing (#3776): the root is the engine, `palettes/` the palettes,
+  // `layouts.json` the catalog. The duplicate and leaked paths must not resolve.
   test('the retired subpaths are not exported (failing arm of the export map)', { timeout: TIMEOUT }, () => {
-    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/components.json', '@laticent/lattice/themes/README.md']) {
+    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/layouts.json', '@laticent/lattice/palettes/README.md']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.notEqual(r.status, 0, `${spec} still resolves`);
       assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
     }
-    for (const spec of ['@laticent/lattice/themes/cuoio.css', '@laticent/lattice/themes/cuoio.slides.css', '@laticent/lattice/themes/cuoio.theme.css', '@laticent/lattice/themes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
+    for (const spec of ['@laticent/lattice/palettes/cuoio.css', '@laticent/lattice/palettes/cuoio.slides.css', '@laticent/lattice/palettes/cuoio.palette.css', '@laticent/lattice/palettes/cuoio.manifest.json', '@laticent/lattice/layouts.json']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
     }
   });
 
   // The themes guide's Node recipe ("Using a palette in a web app"), run on the tarball: register the engine and
-  // the theme files, render a dark slide. Registering the token-only `themes/<name>.css` instead composed 11 KB with
-  // no component CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
+  // the theme files, render a dark slide. Registering the token-only `palettes/<name>.css` instead composed 11 KB with
+  // no layout CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
   test("the themes guide's addThemes recipe renders with the engine's CSS", { timeout: TIMEOUT }, () => {
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
       "import fs from 'node:fs';",
@@ -185,8 +185,8 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       "const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');",
       "engine.addThemes([",
       "  { name: 'lattice', css: read('@laticent/lattice/css') },",
-      "  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },",
-      "  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },",
+      "  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },",
+      "  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },",
       "]);",
       "const { css } = engine.render('# Hello', 'cuoio-dark');",
       "process.stdout.write(String(css.length));",
@@ -303,7 +303,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   test('the CLI renders a PDF with math, a Mermaid diagram and a pane slide', { timeout: TIMEOUT }, () => {
     const r = render('deck.pdf');
     assert.equal(r.status, 0, `the installed CLI failed:\n${r.stderr}`);
-    assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the component catalog');
+    assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the layout catalog');
     assert.equal(fs.readFileSync(path.join(dir, 'deck.pdf')).subarray(0, 5).toString(), '%PDF-');
   });
 

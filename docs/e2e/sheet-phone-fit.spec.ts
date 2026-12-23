@@ -276,7 +276,7 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
 			// Something else moves it: iOS does when the keyboard's arrows go to the next field.
 			await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
-			// The backdrop covers the whole window.
+			// The scrim covers the whole window.
 			const scrim = await page.locator(which === 'sheet' ? '[data-slot=sheet-overlay]' : '[data-slot=dialog-overlay]').evaluate((el) => {
 				const r = el.getBoundingClientRect();
 				return { top: r.top, bottom: r.bottom, h: window.innerHeight };

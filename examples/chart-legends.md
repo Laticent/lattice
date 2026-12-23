@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 ---
 
@@ -80,7 +80,7 @@ A wide basemap takes a wider canvas; the rail keeps its room and the spine still
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
-## Where to put the next dollar — clustered by theme.
+## Where to put the next dollar — clustered by palette.
 
 - Strategic Bets
   - Scoring model v2 `{3, 70}`

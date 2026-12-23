@@ -1,6 +1,6 @@
 /**
  * Integration: on a phone, a table split into cards caps each card's label column at 40%, so a long label wraps and
- * the value keeps the rest of the card (lib/components/comparison/table/table.styles.css; owner, 2026-11-16, "fix
+ * the value keeps the rest of the card (lib/layouts/comparison/table/table.styles.css; owner, 2026-11-16, "fix
  * all"; fit-everywhere-model.md §25). The label column was `max-content`, and a label as long as "PREFER THIS NATIVE
  * COMPONENT" left the value a sliver whose words ran past the slide (diagram.gallery.md 21). Case, on the real CLI
  * export at square:
@@ -19,7 +19,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 
@@ -29,9 +29,9 @@ size: square
 
 ## When the shape is quantitative, use a native chart.
 
-These shapes exist as both a Mermaid diagram and a native SVG-kernel component. Prefer the native one — it is themeable through tokens, lighter (no external renderer), and export-clean.
+These shapes exist as both a Mermaid diagram and a native SVG-kernel layout. Prefer the native one — it is themeable through tokens, lighter (no external renderer), and export-clean.
 
-| When you have… | Mermaid would draw | Prefer this native component |
+| When you have… | Mermaid would draw | Prefer this native layout |
 | --- | --- | --- |
 | A dated plan or sequence of moments | gantt, timeline, journey | \`gantt\` · \`timeline-list\` · \`roadmap\` · \`journey\` |
 | A proportion or a position on axes | pie, quadrant, radar | \`piechart\` · \`quadrant\` · \`radar\` |

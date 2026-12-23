@@ -2,16 +2,16 @@
 status: shipped
 summary: >
   The `list-steps` shear (#2046) was one instance of a class, so the class was swept: every
-  growing flex rule under `lib/components`, `lib/base` and `lib/forms` was enumerated, and
+  growing flex rule under `lib/layouts`, `lib/base` and `lib/forms` was enumerated, and
   every direct `.cell-stage` child among them was pressed with a dense fixture in a real
-  Chromium at `hd`. Nine declarations across eight components were shearing card chrome
+  Chromium at `hd`. Nine declarations across eight layouts were shearing card chrome
   while every word still fitted, and they are fixed. The more useful half of the result is
   the other column: `min-height: 0` is the WRONG answer more often than it is the right
   one. It is inoperative on a `<table>` (row boxes drive the height, measured identical
   either way), inert on a wrapping row whose lines keep their own height (`cards-grid`,
   `verdict-grid`, `pricing`), and actively harmful on four more, where clamping moves the
   overflow inside the frame — the failure `kpi.styles.css` already records (#1277). Two
-  components were also losing text off the TOP of the slide, silently, because a centered
+  layouts were also losing text off the TOP of the slide, silently, because a centered
   box that overflows splits the excess both ways and block-start overflow does not grow
   `scrollHeight`.
 ---
@@ -29,7 +29,7 @@ text is missing. The export then warns "Content clipped" about a slide that lost
 
 `.cell-stage` (`lib/forms/cell/stage/stage.css`) is a bounded clipping cell — `flex: 1 1
 auto; min-height: 0; overflow: clip`. Every direct child of it is therefore a flex ITEM, and
-a flex item's default `min-height: auto` is a CONTENT-height floor. A component body that
+a flex item's default `min-height: auto` is a CONTENT-height floor. A layout body that
 does not say `min-height: 0` refuses to shrink into the cell that clips it, so the box grows
 past the stage and the clip takes whatever chrome sits between the last line of text and the
 box's own bottom edge.
@@ -45,7 +45,7 @@ cards under a one-line heading fit with 43.86px to spare and under a two-line he
 
 ## What was swept, and how
 
-A static pass over all 86 files in `lib/components/**/*.styles.css`, `lib/base/**/*.css` and
+A static pass over all 86 files in `lib/layouts/**/*.styles.css`, `lib/base/**/*.css` and
 `lib/forms/**/*.css` found 109 growing-flex declarations, 79 of them with no `min-height: 0`
 plausibly applying. A dynamic pass over the 84 staged sections of the CI baseline gallery
 read the COMPUTED style of every direct stage child in a real Chromium and found 20 with a
@@ -62,13 +62,13 @@ The measurement that separates the two outcomes is the **deepest ink** versus th
 - **REAL OVERFLOW** — the ink is outside too. Clamping the box does not remove the loss, it
   MOVES it inside the frame where the stage clip can no longer catch it.
 
-## Fixed (nine declarations, eight components)
+## Fixed (nine declarations, eight layouts)
 
 Each measured at `size: hd`; each is inert while the content fits, and each is pinned by two
 arms in `test/integration/parity/stage-clip-chrome-shear.test.js` — a dense arm that fails
 without the declaration, and an overstuffed control that must keep reporting overflow.
 
-| component | was | now |
+| layout | was | now |
 |---|---|---|
 | `compare-prose` (the card row) | 445.06px row in a 438.22px stage, 6.84px shorn off both cards, ink 14.34px inside | row is exactly stage height, ink unmoved |
 | `decision` (the option row) | 412.88px in a 393.44px stage, 19.44px shorn including the 3px `--decision-accent` border | no hang |
@@ -139,20 +139,20 @@ cautious — see below.
   equals its ink to the hundredth (145.78/145.78, 45.78/45.78, 40.56/40.56).
 - `premise` — a sovereign frame with no `.cell-stage` at all.
 - `stats` — all three growing rules are orientation- or family-gated and inert at `hd`. At
-  `size: square` the component does shear 33.94px, and the clamp relocates rather than
+  `size: square` the layout does shear 33.94px, and the clamp relocates rather than
   removes it (same as `regulatory-update`).
 - `logo-wall` — a 4.45px band on a `ul` with no border, radius or shadow: nothing a viewer
   could name is lost. Worth recording separately: the ink discriminator is **blind** here,
   because a logo is a CSS mask and not a text node. An entire partner mark measured 150.36px
   outside the clip while the ink read 21.77px inside. Any conclusion drawn from ink on an
-  image-bearing component is unsafe.
+  image-bearing layout is unsafe.
 
 ## The head-loss half
 
 Two of the nine fixes are not `min-height` at all. `stage.css` § safe alignment (#1299)
 requires every alignment that can push content off the block-start edge to be `safe`, because
 block-start overflow does not grow `scrollHeight` — a cut tail announces itself, a cut head
-does not. Two components were breaking that rule and losing text off the top of the slide
+does not. Two layouts were breaking that rule and losing text off the top of the slide
 with every gate reading clean: `cycle` (16.75px) and `citation-card.split` (21.02px). Both
 now use `safe`, which falls back to `start` only once content overflows, so a fitting slide
 is byte-identical.
@@ -217,7 +217,7 @@ PR. So these five have been reported nightly, to a place nobody reads. The gap i
 channel, not the coverage, which makes "run the sweep" the wrong follow-up: read the
 rolling issue, or give the step somewhere louder to land.
 
-They are left alone deliberately: none is a component this change touches, so folding ten
+They are left alone deliberately: none is a layout this change touches, so folding ten
 more binary artifacts in would widen the diff across buckets for no reviewer benefit (#8,
 #17). The full-sweep command above is how to pick them up.
 
@@ -252,6 +252,6 @@ much larger set than the one swept here, and it is the natural next pass.
 ## See also
 
 - `engineering/gotchas/overflow.md` — the symptom entry.
-- `lib/components/evidence/kpi/kpi.styles.css` — the counter-example, in full.
+- `lib/layouts/evidence/kpi/kpi.styles.css` — the counter-example, in full.
 - `lib/forms/cell/stage/stage.css` — the clip contract and the `safe` alignment rule.
 - `test/integration/parity/list-steps-card-chrome-clip.test.js` — #2046, the first instance.

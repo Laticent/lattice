@@ -20,16 +20,23 @@ Found while verifying #2388 through the Studio's image export; not caused by it.
                    finishes are not installed") renders the finish in the CLI PDF but shows
                    NOTHING in the Studio preview or its Images (.zip) export.
        where     — the Studio preview frame: the slide gets `finish-<slug> finish` and the
-                   `.backdrop` wrapper, but no `<style>` in the frame contains the slug, so
+                   `.finish-layer` wrapper, but no `<style>` in the frame contains the slug, so
                    the wrapper's background resolves to `none, none`. Likely the Studio only
                    injects SAVED finishes' CSS (StudioShell.tsx, the usedSavedFinishes memo)
                    and does not carry the deck's own <style> for an unknown slug.
        done when — a deck-defined finish paints in the Studio preview and in its raster export,
                    or the Studio says plainly why it does not; decide which, since sanitizing
                    author CSS (HARD RULE #22) is part of the answer.
-       evidence  — control on #2388's branch, NO backdrop key or token: one slide
+       evidence  — control on #2388's branch, NO finish layer key or token: one slide
                    `_class: finish-graph` with the finish-graph rules in a <style> block;
                    live-preview probe `styles: 0, bg: none, none`; preview and raster blank;
                    `node lattice.js` on the same source draws the grid.
        verify    — tier: Studio e2e (preview frame probe + Images export) on the built site.
 ```
+
+## Owner's decision (2026-12-22)
+
+The Studio applies a deck's front-matter `style:` (through `sanitizeStyleText`, HARD RULE #22), as the CLI's exports
+do. It does not apply an HTML `<style>` tag written in a slide: decks style through the front matter, not inline
+`<style>`. Asked in Session B (https://claude.ai/code/session_01DPMMjGdCQNNCRm2FeBLE7W) while building the positional
+CSS fix (plan on #4461, which takes the front-matter half as its step S4).

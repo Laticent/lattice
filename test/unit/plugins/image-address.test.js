@@ -20,10 +20,10 @@ const { lintText, buildVocab } = require('../../../lib/authoring/lint.js');
 
 // A slide in the old `_class:` spelling (the one the `![bg]` fix edits) and in a `@meta` record (record note §15). The
 // "no machine fix" tests use the record, so Fix all has no old comment to migrate and leaves the deck byte for byte.
-const legacyDeck = (cls, body) => `---\ntheme: indaco\n---\n\n<!-- _class: ${cls} -->\n\n## T\n\n${body}\n`;
+const legacyDeck = (cls, body) => `---\npalette: indaco\n---\n\n<!-- _class: ${cls} -->\n\n## T\n\n${body}\n`;
 const recordDeck = (cls, body) => {
   const [layout, ...rest] = cls.split(' ');
-  return `---\ntheme: indaco\n---\n\n<!-- @meta{layout=${layout}${rest.length ? `, class="${rest.join(' ')}"` : ''}} -->\n\n## T\n\n${body}\n`;
+  return `---\npalette: indaco\n---\n\n<!-- @meta{layout=${layout}${rest.length ? `, class="${rest.join(' ')}"` : ''}} -->\n\n## T\n\n${body}\n`;
 };
 const deck = recordDeck;
 const html = (md) => engine.render(md).html;
@@ -150,7 +150,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
   });
 
   test('a slide whose class is a record gains the word IN the record, never a second class', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=dark} -->\n\n## T\n\n![bg](photo.jpg "The lake")\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=dark} -->\n\n## T\n\n![bg](photo.jpg "The lake")\n';
     const out = fixed(md);
     assert.match(out, /<!-- @meta\{layout=content, class=dark bleed\} -->/);
     assert.equal((out.match(/<!--/g) || []).length, 1, 'one settings comment, not two');
@@ -158,7 +158,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
   });
 
   test('a carried class is never the slide\'s own: the fix writes a record of its own, so later slides stay as they were', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{class=dark, carry} -->\n\n## T\n\n![bg](photo.jpg "The lake")\n\n---\n\n## Next\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{class=dark, carry} -->\n\n## T\n\n![bg](photo.jpg "The lake")\n\n---\n\n## Next\n';
     const out = fixed(md);
     assert.match(out, /<!-- @meta\{class=dark, carry\} -->/, 'the carry record is untouched');
     const next = html(out).split('<section').slice(2).join('<section');
@@ -237,8 +237,8 @@ describe('the trio\'s findings on slice 3 stay fixed', () => {
     const ctx = ctxFor('image');
     const md = (fm, cls, body) => `---\n${fm}\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`;
     assert.match(withImageMarkdown(md('class: bleed', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[bg\]\(p\.jpg\)$/m, 'a deck-wide bleed is appended');
-    assert.match(withImageMarkdown(md('class: image', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[\]\(p\.jpg\)$/m, 'a deck-wide component name is dropped');
-    const refused = md('theme: indaco', 'content', '`@image{"javascript:alert(1)"}`');
+    assert.match(withImageMarkdown(md('class: image', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[\]\(p\.jpg\)$/m, 'a deck-wide layout name is dropped');
+    const refused = md('palette: indaco', 'content', '`@image{"javascript:alert(1)"}`');
     assert.equal(withImageMarkdown(refused, {}, ctx), refused);
   });
 
@@ -327,7 +327,7 @@ describe('Markdown\'s picture is the record\'s shortcut on a slide that places o
 
 describe('Export-to-Marp places the shortcut as it places the record', () => {
   test('a lone `![…](…)` on an image or bleed slide becomes `![bg]` with its destination as written; elsewhere it is untouched', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n\n## T\n\n![A lake](sample:photo-wide.jpg "Dawn")\n\n---\n\n<!-- @meta{layout=content} -->\n\n![A lake](a.jpg)\n\n---\n\n<!-- @meta{layout=content, class=bleed} -->\n\n![bg left](b.jpg)\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n\n## T\n\n![A lake](sample:photo-wide.jpg "Dawn")\n\n---\n\n<!-- @meta{layout=content} -->\n\n![A lake](a.jpg)\n\n---\n\n<!-- @meta{layout=content, class=bleed} -->\n\n![bg left](b.jpg)\n';
     const out = withImageMarkdown(md, {}, ctxFor('image'));
     assert.match(out, /^!\[bg\]\(sample:photo-wide\.jpg "Dawn"\)$/m);
     assert.match(out, /^!\[A lake\]\(a\.jpg\)$/m);
@@ -335,9 +335,9 @@ describe('Export-to-Marp places the shortcut as it places the record', () => {
   });
 
   test('two lone pictures on a slide, or a collage, stay Markdown pictures in the bundle, as the engine leaves them', () => {
-    const two = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n\n![a](1.jpg)\n\n![b](2.jpg)\n';
+    const two = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n\n![a](1.jpg)\n\n![b](2.jpg)\n';
     assert.equal(withImageMarkdown(two, {}, ctxFor('image')), two);
-    const col = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=collage, class=image} -->\n\n![a](1.jpg)\n';
+    const col = '---\npalette: indaco\n---\n\n<!-- @meta{layout=collage, class=image} -->\n\n![a](1.jpg)\n';
     assert.equal(withImageMarkdown(col, {}, ctxFor('image')), col);
   });
 });
@@ -365,22 +365,22 @@ describe('Export-to-Marp writes a placed picture its own line pattern cannot rea
   // `![bg](…)` up to the first `)` (lib/core/bg-directive.js); with the title kept, the panel's address came out
   // `photo.jpg %22Dawn (east` (found by the export comparison on #3132).
   test('a title with parentheses becomes a clean `![bg](address)`', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](https://x.test/p.jpg "Dawn (east)")\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](https://x.test/p.jpg "Dawn (east)")\n';
     const out = withImageMarkdown(md, {}, ctxFor('image'));
     assert.match(out, /^!\[bg\]\(https:\/\/x\.test\/p\.jpg\)$/m);
   });
   test('an address in angle brackets is written from the parse, never with its brackets', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](<https://x.test/a b.jpg>)\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](<https://x.test/a b.jpg>)\n';
     assert.match(withImageMarkdown(md, {}, ctxFor('image')), /^!\[bg\]\(https:\/\/x\.test\/a%20b\.jpg\)$/m);
   });
   test('an indented closing fence above it does not hide a picture the parse places', () => {
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n- ```\n  x\n  ```\n\n![H](https://x.test/c.jpg)\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n- ```\n  x\n  ```\n\n![H](https://x.test/c.jpg)\n';
     assert.match(withImageMarkdown(md, {}, ctxFor('image')), /^!\[bg\]\(https:\/\/x\.test\/c\.jpg\)$/m);
   });
   test('a line of text right under it is kept out of the panel\'s HTML block by a blank line', () => {
     // The bundle lifts `![bg]` into a raw `<div>` line, and an HTML block runs to the next blank line: without one, a list
     // right under the picture printed as the text `- a point` in a marp-cli render.
-    const md = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](https://x.test/p.jpg)\n- a point\n';
+    const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=image} -->\n## T\n\n![Harbor](https://x.test/p.jpg)\n- a point\n';
     assert.match(withImageMarkdown(md, {}, ctxFor('image')), /^!\[bg\]\(https:\/\/x\.test\/p\.jpg\)\n\n- a point$/m);
   });
 });
@@ -406,7 +406,7 @@ describe('the shortcut hands its record a marker, not a pasted photo\'s address 
   // so the record path is the one that meets the whole address.
   const payload = Buffer.alloc(150_000, 0).map((_, i) => (i * 31) & 255).toString('base64');
   const photo = `data:image/png;base64,${payload}`;
-  const slide = (cls, line) => `---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n# Photo\n\n${line}\n`;
+  const slide = (cls, line) => `---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n# Photo\n\n${line}\n`;
 
   test('the record reader reads a short record, and the figure carries the whole address', () => {
     const before = readStats.recordChars;

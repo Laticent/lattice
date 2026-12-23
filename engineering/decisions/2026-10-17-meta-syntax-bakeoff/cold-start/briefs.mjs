@@ -7,7 +7,7 @@
  * that slide needs. It is told nothing about how a setting is written. The settings list is
  * derived from the same canonical records the earlier writer test graded against, in the words the
  * records use (layout, footer, paginate, note), because the point is the carrier, not whether the
- * writer can guess a component name.
+ * writer can guess a layout name.
  *
  * Why the settings are named in record words and not Marp words: a model that has seen Marp will
  * write `<!-- _footer: … -->` whatever we call the field, and one that has not will write what the
@@ -36,7 +36,7 @@ export function briefs() {
     const settings = [];
     s.records.forEach((rec, r) => {
       if (rec.pane !== undefined) {
-        settings.push(`Pane ${r}: component ${rec.pane}`);
+        settings.push(`Pane ${r}: layout ${rec.pane}`);
         return;
       }
       for (const [k, v] of Object.entries(rec)) settings.push(phrase(k, v));

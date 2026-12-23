@@ -37,7 +37,7 @@ const TIMEOUT = 180000;
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: dark
 ---
 

@@ -23,7 +23,7 @@
  * rather than shipping decks with an invisible logo.
  *
  * WHAT THIS FILE CANNOT SEE, stated because a checker asked and the answer is a real gap:
- * it reads `themes/*.manifest.json`, so it covers the themes we SHIP and nothing else. The
+ * it reads `palettes/*.manifest.json`, so it covers the themes we SHIP and nothing else. The
  * docs Studio registers a Foundry theme under its full user-given name
  * (`docs/src/lib/deck-theme.ts` says so, with `noir-dark` as its own example), and that name
  * may end in `-dark` over a light palette, or be dark without the suffix. Neither case is
@@ -39,13 +39,13 @@
  */
 
 const test = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES = path.join(ROOT, 'themes');
+const THEMES = path.join(ROOT, 'palettes');
 
 function manifests() {
   return themeEntries(THEMES)

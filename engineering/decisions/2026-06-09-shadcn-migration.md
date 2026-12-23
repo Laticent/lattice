@@ -20,7 +20,7 @@ ratified the following. **These five decisions are the contract; the rest of
 this doc is reference.**
 
 1. **Full React rewrite of every surface — but WRAP, don't reinvent, the
-   irreducible engine.** Each surface (landing, components reference,
+   irreducible engine.** Each surface (landing, layouts reference,
    playground, workbench, drawing board) becomes a real React + shadcn app:
    React owns the DOM tree, the state, and **all** chrome (buttons, dialogs,
    drawers, tabs, menus, cards, selects, badges…). The pieces with **no React
@@ -34,7 +34,7 @@ this doc is reference.**
    conversion, **no** `packages/ui`/`packages/core`, **no** `apps/desktop`,
    **no** deploy rewrite. `docs/` keeps its own `package-lock.json`, and the
    existing `withastro/action` GitHub Pages + Cloudflare deploy stays valid
-   unchanged. (This deletes v2 §8-A and most of §4.1.) Components are still
+   unchanged. (This deletes v2 §8-A and most of §4.1.) Layouts are still
    authored cleanly enough to be *extractable* to a shared package later if a
    desktop app ever materializes — but that is out of scope now.
 3. **Keep Starlight permanently — DROP old Phase 6.** Docs (Introduction, Get
@@ -68,11 +68,11 @@ palette-blind ramp.
 resolves with **zero peer warnings** — Astro 6.3.7 (Vite 7.3.3) · `@astrojs/react`
 5 · React 19.2 · `tailwindcss`/`@tailwindcss/vite` 4.3.1 · shadcn CLI 4.11. The
 token bridge is a **one-way CSS shim** (`shadcn token → var(--lattice-token)`),
-dark variant keyed to `[data-mode="dark"]` (not `.dark`), no second theme system.
+dark variant keyed to `[data-mode="dark"]` (not `.dark`), no second palette system.
 
 **Revised phase order (supersedes §7):** 0 Foundation → 1 Shared chrome
 (topbar: palette `Select` + mode toggle + nav + mobile drawer, killing the 5
-duplicated copies) → 2 Components reference → 3 Landing → 4 Playground → 5
+duplicated copies) → 2 Layouts reference → 3 Landing → 4 Playground → 5
 Workbench → 6 Drawing Board. No Starlight-removal phase; no desktop phase.
 
 **Phase 0 landed (2026-06-14), maker-checker reviewed.** Foundation in
@@ -99,7 +99,7 @@ Add a per-surface integration check that the island's intended styles win.
 **Phase 1 landed (2026-06-14), maker-checker reviewed.** One shared controller
 (`docs/src/lib/site-chrome.ts`) + one accessible shadcn island
 (`docs/src/components/site/PaletteControls.tsx`) replaced **six** hand-rolled
-palette/mode controllers across landing, playground, the components reference,
+palette/mode controllers across landing, playground, the layouts reference,
 the Starlight header (coexists with Pagefind), and the Workbench (mode-only).
 Vitest + RTL harness wired as a CI gate. **The Drawing Board was deliberately
 deferred to its own phase:** its top-bar palette picker writes the *deck's*
@@ -108,8 +108,8 @@ into the uniform chrome island would be a real UX regression, so it keeps its
 native control until §7 Phase 6 (decide there whether that picker stays
 deck-theme-writing or becomes chrome-only).
 
-**Phase 2 landed (2026-06-14), maker-checker reviewed.** The components
-reference (index grid, left nav, per-component docs, breadcrumb, pager) → React
+**Phase 2 landed (2026-06-14), maker-checker reviewed.** The layouts
+reference (index grid, left nav, per-layout docs, breadcrumb, pager) → React
 + shadcn; `component-browser.js` replaced by a shared module-singleton
 `useSyncExternalStore` driving both the grid and the nav from one query +
 group-by (`docs/src/lib/component-browser-store.ts` + `component-search.ts`).
@@ -139,7 +139,7 @@ boundary):
   semantics (NOT the chrome-only site `PaletteControls`): a palette pick WRITES
   the deck's `theme:` front matter via the controller's new `window.__dbChrome`
   bus (`applyTheme` → `__dbConfig.writeFrontMatter`), and `syncThemeControls`
-  mirrors the deck theme back onto `data-palette` and fires `db-chrome-sync` so
+  mirrors the deck palette back onto `data-palette` and fires `db-chrome-sync` so
   the island reflects deck-theme changes + newly-saved library palettes. The
   pre-paint FOUC script + `data-tours` gating are untouched.
 - **Export menu chrome → shadcn DropdownMenu** (`DrawingBoardExportMenu.tsx`).
@@ -211,12 +211,12 @@ Two things make a component framework worth the migration cost now:
 **Honest framing (the contract for the whole effort):** shadcn + Tailwind
 become the spine for the *website's UI scaffolding and app surfaces*,
 retiring bespoke CSS and hand-rolled interactive widgets. **Lattice's own
-component catalog (the 12 buckets) and the slide-engine visual contract
-(`lattice.css` + the palette tokens in `themes/*.css`) are untouched.**
+layout catalog (the 12 buckets) and the slide-engine visual contract
+(`lattice.css` + the palette tokens in `palettes/*.css`) are untouched.**
 shadcn governs the *chrome and the authoring apps*; the Lattice catalog
-governs the *slide components being showcased*. The token bridge (§4.2) is
-the one seam where the two systems meet — it reads `themes/` and writes
-shadcn tokens; it never edits `themes/`.
+governs the *slide layouts being showcased*. The token bridge (§4.2) is
+the one seam where the two systems meet — it reads `palettes/` and writes
+shadcn tokens; it never edits `palettes/`.
 
 shadcn is **not** "less code" — its components are copied into our repo and
 we own them. The win is *correct accessibility and a consistent vocabulary
@@ -238,7 +238,7 @@ we did not have to design*, plus a stack every AI tool already understands
   consumer).
 - Selecting a palette in the topbar drives **shadcn components, the
   remaining bespoke CSS, and the rendered specimens** from the **single
-  existing source of palette truth** (`themes/*.css`). All **13** palettes
+  existing source of palette truth** (`palettes/*.css`). All **13** palettes
   continue to work everywhere (12 are light/dark pairs; **carbone is
   dark-only** — its light and dark token blocks are identical, and the
   bridge must treat it as single-mode, not fabricate a light variant).
@@ -251,10 +251,10 @@ we did not have to design*, plus a stack every AI tool already understands
 |---|---|---|
 | Runtime / "is Astro-islands janky?" | **React islands**, principled boundary | Islands are Astro's first-class model; jank comes from undisciplined use, which §4.3 forbids. React (not Preact/Svelte port) because **desktop shares the exact components.** |
 | Repo topology | **Monorepo, npm workspaces** | User decision. Shared `packages/ui` + `packages/core` consumed by web + desktop. |
-| Engine package | **Stays at root**, becomes workspace root | Avoids moving `dist/`, `themes/`, `lib/`, the npm `exports`, and every CI path filter. Lowest blast radius (§8). |
+| Engine package | **Stays at root**, becomes workspace root | Avoids moving `dist/`, `palettes/`, `lib/`, the npm `exports`, and every CI path filter. Lowest blast radius (§8). |
 | Starlight | **Keep as scaffolding, replace in the final phase** | It is the only surface that *cannot* run in the React desktop app; a shared React docs reader serves both. Small content volume makes replacement cheap — but not Phase 1. |
 | Drawing Board | **Strangler-fig**, engine port last, sub-phased | ~5k LOC vanilla JS. The lint/review/scorecard cores are genuinely pure; the store (raw IndexedDB) and editor (DOM-bound CodeMirror) are browser-coupled and get *wrapped*, not "reused unchanged" (§4.4). |
-| Token strategy | **Bridge:** a generator *derives* shadcn tokens per palette/mode from the 10 palette tokens, with a contrast gate (§4.2) | Preserves the 13-palette product identity; one source of truth; never edits `themes/`. |
+| Token strategy | **Bridge:** a generator *derives* shadcn tokens per palette/mode from the 10 palette tokens, with a contrast gate (§4.2) | Preserves the 13-palette product identity; one source of truth; never edits `palettes/`. |
 
 ## 4. Architecture
 
@@ -263,7 +263,7 @@ we did not have to design*, plus a stack every AI tool already understands
 ```
 lattice/
 ├── package.json          # @laticent/lattice (engine) + "workspaces": ["docs","packages/*","apps/*"]
-├── lib/ themes/ tools/ dist/   # ENGINE — unchanged paths (publish + CI filters stay valid)
+├── lib/ palettes/ tools/ dist/   # ENGINE — unchanged paths (publish + CI filters stay valid)
 ├── docs/                 # Astro site — stays at this path; becomes a workspace member
 ├── packages/
 │   ├── ui/               # @laticent/ui  (private) — React + Tailwind + shadcn + the token bridge + the palette-blind structural tokens
@@ -278,7 +278,7 @@ Rules:
   that `npm publish` from the workspace root still tarballs only the
   engine `files` allowlist and does not try to resolve `packages/*`
   workspace deps into the tarball (§8-E).
-- **Do not move** `dist/`, `themes/`, `lib/`, or the `docs/` path. The
+- **Do not move** `dist/`, `palettes/`, `lib/`, or the `docs/` path. The
   engine build orchestration, the `docs/` asset-sync scripts, the GitHub
   Pages trigger paths, and the CI `code`/`docs` path filters all stay
   valid (§8 lists what *would* break if we moved them — we don't).
@@ -290,7 +290,7 @@ Rules:
 
 ### 4.2 The token bridge (the linchpin — rewritten after checker B3/B4)
 
-Single source of truth today: `themes/<name>.css` → `tools/build-docs-portal.js paletteCss()`
+Single source of truth today: `palettes/<name>.css` → `tools/build-docs-portal.js paletteCss()`
 → `tools/build-landing-tokens.js` → committed `docs/src/styles/lattice-tokens.generated.css`,
 emitting **10** tokens per `html[data-palette][data-mode]` block (`--bg`,
 `--bg-alt`, `--border`, `--text-heading`, `--text-body`, `--text-muted`,
@@ -324,9 +324,9 @@ var(--accent) 14%)`), with `--accent-foreground: var(--text-heading)`. The
 lift), `--popover-foreground: var(--text-body)`.
 
 **(c) State + sidebar + chart tokens the palette does not have** (the B4
-fix, and the resolution of the "never touch `themes/`" contradiction).
+fix, and the resolution of the "never touch `palettes/`" contradiction).
 The palettes define **no** `destructive`/`success`/`warning` and no
-`--sidebar-*` / `--chart-1..5`. We do **not** add them to `themes/`.
+`--sidebar-*` / `--chart-1..5`. We do **not** add them to `palettes/`.
 Instead they live in `packages/ui` as **palette-blind structural tokens**
 (same discipline as `--radius`/shadows), hand-picked and WCAG-checked:
   - `--destructive` / `--destructive-foreground`: a palette-blind red ramp
@@ -356,11 +356,11 @@ Consequences:
 - A palette change **automatically** restyles every shadcn component.
 - The bridge is a **committed, freshness- and contrast-gated artifact**
   wired into `tools/build.js` with a `:check` gate + a lefthook glob, so it
-  can never drift from `themes/`.
+  can never drift from `palettes/`.
 - The count is **derived** from `listBasePalettes()` (13 today), never
   hardcoded; carbone emits one mode.
 - The rendered-deck iframes are unaffected: they load raw
-  `themes/<name>.css` into an isolated `srcdoc` and must keep doing so.
+  `palettes/<name>.css` into an isolated `srcdoc` and must keep doing so.
   This only holds while the host keeps mirroring `data-palette` onto
   `<html>` — see T4 (the iframe reads it from the host).
 
@@ -429,7 +429,7 @@ surface's bespoke CSS in the same PR + produces the evidence bundle. The
   6. **Engine untouched** — `npm run build:check`, `check:ownership`, unit
      suite, integration parity tier green; `lib/authoring` imports and the
      `window.LatticePlayground` global still load; **no PR under this
-     effort touches `lib/`, `themes/`, or `dist/`** (T8).
+     effort touches `lib/`, `palettes/`, or `dist/`** (T8).
   7. **Naming isolation** — no `packages/ui` export shadows an engine
      layout name.
   8. **Component tests** — the new React test harness (Vitest + RTL, stood
@@ -453,7 +453,7 @@ surface's bespoke CSS in the same PR + produces the evidence bundle. The
 | T6 | **Deploy is a rewrite, not a rewire** (M2) | See §8-A: abandon `withastro/action`, delete `docs/package-lock.json`, fix `ci.yml` `docs-build` (`working-directory`/`cache-dependency-path`), validate with a preview deploy in Phase 0. |
 | T7 | **Generator drift / contrast regression** | Committed, `:check`- and contrast-gated artifact wired into `tools/build.js` + lefthook (§4.2-d). |
 | T8 | **biome blind spot** — lints only `.{js,mjs,cjs,json}`; React unchecked | Phase 0: add `**/*.{ts,tsx}` to `biome.json` `includes`, enable a11y/React rules, **and** add `tsx` to the lefthook `pre-commit` glob (a second edit site, m3). |
-| T9 | **Scope creep into the engine** | The §1 contract + §5-6 gate reject any PR touching `lib/`/`themes/`/`dist/`. |
+| T9 | **Scope creep into the engine** | The §1 contract + §5-6 gate reject any PR touching `lib/`/`palettes/`/`dist/`. |
 | R-A | **Palette FOUC under SSR/hydration** | Keep the inline pre-paint script; the island rehydrates from localStorage on mount and is never the sole source (§4.3). |
 | R-B | **CodeMirror double-init in React StrictMode** | Single-init `useRef` + cleanup; the editor wrapper owns one `EditorView` (§4.4). Phases 3, 5a. |
 | R-C | **IndexedDB races in React StrictMode** | Guarded open + idempotent effects in the store wrapper (§4.4). Phase 5b. |
@@ -490,10 +490,10 @@ page's inline `getElementById('#palette')`/`#mode-toggle` controller into
 one shared controller module that the island uses, so **no un-migrated page
 is left calling a removed element**; keep the pre-paint FOUC script; the
 controller keeps writing `data-*` + localStorage (validates iframes still
-theme). This is the highest-leverage shared component and the one desktop
+palette). This is the highest-leverage shared component and the one desktop
 needs first. Retire the topbar bespoke CSS.
 
-### Phase 2 — Components reference (easy; the cost-judging surface)
+### Phase 2 — Layouts reference (easy; the cost-judging surface)
 Port `component-browser` + `Specimen` + `ComponentDocs`/`ComponentNav` to
 React/shadcn (`Card`, `Tabs`, `Command`, `Badge`). Keep `lib/families.mjs`
 grouping and the `live-render` specimen factory. Retire `components.css`.
@@ -550,7 +550,7 @@ Stand up `apps/desktop` (Tauri + Vite + React) consuming `packages/ui` +
   docs/package-lock.json` — both break the same way; **(4)** Phase 6 adds
   `pagefind --site dist` to this job (R-D). Validate with a preview deploy.
 - **B. Docs asset sync** `sync:portal`/`sync:playground` copy from `dist/`
-  + `themes/`; `build-playground.js` writes **directly** to
+  + `palettes/`; `build-playground.js` writes **directly** to
   `docs/public/playground/`. Keep those paths; don't move `docs/`.
 - **C. biome** lints only `.{js,mjs,cjs,json}` today; add `.{ts,tsx}` +
   React/a11y rules **and** add `tsx` to the lefthook `pre-commit` glob (two
@@ -580,7 +580,7 @@ Stand up `apps/desktop` (Tauri + Vite + React) consuming `packages/ui` +
 4. **Palette-blind `--destructive` and `--chart-1..5` values** (§4.2-c) —
    I'll propose a WCAG-checked ramp in Phase 0; ratify then. Confirm you're
    OK that danger/chart colors are *palette-blind* (not per-palette), since
-   `themes/` is off-limits.
+   `palettes/` is off-limits.
 5. **Carbone single-mode policy** — bridge emits one mode for carbone;
    confirm the mode toggle should be hidden/disabled on carbone rather than
    toggling between two identical states.
@@ -594,14 +594,14 @@ Stand up `apps/desktop` (Tauri + Vite + React) consuming `packages/ui` +
   "Starlight uses Tailwind" premise; 14-vs-13 palette miscount + carbone
   single-mode; dark-mode token collapse `--accent`→`--accent-soft`; missing
   `destructive`/`sidebar`/`chart` tokens colliding with the "never touch
-  `themes/`" rule), plus the MPA-nanostores error, the TopBar id-contract
+  `palettes/`" rule), plus the MPA-nanostores error, the TopBar id-contract
   forward dependency, the deploy-is-a-rewrite scope, and 6 missing risks
   (FOUC, CodeMirror/IndexedDB StrictMode, Pagefind build step, no React
   test harness, Tailwind layer ordering, version-compat).
 - 2026-06-09 — **Maker v2** incorporates all of the above: §2/§4.2 palette
   count + carbone; §4.2 rewritten as a per-mode derivation with a contrast
   gate and palette-blind state/sidebar/chart tokens (resolving the
-  `themes/` contradiction); §4.3 localStorage-as-cross-page-truth; §4.4
+  `palettes/` contradiction); §4.3 localStorage-as-cross-page-truth; §4.4
   store/editor "wrapped, not unchanged"; §5 adds a component-test gate +
   hover-fill a11y check; §6 replaces T2 and adds T3/R-A..R-F; §7 Phase 0
   gains the peer-dep + contrast gates and the test harness, Phase 1 fixes

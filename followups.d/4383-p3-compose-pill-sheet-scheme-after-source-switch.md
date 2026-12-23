@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/4383
 # Compose's pills stay light after a deck turns dark from Source
 
 ```text
-  P3 · a `theme: ardesia` deck edited to `theme: ardesia-dark` in Source keeps light pills in Compose
+  P3 · a `palette: ardesia` deck edited to `palette: ardesia-dark` in Source keeps light pills in Compose
        why now   — #4383's checker, 2026-12-20 (door probe `themeDark`, 390 phone, preview hidden): after
                    the edit, then Compose, then showing the preview, the slide draws the dark pair
                    (rgb 157,106,60) and Compose's pills still resolve the light one (rgb 138,86,0). A

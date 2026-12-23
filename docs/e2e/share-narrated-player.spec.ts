@@ -9,7 +9,7 @@ test.setTimeout(300000); // one full engine export, then the deck plays itself
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pace: brisk
 ---
 
@@ -65,7 +65,7 @@ test('the Webpage player the Studio exports plays itself from its timing track, 
 
 const GUIDED_CHART = `---
 marp: true
-theme: indaco
+palette: indaco
 pace: brisk
 delivery: restrained
 ---
@@ -117,7 +117,7 @@ test('a delivery: chart deck exports its binding, and the player focuses the sta
 
 const GUIDED_PROSE = `---
 marp: true
-theme: indaco
+palette: indaco
 pace: brisk
 delivery: restrained
 ---

@@ -19,7 +19,7 @@ exported player, `finish-nimbus dark` at 2x, one color runs a median **6 px (p90
 
 ## 2. What was built and measured
 
-A faint noise tile (`--backdrop-grain`) on the finish's mask layer, switched off in every capture
+A faint noise tile (`--finish-grain`) on the finish's mask layer, switched off in every capture
 (export face, print, the slide camera's clones, the native screenshot fallbacks, the video), so no
 export carried it.
 
@@ -68,7 +68,7 @@ is now taken whole. Any deck CSS with such a url was exposed. Pinned by
 which goes red on the old pattern.
 
 **Cost against `main`, measured.** Five decks exported to players with `main`'s `player-core.mjs` and
-with this one (`finish-backdrops`, `chart-detail-reveal`, the baseline gallery, the chart and
+with this one (`finish-showcase`, `chart-detail-reveal`, the baseline gallery, the chart and
 statement galleries): every player byte-identical. On Lattice's whole built stylesheet
 (`dist/lattice.css`, 2.9 MB) both patterns find the same 8,582 strings and urls in 3.5 to 4 ms a pass.
 On hostile input the final pattern stays linear: `url(` followed by a million spaces and no `)` takes

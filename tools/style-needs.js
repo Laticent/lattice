@@ -37,7 +37,7 @@
  * where a chart module that reads `--finish-*` is needed. Script reads are invisible to the CSS, so the
  * caller names them (`readProps`: names, or prefixes ending in `-` for a name built at run time), and a
  * rule declaring one stays keyed on its selector alone. This holds for `:root` and `*` too: a `:root`
- * block of a component's own tokens no longer makes its module unconditional, it waits for a reader.
+ * block of a layout's own tokens no longer makes its module unconditional, it waits for a reader.
  * Readers are exact: the `--name`s a module's CSS references (`var()`, a custom property's value,
  * `@container style()`), never a name in a comment.
  *

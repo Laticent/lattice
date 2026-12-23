@@ -13,7 +13,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 // resolved color strings, and each engine resolves (and formats) colors itself.
 const F = String.fromCharCode(96, 96, 96);
 const DECK = [
-	'---', 'theme: cuoio', '---', '',
+	'---', 'palette: cuoio', '---', '',
 	'<!-- @meta{layout=diagram} -->', '', '## A quote passes one check', '',
 	`${F}mermaid`, 'flowchart LR', '  A[Quote] --> B{Above floor?}', '  B -->|yes| C[Send]', '  B -->|no| D[Review]', F, '',
 ].join('\n');

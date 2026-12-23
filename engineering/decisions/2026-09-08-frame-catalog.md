@@ -16,8 +16,8 @@ by hand after the review, not taken from an agent report.
 
 ## 1. What was attempted
 
-A catalog of Frames a component could select from, on the premise that Lattice's
-sovereign Frames are welded one-to-one to single components. It grew to 28 entries,
+A catalog of Frames a layout could select from, on the premise that Lattice's
+sovereign Frames are welded one-to-one to single layouts. It grew to 28 entries,
 collapsed to nine, and acquired three laws, a three-atom definition of a Frame's
 "reading" (`order` / `rank` / `arity`), a chrome placement matrix, and a six-channel
 contract for the `mode:` register with six proposed postures.
@@ -103,7 +103,7 @@ sequence is intact. "Not drawn" and "out of sequence" are different defects.
 
 *"They carve two content Cells"* — every sovereign frame manifest declares
 `"cells": ["stage"]`, one Cell. `.panel-left` / `.panel-right` are produced by the
-component's transform inside that single Cell. And only 4 of the 9 sovereigns are
+layout's transform inside that single Cell. And only 4 of the 9 sovereigns are
 two-cell at all; §5.4 files the other five into shared single-cell Frames, which the
 same document treats as proof of the mechanism it disproves.
 
@@ -121,7 +121,7 @@ M2 was also called *"testable"* eight lines before the document conceded that
 
 ## 3. Two claims the artifacts made that were false
 
-- **"The component lever shows an M4 failure."** It cannot. All six Modes' CSS was
+- **"The layout lever shows an M4 failure."** It cannot. All six Modes' CSS was
   hand-authored for the same five shapes, so nothing can fall back. The bench can only
   ever report success on the clause said to decide whether the axis is worth having.
 - **The `Design` / `Boardroom` scores** are typed constants in a JS array. A rubric was
@@ -132,10 +132,10 @@ M2 was also called *"testable"* eight lines before the document conceded that
 Four findings, each verified, each independently shippable — none of which needs the
 catalog, the atoms or the laws.
 
-### 4.1 The Form / Finish axis separation
+### 4.1 The Layout / Theme separation
 
-The one idea no reviewer dented. `design/design-system.md` owns a four-axis model —
-Function · Form · Substance · **Finish** — and Finish is surfaced through three
+The one idea no reviewer dented. `design/design-system.md` owns a four-decision model —
+Purpose · Layout · Content · **Theme** — and the Theme is surfaced through three
 registers: `theme:` (color), `mode:` (the typographic hand), `finish:` (the backdrop).
 Eleven of the sixteen proposed "Frames" changed how a slide looks rather than what it
 argues; two were near-duplicates of shipped code (`ruled` ≈ `finish: ledger`,
@@ -194,7 +194,7 @@ building here.
 ### 4.4 `frame.schema.json` has no `admits` field (**verified**)
 
 Its properties are `$schema, id, form, kind, exemptFromChrome, description, cells,
-suppresses, slicing`. Frame-side admissibility genuinely is undeclared — the component
+suppresses, slicing`. Frame-side admissibility genuinely is undeclared — the layout
 side ships (`stage: flow|canvas`, in a generated catalog with a drift test), the frame
 side does not. This is the real gap Law III was reaching for, and it needs motivating
 from this fact rather than from the retired-Sets story.
@@ -272,11 +272,11 @@ the tree.
 
 ## See also
 
-- `design/design-system.md` — the four axes; §2.5's vocabulary law; the three Finish registers.
+- `design/design-system.md` — the four decisions; §2.5's vocabulary law; the Theme's registers.
 - `design/forms.md` — the Form model. Note §751's `form: <frame>` claim overstates what
   ships: `FORM_MODES = ['off', 'standard']`.
 - `2026-07-14-one-frame-model.md` — step A, shipped: the generated stage catalog and
   drift test that replaced the three hand-maintained Sets.
 - `2026-08-24-universal-coda-cell.md` — the coda Cell `plinth` would reuse.
 - `2026-06-11-sketch-finish.md` — the one substantially shipped Mode, and why a hand
-  cannot be a theme.
+  cannot be a palette.

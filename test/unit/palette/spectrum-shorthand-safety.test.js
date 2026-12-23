@@ -89,10 +89,10 @@ describe('no var() in a multi-layer background shorthand (#1528)', () => {
       // keeps the class list inside it honest; this test only cares that whatever
       // paints, paints with longhands.
       ['base/base.modifiers.css', 'section.dark:not(:where(.title, .divider, .closing, .topic, .decision-cover, .compare-code-cover, .compare-split-cover, .list-tabular-cover, .split-panel-cover))', '--bg'],
-      ['components/anchor/divider/divider.styles.css', 'section.divider', '--bg-inverse'],
-      ['components/code/code/code.styles.css', 'section.code pre', '--code-bg'],
-      ['components/code/compare-code/compare-code.styles.css', 'section.compare-code pre', '--code-bg'],
-      ['components/code/compare-code/compare-code.styles.css', 'section.compare-code-block pre', '--code-bg'],
+      ['layouts/anchor/divider/divider.styles.css', 'section.divider', '--bg-inverse'],
+      ['layouts/code/code/code.styles.css', 'section.code pre', '--code-bg'],
+      ['layouts/code/compare-code/compare-code.styles.css', 'section.compare-code pre', '--code-bg'],
+      ['layouts/code/compare-code/compare-code.styles.css', 'section.compare-code-block pre', '--code-bg'],
     ];
     for (const [rel, selector, surface] of want) {
       const css = stripComments(fs.readFileSync(path.join(LIB, rel), 'utf8'));

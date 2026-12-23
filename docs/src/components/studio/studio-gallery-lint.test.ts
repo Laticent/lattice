@@ -17,7 +17,7 @@ const ROOT = join(__dirname, '../../../..');
 const req = createRequire(import.meta.url);
 const { lintText, buildVocab } = req(join(ROOT, 'lib/authoring/lint.js'));
 const vocab = buildVocab();
-const FM = '---\ntheme: cuoio\n---\n\n';
+const FM = '---\npalette: cuoio\n---\n\n';
 type Finding = { rule: string; severity: string; classToken?: string; message: string };
 const problems = (md: string): string[] =>
 	(lintText(FM + md, { vocab }) as Finding[]).filter((f) => f.severity === 'error' || f.severity === 'warning').map((f) => `${f.rule}: ${f.message}`);
@@ -32,7 +32,7 @@ describe('the add-slide gallery', () => {
 		expect(missing).toEqual([]);
 	});
 
-	it('inserts a slide the linter passes, for every component and every look', () => {
+	it('inserts a slide the linter passes, for every layout and every look', () => {
 		// A failing arm first: the old "skeleton + token" build of `list roman` lints, so this test can fail.
 		const list = CATALOG.find((c) => c.name === 'list');
 		expect(list).toBeTruthy();
@@ -74,7 +74,7 @@ describe('Reshape', () => {
 		expect(reshape(out, 'lettered')).toMatch(/class=principles lettered\}/);
 	});
 
-	it('never leaves a required look inert, for every component that declares one, from any look to any look', () => {
+	it('never leaves a required look inert, for every layout that declares one, from any look to any look', () => {
 		const bad: string[] = [];
 		for (const c of CATALOG) {
 			if (!c.variantRequires) continue;

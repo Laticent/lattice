@@ -53,7 +53,7 @@ export { isDesktop };
 export function saveFile(filename, data) {
 	const host = tauri();
 	if (host) {
-		// One dialog at a time. Foundry's component Export saves three files in a loop, and
+		// One dialog at a time. Foundry's layout Export saves three files in a loop, and
 		// each save_file call runs on its own worker thread, so without the queue every
 		// dialog would open at once, stacked on top of each other.
 		const run = (desktopQueue ?? Promise.resolve()).then(() => saveDesktop(host, filename, data));

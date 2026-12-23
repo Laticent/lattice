@@ -1,10 +1,10 @@
 ---
-theme: indaco
+palette: indaco
 size: 16:9
 pagination: true
 header: "Lattice · Reader views"
 lenses:
-  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:9ef3032895494f5996a8d46dfab43a099c5bc9a9fdc4d7460137a0886cb467ac" }
+  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:b5a8a7682465e1e68b8e4a7b2009504ee8cae276d565d6be59083bfabd3fa19f" }
 ---
 
 <!-- @meta{layout=title, lens=recap} -->

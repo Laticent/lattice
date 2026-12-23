@@ -79,7 +79,7 @@ them together.
 
 **Where the motion lives.** The shared surfaces' motion is a few rules in the kit's `tokens.css` (the UI MOTION
 RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
-each component: one place to read it, and no motion bytes in every route's eager JS.
+each layout: one place to read it, and no motion bytes in every route's eager JS.
 
 ## 4. Rules
 

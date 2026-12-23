@@ -100,7 +100,7 @@ owners — but left nothing in their place.
 
 ## The split: an embedded `CodeField` declines the ring
 
-`docs/src/components/studio/editor-theme.ts` exports two themes off one builder;
+`docs/src/components/studio/editor-theme.ts` exports two palettes off one builder;
 `focusRing` is the only difference. The deck Editor takes `true`, `CodeField` takes
 `false`, for two measured reasons:
 
@@ -108,7 +108,7 @@ owners — but left nothing in their place.
   fields and Fabricate's manifest field sit in `rounded-lg border border-border …
   focus-within:border-[var(--accent)]` boxes. (Seven: `grep -rn '<CodeField' docs/src
   --include=*.tsx`. An earlier count said five, having missed the two multi-line JSX
-  mounts — Fabricate's Theme CSS field and FinishStudio's `readOnly` one, which is not a
+  mounts — Fabricate's Palette CSS field and FinishStudio's `readOnly` one, which is not a
   focus stop at all since `editable.of(false)` drops `contenteditable`.) Measured: host radius 8px, host border
   `rgb(122,90,16) 1px` from `focus-within`, plus our square 2px ring 1px inside it — a
   second, square indicator cutting across the rounded one.
@@ -121,7 +121,7 @@ owners — but left nothing in their place.
 Declining the ring never means declining the suppression: `editorChrome` kills the
 dotted default on every surface, ring or no ring.
 
-**One `CodeField` host paints nothing at all** — Fabricate's Theme CSS field
+**One `CodeField` host paints nothing at all** — Fabricate's Palette CSS field
 (`Fabricate.tsx:1077`, `min-h-[320px] flex-1`). That is the status quo, not a
 regression from this change, and it is named here rather than fixed: giving three other
 surfaces a focus treatment is a wider decision than this one.

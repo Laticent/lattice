@@ -24,7 +24,7 @@ const MAX_FACE_BYTES_PER_SHOT = Number(process.env.SHOT_MAX_FACE_BYTES || 1_100_
 
 const SLIDES = 6;
 // Prose, emphasis, code and a table, so a shot draws with the body, heading, italic and mono faces a real deck uses.
-const DECK = `---\ntheme: indaco\n---\n\n${Array.from(
+const DECK = `---\npalette: indaco\n---\n\n${Array.from(
 	{ length: SLIDES },
 	(_, i) => `## Slide ${i + 1}\n\nA paragraph with **bold**, *italic* and \`code\`.\n\n| Item | Value |\n|---|---|\n| one | ${i} |`,
 ).join('\n\n---\n\n')}\n`;

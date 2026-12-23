@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/2358
 
 why now   — the Studio player export now embeds every same-origin picture the SLIDE MARKUP names
             (lib/export/inline-url-media.mjs), but a `url()` in a front-matter `style:` block or
-            a local component's CSS travels in `out.css`, which that pass never reads. The
+            a local layout's CSS travels in `out.css`, which that pass never reads. The
             player's `img-src data:` policy refuses it, so a logo or texture set in deck CSS is
             still blank in the player, and the toast does not say so. Found by the maker-checker
             pass on the fix for 2358-p2.

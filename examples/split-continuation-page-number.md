@@ -1,6 +1,6 @@
 ---
 size: square
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

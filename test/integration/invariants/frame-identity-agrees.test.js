@@ -41,7 +41,7 @@ const path = require('node:path');
 const { runEmulator, ROOT } = require('../../helpers/render');
 const plugins = require('../../../lib/integrations/markdown-it/plugins');
 
-/** The sovereign set, DERIVED — never a literal (lib/components/manifest.schema.json). */
+/** The sovereign set, DERIVED — never a literal (lib/layouts/manifest.schema.json). */
 const SOVEREIGN = new Set(plugins.SOVEREIGN_FRAMES);
 
 // A `class="..."` that is NOT `data-class="..."`, and a `data-frame` that is not

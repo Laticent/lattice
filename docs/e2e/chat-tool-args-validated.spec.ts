@@ -17,7 +17,7 @@ const say = (text: string) => [
 	{ id: 'g', choices: [{ index: 0, delta: { content: text } }] },
 	{ id: 'g', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: USAGE },
 ];
-const DECK = '---\ntheme: cuoio\n---\n\n<!-- @meta{layout=title} -->\n# Plan 2027\n\n---\n\n<!-- @meta{layout=content} -->\n## Old heading\n\n- Point one\n';
+const DECK = '---\npalette: cuoio\n---\n\n<!-- @meta{layout=title} -->\n# Plan 2027\n\n---\n\n<!-- @meta{layout=content} -->\n## Old heading\n\n- Point one\n';
 const REPLY = 'Done looking.';
 
 type Msg = { role: string; content: unknown };

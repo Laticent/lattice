@@ -45,7 +45,7 @@ Untouched (intentional): `gallery.md` regression baseline, `marp.config.js`, `la
 
 - `npm test` — 76/76 pass. Existing unit suite is unaffected.
 - `node lattice-emulator.js examples/chart-family-experiment.md` — renders 16 slides, **0 overflow warnings**.
-- `npx marp examples/chart-family-experiment.md` — file parses; theme loads; no errors. Chart structure is *not* rendered (transforms live only in the emulator path), but the CSS does not break other layouts. Porting the transforms to Marpit plugins is the obvious follow-up if the design is approved.
+- `npx marp examples/chart-family-experiment.md` — file parses; palette loads; no errors. Chart structure is *not* rendered (transforms live only in the emulator path), but the CSS does not break other layouts. Porting the transforms to Marpit plugins is the obvious follow-up if the design is approved.
 - `lattice-runtime.js` — not updated. VS Code preview will show raw lists, no chart rendering. Same fast-follow.
 
 ## Screenshots for inspection
@@ -108,4 +108,4 @@ visual direction holds, the next pass is:
 1. Port the transforms to Marpit plugins (so marp-cli and VS Code preview agree with the emulator).
 2. Implement `gantt` and `kanban` as the second wave.
 3. Add the modifier set named in §1–§3 of the proposal.
-4. Wire the linter rule into `components.json`.
+4. Wire the linter rule into `layouts.json`.

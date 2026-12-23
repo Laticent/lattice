@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * calibrate-venue-prose — how many words does a one-block prose component's slot hold at each venue,
+ * calibrate-venue-prose — how many words does a one-block prose layout's slot hold at each venue,
  * on each canvas family?
  *
  * `venueCapacity.prose` states that budget for the wide canvas. This finds the same number for
  * `square`, `tall` and `strip` (the manifest's `venueCapacity.prose.families`), the way the wide row was
- * measured: write N words into the slot of the component's real slide (`venueProbe`), at each venue, and
+ * measured: write N words into the slot of the layout's real slide (`venueProbe`), at each venue, and
  * take the largest N before the page clips (the same V1/V2 test `check-venue-conformance` applies). A
- * register that holds more or less than the bare component (`venueCapacity.prose.variants`) gets its own row.
+ * register that holds more or less than the bare layout (`venueCapacity.prose.variants`) gets its own row.
  *
- * Usage: node tools/calibrate-venue-prose.js [component,...] [--families=square,tall,strip] [--max=160] [--write] [--json]
- * Default: every component with a `venueCapacity.prose`, a report. `--write` puts the rows in the manifests.
+ * Usage: node tools/calibrate-venue-prose.js [layout,...] [--families=square,tall,strip] [--max=160] [--write] [--json]
+ * Default: every layout with a `venueCapacity.prose`, a report. `--write` puts the rows in the manifests.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { loadAll, manifestBucket } = require('../lib/components');
+const { loadAll, manifestBucket } = require('../lib/layouts');
 const { splitSample, render, VENUE_CLASS } = require('./audit-reading-size');
 const { SIZE_ALIAS } = require('./lib/calibrate-core');
 const { fillSlot } = require('./lib/venue-prose-fill');
@@ -45,7 +45,7 @@ async function measure(browser, m, family, register) {
       keys.push([venue, n]);
     }
   }
-  const { html, dir } = await render(`---\ntheme: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/components', manifestBucket(m), m.name), SIZE_ALIAS[family]);
+  const { html, dir } = await render(`---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name), SIZE_ALIAS[family]);
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 300000 });
@@ -95,7 +95,7 @@ async function main() {
   if (args.includes('--json')) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   if (args.includes('--write')) {
     for (const m of manifests) {
-      const file = path.join(ROOT, 'lib/components', manifestBucket(m), m.name, `${m.name}.manifest.json`);
+      const file = path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name, `${m.name}.manifest.json`);
       const j = JSON.parse(fs.readFileSync(file, 'utf8'));
       j.venueCapacity.prose.families = { ...j.venueCapacity.prose.families, ...Object.fromEntries(Object.entries(result[m.name]).map(([fam, f]) => [fam, {
         row: Object.fromEntries(VENUES.map((v, i) => [v, f.row[i]])),
