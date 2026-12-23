@@ -246,10 +246,12 @@ function CommandShortcut({
     // Pushed to the row's end by taking the free space and right-aligning its text, not by an auto
     // margin: the kit spaces with gap and padding only, and on Starlight pages a layered
     // `* { margin: 0 }` beat the auto margin, so the shortcut sat beside its label.
+    // On the highlighted row it takes the row's ink: muted text on the hover surface measured 3.8:1 (cuoio light,
+    // axe on the kit site's command demo), under the 4.5:1 its 12px needs.
     <span
       data-slot="command-shortcut"
       className={cn(
-        "grow text-right text-xs tracking-widest text-muted-foreground",
+        "grow text-right text-xs tracking-widest text-muted-foreground in-data-[selected=true]:text-accent-foreground",
         className
       )}
       {...props}
