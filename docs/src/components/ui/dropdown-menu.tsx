@@ -2,7 +2,7 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import type * as React from "react"
 
-import { TapAway, useOpenState } from "@/components/ui/tap-away"
+import { TapAway, useOpenState, withClaimedFocus } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
 function DropdownMenu({
@@ -45,6 +45,7 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -52,6 +53,8 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        // The trigger gets focus back only if the person has not put it elsewhere (tap-away.tsx `withClaimedFocus`).
+        onCloseAutoFocus={withClaimedFocus(onCloseAutoFocus)}
         className={cn(
           // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING). box-border: the portal sits outside
           // `.lx-ui`, so without Preflight it was content-box and 10px wider than with it (the code review of #4421).

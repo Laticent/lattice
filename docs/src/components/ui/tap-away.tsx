@@ -3,6 +3,47 @@
 import * as React from "react"
 import { createPortal } from "react-dom"
 
+// Where the last press landed, kept through keys: a click then a quick key is still that click (`withClaimedFocus`).
+// The point too: a tap on a modal list's tap-away layer (below) has the layer as its target, gone by the hand-back.
+let pressedAt: Node | null = null
+let pressedXY: [number, number] = [0, 0]
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => {
+    pressedAt = e.target as Node
+    pressedXY = [e.clientX, e.clientY]
+  }, true)
+}
+
+/**
+ * A dropdown menu's `onCloseAutoFocus`: `handler` (the caller's own) first, then focus goes back to the trigger only while
+ * the PERSON has not put it elsewhere. Radix hands focus back when the menu UNMOUNTS, after its exit animation, and a
+ * modal menu stops blocking the page as soon as it closes (react-menu: `disableOutsidePointerEvents: context.open`).
+ * A Select and a modal Popover block the page until they unmount, and a non-modal one records an outside press itself,
+ * so neither needs this. A click in
+ * that window (the editor, a field) already moved focus, and the hand-back took it away again, so the next keys went to
+ * the trigger (undo-switch-race.spec.ts: Escape on the deck menu, a click in the editor, then Z typed into the deck
+ * switcher). A claim is focus outside the popup and off the page, with the last press outside the popup, on or inside
+ * what holds focus now: a press on a wide wrapper would "contain" any focus at all. Or what holds focus is what sits
+ * under the press's point now: on iOS a tap outside the menu lands on the tap-away layer, which closes the menu and leaves,
+ * and Safari then focuses the editor under the finger and raises the keyboard; the hand-back took it away again (the
+ * owner's iPhone, #4484). Focus an item's own action moved (a
+ * menu item that opens a sheet) is no claim: the sheet returns focus where that hand-back put it. A caller that prevented
+ * the default keeps its own choice.
+ */
+export function withClaimedFocus(handler?: (e: Event) => void): (e: Event) => void {
+  return (e) => {
+    handler?.(e)
+    const box = e.currentTarget
+    const inBox = (n: Node) => box instanceof Node && box.contains(n)
+    const at = pressedAt
+    const active = document.activeElement
+    if (!e.defaultPrevented && at && active && active !== document.body && !inBox(active) && !inBox(at)) {
+      const under = document.elementFromPoint?.(pressedXY[0], pressedXY[1])
+      if (active.contains(at) || (under && active.contains(under))) e.preventDefault()
+    }
+  }
+}
+
 /** The layer is gone by the time the tap's own `click` fires, so that click would land on whatever
  *  sat under it: a button, a tab, another trigger. Under a modal list the tap was never meant to
  *  reach the page, so the one click this gesture produces is dropped, and only that one. A swipe

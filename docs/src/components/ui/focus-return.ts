@@ -143,6 +143,25 @@ export function returnFocus(el: HTMLElement, caret: Caret | null): void {
 }
 
 /**
+ * Where a surface opened from `el` gives focus back when it closes: `el`, unless `el` is an item of a menu, which closes
+ * as the surface opens and is gone by the time the surface closes. Then it is the menu's button, the one Radix names in
+ * the menu's `aria-labelledby` (walked up through a submenu's own item). Without it, a surface that opened before the
+ * menu finished fading out kept the vanished item, and its close left focus on the page body (the deck menu's Deleted,
+ * under load: 2 in 4 on main).
+ */
+export function returnTarget(el: HTMLElement | null): HTMLElement | null {
+  let at = el
+  for (let hops = 0; at && hops < 4; hops++) {
+    const by = at.closest('[role="menu"]')?.getAttribute("aria-labelledby")
+    if (!by) return at
+    const button = document.getElementById(by)
+    if (!(button instanceof HTMLElement)) return el
+    at = button
+  }
+  return at
+}
+
+/**
  * FOCUS GOES BACK TO WHAT OPENED A RADIX DIALOG OR SHEET. A Radix modal returns focus only to its own `Trigger`, and most
  * surfaces open from a plain button or from state (a shortcut, a menu row), so closing one dropped focus to <body>: a
  * keyboard or screen-reader user lost their place (the phone drawer, e2e/studio-mount-on-open.spec.ts; Compose in the
@@ -163,7 +182,8 @@ export function useFocusHandBack({
   return {
     onOpenAutoFocus: (e) => {
       const active = document.activeElement
-      const el = active instanceof HTMLElement && active !== document.body ? active : null
+      // An item of a menu is gone by the close: its menu's button gets focus back instead (`returnTarget`).
+      const el = returnTarget(active instanceof HTMLElement && active !== document.body ? active : null)
       from.current?.caret?.stop()
       from.current = { el, caret: caretWithin(el), launcher: tappedLauncher() }
       onOpenAutoFocus?.(e)

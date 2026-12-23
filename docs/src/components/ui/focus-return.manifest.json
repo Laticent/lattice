@@ -34,6 +34,7 @@
     "raisesTouchKeyboard",
     "resetLastInput",
     "returnFocus",
+    "returnTarget",
     "tappedLauncher",
     "useFocusHandBack"
   ],
@@ -70,6 +71,11 @@
       "name": "returnFocus(el, caret)",
       "type": "function",
       "description": "Focuses el and puts the caret back where it was."
+    },
+    {
+      "name": "returnTarget(el)",
+      "type": "function",
+      "description": "Where a surface opened from el gives focus back: el, or, when el is a menu item (gone by the close), its menu's button."
     }
   ],
   "a11y": {
