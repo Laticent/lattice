@@ -2,11 +2,9 @@ import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, test }
 
 // A slide the deck's CSS picks by its place carries its full-deck place in the Studio's live frame, which renders one
 // slide at a time (lib/engine/positional.js, `supplyablePosition`'s `at`/`of`; the plan on #4461, S1). Slide 2 is
-// hidden. The rules are in the front matter, which the one-slide render carries. The colors themselves do not show in
-// the Studio yet: it does not render a deck's own CSS at all (followups.d/2388-p2-studio-drops-deck-embedded-finish-css.md,
-// 2852-p3-studio-export-ignores-deck-style.md, a HARD RULE #22 decision for the owner). What this pins is the half the
-// engine owns: the class each slide earns, the same in the live frame as in the whole deck. The colors in every export
-// are test/integration/export/positional-css.test.js.
+// hidden. The rules are in the front matter, which the one-slide render carries. What this pins is the half the engine
+// owns: the class each slide earns, the same in the live frame as in the whole deck. The colors those classes pick in
+// the Studio are e2e/studio-deck-style.spec.ts; in every CLI export, test/integration/export/positional-css.test.js.
 test.describe.configure({ timeout: 120_000 });
 
 const DECK = `---

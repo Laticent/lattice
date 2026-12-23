@@ -71,7 +71,7 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
 - **What a place is**: the slide's position among the deck's rendered top-level sections, as the full deck's HTML
   counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<lat-pane>`) never does.
 
-## 3b. S4 — the Studio applies a deck's front-matter `style:` (plan, reviewed 2026-12-23; not built)
+## 3b. S4 — the Studio applies a deck's front-matter `style:` (plan reviewed 2026-12-23; built in #4485)
 
 The owner's decision (2026-12-22, followups.d/2388-p2 and 2852-p3): the Studio applies a deck's front-matter `style:`
 through `sanitizeStyleText`, as the CLI does, and never an in-slide `<style>` tag. Today only the HTML/player export
@@ -102,6 +102,26 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   the install is idempotent and invalidates Lente's `cut:*` memos. Test: cut, install, cut again on one revision.
 - Review tier: the adversarial trio (#25), because author CSS from any opened deck reaches the Studio's live preview
   for the first time.
+
+**As built (#4485).**
+- **One source.** The engine bundle's `deckStyleCss(markdown, html, { scoped })` (lib/playground/index.js) is
+  `exportGlobalCss`; lib/export/author-css.js now reads `readGlobalStyle` from lib/core/front-matter-style.js, so the
+  engine carries author-css.js and not the export scaffold. No lazy entry.
+- **Scoped, measured.** The CLI writes `style:` after the FLAT sheet, whose rules keep their written specificity. The
+  Studio's frames hold the SCOPED sheet, which raises every theme rule by `article.lattice > section`: the author's
+  `section.lattice-pos-n0p3 h2` (0,1,2) lost to the theme's `article.lattice > section h2` (0,1,3) in the live frame
+  (e2e probe, 2026-12-23). So a frame holding the scoped sheet takes `scoped: true`, which packs the author's sheet as
+  the theme is packed (`packTheme`, as Marp does to a deck's own `style:`): both rise by the same amount and rank as
+  they do in the CLI. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written, the CLI's own shape.
+- **The funnels.** `renderInto` writes it first in the author `<style id="lattice-theme">`, under one value
+  (`authorCss`) that the web-reference check, the frame signature, the restyle path and the bake all read, so every
+  cache keys on its text; a new name, not a write to `extraCss`, so the 4K re-render closures re-enter with the caller's
+  own CSS. `buildDeckRender` reads it against the full render, before hidden slides leave, sanitizes it and puts it
+  between the theme and the saved local-component CSS.
+- **Lens places.** The docs build's stand-in (docs/src/lib/lente-places-load-stub.js) loads lib/core/lente-places.mjs on
+  demand; `useLensPlaces` (docs/src/lib/lens-places.ts) gates the lens view's cut, and the Lenses panel's preview awaits
+  the install. Present's reader gate and the v2 approval hash never cut, so they need no wait.
+- **Retired:** followups.d/2388-p2 (in-slide `<style>` stays unapplied, the owner's call) and 2852-p3.
 
 ## 4. Cost (HARD RULE #19)
 

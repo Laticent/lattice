@@ -140,6 +140,10 @@ export function suspendScaleObservers(on: boolean): void {
 	}
 }
 
+/** Opens the frame's author `<style>` when the deck sets a front-matter `style:`, ahead of the Studio's own saved CSS
+ *  (renderInto's `authorCss`; engineering/decisions/2026-12-22-positional-css.md §3b). */
+const DECK_STYLE_MARK = '/* front-matter style */\n';
+
 export type Geom = { width: number; height: number };
 // The web-image kernel, loaded on the first render rather than with the Studio's eager bundle
 // (the route budget counts every eager byte). A render is async already, so it waits here once.
@@ -1620,7 +1624,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Foundry's live
 	 *  layout styles, which have always been appended last so they can override the theme. */
 	function authorStyleContent(extraCss = ''): string {
-		return extraCss ? '/* studio-extra-css */\n' + extraCss : '';
+		// A value that opens with the deck's `style:` (renderInto's `authorCss`) carries its own labels.
+		return !extraCss ? '' : extraCss.startsWith(DECK_STYLE_MARK) ? extraCss : '/* studio-extra-css */\n' + extraCss;
 	}
 
 	/**
@@ -2719,7 +2724,18 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// (lib/core/pane-css.js, through the engine bundle). A frame with no pane gets it back
 				// unchanged, so every other deck's frame signature and bytes stay as they were. The
 				// result still reaches the frame only through `styleElementText` (HARD RULE #22).
-				if (extraCss && PG.widenPaneCss) extraCss = PG.widenPaneCss(extraCss, out.html);
+				// THE DECK'S OWN `style:` (engineering/decisions/2026-12-22-positional-css.md §3b) rides first in the same
+				// element, so the order is the CLI's: engine sheet, theme, `style:`, then the Studio's saved CSS. It is the
+				// export's text (`exportGlobalCss`, through the engine bundle), already widened to this frame's panes; in-slide
+				// `<style>` tags never reach it. A deck with no `style:` gets '' and keeps its bytes. One value, `authorCss`,
+				// feeds every reader below (the web-reference check, the frame signature, the restyle path, the bake), so a
+				// cache that holds the sheet keys on its text. A new name, not a write to `extraCss`: the closures above re-enter
+				// renderInto with the caller's own `extraCss`, which must not arrive already widened or carrying the deck's sheet.
+				const shownExtraCss = extraCss && PG.widenPaneCss ? PG.widenPaneCss(extraCss, out.html) : extraCss || '';
+				// Scoped, because this frame holds the scoped engine sheet: the author's rules then rank against the theme's as they
+				// do against the CLI's flat sheet (lib/playground/index.js `deckStyleCss`).
+				const deckCss = PG.deckStyleCss?.(markdown, out.html, { scoped: true }) ?? '';
+				const authorCss = deckCss ? DECK_STYLE_MARK + deckCss + (shownExtraCss ? '\n' + authorStyleContent(shownExtraCss) : '') : shownExtraCss;
 				// PREVIEW FIDELITY report — free, and only while the overlay is subscribed.
 				// Everything published here was already computed to make the render happen: which
 				// path this deck took, which registry facts forced it, and what position (if any) was
@@ -2864,7 +2880,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				webAllow = allow;
 				// The theme and author CSS reach the frame beside the markup, so their web references
 				// count too: the restyle path swaps that <style> without touching <head>.
-				webBlocked = [...web.blocked, ...remoteRef.webRefsInCss(extraCss || '', extra?.css || '')];
+				webBlocked = [...web.blocked, ...remoteRef.webRefsInCss(authorCss, extra?.css || '')];
 				const webImagesBlocked = web.blocked.length;
 				// The policy's whole web half, not just the origins: an edit that adds a refused
 				// subdomain reference takes that host's wildcard away, and the resident <head> can only
@@ -2877,7 +2893,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
 				const paneSig = paneLayoutsSig([out.html]);
-				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
+				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(authorCss)}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.
 				// The answer is derived in the kernel, shared with the Playground's filmstrip
@@ -2901,7 +2917,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// it is the author's live CSS edit landing on the PATCH path, which reuses the resident
 				// <style> and so silently never applies the new rules. Cheap to close: the two CSS
 				// strings already exist, so the host holds them beside the sig and they decide the hit.
-				const frameCss = { extraCss: extraCss || '', themeCss: extra?.css || '' };
+				const frameCss = { extraCss: authorCss, themeCss: extra?.css || '' };
 				const sameFrameCss = (a: LiveHost['__latticeFrameCss']) => !!a && a.extraCss === frameCss.extraCss && a.themeCss === frameCss.themeCss;
 				// RESTYLE sig — everything a theme/mode change CANNOT re-render in place: the frame
 				// box (geom, which sizes the resident <style>'s singleSlideFrame + the iframe element)
@@ -3060,7 +3076,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The mode rule the shared sheet leaves out (`splitModeRule`): a light/dark toggle lands here, not in a new sheet.
 					const modeEl = doc.getElementById('lattice-sheet-mode');
 					if (modeEl) modeEl.textContent = styleElementText(nextSheet ? splitModeRule(out.css).mode : '');
-					themeStyleEl.textContent = styleElementText(authorStyleContent(extraCss));
+					themeStyleEl.textContent = styleElementText(authorStyleContent(authorCss));
 					const inPlace = swapKind();
 					if (patchSlideBody(live, safe, inPlace)) {
 						claim();
@@ -3244,11 +3260,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					settleWrite = resolve;
 				});
 				(host as LiveHost).__latticeDocSettle = () => settleWrite();
-				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: extraCss || '' });
+				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: authorCss });
 				// writeSrcdoc, not `fr.srcdoc =`: on Firefox a srcdoc set on a frame already in the page loses the service worker, so offline the
 				// runtime, fonts and Mermaid fail to load after the first edit (lib/srcdoc-write.js).
 				writeGen = (host as LiveHost).__latticeWriteGen = ((host as LiveHost).__latticeWriteGen ?? 0) + 1;
-				written = stampWrite(docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), writeGen);
+				written = stampWrite(docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, authorCss, preparedAbsoluteCss)), writeGen);
 				writeSrcdoc(fr, written, frameSlot(host));
 				// srcdoc() runs the sanitize pass; copy its duration out of the shared
 				// closure var before an interleaved render can overwrite it.
