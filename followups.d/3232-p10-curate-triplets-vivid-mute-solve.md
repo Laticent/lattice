@@ -2,7 +2,7 @@
 origin: 3232
 priority: P10
 recorded: 2026-11-22
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §4
 deferred: off-path — logged from a session archive sweep; the triplet solver is not touched by the PR that records it, and today's shipped values pass `--check`

@@ -2,7 +2,7 @@
 origin: 3232
 priority: P9
 recorded: 2026-11-21
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §3
 deferred: blocked — each palette's first category is a brand call for the owner, as carbone's was (#3360 D2)

@@ -2,7 +2,7 @@
 origin: 3410
 priority: P1
 recorded: 2026-11-22
-area: theming
+area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5–§8
 deferred: blocked — waits on #3410 (the spectrum keys, which supply `spectrum: solid left thick`) merging first
