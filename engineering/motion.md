@@ -38,7 +38,8 @@ applies them in its own files.
 [`engineering/decisions/2026-09-02-frame-model-for-motion.md`](decisions/2026-09-02-frame-model-for-motion.md).
 Vetrina tours are content too, and the gate skips them. The exported player's controls
 (`lib/ui/controls.tokens.css`, `--ctl-ease`) ship in exported files, so retiming them is an export
-change and needs the owner's sign-off first (CLAUDE.md §Quality bar).
+change and needs the owner's sign-off first (CLAUDE.md §Quality bar). They hold the house curves'
+values: `--ctl-ease` is `--ease-out`'s and `--ctl-ease-move`, which the progress line runs on, is `--ease-in-out`'s.
 
 ## 2. Ask first: should it move at all?
 
