@@ -1,11 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import sharp from 'sharp';
-import { CHROME, currentSlide, expect, gotoStudio, livePreview, railButtons, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, currentSlide, downloadShareExport, enterPresent, expect, gotoStudio, livePreview, railButtons, setEditorContent, test } from './studio-fixture';
 
 // THE STUDIO APPLIES A DECK'S FRONT-MATTER `style:` (engineering/decisions/2026-12-22-positional-css.md §3b), as the CLI
 // exports do, and never an HTML `<style>` written in a slide (owner, 2026-12-22). Slide 2 is hidden and still counts, so
@@ -61,23 +59,16 @@ async function countColor(png: Buffer, [r, g, b]: [number, number, number]): Pro
 	return n;
 }
 
-async function download(page: Page, format: 'pdf' | 'images' | 'pptx', ext: string): Promise<string> {
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const dl = page.waitForEvent('download', { timeout: 240_000 });
-	await shareExport(page, format);
-	const file = join(mkdtempSync(join(tmpdir(), 'deck-style-')), `deck.${ext}`);
-	writeFileSync(file, readFileSync((await (await dl).path()) as string));
-	await page.keyboard.press('Escape');
-	return file;
-}
-
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
+	// Only the preview test reaches the phone: @crosswidth is what keeps a @webkit-tablet test on desktop. The phone
+	// shows one pane with no slide navigator, so desktop, tablet and WebKit tablet cover the preview there.
+	test.skip(testInfo.project.name === 'mobile', 'the phone has no slide navigator to pick a slide from');
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(4);
 });
 
-test('the preview shows the front-matter style on the slide each rule picks, and no in-slide <style> @gecko', async ({ page }) => {
+test('the preview shows the front-matter style on the slide each rule picks, and no in-slide <style> @gecko @webkit-tablet @crosswidth', async ({ page }) => {
 	expect(await headingColor(page, 2, 'Three')).toBe(RED);
 	expect(await headingColor(page, 3, 'Four')).toBe(BLUE);
 	const one = await headingColor(page, 0, 'One');
@@ -93,18 +84,24 @@ test('the preview shows the front-matter style on the slide each rule picks, and
 	expect(order.ids.indexOf('lattice-sheet')).toBeLessThan(order.ids.indexOf('lattice-theme'));
 });
 
-test('a slide whose place the preview cannot trust takes no positional rule, rather than the cover\'s', async ({ page }) => {
-	// Two headings in one slide split it, so the caller's slide numbers are not the engine's and the preview renders the
-	// slide alone, numbered 1 of 1 (positionIsTrustworthy). Its place classes would be the first slide's (the red team).
-	await setEditorContent(page, `---\npalette: indaco\nstyle: |\n  section:first-of-type h2 { color: ${RED}; }\n---\n\n## Cover\n\n---\n\n## Two\n\n---\n\n# Three\n\n# Three-b\n`);
+test('a deck whose places the preview cannot trust takes no positional rule in the preview, rather than a wrong one', async ({ page }) => {
+	// Two headings in one slide split it, so the caller's slide numbers are not the engine's and the preview renders each
+	// slide alone, numbered 1 of 1 (positionIsTrustworthy answers for the whole deck). Its place classes would be the
+	// first slide's (the red team), so the preview drops them on every slide: the cover loses its rule too. A known limit
+	// (decision note §5); the exports and Present place every slide.
+	await setEditorContent(page, `---\npalette: indaco\nstyle: |\n  h2 { font-style: italic; }\n  section:first-of-type h2 { color: ${RED}; }\n---\n\n## Cover\n\n---\n\n## Two\n\n---\n\n# Three\n\n# Three-b\n`);
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBeGreaterThan(2);
-	expect(await headingColor(page, 1, 'Two')).not.toBe(RED);
+	// The deck's other rule shows first, so the color read below is of a frame that holds the deck's style.
+	for (const [k, name] of [[1, 'Two'], [0, 'Cover']] as const) {
+		await headingColor(page, k, name);
+		const h2 = currentSlide(page).locator('section h2').first();
+		await expect.poll(() => h2.evaluate((el) => getComputedStyle(el).fontStyle)).toBe('italic');
+		expect(await h2.evaluate((el) => getComputedStyle(el).color)).not.toBe(RED);
+	}
 });
 
 test('Present shows it on the same slide', async ({ page }) => {
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const present = page.getByRole('dialog', { name: 'Present' });
-	await expect(present).toBeVisible();
+	const present = await enterPresent(page);
 	await page.keyboard.press('Home');
 	const h2 = present.frameLocator('iframe').first().locator('.lattice h2').first();
 	await expect(h2).toHaveText('One');
@@ -117,7 +114,7 @@ test('Present shows it on the same slide', async ({ page }) => {
 });
 
 test('the PDF export paints it on the right pages, the hidden slide counted', async ({ page }) => {
-	const pdf = await download(page, 'pdf', 'pdf');
+	const pdf = await downloadShareExport(page, 'pdf', 'pdf');
 	test.info().attach('pdf', { path: pdf, contentType: 'application/pdf' });
 	execFileSync('pdftoppm', ['-r', '40', '-png', pdf, pdf.replace(/\.pdf$/, '')]);
 	const pageN = (n: number) => readFileSync(pdf.replace(/\.pdf$/, `-${n}.png`));
@@ -130,7 +127,7 @@ test('the PDF export paints it on the right pages, the hidden slide counted', as
 });
 
 test('the Images export paints it on the right images', async ({ page }) => {
-	const zipFile = await download(page, 'images', 'zip');
+	const zipFile = await downloadShareExport(page, 'images', 'zip');
 	const zip = await JSZip.loadAsync(readFileSync(zipFile));
 	const pngs = Object.keys(zip.files)
 		.filter((n) => /\.png$/i.test(n) && !/thumb/i.test(n))
@@ -143,7 +140,7 @@ test('the Images export paints it on the right images', async ({ page }) => {
 });
 
 test('the PowerPoint export carries it', async ({ page }) => {
-	const pptx = await download(page, 'pptx', 'pptx');
+	const pptx = await downloadShareExport(page, 'pptx', 'pptx');
 	const zip = await JSZip.loadAsync(readFileSync(pptx));
 	const slideXml = async (n: number) => (await zip.file(`ppt/slides/slide${n}.xml`)?.async('string')) ?? '';
 	// Editable text carries the color as a run's fill; a raster slide carries it in its picture. Either way the second
@@ -160,9 +157,7 @@ test('the PowerPoint export carries it', async ({ page }) => {
 });
 
 test('the Stage window shows it on the same slide', async ({ page, context }) => {
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
+	const dialog = await enterPresent(page);
 	await page.keyboard.press('Home');
 	const popup = context.waitForEvent('page');
 	await dialog.getByRole('button', { name: 'Stage', exact: true }).click();

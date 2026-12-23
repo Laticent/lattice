@@ -16,7 +16,12 @@ const cases = [
   ["a slide's own ::after content, which the CLI applies", 'section::after{content:"DRAFT"}', 'article.lattice section::after{content:"DRAFT"}'],
   ['a selector list, each part raised', 'section h2 , li {a:b}', 'article.lattice section h2, article.lattice li{a:b}'],
   ['a comma inside :is() is not a list break', ':is(h1, h2) b{a:b}', 'article.lattice :is(h1, h2) b{a:b}'],
-  ['the document itself stays as written', ':root{--a:1}\nhtml body{x:1}\n:where(:root) p{y:1}', ':root{--a:1}\nhtml body{x:1}\n:where(:root) p{y:1}'],
+  ['the document itself stays as written', ':root{--a:1}\nhtml body{x:1}\n:where(:root) p{y:1}\nbody > h2{z:1}', ':root{--a:1}\nhtml body{x:1}\n:where(:root) p{y:1}\nbody > h2{z:1}'],
+  [
+    'a rule that opens on the document takes the prefix after it',
+    ':root h2{a:1}\nhtml body .x{b:2}\n:root[data-mode] p, li{c:3}',
+    ':root article.lattice h2{a:1}\nhtml body article.lattice .x{b:2}\n:root[data-mode] article.lattice p, article.lattice li{c:3}',
+  ],
   ['grouping rules are entered', '@media print{section h2{a:b} @supports (x:y){p{c:d}}}', '@media print{article.lattice section h2{a:b} @supports (x:y){article.lattice p{c:d}}}'],
   [
     'other at-rules stay byte for byte',

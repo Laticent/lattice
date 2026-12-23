@@ -9,13 +9,12 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadFramesOnWrite } from '@/test/frame-load';
+import { stubResizeObserver } from '@/test/single-slide-harness';
 
-vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
-vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
-vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
-}));
-vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
+vi.mock('../lib/render-engine', async () => (await import('@/test/single-slide-harness')).renderEngineMock);
+vi.mock('../lib/preview-sheet', async () => (await import('@/test/single-slide-harness')).previewSheetMock);
+vi.mock('../lib/theme-fetch', async () => (await import('@/test/single-slide-harness')).themeFetchMock);
+vi.mock('./font-embed.js', async () => (await import('@/test/single-slide-harness')).fontEmbedMock);
 
 import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
@@ -31,12 +30,7 @@ let restoreFrames: () => void = () => {};
 beforeEach(() => {
 	restoreFrames();
 	restoreFrames = loadFramesOnWrite();
-	class RO {
-		observe = vi.fn();
-		unobserve = vi.fn();
-		disconnect = vi.fn();
-	}
-	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
+	stubResizeObserver();
 	deckCss = (md) => (md.includes('style:') ? 'h1{color:rgb(200,30,30)}' : '');
 	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
 		hasTheme: () => false,

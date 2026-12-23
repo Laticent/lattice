@@ -6,14 +6,17 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/core/lente-places-load.js', async () => await import('./lente-places-load-stub.js'));
-let loads = 0;
 vi.mock('../../../lib/core/lente-places.mjs', () => {
-	loads++;
 	throw new Error('chunk gone');
+});
+// Counted at the hook's own call: the test runner keeps a module whose load threw, so the import is not re-run.
+vi.mock('./lente-places-load-stub.js', async (importOriginal) => {
+	const actual = (await importOriginal()) as typeof import('./lente-places-load-stub.js');
+	return { ...actual, installLensPlaces: vi.fn(actual.installLensPlaces) };
 });
 
 import { useLensPlaces } from './lens-places';
-import { lensPlacesInstalled } from './lente-places-load-stub.js';
+import { installLensPlaces, lensPlacesInstalled } from './lente-places-load-stub.js';
 
 const DECK = '---\nstyle: |\n  section:nth-of-type(3) h1 { color: red; }\n---\n\n# One';
 
@@ -36,7 +39,8 @@ describe('a lens place rewrite that never loads', () => {
 		});
 		expect(result.current).toBe(true);
 		expect(lensPlacesInstalled()).toBe(false);
-		expect(loads).toBeGreaterThanOrEqual(1);
+		// The first try and one retry after each wait (lens-places.ts RETRY_MS: 1 s, then 4 s).
+		expect(installLensPlaces).toHaveBeenCalledTimes(3);
 		expect(console.warn).toHaveBeenCalledTimes(1);
 	});
 });

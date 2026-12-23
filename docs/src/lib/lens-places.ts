@@ -5,9 +5,11 @@
 // kept after they load. Present's reader gate and the v2 approval hash read units, never a cut, so they do not wait.
 // This module loads with the Studio, so it imports nothing heavy: the cut's adapter is passed in by the caller.
 import * as React from 'react';
-import { wantsPositional } from '../../../lib/core/positional-gate.js';
+import positionalGate from '../../../lib/core/positional-gate.js';
 import type { Doc } from './lente-host';
 import loadLensPlaces, { installLensPlaces, lensPlacesInstalled } from './lente-places-load-stub.js';
+
+const { wantsPositional } = positionalGate;
 
 /** Whether a lens cut of `deck` is the CLI's cut now: always for a deck that could hold no positional rule, otherwise
  *  once the place rewrite has loaded. */

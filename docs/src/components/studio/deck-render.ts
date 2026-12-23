@@ -168,7 +168,7 @@ export async function buildDeckRender(
 	// §3b). Read against the full render, so a hidden slide still counts for a positional rule and its pane classes count.
 	// In-slide `<style>` tags never reach it. '' for a deck with no `style:`, whose css keeps its bytes.
 	// `css` is the scoped sheet, so the author's rules are raised as it is, to rank against the theme as they do in the CLI;
-	// `flatCss` keeps the CLI's own shape, the text as written after the flat sheet (lib/playground/index.js `deckStyleCss`).
+	// `flatCss` keeps the CLI's own shape, the text as written after the flat sheet (lib/export/author-css.js `deckStyleCss`).
 	const deckPart = (scoped: boolean) => {
 		const text = sanitizeStyleText(PG.deckStyleCss?.(source, out.html, { scoped }) ?? '');
 		return text ? `\n/* front-matter style */\n${text}` : '';

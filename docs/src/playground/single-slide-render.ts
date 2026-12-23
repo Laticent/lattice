@@ -2743,7 +2743,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// renderInto with the caller's own `extraCss`, which must not arrive already widened or carrying the deck's sheet.
 				const shownExtraCss = extraCss && PG.widenPaneCss ? PG.widenPaneCss(extraCss, out.html) : extraCss || '';
 				// Scoped, because this frame holds the scoped engine sheet: the author's rules then rank against the theme's as they
-				// do against the CLI's flat sheet (lib/playground/index.js `deckStyleCss`).
+				// do against the CLI's flat sheet (lib/export/author-css.js `deckStyleCss`).
 				// A SLICE WHOSE PLACE IS NOT KNOWN (no trustworthy position, or the deck render fell back to the slide alone) numbers
 				// itself 1 of 1, so the engine stamps it with the place classes of a deck's first and last slide, and a rule
 				// written for the cover would land on it (the #4485 red team). It keeps no place class: a positional rule then

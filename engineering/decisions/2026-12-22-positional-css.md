@@ -104,8 +104,8 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   for the first time.
 
 **As built (#4485).**
-- **One source.** The engine bundle's `deckStyleCss(markdown, html, { scoped })` (lib/playground/index.js) is
-  `exportGlobalCss`; lib/export/author-css.js now reads `readGlobalStyle` from lib/core/front-matter-style.js, so the
+- **One source.** `deckStyleCss(markdown, html, { scoped })` (lib/export/author-css.js, on the engine bundle's api) is
+  `exportGlobalCss`; author-css.js now reads `readGlobalStyle` from lib/core/front-matter-style.js, so the
   engine carries author-css.js and not the export scaffold. No lazy entry.
 - **Scoped, measured.** The CLI writes `style:` after the FLAT sheet, whose rules keep their written specificity. The
   Studio's frames and exports hold the SCOPED sheet, which raises every theme rule by `article.lattice > section`: the
@@ -113,8 +113,10 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   frame (e2e probe, 2026-12-23). So a document holding the scoped sheet takes `scoped: true`: lib/export/author-css.js
   `scopeAuthorCss` prefixes each top-level selector with `article.lattice `, the same (0,1,1), so a rule ranks as it does
   in the CLI and still selects what it selected there. It reads on the CSS tokenizer and changes selector lists only:
-  nested rules, at-rules other than the grouping ones, declarations and the document's own selectors (`:root`, `html`,
-  `body`) stay as written. The first build used `packTheme`, the theme-sheet scanner; the red team found it glued a
+  nested rules, at-rules other than the grouping ones, declarations and a selector that names only the document
+  (`:root`, `html`, `body`) stay as written. One that opens on the document and names something in it (`:root h2`)
+  takes the prefix after the document part, `:root article.lattice h2`, or it would lose to the theme in the Studio and
+  win in the CLI (the checker). The first build used `packTheme`, the theme-sheet scanner; the red team found it glued a
   comment into the selector, read a bare class as a descendant, broke CSS nesting and strings, moved `:root` onto the
   slide and masked a slide's `::after` content. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written.
   The raise also lifts `style:` over the Studio's saved local-component CSS where both name the same element: the saved
@@ -134,7 +136,8 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   in-slide `<style>`, so cutting the set's body off the end missed whenever one held it.
 - **A slice whose place is unknown** (no trustworthy position, or the deck render fell back to the slide alone) numbers
   itself 1 of 1 and would earn the first and last slide's place classes. renderInto takes them off, so a positional rule
-  misses that slide rather than land the cover's look on it (the red team).
+  misses that slide rather than land the cover's look on it (the red team). The position check answers for the whole
+  deck, so in such a deck no slide of the preview keeps its place (§5).
 - **Read · Article** builds on `buildDeckRender`'s flat sheet, so the deck's `style:` now reaches the Studio's own
   document through `scopedArticleCss`. The article is `contain: paint`, so a box the deck fixes in place stays inside it,
   and the fenced re-host drops `@view-transition`, `@position-try`, `@font-palette-values`, `@function` and
@@ -153,6 +156,10 @@ rule, gated on work counts.
 
 - **The Studio renders a deck's front-matter `style:`, never an in-slide `<style>`** (the owner, 2026-12-22; built in
   #4485, §3b). A positional rule written in a slide's own `<style>` lands in the CLI and stays unapplied in the Studio.
+- **A deck whose slide numbers the preview cannot trust shows no positional rule in the editor preview.** Two headings
+  that split one slide, two pane markers without a pane map, or an unclear hide flag make `positionIsTrustworthy`
+  refuse for the whole deck, and each slice would carry the first slide's places, so renderInto drops them on every
+  slide. Present, the Stage window and every export place each slide; only the editor's single-slide preview misses.
 
 - A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only, and a lens that
   moves its neighbor still refuses to export (the #2053 check). The lint rule `positional-css-as-written` names each
