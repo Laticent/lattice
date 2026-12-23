@@ -32,17 +32,17 @@ beforeEach(() => {
 describe('version slide counts', () => {
 	it('a row with a stored count shows it without parsing the version', () => {
 		const label = checkpointMeta({ id: 'a', ts: 1, label: 'v', source: fresh(THREE), slides: 3 });
-		expect(label).toBe('3 slides');
+		expect(label).toBe('3 pages');
 		expect(parses.n).toBe(0);
 	});
 
 	it('a version saved before counts were stored is counted from its text', () => {
-		expect(checkpointMeta({ id: 'a', ts: 1, label: 'v', source: fresh(THREE) })).toBe('3 slides');
+		expect(checkpointMeta({ id: 'a', ts: 1, label: 'v', source: fresh(THREE) })).toBe('3 pages');
 		expect(parses.n).toBe(1);
 	});
 
 	it('a count that is not a positive whole number is ignored, not shown', () => {
-		for (const slides of [0, -2, 2.5, Number.NaN, '7' as unknown as number]) expect(checkpointMeta({ id: 'a', ts: 1, label: 'v', source: fresh(THREE), slides })).toBe('3 slides');
+		for (const slides of [0, -2, 2.5, Number.NaN, '7' as unknown as number]) expect(checkpointMeta({ id: 'a', ts: 1, label: 'v', source: fresh(THREE), slides })).toBe('3 pages');
 	});
 
 	it('saving a version stores its rendered slide count', () => {
@@ -55,6 +55,6 @@ describe('version slide counts', () => {
 		importStudioState({ index: [{ id: 'b1', title: 'B', builtin: false }], sources: { b1: source }, checkpoints: { b1: [{ id: 'x', ts: 1, label: 'v', source, slides: 99 }] }, chats: {}, settings: {}, instructions: '', onDeviceInstructions: '' } as never, 5);
 		const [cp] = loadCheckpoints('b1');
 		expect(cp.slides).toBeUndefined();
-		expect(checkpointMeta(cp)).toBe('3 slides');
+		expect(checkpointMeta(cp)).toBe('3 pages');
 	});
 });

@@ -2,9 +2,10 @@
 import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildDeckIndex } from '@/lib/deck-outline';
 
 const store = vi.hoisted(() => ({
-	saveSource: vi.fn((_id: string, _src: string, _opts?: { fromShell?: boolean }) => true),
+	saveSource: vi.fn((_id: string, _src: string, _opts?: { fromShell?: boolean; pages?: number }) => true),
 	saveSourceSum: vi.fn(),
 	syncDerivedTitle: vi.fn(),
 	saveActiveDeck: vi.fn(),
@@ -27,7 +28,7 @@ import { useLocalSave } from './use-local-save';
 
 type Props = { deckId: string; source: string };
 
-function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string } } = {}) {
+function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string }; outlined?: string } = {}) {
 	const sourceRef = { current: first.source };
 	const sourceOwnerRef = { current: first.deckId };
 	const deckIdRef = { current: first.deckId };
@@ -38,7 +39,7 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 		practiceRef: { current: opts.practice ?? null },
 		liveShared: () => !!opts.live?.on,
 		caretColumnNowRef: { current: () => null },
-		hub: { get: () => ({ line: '' }) } as never,
+		hub: { get: () => ({ line: '' }), outline: () => (opts.outlined === undefined ? null : buildDeckIndex(opts.outlined)) } as never,
 		writesStopped: () => !!opts.stopped,
 	};
 	const view = renderHook(({ deckId, source }: Props) => useLocalSave(deckId, source, inputs), {
@@ -54,6 +55,7 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 }
 
 const saved = () => store.saveSource.mock.calls.map(([id, src]) => `${id}:${src}`);
+const pagesSaved = () => store.saveSource.mock.calls.map(([id, src, o]) => `${id}:${src}:${o?.pages}`);
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -181,6 +183,25 @@ describe('useLocalSave', () => {
 		type('# AB');
 		act(() => void vi.advanceTimersByTime(400));
 		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', expect.any(Number));
+	});
+
+	it('the open deck\'s save carries the page count of exactly the text the hub outlines', () => {
+		// The hub outlines THREE (three pages); a newer text, or another deck with the same text, stores no count.
+		const THREE = '# A\n\n---\n\n# B\n\n---\n\n# C';
+		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { outlined: THREE });
+		type(THREE);
+		act(() => void vi.advanceTimersByTime(400));
+		type(`${THREE}!`); // a pending keystroke the hub has not outlined: saved with no count
+		act(() => result.current.flushActiveDeck());
+		act(() => void result.current.saveSourceGuarded('d2', THREE)); // another deck, same text: not the open deck's count
+		expect(pagesSaved()).toEqual([`d1:${THREE}:3`, `d1:${THREE}!:undefined`, `d2:${THREE}:undefined`]);
+	});
+
+	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the hub outlines', () => {
+		const { type } = setup({ deckId: 'd1', source: '# Practice' }, { practice: { real: '# Shared' }, outlined: '# Practice!' });
+		type('# Practice!');
+		act(() => void vi.advanceTimersByTime(400));
+		expect(pagesSaved()).toEqual(['d1:# Shared:undefined']);
 	});
 
 	it('a practice deck is never saved: the shared text is written instead', () => {

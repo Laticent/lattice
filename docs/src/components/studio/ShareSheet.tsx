@@ -226,7 +226,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				return;
 			}
 			const embed = await embedPayload(opts);
-			const reason = await sharePdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss, annotations, embed?.bytes, opts.steps);
+			const reason = await sharePdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss, annotations, embed?.bytes, opts.steps, source);
 			const both = [reason, embed?.note].filter(Boolean).join('; ');
 			if (both) onDegraded(both);
 		});

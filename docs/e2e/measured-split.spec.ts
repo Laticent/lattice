@@ -10,7 +10,7 @@
  *  - typing a few words into a packed slide does not change its page count (the memory).
  */
 import { readFileSync } from 'node:fs';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, livePreview, setEditorContent, shareExport, test } from './studio-fixture';
 
 const items = (n: number) => Array.from({ length: n }, (_, i) => `- Item ${i + 1} on the agenda`).join('\n');
 // The count-based control writes `fit: heal`: measuring is the default (lib/core/resolve-fit.js fitPacks).
@@ -104,6 +104,41 @@ test.describe('@crosswidth @webkit-tablet @gecko a chart slide\'s key insight in
 		await setEditorContent(page, '---\nmarp: true\npalette: indaco\nsize: square\n---\n\n<!-- @meta{class=bar} -->\n\n## Support load sits with two teams.\n\n- Platform `412`\n- Billing `388`\n- Mobile `96`\n- Web `71`\n\n> Two teams take four tickets in five.\n');
 		await expect.poll(async () => Object.values((await lastMeasured(page))?.plan ?? {}).some((v) => v && typeof v === 'object' && 'insightOwn' in (v as object)), { timeout: 20000 }).toBe(true);
 		await expect.poll(() => pagesInSlide(page), { timeout: 20000 }).toBe(2);
+	});
+
+	// The deck's count follows what the preview drew (owner, 2026-12-22, event bad7dac7; studio-store `deckPages`): Lente
+	// counts the chart slide as one page, the measured split gives its insight a second, and the deck chip, the status
+	// strip and the stored count say two. Before, the chip said "1 page or more" and the strip "1 slide".
+	test('the deck chip and the status strip count the page the measured split adds', async ({ page }) => {
+		await gotoStudio(page);
+		await setEditorContent(page, '---\nmarp: true\npalette: indaco\nsize: square\n---\n\n<!-- @meta{class=bar} -->\n\n## Support load sits with two teams.\n\n- Platform `412`\n- Billing `388`\n- Mobile `96`\n- Web `71`\n\n> Two teams take four tickets in five.\n');
+		await expect.poll(() => pagesInSlide(page), { timeout: 20000 }).toBe(2);
+		await expect(deckSwitcher(page)).toContainText(/(^|\D)2 pages$/);
+		await expect(page.getByText(/ · 2 pages$/).filter({ visible: true }).first()).toBeVisible();
+		await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')))).toContain(2);
+	});
+
+	// An export writes the deck's full total (P3): the PDF's own page count is stored under the deck text's fingerprint
+	// (studio-store `fnv`), and the chip names it.
+	test('a PDF export stores the page total of the PDF it wrote, and the chip names it', async ({ page }) => {
+		await gotoStudio(page);
+		await setEditorContent(page, '---\nmarp: true\npalette: indaco\nsize: square\n---\n\n# Support review\n\n---\n\n<!-- @meta{class=bar} -->\n\n## Support load sits with two teams.\n\n- Platform `412`\n- Billing `388`\n- Mobile `96`\n- Web `71`\n\n> Two teams take four tickets in five.\n');
+		await expect(livePreview(page).locator('section').first()).toBeVisible();
+		await page.getByRole('button', { name: 'Share', exact: true }).click();
+		const download = page.waitForEvent('download', { timeout: 60_000 });
+		await shareExport(page, 'pdf');
+		const d = await download;
+		await expectNotice(page, /PDF ready( \([^)]+\))?\./);
+		const { PDFDocument } = await import('pdf-lib');
+		const fs = await import('node:fs');
+		const pdfPages = (await PDFDocument.load(fs.readFileSync((await d.path()) as string))).getPageCount();
+		expect(pdfPages).toBeGreaterThan(1);
+		const text = (await deckEditorText(page)) ?? '';
+		let h = 0x811c9dc5;
+		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+		const key = `${text.length}:${(h >>> 0).toString(36)}`;
+		await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')[k], key)).toBe(pdfPages);
+		await expect(deckSwitcher(page)).toContainText(new RegExp(`(^|\\D)${pdfPages} pages$`));
 	});
 });
 

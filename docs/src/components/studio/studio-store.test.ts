@@ -31,6 +31,7 @@ import {
 	metaFor,
 	ON_DEVICE_INSTRUCTIONS_MAX,
 	onSourceWriteError,
+	pagesLabel,
 	resolveTitle,
 	retitleSource,
 	SETTINGS_EVENT,
@@ -45,7 +46,7 @@ import {
 	saveSettings,
 	saveSource,
 	setDeckLabel,
-	slideCountLabel,
+	slideCount,
 	storedTitleFor,
 	syncDerivedTitle,
 	titleFromSource,
@@ -64,7 +65,7 @@ describe('studio-store — deck index', () => {
 		// No slide-count label on the rows: counting rendered slides parses every deck, and a boot
 		// loads this list five times. The switcher asks `deckMetaFor` when it opens instead.
 		expect(list.every((d) => !('meta' in d))).toBe(true);
-		expect(deckMetaFor(list[0].id)).toBe(metaFor(deckSource(DECKS[0])));
+		expect(deckMetaFor(list[0].id)).toBe(pagesLabel(slideCount(deckSource(DECKS[0]))));
 	});
 
 	it('deckSourceFor is the text deckSource(d) gave, without splitting a list row', () => {
@@ -85,9 +86,42 @@ describe('studio-store — deck index', () => {
 
 	it('deckMetaFor counts the stored source, so an edited deck reads its new count', () => {
 		const d = createDeck('Counted', '# One\n\n---\n\n# Two');
-		expect(deckMetaFor(d.id)).toBe('2 slides');
+		expect(deckMetaFor(d.id)).toBe('2 pages');
 		saveSource(d.id, '# One\n\n---\n\n# Two\n\n---\n\n# Three');
-		expect(deckMetaFor(d.id)).toBe('3 slides');
+		expect(deckMetaFor(d.id)).toBe('3 pages');
+	});
+
+	// The stored count (owner, 2026-12-22, event b26e3f48): the switcher names a saved deck's pages from its list entry,
+	// written by the save that knew them, and counts a deck only when no count matches its stored text.
+	it('deckMetaFor reads the count a save stored, without counting the deck', () => {
+		const d = createDeck('Stored count', '# One\n\n---\n\n# Two');
+		// 9 is not what the text makes (2): the label can only have come from the stored count.
+		saveSource(d.id, '# One\n\n---\n\n# Two', { pages: 9 });
+		expect(deckMetaFor(d.id)).toBe('9 pages');
+	});
+
+	it('a stored count goes stale with its text: a save without one, or a write from outside, is counted again', () => {
+		const d = createDeck('Stale count', '# One');
+		saveSource(d.id, '# One', { pages: 9 });
+		saveSource(d.id, '# One\n\n---\n\n# Two');
+		expect(deckMetaFor(d.id), 'a save that held no count stores none').toBe('2 pages');
+		saveSource(d.id, '# One', { pages: 9 });
+		localStorage.setItem(`lattice-studio-src-${d.id}`, JSON.stringify('# A\n\n---\n\n# B\n\n---\n\n# C'));
+		expect(deckMetaFor(d.id), 'another length: the stored count no longer names this text').toBe('3 pages');
+		// A restore, an import or a sync saves through saveSource with no count: even the same text is counted again.
+		saveSource(d.id, '# One', { pages: 9 });
+		saveSource(d.id, '# One');
+		expect(deckMetaFor(d.id), 'a save from outside the open deck keeps no count').toBe('1 page');
+	});
+
+	it('a deck counted once stores its count with its list entry, beside its title', () => {
+		const d = createDeck('Counted once', '# One\n\n---\n\n# Two');
+		saveSource(d.id, '# One\n\n---\n\n# Two');
+		const before = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d.id];
+		expect(before?.[3], 'no count yet').toBeUndefined();
+		expect(deckMetaFor(d.id)).toBe('2 pages');
+		const after = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d.id];
+		expect(after).toEqual([before[0], before[1], null, 2, expect.stringMatching(/^\d+:[0-9a-z]+$/)]);
 	});
 
 	it('createDeck appends a persisted, editable deck', () => {
@@ -253,7 +287,7 @@ describe('studio-store — per-deck source', () => {
 		expect(out?.startsWith('\uFEFF'), 'a stored BOM reached the app').toBe(false);
 		expect(out).toBe('---\npalette: indaco\n---\n\n# One\n');
 		// …and the front matter is front matter again, which is the whole point of the byte.
-		expect(metaFor(out ?? '')).toBe('1 slide');
+		expect(metaFor(out ?? '')).toBe('1 page');
 	});
 
 	it('leaves a missing deck source null rather than inventing an empty one', () => {
@@ -261,17 +295,17 @@ describe('studio-store — per-deck source', () => {
 	});
 
 	it('metaFor counts slides — agreeing with the rail splitter on tight separators', () => {
-		expect(metaFor('a\n\n---\n\nb\n\n---\n\nc')).toBe('3 slides');
-		expect(metaFor('only one')).toBe('1 slide');
+		expect(metaFor('a\n\n---\n\nb\n\n---\n\nc')).toBe('3 pages');
+		expect(metaFor('only one')).toBe('1 page');
 		// An empty deck says so; front matter alone is still empty (isBlankDeck).
-		expect(metaFor('')).toBe('No slides');
-		expect(metaFor('---\npalette: cuoio\n---\n\n')).toBe('No slides');
-		expect(slideCountLabel(0)).toBe('No slides');
+		expect(metaFor('')).toBe('No pages');
+		expect(metaFor('---\npalette: cuoio\n---\n\n')).toBe('No pages');
+		expect(pagesLabel(0)).toBe('No pages');
 		// Tight + trailing separators count the same as the live rail (splitSlides),
 		// not the old per-variant regex (which over/under-counted these).
-		expect(metaFor('# A\n---\n# B')).toBe('2 slides');
+		expect(metaFor('# A\n---\n# B')).toBe('2 pages');
 		// A trailing separator is a blank last slide: the engine renders it and the PDF counts it.
-		expect(metaFor('# A\n\n---\n\n# B\n\n---\n')).toBe('3 slides');
+		expect(metaFor('# A\n\n---\n\n# B\n\n---\n')).toBe('3 pages');
 	});
 });
 
@@ -1114,6 +1148,12 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const mirror = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
 		expect(mirror[sq.id]?.[2]).toBe('square');
 		expect(mirror[plain.id]?.length, 'no size: two fields, as before').toBe(2);
+		// With a page count: the size slot holds the size, or null, which the pre-paint (studio.astro) skips as no size.
+		st.saveSource(sq.id, '---\nsize: square\n---\n# Square\n', { pages: 1 });
+		st.saveSource(plain.id, '# Plain\n', { pages: 1 });
+		const counted = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
+		expect(counted[sq.id]?.slice(2, 4)).toEqual(['square', 1]);
+		expect(counted[plain.id]?.slice(2, 4)).toEqual([null, 1]);
 	});
 
 	it('a mirror entry written before the size field learns the size when its deck is opened', async () => {

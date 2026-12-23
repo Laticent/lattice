@@ -253,6 +253,10 @@ const STEPS = [
   // modules through Vite). dist/ only: ~1.8 MB is too large to commit. See
   // engineering/decisions/2026-09-27-studio-export-one-engine.md.
   { label: 'PDF writer bundle (dist/lattice-pdf-compose-min.js)', script: 'build-pdf-compose.js', uncommitted: true },
+  // The Studio's built-in decks' page counts, measured by the CLI's PDF render above and committed with each deck's
+  // fingerprint (owner, 2026-12-22, event bad7dac7). A plain build renders only a deck whose fingerprint is missing;
+  // --check compares fingerprints and needs no browser.
+  { label: 'built-in deck pages (docs/src/components/studio/builtin-pages.json)', script: 'build-builtin-pages.mjs' },
   { label: 'VS Code snippets', script: 'build-snippets.js' },
   { label: 'per-component docs', script: 'build-layout-docs.js' },
   { label: 'doc portal (layouts.md/.json)', script: 'build-docs-portal.js', uncommitted: true },
