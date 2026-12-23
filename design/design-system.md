@@ -1034,7 +1034,7 @@ Output: `lattice.css` (committed). Header comment lists source files.
 until #1783. It is on-demand: the narrow, ~0.5s answer to "is `dist/lattice.css`
 what `bundle()` computes?" when you want just that one.
 
-What runs in CI is the broader `build:check:all`, in the **`unit` job immediately
+What runs in CI is the broader `build:check:all`, in its own **`unit-build-check` job, immediately
 after the full build**, re-running all 39 generators' own `--check`. Where it
 sits is the whole point, and it asks a different question from the `lint` job's
 `build:check`:
@@ -1043,7 +1043,7 @@ sits is the whole point, and it asks a different question from the `lint` job's
   regenerated artifact?" A staleness question about the checkout, so it must run
   before a build or it passes vacuously. It uses `--exclude-uncommitted` and so
   never looks at `dist/`.
-- **`build:check:all` (unit job, after the build)** — "does each generator still
+- **`build:check:all` (`unit-build-check` job, after the build)** — "does each generator still
   verify clean against a freshly built tree?" It is the only CI gate that looks
   at the 25 built-not-committed artifacts.
 

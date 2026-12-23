@@ -55,8 +55,8 @@ nothing.
   An age `ps` cannot read, or one older than the runner, counts as unknown and is never a kill: Ubuntu 24.04's
   procps-ng 4.0.4 wraps the age of a process born mid-scan to `441077234-00:18:40` (run 48079610029, which killed a
   leg over this file's own fixture). Each leg pays
-  the ~3 min of install and build again: about 3.3 more runner-minutes a run, for
-  legs that finish in about 9 min.
+  the ~3 min of install and build again, for legs that finish in about 9 min; the
+  check's own job adds its own ~3 min of setup a run (285 s in all on its first PR run).
 - **`integration`** — code changes only, `needs: changes` (it runs beside
   `unit`, not after it), single Node (22), **sharded across four runners**:
   check runs `integration (node 22, shard K/4)`, `fail-fast: false`.

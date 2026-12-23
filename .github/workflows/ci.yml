@@ -120,8 +120,8 @@ permissions:
 #     projected ~9.3 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
 #
 #   unit-build-check (split from unit leg 1 2026-12-23, owner's call): not in the sample above. Cap 15m is ~3x an
-#     estimate of ~5 min from the queue's step means that day: npm ci ~66 s, build ~117 s, build:check:all ~113 s.
-#     Re-derive it from real runs.
+#     estimate of ~5 min from the queue's step means that day (the day's 38 queue runs: npm ci ~73 s, build ~112 s,
+#     build:check:all ~114 s); its first PR run took 285 s (run 51428484332). Re-derive it from real runs.
 #
 #   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
 #     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
@@ -527,7 +527,7 @@ jobs:
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -547,7 +547,7 @@ jobs:
   # ITS OWN JOB (owner's pick, 2026-12-23, command center event 8fd3f049: "Check gets own job"). It used to run on unit
   # leg 1 only, so that leg carried ~2 more minutes than the others: in the queue on 2026-12-23 leg 1/2 ran 770 s at the
   # median, 1,007 at p90 and 1,213 at most (cancelled at its 20-minute cap on #4504, run 51396502964, no test failing),
-  # against 672 / 877 / 908 for leg 2/2 (33 runs), with the tests themselves balanced (464 vs 482 s). Here it costs its
+  # against 672 / 877 / 908 for leg 2/2 (the day's first 33 queue runs; figures move ~1-2% with the window), with the tests themselves balanced (464 vs 482 s). Here it costs its
   # own setup (~3 runner-minutes a run, accepted) and runs beside the legs, so no leg waits on it. Same `if:` as `unit`,
   # and like `unit` it never waits on `changes`: it skips exactly when the unit legs skip, and the gate requires it.
   unit-build-check:
@@ -795,7 +795,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -1015,7 +1015,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
