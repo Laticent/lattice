@@ -989,19 +989,24 @@ export class SyncEngine {
 		let bytes: Uint8Array | null = null;
 		let local = e.sha256;
 		if (deck) {
-			// deck.md goes up only once the doc files hold its text: no pending edits, and a stamp that matches it.
+			// deck.md goes up only under a stamp that names its bytes, and with no pending edits. An update file promoted
+			// after this push listed the vault can still trail it by a cycle: the other device refreshes from its doc files
+			// meanwhile (an `ls` that matches), so nothing is lost or doubled.
 			if (pendingDecks.has(deck)) return false;
 			// The bytes first, hashed here, then the stamp, then the pending files. A save writes its pending file, then the
 			// stamp, then deck.md, so bytes read first are named by the stamp read after them, or the push waits. Checked
 			// against the listing's hash and read later, a save in between sent the new bytes under the old `ls`: Lattice's
 			// own write read as an outside edit on the next device to pull it, which adopted it again and doubled its new
 			// lines (S6c's close property test, seed 79).
-			bytes = await bytesOf(await this.d.vault.read(path));
+			// Gone since the listing (removed, or moved to the Trash): the next cycle sends the removal; this one waits.
+			const blob = await this.d.vault.read(path).catch(() => null);
+			if (!blob) return false;
+			bytes = await bytesOf(blob);
 			local = await sha256Hex(bytes);
 			const head = await this.decks?.head(deck);
 			if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== local)) return false;
 			const pend = await this.d.vault.list(`.lattice/decks/${deck}/pending`).catch(() => [] as Entry[]);
-			if (pend.some((p) => !p.deleted && PENDING_RE.test(p.path))) return false;
+			if (pend.some((p) => !p.deleted && !p.damaged && PENDING_RE.test(p.path))) return false;
 			props = { ls: local };
 			if (head) {
 				stamped = head;
