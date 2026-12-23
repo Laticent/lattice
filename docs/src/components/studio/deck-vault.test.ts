@@ -322,6 +322,59 @@ describe('a move that leaves decks behind says why (#33)', () => {
 		}
 	});
 
+	it.each([
+		[2, { moved: 2, failed: 0 }],
+		[3, { moved: 1, failed: 1, reasons: ['deck-a: its key changed during the move (a save landed)'] }],
+	] as const)('tries a deck three times: %i saves mid-move gives %o', async (n, want) => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const real = DeckVault.prototype.moveIn;
+		let saves = 0;
+		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+			const back = await real.call(this, id, text);
+			if (id === 'deck-a' && saves < n) mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- save ${++saves}\n`));
+			return back;
+		};
+		try {
+			seedLegacy();
+			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject(want);
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(n === 3); // left in its key only past the third try
+		} finally {
+			DeckVault.prototype.moveIn = real;
+			warn.mockRestore();
+		}
+	});
+
+	// The deck deleted between two tries (a save landed, then its delete's Undo window ended): the move stops on it, and
+	// the file the first try wrote goes to the Trash with the delete, so no live copy lists the deck again.
+	it('stops on a deck deleted between tries, and leaves no live file of it', async () => {
+		const real = DeckVault.prototype.moveIn;
+		let done = false;
+		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+			const back = await real.call(this, id, text);
+			if (id === 'deck-a' && !done) {
+				done = true;
+				mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
+				expect(stageDeckDelete(id)).toBe(true);
+				expect(purgeDeckDelete(id)).toBe(true);
+			}
+			return back;
+		};
+		try {
+			seedLegacy();
+			await decksReady();
+			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 1, failed: 0 });
+			await deckVaultSettled();
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
+			const live = (await vault.list('Decks')).map((e) => e.path);
+			expect(live).not.toContain(deckPath('deck-a'));
+			reload();
+			await decksReady();
+			expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-a')).toBe(false);
+		} finally {
+			DeckVault.prototype.moveIn = real;
+		}
+	});
+
 	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
