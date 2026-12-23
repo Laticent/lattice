@@ -343,6 +343,21 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect(deletedRow(page, 'Reload deck')).toContainText('7 days left');
 	});
 
+	// Deleted opened while a window's end is still moving the deck to the Trash: the stage is gone and the file not there
+	// yet, so its first read finds neither. The vault's lock, held here, keeps the move waiting until Deleted has read.
+	test('Deleted opened while a deck is on its way to the Trash lists it once it lands', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Moving deck', 'on its way', { inWindow: true, stopped: true });
+		await holdVaultLock(page);
+		await page.clock.runFor(8000); // the window ends: the stage goes, and the move to the Trash waits on the lock
+		await expect.poll(() => stagedIds(page)).toEqual([]);
+		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'lattice-vault'))).toBe(true);
+		await openDeletedFromSwitcher(page);
+		await expect(page.getByText('Nothing deleted')).toBeVisible(); // read in the gap: neither staged nor in the Trash
+		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+		await expect(deletedRow(page, 'Moving deck')).toContainText('7 days left');
+	});
+
 	test('another tab lists a delete at once, and its Restore brings the deck back in the tab that deleted it', async ({ page, context }) => {
 		await decksInVault(page);
 		await gotoStudio(page);
