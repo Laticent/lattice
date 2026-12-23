@@ -6,6 +6,9 @@ import { deckSwitcher, editorText, expect, gotoStudio, test } from './studio-fix
 // got them (undo-switch-race.spec.ts, red under load: Escape on the deck menu, a click in the editor, Z lost). The shared
 // popups now hand back only while focus is still theirs (ui/focus-return.ts `keepClaimedFocus`).
 //
+// An item's own action that moves focus (a menu item opening a sheet) still gets the hand-back: only a press outside,
+// on what then holds focus, counts as the person's claim (`focusClaimed`).
+//
 // The order is forced: the test holds the menu's exit animation for seconds, so the click always lands before the
 // unmount, and the keys go only after it. Every wait is a signal (#32).
 
@@ -35,5 +38,29 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await page.keyboard.press('ControlOrMeta+End');
 		await page.keyboard.type('Z');
 		await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
+	});
+
+	// The other side of the rule: focus an ITEM moved (Deleted opens its sheet) is not the person's claim, and the sheet's
+	// close returns focus to the deck switcher. A first cut that kept any focus outside the menu left it on the page body
+	// here (the checker's catch, A/B against main). And when the sheet opens before the menu has faded out (under load: 2 in
+	// 4 on main with traces on), it took the vanished item as its place to return to, and its close left focus on the page
+	// body. It takes the menu's button now (focus-return.ts `returnTarget`). The menu's exit is held here, so the sheet
+	// always opens first.
+	test('an item that opens a sheet: closing the sheet gives focus back to the menu button', async ({ page }) => {
+		await gotoStudio(page);
+		await page.addStyleTag({ content: '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 3s !important; }' });
+		await deckSwitcher(page).focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.getByRole('menuitem', { name: 'Deleted', exact: true }).focus();
+		await page.keyboard.press('Enter');
+		const sheet = page.getByRole('dialog');
+		await expect(sheet).toBeVisible();
+		// The sheet is open while the menu is still fading: it recorded where to return to before the item went.
+		await expect(page.locator('[data-slot="dropdown-menu-content"][data-state="closed"]')).toHaveCount(1);
+		await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 15_000 });
+		await page.keyboard.press('Escape');
+		await expect(sheet).toHaveCount(0);
+		await expect(deckSwitcher(page)).toBeFocused();
 	});
 });

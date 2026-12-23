@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
-import { type Caret, caretWithin, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
+import { type Caret, caretWithin, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
@@ -332,7 +332,7 @@ function SheetContent({
           // A tap decided on the scrim that Radix never reported (no click came) is not carried into the next opening.
           decided.current = false
           const active = document.activeElement
-          returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
+          returnTo.current = returnTarget(active instanceof HTMLElement && active !== document.body ? active : null)
           caret.current?.stop()
           caret.current = caretWithin(returnTo.current)
           launcher.current = tappedLauncher()
@@ -345,9 +345,13 @@ function SheetContent({
           at?.stop() // every close ends the watch, whichever branch below runs
           returnTo.current = null
           caret.current = null
-          // Focus the person put elsewhere since stays there: Radix's own hand-back would take it to the trigger.
+          // A click elsewhere during the exit keeps its focus: Radix's own hand-back would take it to the trigger.
           keepClaimedFocus(e)
           if (e.defaultPrevented || !el?.isConnected) return
+          const active = document.activeElement
+          const box = e.currentTarget
+          const unclaimed = !active || active === document.body || (box instanceof Node && box.contains(active))
+          if (!unclaimed) return
           e.preventDefault()
           // Not into a text field on a touch screen: it can raise the keyboard. The control that opened the sheet
           // takes focus instead, when it is still there (focus-return.ts).

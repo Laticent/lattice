@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { caretWithin, FOCUS_RETURN, focusClaimed, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
+import { caretWithin, FOCUS_RETURN, focusClaimed, focusLauncher, keepClaimedFocus, raisesTouchKeyboard, resetLastInput, returnFocus, returnTarget, tappedLauncher } from '@/components/ui/focus-return';
 
 const real = window.matchMedia;
 const pointer = (fine: boolean) => {
@@ -217,8 +217,11 @@ describe('keepClaimedFocus', () => {
 		box.dispatchEvent(e);
 		return e;
 	};
+	afterEach(() => resetLastInput());
+	const press = (at: Element) => at.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 	it('keeps focus the person moved out of the closing popup (a click in the editor during the exit animation)', () => {
 		const { box, field, done } = setup();
+		press(field);
 		field.focus();
 		expect(focusClaimed(box)).toBe(true);
 		expect(close(box).defaultPrevented).toBe(true);
@@ -233,12 +236,61 @@ describe('keepClaimedFocus', () => {
 		expect(close(box).defaultPrevented).toBe(false);
 		done();
 	});
+	it('hands back when focus moved with no press outside: an item that opens a dialog (keyboard or a click on the item)', () => {
+		const { box, item, field, done } = setup();
+		field.focus(); // moved by code: no press at all
+		expect(focusClaimed(box)).toBe(false);
+		expect(close(box).defaultPrevented).toBe(false);
+		press(item); // the click on the item itself, inside the popup
+		field.focus();
+		expect(close(box).defaultPrevented).toBe(false);
+		done();
+	});
+	it('a press outside on something other than what holds focus is not a claim', () => {
+		const { box, field, done } = setup();
+		const other = el('<p>elsewhere</p>');
+		document.body.append(other);
+		press(other);
+		field.focus();
+		expect(focusClaimed(box)).toBe(false);
+		// A press on a wide wrapper around the field (the page's own layout) is no claim either.
+		const wrap = el('<div></div>');
+		document.body.append(wrap);
+		wrap.append(field);
+		press(wrap);
+		field.focus();
+		expect(focusClaimed(box)).toBe(false);
+		wrap.remove();
+		other.remove();
+		done();
+	});
 	it("leaves a caller's own choice alone", () => {
 		const { box, field, done } = setup();
+		press(field);
 		field.focus();
 		let seen = false;
 		const e = close(box, (ev) => { seen = true; ev.preventDefault(); });
 		expect(seen && e.defaultPrevented).toBe(true);
 		done();
+	});
+});
+
+describe('returnTarget', () => {
+	it("gives a menu item's place to the menu's button, through a submenu, and leaves anything else as it is", () => {
+		const host = el(`<div>
+			<button id="t">Deck</button>
+			<div role="menu" aria-labelledby="t"><div role="menuitem" id="sub-t">More</div><div role="menuitem" id="i">Deleted</div></div>
+			<div role="menu" aria-labelledby="sub-t"><div role="menuitem" id="deep">Deep</div></div>
+			<div role="menu"><div role="menuitem" id="nolabel">x</div></div>
+			<input id="f">
+		</div>`);
+		document.body.append(host);
+		const by = (id: string) => document.getElementById(id) as HTMLElement;
+		expect(returnTarget(by('i'))).toBe(by('t'));
+		expect(returnTarget(by('deep'))).toBe(by('t'));
+		expect(returnTarget(by('f'))).toBe(by('f'));
+		expect(returnTarget(by('nolabel'))).toBe(by('nolabel'));
+		expect(returnTarget(null)).toBe(null);
+		host.remove();
 	});
 });
