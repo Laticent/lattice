@@ -90,24 +90,27 @@
 
   /* ---- Act 1: the graph constellation ---- */
   .cw-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform; }
-  .cw-gnode { position: absolute; top: 0; left: 0; transform-style: preserve-3d; white-space: nowrap;
+  /* Nodes + edges are built in JS (createElement), so they never carry Astro's
+     scope hash: anchor under the scoped .cw-graph and mark the dynamic subtree
+     :global() so the card/edge chrome applies (as ConceptGraph.astro does). */
+  .cw-graph :global(.cw-gnode) { position: absolute; top: 0; left: 0; transform-style: preserve-3d; white-space: nowrap;
     will-change: transform, opacity; display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 7px 12px; border-radius: 10px; background: var(--bg); border: 1.5px solid var(--border);
     box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--text-heading) 50%, transparent); }
-  .cw-gnode b { font: 700 13px/1.1 var(--sl-font-system, serif); color: var(--text-heading); }
-  .cw-gnode span { font: 600 8px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
-  .cw-gnode.axis b { color: var(--text-body); }
-  .cw-gnode.form { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft);
+  .cw-graph :global(.cw-gnode b) { font: 700 13px/1.1 var(--sl-font-system, serif); color: var(--text-heading); }
+  .cw-graph :global(.cw-gnode span) { font: 600 8px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
+  .cw-graph :global(.cw-gnode.axis b) { color: var(--text-body); }
+  .cw-graph :global(.cw-gnode.form) { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft);
     box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--accent) 55%, transparent); }
-  .cw-gnode.form b { color: var(--accent); }
-  .cw-gnode.join { background: var(--accent); border-color: var(--accent); }
-  .cw-gnode.join b { color: var(--on-accent); } .cw-gnode.join span { color: color-mix(in srgb, var(--on-accent) 75%, transparent); }
-  .cw-gnode.noun { border-style: dashed; }
-  .cw-gedge { position: absolute; top: 0; left: 0; height: 2px; transform-origin: 0 50%; border-radius: 2px;
+  .cw-graph :global(.cw-gnode.form b) { color: var(--accent); }
+  /* --text-muted on --accent-soft is under 4.5:1 on 17 of 36 palette x mode pairs; --text-body clears all 36 (ConceptGraph.astro). */
+  .cw-graph :global(.cw-gnode.form span) { color: var(--text-body); }
+  .cw-graph :global(.cw-gnode.noun) { border-style: dashed; }
+  .cw-graph :global(.cw-gedge) { position: absolute; top: 0; left: 0; height: 2px; transform-origin: 0 50%; border-radius: 2px;
     will-change: transform, opacity;
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 16%, transparent)); }
-  .cw-gedge.struct { background: linear-gradient(90deg, color-mix(in srgb, var(--muted-mark) 60%, transparent), color-mix(in srgb, var(--muted-mark) 14%, transparent)); }
-  .cw-gedge.ortho { height: 1px; background: repeating-linear-gradient(90deg, var(--muted-mark) 0 5px, transparent 5px 11px); }
+  .cw-graph :global(.cw-gedge.struct) { background: linear-gradient(90deg, color-mix(in srgb, var(--muted-mark) 60%, transparent), color-mix(in srgb, var(--muted-mark) 14%, transparent)); }
+  .cw-graph :global(.cw-gedge.ortho) { height: 1px; background: repeating-linear-gradient(90deg, var(--muted-mark) 0 5px, transparent 5px 11px); }
 
   /* ---- Act 2: the slide (z-plane stack) ---- */
   .cw-stack { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 16 / 9; transform-style: preserve-3d;
