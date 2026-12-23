@@ -95,7 +95,7 @@ test('a preview scrolls a slide link to the slide with that id, else to the slid
 // Press and hold (frame-agents.mjs `linkGuardAgent`): Safari's link menu does not reach a link in the srcdoc preview, so
 // the frame shows the address itself. A touch held still for 500 ms shows it, and the lift opens nothing; a finger that
 // moves, and a mouse, show nothing. On a fake clock, so no test waits out the hold.
-async function holdPage() {
+async function holdPage(host) {
   const { JSDOM } = await import('jsdom');
   const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
   const dom = new JSDOM(
@@ -118,6 +118,11 @@ async function holdPage() {
     opened.push(args);
     return null;
   };
+  if (host) {
+    // A page that hosts the bubble (docs/src/playground/link-tip.js), and this frame in it: at (100, 200), drawn at half size.
+    Object.defineProperty(win, 'parent', { value: { __latLinkTip: host }, configurable: true });
+    Object.defineProperty(win, 'frameElement', { value: { offsetWidth: 800, getBoundingClientRect: () => ({ left: 100, top: 200, width: 400 }) }, configurable: true });
+  }
   win.eval(linkGuardAgent());
   const a = win.document.getElementById('web');
   const pointer = (type, pointerType = 'touch', x = 10, y = 10) => {
@@ -192,4 +197,19 @@ test('the address bubble hides after a cancelled hold too', async () => {
   assert.ok(p.tip(), 'still up right after the cancel');
   p.runTimers(4000);
   assert.equal(p.tip(), null, 'gone after its time');
+});
+
+test('a frame whose page hosts the bubble shows the address there, at the page point, and draws none of its own', async () => {
+  // One bubble, one look, in the Playground as in the Studio (owner, 2026-12-23, event cd7cd6da).
+  const calls = [];
+  const p = await holdPage({ show: (...args) => calls.push(['show', ...args]), hide: () => calls.push(['hide']) });
+  p.pointer('pointerdown', 'touch', 10, 20);
+  p.runTimers(500);
+  assert.deepEqual(calls.at(-1), ['show', 'https://example.com/docs', 105, 210], 'the frame point leaves through its scale');
+  assert.equal(p.tip(), null, 'the frame draws no bubble of its own');
+  p.pointer('pointerup', 'touch', 10, 20);
+  p.click();
+  assert.deepEqual(p.opened, [], 'the lift still opens nothing');
+  p.runTimers(4000);
+  assert.deepEqual(calls.at(-1), ['hide'], 'the page bubble goes after its time');
 });

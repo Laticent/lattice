@@ -165,8 +165,8 @@ test.describe('deck links', () => {
 	});
 
 	// A press-and-hold on a phone: Safari's link menu does not reach a link in the srcdoc preview (the owner's iPhone
-	// selected the text instead, 2026-12-21), so the preview draws its own bubble with the address (frame-agents.mjs
-	// `linkGuardAgent`). A finger held still shows the address and its lift opens nothing; a quick tap still opens.
+	// selected the text instead, 2026-12-21), so the frame's guard (frame-agents.mjs `linkGuardAgent`) shows the
+	// address in the page's bubble (link-tip.js). A finger held still shows the address and its lift opens nothing; a quick tap still opens.
 	test('the Playground preview: a press-and-hold shows the address and opens nothing @crosswidth @webkit-tablet @webkit-phone @parity', async ({ page, context }) => {
 		await page.addInitScript((s) => {
 			try {
@@ -195,14 +195,18 @@ test.describe('deck links', () => {
 		// Held still: the bubble names the address, and nothing opens on the lift (nor on the click a lift can bring).
 		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
 		await finger('pointerdown');
-		await expect(frame.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+		// The page draws it (link-tip.js), the one bubble the Studio shows, at the page's size; the frame draws none.
+		const tip = page.locator('[data-lat-link-tip]');
+		await expect(tip).toHaveText(WEB, { timeout: 3_000 });
+		await expect(tip).toHaveClass(/bg-popover/);
+		await expect(frame.locator('[data-lat-link-tip]')).toHaveCount(0);
 		await finger('pointerup');
 		await link.dispatchEvent('click');
 		expect(await opened, 'a press-and-hold opened a page').toBeNull();
 		// (A finger that moves, or a mouse, shows no bubble: test/unit/core/link-open.test.js, on a fake clock.)
 		// iOS often ends a long press with a cancel and no click: the next tap on the same link must still open.
 		await finger('pointerdown');
-		await expect(frame.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+		await expect(tip).toHaveText(WEB, { timeout: 3_000 });
 		await finger('pointercancel');
 		// A quick tap still opens the page, safely.
 		const got = await clickWeb(context, frame, referers, CLICKS[0]);
@@ -249,14 +253,6 @@ test.describe('deck links', () => {
 				return cs.webkitUserSelect || cs.userSelect;
 			});
 			expect(box).toBe('none');
-			// Nor does the Studio behind Present: on the iOS Simulator a hold there selected the preview caption underneath.
-			if (where === 'Present') {
-				const behind = await page.locator('[data-studio-root]').evaluate((el) => {
-					const cs = getComputedStyle(el);
-					return cs.webkitUserSelect || cs.userSelect;
-				});
-				expect(behind, 'the Studio behind Present takes a text selection').toBe('none');
-			}
 			// The link's center, in the page's coordinates, through the frame's scale.
 			const at = await frameEl.evaluate((f: HTMLIFrameElement, href: string) => {
 				const fr = f.getBoundingClientRect();
@@ -273,11 +269,17 @@ test.describe('deck links', () => {
 					if (type === 'click') target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
 				}, { type, x: at!.x, y: at!.y });
 			const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+			// The page's selection rule, read on its root: iOS answers a long press by selecting the nearest text ANYWHERE
+			// (the status bar's "Live" on the owner's iPhone, event cd7cd6da), so the whole page refuses one while the
+			// finger is down, and selects again after the lift.
+			const pageSelect = () => page.evaluate(() => getComputedStyle(document.documentElement).webkitUserSelect || getComputedStyle(document.documentElement).userSelect);
 			await finger('pointerdown');
+			expect(await pageSelect(), 'the page takes a selection while a finger is down on the slide').toBe('none');
 			await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
 			await finger('pointerup');
 			await finger('click');
 			expect(await opened, 'a press-and-hold opened a page').toBeNull();
+			await expect.poll(pageSelect, { message: 'the page still refuses a selection after the lift' }).not.toBe('none');
 			// The bubble goes after its time (4 s after the lift).
 			await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0, { timeout: 6_000 });
 		});

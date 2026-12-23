@@ -159,6 +159,47 @@ describe('attachLinkHold', () => {
 		expect(tip()).toBeNull();
 	});
 
+	it('the whole page refuses a selection while a finger is down, and selects again after the lift', () => {
+		// iOS selects the nearest text ANYWHERE on a long press: the status bar's "Live" (owner, event cd7cd6da).
+		const root = document.documentElement;
+		const rule = () => (root.classList.contains('select-none') && root.classList.contains('[-webkit-touch-callout:none]') ? 'none' : '');
+		pointer(holder, 'pointerdown', 150, 100, 'mouse');
+		expect(rule()).toBe(''); // a mouse selects as it always did
+		pointer(holder, 'pointerup', 150, 100, 'mouse');
+		pointer(holder, 'pointerdown');
+		expect(rule()).toBe('none');
+		// A selection that starts anyway, outside a text field, is dropped; one in a text field is the reader's.
+		const bar = document.createElement('span');
+		bar.textContent = 'Live';
+		document.body.appendChild(bar);
+		const sel = document.getSelection();
+		sel?.selectAllChildren(bar);
+		document.dispatchEvent(new Event('selectionchange'));
+		expect(sel?.rangeCount).toBe(0);
+		const field = document.createElement('textarea');
+		const kept = document.createElement('div');
+		kept.setAttribute('contenteditable', 'true');
+		kept.textContent = 'notes';
+		document.body.append(field, kept);
+		sel?.selectAllChildren(kept);
+		document.dispatchEvent(new Event('selectionchange'));
+		expect(sel?.rangeCount).toBe(1);
+		// iOS can end a long press with a cancel, the moment it would select: the rule holds a while past the lift.
+		pointer(holder, 'pointercancel');
+		vi.advanceTimersByTime(600);
+		expect(rule()).toBe('none');
+		vi.advanceTimersByTime(200);
+		expect(rule()).toBe('');
+		sel?.selectAllChildren(bar);
+		document.dispatchEvent(new Event('selectionchange'));
+		expect(sel?.rangeCount).toBe(1); // between presses the page selects as before
+		// Detaching mid-press puts the rule back too.
+		pointer(holder, 'pointerdown');
+		off();
+		expect(rule()).toBe('');
+		off = () => {};
+	});
+
 	it('detaching removes the bubble and stops listening', () => {
 		pointer(holder, 'pointerdown');
 		vi.advanceTimersByTime(500);

@@ -9388,15 +9388,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// "‹ Menu" chevron still step back one level; that is what back means.
 			onLeave={disarmDrawerReturn}
 		>
-		<div
-			ref={rootRef}
-			data-studio-root=""
-			// While Present is open nothing behind it takes a text selection: on an iPhone a press-and-hold on Present's
-			// slide otherwise selected the preview caption underneath (iOS Simulator, #4352). Present holds no text field.
-			data-presenting={presentOpen}
-			className="lx-ui flex h-[100dvh] flex-col bg-background text-foreground data-[presenting=true]:select-none data-[presenting=true]:[-webkit-touch-callout:none]"
-			{...deckDrop.props}
-		>
+		<div ref={rootRef} data-studio-root="" className="lx-ui flex h-[100dvh] flex-col bg-background text-foreground" {...deckDrop.props}>
 			{/* The drop sign. `pointer-events-none` is load-bearing, as on the Library's: an
 			    overlay that took the pointer would take the `dragleave` too, and stick. */}
 			{deckDrop.over && (

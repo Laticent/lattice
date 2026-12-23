@@ -157,8 +157,10 @@ function ltState() {
 	try {
 		frameUrl = win.location.href;
 	} catch {}
-	const tip = ltDoc()?.querySelector('[data-lat-link-tip]');
-	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: tip ? tip.textContent : null };
+	// The page draws the bubble (docs/src/playground/link-tip.js); a frame bubble means the page's never loaded.
+	const pageTip = document.querySelector('[data-lat-link-tip]');
+	const tip = pageTip ?? ltDoc()?.querySelector('[data-lat-link-tip]');
+	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: tip ? tip.textContent : null, tipIn: pageTip ? 'page' : tip ? 'frame' : null };
 }
 
 /* ── THE STUDIO HALF (LT_STUDIO): the Studio's preview and Present, whose slide box ignores the pointer, so a hold
@@ -210,6 +212,20 @@ function ltStudioTarget(where) {
 	const S = fr.width / f.offsetWidth;
 	const r = a.getBoundingClientRect();
 	return { x: Math.round(fr.left + (r.left + Math.min(r.width / 2, 40)) * S), y: Math.round(fr.top + (r.top + r.height / 2) * S), scale: Math.round(S * 100) / 100, title: a.getAttribute('title') };
+}
+
+/**
+ * A point on the slide with no link and no text: low on the slide box, in its middle, kept inside the viewport. The
+ * owner's iPhone selected the status bar's "Live" on a hold over a zoomed preview (event cd7cd6da): iOS selects the
+ * NEAREST text, so a hold low on the slide, near the bar, is where that search reaches outside the slide.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltStudioBlank(where) {
+	const f = ltStudioFrame(where);
+	if (!f) return { error: `no frame on the ${where}` };
+	const fr = f.getBoundingClientRect();
+	getSelection()?.removeAllRanges();
+	return { x: Math.round(fr.left + fr.width / 2), y: Math.round(Math.min(fr.bottom, innerHeight) - Math.max(6, fr.height * 0.06)) };
 }
 
 /**

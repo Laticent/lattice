@@ -2434,7 +2434,7 @@ async function linkTapHold(k, base) {
 	const after = await k.d.call('ltState()');
 	k.d.shot('4-web-hold');
 	const tabs = (await k.handles()).length;
-	k.add('hold: the preview shows the address in its own bubble', after.tip === 'https://example.com/docs', `bubble: ${after.tip}; 4-web-hold.png`);
+	k.add('hold: the page shows the address in its bubble, the Studio\'s one', after.tip === 'https://example.com/docs' && after.tipIn === 'page', `bubble: ${after.tip} (drawn by the ${after.tipIn}); 4-web-hold.png`);
 	const l = target.link;
 	k.add('hold: the web link carries its real address for the menu', l.href === 'https://example.com/docs' && l.title === l.href && l.target === '_blank' && /noopener/.test(l.rel || ''), JSON.stringify(l));
 	k.add('hold: a press-and-hold opens nothing', tabs === base.tabs, `tabs ${tabs}; the device screen shows what Safari drew: 4-web-hold.png`);
@@ -2511,6 +2511,11 @@ async function linkTapStudio(k, where, base) {
 	k.add(`studio ${where}: a hold shows the link's address in the bubble`, st.tip === 'https://example.com/docs', `bubble: ${st.tip}; slide scale ${target.scale}; 6-studio-${where}-hold.png`);
 	k.add(`studio ${where}: no text is selected, and the slide box refuses selection`, !st.selected && st.userSelect === 'none', `selected "${st.selected}"${st.selectedIn ? ` in ${st.selectedIn}` : ''}, user-select ${st.userSelect}`);
 	k.add(`studio ${where}: the hold opens nothing`, after === tabs && st.top === base.top, `tabs ${tabs} → ${after}, page ${st.top}`);
+	// A hold on the slide's empty space, low, near the status bar: nothing on the whole page is selected.
+	const blank = await k.d.call(`ltStudioBlank('${where}')`);
+	await k.press(blank.x, blank.y, 1500, `6-studio-${where}-blank-hold`);
+	const bl = await k.d.call(`ltStudioState('${where}')`);
+	k.add(`studio ${where}: a hold on empty slide space selects nothing anywhere on the page`, !bl.selected, `selected "${bl.selected}"${bl.selectedIn ? ` in ${bl.selectedIn}` : ''} at ${blank.x},${blank.y}; 6-studio-${where}-blank-hold.png`);
 }
 
 /**

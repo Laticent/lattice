@@ -12,10 +12,12 @@
 // The rule matches the frame's: a touch or a pen held still for HOLD_MS on a link the deck may carry shows its
 // address (its `title`, content-policy.js `linkAddressLabel`, which the engine and the sanitizer set); a second
 // finger (a pinch) or a move past SLOP cancels; the click a lift can bring is swallowed, and the mark lasts only
-// that lift, so the next tap is the holder's again. The host owns the frame box's `user-select` and callout too
-// (`noSelect`), so iOS has no text to select under the finger.
+// that lift, so the next tap is the holder's again. The host owns selection too: the frame box never takes one
+// (`noSelect`), and while a finger is down the whole page refuses one (see `guard` below). The bubble is the one
+// every page shares (link-tip.js).
 
 import { frameGeom } from './frame-geom.js';
+import { hideLinkTip, hideLinkTipSoon, linkTipShown, showLinkTip } from './link-tip.js';
 
 const HOLD_MS = 500;
 const SLOP = 10;
@@ -65,30 +67,36 @@ export function attachLinkHold(surface, getFrame) {
 	// so an up the surface never saw (a press released outside it) cannot leave a phantom finger that reads as a pinch
 	// forever (lib/preview-zoom.ts trusts the browser's list over its own count for the same reason).
 	const down = new Set();
-	let tip = null;
-	let tipT = 0;
 	let swallowUntil = 0;
-	const hideTip = () => {
-		clearTimeout(tipT);
-		tip?.remove();
-		tip = null;
+	// THE WHOLE PAGE takes no selection while a finger is down on the slide. iOS answers a long press over an element
+	// with no text by selecting the NEAREST text it can find, anywhere on the page: the status bar's "Live" under a
+	// zoomed preview (owner, 2026-12-23, event cd7cd6da), the preview caption behind Present (iOS Simulator, harness
+	// run 51337143524). Refusing selection on the slide box alone left the rest of the page to that search, so the
+	// guard covers the document from the press until shortly after the lift (iOS can end a long press with a
+	// pointercancel, the very moment it would select), and a selection that starts anyway outside a text field is
+	// dropped. Between presses the page selects as before: the editor, the notes, the panels.
+	const root = doc.documentElement;
+	let guardT = 0;
+	let added = null;
+	const dropSelection = () => {
+		const sel = doc.getSelection?.();
+		const at = sel?.anchorNode;
+		const el = at && (at.nodeType === 1 ? at : at.parentElement);
+		if (sel?.rangeCount && !el?.closest?.('input,textarea,[contenteditable]')) sel.removeAllRanges();
 	};
-	const showTip = (label, x, y) => {
-		hideTip();
-		tip = doc.createElement('div');
-		tip.setAttribute('role', 'tooltip');
-		tip.setAttribute('data-lat-link-tip', '');
-		tip.className = 'lx-ui pointer-events-none fixed z-(--z-popup) max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md';
-		tip.style.cssText = 'left:0;top:0;visibility:hidden;overflow-wrap:anywhere';
-		tip.textContent = label;
-		doc.body.appendChild(tip);
-		const w = tip.offsetWidth;
-		const h = tip.offsetHeight;
-		const vw = doc.documentElement.clientWidth;
-		const top = y - h - 28 < 8 ? y + 28 : y - h - 28;
-		tip.style.left = `${Math.max(8, Math.min(x - w / 2, vw - w - 8))}px`;
-		tip.style.top = `${top}px`;
-		tip.style.visibility = 'visible';
+	const guard = () => {
+		clearTimeout(guardT);
+		if (added) return;
+		added = NO_SELECT.filter((c) => !root.classList.contains(c));
+		root.classList.add(...added);
+		doc.addEventListener('selectionchange', dropSelection);
+	};
+	const unguard = () => {
+		clearTimeout(guardT);
+		if (!added) return;
+		root.classList.remove(...added);
+		added = null;
+		doc.removeEventListener('selectionchange', dropSelection);
 	};
 	const end = () => {
 		if (!hold) return;
@@ -97,11 +105,12 @@ export function attachLinkHold(surface, getFrame) {
 	};
 	const onDown = (e) => {
 		end();
-		hideTip();
+		hideLinkTip();
 		swallowUntil = 0;
 		if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
 		if (e.isPrimary !== false) down.clear();
 		down.add(e.pointerId);
+		guard();
 		if (down.size > 1) return;
 		const x = e.clientX;
 		const y = e.clientY;
@@ -113,7 +122,7 @@ export function attachLinkHold(surface, getFrame) {
 				const link = hold && linkAt(getFrame(), x, y);
 				if (!link) return;
 				hold.shown = true;
-				showTip(link.label, x, y);
+				showLinkTip(link.label, x, y);
 			}, HOLD_MS),
 		};
 	};
@@ -124,10 +133,13 @@ export function attachLinkHold(surface, getFrame) {
 		down.delete(e.pointerId);
 		if (hold?.shown) {
 			swallowUntil = Date.now() + SWALLOW_MS;
-			clearTimeout(tipT);
-			tipT = setTimeout(hideTip, TIP_MS);
+			hideLinkTipSoon(TIP_MS);
 		}
 		end();
+		if (!down.size) {
+			clearTimeout(guardT);
+			guardT = setTimeout(unguard, SWALLOW_MS);
+		}
 	};
 	// The click a held finger's lift can bring is the reader reading an address, not a tap: it turns no slide and
 	// opens nothing. Capture on the holder runs before its own tap handlers.
@@ -138,11 +150,11 @@ export function attachLinkHold(surface, getFrame) {
 		e.stopImmediatePropagation();
 	};
 	const onMenu = (e) => {
-		if (hold?.shown || tip) e.preventDefault();
+		if (hold?.shown || linkTipShown()) e.preventDefault();
 	};
 	// Any press elsewhere on the page puts the bubble away: a tap on Present, a menu, the editor.
 	const onPagePress = (e) => {
-		if (tip && !surface.contains(e.target)) hideTip();
+		if (linkTipShown() && !surface.contains(e.target)) hideLinkTip();
 	};
 	const opts = { capture: true };
 	surface.addEventListener('pointerdown', onDown, opts);
@@ -154,7 +166,8 @@ export function attachLinkHold(surface, getFrame) {
 	doc.addEventListener('pointerdown', onPagePress, opts);
 	return () => {
 		end();
-		hideTip();
+		hideLinkTip();
+		unguard();
 		surface.removeEventListener('pointerdown', onDown, opts);
 		surface.removeEventListener('pointermove', onMove, opts);
 		surface.removeEventListener('pointerup', onLift, opts);
@@ -167,3 +180,4 @@ export function attachLinkHold(surface, getFrame) {
 
 /** The classes a preview's frame box carries so a press-and-hold on it selects no text and raises no system menu. */
 export const noSelect = 'select-none [-webkit-touch-callout:none]';
+const NO_SELECT = noSelect.split(' ');

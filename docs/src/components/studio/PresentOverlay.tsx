@@ -2905,9 +2905,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// wide-console luxury is the NEXT-SLIDE preview, because that is a second live engine
 	// frame; the notes are text. So the two are gated apart: the side column at `lg`, and
 	// below it a panel the presenter opens with the Notes pill or `n`.
-	// `select-text`: the Studio root refuses selection while Present is open (StudioShell, #4352); the notes opt back in.
 	const notesBody = (sizing: string) => (
-		<div className={cn('select-text overflow-auto rounded-xl border border-border bg-card px-3.5 py-3 text-[13px] leading-relaxed text-foreground [overflow-wrap:anywhere]', sizing)}>
+		<div className={cn('overflow-auto rounded-xl border border-border bg-card px-3.5 py-3 text-[13px] leading-relaxed text-foreground [overflow-wrap:anywhere]', sizing)}>
 			{notePara.length ? (
 				notePara.map((para) => (
 					<p key={para} className="mb-2 last:mb-0">{para}</p>
