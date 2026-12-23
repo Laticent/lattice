@@ -9,7 +9,7 @@ tags:
   - line:deck-facts
 line: deck-facts
 state: working
-updated: 2026-12-23T04:59:48Z
+updated: 2026-12-23T05:01:45Z
 budget: 0 agent runs (Opus)
 goal: store each deck's layouts, classes and panes under its fingerprint
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Code done in two commits (e67c4ec store + stub, a067394 checker fixes: catalog key, stale-mirror drop). Unit 33/33, failing arms, repeat and load green; route budget +168 B declared; built-Studio browser check passed (.scratch/studio-facts-check.mjs). Next: push, ci:run label, CI green, same checker (a78845cd6366939f7) grades the card, close handoff, 🚦 card.
+Code and checker fixes pushed; tests green. Next: CI, grade, card.
 
 ## Open questions
 None.
