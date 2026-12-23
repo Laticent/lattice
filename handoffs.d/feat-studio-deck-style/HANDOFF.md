@@ -10,11 +10,11 @@ tags:
   - line:lente
   - origin:command-center
   - pr:4485
-line: feat-studio-deck-style
+line: lente-s4
 state: working
-updated: 2026-12-23T04:05:11Z
+updated: 2026-12-23T04:07:14Z
 budget: 0 agent runs (Opus)
-goal: the Studio shows a deck the way the CLI exports it, front-matter style yes, in-slide style tags no
+goal: the Studio shows a deck as the CLI exports it
 waits_on: none
 unblocks: none
 ---
@@ -29,7 +29,7 @@ None.
 
 ## Next steps, in order
 1. **P1 · the Studio applies a deck's front-matter style**
-   - why: the Studio drops what the CLI applies (followups 2388-p2, 2852-p3)
+   - why: the Studio drops what the CLI applies
    - where: renderInto; buildDeckRender; lens places stub
    - done when: the 13 proof-plan claims on #4485 hold
    - evidence: Studio e2e; exported PDF dark and light, owner sign-off
