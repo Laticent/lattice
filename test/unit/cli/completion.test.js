@@ -480,8 +480,8 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
  * Every wait in one drive shares ONE deadline, `budget` (DRIVE_BUDGET_S), and the driver enforces it itself, so a shell
  * that stops answering fails here with the case, the awaited token and the screen's tail, not with a kill that says
  * nothing. The spawn's own `timeout` is only a backstop, just above it. Size (F4 in
- * engineering/decisions/2026-11-06-flaky-tests.md): this whole file weighs 2 s on CI (test/unit/shard-weights.json),
- * and the slowest of 108 clean drives took 2.9 s (zsh; 12 copies at once beside 4 CPU burners on 4 cores, 2026-12-12),
+ * engineering/decisions/2026-11-06-flaky-tests.md): its weight in test/unit/shard-weights.json is 2.1 s, timed in a
+ * sandbox with neither pwsh nor zsh (2026-12-23), so its time on CI is not measured; its limit is the 120 s floor. The slowest of 108 clean drives took 2.9 s (zsh; 12 copies at once beside 4 CPU burners on 4 cores, 2026-12-12),
  * so 15 s is five times the slowest run seen, under more load than a unit shard puts on its files. The backstop sits
  * 2 s above it. Before, a drive could take 60 s and CI's three 180 s, so a stalled shell outran the shard's watchdog,
  * which stopped the file at 124 s and named nothing (job 150463265701). The whole file's sum is in the note at `run`.
