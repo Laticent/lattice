@@ -284,17 +284,38 @@ describe('the record follows the editor', () => {
 		const b = `${a}\n\n---\n\n<!-- @meta{split} -->\n# C`;
 		expect(factsRecord(updateDeckIndex(buildDeckIndex(a), b).doc)).toEqual(factsRecord(buildDeckIndex(b).doc));
 	});
+});
 
-	it('the record is of the editor\'s own Doc, split under the deck\'s plugin admission, not a parse of its own', () => {
+// ── The deck's plugin admission ──────────────────────────────────────────────────────────────────────────────────
+/** A slide whose class comment sits after `$$`: math content with math on, an HTML comment (a class) with math off. */
+const CLASS_AFTER_MATH = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
+const NO_MATH = ['mermaid', 'anima', 'function-plot'];
+/** The editor's index of `src` as a host that leaves math out splits it; the one parser copy goes back to the default
+ *  after, as the Studio's deck-facts copy (its own) would be until the store sets it. */
+function indexWithoutMath(src: string) {
+	setBoundaryPluginsOff(['math']);
+	try {
+		return buildDeckIndex(src);
+	} finally {
+		setBoundaryPluginsOff([]);
+	}
+}
+/** A host whose plugin defaults leave math out (`LatticePlayground.setPluginDefaults`). */
+const hostWithoutMath = () => {
+	(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => NO_MATH, pluginDefaultsKey: () => NO_MATH.join(',') };
+};
+const layoutsOf = (id: string) => decode(deckFacts(id) as FactsRecord).map((x) => x.component);
+
+describe('the deck\'s plugin admission', () => {
+	afterEach(() => {
+		setBoundaryPluginsOff([]);
+		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
+	});
+
+	it('the record is of the editor\'s own Doc, split under it, not a parse of its own', () => {
 		// With math off, a `---` inside `$$` splits the slide; with math on (the default) it does not.
 		const src = '# One\n\n$$\nx\n\n---\n\ny\n$$\n\n---\n\n# Two';
-		setBoundaryPluginsOff(['math']);
-		let ix: ReturnType<typeof buildDeckIndex>;
-		try {
-			ix = buildDeckIndex(src);
-		} finally {
-			setBoundaryPluginsOff([]);
-		}
+		const ix = indexWithoutMath(src);
 		const mathOff = recordsFor(ix.doc).length;
 		expect(mathOff).not.toBe(recordsFor(buildDeckIndex(src).doc).length);
 		expect(saveSource(ids[0], src, { pages: 1 })).toBe(true);
@@ -302,53 +323,30 @@ describe('the record follows the editor', () => {
 		expect(flushFacts()).toBe(true);
 		expect(deckFacts(ids[0])?.s.length).toBe(mathOff);
 	});
-});
 
-describe('the deck\'s plugin admission reaches the classes too', () => {
-	afterEach(() => {
-		setBoundaryPluginsOff([]);
-		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
-	});
 	it('a class comment after `$$` counts under math off, as the editor and the engine read it', () => {
 		// The Studio's deck-facts copy parses each slide's classes with its own boundary parser: the store hands it the
-		// deck's admission (plugin-admission `deckPluginsOff`). Here the one copy is reset to the default between the
-		// editor's split and the flush, as the build's copy would be.
-		const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
-		(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => ['mermaid', 'anima', 'function-plot'] };
-		setBoundaryPluginsOff(['math']);
-		const ix = buildDeckIndex(src);
-		setBoundaryPluginsOff([]);
-		expect(saveSource(ids[0], src, { pages: 1 })).toBe(true);
+		// deck's admission (plugin-admission `deckPluginsOff`).
+		hostWithoutMath();
+		const ix = indexWithoutMath(CLASS_AFTER_MATH);
+		expect(saveSource(ids[0], CLASS_AFTER_MATH, { pages: 1 })).toBe(true);
 		factsSaved(ids[0], ix);
 		expect(flushFacts()).toBe(true);
-		const r = deckFacts(ids[0]);
-		expect(r && decode(r).map((x) => x.component)).toEqual(['title']);
+		expect(layoutsOf(ids[0])).toEqual(['title']);
 		expect(decksUsing('title', { ids: [ids[0]] }).yes).toEqual([ids[0]]);
 	});
-});
 
-describe('a change of the host\'s plugin defaults', () => {
-	afterEach(() => {
-		setBoundaryPluginsOff([]);
-		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
-	});
-	it('with no edit reads the deck unknown, and its next save records it under the new admission', () => {
-		const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
-		save(ids[0], src);
+	it('a change of the host\'s defaults with no edit reads the deck unknown, and its next save records it anew', () => {
+		save(ids[0], CLASS_AFTER_MATH);
 		expect(flushFacts()).toBe(true);
-		const layouts = () => decode(deckFacts(ids[0]) as FactsRecord).map((x) => x.component);
-		expect(layouts()).toEqual(['content']);
-		// The host leaves math out (`setPluginDefaults`): no deck's text changed, but the comment after `$$` now counts.
-		const noMath = ['mermaid', 'anima', 'function-plot'];
-		(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => noMath, pluginDefaultsKey: () => noMath.join(',') };
+		expect(layoutsOf(ids[0])).toEqual(['content']);
+		// No deck's text changed, but the comment after `$$` now counts.
+		hostWithoutMath();
 		expect(deckFacts(ids[0])).toBeNull();
 		expect(decksUsing('content', { ids: [ids[0]] }).unknown).toEqual([ids[0]]);
-		setBoundaryPluginsOff(['math']);
-		const ix = buildDeckIndex(src);
-		setBoundaryPluginsOff([]);
-		factsSaved(ids[0], ix);
+		factsSaved(ids[0], indexWithoutMath(CLASS_AFTER_MATH));
 		expect(flushFacts()).toBe(true);
-		expect(layouts()).toEqual(['title']);
+		expect(layoutsOf(ids[0])).toEqual(['title']);
 	});
 });
 
