@@ -575,7 +575,8 @@ function readOwn(cwd, { pr = null } = {}) {
     // would push and void the card. So `init` is the hint only for a branch that never had the folder.
     const closed = git(['log', '--diff-filter=D', '--format=%h', '-1', '--', path.dirname(rel)], { cwd }).trim();
     if (closed) throw new HandoffError(`no ${rel}: it was closed at ${closed}. Write the record from a card file instead (no push, so the 🚦 card holds): npm run card -- --living ${pr || '<PR>'} <card.yml>; release with npm run handoff -- gate or done`);
-    throw new HandoffError(`no ${rel} on this branch: run npm run handoff -- init`);
+    // A branch that never had the folder may already carry a 🚦 card (#4507): init would push and void it too.
+    throw new HandoffError(`no ${rel} on this branch: run npm run handoff -- init; or, if the PR already has its 🚦 card, write the record from a card file instead (no push): npm run card -- --living ${pr || '<PR>'} <card.yml>`);
   }
   return { file, text: fs.readFileSync(file, 'utf8') };
 }

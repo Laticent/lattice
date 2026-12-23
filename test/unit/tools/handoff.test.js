@@ -327,7 +327,7 @@ test('after close, record names the card file, so no session reaches for init (a
   }
 });
 
-test('a branch that never had the folder is still told to init', (t) => {
+test('a branch that never had the folder is told to init, or the card file if it is carded', (t) => {
   const r = scratchRepo('handoff-never-', { t });
   fs.writeFileSync(path.join(r.dir, 'a.txt'), 'base\n');
   r.git('add', '-A');
@@ -335,7 +335,9 @@ test('a branch that never had the folder is still told to init', (t) => {
   r.git('checkout', '-q', '-b', 'feat/y');
   const errs = [];
   assert.notEqual(h.run(['checkpoint', '--local'], { cwd: r.dir, env: r.env, out: () => {}, err: (l) => errs.push(l) }), 0);
-  assert.match(errs.join('\n'), /run npm run handoff -- init$/m);
+  assert.match(errs.join('\n'), /run npm run handoff -- init;/);
+  // It may already carry a 🚦 card (#4507 never had the folder): init would push and void it, so name the card file too.
+  assert.match(errs.join('\n'), /npm run card -- --living <PR> <card\.yml>/);
 });
 
 test('card --living with a YAML card is refused while HANDOFF.md exists', (t) => {
