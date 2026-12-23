@@ -1,0 +1,125 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "app-menu",
+  "kind": "component",
+  "purpose": "An app's main menu from one definition: a dropdown from 768px up, a bottom drawer on a phone, with rows that drill in to a level with Back.",
+  "whenToUse": [
+    {
+      "title": "The app's main menu behind a menu button",
+      "body": "Everyday rows first, then labeled groups (Help), Settings last. Pass phone={usePhone()}. A row with rows drills in, the same at every width. Give the icon-only trigger aria-label=\"Menu\"."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Side submenus",
+      "body": "They fail on a phone and on touch; drill in with rows instead."
+    },
+    {
+      "title": "Two menus for two widths",
+      "body": "One definition keeps the rows and their order the same everywhere."
+    }
+  ],
+  "related": [
+    {
+      "name": "dropdown-menu",
+      "when": "its renderer from 768px up"
+    },
+    {
+      "name": "sheet",
+      "when": "its renderer on a phone"
+    },
+    {
+      "name": "use-phone",
+      "when": "picks the renderer"
+    },
+    {
+      "name": "use-shortcut",
+      "when": "for the shortcuts its rows show"
+    }
+  ],
+  "exports": [
+    "AppMenu",
+    "AppMenuGroup",
+    "AppMenuRow"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "react"
+    ],
+    "ui": [
+      "dropdown-menu",
+      "sheet"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [
+    "accent",
+    "border",
+    "heading",
+    "muted-foreground",
+    "primary",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "trigger",
+      "type": "ReactElement",
+      "description": "The menu button (an icon button with aria-label=\"Menu\")."
+    },
+    {
+      "name": "groups",
+      "type": "AppMenuGroup[]",
+      "description": "{ label?, rows }; a row is { id, label, icon?, shortcut?, description?, onSelect?, rows? }."
+    },
+    {
+      "name": "phone",
+      "type": "boolean",
+      "description": "Pass usePhone(): a bottom drawer below 768px."
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "default": "\"Menu\"",
+      "description": "The drawer's title and the Back row's text."
+    },
+    {
+      "name": "open / onOpenChange",
+      "type": "boolean",
+      "description": "Optional control; a closed menu always reopens at its top level."
+    },
+    {
+      "name": "align",
+      "type": "\"start\" | \"center\" | \"end\"",
+      "default": "\"end\"",
+      "description": "Which edge of the trigger the dropdown lines up with: \"start\" for a menu button on the left."
+    }
+  ],
+  "a11y": {
+    "role": "menu",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "move through the rows (dropdown)"
+      },
+      {
+        "keys": "Enter / Space",
+        "action": "runs a row, or drills in"
+      },
+      {
+        "keys": "Escape",
+        "action": "steps out of a level, then closes"
+      }
+    ],
+    "notes": [
+      "A drill or Back hands focus to the new level's first row.",
+      "A drilling row carries aria-haspopup=\"menu\"."
+    ]
+  },
+  "states": [
+    "closed",
+    "open (top level)",
+    "open (drilled in)"
+  ],
+  "motion": "A dropdown from 768px up and a bottom sheet on a phone, each with its own motion; a drill swaps the rows in place."
+}

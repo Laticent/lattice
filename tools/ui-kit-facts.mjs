@@ -54,7 +54,7 @@ function cssVarsOf(code) {
 const escapeRegExp = (s) => s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
 /** Bridge colors the file's Tailwind classes use (`bg-primary`, `text-muted-foreground/80`, `ring-ring`),
- *  given the bridge's color names (tailwind.css `@theme inline` `--color-*`). */
+ *  given the bridge's color names (components/ui/tokens.css `@theme inline` `--color-*`). */
 function themeColorsOf(code, bridge) {
 	const names = [...bridge].sort((a, b) => b.length - a.length);
 	const alt = names.map(escapeRegExp).join('|');
@@ -64,10 +64,10 @@ function themeColorsOf(code, bridge) {
 	return [...out].sort();
 }
 
-/** The bridge's color names, read from tailwind.css: every `--color-<name>:` in its `@theme inline` block. */
+/** The bridge's color names, read from components/ui/tokens.css: every `--color-<name>:` in its `@theme inline` block. */
 export function bridgeColors(tailwindCss) {
 	const block = /@theme\s+inline\s*\{([\s\S]*?)\n\}/.exec(tailwindCss);
-	if (!block) throw new Error('tailwind.css: no @theme inline block');
+	if (!block) throw new Error('components/ui/tokens.css: no @theme inline block');
 	return new Set([...block[1].matchAll(/--color-([a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 }
 

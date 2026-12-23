@@ -16,7 +16,12 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        // Radix wraps the children in a div with an INLINE `display: table; min-width: 100%`, so the wrapper grows to its
+        // widest row and `truncate` inside it never cuts: an inbox's rows ran past the edge at 820 and 390 (ui-kit inbox
+        // round 1). A block wrapper is as wide as the viewport, so a row truncates. Only `!important` beats an inline
+        // style, and Radix has no prop to drop it. Vertical scrolling is unchanged; a row wider than the box still
+        // scrolls sideways, since the viewport itself is the scroller.
+        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [&>div]:block!"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

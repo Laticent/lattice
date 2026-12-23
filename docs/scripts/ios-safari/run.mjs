@@ -66,6 +66,10 @@ if (!UDID) throw new Error('run.mjs: SIM_UDID is required');
 fs.mkdirSync(OUT, { recursive: true });
 
 async function wd(method, url, body, { timeoutMs } = {}) {
+	// Let pending events in first. A `simctl` screenshot freezes this script for up to 30 s, safaridriver closes the idle
+	// connection meanwhile, and a request sent before Node has read that goes down the dead one: ECONNRESET, "fetch failed"
+	// (#4421, twice right after a screenshot). A local copy of it failed 5 of 10 times, and 0 of 25 with this line.
+	await new Promise(setImmediate);
 	const res = await fetch(`${WD}${url}`, {
 		method,
 		headers: { 'content-type': 'application/json' },
@@ -170,7 +174,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1524,13 +1528,7 @@ function probeDriver(id, source) {
 		await wd('POST', `/session/${id}/element/${ref}/click`, {});
 	};
 	const touchTap = (x, y) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }).then(() => wd('DELETE', `/session/${id}/actions`).catch(() => {}));
-	const shot = (name) => {
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
-		}
-	};
+	const shot = deviceShot;
 	const switchTo = (handle) => wd('POST', `/session/${id}/window`, { handle });
 	return { id, call, elementClick, touchTap, shot, switchTo };
 }
@@ -2102,6 +2100,76 @@ async function runNarratedExportProbe(id) {
  * The storage vault on real Mobile Safari (PROBE=vault, vault-probe.js): write through the vault's OPFS worker on
  * /proto/vault/, reload for real, read every file back. Run it with the warm harness or by hand; it has no suite entry.
  */
+/** A whole-device screenshot (Safari's toolbar shows), named `${PROBE}-${LABEL}-${name}.png`; a failure is logged, not thrown. */
+function deviceShot(name) {
+	try {
+		execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+	} catch (e) {
+		console.log(`${LABEL}: no ${name} screenshot (${String(e.message).slice(0, 120)})`);
+	}
+}
+
+/**
+ * The kit's phone drawer and dialog on real Mobile Safari (PROBE=sheet-fit, sheet-fit-probe.js, #4421): on /proto/sheet-page/
+ * (a long page) and /proto/sheet/ (a page that cannot scroll, like the Studio's), each step's checks are the probe's, with a
+ * whole-device screenshot at the open and focused steps so Safari's toolbar shows. The swipe is a real WebDriver touch
+ * dragged down from the drawer's top. Run it with the warm harness (`/harness sh`); it has no suite entry.
+ */
+async function runSheetFitProbe(id) {
+	const source = fs.readFileSync(path.join(here, 'sheet-fit-probe.js'), 'utf8');
+	const call = (stepName) =>
+		wd('POST', `/session/${id}/execute/async`, {
+			script: `${source}\nconst done = arguments[arguments.length - 1];\nlatticeSheetFitProbe(${JSON.stringify(stepName)}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+			args: [],
+		});
+	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport. */
+	const drag = async (at, dy) => {
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+		const moves = Array.from({ length: 6 }, (_, i) => ({ type: 'pointerMove', duration: 40, x: at.x, y: at.y + Math.round((dy * (i + 1)) / 6) }));
+		await wd('POST', `/session/${id}/actions`, {
+			actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: at.x, y: at.y }, { type: 'pointerDown', button: 0 }, ...moves, { type: 'pointerUp', button: 0 }] }],
+		});
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+	};
+	const steps = [];
+	const geometry = {};
+	let ok = true;
+	let error;
+	const DRAWER = ['prepare', 'open', 'focus', 'blur', 'close', 'prepare', 'reopen', 'swipe-target', 'swiped'];
+	const DIALOG = ['prepare', 'dialog-open', 'dialog-focus', 'dialog-close'];
+	/** Logs a step's result, with every check it did not meet. */
+	const report = (slug, stepName, r) => {
+		console.log(`${LABEL}: sheet-fit ${slug} ${stepName} ${r.ok ? 'ok' : 'FAIL'} ${JSON.stringify(r.geometry || r.point || '')} ${r.error || ''}`);
+		for (const s of (r.steps || []).filter((x) => !x.pass)) console.log(`${LABEL}:   not met: ${s.name} (${s.detail})`);
+		if (r.ok) return;
+		ok = false;
+		error = error || r.error || `${slug} ${stepName} failed`;
+	};
+	/** One run on a freshly loaded page, so a drawer left open cannot fail the dialog's checks. A step that threw ends it. */
+	const run = async (page, slug, names) => {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}${page}` });
+		for (const stepName of names) {
+			const r = await call(stepName);
+			steps.push(...(r.steps || []));
+			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
+			if (/open|focus/.test(stepName)) deviceShot(`${slug}-${stepName}`);
+			if (r.point) {
+				const refused = await drag(r.point, 200).then(() => '', (e) => String(e.message || e).slice(0, 300));
+				r.steps.push({ name: `${page} ${stepName}: the driver sent the drag`, pass: !refused, detail: refused });
+				steps.push(r.steps.at(-1));
+				if (refused) r.ok = false;
+			}
+			report(slug, stepName, r);
+			if (r.error) return;
+		}
+	};
+	for (const names of [DRAWER, DIALOG]) {
+		await run('/proto/sheet-page/', 'page', names);
+		await run('/proto/sheet/', 'app', names);
+	}
+	return { ok, error, width: geometry['page-open']?.drawer?.right, steps, geometry };
+}
+
 async function runVaultProbe(id) {
 	const source = fs.readFileSync(path.join(here, 'vault-probe.js'), 'utf8');
 	const call = (expr) =>

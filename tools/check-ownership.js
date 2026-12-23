@@ -4167,7 +4167,7 @@ function checkControlLayer(errors) {
     ...ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }),
     ...ccl.playerProblems(read('lib/export/player-core.mjs')),
     ...['button', 'dropdown-menu', 'toolbar'].flatMap((n) => ccl.studioProblems(`docs/src/components/ui/${n}.tsx`, read(`docs/src/components/ui/${n}.tsx`))),
-    ...ccl.tailwindProblems(read('docs/src/styles/tailwind.css')),
+    ...ccl.tailwindProblems(read('docs/src/components/ui/tokens.css')),
     ...ccl.siteFocusProblems(read('docs/src/styles/native-widgets.css')),
     ...ccl.radixDocProblems(read('lib/ui/README.md'), Object.fromEntries(
       fs.readdirSync(path.join(ROOT, 'docs/src/components/ui')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
@@ -16723,7 +16723,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
       'drops to its initial value rather than to the previous rule. Point the read at a token that exists — the ' +
       'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --on-X-mark (a filled pill), the neutrals ' +
       'are --text-heading/--text-body/--text-muted, and Tailwind BRIDGE names (--card, --muted-foreground) are ' +
-      'spelled --color-* in styles/tailwind.css so they work in a CLASS but not in a raw var(). If the read is ' +
+      'spelled --color-* in components/ui/tokens.css so they work in a CLASS but not in a raw var(). If the read is ' +
       'deliberate, add it to SANCTIONED_DANGLING_TOKEN_READS with what the fallback lands on and why that is the ' +
       'intended rendering rather than a degraded one.',
     );

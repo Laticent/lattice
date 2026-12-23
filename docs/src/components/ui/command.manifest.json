@@ -111,7 +111,7 @@
     ],
     "notes": [
       "Typing filters the list; the highlight follows the first match.",
-      "The search input draws no focus ring of its own; the site stylesheet rings its wrapper today (S3's tokens.css carries it)."
+      "The search input draws no focus ring of its own; tokens.css rings its wrapper with an accent rule when the field has focus."
     ]
   },
   "states": [

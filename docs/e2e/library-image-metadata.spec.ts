@@ -1074,19 +1074,24 @@ for (const engine of ['', ' @webkit-phone'])
 		await expect.poll(async () => (await description.boundingBox())?.y ?? 0, { message: 'the field focused on the way up is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
 	});
 
+/** Harbour.png added to the Library on a phone, its details open and still. */
+async function openHarbourDetails(page: Page, size?: { width: number; height: number }) {
+	await gotoStudio(page);
+	if (size) await page.setViewportSize(size);
+	await openLibraryImages(page, 390);
+	await addPhoto(page, 'Harbour.png');
+	await page.locator('[data-media-card="harbour"]').getByRole('button', { name: 'Details for harbour' }).click();
+	await motionSettled(page, '[role="dialog"]');
+	return page.locator('[data-media-detail="harbour"]');
+}
+
 // TAP THE PICTURE TO SEE IT FULL SCREEN (the owner, 2026-12-14, "Whole, but shorter": "Tap it to see it full screen"). The
 // pinned frame is small on purpose; a tap shows the picture as large as the screen allows, and a tap closes it again with the
 // details as they were. Phone width, Chromium by touch-sized viewport and real WebKit.
 for (const engine of ['', ' @webkit-phone'])
 	test(`tapping the details picture opens it full screen, and a tap brings the details back${engine}`, async ({ page }, info) => {
 		test.skip(info.project.name !== (engine ? 'webkit-phone' : 'desktop'), 'one copy per engine');
-		await gotoStudio(page);
-		await page.setViewportSize({ width: 390, height: 700 });
-		await openLibraryImages(page, 390);
-		await addPhoto(page, 'Harbour.png');
-		await page.locator('[data-media-card="harbour"]').getByRole('button', { name: 'Details for harbour' }).click();
-		const dialog = page.locator('[data-media-detail="harbour"]');
-		await motionSettled(page, '[role="dialog"]');
+		const dialog = await openHarbourDetails(page, { width: 390, height: 700 });
 		const description = dialog.getByLabel('Description', { exact: true });
 		await description.fill('Boats at dawn');
 		const small = await dialog.locator('[data-media-detail-zoom] img').boundingBox();
@@ -1099,6 +1104,9 @@ for (const engine of ['', ' @webkit-phone'])
 		if (!big) throw new Error('the full-screen picture has no box');
 		// As large as the screen allows: the full width at 390 for a picture wider than tall, and larger than the pinned one.
 		expect(big.width, 'full screen fills the width').toBeGreaterThanOrEqual(388);
+		// And the black behind it covers the window: a dialog's own height cap left a strip of the page showing (#4421).
+		const cover = await full.boundingBox();
+		expect(cover, 'the view covers the whole window').toEqual({ x: 0, y: 0, width: 390, height: 700 });
 		expect(big.height, 'larger than the pinned picture').toBeGreaterThan(small.height);
 		await full.click();
 		await expect(full).toBeHidden();
@@ -1106,3 +1114,25 @@ for (const engine of ['', ' @webkit-phone'])
 		await expect(dialog).toBeVisible();
 		await expect(description).toHaveValue('Boats at dawn');
 	});
+
+// THE DETAILS ABOVE A KEYBOARD. The dialog centers in the visible area, so its own height has to stop at the visible area
+// too, or its top goes off the screen (#4421). The visible area is simulated: no engine here can raise a keyboard.
+test('@mobile @webkit-phone the details dialog fits above the keyboard, picture and buttons both in view', async ({ page }) => {
+	const dialog = await openHarbourDetails(page);
+	const visible = await page.evaluate(() => {
+		const vv = window.visualViewport;
+		if (!vv) throw new Error('no visualViewport');
+		const h = window.innerHeight - 336;
+		Object.defineProperty(vv, 'height', { configurable: true, get: () => h });
+		vv.dispatchEvent(new Event('resize'));
+		return h;
+	});
+	await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--vvh'))).toBe(`${visible}px`);
+	await motionSettled(page, '[role="dialog"]');
+	const box = await dialog.boundingBox();
+	if (!box) throw new Error('the dialog has no box');
+	expect(box.y, 'its top is on screen').toBeGreaterThanOrEqual(0);
+	expect(box.y + box.height, 'its bottom is above the keyboard').toBeLessThanOrEqual(visible);
+	const save = await dialog.getByRole('button', { name: 'Save', exact: true }).boundingBox();
+	expect((save?.y ?? Infinity) + (save?.height ?? 0), 'Save is above the keyboard').toBeLessThanOrEqual(visible);
+});

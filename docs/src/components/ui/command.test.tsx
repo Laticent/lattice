@@ -36,3 +36,27 @@ describe('CommandSeparator', () => {
 		expect(always.container.querySelector('[data-slot="command-separator"]')).not.toBeNull();
 	});
 });
+
+// ui-kit inbox round 1, fix 2: after a keystroke the list kept its old scroll offset, so the best match could sit above
+// the fold. jsdom's scrollTop is a no-op, so the list gets a real one here.
+describe('CommandList', () => {
+	it('scrolls back to the top when the search changes', async () => {
+		render(
+			<Command>
+				<CommandInput placeholder="Jump to" />
+				<CommandList>
+					<CommandGroup heading="Folders">
+						{['Inbox', 'Drafts', 'Sent', 'Archive', 'Spam', 'Trash'].map((f) => <CommandItem key={f}>{f}</CommandItem>)}
+					</CommandGroup>
+				</CommandList>
+			</Command>,
+		);
+		const list = document.querySelector('[data-slot="command-list"]') as HTMLElement;
+		let top = 0;
+		Object.defineProperty(list, 'scrollTop', { get: () => top, set: (v: number) => { top = v; }, configurable: true });
+		list.scrollTop = 88;
+		fireEvent.change(screen.getByPlaceholderText('Jump to'), { target: { value: 'dr' } });
+		await screen.findByText('Drafts');
+		expect(list.scrollTop).toBe(0);
+	});
+});

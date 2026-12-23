@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 const pointer = (fine: boolean) =>
 	((q: string) => ({ matches: fine && q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -45,6 +46,75 @@ describe('SheetContent', () => {
 			} finally {
 				window.matchMedia = real;
 			}
+		}
+	});
+});
+
+// ui-kit inbox round 1, fix 9: a bottom sheet's field sat behind a 336px keyboard. While a field in it has focus, it
+// lifts by --kb and caps at the visible height (the panels' own definition, PHONE_DRAWER, so a panel built on sheetBox is unchanged).
+// jsdom has no keyboard, so the classes are pinned; the lift, the band and the gaps are measured in WebKit and Chromium
+// with a simulated keyboard in docs/e2e/sheet-phone-fit.spec.ts (#4421, proof plan row 13).
+describe('sheetBox', () => {
+	it('lifts a bottom sheet above the keyboard while a field in it has focus, and only then', async () => {
+		const { sheetBox } = await import('@/components/ui/sheet');
+		const bottom = sheetBox('bottom');
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
+		// Its cap at the visible height while typing is `.lx-sheet-bottom:has(…)` in tokens.css; the e2e measures it.
+		expect(bottom).toContain('lx-sheet-bottom');
+		expect(sheetBox('right')).not.toContain('--kb');
+	});
+
+	// The owner's bar for a phone drawer (#4421): it IS the Studio's phone drawer, one definition for both (PHONE_DRAWER),
+	// with the kit's own height cap, scroll and room under its last row. The geometry is in docs/e2e/sheet-phone-fit.spec.ts.
+	it("builds the kit's bottom drawer from the Studio's phone drawer", async () => {
+		const { sheetBox, PHONE_DRAWER, TOAST_ROOM_MOBILE } = await import('@/components/ui/sheet');
+		const bottom = sheetBox('bottom').split(' ');
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		for (const c of PHONE_DRAWER.split(' ')) expect(bottom).toContain(c);
+		expect(TOAST_ROOM_MOBILE).toContain('env(safe-area-inset-bottom)');
+		expect(bottom).toContain('rounded-t-2xl');
+		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
+		expect(bottom).toContain('max-h-[calc(100dvh-3.375rem)]');
+		expect(bottom).toContain('overflow-y-auto');
+		expect(bottom).toContain('pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)]');
+		// No placement of its own: nothing from the visible area's start, nothing that turns it into a card.
+		expect(bottom.filter((c) => c.includes('--vv-top') || c.includes('lx-docked'))).toEqual([]);
+	});
+
+	it('keeps a phone panel box as it was: its own height, padding and overflow replace the sheet box', async () => {
+		const { sheetBox } = await import('@/components/ui/sheet');
+		const { panelBox } = await import('@/components/ui/panel');
+		const merged = cn('flex w-full flex-col gap-0 p-0', sheetBox('bottom'), panelBox(true, 'right', 'md')).split(' ');
+		expect(merged).toContain('overflow-visible');
+		expect(merged).not.toContain('overflow-y-auto');
+		expect(merged).not.toContain('pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)]');
+		expect(merged.filter((c) => c.endsWith(':pb-4'))).toEqual([]);
+		expect(merged).toContain('lx-sheet-bottom'); // its cap while typing (tokens.css)
+	});
+});
+
+// The code review of #4421: SheetContent's body runs for a CLOSED sheet too (a kept-mounted drawer, a sheet per row), so
+// a bottom sheet published --kb and kept a viewport listener with nothing open. It listens only while its box is in
+// the page, and a closed one leaves --kb unset (keyboard-inset.ts: remove, never zero).
+describe('a closed bottom sheet', () => {
+	it('does not listen to the viewport or publish --kb', () => {
+		const listeners: string[] = [];
+		const realVV = window.visualViewport;
+		Object.defineProperty(window, 'visualViewport', { configurable: true, value: { height: 400, offsetTop: 0, addEventListener: (t: string) => listeners.push(t), removeEventListener() {} } });
+		try {
+			const { unmount } = render(
+				<Sheet open={false}>
+					<SheetContent side="bottom">
+						<SheetTitle>x</SheetTitle>
+					</SheetContent>
+				</Sheet>,
+			);
+			expect(listeners).toEqual([]);
+			expect(document.documentElement.style.getPropertyValue('--kb')).toBe('');
+			unmount();
+		} finally {
+			Object.defineProperty(window, 'visualViewport', { configurable: true, value: realVV });
 		}
 	});
 });

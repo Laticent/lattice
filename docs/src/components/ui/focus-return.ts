@@ -1,10 +1,13 @@
+import * as React from "react"
+
 /**
  * Whether handing focus back to `el` can raise a touch screen's software keyboard: `el` is editable
  * text and the pointer is coarse. A dialog or sheet that closes skips the hand-back then, and focus
  * goes to the control that opened it (`focusLauncher`), or stays with the page when that is gone. Opened from Compose, a closing gallery put
  * focus back in the editor after every insert (#3150). A mouse has no keyboard to
  * raise and still gets its caret back, and so does a close made from a hardware keyboard (the last
- * input a key, not a tap). Shared by `PersistentSurface` and `SheetContent`.
+ * input a key, not a tap). Shared by `PersistentSurface`, and by `SheetContent` and `DialogContent` through
+ * `useFocusHandBack`.
  */
 export function raisesTouchKeyboard(el: HTMLElement): boolean {
   return !viaKeyboard && isTextField(el) && !finePointer()
@@ -139,6 +142,70 @@ export function returnFocus(el: HTMLElement, caret: Caret | null): void {
   }
 }
 
+/**
+ * FOCUS GOES BACK TO WHAT OPENED A RADIX DIALOG OR SHEET. A Radix modal returns focus only to its own `Trigger`, and most
+ * surfaces open from a plain button or from state (a shortcut, a menu row), so closing one dropped focus to <body>: a
+ * keyboard or screen-reader user lost their place (the phone drawer, e2e/studio-mount-on-open.spec.ts; Compose in the
+ * ui-kit's inbox round 1). Spread the returned handlers on the Radix `Content`, passing the caller's own: what held focus
+ * when it opened gets it back on close, caret and all, when it is still in the page AND nothing else took focus
+ * meanwhile. A caller that handles the close itself (`preventDefault`) keeps the last word; an opener that is gone falls
+ * back to Radix. On a touch screen a text field is not refocused (it would raise the keyboard): the launcher is.
+ */
+export function useFocusHandBack({
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+}: {
+  onOpenAutoFocus?: (e: Event) => void
+  onCloseAutoFocus?: (e: Event) => void
+}): { onOpenAutoFocus: (e: Event) => void; onCloseAutoFocus: (e: Event) => void } {
+  /** What the surface opened from: the element that held focus, its caret, and the control tapped to open it. */
+  const from = React.useRef<{ el: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null } | null>(null)
+  return {
+    onOpenAutoFocus: (e) => {
+      const active = document.activeElement
+      const el = active instanceof HTMLElement && active !== document.body ? active : null
+      from.current?.caret?.stop()
+      from.current = { el, caret: caretWithin(el), launcher: tappedLauncher() }
+      onOpenAutoFocus?.(e)
+      focusBoxOverField(e)
+    },
+    onCloseAutoFocus: (e) => {
+      onCloseAutoFocus?.(e)
+      const was = from.current
+      from.current = null
+      was?.caret?.stop() // every close ends the watch, whichever branch below runs
+      const el = was?.el
+      if (e.defaultPrevented || !was || !el?.isConnected) return
+      const active = document.activeElement
+      // Something else took focus meanwhile: it keeps it.
+      if (active && active !== document.body && !(e.currentTarget as Node | null)?.contains(active)) return
+      e.preventDefault()
+      if (raisesTouchKeyboard(el)) focusLauncher(was.launcher)
+      else returnFocus(el, was.caret)
+    },
+  }
+}
+
+/**
+ * ON A TOUCH SCREEN A DRAWER OR DIALOG OPENS WITHOUT RAISING THE KEYBOARD (owner, #4421). Radix focuses the first tabbable
+ * control on open; when that is a text field, a phone raises its keyboard over a surface the person has not looked at yet,
+ * and on the owner's iPhone that focus made the first and second opens behave differently. The Studio's panels focus the
+ * sheet itself instead (ui/panel.tsx `skipHeaderActions`: "focusing it would raise a tablet's keyboard on every open"), so
+ * this does the same for every kit sheet and dialog: the box takes focus (Radix makes it focusable), a screen reader
+ * announces its name, Tab reaches the field, and the keyboard rises on the person's own tap. A mouse, a hardware keyboard
+ * (the last input a key), or a caller that already decided (`preventDefault`) keeps Radix's focus on the field.
+ */
+function focusBoxOverField(e: Event): void {
+  if (e.defaultPrevented || viaKeyboard || finePointer()) return
+  const box = e.currentTarget as HTMLElement
+  // The first TEXT field, whatever stands before it: Radix skips a link, a hidden input or a disabled control to reach it.
+  const field = [...box.querySelectorAll<HTMLElement>("input,textarea,[contenteditable]")].find(isTextField)
+  // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
+  if (!field || field.matches("[role=combobox],[type=search]")) return
+  e.preventDefault()
+  box.focus({ preventScroll: true })
+}
+
 /** For tests: forget the last input. */
 export function resetLastInput(): void {
   viaKeyboard = false
@@ -146,7 +213,8 @@ export function resetLastInput(): void {
   tappedAt = Number.NEGATIVE_INFINITY
 }
 
-function isTextField(el: HTMLElement): boolean {
+/** Whether typing goes into `el`: a tap on it raises a phone's keyboard. A radio, a checkbox or a swatch does not. */
+export function isTextField(el: HTMLElement): boolean {
   // The nearest `contenteditable` decides: a button in Compose's slide bar (`contenteditable=false`) inside the editor is
   // not text. (`isContentEditable` says the same in a browser; the walk also serves jsdom, which lacks it.)
   const host = el.closest("[contenteditable]")
@@ -156,5 +224,5 @@ function isTextField(el: HTMLElement): boolean {
 }
 
 function finePointer(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  return !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
 }

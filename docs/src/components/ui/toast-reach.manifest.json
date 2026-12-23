@@ -27,6 +27,7 @@
   ],
   "exports": [
     "TOASTER_REGION",
+    "TOAST_PHONE_QUERY",
     "TOAST_REACH_GAP",
     "TOAST_REACH_VAR",
     "ToastBox",
