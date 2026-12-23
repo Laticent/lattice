@@ -2,7 +2,7 @@
 title: 📜 relay.md · 90% usage is a checkpoint, not a stop
 owner: John Luke Picard · session_01DPMMjFimyoTmdBapzmNyZ7
 branch: docs/usage-levels-checkpoint
-pr: none yet
+pr: 4517
 role: worker
 desk: none
 tags:
@@ -11,7 +11,8 @@ tags:
   - origin:command-center
 line: usage-90-rule
 state: working
-updated: 2026-12-23T19:19:26Z
+checkpoint: 97% (picard)
+updated: 2026-12-23T19:35:35Z
 budget: 1 agent run (Opus)
 goal: Make the rulebook say a usage level is a checkpoint, never a stop
 waits_on: none
