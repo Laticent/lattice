@@ -9,7 +9,7 @@ const vocab = { names: new Set(), modifiers: new Set() };
 const ours = (src) => core.lintTextWith(src, vocab).filter((f) => f.rule === 'positional-css-as-written').map((f) => [f.slide, f.line]);
 
 test('a neighbor rule in the front matter style is named at its line', () => {
-  const src = '---\ntheme: indaco\nstyle: |\n  section + section h1 { color: red }\n  section:nth-of-type(2) h1 { color: blue }\n---\n\n# One\n\n---\n\n# Two\n';
+  const src = '---\npalette: indaco\nstyle: |\n  section + section h1 { color: red }\n  section:nth-of-type(2) h1 { color: blue }\n---\n\n# One\n\n---\n\n# Two\n';
   assert.deepEqual(ours(src), [[0, 'section + section h1 { color: red }']]);
 });
 
