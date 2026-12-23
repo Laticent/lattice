@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 75% (picard)
-updated: 2026-12-22T16:19:40Z
-budget: 12-22 2 of 4 sessions
+checkpoint: 90% (picard)
+updated: 2026-12-23T18:14:38Z
+budget: 12-23 4 of 4 sessions (full)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -89,6 +89,15 @@ Nightly 51052473679 (9902d80): the 12-21 fixes hold (newcomer-bake, deck-drop, s
 Owner: "Build it" (b26e3f48), stored page count per deck; "Add image list too" (7bc08fae). The deck-chip session builds both after its fix PRs.
 CI speed: the owner picked A (54d88b5b): find slow tests, no limit change; session_01DPMMjGF1REUdqJhmdvvZyU has the timings.
 
+12-23 18:15Z, 90% checkpoint.
+Merged 12-23 (each checked on main): #4482 81b7084 (page counts), #4487 7cf6a0f (Deleted's first read), #4489 b2fac7b (deck move retries a mid-move save), #4490 4f48fe5 (Drive-sync duplicate line, product), #4495 7a752e5 (compose-stress per-step deadlines), #4484 a51384f (focus steal after a popup fades; a lost keystroke).
+Nightly 51324673366 (7a752e5): every 12-22 red is green. New: axe-site:402 (concepts contrast, a real site defect) is #4505 HIGH; gallery-metamorphic:587 (a stale class after #4421) is #4506 VERY HIGH; editor-select-all-replace:42 (Ctrl+A is line-start in CodeMirror's iOS mode) is #4507 VERY HIGH. Shards 7/11 step-cap cuts went to the ⚡ CI speed session (#4502, 16 legs).
+Waiting on the owner's merge word: #4494 (photo tests F4, VERY HIGH), #4505, #4506, #4507.
+In progress: #4508 (:361 stale-name heal, waits for an in-flight save; clock helper), session_01DPMMjHe2J1cxVM6BcNYoEb, which also has the :108 dump-on-stall PR (a stall, not F4; 0 in ~700 runs). bench:check red on main (boot modules 486→491, dataset drift): session_01DPMMjHQXBSWjWTE14nkUzC, claim:blocker:bench-check-boot-modules. #4505/#4506 session: session_01DPMMjGCwtKyX7vVba6cApj. Undo-switch session_01DPMMjFgXZ4xvxf16Jvq6jg is done, archiving after #4507.
+Owner's open question: the studio-smoke 20-min cap (A raise to 25, B cut to 14 min, C both, recommended).
+Witness claims: lens-export:98 (runner D-state lookup_slow, 1x); compose-layout-button:85 gecko (1x); studio-deleted:379 (1x); vitest studio under extreme load (starved, 1x).
+Routed elsewhere: Delete-click 4.2 s re-render (⚡); concepts graph edges crossing captions (polish); handoff gate without HANDOFF.md (tools gap, command center).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -111,28 +120,31 @@ CI speed: the owner picked A (54d88b5b): find slow tests, no limit change; sessi
 
 - 2026-12-21, command-center event 54d88b5b-5fd7-8765-a019-ce67753f3aeb: "4. A" (find slow tests; no CI limit change).
 
+- 2026-12-23, command-center event 1576bb8a-5659-407e-9bf8-9767111b8a1c: "Start it now" (axe-site + gallery session).
+- 2026-12-22, command-center event 3f1d6511-691e-4f65-bf67-5a4061437d58: "Start a fix session now" (undo-switch-race).
+
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Read the 12-23 Studio nightly**
-   - why: first run with #4442 and #4473
+1. **P1 · Drive the open fix PRs to merge**
+   - why: each holds a red on main
+   - where: #4494 #4505 #4506 #4507 #4508
+   - done when: merged; reds green in a nightly
+   - evidence: commits on main
+   - verify: git log origin/main
+2. **P1 · Get bench:check green on main**
+   - why: it blocks the Lente close-out
+   - where: session_01DPMMjHQXBSWjWTE14nkUzC
+   - done when: bench:check exits 0 on main
+   - evidence: the PR and its bench numbers
+   - verify: npm run bench:check
+3. **P2 · Read the 12-24 Studio nightly**
+   - why: proves 12-23's merges
    - where: Studio E2E nightly on main
    - done when: fixed specs green; new reds owned
    - evidence: run URL
-   - verify: the 12-23 13:30Z reminder
-2. **P1 · Land #4474 #4476 #4478**
-   - why: each holds a red on main
-   - where: session_01DPMMjDxWuuUYgXFfCEJYub
-   - done when: merged and green in a nightly
-   - evidence: commits on main
-   - verify: git log origin/main
-3. **P2 · Prove #4425 on the iPhone suite**
-   - why: no main run since the fix
-   - where: the next ios-safari suite run
-   - done when: chat-storage-iphone green on main
-   - evidence: the run URL
-   - verify: platform suites on main
+   - verify: the nightly logs
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
