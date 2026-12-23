@@ -5,7 +5,9 @@
     "npm": [
       "react"
     ],
-    "ui": []
+    "ui": [
+      "touch-overlay-phone"
+    ]
   },
   "cssVars": [],
   "themeColors": [],
