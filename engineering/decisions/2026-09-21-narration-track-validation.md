@@ -92,7 +92,7 @@ backticks in JSX. It is plain prose now.
 ## What is NOT verified
 
 **The warning has not been seen rendered on the real Studio — UNVERIFIED, and here is exactly
-where the path stops.** It is asserted on the real layout under jsdom, which HARD RULE #23
+where the path stops.** It is asserted on the real React component under jsdom, which HARD RULE #23
 explicitly does not count. So the real Studio WAS built, served and driven in real Chromium
 (puppeteer, with `--proxy-server=$HTTPS_PROXY` and a loopback bypass — the gotcha that a browser
 here does not use the egress proxy by default): a `lang: es` deck seeded into the store,

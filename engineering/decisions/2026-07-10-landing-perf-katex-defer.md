@@ -473,7 +473,7 @@ Closed via the same shape already established for exactly this situation —
 `.github/workflows/modulepreload-coverage-nightly.yml` +
 `docs/scripts/check-modulepreload-coverage.mjs` (`npm run
 check:modulepreload-coverage`) scan every `.astro` file under
-`docs/src/pages/` for a `client:only`-hydrated layout, resolve its
+`docs/src/pages/` for a `client:only`-hydrated Astro component, resolve its
 import to a source path, and check it against `ENTRIES`' suffixes.
 Deliberately scoped to `client:only` only (not `client:load`) — that's the
 zero-SSR, blank-until-hydrated pattern this whole investigation was about;

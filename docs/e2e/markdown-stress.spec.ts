@@ -17,7 +17,7 @@ import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, 
  * WHY THE UNIT TIER MISSED ALL OF IT — and the honest answer is not the one this file was
  * first written with. It used to say `Editor.tsx` degrades to a `<textarea>` because
  * CodeMirror cannot construct in jsdom, so that tier could only ever exercise the fallback.
- * **That is false, measured**: rendering this layout under the docs vitest environment
+ * **That is false, measured**: rendering this React component under the docs vitest environment
  * gives `textarea: false, .cm-content: true` — `docs/vitest.setup.ts` stubs the rect APIs
  * CodeMirror measures with, precisely so it CAN construct.
  *

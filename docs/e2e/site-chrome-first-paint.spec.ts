@@ -111,7 +111,7 @@ for (const route of ['/', '/playground/', '/layouts/']) {
 		// throttle it landed as late as 5.1s before this was fixed — an interval long enough to
 		// cover that is a bet, and Astro publishes the answer: it server-renders
 		// `<astro-island … ssr>` and its client runtime REMOVES that attribute once the
-		// layout is hydrated.
+		// island component is hydrated.
 		await expect
 			.poll(() => page.evaluate(() => !!document.querySelector('astro-island[component-url*="NavActions"]:not([ssr])')), { timeout: 40_000 })
 			.toBe(true);

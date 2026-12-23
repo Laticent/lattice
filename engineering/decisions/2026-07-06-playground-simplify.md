@@ -121,7 +121,7 @@ variant/edit-slide steps removed).
 
 ## Verification
 
-Docs unit suite green; layout test reworked to the mode-toggle view↔pane
+Docs unit suite green; React component test reworked to the mode-toggle view↔pane
 invariant + fuzz. Real built site (astro preview) screenshotted at **390, 820,
 and 1440** in Explore, Edit, and Focus — the clean single-row bar, the 2-row
 mobile stack, the desktop Edit split (labels retained), and focus mode (toolbar

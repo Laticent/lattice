@@ -153,7 +153,7 @@ const FAMILIES = Object.freeze([
     schema: 'docs/src/components/ui/ui.manifest.schema.json',
     dir: 'docs/src/components/ui',
     ext: '.manifest.json',
-    // Flat: each manifest sits beside its layout (ui/button.tsx, ui/button.manifest.json), not in a
+    // Flat: each manifest sits beside its UI component (ui/button.tsx, ui/button.manifest.json), not in a
     // folder of its own. test/unit/ui-kit/manifests.test.js holds the code-read fields to the source.
     flat: true,
   },

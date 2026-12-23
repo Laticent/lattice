@@ -121,7 +121,7 @@ function main() {
 	const lines = [
 		'## Uncovered `client:only` islands',
 		'',
-		'These pages hydrate a layout with `client:only` but have no matching entry in `docs/scripts/inject-modulepreload.mjs`\'s `ENTRIES` — they get zero `<link rel=modulepreload>` hints, the exact pattern that motivated that fix in the first place.',
+		'These pages hydrate a component with `client:only` but have no matching entry in `docs/scripts/inject-modulepreload.mjs`\'s `ENTRIES` — they get zero `<link rel=modulepreload>` hints, the exact pattern that motivated that fix in the first place.',
 		'',
 		'| Page | Layout | Resolved source |',
 		'|---|---|---|',
