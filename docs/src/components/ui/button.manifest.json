@@ -60,9 +60,7 @@
     "--ctl-ring",
     "--ctl-ring-width",
     "--ctl-shadow-xs",
-    "--ctl-surface-alt-hover",
-    "--ctl-wash",
-    "--ctl-wash-hover"
+    "--ctl-surface-alt-hover"
   ],
   "themeColors": [
     "accent",

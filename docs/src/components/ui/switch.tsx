@@ -28,7 +28,9 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block size-[18px] rounded-full bg-white shadow transition-transform ease-in-out",
+          "pointer-events-none block size-[18px] rounded-full shadow transition-transform ease-in-out",
+          // The knob is the ink of the track under it: a fixed white one vanished on a pale accent (onyx dark: 1:1).
+          "data-[state=checked]:bg-primary-foreground data-[state=unchecked]:bg-background",
           "data-[state=checked]:translate-x-[18px] data-[state=unchecked]:translate-x-[2px]"
         )}
       />

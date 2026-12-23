@@ -43,6 +43,7 @@
     "background",
     "border",
     "primary",
+    "primary-foreground",
     "ring"
   ],
   "props": [
