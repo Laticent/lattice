@@ -264,8 +264,9 @@ before its paint. A two-frame rule let a picture land after the first paint; Fir
 CSS-to-grain change on a visible slide). (6) A page never heard about pictures another page drew: Present opened while
 the preview was still drawing found them only on its next pass. The store now announces each new picture to every
 listening page (a gone page answers false or throws a dead object, and is dropped), and a picture two pages race to
-draw is kept once. Proof: the Studio e2e passes in Chromium, Firefox and WebKit, 18 of 18 at three repeats under CPU
-load, and fails in all three with the apply rule broken.
+draw is kept once. Proof then: the Studio e2e passed 18 of 18 at three repeats under CPU load and failed with the apply
+rule broken. It ran in Firefox and WebKit only, though it was reported as three engines: the desktop (Chromium) project
+drops every `@webkit` title. Since (13) each arm has one copy per engine, and Chromium runs them too.
 
 **Owner check on the preview (2026-12-22): slide 1 of a Present kept the CSS glow; later slides and slide 1 on return
 showed the grain.** Present opens a fresh frame, which had not decoded the pictures yet when slide 1 was first drawn,
@@ -296,22 +297,23 @@ engine payload ceiling once merged with `main`. (11) Only the first-paint pass s
 decoded in the page, and starts decoding one drawn but not decoded, showing it when ready if nothing has painted the
 slide. Holding a visible slide, warming, pruning, the pages telling each other and the drawing load on demand with the
 bake, and the loader reuses the runtime's own script URL. The docs preview runtime is 1.1 KB gzipped smaller than before
-(gzip -9); against `main`, the Studio's engine load grows 1.3 KB (CI: 695.3 to 696.6 KB). The owner approved a 1 KB
-ceiling raise for it, then reset every size budget instead (#4488: soft target at the measured size, ceiling 10% above);
-this PR carries no raise of its own. Three cuts in between cost slide 1 of Present its grain in WebKit under CPU load,
-because Present shows its frame about 150 ms after the slide exists, about as long as fetching the bake file takes
-there: a stub that counted any backdrop on a visible page as seen; a pass that waited for idle before fetching the bake;
-and a stub that decoded early but left the showing to the bake. Fetching the bake as the runtime boots gained nothing
-(in Present the slide arrives in the same task). (12) The bake decodes and shows what is drawn at once, waits for idle
-only to draw, and starts no worker with nothing to draw. (13) The checker caught that an edit in place could flip the
-slide on screen to its picture, and a second review that the in-place hold never fired at all: the glow read the host's
-`data-lattice-swap` stamp after Mermaid's pass had cleared it (since the hold was written). The runtime now passes the
-swap kind the observer read first; a replacement that inherits a hold keeps it through every later pass until it leaves
-view (a picture can finish decoding before its first frame); and a page holding decoded pictures runs the bake's pass
-even when no slide asks, so they are let go. A Studio e2e types into the slide on screen while it holds its CSS glow and
-records every frame; with the swap kind not passed it fails in Firefox and WebKit. Unit tests pin each rule in the
-runtime's real order and fail with it undone; the Present e2e passes 18 of 18 under load in Chromium, Firefox and
-WebKit, and WebKit's warm arm 6 of 6.
+(gzip -9); against `main`, the Studio's engine load grows 1.3 KB (CI on the final head: 696.6 to 697.9 KB, 1.1 KB over
+the reset soft target, 68 KB under its ceiling). The owner approved a 1 KB ceiling raise for it, then reset every size
+budget instead (#4488: soft target at the measured size, ceiling 10% above); this PR carries no raise of its own. Three
+cuts in between cost slide 1 of Present its grain in WebKit under CPU load, because Present shows its frame about 150 ms
+after the slide exists, about as long as fetching the bake file takes there: a stub that counted any backdrop on a
+visible page as seen; a pass that waited for idle before fetching the bake; and a stub that decoded early but left the
+showing to the bake. Fetching the bake as the runtime boots gained nothing (in Present the slide arrives in the same
+task). (12) The bake decodes and shows what is drawn at once, waits for idle only to draw, and starts no worker with
+nothing to draw. (13) The checker caught that an edit in place could flip the slide on screen to its picture, and a
+second review that the in-place hold never fired at all: the glow read the host's `data-lattice-swap` stamp after
+Mermaid's pass had cleared it (since the hold was written). The runtime now passes the swap kind the observer read
+first; a replacement that inherits a hold keeps it through every later pass until it leaves view (a picture can finish
+decoding before its first frame); and a page holding decoded pictures runs the bake's pass even when no slide asks, so
+they are let go. A Studio e2e types into the slide on screen while it holds its CSS glow and records every frame; with
+the swap kind not passed it fails in Firefox and WebKit. Unit tests pin each rule in the runtime's real order and fail
+with it undone; the Present e2e (warm, cold and an in-place edit, one copy per engine) passes 33 of 33 at three repeats
+under CPU load in Chromium, Firefox and WebKit.
 
 ## 10. Next
 
