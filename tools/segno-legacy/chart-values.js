@@ -7,7 +7,7 @@
  * It was `chart-family/shared/cartesian.js`'s, and every cartesian chart still reaches
  * it through that module's re-export, unchanged. It moved down one layer because
  * NARRATION needs the identical answer and could not have it: `lib/core` never
- * reaches into `lib/components` (measured — not one module did before this), and
+ * reaches into `lib/layouts` (measured — not one module did before this), and
  * a narrator that re-implemented `4.2M is 4 200 000` would be a second parser
  * free to disagree with the picture about what the author typed.
  *

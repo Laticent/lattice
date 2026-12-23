@@ -14,7 +14,7 @@ summary: >
   nothing in the grammar could tell them apart and nothing should try — which is what lets one
   tokenizer serve both, with arity declared by the caller (`maxParts`). Defaults derive NUMBERS and
   never WORDS: a range nice-ceils from the data and a threshold takes the midpoint, but no source
-  can name an axis, so the semantic default lives in the component's `skeleton` as editable text
+  can name an axis, so the semantic default lives in the layout's `skeleton` as editable text
   rather than in inference at render time. Parser is single-pass over indices
   (`lib/core/bracket-list.js`); the first cut scanned three times and was SLOWER than the regexes it
   replaced (2202ns vs 1415ns), the rewrite is 2.5x faster on quadrant's eyebrow and cuts per-char
@@ -24,9 +24,9 @@ summary: >
 
 # One grammar for a chart axis, and position decides what a span means
 
-**Date:** 2026-09-22 · **Status:** in progress — kernel and all four axis components landed (quadrant and gantt 2026-09-24)
+**Date:** 2026-09-22 · **Status:** in progress — kernel and all four axis layouts landed (quadrant and gantt 2026-09-24)
 **Refs:** #2258 (the label-set epic this is the sibling of), #2272 (label sets
-rolled out to four components)
+rolled out to four layouts)
 
 ## Question
 
@@ -34,11 +34,11 @@ rolled out to four components)
 `[{key, label}, …]`, placed near the chart. Charts also have AXES, and those were
 never standardized. The ask: one way to author an axis, defaults that come from
 semantics rather than invention, deterministic placement for the inline-code
-spans, and our own parser rather than a regex per component.
+spans, and our own parser rather than a regex per layout.
 
 ## The measured ground — four grammars, none agreeing
 
-| Grammar | Components | How it is told apart | What it costs |
+| Grammar | Layouts | How it is told apart | What it costs |
 |---|---|---|---|
 | `` `Wider reach`  `Deeper cognition` `` | `matrix-grid`, `scatter` (a third span names the bubble measure) | by COUNTING code spans in the paragraph | The count IS the grammar, so a label set is forbidden from being two spans — one construct constrains another for no reason a reader could guess |
 | `` `Effort 0–10 → Reach 0–100 · targets 5, 50` `` | `quadrant` | by an arrow glyph | Needs a HARD RULE #29 carve-out (`isQuadrantAxisEyebrow`) to pass the typed-glyph gate; packs names, domain and thresholds into one string; its documented ASCII `->` spelling never fires, because markdown-it escapes it to `-&gt;` before `parseEyebrow` sees it |
@@ -68,7 +68,7 @@ Ranges are `..`, and that is the HOUSE spelling rather than a new one. `gantt`
 already ships it for every task span and its docs are explicit — "`..` is the
 ONLY span delimiter — a hyphen or en-dash is not recognized" — with `lint:deck`
 flagging the en-dash as a *retired delimiter*. So `quadrant`'s `Effort 0–10` is
-the outlier against a rule a sibling component already enforces. The en-dash is
+the outlier against a rule a sibling layout already enforces. The en-dash is
 also a typed glyph (HARD RULE #29) and goes ambiguous on a negative domain:
 `-5–10`.
 
@@ -123,7 +123,7 @@ candidate sources both fail on inspection.
   Deriving names one axis and leaves the other blank, which reads as a fault.
 
 **Where the semantic default actually lives: the `skeleton`.**
-`manifest.schema.json` already carries one per component — "markdown emitted by
+`manifest.schema.json` already carries one per layout — "markdown emitted by
 the scaffolder" — and that is the template an author starts from and edits. The
 default wording is editable text on the slide, not inference at render time. No
 magic. `scatter`'s skeleton hands the author `` `X measure` `Y measure` ``,
@@ -211,7 +211,7 @@ moved beyond the band, so the committed baseline still describes the engine.
   `transformChartSection`'s signature on both render paths — a coordinated pass
   of its own (HARD RULE #1), not a rider on this one.
 - **Whether the nine derive-only charts gain an authored axis.** The grammar
-  admits them; whether each SHOULD is per-component and not settled here.
+  admits them; whether each SHOULD is per-layout and not settled here.
 - **`gantt`'s migration** — settled 2026-09-24, see "Gantt, beside its pills" below.
 - **`[x]` as a one-member list.** `` `[x]` `` is a state mark to
   `inline-code-directives.js` and parses as a one-member list here. Dispatch
@@ -248,11 +248,11 @@ the shared lift. What it took, and what was decided along the way:
     eyebrow without an arrow as an x-axis name. Its coordinates put impact on x
     and effort on y, so the title was wrong as well as doubled. The deck now
     authors `[Impact, Effort]` beside the eyebrow.
-- **A list the component cannot fully read is not its axis.** The checker also
+- **A list the layout cannot fully read is not its axis.** The checker also
   found that a three-member list on a two-axis quadrant was lifted and its third
   member dropped, which is the silent deletion the lift's contract forbids.
   `axisAcceptor` in `lift-bracket-span.js` now caps the ABOVE slot at the
-  component's declared member count, on all four components. A longer list stays on the slide as text,
+  layout's declared member count, on all four layouts. A longer list stays on the slide as text,
   narration speaks it as text, and `lint:deck` names it on quadrant.
 - **One threshold is enough to turn the lines on.** The old `targets` blob
   needed both numbers. Now either axis's threshold turns them on, and the other
@@ -271,7 +271,7 @@ the shared lift. What it took, and what was decided along the way:
   and `label-set-unbound` fired on the documented axis form: 22 warnings on
   the quadrant gallery. The same happened, unnoticed, on any braced
   scatter or matrix-grid axis. Above the body a list is a misplaced KEY only
-  when it names one of the component's key members; otherwise it is the axis
+  when it names one of the layout's key members; otherwise it is the axis
   and the rule says nothing.
 
 ## Gantt, beside its pills (2026-09-24)

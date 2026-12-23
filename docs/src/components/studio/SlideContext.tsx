@@ -53,7 +53,7 @@ import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { type NoteName, setSlideNote } from './slide-notes';
-import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
+import { CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, FINISH_MASKS, finishAxisProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setCanvas, setCardTag, setEyebrow, setFinish, setFinishAxis, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -274,7 +274,7 @@ const inheritGroups = (groups: CatalogGroup[], inherits: { value?: string | null
 const inheritValue = (own: string | null | undefined, inherits?: string | null) => autoSelected(own, inherits, INHERIT);
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const BACKDROP_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
+const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
 /** The body — controls only, no Sheet chrome — hostable in a persistent column
@@ -450,14 +450,14 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		{ value: finishInherits },
 	);
 	const onFinish = (v: string) => onMutate((c) => setFinish(c, v === INHERIT ? null : v));
-	// Backdrop — restraint over whatever finish this slide wears (the deck `backdrop:` register's
-	// per-slide override; lib/core/resolve-backdrop.js). Two axes, each Auto = follow the deck.
-	const bdStrength = React.useMemo(() => backdropProvenance(chunk, source, 'strength'), [chunk, source]);
-	const bdMask = React.useMemo(() => backdropProvenance(chunk, source, 'mask'), [chunk, source]);
-	const maskLabel = (m?: string): string => (!m ? "Finish's own" : m === 'clear' ? 'Clear behind content' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window · ${BACKDROP_SPOT_LABEL[m.slice(5)] ?? m}`);
-	const bdMaskGroups = inheritGroups([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: maskLabel(m) })) }], bdMask.deckValue ? { value: bdMask.deckValue } : { label: maskLabel() });
-	const onBdStrength = (v: string | null) => onMutate((c) => setBackdrop(c, 'strength', v));
-	const onBdMask = (v: string) => onMutate((c) => setBackdrop(c, 'mask', v === '__inherit__' ? null : v));
+	// Finish strength and mask — restraint over whatever finish this slide wears (the per-slide override of the deck
+	// `finish:` line's strength and mask; lib/core/resolve-finish.js). Two axes, each Auto = follow the deck.
+	const finishStrength = React.useMemo(() => finishAxisProvenance(chunk, source, 'strength'), [chunk, source]);
+	const finishMask = React.useMemo(() => finishAxisProvenance(chunk, source, 'mask'), [chunk, source]);
+	const maskLabel = (m?: string): string => (!m ? "Finish's own" : m === 'clear' ? 'Clear behind content' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window · ${FINISH_SPOT_LABEL[m.slice(5)] ?? m}`);
+	const finishMaskGroups = inheritGroups([{ options: FINISH_MASKS.map((m) => ({ value: m, label: maskLabel(m) })) }], finishMask.deckValue ? { value: finishMask.deckValue } : { label: maskLabel() });
+	const onFinishStrength = (v: string | null) => onMutate((c) => setFinishAxis(c, 'strength', v));
+	const onFinishMask = (v: string) => onMutate((c) => setFinishAxis(c, 'mask', v === '__inherit__' ? null : v));
 	// Card tags — the deck `card-tag:` register's per-slide override (lib/core/resolve-card-tag.js), on
 	// the layouts that draw a tag. Four axes, each Auto = follow the deck, then the component.
 	const showsCardTag = (CARD_TAG_LAYOUTS as readonly string[]).includes(component);
@@ -816,10 +816,10 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			keywords: 'appearance styling visual surface',
 			body: () => (
 						<div className="py-1">
-							<TabIntro>How this one slide looks — its canvas, text size, and backdrop. The deck decides anything you don't set here.</TabIntro>
+							<TabIntro>How this one slide looks — its canvas, text size, and finish. The deck decides anything you don't set here.</TabIntro>
 							{canvasRow}
 							{scaleRow}
-							<Row label="Finish" hint={finish.state === 'inherited' ? 'from deck' : undefined} desc="The backdrop behind this slide." help={<>A soft gradient or grain painted behind the content. It comes from the deck unless you override it here.</>}>
+							<Row label="Finish" hint={finish.state === 'inherited' ? 'from deck' : undefined} desc="The finish behind this slide." help={<>A soft gradient or grain painted behind the content. It comes from the deck unless you override it here.</>}>
 								<CatalogSelect ariaLabel="Slide finish" value={finishValue} onValueChange={onFinish} groups={finishGroups} className="w-full" />
 							</Row>
 							{isChart && (
@@ -829,16 +829,16 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							)}
 							{finish.state !== 'off' && (
 								<>
-									<Row label="Backdrop strength" hint={bdStrength.state === 'inherited' ? `${bdStrength.deckValue === 'full' ? '100' : bdStrength.deckValue}% · deck` : undefined} desc="Dims the finish on this slide." find="backdrop dim fade restraint opacity" help={<>Pulls the finish back without changing it. <strong>Auto</strong> follows the deck's <code>backdrop:</code> line, then the finish's own setting. Written as <code>_class: backdrop-40</code>.</>}>
+									<Row label="Finish strength" hint={finishStrength.state === 'inherited' ? `${finishStrength.deckValue === 'full' ? '100' : finishStrength.deckValue}% · deck` : undefined} desc="Dims the finish on this slide." find="finish strength dim fade restraint opacity" help={<>Pulls the finish back without changing it. <strong>Auto</strong> follows the deck's <code>finish:</code> line, then the finish's own setting. Written as <code>_class: finish-40</code>.</>}>
 										<Seg
-											ariaLabel="Backdrop strength"
-											value={bdStrength.state === 'on' ? (bdStrength.value ?? null) : null}
-											onChange={onBdStrength}
+											ariaLabel="Finish strength"
+											value={finishStrength.state === 'on' ? (finishStrength.value ?? null) : null}
+											onChange={onFinishStrength}
 											options={[{ label: 'Auto', value: null }, { label: '20', value: '20' }, { label: '40', value: '40' }, { label: '60', value: '60' }, { label: '80', value: '80' }, { label: '100', value: 'full' }]}
 										/>
 									</Row>
-									<Row label="Backdrop mask" hint={bdMask.state === 'inherited' ? 'from deck' : undefined} desc="Where the finish shows on this slide." find="backdrop clear spotlight window mask" help={<><strong>Clear behind content</strong> keeps the words on clean canvas; a <strong>Window</strong> shows the finish in one spot only; <strong>No mask</strong> discards a finish's own clearance.</>}>
-										<Picker ariaLabel="Backdrop mask" value={inheritValue(bdMask.state === 'on' ? bdMask.value : null, bdMask.deckValue)} onChange={onBdMask} groups={bdMaskGroups} />
+									<Row label="Finish mask" hint={finishMask.state === 'inherited' ? 'from deck' : undefined} desc="Where the finish shows on this slide." find="finish mask clear spotlight window" help={<><strong>Clear behind content</strong> keeps the words on clean canvas; a <strong>Window</strong> shows the finish in one spot only; <strong>No mask</strong> discards a finish's own clearance.</>}>
+										<Picker ariaLabel="Finish mask" value={inheritValue(finishMask.state === 'on' ? finishMask.value : null, finishMask.deckValue)} onChange={onFinishMask} groups={finishMaskGroups} />
 									</Row>
 								</>
 							)}
@@ -854,7 +854,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 												className="w-full"
 												groups={inheritGroups(
 													[{ options: CARD_TAG_AXES[row.axis].map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }],
-													p.deckValue ? { value: p.deckValue } : { label: "Component's own" },
+													p.deckValue ? { value: p.deckValue } : { label: "Layout's own" },
 												)}
 											/>
 										</Row>
@@ -866,7 +866,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									<Switch label="Compact spacing" on={has('compact')} onClick={() => toggle('compact')} />
 								</Row>
 							)}
-							{accepts('accent') && <Row label="Accent" desc="Emphasize this layout's key element." help={<>Picks out whatever this layout treats as its focal element and paints it in the theme accent.</>}><Switch label="Accent treatment" on={has('accent')} onClick={() => toggle('accent')} /></Row>}
+							{accepts('accent') && <Row label="Accent" desc="Emphasize this layout's key element." help={<>Picks out whatever this layout treats as its focal element and paints it in the palette accent.</>}><Switch label="Accent treatment" on={has('accent')} onClick={() => toggle('accent')} /></Row>}
 						</div>
 			),
 		}] : []),
@@ -1143,7 +1143,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			body: () => (
 						<div className="py-1">
 							<TabIntro>Where the accent shows on this slide — the spectrum on the slide edge, on the cards, on the trim, and the heading marks. The deck decides anything you don't set.</TabIntro>
-							<Row label="Spectrum" hint={spectrum.state === 'inherited' ? 'from deck' : undefined} desc="The stripe on the slide's edge." help={<>A divider slide shows it as a left rail instead. <strong>None</strong> removes it; <strong>Solid</strong> / <strong>Duo</strong> / <strong>Mono</strong> repaint it in the theme accent.</>}>
+							<Row label="Spectrum" hint={spectrum.state === 'inherited' ? 'from deck' : undefined} desc="The stripe on the slide's edge." help={<>A divider slide shows it as a left rail instead. <strong>None</strong> removes it; <strong>Solid</strong> / <strong>Duo</strong> / <strong>Mono</strong> repaint it in the palette accent.</>}>
 								<Picker ariaLabel="Spectrum style" value={spectrumValue} onChange={onSpectrum} groups={spectrumGroups} />
 							</Row>
 							<Row label="Spectrum edge" hint={edgeProv.state === 'inherited' ? 'from deck' : undefined} desc="Which edge the stripe sits on." help={<>Top, left, right or bottom — for this slide only.</>}>
@@ -1174,7 +1174,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							<Row label="Eyebrow" hint={eyebrowProv.state === 'inherited' ? 'from deck' : undefined} desc="The mark on this slide's kicker." help={<>The kicker is the small mono-caps line above the heading. This is the mark that leads it — a dot, bar, arrow, underline, or plain.</>}>
 								<Picker ariaLabel="Eyebrow" value={eyebrowOpt.value} onChange={onEyebrow} groups={eyebrowOpt.groups} />
 							</Row>
-							<Row label="Headline alignment" hint={headlineProv.state === 'inherited' ? 'from deck' : undefined} desc="Auto, or pin left / center / right." help={<>Aligns this slide's whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps the component's own default.</>}>
+							<Row label="Headline alignment" hint={headlineProv.state === 'inherited' ? 'from deck' : undefined} desc="Auto, or pin left / center / right." help={<>Aligns this slide's whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps the layout's own default.</>}>
 								<Picker ariaLabel="Headline alignment" value={headlineOpt.value} onChange={onHeadline} groups={headlineOpt.groups} />
 							</Row>
 						</div>

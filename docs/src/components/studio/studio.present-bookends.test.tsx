@@ -62,7 +62,7 @@ describe('Present — greeting and closing', () => {
 		// too. The greeting's gap hid it on a first Play; a deck with no greeting had no cover.
 		const user = userEvent.setup();
 		const slides = [silent, spoken('Two', 'The middle speaks.'), silent];
-		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={'---\ntheme: indaco\n---\n'} />);
+		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={'---\npalette: indaco\n---\n'} />);
 		const seen: string[] = [];
 		const sample = setInterval(() => seen.push(said()), 25);
 		await user.click(screen.getByRole('button', { name: 'Play the presentation' }));

@@ -23,7 +23,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 //     each one PASSED against the reintroduced bug — instrumenting the button showed it never even
 //     reaches "comparing…", because the compare resolves inside a single frame. A guard that cannot
 //     fail is worse than none, so it lives where the race is controllable instead:
-//     PreviewFidelityOverlay.test.tsx drives the component with a compare promise it resolves by
+//     PreviewFidelityOverlay.test.tsx drives the React component with a compare promise it resolves by
 //     hand, and IS mutation-checked.
 
 const PANEL = '[data-testid="preview-fidelity-overlay"]';

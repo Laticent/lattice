@@ -9,7 +9,7 @@ import { recordCompletion } from './slide-context.js';
 const CATALOG = [
 	{ name: 'cards-grid', bucket: 'inventory', variants: ['compact', 'wide'] },
 	{ name: 'kpi', bucket: 'evidence', variants: [] },
-	// A saved local component: the door does not read it bare (it is not a catalog layout), so it applies as `layout=`.
+	// A saved local layout: the door does not read it bare (it is not a catalog layout), so it applies as `layout=`.
 	{ name: 'my-band', bucket: 'local', variants: [] },
 ];
 const labels = (o: Array<{ label: string }>) => o.map((x) => x.label);
@@ -41,7 +41,7 @@ describe('recordOptions: what it offers', () => {
 		// A record holds settings only; the notes are their own comments (engineering/decisions/2026-11-20-four-notes.md).
 		for (const f of ['note', 'say', 'describe', 'reader', 'alt', 'handout']) expect(all).not.toContain(f);
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{layout=cards-grid, '), CATALOG, []))).not.toContain('layout');
-		// The layout is offered as its bare word (LFM §2.3), never as `layout=`, and the components come first.
+		// The layout is offered as its bare word (LFM §2.3), never as `layout=`, and the layouts come first.
 		const fields = new Set(RECORD_FIELDS.map((f) => f.name));
 		fields.delete('layout');
 		expect(all).toEqual([...CATALOG.map((c) => c.name), ...fields]);
@@ -50,13 +50,13 @@ describe('recordOptions: what it offers', () => {
 		// Without a catalog there are no bare words to offer, so `layout=` stays.
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{'), [], []))).toContain('layout');
 	});
-	it('fields: a bare layout word is the layout, so no component and no `layout=` is offered after it', () => {
+	it('fields: a bare layout word is the layout, so no layout and no `layout=` is offered after it', () => {
 		const after = labels(recordOptions(recordCompletion('<!-- @meta{cards-grid, '), CATALOG, []));
 		expect(after).not.toContain('layout');
 		for (const c of CATALOG) expect(after).not.toContain(c.name);
 		expect(after).toContain('variant');
 	});
-	it('values: components for layout, that layout’s variants, a register’s own words', () => {
+	it('values: layouts for layout, that layout’s variants, a register’s own words', () => {
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{layout='), CATALOG, []))).toEqual(expect.arrayContaining(['cards-grid', 'kpi']));
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{layout=cards-grid, variant='), CATALOG, []))).toEqual(['compact', 'wide']);
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{cards-grid, variant='), CATALOG, []))).toEqual(['compact', 'wide']);

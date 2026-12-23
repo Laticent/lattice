@@ -6,7 +6,7 @@ summary: A cohesive panel/drawer grammar for the Studio, rolled out surface-by-s
   the touch-scroll fix on every panel body, and unified headers. The shared
   PanelSheet/PanelHeader/PanelBody/PanelSection primitive is the FOUNDATION + its first
   consumer (FeedbackSheet); the other surfaces were normalized in place and adopt it
-  incrementally (NOT yet a repo-wide component guarantee). Supersedes the
+  incrementally (NOT yet a repo-wide layout guarantee). Supersedes the
   deck-Inspector-not-tabbed call (2026-07-03) and the chevron-close model (2026-07-06).
 ---
 
@@ -68,7 +68,7 @@ Was five stacked groups (Look was a 14-control grab-bag). Now pill-tabs by reach
 
 | Tab | One idea | Controls |
 |---|---|---|
-| **Look** | Identity + surface | Language, Theme, Color mode, Size, Mode, Finish, Card lift |
+| **Look** | Identity + surface | Language, Palette, Color mode, Size, Mode, Finish, Card lift |
 | **Accent** | Where the accent shows | Brand bar, Bar placement, Card rail (+placement), Structural trim, Heading rule, Eyebrow |
 | **Marks** | Repeating running chrome | Header, Footer, Page numbers, Section rail |
 | **Speech** | How it's read aloud | Lexicon, Acronyms |
@@ -109,7 +109,7 @@ Slide-settings Status/Decoration/Chrome/Comments, MetricDetail.
 ## Deferred
 - **Library** Docs-vs-assets distinction (Docs breaks the select/share/bulk contract) —
   a smaller follow-up, tracked here.
-- ~~Full `PanelSheet`/`PanelHeader` component migration of every sheet (Feedback is the
+- ~~Full `PanelSheet`/`PanelHeader` layout migration of every sheet (Feedback is the
   pilot); the rest were normalized in place this pass and can adopt the primitive later.~~
   **DONE (2026-07-27, #1211)** — and the bill for deferring it came due first. "Normalized
   in place" held the *header* grammar but not the *framing*: with each sheet still owning
@@ -127,7 +127,7 @@ Honest follow-ups, not papered over. The owner chose to pill-tab the deck Inspec
 - **Glance vs. tabs.** The Inspector stopped being a scan-everything reference column;
   a deck-wide audit ("is my brand bar on, footer set, page numbers showing?") now costs
   tab-switches. If it grates, options: keep the column scannable, or merge Look+Brand.
-- **White-label split.** The theme **accent** lives on Look while the **brand bar** lives
+- **White-label split.** The palette **accent** lives on Look while the **brand bar** lives
   on Brand — the white-label flow the Brand tab is named for spans two tabs. Candidate:
   co-locate accent with the brand controls.
 - **"Brand" buries typography.** Eyebrow + Heading rule sit under Brand because they read
@@ -188,7 +188,7 @@ shipping diff. Confirmed findings were hardened into the winner:
 - **Library can no longer be open *alongside* the Architect.** On `main` the Library was an
   independent right-side Sheet, so it coexisted with the docked-left Architect; folding it
   into the single `activeAssistant` slot deletes that combination (dip into the Library for a
-  theme, and the coach closes). This is the cohesion tax the single slot buys — forced by the
+  palette, and the coach closes). This is the cohesion tax the single slot buys — forced by the
   #721 three-column limit (Settings stays a *separate* slot, so the coach↔tune loop is intact).
   "First-class panel" therefore means *its own launcher + docked column*, **not** *coexists
   with its siblings* — mechanically the three are a mutually-exclusive toggle group. Revisit if

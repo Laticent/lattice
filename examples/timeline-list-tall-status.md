@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: portrait
 pagination: true
 header: "Lattice · timeline-list status on tall decks"

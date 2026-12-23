@@ -1,0 +1,91 @@
+/* glossary — extracted from lib/_legacy.css (batch 5).
+ * See lib/layouts/glossary/glossary.manifest.json for the component contract.
+ */
+
+/* ── GLOSSARY ──
+ * Modifier (used alone or alongside `table`): zebra rows for
+ * scannability and a tighter row rhythm so 14–16 short entries fit per
+ * slide. Author writes a 2-level nested bullet list:
+ *
+ *   - Term
+ *     - Definition
+ *
+ * The runtime (lib/engine + lattice-runtime.js) transforms
+ * that to a 2-column table, auto-bolds the term, and appends a brand pill
+ * to the h2 spanning the alphabetic range — e.g. `A – G`.
+ * Term column does not wrap — keep glossary terms short or use a hyphen
+ * for line-break safety.
+ */
+section.glossary table { width:100%; border-collapse:collapse; table-layout:auto; font-feature-settings:'tnum' 1; }
+section.glossary thead tr { background:var(--spectrum-structure) bottom / 100% 2px no-repeat; }
+section.glossary thead th { padding:0.46875cqi var(--sp-sm) 0.78125cqi; text-align:left; font-weight:700; color:var(--text-secondary); font-size:var(--fs-meta); letter-spacing:0.08em; text-transform:uppercase; }
+section.glossary td { padding:0.46875cqi var(--sp-sm); color:var(--text-body); vertical-align:top; font-size:var(--fs-body); word-wrap:break-word; overflow-wrap:break-word; border-bottom:none; }
+section.glossary tbody tr:nth-child(odd) { background:var(--bg-alt); }
+section.glossary td:first-child,
+section.glossary td:first-child .lat-label { color:var(--accent); padding-right:var(--sp-md); white-space:nowrap; font-weight:600; }
+/* The heading is a justified row (title left · auto-derived range pill right), so it must span the
+ * full lede width. The masthead-lede is a flex column with `align-items:flex-start` (masthead-lede.css),
+ * which would otherwise shrink this h2 to its content and collapse the pill against the title —
+ * `align-self:stretch` opts back into full width so `justify-content:space-between` works. */
+section.glossary h2 { display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-md); align-self:stretch; }
+/* Auto-derived alphabet range pill, emitted into the h2 by the runtime (lib/engine) and the
+ * markdown-it plugin as a pills-plugin pill marked `data-glossary-range`. The plugin draws it; the
+ * glossary says which colors it wears and that it keeps the meta type step rather than following
+ * the heading's size. */
+section.glossary h2 > .lat-pill[data-glossary-range] {
+  --lat-pill-size:var(--fs-meta);
+  --lat-pill-bg:var(--accent-soft);
+  --lat-pill-edge:var(--on-accent-soft);
+  --lat-pill-ink:var(--on-accent-soft);
+}
+
+/* ── Narrow: the term above its definition ──
+   The term | definition table holds up as a narrow two-column read down to a tall box, but
+   once the box is narrow the term column starves the definition. There each entry stacks,
+   term as an accent label above its definition, and the now-redundant header row goes.
+
+   Two triggers, one layout (engineering/decisions/2026-11-03-responsive-tables.md):
+   - the glossary's OWN box below 17em, in a container query on its content area, so a
+     glossary in a narrow pane, in a continuous view or on a phone reflows. 17em and not the
+     engine's 18em pairs switch: the pane catalog lets a glossary take a 35% side pane, which
+     measures 17.8em on a 16:9 slide, and that layout keeps its table as it did before this
+     rule existed (measured, indaco, hd). This rule skips a table the slide fit check held
+     (`lat-reflow-held`, lib/core/table-reflow-fit.js), so on a slide it stands only where it
+     fits, and a slide's `no-table-reflow` keeps the two columns;
+   - the deck's `strip` family (the mobile @size), unchanged
+     (engineering/decisions/2026-06-18-component-adaptive-sizing.md). It stacks whatever the
+     fit check or `no-table-reflow` say, as it always has: on a phone canvas the two columns
+     are the worse form even when the stacked one overflows, so a hold must not undo it.
+
+   The content area becomes the container, and the raw `cqi` paddings above keep their
+   values: a `cqi` inside the slide always measured the slide's CONTENT box, and the content
+   area spans exactly that box. (Rewriting them in `--_sec-1cqi`, the slide's whole-width 1%,
+   is not the same number: it grew every row by about a pixel. Measured against `main`.) In a
+   narrow pane the paddings now scale with the pane, which is the point. The doubled class
+   `.glossary.glossary` clears the base table rules. */
+section.glossary > .cell-stage { container-type: inline-size; }
+
+/* No step at ~47 characters a line: at square@hall (21.4em) and portrait@laptop the table's
+   definition column still reads about twenty-five characters a line, so the table stays, as at
+   hd. A block form here made the same glossary change shape between hd and square (owner,
+   2026-11-04; fit-everywhere-model.md §17). Under ~35 (below) the rows stack.
+   ONE THING CHANGES at ~47: the term may wrap. Held on one line (`nowrap`, above), a long term set
+   the column's width and left the definition about fourteen characters a line ("Predicted outcome"
+   on story@laptop: "The author's / stated / expectation,"). Wrapping between its words, a term's
+   column is never wider than its longest word, and the table's own auto layout gives the definition
+   the rest. A one-word term renders exactly as before. */
+@container lattice (width < 23em) {
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child .lat-label { white-space: normal; }
+}
+
+@container lattice (width < 17em) {
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) thead { display: none; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held),
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tbody,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tr,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td { display: block; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tbody tr { padding: var(--sp-2xs) var(--sp-sm); }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td { padding: 0; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child { white-space: normal; padding: 0 0 0.15em; }
+}

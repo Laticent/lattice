@@ -1,0 +1,243 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "authority-chain",
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "heading",
+      "tiers"
+    ],
+    "keepTogether": [
+      "tier"
+    ]
+  },
+  "purpose": "progression",
+  "bucket": "legal",
+  "frame": "timeline",
+  "content": "structure",
+  "stage": "flow",
+  "capacity": {
+    "axis": "item",
+    "relationship": "hierarchy",
+    "min": 2,
+    "sweet": 4,
+    "soft": 5,
+    "hard": 6,
+    "escalateTo": [
+      "split across slides (automatic)",
+      "statute-stack"
+    ],
+    "note": "five full rows (a one-word tier label, its citation, a one-line gloss) fit a laptop slide and a sixth clips; six fit only as label-and-citation rows with no gloss. Past six tiers the chain overflows a portrait box; a split run carries a derived “governs / under” signal — a hierarchy, never a temporal “next” (§0b connected members). Pacing stays the authored split.perPage: the signal reads across pages whatever the pacing"
+  },
+  "density": {
+    "axis": "item",
+    "soft": 14,
+    "hard": 22,
+    "note": "one clause per tier"
+  },
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "item",
+    "perPage": 1,
+    "intro": "From statute to case law",
+    "note": "Overflowing chain splits as an accent cover → its own native tiers paginated (never flattened). lib/core/carousel.js cover-paginate."
+  },
+  "tags": [
+    "regulation",
+    "citation",
+    "sequence"
+  ],
+  "searchTerms": ["chain of command", "approvals", "hierarchy", "escalation", "sign off"],
+  "description": "Provenance chain — statute to regulation to guidance to case, walked in order.",
+  "variants": [
+    "branching",
+    "trail",
+    "pyramid",
+    "bracket"
+  ],
+  "variantAxes": [
+    {
+      "label": "Shape",
+      "exclusive": true,
+      "members": [
+        "branching",
+        "trail",
+        "pyramid",
+        "bracket"
+      ]
+    }
+  ],
+  "lists": "neutral",
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading naming the rule whose chain is being walked."
+    },
+    "tiers": {
+      "selector": "ol > li",
+      "match": { "kind": "list", "depth": 1, "marker": "any" },
+      "required": true,
+      "description": "A list of authority tiers (`1.` or `-`) (Statute, Regulation, Guidance, Case) — not hyperlinks. Each leads with the tier label; nested ul carries the citation (code) and the one-line gloss."
+    },
+    "body": {
+      "selector": "li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": false,
+      "description": "Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`)."
+    }
+  },
+  "skeleton": "<!-- @meta{authority-chain} -->\n\n## Rule name — the chain, tier by tier.\n\n1. Statute\n   - `Citation reference`\n   - One-line gloss naming the body that issued it and what it does.\n2. Regulation\n   - `Citation reference`\n   - One-line gloss naming the agency rule.\n3. Guidance\n   - `Citation reference`\n   - One-line gloss naming the staff guidance.\n4. Case\n   - `Citation reference`\n   - One-line gloss naming the precedent.\n",
+  "anatomyBlock": "authority-chain",
+  "sample": "<!-- @meta{authority-chain} -->\n\n## The chain descends from statute to practice.\n\n1. Statute\n   - `15 U.S.C. §6501`\n   - Congress, 1998 — verifiable parental consent for under-13 data.\n2. Regulation\n   - `16 C.F.R. Part 312`\n   - FTC implementing rule; 2013 rewrite expanded covered identifiers.\n3. Guidance\n   - `FTC Six-Step Compliance Plan`\n   - Staff guidance — non-binding, but cited in every consent order.\n4. Case\n   - `In re Epic Games · 2022`\n   - $245M consent order — operationalized \"actual knowledge\" standard.\n",
+  "stressDoc": {
+    "summary": "Six tiers — the ceiling.",
+    "sample": "<!-- @meta{authority-chain} -->\n\n## Six tiers is the chain's ceiling.\n\n1. Statute\n   - `15 U.S.C. §6501`\n2. Regulation\n   - `16 C.F.R. 312`\n3. Guidance\n   - `FTC guidance`\n4. Enforcement\n   - `Consent decrees`\n5. Case law\n   - `Circuit reads`\n6. Contract\n   - `DPAs — the stop`\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use when the audience needs to see how a rule descends: what the statute says, how the agency implemented it, what guidance interpreted it, and what cases have applied it. Ordered list because the order is the argument."
+    },
+    {
+      "title": "Provenance is the argument",
+      "body": "Use when the audience needs to see exactly where a rule comes from and how it has been interpreted. The chain itself is the evidence that the obligation is grounded, not invented."
+    },
+    {
+      "title": "Tier labels carry the read",
+      "body": "Statute, regulation, guidance, case — each tier has a different legal weight. The left-rail label tells the audience what kind of source they are looking at before they read the citation. Every row shares one rail: it is the same width down the chain and widens to the longest single word in any label (Enforcement), so every citation starts at the same left edge."
+    },
+    {
+      "title": "Three to five tiers; six only without glosses",
+      "body": "The chain reads top-to-bottom on a single canvas. A full row — a one-word tier label, its citation and a one-line gloss — holds five tiers on a laptop slide, and the sixth clips. Six tiers fit only as label-and-citation rows with no gloss. Keep each label to one word, or a short pair like Case law: a label that wraps in the left rail (Agency guidance) costs every row a line, and the chain then holds four. Past that, group sub-cases into the parent row's gloss or split into two slides. A chain that does not fit runs long at its tail and is reported as clipped; a row never shrinks below its own text, so one card never draws over the next."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Flat list of citations",
+      "body": "If the rows have no tier hierarchy, use `list takeaway` or `regulatory-update`. authority-chain earns its chrome only when the descent from statute to case is the point."
+    },
+    {
+      "title": "Missing citation chip",
+      "body": "The inline-code citation is the row's anchor; without it the gloss reads as opinion. Always cite, even for guidance and case rows."
+    },
+    {
+      "title": "Out-of-order tiers",
+      "body": "The chain reads as a descent: statute first, case last. Reversing it or skipping a tier breaks the metaphor the audience is using to follow you."
+    }
+  ],
+  "related": [
+    {
+      "name": "regulatory-update",
+      "when": "period-bounded changelog rather than a single rule's lineage"
+    },
+    {
+      "name": "list",
+      "when": "`list takeaway`: flat enumeration of requirements without tier hierarchy"
+    },
+    {
+      "name": "list-steps",
+      "when": "the rows are procedural steps rather than authority tiers"
+    }
+  ],
+  "variantDocs": {
+    "branching": {
+      "label": "branching",
+      "summary": "The chain forks.",
+      "sample": "<!-- @meta{authority-chain, class=branching} -->\n\n## branching forks the chain where authority splits.\n\n1. Statute\n   - `15 U.S.C. §6501` COPPA, 1998\n   - `16 C.F.R. Part 312` FTC implementing rule\n   - `FTC Six-Step Compliance Plan` staff guidance\n   - `In re Epic Games · 2022` $245M consent order\n   - `In re YouTube/Google · 2019` $170M consent order\n"
+    },
+    "trail": {
+      "label": "trail",
+      "summary": "A breadcrumb walk.",
+      "sample": "<!-- @meta{authority-chain, class=trail} -->\n\n## trail walks the chain as a breadcrumb.\n\n1. Statute\n   - `15 U.S.C. §6501`\n   - Verifiable parental consent for under-13 data.\n2. Regulation\n   - `16 C.F.R. Part 312`\n   - FTC implementing rule.\n3. Guidance\n   - `FTC Six-Step Plan`\n   - Cited in every consent order.\n4. Case\n   - `Epic Games · 2022`\n   - $245M consent order.\n"
+    },
+    "pyramid": {
+      "label": "pyramid",
+      "summary": "Tiers weighted by force.",
+      "sample": "<!-- @meta{authority-chain, class=pyramid} -->\n\n## pyramid weights the tiers by force.\n\n1. Statute\n   - `15 U.S.C. §6501`\n   - Congress, 1998 — consent for under-13 data.\n2. Regulation\n   - `16 C.F.R. Part 312`\n   - FTC implementing rule.\n3. Guidance\n   - `FTC Six-Step Plan`\n   - Staff guidance, non-binding.\n4. Case\n   - `In re Epic Games · 2022`\n   - $245M consent order.\n"
+    },
+    "bracket": {
+      "label": "bracket",
+      "summary": "Tiers grouped by actor.",
+      "sample": "<!-- @meta{authority-chain, class=bracket} -->\n\n## bracket groups the tiers by actor.\n\n1. Treaty\n   - `Charter of Fundamental Rights, Art. 8`\n   - EU primary law — protection of personal data is a fundamental right.\n2. Regulation\n   - `GDPR (EU) 2016/679`\n   - Directly applicable across all member states; sets the Art. 83 fine tiers.\n3. Guidance\n   - `EDPB Guidelines 04/2022`\n   - Harmonized methodology for calculating administrative fines.\n4. Decision\n   - `DPC v. Meta · 2023`\n   - €1.2B fine — the largest GDPR penalty to date.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Reversing the order of the nested citation and gloss lines, or writing the citation as plain text instead of inline code.",
+      "fix": "The citation chip is matched by `li:first-child:has(> code:only-child)` — it must be the FIRST nested item and contain ONLY inline code; a citation written second, or as plain text, doesn't get the citation-chip treatment."
+    },
+    {
+      "mistake": "A `trail` citation or tier label with a word longer than its column.",
+      "fix": "A trail column is the stage split by the tier count, so its limit is the longest WORD. A citation wraps at its spaces, after a hyphen and around a dash (`16 C.F.R.` / `Part 312`); a word between those cannot break. Four tiers hold a 26-character citation word at laptop, 23 at huddle, 17 at conference and 13 at hall, and a tier label two to four characters fewer (it is bold and tracked). A longer word widens its column, squeezes the others, and past their slack pushes the last column off the slide. `lattice lint` names it as `trail-budget`. Break the citation at a space, or use the default chain, whose body runs the full width."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A plain descent from statute to case — the base look for a straightforward, single-line chain."
+    },
+    {
+      "variant": "branching",
+      "useWhen": "The authority forks — several regulations, guidance, or cases all trace back to the SAME originating statute — shown as one tier with multiple citations instead of a strict one-to-one descent."
+    },
+    {
+      "variant": "trail",
+      "useWhen": "The descent should read as a lightweight breadcrumb rather than a heavier, chrome-forward chain. Each tier gets a column, so keep citations short or breakable at spaces; a large venue narrows the column (13 characters a word at hall with four tiers)."
+    },
+    {
+      "variant": "pyramid",
+      "useWhen": "The tiers carry different legal weight and that hierarchy of force should be visually apparent, not just their order — tier width narrows from statute down to case."
+    },
+    {
+      "variant": "bracket",
+      "useWhen": "The tiers should read as one clamped, continuous block — a tighter, seamless rail (zero gap, squared corners, a doubled outer edge) instead of the default's separated cards."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 50,
+    "stack": 50,
+    "budget": {
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 3,
+        "hard": 4
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 2
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 7 words per element, half the slide density (side 50%: clips at 5; stack 50/50: clips at 3). sweet sits below it.",
+      "min": 2
+    },
+    "review": "side 35 measured, 50 reviewed: the third tier is cut below 50%."
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 5,
+        "huddle": 4,
+        "conference": 4,
+        "hall": 3
+      },
+      "14": {
+        "laptop": 5,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 2
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  }
+}

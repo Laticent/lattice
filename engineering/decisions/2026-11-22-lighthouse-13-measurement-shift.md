@@ -51,7 +51,7 @@ CPU benchmark index moved from 1,324 to 2,387 across it, which swamps a tool dif
 - **Accessibility, SEO and CLS do not move.** Best practices moves on one row, mobile `/studio/` 93 → 96, because
   Lighthouse 13 dropped the `font-size` audit, which was the only other audit failing there.
 - **LCP drops where the largest paint is text.** On `/components/` both versions name the same LCP element (the
-  "80 components…" lede) and time it about 3.2 s apart on mobile. Lighthouse 13 takes LCP from its trace engine.
+  "80 layouts…" lede) and time it about 3.2 s apart on mobile. Lighthouse 13 takes LCP from its trace engine.
 - **TBT rises on the script-heavy pages** (`/playground/`, `/studio/`, mobile `/`), by 30–110%.
 - **Reports are the same pair**, `lhr-<id>.json` and `lhr-<id>.html` per run. 0.16 adds a suffix to `<id>`
   (`lhr-1795389857010-669544.json`). `perf-collect.mjs` matches `lhr-*.json`, so it still finds them, and a full

@@ -28,9 +28,9 @@ This note covers where things live. It changes no setting's behavior and no stor
 6. One panel had three names: "Workspace settings" (menu), "Workspace" (panel title), "Setup" (Craft
    rail). On a phone, the bottom bar's "Settings" opened a different panel, the slide and deck Inspector.
 7. Three different ☰ menus: the phone drawer, the tablet overflow and the desktop overflow each held
-   different rows. At 1280 px and up the desktop ☰ repeated theme, light/dark and tours already in the
+   different rows. At 1280 px and up the desktop ☰ repeated palette, light/dark and tours already in the
    toolbar.
-8. Workspace settings had 7 entry points, Send feedback 4, theme 4. The phone header packed 8 controls
+8. Workspace settings had 7 entry points, Send feedback 4, palette 4. The phone header packed 8 controls
    into 390 px. Spend pointed at "Providers & keys below", a section that no longer existed.
 
 ## 2. The rules
@@ -55,8 +55,8 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 | AI | Models | chat model, image reader, voice model |
 | AI | Other providers | Gemini, Anthropic, OpenAI keys; This device models; list → one provider |
 | AI | Spend and limits | balance, session spend, cap and alert mode, prompt caching |
-| AI | How AI writes | standing instructions (cloud, on-device), suggest similar components |
-| Studio | Appearance | theme, light/dark |
+| AI | How AI writes | standing instructions (cloud, on-device), suggest similar layouts |
+| Studio | Appearance | palette, light/dark |
 | Studio | Language and start | workspace language, starting mode |
 | Studio | Editing | placement handles, callout grid, default reader views, slide search by meaning |
 | Present and export | Narration | pace, fetch ahead, parallel requests, keep narration, cheapest voice |
@@ -68,10 +68,10 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 ## 4. Toolbar and ☰ menu
 
 - Desktop header: mark and launcher, deck switcher, posture dial, search, **Present**, **Share**, ☰.
-  The theme segment, light/dark toggle, tours button and feedback button move into ☰ (12 controls → 8).
+  The palette segment, light/dark toggle, tours button and feedback button move into ☰ (12 controls → 8).
 - Phone header: mark, deck switcher, undo, redo, ☰. Light/dark and the gear move into ☰.
 - ☰, the same list at every width: **Deck** (Library, Reader views, Version history, Live), **Look**
-  (Theme ›, Light / dark ›), **Help** (Show me ›, Keyboard shortcuts, Send feedback), then **Settings ⌘,**.
+  (Palette ›, Light / dark ›), **Help** (Show me ›, Keyboard shortcuts, Send feedback), then **Settings ⌘,**.
   Where the Craft rail is not shown, a **Tools** group (Coach, Chat, Slide & deck) leads the list; where a
   control is inline in the header (Present, Share), its ☰ twin hides. One rule, not three menus.
 - The Craft rail's "Setup" becomes "Settings"; the phone bar's "Settings" becomes "Slide & deck".
@@ -84,7 +84,7 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 - Owner, 2026-12-13, on expert guidance (Material's drawer footer, macOS ordering, NN/g frequency order):
   - The footer is **Settings plus a one-tap light / dark pair**, pinned below the phone drawer's scroll and the
     last row of the wider menu. Settings comes after the everyday rows but never falls below the fold.
-  - The theme is chosen only in **Settings › Appearance**, its one home; the Look group is gone.
+  - The palette is chosen only in **Settings › Appearance**, its one home; the Look group is gone.
   - Rows run most-used first (estimated; the Studio collects no usage data): Tools Slide & deck, Chat, Coach;
     Deck Library, Version history, Reader views, Live; Help Show me, Keyboard shortcuts, Send feedback.
 - Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
@@ -95,9 +95,9 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
 - The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
   its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.
-- Tours: the Welcome and Read tours point their theme beat at ☰. The Welcome tour's light-to-dark beat and
+- Tours: the Welcome and Read tours point their palette beat at ☰. The Welcome tour's light-to-dark beat and
   its clip ("light or dark is one click") are gone. The Craft tour says "Settings" (re-recorded), and the
-  theme lesson's fallback says themes are in Settings › Appearance (re-recorded, owner-approved spend).
+  palette lesson's fallback says palettes are in Settings › Appearance (re-recorded, owner-approved spend).
 
 ## 5. Rejected
 

@@ -69,7 +69,7 @@ const WINDOWS = [
 ];
 
 // A deck per shape that has historically been wrong in a different way: HD prose,
-// a 4K component gallery, charts, imagery, and a portrait deck (whose orientation
+// a 4K layout gallery, charts, imagery, and a portrait deck (whose orientation
 // CSS is the one path that emits geometry-dependent tokens of its own).
 const DEFAULT_DECKS = [
   'examples/bloom-engineering-journey.md',

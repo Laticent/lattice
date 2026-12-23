@@ -10,7 +10,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   and the lattice pipeline but never fire in the VS Code Marp
   preview.
 - **Cause:** marp-vscode 3.5.1 has no `markdown.marp.engine` setting.
-  It loads themes via `markdown.marp.themes` but uses the bare Marp
+  It loads palettes via `markdown.marp.themes` but uses the bare Marp
   Core engine for rendering. There is no extension point for engine
   plugins from the workspace, so the preview never runs Lattice's
   `lib/integrations/markdown-it/plugins.js`.
@@ -73,7 +73,7 @@ logging them here — which is the standing caveat above, demonstrated.
 **Read this register with the CSP entry below in mind.** A mirror makes a
 transform work on the *runtime* route — the exported HTML, `npm run pdf`,
 `npm run html`. The marp-vscode PREVIEW pane is believed to execute no scripts,
-in which case a mirror does not make anything appear there. **Status of this claim: SETTLED 2026-09-06 — it holds at the DEFAULT preview security level and not otherwise.** Measured against a real VS Code (see the entry below): the deck's `<script>` tags carry no CSP nonce, so at the default they never run and the register is right; set the level to Disable and they all run and it is wrong. The 2026-07-29 field report describing structural components rendering in the preview is reconciled by that — it was a Disable preview. The safe advice is unchanged, and now for a stated reason: the default is Strict and you cannot assume a reader has changed it, so render the bundle for anything you need to trust. An empty table
+in which case a mirror does not make anything appear there. **Status of this claim: SETTLED 2026-09-06 — it holds at the DEFAULT preview security level and not otherwise.** Measured against a real VS Code (see the entry below): the deck's `<script>` tags carry no CSP nonce, so at the default they never run and the register is right; set the level to Disable and they all run and it is wrong. The 2026-07-29 field report describing structural layouts rendering in the preview is reconciled by that — it was a Disable preview. The safe advice is unchanged, and now for a stated reason: the default is Strict and you cannot assume a reader has changed it, so render the bundle for anything you need to trust. An empty table
 means "no gap logged for the runtime route", never "the preview is complete.
 
 - **Removable when:** never fully — it's a living list, not a one-time
@@ -154,7 +154,7 @@ Electron 42.10.0:
 | `_class: split-panel` — `.panel-left` / `.panel-right` | 0 / 0 | **1 / 1** |
 | `_class: progress` — drawn bars | 0 | **present** |
 | `_class: obligation-matrix` — literal `[x]` / `[ ]` still in the text | **yes** | **no** (marks built) |
-| theme registered (`--accent` resolves) | yes | yes |
+| palette registered (`--accent` resolves) | yes | yes |
 
 So the decision rule this entry used to end on — "all four flat ⇒ CSS-only; any
 one composed ⇒ the webview executes scripts" — **returns both answers, selected by
@@ -173,7 +173,7 @@ this protocol has to record the level, or it is measuring a coin flip.
   there is no build-time plugin pass on that surface regardless of the script
   question. Do not let the two questions merge again.
 - **The 2026-07-29 field report is reconciled.** It described structural
-  components rendering in the preview, which the CSS-only reading could not
+  layouts rendering in the preview, which the CSS-only reading could not
   explain. It is explained now: that reporter's preview was at Disable, or their
   workspace was trusted into it. It was not wrong, and neither was the register.
 - **THE BLANK DIAGRAM — SOLVED 2026-10-16: a built-in VS Code extension strips our SVGs.**
@@ -317,7 +317,7 @@ At `--level strict` the notice drew across the top of the preview, opacity 1, `M
 with the runtime absent: 3 of 3 runs passed. With the runtime allowed (`--level disable`) the notice was gone and
 the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. Two traps, both met on the way:
 - **The deck needs the kit's `<link rel="stylesheet" href="lattice-vscode-min.css">` line.** The tool appends the
-  kit's scripts but not that line, and the kit registers theme stubs only (§ the theme, on every keystroke, below), so
+  kit's scripts but not that line, and the kit registers palette stubs only (§ the palette, on every keystroke, below), so
   a deck without it renders with no Lattice CSS at all, notice included. That run is also the probe's failing arm:
   without the line, strict exits 1 with no notice.
 - **The notice fades in 1.5 s after load, and VS Code re-created the preview frame during that wait.** The probe waits
@@ -329,7 +329,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 - **Symptom:** The last slide of a deck (or an Export-to-Marp bundle) shows a
   literal `<script src="mermaid-v11-min.js"></script> <script
   src="lattice-runtime-min.js"></script>` across the page, and no
-  runtime-built component renders anywhere in the deck.
+  runtime-built layout renders anywhere in the deck.
 - **Cause:** marp-core defaults to `html: false`, which ESCAPES raw HTML
   rather than dropping it — so the tags survive as visible text and the
   runtime is never fetched. The owned engine parses with `html: true`
@@ -351,12 +351,12 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 
 ## A rule that LEADS with `:is(section…)` is dead in every Marp render
 
-- **Symptom:** A whole component renders unstyled through marp-cli or the
+- **Symptom:** A whole layout renders unstyled through marp-cli or the
   marp-vscode preview while looking perfect on the owned engine — the chart
   family especially (matrix-grid cells with no swatch, a roadmap with no
   track, `--map-base` undefined so every map/quadrant/radar fill falls back
   to SVG's black initial value).
-- **Cause:** Marpit scopes a theme rule off its LEFTMOST compound: a literal
+- **Cause:** Marpit scopes a palette rule off its LEFTMOST compound: a literal
   leading `section` IS the slide and is root-replaced (`… > section.foo`);
   anything else is treated as a slide DESCENDANT and prefixed. Lattice's
   dual-surface head `:is(section.x, figure.x)` is not a literal `section`, so
@@ -368,7 +368,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
   `tools/build-css.js` `bundle()` pipes the assembled sheet through
   `distributeLeadingIs` (`lib/core/leading-is.js`), so **every stylesheet dist/
   ships is already scopable**: `lattice.css`, `lattice-min.css`, the
-  `lattice-default` pair, and `dist/themes/*`. `lib/engine/css.js` distributes
+  `lattice-default` pair, and `dist/palettes/*`. `lib/engine/css.js` distributes
   again at pack time (harmless — the pass is idempotent), and the
   Export-to-Marp bundle's `marpScopableCss` is now a belt-and-braces no-op for
   a current dist. Authors keep writing the readable dual-surface
@@ -401,7 +401,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
   CSS (its scaffold and resets) is not the same in all of them. marpit before
   3.2.2 writes its `h1` reset as `section :is(h1, marp-h1)`; 3.2.2 writes
   `:where(…)`, one type selector weaker. The linked stylesheet's rules are one
-  type selector weaker than a registered theme's (so an author's CSS keeps
+  type selector weaker than a registered palette's (so an author's CSS keeps
   winning), so a rule that tied the old reset lost to it: the title slide's
   paragraphs moved 43 px on 3.0.0–3.5.1.
 - **Mitigation:** `tools/build-marp-vscode-css.js` checks ties against Marp's
@@ -410,7 +410,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
   When a new Marp for VS Code release bundles a pair the table does not list,
   add a row and its alias. To check a release by hand, install its `.vsix`
   from Open VSX into its own `--extensions-dir` and compare the preview with
-  the setup before (full themes registered, no link):
+  the setup before (full palettes registered, no link):
   `engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md`.
 - **Harness note:** the preview's script security (Strict / Disable) is saved
   per WORKSPACE FOLDER. A fresh folder starts Strict, the runtime never runs,
@@ -520,14 +520,14 @@ chart flashing empty on every keystroke.
 **Two causes, measured in VS Code 1.145.2 with Marp for VS Code 3.6.1** (a real editor under xvfb, keystrokes applied through
 the extension API, every frame in the preview sampled; 2026-11-10):
 
-1. **The theme, on every keystroke.** Marp re-processes every registered theme on each render: our 1.1 MB `lattice-min.css`
+1. **The palette, on every keystroke.** Marp re-processes every registered palette on each render: our 1.1 MB `lattice-min.css`
    costs 700–1,200 ms per render in marp-core (its default theme: ~100 ms), and the 1.5 MB of scoped CSS it emits is shipped to
-   the preview again. With the same deck on Marp's default theme a keystroke reaches the preview in ~550 ms; with ours,
-   ~1,330 ms (p50). Fixed: the kit and an Export-to-Marp bundle register directive-only theme stubs with VS Code and the deck
+   the preview again. With the same deck on Marp's default palette a keystroke reaches the preview in ~550 ms; with ours,
+   ~1,330 ms (p50). Fixed: the kit and an Export-to-Marp bundle register directive-only palette stubs with VS Code and the deck
    links a stylesheet packed at build time (p50 ~1.0 s → ~0.3 s, slides pixel-identical), see
    engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md. **If the preview is plain but a marp-cli export is styled**,
    the deck lost its `<link rel="stylesheet" …>` line (the kit's `lattice-vscode-min.css`, a bundle's `lattice-vscode.css`):
-   put it back above the scripts. A bundle carrying a Studio library theme registers the full themes and stays slow.
+   put it back above the scripts. A bundle carrying a Studio library palette registers the full palettes and stays slow.
 2. **The runtime redid every slide.** The preview diffs Marp's raw HTML into the page, which takes every laid-out slide back to
    raw, and the runtime waited for its 150 ms debounce while Mermaid's cache missed: fixed, see
    engineering/decisions/2026-09-05-diagram-fence-flash.md §10. Typing INSIDE a diagram's source left its slot empty for a

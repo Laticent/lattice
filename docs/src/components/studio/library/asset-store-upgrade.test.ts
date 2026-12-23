@@ -39,7 +39,7 @@ function seedV1(): Promise<void> {
 	});
 }
 
-describe('lattice-workbench v1 → v2', () => {
+describe('lattice-workbench v1 → current', () => {
 	it('adds assetHistory and keeps every existing asset', async () => {
 		await seedV1();
 
@@ -47,10 +47,11 @@ describe('lattice-workbench v1 → v2', () => {
 		const { listAssets } = await import('./asset-store.js');
 		const { listAssetVersions, saveAssetVersion } = await import('./asset-history.js');
 
-		// The pre-existing asset survived the upgrade.
-		const assets = await listAssets('theme');
+		// The pre-existing asset survived the upgrade, its old `theme` kind read as `palette` (v3).
+		expect(await listAssets('theme')).toEqual([]); // rename-vocabulary: keep
+		const assets = await listAssets('palette');
 		expect(assets).toHaveLength(1);
-		expect(assets[0]).toMatchObject({ id: 't1', name: 'midnight', css: 'a{}' });
+		expect(assets[0]).toMatchObject({ id: 't1', kind: 'palette', name: 'midnight', css: 'a{}' });
 
 		// And the new store is usable, which is only true if the upgrade created it.
 		expect(await listAssetVersions('t1')).toEqual([]);

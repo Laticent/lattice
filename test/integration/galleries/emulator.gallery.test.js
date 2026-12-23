@@ -6,7 +6,7 @@
  * test/integration so it doesn't run on the unit-test inner loop.
  *
  * The expected page count is inlined (was a shared fixture; that
- * fixture was deleted in Phase 3 of the docs refactor — per-component
+ * fixture was deleted in Phase 3 of the docs refactor — per-layout
  * decks self-derive their counts via expectedGallerySlideCount(), and
  * each surviving top-level deck owns its expected count inline).
  */

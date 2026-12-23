@@ -2,7 +2,7 @@
 //
 // WHY THIS FILE EXISTS
 // Three surfaces render a CodeMirror editor: the Playground's deck editor
-// (playground/editor.js), the Studio's deck Editor and the Component studio's
+// (playground/editor.js), the Studio's deck Editor and the Layout studio's
 // CodeField (both via components/studio/editor-theme.ts). The lint surface and the
 // tooltip shell were extracted into lib/lint-theme.js for exactly this reason; the
 // editor's own chrome never was, so the two theme objects each declared `&`,

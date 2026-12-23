@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A census of all 69 component galleries re-rendered at portrait found that "auto-split covers the catalog" was true of components and false of their VARIANTS: a component declares one reader, and a variant whose rendered DOM is a different shape got no split at all. Four causes, all fixed here — a declined strategy ended the slide's chances instead of falling through to the derived axis; `readRows` dropped any row with no nested clause, so 5 of `list-tabular`'s 14 variants never split and a mixed list silently lost rows; the four native-slice strategies emitted no cover, so one deck read two shapes for one operation; and `code` had a treatment with no processor at all since the catalog was written. Also records the run's own footer (said once, on the page that opens the run — it was clipping 28 pages of a shipped gallery), the owner's reversal of the `matrix-2x2` and `obligation-matrix` atomic placements, and the one thing the jank rig cannot see.
+summary: A census of all 69 layout galleries re-rendered at portrait found that "auto-split covers the catalog" was true of layouts and false of their VARIANTS: a layout declares one reader, and a variant whose rendered DOM is a different shape got no split at all. Four causes, all fixed here — a declined strategy ended the slide's chances instead of falling through to the derived axis; `readRows` dropped any row with no nested clause, so 5 of `list-tabular`'s 14 variants never split and a mixed list silently lost rows; the four native-slice strategies emitted no cover, so one deck read two shapes for one operation; and `code` had a treatment with no processor at all since the catalog was written. Also records the run's own footer (said once, on the page that opens the run — it was clipping 28 pages of a shipped gallery), the owner's reversal of the `matrix-2x2` and `obligation-matrix` atomic placements, and the one thing the jank rig cannot see.
 builds-on: 2026-09-01-autosplit-splits-on-structure.md, 2026-07-22-structure-derived-split-patterns.md
 supersedes: the native-slice cover question left open by 2026-09-01-autosplit-splits-on-structure.md; the 2026-07-22 atomic placement of `matrix-2x2`; the atomic placement of `obligation-matrix`
 ---
@@ -17,16 +17,16 @@ supersedes: the native-slice cover question left open by 2026-09-01-autosplit-sp
 > of the panel row and squeezes `.panel-right` from 450.9px to 252.7px at `square`. The rounds
 > below are kept because they are what was learned, not because they all shipped here.
 
-# A component splits; its variants did not
+# A layout splits; its variants did not
 
 **Date:** 2026-09-13 · **Status:** Shipped · **Decision owner:** Sharmarke
 
 ## What the census measured, and why a census
 
-Every claim in this note comes from re-rendering all 69 per-component galleries at
+Every claim in this note comes from re-rendering all 69 per-layout galleries at
 `size: portrait` through the real emulator and diffing the emitted sections — page counts,
 `data-split-run` groupings, `data-split-role` sequences, and the overflow probe's verdict.
-The galleries are the right corpus because each one demonstrates every variant its component
+The galleries are the right corpus because each one demonstrates every variant its layout
 declares, which is exactly the axis the prose kept collapsing.
 
 **TWO INSTRUMENTS, AND THE DIFFERENCE BETWEEN THEM IS WORTH STATING BEFORE ANY NUMBER.** The
@@ -62,15 +62,15 @@ at square — the board stays whole, which is what its strategy's own comment pr
 portrait, and neither total is quoted here for that reason.
 
 The collapse is worth naming, because it is the shape of the whole finding: **`split-facts.js`
-places a TREATMENT per component, and every reader is written against the shape that
-component's DEFAULT variant renders.** Nothing in the tree asked whether the other variants
+places a TREATMENT per layout, and every reader is written against the shape that
+layout's DEFAULT variant renders.** Nothing in the tree asked whether the other variants
 render that shape. They do not, and the answer had never been measured.
 
 ## Four causes, and each one is a different kind of blindness
 
 ### 1. A declined strategy ended the slide's chances
 
-`splitDoc` returned the slide whole the moment a component's declared carousel strategy handed
+`splitDoc` returned the slide whole the moment a layout's declared carousel strategy handed
 back null. A strategy declining means **"this is not my shape"**. It is not the claim "this
 slide has no seam", and the two were the same line of code.
 
@@ -94,7 +94,7 @@ READERS: they parse a specific DOM and re-author it, and their `null` genuinely 
 shape". Four others return `null` to ENFORCE a scope their own comments state —
 `journey-stages` and `roadmap-horizons` keep the landscape board whole, `redline-blocks` keeps a
 single passage whole, `kanban-lanes` keeps a single-lane board whole. Re-deriving an axis there
-overrides the component's own veto with whatever list the DOM happens to carry.
+overrides the layout's own veto with whatever list the DOM happens to carry.
 
 Measured, when the fallback was unconditional: a `journey` slide at `size: square` became a
 cover plus SEVEN body pages, each repeating the whole board and differing only by one item of
@@ -143,8 +143,8 @@ declines rather than inventing one where there is no masthead.
 ### 4. `code` had a treatment and no processor
 
 §0c has read `code-cards (by line / block — PROPOSED)` since the catalog was written. Nothing
-was built, so a listing past the component's own stated wall rang at every presentation size —
-while the component's docs tell authors *"ten lines reads from the back row; fourteen is the
+was built, so a listing past the layout's own stated wall rang at every presentation size —
+while the layout's docs tell authors *"ten lines reads from the back row; fourteen is the
 wall … split it"*, which is a pagination instruction the engine could not carry out.
 
 Two seams, in this order, and the order is the design. **By block first**: more than one fenced
@@ -180,8 +180,8 @@ line. Measured on `split-panel cat-1` at portrait:
 Geometry is byte-identical between the second and third rows (`.cell-footer` 1281.7 → 1329.8
 either way), so it is the text and not the layout. 28 pages of the shipped `split-panel`
 gallery clipped this way; it is 11 now, and every remaining one is a COVER hitting the band's
-one-line budget — which the fourth row shows is pre-existing and shared by every component, so
-this change does not pretend to fix it. What it stops is the split walking a component into
+one-line budget — which the fourth row shows is pre-existing and shared by every layout, so
+this change does not pretend to fix it. What it stops is the split walking a layout into
 that limit N times over.
 
 Keyed on the run's FIRST page rather than on `data-split-role="cover"`. Same page wherever a
@@ -191,7 +191,7 @@ native strategies had no cover, and will matter again for the next strategy that
 ## Two atomic placements reversed, on the owner's call
 
 Both were deliberate resolutions with reasons, and both are reversed here deliberately rather
-than tidied away. The reversal is recorded at each component's entry in `split-facts.js`, in
+than tidied away. The reversal is recorded at each layout's entry in `split-facts.js`, in
 full, including the text of what it replaces.
 
 **`obligation-matrix`** is `compare-table`'s shape — a wide read-across grid — and gets
@@ -306,7 +306,7 @@ cover is a different treatment by design and is excluded rather than counted as 
 
   The per-group check is the point, not diligence for its own sake. An earlier pass checked one
   representative of each CLASS — six of the nineteen — and wrote "every one is pre-existing" off
-  that. Two of the thirteen unchecked groups were on `split-panel`, the component this change
+  that. Two of the thirteen unchecked groups were on `split-panel`, the layout this change
   edits; they turned out identical, but the claim had been an extrapolation from class membership
   rather than a measurement. The first attempt at the full check then reported a false regression
   on `read-across-carousel` at portrait, because the base render for that one deck sat in a
@@ -338,7 +338,7 @@ stops ~400px above the band. That is content-dependent luck rather than a reserv
 same fragility is still there; it is pre-existing, this change does not tip it, and it is
 recorded below rather than fixed here.
 
-What WAS measured, across every component × every gallery modifier set at `wide` and `tall`
+What WAS measured, across every layout × every gallery modifier set at `wide` and `tall`
 (534 sweeps, plus a 63-mark anchor pass):
 
 - **DRIFT: none.** The one hit, `image split`'s `div.image-text::after` at 21px, moves only at
@@ -369,7 +369,7 @@ probe calls fine.
   on a real reference list and clips in three separate galleries (`bullet` p14, `line` p15,
   `q-and-a` p40 — all the "See also" slide, five items); `math derivation` / `theorem` /
   `decompose` are each a run of independent steps. Both are genuine seams. Both also need a
-  decision this change did not take: `split-facts.js` places a treatment per COMPONENT, so
+  decision this change did not take: `split-facts.js` places a treatment per LAYOUT, so
   enrolling `closing` moves `title` and `divider`'s sibling out of `anchor` for one variant's
   sake, and a deck whose last slide becomes a six-page run is a real change to how a deck ends.
 - **`regulatory-update diff-bands` does not split**, and it is the one variant whose shape no
@@ -379,7 +379,7 @@ probe calls fine.
   not a fix to an existing one.
 - **The footer band's one-line budget is untouched**, and it is what the 11 remaining
   `split-panel` cover clips are. It is pre-existing and shared: a plain unsplit `content` slide
-  with a long enough `_footer:` clips identically. Widening it is a change to every component's
+  with a long enough `_footer:` clips identically. Widening it is a change to every layout's
   band.
 - **A COVERLESS `split-panel` PAGE CAN STILL PRINT ITS POINTER OVER LONG CONTENT — accepted on
   the owner's call, with what is and is not fixed stated exactly.** The layout's section IS its
@@ -510,7 +510,7 @@ probe calls fine.
 
   The three failing cells are `cuoio | steps mirror [off]`, where the corner is `--bg-alt`. That is
   NOT this layout's ink choice: the rail's own ink and alpha measure **3.11:1 on `--bg` and 2.97:1
-  on `--bg-alt`** on cuoio, independently of any component — `base.modifiers.css` tuned 0.7 against
+  on `--bg-alt`** on cuoio, independently of any layout — `base.modifiers.css` tuned 0.7 against
   `--bg` and its own comment quotes 3.11, leaving 0.11 of headroom that a slightly darker field
   consumes. Any split page whose corner is `--bg-alt` measures 2.97 on that palette. A one-token
   fix exists and was measured (`--text-heading` at 0.7 gives 5.94 there) and is NOT taken: it would
@@ -574,7 +574,7 @@ probe calls fine.
 
   `base.modifiers.css` re-declares this element for Form pages:
   `section.form.lat-split-native > .lat-split-rel { max-width: 100% }`. That is specificity
-  **(0,3,1)** — exactly the same as the component's `section.split-panel.lat-split-native >
+  **(0,3,1)** — exactly the same as the layout's `section.split-panel.lat-split-native >
   .lat-split-rel` — and it lands LATER in the bundle (`dist/lattice.css` 26541 vs 19404). Engine
   CSS layers nothing (HARD RULE #26), so plain source order decides and the base rule wins. On an
   authored `<!-- _class: split-panel pullquote form -->` the clamp computed away to `100%` and the
@@ -584,7 +584,7 @@ probe calls fine.
   fine by luck.
 
   The fix names the Form case explicitly alongside the general selector, lifting it to (0,4,1). It
-  stays in the component's own file, and the `SANCTIONED_STAGE_INSETS` entry is untouched because
+  stays in the layout's own file, and the `SANCTIONED_STAGE_INSETS` entry is untouched because
   the gate matches file + property + value, not the selector.
 
   **Three instrument defects behind it, and they are the finding.**
@@ -680,12 +680,12 @@ probe calls fine.
   px of the last member card's bottom border with no `overflow` class, no CLI warning and a clean
   `lint:deck`, because 6px of spill is under the tolerance.
 
-  **The real cause is one level up, and is not this component's.** `overflow-probe.js` measures a
+  **The real cause is one level up, and is not this layout's.** `overflow-probe.js` measures a
   clip cell as `scrollHeight - clientHeight`, and `clientHeight` INCLUDES padding. So **any layout
   that reserves a chrome band with `padding-bottom` on a clip cell has a blind zone exactly the
   height of that reserve** — content paints into it, over chrome, and the probe reports zero. That
   holds for every `CLIP_CELL` (`.cell-stage`, `.panel-left`, `.panel-right`, `.compare-right`), so
-  the fix belongs in the kernel (HARD RULE #1), not in one component's stylesheet. The overprint
+  the fix belongs in the kernel (HARD RULE #1), not in one layout's stylesheet. The overprint
   therefore stays a RECORDED RESIDUAL, with the ordered-list case (`1.` instead of `-`) recorded
   beside it, since no `> ul` rule would have matched it anyway.
 
@@ -726,7 +726,7 @@ probe calls fine.
   deck-dependent: a 20-word body of short words measures `scrollHeight === clientHeight` with no
   `overflow` class and no CLI warning while the pill covers the words, and a 24-word body of
   ordinary words trips the class on all four pages. The linter is deck-dependent too, and naming
-  one of its rules was the same error: `lint:deck` calls `density-crowd` past this component's
+  one of its rules was the same error: `lint:deck` calls `density-crowd` past this layout's
   16-word soft target and `density-overflow` past its 24-word hard limit, and which fires at a
   colliding length depends on the element's TITLE, because the rule counts the whole element —
   measured, same body length, two title widths:
@@ -745,7 +745,7 @@ probe calls fine.
   **The root fix is a kernel change and is deliberately not taken here.** `dockInFooterCell`
   appends both marks at SECTION level whenever a page has no `.cell-footer` row; docking the
   pointer inside the content flow instead would make it unable to overlap content on ANY layout
-  rather than this one. That moves shipped pages across every splitting component and wants its
+  rather than this one. That moves shipped pages across every splitting layout and wants its
   own change and its own review.
 
   **And the pattern is the durable finding, not the six defects.** Each round's fix held for the
@@ -803,8 +803,8 @@ probe calls fine.
 
   **The mechanism is a NAME COLLISION, and half of it is already defended.** `bullet` is a
   declared VARIANT of `list` (`list.manifest.json`, beside `lettered` and `roman`) *and* a
-  standalone chart COMPONENT. So `<!-- _class: list principles bullet -->` carries two
-  component names and the layout resolver has to pick one. `bullet.styles.css` already guards
+  standalone chart LAYOUT. So `<!-- _class: list principles bullet -->` carries two
+  layout names and the layout resolver has to pick one. `bullet.styles.css` already guards
   its own side — every rule in it is scoped `:is(section.bullet:where(:not(.list)), …)` — so
   someone met this collision before and defended the chart from the list. Nothing defends the
   list from the chart.
@@ -847,10 +847,10 @@ probe calls fine.
   `section.split-panel.lat-split-native > .panel-right` versus the `:has(> .lat-split-rel)` form
   it replaced. It still beats every `.panel-right` padding rule in the bundle, including
   `watermark`'s, on source order (verified: `155.52px` computed on all 28 variant/size
-  combinations). But a THEME stylesheet loads after the engine bundle, so a (0,3,1) theme rule on
-  `.panel-right` would now win where it previously lost. No theme carries one — themes supply
+  combinations). But a THEME stylesheet loads after the engine bundle, so a (0,3,1) palette rule on
+  `.panel-right` would now win where it previously lost. No palette carries one — palettes supply
   tokens, not layout — so this is latent rather than a defect, and it is recorded because the
-  thing that would make it real is a theme starting to ship layout.
+  thing that would make it real is a palette starting to ship layout.
 - **Two more marks in the split page's own corner are canvas ink on the panel under `mirror`, and
   both are PRE-EXISTING.** Found by rasterizing the new demo deck rather than by any probe, which
   is the third time on this branch that a raster saw what the geometry did not.
@@ -869,17 +869,17 @@ probe calls fine.
   `watermark` is the top of an otherwise empty column. Pre-existing: `split-panel watermark` with
   an `<h2>` splits 1 -> 4 identically at base `7d68461` and at head. It is the shape
   one-element-per-page splitting has on a `flex-start` column, not something this branch caused.
-- **`split-panel steps` overflows at `wide` from step 1 of the jank sweep** — the component's
+- **`split-panel steps` overflows at `wide` from step 1 of the jank sweep** — the layout's
   own skeleton, at its own authoring size, with a six-word heading. Pre-existing, off this
   change's path, and recorded here rather than walked past (HARD RULE #18's off-path arm).
-- **A component's variant styling reaches its split pages only if the component asks.** The
+- **A layout's variant styling reaches its split pages only if the layout asks.** The
   modifiers ride as `data-split-mods`, an attribute, and `split-panel`'s eight `cat-N` variants
-  are the only consumer today. Every other component's variant selectors still do not match its
+  are the only consumer today. Every other layout's variant selectors still do not match its
   split pages — which is correct by default (a `cards-grid.three` rule has no business on a
   `content` cover) and is untested for each of them. The census that would say which ones LOOK
   wrong is the same script as below, and it measures page counts, not color.
 - **Nothing gates the variant axis.** The census that found all of this is a script, not a
-  check. `split-facts.js` still places one treatment per component and every reader is still
+  check. `split-facts.js` still places one treatment per layout and every reader is still
   written against the shape the default variant renders; the next variant that renders
   something else will be as invisible as these were. The cheapest containment is the census
   itself, run on demand — which is what `tools/` would have to grow to close this, and it is

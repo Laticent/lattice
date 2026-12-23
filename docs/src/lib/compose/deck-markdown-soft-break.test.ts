@@ -83,7 +83,7 @@ describe('soft breaks never change structure', () => {
 // text, not an arrow), so the bytes the author escaped must come back escaped, and the slide must render the same.
 const engine = createRequire(import.meta.url)('../../../../lib/engine/index.js');
 const rendered = (md: string): string => {
-	const html: string = engine.render(`---\ntheme: indaco\n---\n\n${md}\n`, 'indaco').html;
+	const html: string = engine.render(`---\npalette: indaco\n---\n\n${md}\n`, 'indaco').html;
 	return (html.match(/<div class="cell-stage">([\s\S]*?)<\/div>/)?.[1] ?? html).replace(/\s+/g, ' ').trim();
 };
 
@@ -216,7 +216,7 @@ describe('what the fourth checker found', () => {
 		for (const line of ['\t# margins flat', ' \t> q']) {
 			const inQuote = write(sch.nodes.blockquote.create(null, [para([t('Revenue up'), soft(), t(line)])]));
 			// A slide that is only a quote takes the quote layout, outside the `cell-stage` slice `rendered` reads; read the whole page.
-			const html: string = engine.render(`---\ntheme: indaco\n---\n\n${inQuote}\n`, 'indaco').html;
+			const html: string = engine.render(`---\npalette: indaco\n---\n\n${inQuote}\n`, 'indaco').html;
 			expect(html, inQuote).not.toMatch(/<h1/);
 			expect((html.match(/<blockquote/g) ?? []).length, inQuote).toBe(1);
 			expect((html.match(/<br/g) ?? []).length, inQuote).toBe(1);

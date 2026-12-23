@@ -30,7 +30,7 @@ drift again. `Field` gained an optional `htmlFor`/`descId` pair, which makes its
 dropdown rows pass neither and render exactly the markup they did before.
 
 Measured on the built site, all three widths (390 / 820 / 1440): label and input on one row,
-and the input's right edge within 1px of the Language and Theme controls' — so the column has
+and the input's right edge within 1px of the Language and Palette controls' — so the column has
 one right margin instead of two. The input's height went **32px → 36px**, which is
 `Control`'s own height; at 32 it missed the dropdowns' baseline by 4px on every row.
 
@@ -160,7 +160,7 @@ fixed one instance of it and left two standing. Tracked separately.
 
 - **Layout, on the real built Studio** (`astro build` + `astro preview` + real Chromium) at
   **390 / 820 / 1440**. At every width: label and input on one row, input height 36px, right
-  edge within 1px of the Language and Theme controls'. The Marks tab (Header, Footer) checked
+  edge within 1px of the Language and Palette controls'. The Marks tab (Header, Footer) checked
   the same way — its four rows now share one geometry with the Page numbers and Section rail
   switches. Screenshots taken and reviewed at each width.
 - **The pin, on the built Studio at 390px.** Unfocused: `position: static`, in flow. Focused:

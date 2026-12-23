@@ -48,7 +48,7 @@ stable contract other plugins can tap into.
 
 Each kind has **its own manifest**, validated by one shared schema (`kind.schema.json`, versioned, published in
 `@laticent/plugin-api`). A plugin that hosts many kinds (charts, Mermaid) lists them; each kind stays independent and
-testable on its own. The kind manifest grows from today's component manifest (docs, slots, sample, anti-patterns stay)
+testable on its own. The kind manifest grows from today's layout manifest (docs, slots, sample, anti-patterns stay)
 and adds a `semantics` block:
 
 | Field | Says | Grows from |

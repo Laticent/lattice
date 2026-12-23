@@ -1,8 +1,8 @@
 /**
  * Unit: `findBareRowPills` in lib/authoring/bare-row-pill.js — the warning that tells an author a bare
- * code span now draws nothing where a component used to paint a pill (2026-10). Pinned in both
+ * code span now draws nothing where a layout used to paint a pill (2026-10). Pinned in both
  * directions: it fires exactly where the old rule drew a pill, and it never fires on prose code,
- * on an eyebrow, on a span already in the notation, or on a component that never drew one.
+ * on an eyebrow, on a span already in the notation, or on a layout that never drew one.
  * engineering/decisions/2026-10-17-pills-plugin.md.
  */
 const { test } = require('node:test');
@@ -54,7 +54,7 @@ test('roadmap reports a span in a table header, not in a body cell', () => {
   assert.deepEqual(spans('roadmap', '## T\n\n| WS | Foundation `Q2 2026` |\n|---|---|\n| API | cell `v1` |\n'), ['`Q2 2026`']);
 });
 
-test('a component that never drew a row pill is silent', () => {
+test('a layout that never drew a row pill is silent', () => {
   assert.deepEqual(spans('content', '## T\n\n- Row one `shipped`\n'), []);
 });
 
@@ -62,7 +62,7 @@ test('the inline-code literal register switches it off', () => {
   assert.deepEqual(spans('cards-stack inline-code-literal', '## T\n\n- Row one `shipped`\n'), []);
 });
 
-test('the components the old universal rule reached are covered, not only the ones with their own pill', () => {
+test('the layouts the old universal rule reached are covered, not only the ones with their own pill', () => {
   for (const c of ['inventory', 'topic', 'cycle', 'citation-card', 'scene', 'obligation-matrix']) {
     assert.deepEqual(spans(c, '## T\n\n- Alpha item `TAG`\n'), ['`TAG`'], c);
   }

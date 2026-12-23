@@ -4,10 +4,10 @@ import { americanize, withinDistance } from './search-words';
 // settings-search.ts — RECALL for a filter that has to stay PRECISE.
 //
 // The Inspector's search decides show/hide per control. That is a different job from the
-// component picker's (`component-search.ts` + `intent-search.ts`), and the difference sets
+// layout picker's (`component-search.ts` + `intent-search.ts`), and the difference sets
 // what we borrow and what we refuse:
 //
-//   THE PICKER RANKS. It answers "which of 69 components did you mean" with an ordered
+//   THE PICKER RANKS. It answers "which of 69 layouts did you mean" with an ordered
 //   list, so a wrong guess costs a scroll — and its three-pass cascade (exact substring,
 //   then fuzzy spelling, then BM25 intent) is tuned to always have SOMETHING at the top.
 //
@@ -83,7 +83,7 @@ const MAX_TERMS = 12;
  *
  * An expansion is matched as a SUBSTRING of the row's words, and `|` separates
  * alternatives — so a multi-word alternative is a phrase. That precision is the point:
- * `font: 'type'` would also match "Flag unknown components as you type", while
+ * `font: 'type'` would also match "Flag unknown layouts as you type", while
  * `font: 'type scale'` reaches the row actually called Type scale.
  *
  * Keys are matched against the typed word AND its stem, so one entry covers "subtitle"
@@ -97,7 +97,7 @@ const MAX_TERMS = 12;
 const SYNONYMS: Record<string, string> = {
 	a11y: 'accessibility|screen reader',
 	aria: 'accessibility|screen reader',
-	background: 'backdrop|finish',
+	background: 'backdrop|finish', // rename-vocabulary: keep, a word a reader may type
 	centre: 'center',
 	font: 'type scale',
 	hidden: 'hide',
@@ -112,7 +112,7 @@ const SYNONYMS: Record<string, string> = {
 	tts: 'read aloud|caption',
 	typography: 'type scale',
 	voice: 'read aloud|pronunciation',
-	wallpaper: 'backdrop|finish',
+	wallpaper: 'backdrop|finish', // rename-vocabulary: keep, a word a reader may type
 	watermark: 'stamp',
 };
 

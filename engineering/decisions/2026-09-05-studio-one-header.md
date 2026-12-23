@@ -337,7 +337,7 @@ Desktop Read and Write are **busier** than they were: they now carry the leading
 rule, the appearance box and the tours launcher that only Craft had. The calm was
 real and it is being spent. It buys the thing that was asked for — a shell that
 does not move — and it hands Read two controls it had no business lacking: a way
-to change theme or color mode while reading, and a way to open another deck.
+to change palette or color mode while reading, and a way to open another deck.
 
 ## What this does NOT change
 
@@ -345,7 +345,7 @@ to change theme or color mode while reading, and a way to open another deck.
   the activity rail and the docked panels. `data-ssr-read` is still published and
   still drives the shell's band rules. The ask was about the bar.
 - The **width ladder** is untouched: what overflows into the ⋯ menu is still
-  decided by width alone (theme + tours at `xl`, feedback at `lg`, Present/Share
+  decided by width alone (palette + tours at `xl`, feedback at `lg`, Present/Share
   at `md`), so a resized desktop window and a tablet at the same width still draw
   the same row.
 - **Mobile** (< 700px) is untouched except for the brand split, which is **4px

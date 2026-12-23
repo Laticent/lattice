@@ -127,7 +127,7 @@ stripped only before a span that would dispatch, so `` `\@foo` `` keeps its back
 | Field | Today | Proposed |
 |---|---|---|
 | `sigil` | required, in-tree | optional, and in-tree only: a zip plugin gets no alias, because characters do not scale (§2) |
-| `slot` | — | optional: the kind's fields as a Segno slot spec, the same data shape a component's `segno` block uses (`lib/core/segno-spec.js`). The host reads the record with it, so the plugin receives fields, not text, and lint, autocomplete and Compose know the kind's parameters without running its code |
+| `slot` | — | optional: the kind's fields as a Segno slot spec, the same data shape a layout's `segno` block uses (`lib/core/segno-spec.js`). The host reads the record with it, so the plugin receives fields, not text, and lint, autocomplete and Compose know the kind's parameters without running its code |
 | `placeholder` | fences only | also for inline kinds: `size` (`sm`, `md`, `lg`, `xl`), the avatar scale; default `sm`, one line of text |
 
 A kind name follows the fence rules: lower-case letters, digits and hyphens. It is refused when it is a host kind

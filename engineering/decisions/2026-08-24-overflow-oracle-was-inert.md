@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The universal "slide does not overflow its frame" invariant read `scrollHeight > clientHeight` on the `<section>`, which is `overflow-y: hidden`. A clipped box has no scroll extent, so those two numbers are equal BY CONSTRUCTION and the assertion could never fail — for any of the 61 components, for the life of the suite. Proven by mutant rather than argued: `agenda` widened to 24 stops renders a slide the emulator itself reports as `⚠ OVERFLOW — 1 slide exceed the frame and is CLIPPED`, and the suite scored 6/6 on it. The real overflow is one level in, which is what the flex cell-tree made true — a bounded content Cell CONTAINS its spill, so the section never sees it (`.cell-stage` held a 1760px list in a 435px box while the section read 716 === 716). Fixed by measuring through `lib/core/overflow-probe.js`, the existing single source of truth behind the runtime ring, the export warning and autosplit, injected via its own exported `PROBE_SRC` so this gate cannot become a fourth opinion (HARD RULE #1). Verified on TWO frame families, with controls: the agenda mutant (`.cell-stage`, 2041px in 716px) and a split-panel mutant (`.panel-*`, 1397px in 720px) each fail the corrected gate and each PASS the old one, 6/6. The first correct run over the whole corpus is 266/266 — the issue budgeted for real failures and none appeared, which is a finding about the corpus rather than a reason to doubt the fix, because the mutants prove the gate can fail on both frame families.
+summary: The universal "slide does not overflow its frame" invariant read `scrollHeight > clientHeight` on the `<section>`, which is `overflow-y: hidden`. A clipped box has no scroll extent, so those two numbers are equal BY CONSTRUCTION and the assertion could never fail — for any of the 61 layouts, for the life of the suite. Proven by mutant rather than argued: `agenda` widened to 24 stops renders a slide the emulator itself reports as `⚠ OVERFLOW — 1 slide exceed the frame and is CLIPPED`, and the suite scored 6/6 on it. The real overflow is one level in, which is what the flex cell-tree made true — a bounded content Cell CONTAINS its spill, so the section never sees it (`.cell-stage` held a 1760px list in a 435px box while the section read 716 === 716). Fixed by measuring through `lib/core/overflow-probe.js`, the existing single source of truth behind the runtime ring, the export warning and autosplit, injected via its own exported `PROBE_SRC` so this gate cannot become a fourth opinion (HARD RULE #1). Verified on TWO frame families, with controls: the agenda mutant (`.cell-stage`, 2041px in 716px) and a split-panel mutant (`.panel-*`, 1397px in 720px) each fail the corrected gate and each PASS the old one, 6/6. The first correct run over the whole corpus is 266/266 — the issue budgeted for real failures and none appeared, which is a finding about the corpus rather than a reason to doubt the fix, because the mutants prove the gate can fail on both frame families.
 ---
 
 # The overflow gate could not fail
@@ -63,7 +63,7 @@ earns no trust from passing.
 | `agenda`, 24 stops (`.cell-stage`) | **FAILS** — 2041px in 716px, 1 clip cell spilling | 6/6 pass |
 | `split-panel`, 12 items (`.panel-*`) | **FAILS** — 1397px in 720px, 1 clip cell spilling | 6/6 pass |
 
-Both fail on that component **only**, and the suite returns to green when each
+Both fail on that layout **only**, and the suite returns to green when each
 sample is restored. The two cover the distinct clip-cell paths — the standard
 frame's body cell and the split frames' panel bodies — so the fix is not
 specific to the shape that surfaced it.
@@ -71,7 +71,7 @@ specific to the shape that surfaced it.
 ## The corpus was already clean, and that is a finding
 
 The issue budgeted for real failures: *"a check that has never been able to fail
-has never constrained anything, so components may have been overflowing in the
+has never constrained anything, so layouts may have been overflowing in the
 sample corpus for as long as the suite has existed."*
 
 The first correct run is **266/266**. No sample overflows.

@@ -62,11 +62,11 @@ edit (a shared-kernel correctness fix, not Drawing Board feature work).
 ## Verification
 
 - Real Studio in Chromium (seeded OpenRouter session, mocked `/chat/completions`,
-  transformers CDN stubbed): generating a component **spawns a `blob:` module
-  worker**, the component **renders** (`section.<name>` painted), and there are
+  transformers CDN stubbed): generating a layout **spawns a `blob:` module
+  worker**, the layout **renders** (`section.<name>` painted), and there are
   **zero** page errors. The only transformers import reachable from `embed()` is
   inside the worker source (the sole main-thread transformers import belongs to the
-  generation universal tier, which component generation never triggers) — so the
+  generation universal tier, which layout generation never triggers) — so the
   observed CDN fetch is the worker's, off the main thread.
 - Unit (`architect-model.tier.test.ts`, 8): the injected test hook precedes the
   guard; a cold `allowLoad:false` returns null (hot path never blocks); a cold
@@ -82,7 +82,7 @@ correctly degrades to null → lexical (no main-thread load), which is the safe 
 ## Data-usage note
 
 `allowLoad:false` now triggers a one-time **background** ~30 MB model download the
-first time a user generates a component (off-thread). This is the deliberate cost
+first time a user generates a layout (off-thread). This is the deliberate cost
 of always-on semantic dedup; it is tied to actual feature use (not page load) and
 never blocks the UI. The lexical fallback still serves the first generation and any
 browser where the worker can't load. Turning off "Suggest similar components" in

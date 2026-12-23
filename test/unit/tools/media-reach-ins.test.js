@@ -1,5 +1,5 @@
 /** The media reach-in gate (tools/check-ownership.js `checkMediaReachIns`; media note §4.11): it passes on the tree, it fails on a
- *  component that hides a figure's title, and it fails on a stale sanction. */
+ *  layout that hides a figure's title, and it fails on a stale sanction. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,12 +9,12 @@ const { checkMediaReachIns } = require('../../../tools/check-ownership.js');
 
 const tree = (css) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'reach-'));
-  fs.mkdirSync(path.join(root, 'lib', 'components', 'x'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'lib', 'components', 'x', 'x.styles.css'), css);
+  fs.mkdirSync(path.join(root, 'lib', 'layouts', 'x'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'lib', 'layouts', 'x', 'x.styles.css'), css);
   return root;
 };
 
-test('the committed components reach into no media figure', () => {
+test('the committed layouts reach into no media figure', () => {
   const errors = [];
   checkMediaReachIns(errors);
   assert.deepEqual(errors, []);
@@ -32,6 +32,6 @@ test('a host that hides the title fails; a property set on the figure passes', (
 
 test('a stale sanction fails', () => {
   const errors = [];
-  checkMediaReachIns(errors, [{ file: 'lib/components/x/x.styles.css', why: 'reason' }], tree('section.x { color: red; }'));
+  checkMediaReachIns(errors, [{ file: 'lib/layouts/x/x.styles.css', why: 'reason' }], tree('section.x { color: red; }'));
   assert.match(errors.join('\n'), /stale SANCTIONED_MEDIA_REACH_INS/);
 });

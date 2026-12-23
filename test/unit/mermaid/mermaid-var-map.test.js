@@ -20,7 +20,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs     = require('fs');
 const path   = require('path');
@@ -45,7 +45,7 @@ describe('mermaid-var-map', () => {
   // through the base they import — and the second test below pins that they
   // really are shims, so one quietly growing into a standalone palette does not
   // slip out of the sweep unnoticed.
-  const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
+  const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
   const ALL_THEMES = themeEntries(THEMES_DIR)
     .filter((f) => f.endsWith('.css') && !f.includes('audit'))
     .map((f) => f.replace(/\.css$/, ''))
@@ -62,21 +62,21 @@ describe('mermaid-var-map', () => {
   test('the sweep covers every self-declaring palette, and the rest are shims', () => {
     assert.ok(THEMES.length >= 13, `expected the full base-palette set, got ${THEMES.length}`);
     for (const n of ['indaco', 'cuoio', 'onyx', 'concrete', 'carbone']) {
-      assert.ok(THEMES.includes(n), `themes/${n}/${n}.css must be in the sweep`);
+      assert.ok(THEMES.includes(n), `palettes/${n}/${n}.css must be in the sweep`);
     }
     // Everything excluded must be excluded BECAUSE it imports a base — never
     // because it was forgotten.
     for (const n of ALL_THEMES.filter((x) => !THEMES.includes(x))) {
-      assert.ok(importsAnotherTheme(n), `themes/${n}/${n}.css is not in the sweep and does not import a base`);
+      assert.ok(importsAnotherTheme(n), `palettes/${n}/${n}.css is not in the sweep and does not import a base`);
     }
   });
 
   for (const name of THEMES) {
-    test(`mermaid-var-map: every required var is defined in themes/${name}/${name}.css`, () => {
+    test(`mermaid-var-map: every required var is defined in palettes/${name}/${name}.css`, () => {
       const p = loadPalette(name);
       const missing = required.filter(v => !p.vars[v]);
       assert.deepEqual(missing, [],
-        `themes/${name}/${name}.css does not define: ${missing.join(', ')}\n` +
+        `palettes/${name}/${name}.css does not define: ${missing.join(', ')}\n` +
         `MERMAID_VAR_MAP references these but the palette is silent. ` +
         `Either define the variable in the palette or change the map entry.`);
     });

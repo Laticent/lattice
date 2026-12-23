@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · title lede page"
 size: square
@@ -43,7 +43,7 @@ One sentence of framing, then the deck begins.
 
 `Splits on a phone · title`
 
-Four components named their axes four different ways: by counting code spans, by an arrow glyph, by a keyword prefix. They now share one bracketed list, and where you put it is what tells the engine whether it names the axes or renames the key, so an author learns one rule and every chart that has axes reads it the same way.
+Four layouts named their axes four different ways: by counting code spans, by an arrow glyph, by a keyword prefix. They now share one bracketed list, and where you put it is what tells the engine whether it names the axes or renames the key, so an author learns one rule and every chart that has axes reads it the same way.
 
 ---
 

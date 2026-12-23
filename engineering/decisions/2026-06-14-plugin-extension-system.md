@@ -41,7 +41,7 @@ ahead of both.
 ## The question
 
 Lattice already extends itself in many ways — Mermaid, function-plot, KaTeX
-math, syntax highlighting, 53 layout components, a dozen section transforms,
+math, syntax highlighting, 53 layouts, a dozen section transforms,
 deck-level islands. Informally we call this "the plugin system." But there is no
 *system*: each extension kind is wired by hand in its own idiom. PR #263 made the
 owned `lib/engine` **canonical** and demoted marp-cli to a BYO-compatibility
@@ -68,7 +68,7 @@ produced this note; key file:line anchors inline below.)
 
 | # | Mechanism | Trigger | Stage(s) | Discovery today |
 |---|---|---|---|---|
-| 1 | **Layout components** (53) | `<!-- _class: X -->` | CSS + optional transform | **Auto** — drop a folder; manifest → catalog/grammar/docs/snippets/lint |
+| 1 | **Layouts** (53) | `<!-- _class: X -->` | CSS + optional transform | **Auto** — drop a folder; manifest → catalog/grammar/docs/snippets/lint |
 | 2 | **Section transforms** (~10) | section class | HTML-rewrite + DOM | One ordered list, dual-adapter (`lib/transformers/registry.js`) |
 | 3 | **Chart types** (13, *inside* #2) | layout class | inside chart-family | **Hard-coded `if/else` + require list + body-class regex** |
 | 4 | **Parse-time md-it plugins** | tokens/markers/fences | parse-time | Single function source, but the `.use()` **ordering** is duplicated across **2 sites** (`lib/engine/index.js`, `marp.config.js`) |
@@ -77,11 +77,11 @@ produced this note; key file:line anchors inline below.)
 
 **Two of these already work the way we want, and they are the templates:**
 
-- **The component manifest (#1)** is zero-registration and *projected*: one
+- **The layout manifest (#1)** is zero-registration and *projected*: one
   `*.manifest.json` is the single source for the machine catalog
-  (`dist/docs/components.json`), the LFM grammar (`grammar.json`), human docs,
+  (`dist/docs/layouts.json`), the LFM grammar (`grammar.json`), human docs,
   galleries, VS Code snippets, editor autocomplete, and the linter vocabulary.
-  Adding a CSS-only component touches **no** central file.
+  Adding a CSS-only layout touches **no** central file.
 - **The transformer registry (#2)** is inversion-of-control: one ordered
   `TRANSFORMERS` array of `{ name, selector, applyToHtml, applyToDom }`, iterated
   by every render path. It already solved "adding a transform meant editing
@@ -89,7 +89,7 @@ produced this note; key file:line anchors inline below.)
 
 **The other four are the informality.** The sharpest example is the chart family
 (#3): a clean outer registry wrapping a **hard-coded `if/else if` switch**
-(`lib/components/chart/_chart-family/chart-family.js:633-730`) plus a layout
+(`lib/layouts/chart/_chart-family/chart-family.js:633-730`) plus a layout
 array (`:26`), a hand-`require` list (`:50-94`), and a body-class alternation
 regex that must name every figure class (`:735`). Adding one chart = **four
 hand-edits to one file** — the exact lock-step problem the outer registry was
@@ -133,9 +133,9 @@ the model must make *declared* rather than implicit:
 3. **Theming** — three philosophies: a clean `--hljs-*` token family;
    `var(--token)` + `!important` to beat inline SVG attributes
    (mermaid/function-plot); and *none* (KaTeX vendors its own sheet).
-4. **Structure** — components are zero-registration; transforms and integrations
+4. **Structure** — layouts are zero-registration; transforms and integrations
    are hand-wired; enums are frozen arrays duplicated between
-   `lib/components/index.js` and `manifest.schema.json`.
+   `lib/layouts/index.js` and `manifest.schema.json`.
 
 *(Two honesty bugs to fix in passing: `highlight-js.docs.md`'s token table has
 **two phantom rows** — `--hljs-name`, `--hljs-meta` — that aren't in the real
@@ -154,7 +154,7 @@ its declared render paths actually agree*, and the build projects every plugin
 into the existing catalog/grammar/docs/lint surfaces.
 
 We do not invent a new file or registry. We **generalise the two things that
-already work**: the component manifest gains an optional **`render` block**, and
+already work**: the layout manifest gains an optional **`render` block**, and
 the transformer registry's dual-adapter shape grows to an **N-stage adapter set**
 built *from* those manifests instead of from hand-maintained arrays.
 
@@ -164,7 +164,7 @@ The earlier draft of this note tried to make `kind` carry both "where the author
 triggers it" *and* "how it's implemented," and ended up with seven kinds two of
 which (`transform`, `lang`) weren't actually carved by authoring surface — a
 `transform` has no author-visible trigger of its own (it *implements* a
-component), and `lang` is just a code-fence that colourises instead of replacing.
+layout), and `lang` is just a code-fence that colourises instead of replacing.
 That's a leaky taxonomy. The fix is to split the two concerns:
 
 **`kind` — the authoring surface (5, and only 5).** This is the "easy to
@@ -233,13 +233,13 @@ This makes the four divergences **first-class and checkable**:
   of two modes (see "Parity" below): `equivalent` (all paths emit the same
   semantic contract) or `progressive` (the static path emits an agreed skeleton/
   fallback, the client path enriches it). **HARD RULE #1 becomes a gate on the
-  *declared* contract** — riding the per-component semantic-invariant suite that
+  *declared* contract** — riding the per-layout semantic-invariant suite that
   replaced the retired marp-parity gate in P4 — not a header comment. And
   function-plot's gap becomes an honest `renderPaths: ["engine","runtime"]`, not a
   hidden empty box.
 - **Theming** is `tokens` + `themeStrategy` — declared. The validator checks
   every listed token exists in `base.tokens.css` (this kills the phantom-token
-  doc class of bug), and the catalog projects the token contract so themes know
+  doc class of bug), and the catalog projects the token contract so palettes know
   what to supply.
 - **Degradation** is `degradesTo` — and a test asserts the L0 fallback, making
   "fail soft, never throw" a checked invariant.
@@ -369,7 +369,7 @@ single axis could not.
 declared render path, `trigger input → expected emitted markup`, plus
 `malformed input → expected degradation`. The 3-path parity gate consumes these
 fixtures; a plugin author writes the fixture, not the harness. First-party plugins
-ship them under the component folder; the build runs them.
+ship them under the layout folder; the build runs them.
 
 ### Versioning and migration
 
@@ -383,7 +383,7 @@ format is no exception). A major LPM bump obligates: a one-release alias window
 ### Performance — discovery is build-time-frozen
 
 Discovery is **not** a per-render cost. The loader runs at build time and freezes
-a generated registry (exactly as `dist/docs/components.json` is generated today);
+a generated registry (exactly as `dist/docs/layouts.json` is generated today);
 all three render paths consume the frozen registry, so the runtime/DOM path pays
 **zero** discovery or manifest-parse cost. "Zero-registration" describes the
 *authoring* experience, never a hot-path scan.
@@ -396,7 +396,7 @@ The *schema* is third-party-ready; the *loader* stays first-party for 1.0.
   versioned plugin API**), `deps: { "function-plot": "^1.25" }`, and
   `trust: "first-party"`. These fields exist now so nothing has to change shape
   later.
-- 1.0 discovery loads only first-party `lib/components/**`. A later phase adds
+- 1.0 discovery loads only first-party `lib/layouts/**`. A later phase adds
   `node_modules/lattice-plugin-*` discovery and an execution **sandbox** (the
   hard part: plugins run arbitrary code across three render paths, one of them
   headless Chromium). `trust` is the hook that gates it.
@@ -436,11 +436,11 @@ schema models both a uniform chart kernel *and* function-plot's
 `exec: browser-inflate` + `renderPaths: ["engine","runtime"]`, the model is
 proven across its real stress axes before anything freezes.
 1. Add the optional `render` block to `manifest.schema.json` + `validate()`
-   (`lib/components/index.js`) **together** — the schema is
+   (`lib/layouts/index.js`) **together** — the schema is
    `additionalProperties: false`, so a `render` block without the matching schema
    property is a *hard* validation failure that breaks every manifest load, not a
    silently-ignored field. Build a **build-time-frozen** registry from manifests
-   (`loadRenderContracts()`), generated like `components.json`.
+   (`loadRenderContracts()`), generated like `layouts.json`.
 2. **Ratify the adapter interface contract** (the section above) — the real
    deliverable. Replace chart-family's hard-coded switch/array/`bodyRE` with a
    generic dispatcher that calls each kernel's uniform `transformSection`
@@ -507,11 +507,11 @@ answered by the `order.phase` ladder — `deck` runs after `section`; the
 
 ## References
 
-- Research basis: render-path map, transformer/chart-family map, component
+- Research basis: render-path map, transformer/chart-family map, layout
   manifest contract, and the four-integration comparative profile (this
   session). Key anchors: `lib/transformers/registry.js`,
-  `lib/components/chart/_chart-family/chart-family.js:26-735`,
-  `lib/components/index.js`, `lib/integrations/markdown-it/plugins.js`,
+  `lib/layouts/chart/_chart-family/chart-family.js:26-735`,
+  `lib/layouts/index.js`, `lib/integrations/markdown-it/plugins.js`,
   `lib/engine/math.js`, `lib/runtime/index.js`.
 - Sibling standard: [`LFM 1.0`](../../spec/LFM-1.0.md) and its decision note
   [`2026-06-13-lfm-standard.md`](2026-06-13-lfm-standard.md) — same "profile,

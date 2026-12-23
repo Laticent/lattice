@@ -77,7 +77,7 @@ scaffolders, …). This section calls out only the daily inner-loop:
 | `test:watch` | Re-run the unit suite on file change |
 | `test:<scope>` | Scoped unit subset (`palette`/`mermaid`/`parsing`/`components`/`cli`/`engine`/`layout`/…) |
 | `test:integration` | The FULL integration tier (every suite) — what pre-push runs under `LATTICE_FULL_PUSH=1` |
-| `test:integration:pr` | The render slice the merge queue gates on (PR CI stopped running it on 2026-11-21; a `code` PR runs it locally before the merge ask, `workflow/merging.md` §Merge queue — the facts): cross-path wiring (`parity/`) + export pipeline (`export/`) + per-component semantic invariants (`invariants/`). CI runs the same globs as four time-balanced shards via `test:integration:shard` (see *CI* below) |
+| `test:integration:pr` | The render slice the merge queue gates on (PR CI stopped running it on 2026-11-21; a `code` PR runs it locally before the merge ask, `workflow/merging.md` §Merge queue — the facts): cross-path wiring (`parity/`) + export pipeline (`export/`) + per-layout semantic invariants (`invariants/`). CI runs the same globs as four time-balanced shards via `test:integration:shard` (see *CI* below) |
 | `test:integration:nightly` | The render-regression slice that runs nightly on `main` (`integration-nightly.yml`): gallery/component/exemplar page-counts + mermaid + screenshot + the lint/engine equivalence checks (`lint-engine/`) + the type-set gate (`type-voices/`) |
 | `bench` | tinybench render benchmark — the owned engine over time (`-- --export` adds the rasterize tier, `-- --json` dumps machine-readable) |
 | `lint`, `lint:fix` | Biome check / Biome check --write (never `npx biome`) |
@@ -118,7 +118,7 @@ unit failures as a defect in their own diff.
 **One class of `dist/` staleness IS caught, at no cost: a verbatim COPY.** 49 `dist/` files
 are byte-copies of committed sources — the seven hand-written `design/skills/*.md` the agent
 kit ships, the 17 embedded fonts (into each of two kits), the LICENSE files, the marp kit's
-theme pair, its sample deck and its mermaid bundle. A copy is the only generated artifact
+palette pair, its sample deck and its mermaid bundle. A copy is the only generated artifact
 with a second, silently drifting original; everything else is derived, so a stale derivation
 reproduces itself on the next build and has nothing to disagree with.
 `checkVerbatimDistCopies` in the ownership guard compares them, skips cleanly when `dist/` is

@@ -82,7 +82,7 @@ shorthand. The comment was right about the shorthand and silent about the copy.
 
 A first cut declared only `background-image: none` and argued the geometry longhands
 were inert with no image to apply to. That is true only while nothing else supplies
-an image, and something else can: a deck carries `<style>`, a theme is a stylesheet,
+an image, and something else can: a deck carries `<style>`, a palette is a stylesheet,
 and `dist/marp-kit/lattice.css` ships these rules to renderers we do not control.
 Measured with an author rule setting a full-bleed `background-image` on the section,
 `divider dark spectrum-off` rendered it as a **3.75px vertical rail** and
@@ -211,8 +211,8 @@ Three changes close it. Each one applies this note's rule from the other side:
    `lib/core/surface-registers.js` builds the list from each register's own tokens.
    `claim:` and `cards:` stay behind because they compose a layout, and they reach the
    page as `data-split-mods`.
-2. **`splitDoc` re-injects the `.backdrop` wrapper** on the pages it re-authors. The
-   injector moved to `lib/core/backdrop.js` so the splitter can call it without a
+2. **`splitDoc` re-injects the `.finish-layer` wrapper** on the pages it re-authors. The
+   injector moved to `lib/core/finish-layer.js` so the splitter can call it without a
    require cycle. It now also lands after a leading deck logo.
 3. **A frame that paints the field names the ink that reads on it.** Every preset drew
    in `var(--accent)`, which is accent on accent on these six covers. The backdrop was

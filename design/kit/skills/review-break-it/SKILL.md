@@ -1,6 +1,6 @@
 ---
 name: review-break-it
-description: "Use after a component looks right with friendly content: feed it the worst real content (long words, empty values, huge numbers, many items, other scripts) and fix every way it breaks."
+description: "Use after a layout looks right with friendly content: feed it the worst real content (long words, empty values, huge numbers, many items, other scripts) and fix every way it breaks."
 license: Apache-2.0
 ---
 
@@ -8,7 +8,7 @@ license: Apache-2.0
 
 # Break it with worst-case content
 
-A component that only works with the demo copy is not done. Try each case below, render it, and look.
+A layout that only works with the demo copy is not done. Try each case below, render it, and look.
 
 ## The cases
 

@@ -10,7 +10,7 @@
 // This module is the single source both spread into their themes (HARD RULE #15).
 //
 // A THIRD consumer inherits these rules without rendering any of them:
-// `components/studio/CodeField.tsx` also spreads `editorTheme` for the Component
+// `components/studio/CodeField.tsx` also spreads `editorTheme` for the Layout
 // studio's CSS / skeleton / manifest boxes, and it deliberately installs no
 // linter. It therefore carries lint selectors that can never match. That is inert
 // rather than wrong, but note the popup geometry below is viewport-relative

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{layout=decision} -->

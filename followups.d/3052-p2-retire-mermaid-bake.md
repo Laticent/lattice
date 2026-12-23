@@ -20,7 +20,7 @@ trace     — engineering/decisions/2026-11-06-plugin-patterns.md §10 has what 
 where     — lib/plugins/mermaid/mermaid.bake.js, lib/plugins/host-bake.js, lib/export/locked-figures.js (the draw host
             slice 2 built for function-plot, which would take Mermaid's module-loaded frame), lattice.js's bake call.
 done when — a Mermaid fence is drawn after the engine renders, through the CLI's draw host, themed for its slide as the
-            preview themes it; `bake` has no user and leaves the schema; the 43-deck export differential holds; the two
+            preview palettes it; `bake` has no user and leaves the schema; the 43-deck export differential holds; the two
             shapes the preview draws and the export does not (` ```mermaid-x `, a raw `<pre><code class="language-mermaid">`)
             draw in the export too, because it then finds figures in the rendered page by the runtime's own selector.
 evidence  — the 43-deck export differential (masking Mermaid's random gitGraph and icon ids); dark and light renders.

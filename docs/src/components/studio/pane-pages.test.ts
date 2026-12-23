@@ -9,7 +9,7 @@ import { openDeck, pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { frontMatterBlock, stripFrontMatter } from '../../lib/front-matter';
 import { SLIDE_SEP } from './deck-ops';
 import { foldPages, type SlideScript } from './narration-projection';
-import { paneMarkerComponents, panePageOfCaret, paneRule, paneSplitLineOf } from './pane-pages';
+import { paneMarkerLayouts, panePageOfCaret, paneRule, paneSplitLineOf } from './pane-pages';
 
 // The module under test reads the split rule from lib/core/pane-split.mjs, never the lint core, so nothing loads the
 // core first: a regression back to `authoring()` throws here (engineering/decisions/2026-12-19-studio-lighthouse.md §S2).
@@ -172,15 +172,15 @@ describe('foldPages — narration keeps projecting through a split', () => {
 	});
 });
 
-describe('paneMarkerComponents — the components a deck puts in a pane', () => {
+describe('paneMarkerLayouts — the components a deck puts in a pane', () => {
 	it('reads every marker spelling through the shared reader, unique, in order', () => {
 		const src = ['<!-- @meta{pane=bar no-title} -->', '<!-- @meta{pane=list} -->', '<!-- @meta{pane="table"} -->', '<!-- @meta{pane="kpi sides"} -->', '<!-- @meta{footer=x, pane="bar"} -->', '<!-- lat-meta: {"carry":false,"d":{"pane":"quote"}} -->'].join('\n\n');
-		expect(paneMarkerComponents(src)).toEqual(['bar', 'list', 'table', 'kpi', 'quote']);
+		expect(paneMarkerLayouts(src)).toEqual(['bar', 'list', 'table', 'kpi', 'quote']);
 	});
 	it('names nothing for `no-title` alone, a note, or a record with no pane', () => {
-		expect(paneMarkerComponents('<!-- @meta{pane=no-title} -->\n<!-- pane: check the numbers -->\n<!-- @meta{footer=x} -->\n<!-- @meta{panes="60/40"} -->')).toEqual([]);
+		expect(paneMarkerLayouts('<!-- @meta{pane=no-title} -->\n<!-- pane: check the numbers -->\n<!-- @meta{footer=x} -->\n<!-- @meta{panes="60/40"} -->')).toEqual([]);
 	});
 	it('names nothing for an old marker comment or a bare record: the door blanks both since the cut (record note §15)', () => {
-		expect(paneMarkerComponents('<!-- _pane: bar -->\n\n<!-- pane: list -->\n\n<!-- {pane="table"} -->')).toEqual([]);
+		expect(paneMarkerLayouts('<!-- _pane: bar -->\n\n<!-- pane: list -->\n\n<!-- {pane="table"} -->')).toEqual([]);
 	});
 });

@@ -7,7 +7,7 @@
  *   1. WALKER EQUIVALENCE — replacing the hand-written `checkThemeManifestShape`
  *      with ajv lost no coverage ("39 mutations, zero regressions; ajv is a
  *      strict superset").
- *   2. DRAFT EQUIVALENCE — moving `themes/theme.schema.json` from draft-07 to
+ *   2. DRAFT EQUIVALENCE — moving `palettes/theme.schema.json` from draft-07 to
  *      2020-12 changed no meaning ("zero disagreements").
  *
  * Both were agent-reported. An agent's transcript is not evidence (HARD RULE
@@ -57,7 +57,7 @@
  */
 
 const { test } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -71,8 +71,8 @@ const AjvDraft07 = require('ajv');
 const { makeAjv } = require('../../../tools/manifest-schemas.js');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const THEMES_DIR = path.join(ROOT, 'themes');
-const SCHEMA_PATH = 'themes/theme.schema.json';
+const THEMES_DIR = path.join(ROOT, 'palettes');
+const SCHEMA_PATH = 'palettes/theme.schema.json';
 
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, SCHEMA_PATH), 'utf8'));
 
@@ -131,7 +131,7 @@ function retiredWalker(errors, walkerSchema, manifests) {
   };
 
   for (const [name, m] of manifests) {
-    const where = `themes/${name}/${name}.manifest.json`;
+    const where = `palettes/${name}/${name}.manifest.json`;
 
     // Required — the base set, plus whichever arm of the conditional applies.
     const required = new Set(walkerSchema.required ?? []);
@@ -141,7 +141,7 @@ function retiredWalker(errors, walkerSchema, manifests) {
       for (const r of (matches ? rule.then : rule.else)?.required ?? []) required.add(r);
     }
     for (const r of required) {
-      if (m[r] === undefined) errors.push(`${where} is missing required field \`${r}\` (see themes/theme.schema.json).`);
+      if (m[r] === undefined) errors.push(`${where} is missing required field \`${r}\` (see palettes/theme.schema.json).`);
     }
 
     for (const [k, v] of Object.entries(m)) {
@@ -149,7 +149,7 @@ function retiredWalker(errors, walkerSchema, manifests) {
       const spec = props[k];
       if (!spec) {
         if (walkerSchema.additionalProperties === false) {
-          errors.push(`${where} carries unknown field \`${k}\`. Add it to themes/theme.schema.json with its meaning, or remove it — an undeclared field is one no gate can check.`);
+          errors.push(`${where} carries unknown field \`${k}\`. Add it to palettes/theme.schema.json with its meaning, or remove it — an undeclared field is one no gate can check.`);
         }
         continue;
       }
@@ -414,8 +414,8 @@ function mutationCorpus() {
   const byName = new Map(realManifests());
   const base = byName.get('indaco');
   const derived = byName.get('a11y-achromatopsia');
-  assert.ok(base && base.role === 'base', 'seed assumption: themes/indaco/indaco.manifest.json is a `base` theme');
-  assert.ok(derived && derived.role !== 'base', 'seed assumption: themes/a11y-achromatopsia/a11y-achromatopsia.manifest.json is not a `base` theme');
+  assert.ok(base && base.role === 'base', 'seed assumption: palettes/indaco/indaco.manifest.json is a `base` theme');
+  assert.ok(derived && derived.role !== 'base', 'seed assumption: palettes/a11y-achromatopsia/a11y-achromatopsia.manifest.json is not a `base` theme');
   return [...mutationsFor('indaco', base), ...mutationsFor('a11y-achromatopsia', derived)];
 }
 

@@ -15,7 +15,7 @@ import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from
 // background under `reader`.
 
 const LONG = Array.from({ length: 14 }, (_, i) => `- item ${i + 1}: a long line of text that keeps going so the slide holds far too much to fit`).join('\n');
-const DECK = `---\ntheme: indaco\n---\n\n# Fits\n\nA short slide.\n\n---\n\n# Overflows\n\n${LONG}\n`;
+const DECK = `---\npalette: indaco\n---\n\n# Fits\n\nA short slide.\n\n---\n\n# Overflows\n\n${LONG}\n`;
 
 /**
  * The media part a slide's own picture shows (the `<p:pic>` Calco's writer names "Slide N", first on the slide), found

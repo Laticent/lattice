@@ -10,7 +10,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, setEditorContent, test, waitForStudio
 // ancestor chain, which the card mirrors (chart-detail-layer.tsx `DeckHtml`).
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

@@ -11,7 +11,7 @@ card on #3832, approved by the owner on 2026-12-05 (event `8c8a54a8-dab9-4806-8e
 
 ## The owner's goal
 
-The owner, 2026-12-05: people use these skills outside Lattice to create decks, plugins, themes and
+The owner, 2026-12-05: people use these skills outside Lattice to create decks, plugins, palettes and
 finishes, through the `lattice` CLI from npm. Claude, Gemini, OpenAI, open-weight and small local models
 all need to know how to author them; a model that can run commands uses the CLI to render. The Studio
 stays the full experience and the priority, and not everyone wants a terminal, but Lattice must be
@@ -41,11 +41,11 @@ design kit's `Sources:` footers):
 **CLI gaps.** Deck authoring: list layouts with purpose and capacity (`packages list --type component`
 gives names only); print a slide skeleton (`npm run new:slide -- <name>`); print a layout's docs (the
 files ship in the npm package, but no command prints them); `fmt`, `migrate meta|notes` and
-`packages new plugin` work but are missing from `--help all`. Packaging: theme, finish and component
-scaffolds; theme, contrast and typography audits; a shipped preview deck for a theme. Other: a Marp
+`packages new plugin` work but are missing from `--help all`. Packaging: palette, finish and layout
+scaffolds; palette, contrast and typography audits; a shipped preview deck for a palette. Other: a Marp
 export (`npm run export:marp`), a lens approval hash, explaining a lint rule by id.
 
-**Studio chat gaps.** No tool applies lint fixes; none creates a theme, finish, component or lens; none
+**Studio chat gaps.** No tool applies lint fixes; none creates a palette, finish, layout or lens; none
 exports a deck; none audits contrast. Plugin docs (mermaid, math, chart family) and most canon docs are
 unreachable, and five skills are not `read_guide` topics while `studio.md` points the chat at one.
 
@@ -76,6 +76,6 @@ The owner chose (2026-12-05): one shared text, not per-surface copies.
 ## Scope
 
 The owner chose (2026-12-05): the deck-authoring CLI gaps close in S3 (list layouts, skeleton, layout
-docs, the missing help text), enough for any model to write, check and render a deck. The theme, finish
-and component scaffolds and audits join S7, where the extending skills end in a package. The Marp export
+docs, the missing help text), enough for any model to write, check and render a deck. The palette, finish
+and layout scaffolds and audits join S7, where the extending skills end in a package. The Marp export
 and the Studio chat gaps are follow-ups under E2.

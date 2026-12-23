@@ -25,7 +25,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const BRANCHES = ['15 U.S.C. §6501', '16 C.F.R. Part 312', 'FTC Six-Step Compliance Plan', 'In re Epic Games · 2022', 'In re YouTube/Google · 2019'];
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

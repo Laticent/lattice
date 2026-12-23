@@ -1,0 +1,196 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "premise",
+  "adapt": {
+    "mode": "reflow",
+    "priority": [
+      "heading",
+      "lede",
+      "rows"
+    ],
+    "capacity": {
+      "tall": {
+        "sweet": 4,
+        "soft": 5,
+        "hard": 6
+      }
+    },
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ]
+  },
+  "purpose": "statement",
+  "frame": "split",
+  "coda": {
+    "dock": "row"
+  },
+  "content": "series",
+  "bucket": "statement",
+  "density": {
+    "axis": "item",
+    "soft": 14,
+    "hard": 18,
+    "note": "the description clause plus the trailing question, combined — not a sentence each"
+  },
+  "tags": [
+    "onboarding",
+    "ranking",
+    "definition",
+    "overview"
+  ],
+  "searchTerms": ["hypothesis", "thesis", "argument", "claim", "research question", "problem", "grant proposal"],
+  "description": "A framing claim beside a vertically centered ledger of parallel rows — a number, a term, a description, and a right-aligned note, each row colored by its own categorical hue.",
+  "lists": "neutral",
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "The claim — why the ordering in the ledger matters, not a summary of it."
+    },
+    "lede": {
+      "selector": "h2 + p",
+      "match": { "kind": "paragraph" },
+      "required": true,
+      "description": "One-to-two sentence framing paragraph under the claim, naming the two axes or dimensions the ledger's rows walk."
+    },
+    "rows": {
+      "selector": "ol > li",
+      "match": { "kind": "list", "depth": 1, "marker": "ordered" },
+      "required": true,
+      "description": "Each row is a NUMBERED item: the term on the item's own line, then exactly two nested bullets — the description clause, then a short framing question. The ordinal is a CSS counter (never author-typed, so rows renumber on reorder) and the term bolds automatically. 3-8 rows; each is colored by its own slot in the theme's categorical palette."
+    },
+    "parts": {
+      "selector": "ol > li > ul > li",
+      "match": {
+        "kind": "list",
+        "depth": 2,
+        "marker": "any"
+      },
+      "required": false,
+      "description": "The row's parts, nested under its claim. `-` or `1.` read the same here."
+    }
+  },
+  "skeleton": "<!-- @meta{premise} -->\n\n## The claim the ledger exists to support.\n\nOne or two sentences naming the axes the rows below walk.\n\n1. First term\n   - A short clause describing it.\n   - A question it answers?\n2. Second term\n   - A short clause describing it.\n   - A question it answers?\n3. Third term\n   - A short clause describing it.\n   - A question it answers?\n",
+  "anatomyBlock": "premise",
+  "sample": "<!-- @meta{premise} -->\n\n## Growth is a change in thinking, not title.\n\nSix cognitive verbs map the questions an engineer learns to ask — your level is the highest verb you reliably own, and how far that thinking travels.\n\n1. Remember\n   - Recall facts, syntax, rules.\n   - How is this done?\n2. Understand\n   - Explain behavior and dependencies.\n   - Why does it work?\n3. Apply\n   - Use patterns in new contexts.\n   - How do I make it work here?\n4. Analyze\n   - Decompose across boundaries.\n   - Where does it break?\n5. Evaluate\n   - Judge options against strategy.\n   - Which option should win?\n6. Create\n   - Synthesize what isn't there.\n   - What should exist?\n",
+  "whenToUse": [
+    {
+      "body": "Use when a deck needs to introduce an ORDERED vocabulary — a maturity ladder, a set of named stages, a ranked taxonomy — and wants one framing claim to sit beside the whole list at a glance, not one slide per term. The claim doesn't summarize the rows; it states why the ordering matters. Each row is a fixed four-part record: an index, the term, one description clause, and a short framing question or note, right-aligned. Both zones share the page's own background — unlike `split-panel`, there's no colored panel divide."
+    },
+    {
+      "title": "An ordered vocabulary needs one overview slide",
+      "body": "A maturity ladder, a named set of stages, a ranked taxonomy — anything with 3-8 ordered terms that deserves a single at-a-glance slide before the deck dives into each one individually."
+    },
+    {
+      "title": "The claim explains the ORDER, not the list",
+      "body": "The heading + lede earn their place by saying why the ranking matters (\"growth is a change in thinking, not title\") — if there's nothing to claim about the ordering, a plain `list` serves better."
+    },
+    {
+      "title": "Every row shares the exact same four-part shape",
+      "body": "Index, term, one clause, one right-aligned note. A row that needs more than that (a nested sub-list, a multi-sentence description) has outgrown `premise` — reach for `cards-stack` or a per-term `split-panel proof` slide instead."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Rows with unequal structure",
+      "body": "Every row must carry all four segments in the same order. A row missing its trailing note, or with a two-clause description, breaks the ledger's scan rhythm — trim or pad it to match its siblings."
+    },
+    {
+      "title": "More than eight rows",
+      "body": "The categorical palette cycles at eight; past that, split into two premise slides by group rather than repeating hues."
+    },
+    {
+      "title": "The heading summarizes the rows instead of claiming something",
+      "body": "\"Six cognitive verbs\" restates the list; \"growth is a change in thinking, not title\" claims why the list matters. If the heading can't be argued with, it's a caption, not a premise."
+    }
+  ],
+  "related": [
+    {
+      "name": "split-panel",
+      "when": "the featured element deserves its own colored panel, not a shared background"
+    },
+    {
+      "name": "list-tabular",
+      "when": "the rows need MORE than four fields, or a header row naming the columns"
+    },
+    {
+      "name": "cards-stack",
+      "when": "each term needs its own multi-sentence body, not a one-clause row"
+    },
+    {
+      "name": "glossary",
+      "when": "the terms are unordered and there's no claim to make about their sequence"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Writing the row inline — `1. **Term** — clause, *question?*` — instead of the term with two nested bullets.",
+      "fix": "Each row is a numbered item whose own line is the term, followed by exactly two nested bullets: the description clause, then the framing question. The term bolds itself and the number is generated, so type neither."
+    },
+    {
+      "mistake": "Omitting the framing question, expecting the row to still read as a peer of its siblings.",
+      "fix": "Without a question, the description simply takes the row's width, so nothing misaligns — but the row reads unfinished next to rows that ask one. Give every row its question."
+    },
+    {
+      "mistake": "Long terms and long clauses on the same row.",
+      "fix": "The term column sizes itself to the LONGEST term on the slide and the claim rail narrows (34% down to 26%) to make room, so a two-word term like `Stakeholder management` fits. When a row's description and question no longer share one line, the question drops under the description instead of either being cut. Past that, only a term wider than 40% of the ledger, or a clause wider than its whole column, still ends in an ellipsis — keep terms to one or two words and the clause to one short sentence."
+    }
+  ],
+  "dataShapeGuidance": [
+    "Rows should be authored in the ranking's natural order (lowest to highest, or first to last) — the row order IS the categorical color order.",
+    "Up to eight rows are colored from the categorical palette before hues repeat; past eight, split into two slides."
+  ],
+  "stressDoc": {
+    "summary": "Eight rows — the categorical palette's ceiling.",
+    "sample": "<!-- @meta{premise} -->\n\n## Eight is where one palette cycle ends.\n\nPast eight rows the categorical hues repeat, so eight is this layout's practical ceiling.\n\n1. Novice\n   - Follows a script closely.\n   - Can you repeat it?\n2. Advanced beginner\n   - Recognizes recurring situations.\n   - Have you seen this before?\n3. Competent\n   - Plans deliberately.\n   - What's the goal here?\n4. Proficient\n   - Sees the whole, not just rules.\n   - What does the situation call for?\n5. Expert\n   - Acts on intuition from experience.\n   - What feels right?\n6. Master\n   - Refines the craft itself.\n   - What could be better?\n7. Practitioner\n   - Teaches the craft to others.\n   - How do I pass this on?\n8. Steward\n   - Shapes the field's standards.\n   - What should the craft become?\n"
+  },
+  "specimenVoice": true,
+  "capacity": {
+    "axis": "item",
+    "min": 2,
+    "sweet": 4,
+    "soft": 6,
+    "hard": 8,
+    "escalateTo": [
+      "split across slides (automatic)",
+      "list-tabular"
+    ],
+    "note": "Re-derivable, not an ad-hoc render: a premise element builder lives in tools/lib/calibrate-core.js, so `node tools/calibrate-capacity.js premise --family <f>` reproduces these. At 14 words a row (density.soft) landscape and square fit 6, portrait 2; shorter rows fit more (portrait 7 at 6 words), so `hard` is the short-row ceiling. Measured 2026-09-29 with rows that wrap; the old 9+ counted cut text. The basis is part of the number — a denser row lowers every ceiling — which is why the flat block stays the landscape budget and adapt.capacity tightens only the family that measured lower. These numbers moved once during review: an earlier cut of the reflow stacked each row into a three-line card, which cut the portrait ceiling to 4; keeping the row a row (term auto-sized rather than pinned to a fixed track) restored it to 6 and removed four gallery clips. premise shipped with no capacity block at all, so an over-long ledger could neither warn nor split; it just clipped."
+  },
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "item",
+    "perPage": 1,
+    "intro": "The claim the ledger supports",
+    "note": "§0c places premise as READ-ACROSS — the rows are read against each other (a ladder), so paginating between them bare would destroy the cross-reading the layout exists for. cover-paginate leads every run with the claim as an accent cover, so each page still carries the frame the rows are read inside. perPage is 1 as of 2026-09-01 — a split page carries ONE structural element, so no measured ceiling sizes the cut any more. (This note used to say `perPage 4`, three lines under a perPage of 1, which is the drift it was written to warn about.) Same recipe as its peers authority-chain, regulatory-update and statute-stack."
+  },
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 13,
+        "huddle": 8,
+        "conference": 4,
+        "hall": 3
+      },
+      "14": {
+        "laptop": 6,
+        "huddle": 5,
+        "conference": 4,
+        "hall": 2
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  }
+}

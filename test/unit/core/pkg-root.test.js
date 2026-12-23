@@ -2,14 +2,14 @@
  * Unit: lib/core/pkg-root.js — the one package-root walk.
  *
  * Two callers depend on it agreeing with itself: lattice.js resolves
- * sibling assets (themes/, dist/lattice.css) through it, and
- * lib/components/index.js resolves manifest.schema.json through it. The schema
+ * sibling assets (palettes/, dist/lattice.css) through it, and
+ * lib/layouts/index.js resolves manifest.schema.json through it. The schema
  * and the manifests it governs must come from ONE tree, or the bundle validates
  * the live tree against a contract from somewhere else — see
  * engineering/decisions/2026-09-13-bundle-era-skew.md.
  *
  * The walk matters most where __dirname DIFFERS between the loose source and
- * the bundle (lib/components/ vs dist/), which is exactly why a fixed `..`
+ * the bundle (lib/layouts/ vs dist/), which is exactly why a fixed `..`
  * cannot work and why both call sites must land on the same answer.
  */
 const { test } = require('node:test');
@@ -23,8 +23,8 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 test('finds the repo root from every layout the two callers actually use', () => {
   const real = fs.realpathSync(ROOT);
-  // The loose source: __dirname IS lib/components.
-  assert.equal(fs.realpathSync(pkgRootFrom(path.join(ROOT, 'lib', 'components'))), real);
+  // The loose source: __dirname IS lib/layouts.
+  assert.equal(fs.realpathSync(pkgRootFrom(path.join(ROOT, 'lib', 'layouts'))), real);
   // The bundle: __dirname is <root>/dist. Both must agree, or schema and
   // manifests come from different trees.
   assert.equal(fs.realpathSync(pkgRootFrom(path.join(ROOT, 'dist'))), real);
@@ -37,7 +37,7 @@ test('stops at the NEAREST package.json, not the outermost', () => {
   try {
     const outer = path.join(tmp, 'outer');
     const inner = path.join(outer, 'node_modules', 'thing');
-    const deep = path.join(inner, 'lib', 'components');
+    const deep = path.join(inner, 'lib', 'layouts');
     fs.mkdirSync(deep, { recursive: true });
     fs.writeFileSync(path.join(outer, 'package.json'), '{}');
     fs.writeFileSync(path.join(inner, 'package.json'), '{}');

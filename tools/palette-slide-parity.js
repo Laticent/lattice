@@ -10,7 +10,7 @@
 // Arms:
 //   render  engine.render()'s own `css` — the documented slide path.
 //   packed  dist/slides.css + dist/palettes/<name>.slides.css — the packed slide form the package
-//           publishes (@laticent/lattice/slides.css + /themes/<name>.slides.css, written by
+//           publishes (@laticent/lattice/slides.css + /palettes/<name>.slides.css, written by
 //           tools/build-default-bundle.js). Linked from dist/, so this arm measures what ships.
 //   pair    dist/lattice.css + dist/palettes/<name>.css — what the package publishes today.
 //   bundled one stylesheet per palette that a bundler built (opt-in: `--bundled <path>`, where
@@ -36,7 +36,7 @@ const { parseAeCount } = require('./preview');
 const GALLERIES = [
   'anchor/title/title', 'statement/big-number/big-number', 'inventory/cards-grid/cards-grid',
   'comparison/split-compare/split-compare', 'evidence/stats/stats', 'statement/quote/quote',
-].map((g) => path.join(ROOT, 'lib/components', `${g}.gallery.md`));
+].map((g) => path.join(ROOT, 'lib/layouts', `${g}.gallery.md`));
 
 function parseArgs(argv) {
   const opts = { decks: [], palettes: ['indaco', 'cuoio-dark'], arms: ['render', 'packed', 'pair'], out: path.join(ROOT, '.scratch/palette-slide-parity') };
@@ -64,7 +64,7 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 function themeChain(name) {
   const out = [];
   for (let n = name; n; ) {
-    const css = read(path.join(ROOT, 'themes', n, `${n}.css`));
+    const css = read(path.join(ROOT, 'palettes', n, `${n}.css`));
     out.unshift({ name: n, css });
     const imports = [...stripComments(css).matchAll(/@import\s+['"]([\w-]+)['"]/g)].map((m) => m[1]);
     n = imports.find((x) => x !== 'lattice');

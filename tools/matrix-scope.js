@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * tools/matrix-scope.js — how deep the after-merge component matrix runs for `<base>..HEAD`.
+ * tools/matrix-scope.js — how deep the after-merge layout matrix runs for `<base>..HEAD`.
  *
  *   node tools/matrix-scope.js <base>   → {"scope":"none"|"local"|"shared","components":[…]}
  *
@@ -13,9 +13,9 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { matrixScope } = require('../lib/conformance/changed-paths');
 const { REFERENCE_THEMES } = require('./lib/matrix-settings');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 
-/** The scope, with local components limited to ones the catalog knows (a deleted folder is no cell). */
+/** The scope, with local layouts limited to ones the catalog knows (a deleted folder is no cell). */
 function scopeFor(paths, known) {
   const r = matrixScope(paths, REFERENCE_THEMES);
   const components = r.components.filter((n) => known.has(n));

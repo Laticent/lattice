@@ -51,9 +51,9 @@ for (const name of Object.keys(ADAPTERS)) {
 // A slide with no fields but a closing beat: `renderCard` peeled the coda and then returned the rest, so the author's
 // Key Insight vanished from the slide (found by this PR's checker; gift-card already returned the slide as written).
 for (const [name, kernel] of [
-  ['wifi', require('../../../lib/components/connect/wifi/wifi.transform')],
-  ['contact', require('../../../lib/components/connect/contact/contact.transform')],
-  ['gift-card', require('../../../lib/components/connect/gift-card/gift-card.transform')],
+  ['wifi', require('../../../lib/layouts/connect/wifi/wifi.transform')],
+  ['contact', require('../../../lib/layouts/connect/contact/contact.transform')],
+  ['gift-card', require('../../../lib/layouts/connect/gift-card/gift-card.transform')],
 ]) {
   test(`${name}: a slide with no fields keeps its coda`, () => {
     const inner = '<h2>T</h2><p>Body.</p><div class="cell-coda" data-dock="row"><p>The beat.</p></div>';

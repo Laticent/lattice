@@ -40,7 +40,7 @@
  *      an unnamed number, which is a layering decision made in private. That is exactly
  *      the watermark's `-1`.
  *   2. The two elements the model exists to order are on the planes it names: the finish
- *      `.backdrop` on `--z-canvas` and the watermark ghost on `--z-atmosphere`. Their
+ *      `.finish-layer` on `--z-canvas` and the watermark ghost on `--z-atmosphere`. Their
  *      inversion is what this whole model was written from, so it is asserted by name
  *      rather than left to the membership check, which `-1` would once have satisfied.
  *
@@ -64,7 +64,7 @@ const { definedPlaneTokens } = require('../../../tools/check-ownership.js');
 // slide exists because it docks something at section level that the others do not:
 //   · running header / footer / deck logo — the frame chrome, direct children on a
 //     sovereign frame and nested inside a Cell on a Form frame;
-//   · `.backdrop` — the finish field, injected as the first child of every finish section;
+//   · `.finish-layer` — the finish field, injected as the first child of every finish section;
 //   · `.tile-watermark` — the section-number ghost (needs a `divider` above it to have a
 //     section number at all), the element whose wrong plane this test was written from;
 //   · `.lattice-bg` / `.image-scrim` / `.image-text` — the image layout's three-plane
@@ -73,7 +73,7 @@ const { definedPlaneTokens } = require('../../../tools/check-ownership.js');
 //     no stacking context at all before the plane model.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Running Header"
 footer: "Footer Text"
@@ -114,7 +114,7 @@ Body copy that gives the stage real height to distribute.
 // the canvas plane, and the point here is the three-child stack, not their interaction.
 const IMAGE_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Footer Text"
 ---
@@ -187,7 +187,7 @@ describe('every direct section child is on a named plane or in the flow (real re
     // these at section level — the failure mode that hid `.lat-split-rail` from the
     // exclusion list's original sweep.
     const seen = new Set(rows.map((r) => r.what.split('.')[0] + (r.what.includes('.') ? `.${r.what.split('.')[1]}` : '')));
-    for (const hook of ['div.backdrop', 'header', 'footer', 'div.tile-watermark', 'div.lattice-bg', 'img.deck-logo']) {
+    for (const hook of ['div.finish-layer', 'header', 'footer', 'div.tile-watermark', 'div.lattice-bg', 'img.deck-logo']) {
       assert.ok(
         [...seen].some((s) => s === hook || s.startsWith(`${hook}.`)),
         `probe decks never produced \`${hook}\` as a direct section child — the deck no longer ` +
@@ -268,12 +268,12 @@ describe('every direct section child is on a named plane or in the flow (real re
     // The inversion this model was written from, asserted by name. A membership check alone
     // would not have caught it: the watermark's `-1` is a perfectly ordinary number.
     const plane = (n) => String(slidePlanes.find((p) => p.name === n).value);
-    const backdrops = rows.filter((r) => r.what.startsWith('div.backdrop'));
+    const finishLayers = rows.filter((r) => r.what.startsWith('div.finish-layer'));
     const ghosts = rows.filter((r) => r.what.startsWith('div.tile-watermark'));
-    assert.ok(backdrops.length && ghosts.length, 'the probe deck must produce both to compare them');
-    for (const r of backdrops) {
+    assert.ok(finishLayers.length && ghosts.length, 'the probe deck must produce both to compare them');
+    for (const r of finishLayers) {
       assert.equal(r.zIndex, plane('--z-canvas'),
-        'the finish backdrop IS the sheet — it belongs on the canvas plane, below everything');
+        'the finish layer IS the sheet — it belongs on the canvas plane, below everything');
     }
     for (const r of ghosts) {
       assert.equal(r.zIndex, plane('--z-atmosphere'),

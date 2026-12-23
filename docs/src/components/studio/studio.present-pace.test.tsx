@@ -35,7 +35,7 @@ vi.mock('./studio-stage', () => ({ buildStageDocument: vi.fn(async () => ({ doc:
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 const slides = ['<!-- @meta{layout=title} -->\n\n# One\n\n<!-- @note{First.} -->', '<!-- @meta{layout=title} -->\n\n# Two\n\n<!-- @note{Second.} -->'];
-const fm = (pace?: string) => `---\ntheme: cuoio${pace ? `\npace: ${pace}` : ''}\n---\n`;
+const fm = (pace?: string) => `---\npalette: cuoio${pace ? `\npace: ${pace}` : ''}\n---\n`;
 
 /** Is the deck holding — arrived on a slide, not yet speaking? Published as state by the
  *  overlay itself (`data-beat="hold"`), because every inferred signal is wrong: the transport

@@ -123,7 +123,7 @@ a sequence, a symbol legend is a set), and one value cannot serve both.
 
 *(Re-derived 2026-09-08 on the real surface, by a second instrument written from scratch rather
 than the one that produced the table: typeset each of the four forms with the same KaTeX the engine
-uses, inject it into a real rendered portrait slide so the theme cascade reaches it, and measure at
+uses, inject it into a real rendered portrait slide so the palette cascade reaches it, and measure at
 `max-content` — the laid-out rect is clipped to the box and reads 972 for everything, which is the
 trap the instrument exists to avoid. Against a 972px stage: **2587 / 2606 / 1848 / 924**. The first
 two are exact; rows three and four come in 2px and 1px under, which is subpixel rounding, not a
@@ -346,7 +346,7 @@ actually owes is not a clean render but the refusal to CLAIM one: no `data-math-
 A bare `math` slide with a four-symbol legend that FITS portrait today becomes five pages. That is
 the standing structural-split policy (`2026-09-01-autosplit-splits-on-structure.md`), applied
 consistently rather than excepted for math: the trigger is the seam, not the fit. The alternative
-was a math-only exception to a rule every other enrolled component follows.
+was a math-only exception to a rule every other enrolled layout follows.
 
 ## Verified
 

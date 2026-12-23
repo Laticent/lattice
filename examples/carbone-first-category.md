@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carbone
+palette: carbone
 size: hd
 pagination: true
 header: "Lattice · carbone's first category"

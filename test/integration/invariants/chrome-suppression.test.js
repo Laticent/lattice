@@ -48,7 +48,7 @@ function resolveChrome() {
 // under test.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Running Header"
 footer: "Footer Text"
 pagination: true

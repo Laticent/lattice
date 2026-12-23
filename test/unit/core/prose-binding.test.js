@@ -17,18 +17,18 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { gestureOf } = require('../../../lib/core/gesture.js');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const loose = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const SCENES = Object.fromEntries(loadAll().map((m) => [m.name, gestureOf(m)]));
 
-/** Every tracked deck's path: the galleries and component docs, `examples/`, the baselines. */
+/** Every tracked deck's path: the galleries and layout docs, `examples/`, the baselines. */
 function corpusFiles() {
-	// Every component root, the plugins' kinds (the chart kinds) included.
-	const roots = componentCorpusRoots().map((r) => `${path.relative(ROOT, r).split(path.sep).join('/')}/**/*.md`);
+	// Every layout root, the plugins' kinds (the chart kinds) included.
+	const roots = layoutCorpusRoots().map((r) => `${path.relative(ROOT, r).split(path.sep).join('/')}/**/*.md`);
 	// Arguments, not a shell string: no path reaches a shell.
 	return execFileSync('git', ['ls-files', ...roots, 'examples/*.md', 'test/integration/baseline-decks/*.md'], { cwd: ROOT }).toString().trim().split('\n');
 }
@@ -113,7 +113,7 @@ test('the prose binding walk read every deck and found its bindings', () => {
 function sectionProblems(file, section) {
 	const problems = [];
 	const [{ text, refs }] = projectDeckToScript([section]);
-	// Resolved the way the Guide resolves it: through the section's own component's gesture
+	// Resolved the way the Guide resolves it: through the section's own layout's gesture
 	// (`sceneOf`, merged over its archetype and the structure units), not a generic table.
 	const component = [...section.classList].find((c) => SCENES[c]);
 	const units = component ? SCENES[component].units : STRUCTURE_UNITS;
@@ -124,7 +124,7 @@ function sectionProblems(file, section) {
 		if (!(ref.start >= last && ref.end > ref.start && ref.end <= text.length)) problems.push(`malformed span: ${where}`);
 		last = ref.end;
 		if (!Object.hasOwn(units, ref.unit)) {
-			problems.push(`names a unit its component's gesture lacks: ${where}`);
+			problems.push(`names a unit its layout's gesture lacks: ${where}`);
 			continue;
 		}
 		const hit = resolveUnit(section, units, ref);

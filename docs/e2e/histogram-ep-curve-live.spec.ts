@@ -15,7 +15,7 @@ const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const HISTOGRAM = `---
 marp: true
-theme: indaco
+palette: indaco
 delivery: expressive
 ---
 
@@ -40,7 +40,7 @@ const OWNERS = ["the cedent's retention", 'the working-layer treaty', 'the cat p
 
 const EP = `---
 marp: true
-theme: indaco
+palette: indaco
 delivery: expressive
 ---
 

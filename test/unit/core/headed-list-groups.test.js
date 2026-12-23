@@ -18,10 +18,10 @@ const { createEngine } = require('../../../lib/engine');
 const { splitSections } = require('@laticent/ordito');
 const { headedListGroups, withGroupOrdinals } = require('../../../lib/core/split-envelope');
 const { carouselize } = require('../../../lib/core/carousel');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const slideOf = (cls, body) => {
-  const { html } = createEngine().render(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');
+  const { html } = createEngine().render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');
   return splitSections(html).filter((p) => p.type === 'section')[0];
 };
 const BANDS = '## What changed.\n\n### Added\n\n1. One\n   - `A 1`\n   - First.\n2. Two\n   - `A 2`\n   - Second.\n\n'

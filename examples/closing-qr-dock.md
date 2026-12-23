@@ -1,7 +1,7 @@
 ---
 marp: true
-theme: indaco
-preset: editorial
+palette: indaco
+theme: editorial
 pagination: true
 header: "Lattice · closing qr dock"
 footer: "Feature demo · test content"

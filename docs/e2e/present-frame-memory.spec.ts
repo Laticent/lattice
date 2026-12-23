@@ -14,7 +14,7 @@ import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 // on the canvas, and still keeps the layers out of the frame on a screen large enough to keep 4K.
 const deck = `---
 marp: true
-theme: indaco
+palette: indaco
 size: 4k
 ---
 

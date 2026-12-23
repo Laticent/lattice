@@ -50,7 +50,7 @@ export function classPayloadOf(directive: string): string | null {
 	return readSettingEntries(text, CLASS_VOCAB).at(-1)?.value ?? null;
 }
 
-/** The component of one directive line: the first token of its class payload, or null. */
+/** The layout of one directive line: the first token of its class payload, or null. */
 export function classNameOf(directive: string): string | null {
 	return classPayloadOf(directive)?.split(/\s+/)[0] || null;
 }
@@ -138,7 +138,7 @@ export function splitSlideDirectives(chunk: string): SlideChunk {
 		// the body is its meaning. Hoisted to the head, one keystroke re-emitted both markers above
 		// the `##` and the slide lost its panes. Left in the prose it parses as a comment node,
 		// which round-trips its bytes in place (comment-block.ts), and Compose draws it as the
-		// pane's component picker (pane-model.ts).
+		// pane's layout picker (pane-model.ts).
 		// The marker is read by the one shared reader (lib/core/meta-door.mjs `parsePaneMarker`), in every spelling: a
 		// record that names a pane (`<!-- {pane=bar} -->`) stays in place too, whatever else it sets.
 		if (inFence(offset) || parsePaneMarker(line.trim())?.pane) return line;
@@ -371,7 +371,7 @@ function scopedKey(key: string, kind: string, source: string): string {
 /** A list item's first line: a bullet or a number, then a space or the end of the line. */
 const LIST_ITEM = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 
-/** The `_class` component name of a slide's directives (first token), or 'content'. */
+/** The `_class` layout name of a slide's directives (first token), or 'content'. */
 export function slideClassOf(directives: string[]): string {
 	for (const d of directives) {
 		const name = classNameOf(d);

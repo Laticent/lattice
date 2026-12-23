@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The `sketch` finish reaches label voice by re-pointing --font-label, but 95 label-voice sites pinned --font-mono directly and were unreachable from it — so counters, column heads, chips, chart figures and three component eyebrows rendered machine-faced on hand-drawn slides. Routes every label-voice site onto --font-label (a strict no-op on every non-sketch theme, since --font-label defaults to var(--font-mono)), fixes three eyebrows whose font never reached their <code> child, and gates the invariant with checkLabelVoiceFont + SANCTIONED_MONO_FONTS. Mermaid diagram labels stay mono — a separate, pre-existing mechanism, logged below.
+summary: The `sketch` finish reaches label voice by re-pointing --font-label, but 95 label-voice sites pinned --font-mono directly and were unreachable from it — so counters, column heads, chips, chart figures and three layout eyebrows rendered machine-faced on hand-drawn slides. Routes every label-voice site onto --font-label (a strict no-op on every non-sketch palette, since --font-label defaults to var(--font-mono)), fixes three eyebrows whose font never reached their <code> child, and gates the invariant with checkLabelVoiceFont + SANCTIONED_MONO_FONTS. Mermaid diagram labels stay mono — a separate, pre-existing mechanism, logged below.
 version: 1
 supersedes: none
 builds-on: 2026-06-11-sketch-finish.md, 2026-06-13-svg-native-legend.md, 2026-05-19-typography-token-refactor.md
@@ -25,14 +25,14 @@ rather than enumerating elements. `section.sketch` sets
 --pill-font:    var(--sketch-font-body);
 ```
 
-Custom-property inheritance decides the *value* a component's rule resolves, so
-a component that pulls `var(--font-display)` on a metric numeral gets Caveat no
+Custom-property inheritance decides the *value* a layout's rule resolves, so
+a layout that pulls `var(--font-display)` on a metric numeral gets Caveat no
 matter how specific its selector is. `--font-mono` is deliberately left alone:
 real `code`/`pre`/math must stay unambiguous.
 
 The mechanism works. What failed is **reach**. `--font-label` is the label
 voice, and `base.tokens.css` defines it as `var(--font-mono)` — so the two
-render identically on every shipped theme. That makes naming the wrong one
+render identically on every shipped palette. That makes naming the wrong one
 *completely invisible* until someone turns the finish on. 95 label-voice sites
 had named `--font-mono` directly:
 
@@ -49,13 +49,13 @@ had named `--font-mono` directly:
 Measured on the full 117-slide gallery forced to `class: sketch`: **301
 mono-rendered text runs before, 72 after** — and the 72 are code.
 
-A second, older bug hid inside the same blind spot. Three components
+A second, older bug hid inside the same blind spot. Three layouts
 (`redline`, `citation-card`, `regulatory-update`) name the eyebrow font on the
 parent `<p>` and reset the chip chrome on a companion `> code` rule — but that
 companion never reset `font-family`, so `section code`'s `--font-mono`
 (base.elements.css) won on the actual text node. Those eyebrows had **never**
-worn the label voice, on any theme. Nothing could see it, because on a normal
-theme the wrong answer and the right answer are the same font.
+worn the label voice, on any palette. Nothing could see it, because on a normal
+palette the wrong answer and the right answer are the same font.
 
 ## The decision
 
@@ -92,7 +92,7 @@ Under the finish an eyebrow is Shantell Sans, UPPERCASE, `0.18em` tracking —
 unchanged. Italic was considered and rejected: neither Caveat nor Shantell Sans
 ships an italic face in the embedded library, so `font-style: italic` would
 synthesize an oblique on a hand face. `base.sketch.css` already documents why
-that reads muddy (it is the reason the quote component's italic is stripped
+that reads muddy (it is the reason the quote layout's italic is stripped
 under sketch). A real italic would mean embedding a new woff2, which changes
 the bytes of every export — a bigger decision than this change, and not one
 this work needs.
@@ -100,11 +100,11 @@ this work needs.
 ## Byte-safety
 
 `--font-label` is defined **only** in `base.tokens.css` (as `var(--font-mono)`)
-and re-pointed **only** in `base.sketch.css`. No theme overrides it. So on every
+and re-pointed **only** in `base.sketch.css`. No palette overrides it. So on every
 non-sketch render the swap resolves to the identical font stack.
 
 Verified, not asserted: the full 117-slide gallery rendered before and after on
-`theme: mustard` produces HTML whose only differences are CSS comment text, the
+`palette: mustard` produces HTML whose only differences are CSS comment text, the
 `font-family` token names themselves, and the two `section.sketch` rules deleted
 below. **Zero slide-DOM change.** Overflow markers are identical across the pair
 (`clip-marked` 12, `fit-marked` 2, before and after), so the wider hand face
@@ -117,9 +117,9 @@ Both existed only to fight the wrong token, and both are now dead weight:
 - `section.sketch::after { font-family: var(--font-label) }` — the scaffold's
   pagination now names `--font-label` itself.
 - The `font-family: … !important` half of the decision / compare-prose
-  lifted-label override. It carried an `!important` because the component's
+  lifted-label override. It carried an `!important` because the layout's
   `:has(> strong:first-child)` selector (0,3,4) outranked the sketch rule
-  (0,3,3). Those component rules now name `--font-label` themselves, and
+  (0,3,3). Those layout rules now name `--font-label` themselves, and
   **re-pointing a token beats any specificity contest** — inheritance decides
   the value the winning rule resolves. The radius `!important` beside it stays
   load-bearing: geometry is not a token, so it still loses without it.
@@ -133,7 +133,7 @@ sanction that over-claims its `count`, so the list cannot rot. Both arms were
 verified by injecting a violation of each.
 
 This matters more than a normal ratchet because the defect class is
-*invisible by construction*: no render test on a shipped theme can see a
+*invisible by construction*: no render test on a shipped palette can see a
 label-voice site holding the wrong token, since both tokens resolve to the same
 stack. The gate is the only thing that can catch it.
 
@@ -212,8 +212,8 @@ ordering defect in the browser runtime, found by an independent checker on the
 continuation**, so the FIRST `runAllContentTransforms()` pass read every section
 *before* its deck-wide tokens landed. The bootstrap comment already named that
 hazard and leaned on a later re-run to converge the two render paths — but the
-re-run is gated on `applyDefaultComponent()` reporting a change, so a deck whose
-slides all name their own component (`_class: gantt` on every slide) never gets
+re-run is gated on `applyDefaultLayout()` reporting a change, so a deck whose
+slides all name their own layout (`_class: gantt` on every slide) never gets
 one. And chart-family's `chart-frame` idempotency guard makes the re-run a no-op
 for charts even when it does fire.
 
@@ -270,17 +270,17 @@ regression for an invisible one is the wrong direction. Revisit if the fetch
 fallback ever becomes a common surface, or fold it into the proper fix: un-gate the
 runtime's re-run AND make the chart axis rebuildable, which would give that path
 hand geometry *and* hand paint. That is a bootstrap-and-chart-family change across
-all 14 chart components, and belongs in its own PR with its own checker.
+all 14 chart layouts, and belongs in its own PR with its own checker.
 
 #### Closed — the proper fix landed (#1673, 2026-08-16)
 
 The paragraph above named the two defects and deferred them. Both are now gone,
 and the residue it measured with them.
 
-**The re-run was gated on the wrong question.** `if (applyDefaultComponent())
+**The re-run was gated on the wrong question.** `if (applyDefaultLayout())
 runAllContentTransforms();` asked whether the DEFAULT-COMPONENT stamp had
 changed — a signal with no relationship to whether the deck's own registers had
-landed. For a deck whose every slide names its own component it is permanently
+landed. For a deck whose every slide names its own layout it is permanently
 false, so those decks never re-ran and the convergence the bootstrap comment
 claimed was simply not happening. The gate is now the union of that signal and a
 new one: `deckClassStampedSincePass`, set by `applyCachedDeckClass` when it
@@ -469,8 +469,8 @@ text before reaching the emitter).
 Two defects survived the maker's own testing, both found by the independent
 checker required here (HARD RULE #25), both reproduced before being accepted.
 
-**The rebuild dropped the finish backdrop.** `injectBackdrops()` runs at the TOP
-of a pass (inside `applyCachedDeckClass`), and the `.backdrop` wrapper is the
+**The rebuild dropped the finish backdrop.** `injectFinishLayers()` runs at the TOP
+of a pass (inside `applyCachedDeckClass`), and the `.finish-layer` wrapper is the
 section's FIRST CHILD rather than part of any transform's output — so a rebuild
 writing `innerHTML` later in the same pass took it with it, and nothing restored
 it until the MutationObserver's 150 ms debounce brought the next pass around. A
@@ -738,10 +738,10 @@ wrong the worst available error here.
   hardcoded at 0.04. Verified by breaking it: re-tuning `.quadrant-label` to
   `font-weight: 400; letter-spacing: 0.12em` leaves the file passing **39/39**.
   The labels' CSS is guarded by nothing, and now says so.
-- *"The theme seam is billed conservatively by `upperAdvance`'s unknown-face
+- *"The palette seam is billed conservatively by `upperAdvance`'s unknown-face
   branch."* **False.** `face` is computed as `hand ? 'hand' : 'clean'`, so both
   keys always exist and the `||` fallback is unreachable — as that function's own
-  comment already said. A theme re-pointing `--font-body` / `--sketch-font-body`
+  comment already said. A palette re-pointing `--font-body` / `--sketch-font-body`
   paints a face this table never measured, and nothing bills for it.
 
 #### Found, and now CLOSED for three of five — the sub-fallback entries are gone
@@ -932,7 +932,7 @@ mechanism and ships it. What survives from this section:
 `roughness: 0.7`). Mermaid exposes only `handDrawnSeed` — there is no
 `fillStyle` knob.
 
-**Contrast is not a blocker.** Audited all 32 themes with the shipped
+**Contrast is not a blocker.** Audited all 32 palettes with the shipped
 `tools/contrast-audit.js` loader + color math, scoring `--cat-on-fill` against
 the solid fill, the bare canvas, AND every blend between them (a striped
 background is not decided by its endpoints — if the ink's luminance fell between

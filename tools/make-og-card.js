@@ -84,7 +84,7 @@ function slideDeck(s) {
 		if (!body?.includes('@meta{layout=')) throw new Error(`og card: ${s.deck}.md has no slide ${s.n}`);
 		front = m[1].split('\n').filter((l) => /^(header|footer):/.test(l)).join('\n');
 	}
-	return `---\nmarp: true\ntheme: cuoio\ncolor-mode: light\n${front}\n---\n\n${body.trim()}\n`;
+	return `---\nmarp: true\npalette: cuoio\ncolor-mode: light\n${front}\n---\n\n${body.trim()}\n`;
 }
 
 /** Render each slide to a PNG with the real engine; returns the files, back to front. */

@@ -1,5 +1,5 @@
 /* kanban — extracted from lib/_legacy.css (batch 7).
- * See lib/components/kanban/kanban.manifest.json for the component contract.
+ * See lib/layouts/kanban/kanban.manifest.json for the component contract.
  */
 
 /* ── KANBAN ──────────────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@
 }
 /* "Done" cards recede by INK and ELEVATION, never by opacity.
  *
- * This was `opacity: 0.52`, and opacity composites the subtree's ink AND its backdrop
+ * This was `opacity: 0.52`, and opacity composites the subtree's ink AND its background
  * in one buffer — so it does not dim each ink equally, it dims each one in proportion
  * to the headroom it had. Measured on the rendered gallery, the card title (16.59:1 on
  * indaco) came through the wash at 3.51:1 while the inline code token beside it, which

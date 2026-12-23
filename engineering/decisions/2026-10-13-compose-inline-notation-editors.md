@@ -159,7 +159,7 @@ vocabulary match the readers use, the way `withSparkSize` does for the size word
   register bar (`2026-07-18-compose-mobile-keyboard-rail.md`, whose rail was later
   retired), so keyboard behavior is verified on a real device, not assumed. This costs two
   surfaces to build and test; the recommendation had been the sheet at every width. Both
-  surfaces render one shared panel component, so the cost is the container, not the
+  surfaces render one shared panel layout, so the cost is the container, not the
   controls.
 
 **Axis E — where the code lives.**
@@ -190,8 +190,8 @@ follows after that, then the diagram outline builder.
 ## 7. What it feels like
 
 - **Pill.** A small colored pill appears beside `{SHIPPED, c2}`. Click it. A popover shows the
-  label field, eight shape thumbnails drawn in the deck's theme, twelve color swatches drawn
-  in the active theme, and a size choice. Picking a swatch changes the one word `c2` and
+  label field, eight shape thumbnails drawn in the deck's palette, twelve color swatches drawn
+  in the active palette, and a size choice. Picking a swatch changes the one word `c2` and
   nothing else. A circle or diamond with a long label shows the same crowding warning the
   linter gives. "Edit as text" puts the caret in the raw span.
 - **Spark.** A tiny chart appears beside `~{0.8 0.9 1.1 1.9, end}`. The popover holds a
@@ -203,8 +203,8 @@ follows after that, then the diagram outline builder.
 - **Insert.** "+ Pill" on the divider bar drops in `{Label, c1}` and opens its editor with
   the label selected.
 
-Color slots are **ordinals, never meanings**: `c2` is blue on one theme and red on another
-(`base.docs.md` § Color). The swatches are drawn in the active theme and carry no color name
+Color slots are **ordinals, never meanings**: `c2` is blue on one palette and red on another
+(`base.docs.md` § Color). The swatches are drawn in the active palette and carry no color name
 and no "green means good" label.
 
 ## 8. Risks and how the design retires them
@@ -228,7 +228,7 @@ A phase that builds with only `main` is its own PR. A phase that needs an unmerg
    locked and literal rules. This is the PR that proves the architecture.
 2. **Spark editor.** Adds the number grid and the spark panel. Needs phase 1 merged.
 3. **Chart series grid.** A block-level door (like the table door) over the list-shaped
-   chart components, reusing phase 2's number field. Which chart components are in scope is
+   chart layouts, reusing phase 2's number field. Which chart layouts are in scope is
    a question for that phase's own note: the shapes differ (gantt, kanban and map are not
    plain lists).
 4. **Avatar designer.** Adds the name and trait panel.
@@ -342,7 +342,7 @@ visible pair for the deck), how the next kind plugs in (a registry), and how an 
   slide, so switching the active slide moves nothing (every bar measured 70px tall, before and after).
   Wide panes keep the single row.
 - **The pill follows the deck's color scheme, not the page's.** The deck's tokens are `light-dark(a, b)`,
-  which resolves from the `color-scheme` of the element using it, and the Studio themes through
+  which resolves from the `color-scheme` of the element using it, and the Studio palettes through
   `data-mode` while its own `color-scheme` stays `light`. With the real mode toggle the preview's pill was
   `rgb(0, 114, 37)` and Compose's was `rgb(210, 220, 189)`. The sheet now copies the preview frame's
   `color-scheme` onto the pill scope, and a test uses the real toggle.

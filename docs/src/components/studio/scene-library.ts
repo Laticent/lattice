@@ -1,7 +1,7 @@
 // The Studio scene library — a thin wrapper over the SHARED Workbench asset store
 // (asset-store.js, IndexedDB `lattice-workbench`), the same shelf the theme +
 // component + finish libraries use. REUSE, DON'T REINVENT (HARD RULE #15): a MOTION
-// scene you make + save in the Foundry's Motion faculty lands beside your saved themes,
+// scene you make + save in the Foundry's Motion faculty lands beside your saved palettes,
 // components, and finishes, survives a reload, and reloads for re-editing / placing
 // via the host `scene` component (Stage 5). Degrades gracefully when IndexedDB is
 // unavailable (private mode / SSR / jsdom) so a read never throws — it returns [].
@@ -86,7 +86,7 @@ export type UnreadableScene = {
 export type StoredScene = { valid: true; scene: StudioScene } | UnreadableScene;
 
 // The asset record asset-store persists. `kind:'scene'` keeps it in its own lane
-// (listAssets filters by kind), beside 'theme' / 'component' / 'finish'.
+// (listAssets filters by kind), beside 'palette' / 'component' / 'finish'.
 type SceneAssetRecord = { id: string; kind: 'scene'; name: string; label?: string; description?: string; spec?: unknown; poster?: string; art?: string; addedAt?: number; specVersion?: number; pkg?: PackageCarry; origin?: 'imported' };
 
 /** Script-free scene markup with every REMOTE reference taken out: an attribute that

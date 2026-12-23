@@ -5,7 +5,7 @@ import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 // The deck settings panel and Present's slide overview STAY MOUNTED between opens, as Add slide
 // does (ui/persistent-surface.tsx), because WebKit never frees a preview document whose frame is
 // destroyed. Closing either used to unmount its preview pool, and every reopen made fresh
-// documents: 8 for the deck panel's preset tiles, 14 for the overview (Playwright WebKit,
+// documents: 8 for the deck panel's theme tiles, 14 for the overview (Playwright WebKit,
 // engineering/decisions/2026-09-26-render-drift-and-unclosed-comments.md §5).
 //
 // What these pin: a reopen makes NO documents, and a kept panel still opens the way a fresh one
@@ -37,13 +37,13 @@ async function closeDeckSettings(page: Page): Promise<void> {
 	else await page.getByRole('button', { name: 'Collapse settings' }).filter({ visible: true }).first().click();
 }
 
-/** The deck body's scroller — the element the preset tiles scroll in. */
+/** The deck body's scroller — the element the theme tiles scroll in. */
 const deckScroller = (page: Page) => page.locator(SETTINGS).filter({ visible: true }).locator('.overflow-y-auto').filter({ visible: true }).first();
 
-/** Preset tiles painted: the pool has put live frames over them. */
-async function presetsPainted(page: Page): Promise<void> {
+/** Theme tiles painted: the pool has put live frames over them. */
+async function themesPainted(page: Page): Promise<void> {
 	await expect
-		.poll(() => page.locator(SETTINGS).filter({ visible: true }).locator('iframe.live').count(), { timeout: 30_000, message: 'no preset preview painted' })
+		.poll(() => page.locator(SETTINGS).filter({ visible: true }).locator('iframe.live').count(), { timeout: 30_000, message: 'no theme preview painted' })
 		.toBeGreaterThan(0);
 }
 
@@ -58,7 +58,7 @@ test(`@crosswidth${tablet ? '' : ' @webkit-phone'} reopening the deck settings m
 	await gotoStudio(page);
 
 	await openDeckSettings(page);
-	await presetsPainted(page);
+	await themesPainted(page);
 	// Scroll it, so a reopen that kept the old position would show.
 	await deckScroller(page).evaluate((el) => {
 		el.scrollTop = el.scrollHeight;
@@ -69,7 +69,7 @@ test(`@crosswidth${tablet ? '' : ' @webkit-phone'} reopening the deck settings m
 
 	for (let i = 0; i < 2; i++) {
 		await openDeckSettings(page);
-		await presetsPainted(page);
+		await themesPainted(page);
 		expect(await deckScroller(page).evaluate((el) => el.scrollTop), `reopen #${i + 1} kept the last scroll position`).toBe(0);
 		await closeDeckSettings(page);
 		await expect(page.locator(SETTINGS).filter({ visible: true })).toHaveCount(0);

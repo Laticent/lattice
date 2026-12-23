@@ -18,7 +18,7 @@ const { DEFAULT_PALETTE } = require('../../../lib/core/default-palette');
 describe('default palette', () => {
   test('the declared default is cuoio, the owner\'s choice', () => {
     assert.equal(DEFAULT_PALETTE, 'cuoio');
-    assert.ok(fs.existsSync(path.join(ROOT, 'themes', DEFAULT_PALETTE, `${DEFAULT_PALETTE}.css`)), 'the default names a shipped theme');
+    assert.ok(fs.existsSync(path.join(ROOT, 'palettes', DEFAULT_PALETTE, `${DEFAULT_PALETTE}.css`)), 'the default names a shipped theme');
   });
 
   test('the CLI chain falls back to it', () => {
@@ -27,9 +27,9 @@ describe('default palette', () => {
     assert.deepEqual(resolvePalette({ md: '# No theme\n', env: {} }), { name: DEFAULT_PALETTE, source: 'default' });
   });
 
-  test('the deck-settings table reports it as the theme default', () => {
+  test('the deck-settings table reports it as the palette default', () => {
     const { deckSetting } = require('../../../lib/core/deck-settings');
-    assert.equal(deckSetting('theme').default, DEFAULT_PALETTE);
+    assert.equal(deckSetting('palette').default, DEFAULT_PALETTE);
   });
 
   test('the default CSS bundle is built from it', () => {
@@ -40,7 +40,7 @@ describe('default palette', () => {
   // unit test cannot reach without a browser. They read DEFAULT_PALETTE; this scan fails if any
   // source falls back to a palette literal other than the default (`x || 'indaco'`).
   test('no source falls back to another palette literal', () => {
-    const themes = fs.readdirSync(path.join(ROOT, 'themes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+    const themes = fs.readdirSync(path.join(ROOT, 'palettes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     const fallback = new RegExp(String.raw`(\|\||\?\?)\s*['"\`](${themes.join('|')})['"\`]`, 'g');
     const SKIP = new Set(['node_modules', 'dist', '.astro', 'e2e', 'test']);
     const files = [path.join(ROOT, 'lattice.js')];

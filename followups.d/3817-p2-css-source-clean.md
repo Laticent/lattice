@@ -20,7 +20,7 @@ deferred: large — a source pass over 22 hand-written sheets is its own line of
        where     — the most repeated guards first: the three-family list (353 times in 22 sheets, 272 in
                    chart-family.styles.css), the slide prefix, long :not() exclusion lists; more sheets
                    written with nesting (the build lowers them, like base.table-reflow.css).
-       done when — reading cost falls by a stated amount, as lines per component and repeated guards per
+       done when — reading cost falls by a stated amount, as lines per layout and repeated guards per
                    file, measured before and after; no guard gets weaker (the "not wide" lesson in §10).
        evidence  — tools/css-gate.mjs --shapes --palettes at 0 differences; a 4x CPU A/B with no slowdown.
        verify    — tier 1 checker.

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Fences the engine reads"
 meta: "Engine fences · the export draws exactly the Mermaid fences the engine parses"

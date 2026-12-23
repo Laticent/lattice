@@ -50,7 +50,7 @@ async function islandLoader(page: Page): Promise<LoaderStyle> {
 }
 
 /** The backdrop filter of a probe element carrying the Tailwind `backdrop-blur` utility the Studio's pills use. */
-async function probeBackdrop(page: Page): Promise<string> {
+async function probeFinishLayer(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		const el = document.createElement('div');
 		el.className = 'backdrop-blur';
@@ -101,7 +101,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko LITE paints the pulse skel
 	expect(island?.layerDisplay).toBe('none');
 	expect(island?.backgroundImage).toMatch(/^linear-gradient\(/);
 
-	expect(await probeBackdrop(page)).toBe('none');
+	expect(await probeFinishLayer(page)).toBe('none');
 	expect(await frameLiveMedia(page)).toBe('still');
 });
 
@@ -120,6 +120,6 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko FULL keeps Nacre, the back
 	expect(island?.layerDisplay).not.toBe('none');
 	expect(island?.backgroundImage).toBe('none');
 
-	expect(await probeBackdrop(page)).not.toBe('none');
+	expect(await probeFinishLayer(page)).not.toBe('none');
 	expect(await frameLiveMedia(page)).toBe('');
 });

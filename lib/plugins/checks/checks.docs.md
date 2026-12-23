@@ -28,7 +28,7 @@ says "yes", pricing says "included", obligation-matrix says "applies"), never a 
 
 This is an **embedded plugin**: part of how Lattice draws a slide, so it loads on every render and has no off switch.
 It owns the vocabulary (the registry, `shared/registry.js`), the drawing (`checks.styles.css`, from the `--mark-*`
-mask tokens), the grammar, the words and narration, autocomplete and lint. No component re-implements any of it.
+mask tokens), the grammar, the words and narration, autocomplete and lint. No layout re-implements any of it.
 
 ## The author's contract
 
@@ -55,19 +55,19 @@ means, then `label=`.
 six three-character shortcuts. `` `\[x]` `` shows the literal `[x]`, backslash removed. A bare `{pass}` is a pill that
 says "pass": the full form needs its name.
 
-## For components
+## For layouts
 
-A component never draws a check of its own and never builds a chip around one. It reads `[x]` through the list-text
+A layout never draws a check of its own and never builds a chip around one. It reads `[x]` through the list-text
 grammar (`lib/core/list-text-grammar.js`, read by this plugin's `shared/leading.js`) and asks `shared/compose.js` to place the check in a container:
 
 | Container | Who uses it | What it is |
 |---|---|---|
 | `pill` | verdict-grid's criteria, obligation-matrix `pills` | The pills plugin's capsule, the check as its lead, the label after it |
-| `row` | pricing's feature rows | The check, then the label, in the component's own row |
+| `row` | pricing's feature rows | The check, then the label, in the layout's own row |
 | (a cell) | obligation-matrix, `state-cells` | The bare check, sized by the cell |
 
 The pill never learns what a check is (it is handed a lead), and the check never learns what a pill is. The
-component places the container and may say one thing only it knows (verdict-grid strikes the label of a `[/]`
+layout places the container and may say one thing only it knows (verdict-grid strikes the label of a `[/]`
 criterion). Narration reads a composed check as the item's answer, in the layout's words.
 
 ## The registry

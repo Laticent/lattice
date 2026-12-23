@@ -33,7 +33,7 @@ import { expect, test } from './studio-fixture';
 const SOURCE_KEY = 'lattice-docs-pg-source';
 
 // Deliberately NO `_class`: the grammar's claim is that it is universal, so the deck
-// that tests it should not be sitting inside the one component it was built for.
+// that tests it should not be sitting inside the one layout it was built for.
 const DECK = `---
 marp: true
 ---

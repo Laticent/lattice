@@ -60,9 +60,9 @@ test("the root's $puppeteer override names the puppeteer range the engine ships"
 
 test('stagedEntries reads the positive files entries and refuses one it cannot stage safely', () => {
   const entries = stager.stagedEntries();
-  for (const e of ['lattice.js', 'lib', 'dist', 'themes', 'design/skill.md', 'README.md', 'LICENSE']) assert.ok(entries.includes(e), e);
+  for (const e of ['lattice.js', 'lib', 'dist', 'palettes', 'design/skill.md', 'README.md', 'LICENSE']) assert.ok(entries.includes(e), e);
   assert.ok(entries.every((e) => !e.startsWith('!')));
-  assert.deepEqual(stager.stagedEntries({ files: ['./lib/', 'themes//'] }), ['lib', 'themes'], 'a ./ prefix or a doubled slash normalizes');
+  assert.deepEqual(stager.stagedEntries({ files: ['./lib/', 'palettes//'] }), ['lib', 'palettes'], 'a ./ prefix or a doubled slash normalizes');
   for (const bad of ['lib/*.js', '../outside', '/abs', '/', './', '.', 'package.json', 'packages/', 'node_modules/x', 'lib/../..']) {
     assert.throws(() => stager.stagedEntries({ files: [bad] }), /cannot stage/, bad);
   }

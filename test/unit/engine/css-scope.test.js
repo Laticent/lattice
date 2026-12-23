@@ -247,7 +247,7 @@ const SANCTIONED_NESTED_SLIDE = [
     // inheriting it. Measured: packing it onto the slide made a palette with no `-dark` sibling
     // render a white slide under a forced-dark frame, and made every CLI export of a deck with
     // `style: ":root{color-scheme:dark}"` come out white. The dead packed arm is the correct one.
-    file: /^themes\/[^/]+\/[^/]+\.css$/,
+    file: /^palettes\/[^/]+\/[^/]+\.css$/,
     match: /^article\.lattice > section :where\(:where\(section\):not\(\[\\20 root\]\)\)$/,
   },
 ];
@@ -385,8 +385,8 @@ describe('no packed selector needs a slide inside a slide', () => {
     assert.equal(scope(':where(.lattice-exporting) section.f'), 'article.lattice > section :where(.lattice-exporting) section.f');
   });
 
-  test('every lib/ and themes/ stylesheet packs without one', () => {
-    const files = [...cssFiles(path.join(root, 'lib')), ...cssFiles(path.join(root, 'themes'))];
+  test('every lib/ and palettes/ stylesheet packs without one', () => {
+    const files = [...cssFiles(path.join(root, 'lib')), ...cssFiles(path.join(root, 'palettes'))];
     assert.ok(files.length > 50, `found only ${files.length} stylesheets`);
     const used = new Set();
     const hits = [];

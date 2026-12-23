@@ -124,3 +124,12 @@ test("a small project's one big pair is levelled by the big projects' small pair
 	const loads = planLegs({ projects, specs, weights, n: 2 }).map((l) => l.load);
 	assert.ok(Math.max(...loads) <= 120, `legs ${loads.join(' | ')}: the lump was not levelled`);
 });
+
+test('every weight in the committed file names a spec that exists', async () => {
+	// A renamed or deleted spec keeps its old key otherwise, and the spec under its new name is dealt at the default
+	// weight, so the legs drift out of balance with no error (the backdrop → finish spec renames, #4403; rename-vocabulary: keep).
+	const { readFileSync, existsSync } = await import('node:fs');
+	const weights = JSON.parse(readFileSync(path.join(root, 'docs/e2e/shard-weights.json'), 'utf8'));
+	const missing = [...new Set(Object.keys(weights).filter((k) => k.includes('|')).map((k) => k.slice(k.indexOf('|') + 1)))].filter((spec) => !existsSync(path.join(root, 'docs', spec)));
+	assert.deepEqual(missing, [], 'weights name specs that no longer exist: rename or drop their keys');
+});

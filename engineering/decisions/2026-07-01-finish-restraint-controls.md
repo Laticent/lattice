@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: A finish can OVERPOWER content — too intense, or covering the area behind the text. This adds three composable, opt-in author controls to restrain it, and elevates a concept to make them clean: the BACKDROP LAYER. Today "backdrop" and "finish" are used interchangeably; this tightens the vocabulary — the BACKDROP is the independent layer painted behind content, and a FINISH is a treatment (atrium/halo/…) composited onto it. The controls live on the LAYER, not on any preset. Architecturally: emit a dedicated `.backdrop` wrapper element per section (behind content) and move the finish compositor onto it (`--fin-*` slots unchanged — the presets keep setting them on the section, the wrapper inherits). The wrapper is what makes the controls possible — (1) STRENGTH is a plain `opacity` on `.backdrop` (dims wash+texture+mark+edge uniformly, cannot touch text; no `calc()` in `color-mix()`, no per-preset rewrite); (2) CLEARANCE and (3) SPOTLIGHT are the SAME single `var(--bg)` overlay child (`.backdrop-mask`) shaped differently — clearance clears the content box, spotlight reveals one window — and because the overlay sits above the wrapper's mark/edge pseudos it covers the WHOLE finish (the earlier field-only "ghost-mark leak" is gone). All three opt-in and compose. Author surface: a NEW nested front-matter map `backdrop:` (`strength` 0–1, `clearance: on`, `spotlight` position+size) — `finish:` is UNCHANGED (still the scalar preset selector), so nothing existing breaks. `backdrop:` is the FIRST nested front-matter key; read by a targeted one-level nested-block parser (NO YAML dependency — the pipeline is deliberately flat) and offered by the editor's autocomplete; plus a Deck-setup drawer row each (slider / toggle / joystick+slider, reusing the shipped `Joystick`/`ui/slider`). Load-bearing constraints preserved: palette-blind (`var(--accent)`/`var(--bg)` only), NO `mask-image` (the mask is a bg-color radial), the RICH(screen)/OPAQUE(export) dual-variant (feather on screen, HARD edge on export — a feathered edge grays in PDF), no hex/margin. Prototype-validated in BOTH faces (`.scratch/finish-proto/`): `opacity` dims cleanly in the vector PDF, the hard-edged overlay bakes without banding, the mask hides the mark in export too. Moving mark/edge off the section pseudos also FREES `section::after` (today contended by the pagination marker — the likely-broken vignette edges on halo/ledger/nimbus/gallery), a bonus bug-fix. Structural change spanning all THREE render paths (markdown-it plugin, runtime, emulator) and ALTERING EXPORTED BYTES → requires export sign-off before merge. Supersedes the `section.finish` compositor host in `2026-06-30-finish-the-surface-layer.md` (the layer model and `--fin-*` slots are unchanged; only their HOST element moves).
+summary: A finish can OVERPOWER content — too intense, or covering the area behind the text. This adds three composable, opt-in author controls to restrain it, and elevates a concept to make them clean: the BACKDROP LAYER. Today "backdrop" and "finish" are used interchangeably; this tightens the vocabulary — the BACKDROP is the independent layer painted behind content, and a FINISH is a treatment (atrium/halo/…) composited onto it. The controls live on the LAYER, not on any preset. Architecturally: emit a dedicated `.finish-layer` wrapper element per section (behind content) and move the finish compositor onto it (`--fin-*` slots unchanged — the presets keep setting them on the section, the wrapper inherits). The wrapper is what makes the controls possible — (1) STRENGTH is a plain `opacity` on `.finish-layer` (dims wash+texture+mark+edge uniformly, cannot touch text; no `calc()` in `color-mix()`, no per-preset rewrite); (2) CLEARANCE and (3) SPOTLIGHT are the SAME single `var(--bg)` overlay child (`.finish-layer-mask`) shaped differently — clearance clears the content box, spotlight reveals one window — and because the overlay sits above the wrapper's mark/edge pseudos it covers the WHOLE finish (the earlier field-only "ghost-mark leak" is gone). All three opt-in and compose. Author surface: a NEW nested front-matter map `backdrop:` (`strength` 0–1, `clearance: on`, `spotlight` position+size) — `finish:` is UNCHANGED (still the scalar theme selector), so nothing existing breaks. `backdrop:` is the FIRST nested front-matter key; read by a targeted one-level nested-block parser (NO YAML dependency — the pipeline is deliberately flat) and offered by the editor's autocomplete; plus a Deck-setup drawer row each (slider / toggle / joystick+slider, reusing the shipped `Joystick`/`ui/slider`). Load-bearing constraints preserved: palette-blind (`var(--accent)`/`var(--bg)` only), NO `mask-image` (the mask is a bg-color radial), the RICH(screen)/OPAQUE(export) dual-variant (feather on screen, HARD edge on export — a feathered edge grays in PDF), no hex/margin. Prototype-validated in BOTH faces (`.scratch/finish-proto/`): `opacity` dims cleanly in the vector PDF, the hard-edged overlay bakes without banding, the mask hides the mark in export too. Moving mark/edge off the section pseudos also FREES `section::after` (today contended by the pagination marker — the likely-broken vignette edges on halo/ledger/nimbus/gallery), a bonus bug-fix. Structural change spanning all THREE render paths (markdown-it plugin, runtime, emulator) and ALTERING EXPORTED BYTES → requires export sign-off before merge. Supersedes the `section.finish` compositor host in `2026-06-30-finish-the-surface-layer.md` (the layer model and `--fin-*` slots are unchanged; only their HOST element moves).
 ---
 
 # The backdrop layer — restraining a finish (strength · clearance · spotlight)
@@ -20,10 +20,10 @@ prototype-validated. Implementation staged into slices (§9), each its own PR.
 >
 > - **Baked.** A fabricated finish's backdrop (`strength` + `clearance`) is a design
 >   element OF the finish, tuned in the Fabricate designer as a fifth layer group and
->   **emitted into the finish's generated CSS** as `--fin-backdrop-*` tokens
+>   **emitted into the finish's generated CSS** as `--fin-*` tokens
 >   (`docs/src/components/studio/finish-generate.ts` `backdropSlots`), exactly like
 >   wash / texture / mark / edge. The clearance mask references a shared
->   `--backdrop-clear-mask` shape defined once in `base.finish.css` (rich + hard
+>   `--finish-clear-mask` shape defined once in `base.finish.css` (rich + hard
 >   `-opaque` mirror, swapped by the export flip).
 > - **Overridden.** The deck author overrides ANY baked layer — backdrop included —
 >   through ONE nested `finish-override:` front-matter map that mirrors the recipe
@@ -33,11 +33,11 @@ prototype-validated. Implementation staged into slices (§9), each its own PR.
 >   an axis to its default turns a baked axis back off. Studio-side (preview + embed);
 >   the bare CLI renders the already-merged embedded CSS.
 > - **Retired.** The top-level `backdrop:` front-matter map (§5), its render-path
->   stamping (`lib/core/resolve-backdrop.js` — deleted), its Deck-setup slider/toggle,
+>   stamping (`lib/core/resolve-finish.js` — deleted), its Deck-setup slider/toggle,
 >   and its `backdrop-strength-range` / `unknown-backdrop-axis` lint are GONE. A
 >   leftover top-level `backdrop:` earns one `retired-backdrop-key` migration warning.
->   The `.backdrop` wrapper + compositor (§3) and the mask (§4) survive unchanged —
->   they host the baked `--fin-backdrop-*`.
+>   The `.finish-layer` wrapper + compositor (§3) and the mask (§4) survive unchanged —
+>   they host the baked `--fin-*`.
 
 ## 1. The problem
 
@@ -82,7 +82,7 @@ mirror under `@media print` + `:where(.lattice-exporting)`). Also load-bearing:
 palette-blind (`#3`), **no `mask-image`** (drops in Apple PDFKit), no hex, no
 margin (`#20`). Any new control must honor BOTH faces.
 
-## 3. The architectural decision — a `.backdrop` wrapper element
+## 3. The architectural decision — a `.finish-layer` wrapper element
 
 Today the finish is spread across four mechanisms on the section:
 `section.finish { background-image }` (wash+texture), `::before` (mark),
@@ -92,36 +92,36 @@ by the pagination marker), and a plain `opacity` on the section would dim the
 *content* too (content is a section child).
 
 **Decision:** emit a dedicated backdrop wrapper per section — `<div
-class="backdrop" aria-hidden="true"></div>` as the FIRST child, materialized
+class="finish-layer" aria-hidden="true"></div>` as the FIRST child, materialized
 whenever a `finish:` OR a `backdrop:` control is present — and move the compositor
 onto it:
 
 ```
 section.finish                        ← still carries the --fin-* preset vars (inherited down)
-  > .backdrop   (position:absolute; inset:0; z-index:0; opacity:var(--backdrop-strength,1))
+  > .finish-layer   (position:absolute; inset:0; z-index:0; opacity:var(--finish-strength,1))
        background-image: texture, wash          (the finish treatment)
        ::before   → the mark
        ::after    → the edge
-     > .backdrop-mask  (z above ::before/::after)  background: var(--backdrop-mask, none)
+     > .finish-layer-mask  (z above ::before/::after)  background: var(--finish-mask, none)
   > …content…     (z-index:1, painted above the backdrop)
 ```
 
-The finish presets are **unchanged** — they keep setting `--fin-*` on the
+The built-in finishes are **unchanged** — they keep setting `--fin-*` on the
 section; the wrapper inherits them. Only the compositor's *host selectors* move
-(`section.finish` → `section.finish > .backdrop`), plus two additions on the
-layer: `opacity` and the `.backdrop-mask` overlay child.
+(`section.finish` → `section.finish > .finish-layer`), plus two additions on the
+layer: `opacity` and the `.finish-layer-mask` overlay child.
 
 This one change unlocks all three controls cleanly:
 
 | Control | Mechanism | Notes |
 |---|---|---|
-| **Strength** | `opacity: var(--backdrop-strength, 1)` on `.backdrop` | uniform across wash+texture+mark+edge; cannot touch text; **no `calc()` in `color-mix()`, no per-preset rewrite** |
-| **Clearance** | `.backdrop-mask` = `var(--bg)` radial that clears the content box | opt-in; finish stays at the margins |
-| **Spotlight** | `.backdrop-mask` = `var(--bg)` radial that reveals one window | joystick = center, slider = radius; covers the mark too |
+| **Strength** | `opacity: var(--finish-strength, 1)` on `.finish-layer` | uniform across wash+texture+mark+edge; cannot touch text; **no `calc()` in `color-mix()`, no per-preset rewrite** |
+| **Clearance** | `.finish-layer-mask` = `var(--bg)` radial that clears the content box | opt-in; finish stays at the margins |
+| **Spotlight** | `.finish-layer-mask` = `var(--bg)` radial that reveals one window | joystick = center, slider = radius; covers the mark too |
 
 ## 4. The mask is a background-color overlay, not `mask-image`
 
-`.backdrop-mask` paints `var(--bg)` OVER the finish to hide it, transparent where
+`.finish-layer-mask` paints `var(--bg)` OVER the finish to hide it, transparent where
 the finish should show. This is the "background color as a mask" idea, done with
 a pure gradient (so the `mask-image` ban holds). It needs its own dual-variant:
 
@@ -138,12 +138,12 @@ section-background mask suffered (see §7, F4).
 ## 5. Author surface — a nested `backdrop:` map + Deck-setup UI
 
 The controls live under a NEW top-level key `backdrop:` (a one-level map).
-`finish:` is **UNCHANGED** — it stays the scalar preset selector, so no existing
+`finish:` is **UNCHANGED** — it stays the scalar theme selector, so no existing
 deck breaks and its parsing is untouched:
 
 ```yaml
 finish: atrium          # UNCHANGED — the treatment (scalar)
-backdrop:               # NEW — controls on the backdrop layer
+backdrop:               # NEW — controls on the backdrop layer  (rename-vocabulary: keep, the key as it was then)
   strength: 0.6         # 0–1 — dim the whole finish (default 1)
   clearance: on         # keep the finish clear of the content (default off, opt-in)
   spotlight: 84 30 40   # x% y% radius% — a reveal window (power-user)
@@ -170,8 +170,8 @@ Lattice** — a deliberate precedent (`mode:`/`logo:` may nest the same way late
 The controls reuse the shipped `docs/src/components/studio/Joystick.tsx` and
 `docs/src/components/ui/slider.tsx`, and the standard `deck-config.js`
 `FIELD_DEFAULTS` + `EMIT_ORDER` + drawer-row wiring (adapted to the nested block).
-Values propagate as `--backdrop-strength` / `--backdrop-mask` custom properties
-(or a `backdrop-clear` class) on the section across all three render paths — the
+Values propagate as `--finish-strength` / `--finish-mask` custom properties
+(or a `finish-clear` class) on the section across all three render paths — the
 same deck-class propagation `finish:`/`mode:` already use. With no finish and no
 `backdrop:` (and per-slide `finish-none`), the axes zero out and no wrapper is
 emitted (F11).
@@ -232,31 +232,31 @@ wrapper resolves or neutralizes the blockers:
 - **Vocabulary tightening** — "backdrop" (layer) vs "finish" (treatment) must be
   applied consistently where the two are used interchangeably today
   (`resolve-finish.js` prose, the Finish picker's "backdrop" copy).
-- **New gates** — a `check-ownership` face-parity check for `--backdrop-mask` /
-  `--backdrop-mask-opaque` so the mirror can't rot (F14).
+- **New gates** — a `check-ownership` face-parity check for `--finish-mask` /
+  `--finish-mask-opaque` so the mirror can't rot (F14).
 
 ## 9. Implementation slices (each its own PR, HARD #17)
 
-1. ✅ **Backdrop wrapper migration (engine).** Emit `.backdrop` in all three paths
+1. ✅ **Backdrop wrapper migration (engine).** Emit `.finish-layer` in all three paths
    (materialize on a finish/backdrop); move the compositor onto it; keep presets
    setting `--fin-*` on the section. Visual regression over all presets. *Frees
    `section::after` — verify/repair the vignette edges (F5).* **Export sign-off.**
    *(shipped #674)*
 2. ✅ **Nested-block reader + strength.** *(shipped #674; the deck-level `backdrop:`
-   reader + `--backdrop-strength` stamp + Deck-setup slider were later RETIRED by #695
-   — see the FINAL revision. Strength is now a baked `--fin-backdrop-strength` token.)*
-3. ✅ **Clearance.** `.backdrop-mask` zone gradient (rich+opaque). *(the mechanism
-   shipped, but the deck-level `backdrop-clear` class + `backdrop.clearance` axis were
-   RETIRED by #695; clearance is now a baked `--fin-backdrop-mask` referencing the
-   shared `--backdrop-clear-mask` shape, overridable via `finish-override:`. Validated
+   reader + `--finish-strength` stamp + Deck-setup slider were later RETIRED by #695
+   — see the FINAL revision. Strength is now a baked `--fin-strength` token.)*
+3. ✅ **Clearance.** `.finish-layer-mask` zone gradient (rich+opaque). *(the mechanism
+   shipped, but the deck-level `finish-clear` class + `backdrop.clearance` axis were
+   RETIRED by #695; clearance is now a baked `--fin-mask` referencing the
+   shared `--finish-clear-mask` shape, overridable via `finish-override:`. Validated
    in both faces.)*
 3b. ✅ **Baked layer + `finish-override:` (#695).** Backdrop becomes the finish's fifth
-   layer (`backdropSlots` → `--fin-backdrop-*`), tuned in Fabricate; the deck overrides
+   layer (`backdropSlots` → `--fin-*`), tuned in Fabricate; the deck overrides
    any baked layer through the single `finish-override:` partial-recipe-merge-and-
    regenerate map (`mergeFinishOverride`). Retires the top-level `backdrop:` path
-   (`resolve-backdrop.js` deleted, Deck-setup control + backdrop-axis lint gone,
+   (`resolve-finish.js` deleted, Deck-setup control + backdrop-axis lint gone,
    `retired-backdrop-key` migration warning added). **Export sign-off.**
-4. ✅ **Spotlight (#695).** `.backdrop-mask` REVEAL-window gradient — the inverse of
+4. ✅ **Spotlight (#695).** `.finish-layer-mask` REVEAL-window gradient — the inverse of
    clearance (transparent in the window = finish shown, `var(--bg)` outside = hidden),
    baked as `backdrop.spotlight { x, y, radius }` (`backdropSlots`) with a rich feather +
    hard opaque mirror, both faces validated in the CLI PDF. Tuned in Fabricate by the

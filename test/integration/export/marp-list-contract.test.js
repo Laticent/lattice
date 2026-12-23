@@ -24,7 +24,7 @@ const TIMEOUT = 300000;
 // Each layout written with the marker it does NOT read, so only the mirror can put it right.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=agenda} -->

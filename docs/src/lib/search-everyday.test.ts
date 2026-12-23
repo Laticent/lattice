@@ -11,8 +11,8 @@ import { type CatalogItem, makeSearchIndex, rankedHitsFor } from './component-se
 
 const require = createRequire(import.meta.url);
 const ROOT = join(process.cwd(), '..');
-const manifest = require(join(ROOT, 'dist/docs/components.json')) as { components: (CatalogItem & { searchTerms?: string[] })[] };
-const catalog: CatalogItem[] = manifest.components.map((c) => ({ ...c, family: '', familyLabel: '', tags: c.tags ?? [], variants: c.variants ?? [], searchTerms: c.searchTerms ?? [] }));
+const manifest = require(join(ROOT, 'dist/docs/layouts.json')) as { layouts: (CatalogItem & { searchTerms?: string[] })[] };
+const catalog: CatalogItem[] = manifest.layouts.map((c) => ({ ...c, family: '', familyLabel: '', tags: c.tags ?? [], variants: c.variants ?? [], searchTerms: c.searchTerms ?? [] }));
 const index = makeSearchIndex(catalog);
 const load = (f: string) => require(join(ROOT, 'tools/intent-bakeoff', f)) as [string, string[]][];
 
@@ -30,11 +30,11 @@ function score(cases: [string, string[]][]) {
 }
 
 describe('search by meaning: the everyday-words floor', () => {
-	it('every component carries searchTerms (a unit test requires them on every in-tree manifest too)', () => {
-		expect(manifest.components.filter((c) => !c.searchTerms?.length).map((c) => c.name)).toEqual([]);
+	it('every layout carries searchTerms (a unit test requires them on every in-tree manifest too)', () => {
+		expect(manifest.layouts.filter((c) => !c.searchTerms?.length).map((c) => c.name)).toEqual([]);
 	});
 
-	it('the tuning set: an everyday word finds a right component (measured 90.7% top-1, 100% top-3)', () => {
+	it('the tuning set: an everyday word finds a right layout (measured 90.7% top-1, 100% top-3)', () => {
 		const r = score(load('queries-everyday.json'));
 		expect(r.top1, r.misses.join('\n')).toBeGreaterThanOrEqual(0.9);
 		expect(r.top3, r.misses.join('\n')).toBeGreaterThanOrEqual(1);
@@ -46,7 +46,7 @@ describe('search by meaning: the everyday-words floor', () => {
 		expect(r.top3, r.misses.join('\n')).toBeGreaterThanOrEqual(0.71);
 	});
 
-	it("the owner's four queries put a defensible component first", () => {
+	it("the owner's four queries put a defensible layout first", () => {
 		const first = (q: string) => rankedHitsFor(catalog, index, q)?.[0]?.item.name;
 		expect(['verdict-grid', 'kpi', 'table', 'bullet']).toContain(first('grade'));
 		expect(first('movie')).toBe('video');
@@ -60,7 +60,7 @@ describe('search by meaning: the everyday-words floor', () => {
 		expect(first('cards gid')).toBe('cards-grid');
 		expect(first('timline')).toBe('timeline-list');
 	});
-	it('a tag or look that one component owns puts that component first (checker on #3507)', () => {
+	it('a tag or look that one layout owns puts that layout first (checker on #3507)', () => {
 		// Meaning-first had pushed these down (`lanes` behind statute-stack, an image placement look to third). The set is
 		// read from the catalog, not hard-coded, because looks get renamed (#3415). Measured 158 of 171 (92.4%) when added.
 		const owners = new Map<string, string[]>();

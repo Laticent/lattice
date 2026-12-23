@@ -144,7 +144,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 				{storageLine ? ` · ${storageLine}` : ''}
 			</p>
 			<p className="text-[11px] leading-relaxed text-muted-foreground">
-				One zip: every deck (readable .md copies included), version history, chats, settings, and your Library — saved themes, components, finishes, and reference docs. Restoring never overwrites — a deck that changed since the backup comes back beside the current one as “(restored)”. Your OpenRouter connection is never in the file.
+				One zip: every deck (readable .md copies included), version history, chats, settings, and your Library — saved palettes, layouts, finishes, and reference docs. Restoring never overwrites — a deck that changed since the backup comes back beside the current one as “(restored)”. Your OpenRouter connection is never in the file.
 			</p>
 		</div>
 	);

@@ -13,7 +13,7 @@
     "tools/*.{js,mjs}",
     "test/**/*.test.js",
     "test/benchmark/*.mjs",
-    "lib/theme/*.js",
+    "lib/palette/*.js",
     "lib/layout/*.js",
     "lib/authoring/*.js",
     "lib/exemplars/*.js",
@@ -53,7 +53,7 @@
     "node_modules/**",
     "examples/**",
     "exemplars/**",
-    "themes/**",
+    "palettes/**",
     "spec/**",
     "assets/**",
     "lib/plugins/*/vendor/**"

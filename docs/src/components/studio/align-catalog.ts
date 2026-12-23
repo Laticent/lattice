@@ -3,7 +3,7 @@
 // of truth is VERTICAL / HORIZONTAL (lib/core/resolve-align.js); THIS file adds only the human
 // layer the two pickers need. Rot-guard: align-catalog.test.ts.
 //
-// There is deliberately NO default entry. Omitting an axis means "each component decides", which
+// There is deliberately NO default entry. Omitting an axis means "each layout decides", which
 // is not the same as any one word, so each picker's Auto row is added by the caller.
 
 export type AlignEntry = {

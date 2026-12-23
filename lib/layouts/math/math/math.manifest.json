@@ -1,0 +1,327 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "math",
+  "purpose": "evidence",
+  "bucket": "math",
+  "frame": "canvas",
+  "plugins": {
+    "requires": [
+      "math"
+    ],
+    "optional": [
+      "function-plot"
+    ]
+  },
+  "projection": {
+    "figure": "bare"
+  },
+  "stage": "canvas",
+  "conformance": "strict",
+  "coda": {
+    "dock": "grid",
+    "claims": [
+      "blockquote",
+      "trailing-paragraph"
+    ]
+  },
+  "split": {
+    "strategy": "math-structures",
+    "intro": "The equation, then its symbols",
+    "roles": [
+      "cover",
+      "body"
+    ],
+    "note": "#2136 - math splits on STRUCTURE, not on variant. Eight variants render four structures: equation+legend (bare/feature/matrix/decompose), step table (derivation), card stack (theorem) and columns (compare). `stats` and `canvas` are fixed scaffolds that the strategy refuses BY NAME, first: being indivisible is a fact about the VARIANT, and letting it fall out of a member count held only for the two committed samples (author the stats reading as a list and `cover-paginate` claimed the slide). The two paginated arms run LAST, and only on a collection that is a direct child of the stage. A STRATEGY rather than a bare `capacity.axis` because two of the four structures are not collections at all - markdown renders theorem as sibling <blockquote>s and compare as a flat h3/p/p run - and because a bare axis would let a later change paginate the two scaffolds. NO `perPage`: the split trigger is STRUCTURAL and passes `ATOMIZE` as the ratio (auto-split.js, owner ruling 2026-09-01), so the shared paginator resolves one member per page whatever a recipe declares - a number here would read as pacing and change nothing. The two bespoke arms are one member per page by construction. See lib/core/carousel.js `splitMathStructures`."
+  },
+  "content": "prose",
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "equation",
+      "annotations"
+    ],
+    "droppable": [
+      "annotations"
+    ]
+  },
+  "tags": [
+    "formula",
+    "assessment",
+    "reference"
+  ],
+  "searchTerms": ["equation", "formula", "math", "proof", "science", "calculation"],
+  "description": "Boardroom-quality math layouts for mathematicians, quants, ML researchers, physicists, statisticians, and economists. Rendered equations with persona-appropriate surround.",
+  "variantSlots": {
+    "derivation": {
+      "equation": {
+        "selector": "table",
+        "match": [
+          {
+            "kind": "table"
+          },
+          {
+            "kind": "math"
+          }
+        ],
+        "description": "The derivation: a table with one row per step and its justification, or one `$$` block per step."
+      }
+    },
+    "theorem": {
+      "equation": {
+        "selector": "blockquote",
+        "match": {
+          "kind": "blockquote"
+        },
+        "description": "The statement, proof or definition: one `>` blockquote each, led by its label as a heading (`> ### Theorem.`)."
+      }
+    }
+  },
+  "variants": [
+    "feature",
+    "derivation",
+    "theorem",
+    "compare",
+    "canvas",
+    "matrix",
+    "stats",
+    "decompose"
+  ],
+  "variantAxes": [
+    {
+      "label": "Layout",
+      "exclusive": true,
+      "members": [
+        "feature",
+        "derivation",
+        "theorem",
+        "compare",
+        "canvas",
+        "matrix",
+        "stats"
+      ]
+    },
+    {
+      "label": "Matrix form",
+      "members": [
+        "decompose"
+      ]
+    }
+  ],
+  "lists": "neutral",
+  "slots": {
+    "eyebrow": {
+      "selector": "p:first-child > code",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "Optional inline-code rubric above the heading (e.g. `Linear regression · OLS`). Authored as an inline-code paragraph, not a heading, so it stays lint-safe (no heading-order violation)."
+    },
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "One-sentence framing of what the math establishes."
+    },
+    "equation": {
+      "selector": "p",
+      "match": [{ "kind": "math" }, { "kind": "fence", "lang": "math" }],
+      "required": true,
+      "description": "Display equation wrapped in `$$…$$` or a ```math fence (the same equation). Renders centered."
+    },
+    "legend": {
+      "selector": "ul > li",
+      "match": { "kind": "list", "depth": 1, "marker": "any" },
+      "required": false,
+      "description": "'where:' legend. Each li introduces an `$x$` symbol followed by its definition."
+    },
+    "legendValue": {
+      "selector": "ul > li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": false,
+      "description": "`math matrix`: a legend row's value, nested under its label (`- shape` then `  - $n \\times p$`). It runs beside the label in the value column."
+    }
+  },
+  "skeleton": "<!-- @meta{math} -->\n\n`Eyebrow · context`\n\n## One-sentence framing of what the equation establishes.\n\n$$ y = f(x) $$\n\n- $y$ — what we predict\n- $x$ — input variable\n- $f$ — the relation under study\n",
+  "anatomyBlock": "math-canvas",
+  "sample": "<!-- @meta{math} -->\n\n`Linear regression · OLS`\n\n## One equation, displayed; its symbols named below.\n\n$$ \\hat\\beta = (X^\\top X)^{-1} X^\\top y $$\n\n- $\\hat\\beta$ — OLS coefficient vector\n- $X$ — design matrix, $n \\times p$\n- $y$ — response vector, length $n$\n- $X^\\top X$ — Gram matrix, $p \\times p$, must be invertible\n",
+  "stressDoc": {
+    "summary": "Three steps — the longest chain.",
+    "sample": "<!-- @meta{math, class=derivation} -->\n\n`math · stress`\n\n## Three displayed steps is the longest chain.\n\n$$ \\hat\\beta = \\arg\\min_\\beta \\, \\lVert y - X\\beta \\rVert_2^2 $$\n\n$$ X^\\top X \\hat\\beta = X^\\top y $$\n\n$$ \\hat\\beta = (X^\\top X)^{-1} X^\\top y $$\n\n- Step one states the objective\n- Step two takes the gradient to zero\n- Step three is the ceiling — a fourth step means two slides\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use when the slide IS the equation. `$$…$$` renders as a centered display block and `$…$` inline. Variants surround the math with the structure each persona expects: hero + legend (feature), step + justification (derivation), Definition/Theorem/Proof cards (theorem), side-by-side comparison (compare), equation + plot (canvas), matrix + properties (matrix), estimate ± uncertainty + interpretation (stats)."
+    },
+    {
+      "title": "The equation IS the argument",
+      "body": "When a single closed-form expression, identity, or estimator carries the slide. The typesetter renders it; Lattice gives it the room. For surrounding prose with one inline `$x$`, use content."
+    },
+    {
+      "title": "Pick the variant from the persona",
+      "body": "Quants reach for feature and stats. ML researchers reach for canvas (equation + plot). Pure mathematicians reach for theorem and derivation. Linear-algebra-heavy work reaches for matrix. The base layout works for everyone."
+    },
+    {
+      "title": "Legend, not footnotes",
+      "body": "The `where:` list under the equation defines every symbol introduced. The audience should never have to scroll back to remember what $\\hat\\beta$ or $X$ stands for."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Two display equations in the base layout",
+      "body": "The base layout holds one hero equation. Use `math compare` side by side, or `math derivation` for a chain."
+    },
+    {
+      "title": "Symbols without a legend",
+      "body": "Three undefined symbols make a puzzle, not a claim. Give every non-trivial symbol a legend entry, or keep the equation simple enough to know cold."
+    },
+    {
+      "title": "ASCII math instead of real math markup",
+      "body": "Plain text like `beta_hat = (X'X)^-1 X'y` bypasses the renderer. Wrap math in `$$…$$` (display) or `$…$` (inline)."
+    }
+  ],
+  "related": [
+    {
+      "name": "code",
+      "when": "the implementation, not the equation, is the argument"
+    },
+    {
+      "name": "diagram",
+      "when": "the structure of the model, not its closed form"
+    },
+    {
+      "name": "stats",
+      "when": "a row of statistical results without a single equation focus"
+    },
+    {
+      "name": "content",
+      "when": "one inline equation inside a paragraph of prose"
+    }
+  ],
+  "variantDocs": {
+    "feature": {
+      "label": "feature",
+      "summary": "Alias for the base layout: a hero equation with a named legend.",
+      "sample": "<!-- @meta{math, class=feature} -->\n\n`Logistic regression · MLE`\n\n## feature crowns the equation full-canvas.\n\n$$ \\ell(\\beta) = \\sum_{i=1}^{n} \\left[ y_i \\log \\sigma(x_i^\\top \\beta) + (1 - y_i) \\log\\bigl(1 - \\sigma(x_i^\\top \\beta)\\bigr) \\right] $$\n\n- $\\ell$ — log-likelihood, concave in $\\beta$\n- $\\sigma$ — logistic link, $\\sigma(z) = 1/(1+e^{-z})$\n- $y_i$ — observed label, $\\in \\{0,1\\}$\n- $x_i$ — feature vector for observation $i$\n"
+    },
+    "derivation": {
+      "label": "derivation",
+      "summary": "A proof chain in two columns — the step left, its warrant right.",
+      "sample": "<!-- @meta{math, class=derivation} -->\n\n## derivation walks the steps line by line.\n\n| Step                                                     | Justification             |\n| -------------------------------------------------------- | ------------------------- |\n| $f(x+h) = f(x) + f'(x)\\,h + O(h^2)$                      | Taylor expansion, $n = 2$ |\n| $f(x+h) - f(x) = f'(x)\\,h + O(h^2)$                      | subtract $f(x)$           |\n| $\\dfrac{f(x+h)-f(x)}{h} = f'(x) + O(h)$                  | divide by $h \\neq 0$      |\n| $\\displaystyle\\lim_{h\\to 0} \\dfrac{f(x+h)-f(x)}{h} = f'(x)$ | take the limit            |\n"
+    },
+    "theorem": {
+      "label": "theorem",
+      "summary": "Definition, Theorem and Proof as stacked color-coded cards.",
+      "sample": "<!-- @meta{math, class=theorem} -->\n\n## theorem boxes the statement and its proof.\n\n> ### Definition.\n>\n> A function $f : [a,b] \\to \\mathbb{R}$ is *continuous* on $[a,b]$ if $\\lim_{x\\to c} f(x) = f(c)$ for every $c \\in [a,b]$.\n\n> ### Theorem.\n>\n> Let $f$ be continuous on $[a,b]$ and let $y$ lie strictly between $f(a)$ and $f(b)$. Then there exists $c \\in (a,b)$ with $f(c) = y$.\n\n> ### Proof.\n>\n> Set $S = \\{x \\in [a,b] : f(x) < y\\}$. $S$ is non-empty and bounded; let $c = \\sup S$. Continuity at $c$ forces $f(c) = y$. $\\square$\n"
+    },
+    "compare": {
+      "label": "compare",
+      "summary": "Two or three equations side by side, each under its own label.",
+      "sample": "<!-- @meta{math, class=compare} -->\n\n## compare sets two formulations side by side.\n\n### Frequentist\n\n$$ \\hat\\theta_{\\text{MLE}} = \\arg\\max_\\theta\\, p(y \\mid \\theta) $$\n\nMaximizes the likelihood — no prior. Uncertainty quantified by the sampling distribution of $\\hat\\theta$ across hypothetical repeats.\n\n### Bayesian\n\n$$ \\hat\\theta_{\\text{MAP}} = \\arg\\max_\\theta\\, p(\\theta \\mid y) $$\n\nMaximizes the posterior — conditions on the prior $p(\\theta)$. Uncertainty is the posterior itself, no repeated sampling required.\n"
+    },
+    "canvas": {
+      "label": "canvas",
+      "summary": "A hero equation beside a `functionplot` graph of its shape.",
+      "sample": "<!-- @meta{math, class=canvas} -->\n\n## canvas gives a long derivation the room.\n\n$$ \\sigma(x) = \\dfrac{1}{1 + e^{-x}} $$\n\nMaps $\\mathbb{R} \\to (0,1)$. $S$-shaped, $\\sigma(0) = 0.5$, steepest slope at the origin.\n\n```functionplot\n{\n  \"data\": [\n    { \"fn\": \"1 / (1 + exp(-x))\" },\n    { \"fn\": \"tanh(x)\" }\n  ],\n  \"xAxis\": { \"domain\": [-6, 6], \"label\": \"x\" },\n  \"yAxis\": { \"domain\": [-1.1, 1.1], \"label\": \"f(x)\" },\n  \"grid\": true\n}\n```\n"
+    },
+    "matrix": {
+      "label": "matrix",
+      "summary": "A matrix beside a legend of its shape, rank and what rows mean.",
+      "sample": "<!-- @meta{math, class=matrix} -->\n\n## matrix typesets the block structures.\n\n$$\nX = \\begin{pmatrix}\n1 & x_{11} & \\cdots & x_{1p} \\\\\n1 & x_{21} & \\cdots & x_{2p} \\\\\n\\vdots & \\vdots & \\ddots & \\vdots \\\\\n1 & x_{n1} & \\cdots & x_{np}\n\\end{pmatrix}\n$$\n\n- shape\n  - $n \\times (p+1)$\n- rows\n  - observations\n- cols\n  - intercept + $p$ features\n- rank\n  - full-rank for OLS to have a unique solution\n- column 0\n  - all-ones, absorbs the intercept\n"
+    },
+    "stats": {
+      "label": "stats",
+      "summary": "An estimate with its uncertainty, then a plain-language reading.",
+      "sample": "<!-- @meta{math, class=stats} -->\n\n## stats pairs the estimator with its variance.\n\n$$ \\hat\\beta = 0.42 \\pm 0.03 $$\n\n> 95% CI: $[0.36,\\; 0.48]$\n> $p < 0.001 \\quad\\cdot\\quad n = 1{,}204$\n\nFor every additional unit of exposure, the outcome rises by 0.42 SD — roughly an **8%** shift on the baseline. Effect size is the headline; the $p$-value just rules out chance.\n"
+    },
+    "decompose": {
+      "label": "decompose",
+      "summary": "A factorization as a sequence of matrices, each term named.",
+      "sample": "<!-- @meta{math, class=matrix decompose} -->\n\n## decompose colors the terms it names.\n\n$$\n\\begin{pmatrix} 2 & 1 \\\\ 4 & 3 \\end{pmatrix}\n=\n\\begin{pmatrix} 1 & 0 \\\\ 2 & 1 \\end{pmatrix}\n\\begin{pmatrix} 2 & 1 \\\\ 0 & 1 \\end{pmatrix}\n$$\n\n- $A$\n  - the original matrix being factorized\n- $L$\n  - lower-triangular, unit diagonal\n- $U$\n  - upper-triangular\n- use\n  - solve $Ax = b$ by forward then back substitution\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Eyebrow written as plain or bold text instead of inline code.",
+      "fix": "The eyebrow matches `p:has(> code:only-child):has(+ h2)` (the shared before-heading rule) — wrap it in backticks and keep it as the section's first child, immediately before the `## heading`; unwrapped it's just a plain paragraph with no eyebrow styling."
+    },
+    {
+      "mistake": "Legend items lead with plain text instead of the rendered symbol, e.g. \"beta hat — OLS coefficient\" instead of the symbol wrapped in `$...$`.",
+      "fix": "Each legend `li` should lead with the symbol exactly as it appears in the display equation, wrapped in `$...$` (e.g. `$\\hat\\beta$` — OLS coefficient) — plain text doesn't render as math and breaks the visual match between the equation and its legend."
+    },
+    {
+      "mistake": "Assuming a math slide stays whole at portrait, story or mobile. It does not: since #2136 `math` splits on its rendered STRUCTURE, so a hero equation with a five-symbol legend becomes a cover plus one legend page per symbol, and a `theorem` becomes one card per page.",
+      "fix": "Author for the SEAM the variant has. bare/`feature`/`matrix`/`decompose` paginate their legend with the equation repeating above every page, and `derivation` paginates its rows with the table header repeating — so each legend item and each step must read on its own. `theorem` and `compare` get one card or one column per page, so a card that only makes sense beside its neighbor will not. `stats` and `canvas` are fixed scaffolds and keep the whole slide. 16:9 is untouched; the split has never applied there. A run's pages carry a forward pointer naming the next one, read from the member's title — a member that leads with an equation is named by the prose beside it, so give a legend symbol a real description (`- $\\sigma$ — the logistic link`) rather than leaving it bare. A block written BETWEEN two members rides the page of the member it FOLLOWS, so a sentence meant to introduce the next card will sit under the previous one; a block written BEFORE the first member is framing and repeats on every page. And a member whose math does not TYPESET is named by the prose beside it rather than by its broken source, so give one a description."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "Same as `feature` (the bare layout defaults to it) — a single hero equation with a \"where:\" legend. With no legend (no list beside the equation) the equation takes the whole stage, centered, with no divider; the universal alignment modifiers move it (`align-left`/`align-center`/`align-right` sideways, `align-top`/`align-middle`/`align-bottom` vertically, on one slide or deck-wide through `class:`). As everywhere, naming one axis puts the other back at the universal default (top-left), so name both to place it. Add a legend and the split returns."
+    },
+    {
+      "variant": "feature",
+      "useWhen": "Explicit synonym for the default layout — one closed-form expression, legend to the side."
+    },
+    {
+      "variant": "derivation",
+      "useWhen": "The argument is a multi-step chain (2-4 steps), each needing its own justification — a proof or derivation, not a single closed form."
+    },
+    {
+      "variant": "theorem",
+      "useWhen": "Formal Definition/Theorem/Proof exposition for a pure-math audience stating and proving a claim."
+    },
+    {
+      "variant": "compare",
+      "useWhen": "Two or three competing formulations side by side (e.g. frequentist vs Bayesian estimators) — the contrast between approaches is the point."
+    },
+    {
+      "variant": "canvas",
+      "useWhen": "The equation needs a paired visual — a function plot or diagram — typically for ML/quant audiences illustrating a curve or transformation."
+    },
+    {
+      "variant": "matrix",
+      "useWhen": "Linear-algebra-heavy content — a matrix or block structure that needs its own properties/dimensions legend alongside it."
+    },
+    {
+      "variant": "stats",
+      "useWhen": "The headline is a point estimate with uncertainty (CI, p-value, n) rather than a bare closed-form equation."
+    },
+    {
+      "variant": "decompose",
+      "useWhen": "A factorization — a matrix laid out as a sequence of matrices (e.g. LU, SVD) — a compound of `matrix`, not a single hero matrix."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 50,
+    "stack": 50,
+    "noBudget": "one equation; its size is fixed chrome, not a count"
+  },
+  "venueCapacity": {
+    "axis": "line",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 7,
+        "huddle": 6,
+        "conference": 3,
+        "hall": 2
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "media",
+    "units": {
+      "figure": {
+        "select": ":is(.katex-display, .katex:not(.katex-display *))"
+      }
+    }
+  },
+  "venueProbe": "<!-- @meta{math} -->\n\n`Linear regression · OLS`\n\n## One equation, displayed; its symbols named below.\n\n$$ \\hat\\beta = (X^\\top X)^{-1} X^\\top y $$\n\n- $\\hat\\beta$ — OLS coefficient vector\n- $X$ — design matrix, $n \\times p$\n"
+}

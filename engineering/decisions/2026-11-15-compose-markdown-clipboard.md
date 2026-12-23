@@ -104,13 +104,13 @@ that starts with `---\ntheme: …\n---` into an existing deck:
 
 | Tool | What it does |
 |---|---|
-| PowerPoint | Paste Options chip: *Use Destination Theme* (the default for plain Ctrl+V) or *Keep Source Formatting* |
-| Google Slides | Paste chip: match the theme (default if ignored) or *Keep original styles* |
+| PowerPoint | Paste Options chip: *Use Destination Palette* (the default for plain Ctrl+V) or *Keep Source Formatting* |
+| Google Slides | Paste chip: match the palette (default if ignored) or *Keep original styles* |
 | Word | Conflicting styles: *Use Destination Styles* by default; Paste Options button on by default |
 | Slidev (`src:` import) | Front matter merged key by key; the main entry's keys win |
 | Marp | Front matter only at the top; a repeated global directive takes the last value |
 | Obsidian, Typora, Bear, Notion | Front matter only at the top of a file; mid-document it decays into a rule, a setext heading and a rule |
-| Keynote | Pasted slides bring their own theme (forum reports; users complain) |
+| Keynote | Pasted slides bring their own palette (forum reports; users complain) |
 
 Sources: Microsoft and Google support pages, sli.dev and Marpit docs, Obsidian forum; several defaults come
 from third-party tutorials, and Keynote's from forum reports only.
@@ -144,7 +144,7 @@ settings so it costs no startup bytes):
   failure: those settings paste as slide text the author can see and undo, where the opposite reading lost a slide
   without a word;
 - the merge rides the same transaction as the slides, so one Undo takes back both;
-- the Studio names the keys it changed ("Applied the pasted deck's settings (theme, paginate)"), and says so when
+- the Studio names the keys it changed ("Applied the pasted deck's settings (palette, paginate)"), and says so when
   the pasted settings are the ones the deck already has;
 - settings with no slides apply the settings and add no slide;
 - the network check reads the front matter too, since it is applied. A `style:` key holds CSS, which can fetch,

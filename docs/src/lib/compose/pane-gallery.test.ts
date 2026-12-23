@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The pane gallery's model: what a component does to a pane's content when it is picked
+// The pane gallery's model: what a layout does to a pane's content when it is picked
 // (engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md §7.2). jsdom, because the fit
 // test serializes the pane through the schema's own `toDOM` and queries the grammar's selectors.
 import { readFileSync } from 'node:fs';
@@ -15,9 +15,9 @@ import { marksOf, paneNeedsFrom } from './pane-needs';
 
 const DIST = join(__dirname, '../../../../dist/docs');
 const grammar = JSON.parse(readFileSync(join(DIST, 'grammar.json'), 'utf8'));
-const catalog = JSON.parse(readFileSync(join(DIST, 'components.json'), 'utf8'));
-const NEEDS = paneNeedsFrom(grammar.components, Object.fromEntries(catalog.components.map((c: { name: string; substance?: string }) => [c.name, c.substance || ''])));
-const SKELETON = Object.fromEntries(grammar.components.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
+const catalog = JSON.parse(readFileSync(join(DIST, 'layouts.json'), 'utf8'));
+const NEEDS = paneNeedsFrom(grammar.layouts, Object.fromEntries(catalog.layouts.map((c: { name: string; content?: string }) => [c.name, c.content || ''])));
+const SKELETON = Object.fromEntries(grammar.layouts.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
 
 const SLIDE = [
 	'<!-- @meta{layout=columns} -->',
@@ -45,8 +45,8 @@ const fitOf = (src: string, index: number) => {
 	return paneFit(slide, info, index, NEEDS, document);
 };
 
-describe('what each component would do to a pane', () => {
-	it('a list keeps its text under list-shaped components, and starts fresh under a table, a chart without numbers, a numbered kpi', () => {
+describe('what each layout would do to a pane', () => {
+	it('a list keeps its text under list-shaped layouts, and starts fresh under a table, a chart without numbers, a numbered kpi', () => {
 		const outcome = fitOf(SLIDE, 0);
 		for (const cls of ['content', 'list', 'cards-grid', 'checklist']) expect([cls, outcome(cls)]).toEqual([cls, 'keeps']);
 		for (const cls of ['table', 'bar', 'kpi', 'quote', 'diagram']) expect([cls, outcome(cls)]).toEqual([cls, 'fresh']);
@@ -56,15 +56,15 @@ describe('what each component would do to a pane', () => {
 		expect(outcome('bar')).toBe('keeps');
 		expect(outcome('line')).toBe('keeps');
 	});
-	it('a plain list does not "keep" under a component whose example labels every item: it would read as a contact card', () => {
+	it('a plain list does not "keep" under a layout whose example labels every item: it would read as a contact card', () => {
 		// The owner's question on PR 2520: shape matched, meaning did not. A plain "- A point" filled
 		// contact's and actors' one required slot, so the tile promised the text would keep.
 		const outcome = fitOf(SLIDE, 0);
 		for (const cls of ['contact', 'actors', 'statute-stack', 'wifi', 'logo-wall', 'flowchart', 'pricing', 'big-number']) expect([cls, outcome(cls)]).toEqual([cls, 'fresh']);
-		// List-shaped components whose example is a plain list are unchanged.
+		// List-shaped layouts whose example is a plain list are unchanged.
 		for (const cls of ['cards-grid', 'cycle', 'glossary', 'team-profile', 'split-panel']) expect([cls, outcome(cls)]).toEqual([cls, 'keeps']);
 	});
-	it('a list that uses the component\'s mark keeps its text: a label, a picture, an arrow', () => {
+	it('a list that uses the layout\'s mark keeps its text: a label, a picture, an arrow', () => {
 		const labeled = fitOf(SLIDE.replace('- A point\n- Another point', '- Ann Lee `name`\n- ann@example.com `email`'), 0);
 		expect(labeled('contact')).toBe('keeps');
 		expect(labeled('actors')).toBe('keeps');
@@ -96,7 +96,7 @@ describe('what each component would do to a pane', () => {
 		expect(slide.child(to).type.name).toBe('blockquote');
 		expect(fitOf(SLIDE, 1)('quote')).toBe('fresh');
 	});
-	it('a component with no grammar entry (an installed package) never claims to keep the text', () => {
+	it('a layout with no grammar entry (an installed package) never claims to keep the text', () => {
 		expect(fitOf(SLIDE, 0)('not-a-component')).toBe('fresh');
 	});
 });
@@ -113,7 +113,7 @@ describe('where the needs map comes from', () => {
 });
 
 describe('what the second review found a pick could lose', () => {
-	it('a pane whose component owns its ### never "keeps its text" under one that does not', () => {
+	it('a pane whose layout owns its ### never "keeps its text" under one that does not', () => {
 		const src = '<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=team-profile} -->\n\n### Ann\n\nCEO\n\n### Bob\n\nCTO\n\n<!-- @meta{pane=list} -->\n\n- c';
 		const outcome = fitOf(src, 0);
 		expect(outcome('content')).toBe('fresh');
@@ -147,7 +147,7 @@ describe('what the second review found a pick could lose', () => {
 		expect(out).toContain('- One `1`\n\n<!-- speaker note -->');
 		expect(out).not.toContain('para one');
 	});
-	it('the current component picked again keeps its look', () => {
+	it('the current layout picked again keeps its look', () => {
 		const state = stateOf(SLIDE.replace('### First pane', '<!-- @meta{pane=cards-grid compact} -->\n### First pane'));
 		const tr = applyPaneChoice(state, 0, 0, { cls: 'cards-grid', starter: '- x' });
 		expect(emitDeck(state.apply(tr as NonNullable<typeof tr>).doc, initBaseline(state.doc))).toContain('<!-- @meta{pane=cards-grid compact} -->');
@@ -160,7 +160,7 @@ describe('what the second review found a pick could lose', () => {
 });
 
 describe('a starter becomes a pane body', () => {
-	it('drops the slide\'s directives, heading and its pills, and a Key Insight the component does not read', () => {
+	it('drops the slide\'s directives, heading and its pills, and a Key Insight the layout does not read', () => {
 		expect(paneStarter(SKELETON.bar, false)).toBe('- First `120`\n- Second `86`\n- Third `54`\n- Fourth `31`');
 		expect(paneStarter(SKELETON['team-profile'], false)).not.toMatch(/Your account team|## /);
 		expect(paneStarter(SKELETON.quote, true)).toMatch(/^> The quoted sentence/);
@@ -196,7 +196,7 @@ describe('picking a component', () => {
 		const undone = next.apply(r.tr);
 		expect(emitDeck(undone.doc, initBaseline(state.doc))).toBe(emitDeck(state.doc, initBaseline(state.doc)));
 	});
-	it('keeping the text only names the component, with the look\'s modifiers', () => {
+	it('keeping the text only names the layout, with the look\'s modifiers', () => {
 		const state = stateOf(SLIDE);
 		const tr = applyPaneChoice(state, 0, 0, { cls: 'cards-grid', modifiers: ['compact'], starter: null });
 		const out = emitDeck(state.apply(tr as NonNullable<typeof tr>).doc, initBaseline(state.doc));

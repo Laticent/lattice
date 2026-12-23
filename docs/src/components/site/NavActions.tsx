@@ -154,7 +154,7 @@ export default function NavActions({
 							<SheetSection title="Open" items={apps} onNavigate={() => setSheet(false)} />
 							<SheetSection title="Browse" items={content} onNavigate={() => setSheet(false)} />
 							<div className="flex flex-col gap-3 border-t pt-4">
-								<span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Theme</span>
+								<span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Palette</span>
 								<PaletteControls palettes={palettes} />
 							</div>
 							<button

@@ -37,7 +37,7 @@ function fileSize(bytes: number): string {
 	return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, finishClass, finishExtraCss, localComponents, deckPackages, options, palette, mode, extraTheme, extraCss, onPresent, onCollaborate, onWrite, initialView = 'menu' }: { open: boolean; onOpenChange: (v: boolean) => void; deckTitle: string; source: string; deckId?: string; finishClass?: string; finishExtraCss?: string; localComponents?: ReadonlyArray<{ name: string; css: string }>; deckPackages?: DeckPackages; options: SingleSlideOptions; palette: string; mode: 'light' | 'dark'; extraTheme?: { name: string; css: string }; extraCss?: string; onPresent: () => void; onCollaborate?: () => void; /** Edits the deck: the off-fence notice's "Turn on" (#2758). */ onWrite?: (label: string, updater: (s: string) => string) => void; initialView?: 'menu' | 'pdf' }) {
+export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, finishClass, finishExtraCss, localLayouts, deckPackages, options, palette, mode, extraTheme, extraCss, onPresent, onCollaborate, onWrite, initialView = 'menu' }: { open: boolean; onOpenChange: (v: boolean) => void; deckTitle: string; source: string; deckId?: string; finishClass?: string; finishExtraCss?: string; localLayouts?: ReadonlyArray<{ name: string; css: string }>; deckPackages?: DeckPackages; options: SingleSlideOptions; palette: string; mode: 'light' | 'dark'; extraTheme?: { name: string; css: string }; extraCss?: string; onPresent: () => void; onCollaborate?: () => void; /** Edits the deck: the off-fence notice's "Turn on" (#2758). */ onWrite?: (label: string, updater: (s: string) => string) => void; initialView?: 'menu' | 'pdf' }) {
 	const close = () => onOpenChange(false);
 	// The sheet has a format MENU plus a pre-export OPTIONS step per format that has
 	// a real per-artifact decision: PDF (comments as sticky notes; re-openable),
@@ -311,7 +311,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	const exportMarpBundle = (overflowMarker: OverflowMarker) => {
 		// Resolves to a reason when the bundle dropped the deck's own script (marp-cli would run it).
 		run('marp', 'Marp bundle', async (_onStatus, onDegraded) => {
-			const reason = await shareMarp(options, source, name, palette, finishClass, finishExtraCss, overflowMarker, extraTheme, localComponents, deckId);
+			const reason = await shareMarp(options, source, name, palette, finishClass, finishExtraCss, overflowMarker, extraTheme, localLayouts, deckId);
 			if (reason) onDegraded(reason);
 		});
 	};
@@ -339,7 +339,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 		captions: { busy: busy === 'captions', progress: true, onClick: () => run('captions', 'Captions', (onStatus) => shareCaptions(options, artifactSource, name, palette, mode, extraTheme, onStatus)) },
 		lattice: { busy: busy === 'lattice', progress: true, onClick: () => setView('lattice') },
 		md: { busy: busy === 'md', onClick: () => run('md', 'Markdown', async (_onStatus, onDegraded) => {
-			const reason = await shareMarkdown(source, name, deckId, { theme: extraTheme?.name, finish: !!finishExtraCss, components: (localComponents ?? []).map((c) => c.name) });
+			const reason = await shareMarkdown(source, name, deckId, { theme: extraTheme?.name, finish: !!finishExtraCss, components: (localLayouts ?? []).map((c) => c.name) });
 			if (reason) onDegraded(reason);
 		}) },
 		marp: { onClick: () => setView('marp') },

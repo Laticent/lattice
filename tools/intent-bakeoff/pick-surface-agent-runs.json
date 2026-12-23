@@ -34,8 +34,8 @@
     {
       "condition": "pick",
       "replicate": 1,
-      "surface": "dist/docs/components.pick.md",
-      "sandbox_file": "components.pick.md",
+      "surface": "dist/docs/layouts.pick.md",
+      "sandbox_file": "layouts.pick.md",
       "model": "opus",
       "max_turns": 40,
       "wall_ms": 19939,
@@ -140,8 +140,8 @@
     {
       "condition": "pick",
       "replicate": 2,
-      "surface": "dist/docs/components.pick.md",
-      "sandbox_file": "components.pick.md",
+      "surface": "dist/docs/layouts.pick.md",
+      "sandbox_file": "layouts.pick.md",
       "model": "opus",
       "max_turns": 40,
       "wall_ms": 13210,
@@ -246,8 +246,8 @@
     {
       "condition": "full",
       "replicate": 1,
-      "surface": "dist/docs/components.json",
-      "sandbox_file": "components.json",
+      "surface": "dist/docs/layouts.json",
+      "sandbox_file": "layouts.json",
       "model": "opus",
       "max_turns": 40,
       "wall_ms": 57746,
@@ -393,8 +393,8 @@
     {
       "condition": "full",
       "replicate": 2,
-      "surface": "dist/docs/components.json",
-      "sandbox_file": "components.json",
+      "surface": "dist/docs/layouts.json",
+      "sandbox_file": "layouts.json",
       "model": "opus",
       "max_turns": 40,
       "wall_ms": 58677,

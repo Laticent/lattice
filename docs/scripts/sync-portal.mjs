@@ -1,5 +1,5 @@
-// Copy the generated plain-Markdown component reference into the site's
-// public/ dir so it ships as a static download at /lattice/components.md.
+// Copy the generated plain-Markdown layout reference into the site's
+// public/ dir so it ships as a static download at /lattice/layouts.md.
 // (The browsable, themable edition is the Astro component pages under
 // /lattice/components/ — built from the manifests at site-build time, not
 // staged here.) The .md is generated from the manifests by
@@ -17,7 +17,7 @@ const publicDir = join(here, '..', 'public');
 mkdirSync(publicDir, { recursive: true });
 
 let copied = 0;
-for (const name of ['components.md']) {
+for (const name of ['layouts.md']) {
 	const src = join(repoReference, name);
 	if (!existsSync(src)) {
 		console.error(`sync-portal: missing ${src} — run \`npm run docs:portal\` in the repo root.`);
@@ -35,7 +35,7 @@ for (const name of ['components.md']) {
 // the landing hero's "skim a finished deck" link and the introduction's
 // "See it first" link both point here. The PDF's source of truth stays the
 // baseline-deck fixture (rebuilt with the galleries, HARD RULE #8); this is
-// a staged copy, gitignored like components.md above.
+// a staged copy, gitignored like layouts.md above.
 const galleryPdf = join(here, '..', '..', 'test', 'integration', 'baseline-decks', 'gallery.pdf');
 if (!existsSync(galleryPdf)) {
 	console.error(`sync-portal: missing ${galleryPdf} — the committed gallery fixture is gone.`);
@@ -89,10 +89,10 @@ for (const name of ['getting-started']) {
 }
 // Stage the agent pack (tools/build-agent-kit.mjs → dist/agent-kit/) at /agents/, so an agent
 // that starts at /llms.txt never leaves the domain: /agents/start.md, one file per layout under
-// /agents/components/, the craft guides under /agents/skills/, the checker at
+// /agents/layouts/, the craft guides under /agents/skills/, the checker at
 // /agents/review/check.mjs. The SAME tree is published to Laticent/kits as ai/, and the kit build
 // fails on a link that leaves it, so every link resolves in both places
-// (engineering/decisions/2026-11-17-agent-pack.md §4). Gitignored like components.md above.
+// (engineering/decisions/2026-11-17-agent-pack.md §4). Gitignored like layouts.md above.
 const agentKit = join(here, '..', '..', 'dist', 'agent-kit');
 if (!existsSync(join(agentKit, 'start.md'))) {
 	console.error(`sync-portal: missing ${join(agentKit, 'start.md')} — run \`npm run build\` in the repo root.`);

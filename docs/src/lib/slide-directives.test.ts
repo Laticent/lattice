@@ -163,7 +163,7 @@ describe('fence awareness', () => {
 // Every marker spelling is read by the one shared reader (lib/core/meta-door.mjs `parsePaneMarker`, record note
 // §5.4.1), so a record-form marker is structure, never the slide's speaker note.
 describe('isPaneMarkerBody', () => {
-	it('keeps the old spellings: `_pane:`, the one-component `pane:` alias and the `panes:` layout', () => {
+	it('keeps the old spellings: `_pane:`, the one-layout `pane:` alias and the `panes:` layout', () => {
 		expect(isPaneMarkerBody(' _pane: bar no-title ')).toBe(true);
 		expect(isPaneMarkerBody(' _pane: ')).toBe(true);
 		expect(isPaneMarkerBody(' pane: list ')).toBe(true);

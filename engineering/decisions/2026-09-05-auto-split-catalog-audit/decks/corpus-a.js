@@ -1,5 +1,5 @@
 // Representative authored content — Meridian Health, a clinical-data company.
-// Every slide is written at the component's `sweet` capacity: a normal author's
+// Every slide is written at the layout's `sweet` capacity: a normal author's
 // slide, not a stress fixture.
 module.exports = {
 

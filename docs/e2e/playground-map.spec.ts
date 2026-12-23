@@ -138,7 +138,7 @@ test('@crosswidth scrolling the preview moves the rail to the slide that fills i
 		.toBe('agree');
 });
 
-const SIX = `---\ntheme: indaco\n---\n\n${Array.from({ length: 6 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n')}\n`;
+const SIX = `---\npalette: indaco\n---\n\n${Array.from({ length: 6 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n')}\n`;
 
 test('in Edit the rail follows the preview and a tile scrolls it', async ({ page }) => {
 	await page.addInitScript(([k, md]) => localStorage.setItem(k, md), [SOURCE_KEY, SIX]);
@@ -165,7 +165,7 @@ test('in Edit the rail follows the preview and a tile scrolls it', async ({ page
 // `fit: heal`: this deck needs the COUNT-based split (one row a page); measuring is the default
 // (lib/core/resolve-fit.js fitPacks) and keeps a short list whole.
 const PORTRAIT = `---
-theme: indaco
+palette: indaco
 size: portrait
 fit: heal
 ---

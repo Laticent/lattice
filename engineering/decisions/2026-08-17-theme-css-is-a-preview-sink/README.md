@@ -13,7 +13,7 @@ pinned in `test/unit/core/sanitize-style-text.test.js` and
 
 | file | question it answers |
 |---|---|
-| `probe-mechanism.mjs` | Which channel actually carries a theme description out of the frame's `<style>` — the CSS comment (`*/`) or the element terminator (`</style>`)? Needs no build; reproduces §2. |
+| `probe-mechanism.mjs` | Which channel actually carries a palette description out of the frame's `<style>` — the CSS comment (`*/`) or the element terminator (`</style>`)? Needs no build; reproduces §2. |
 | `probe-chain.mjs` | The full chain on the SHIPPED bundle: `serializeTheme` → `addThemes` → `ThemeStore.cssFor` → a preview `srcdoc`. Reproduces §4's PRE-FIX/POST-FIX table. |
 | `probe-sink-guard.mjs` | The sink guard ALONE, on CSS that already carries the terminator — so the serializer's win cannot stand in for it. Reproduces §4's second table. |
 | `probe-truncation-bytes.mjs` | §9.2's element sizes, printed in BOTH units. The first cut of that table reported UTF-16 code units while calling them bytes; this makes the corrected figures (21,903 → 25,535) re-derivable from any rendered fixture instead of resting on the author's word. |

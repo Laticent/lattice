@@ -47,7 +47,7 @@ const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const HEATMAP = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=heatmap scale} -->
@@ -65,7 +65,7 @@ theme: indaco
 
 const FUNNEL = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=funnel} -->
@@ -251,7 +251,7 @@ test('the shared reveal still works for a chart that authors its detail as a sub
 // a pill and a spark look as they do on the slide. At 1440, 820 and 390, with a shot of each.
 const BAR_DESC = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=bar} -->
@@ -314,7 +314,7 @@ test('a bar row\'s `>` description reveals as a rich card, drawn with the deck\'
 // the app. The card strips author `style`, and its light-DOM wrapper has paint containment that
 // the adopted deck CSS cannot reach, so nothing in the card paints or takes a click outside it.
 const BAR_OVERLAY = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=bar} -->

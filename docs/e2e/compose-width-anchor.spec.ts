@@ -18,7 +18,7 @@ const PROSE =
 	'The quarter closed ahead of plan because services crossed licenses for the first time, and the margin held while the mix shifted toward recurring work that renews on its own schedule.';
 
 function deck(slides: number): string {
-	const out = ['---', 'marp: true', 'theme: indaco', '---', ''];
+	const out = ['---', 'marp: true', 'palette: indaco', '---', ''];
 	for (let i = 1; i <= slides; i++) {
 		if (i > 1) out.push('---', '');
 		out.push(`## Slide ${i} keeps its place`, '', PROSE, '', PROSE, '');

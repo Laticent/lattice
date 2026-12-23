@@ -46,7 +46,7 @@ export function lensIndices(slides: string[], reg: LensRegistry, lensId: string)
 /** The content hash bound at Approve. Covers the lens's RESOLVED membership + the member slide bodies +
  *  the base — i.e. exactly what a reader would see. Any later edit, reorder, or retag changes the
  *  digest, so the lens de-approves itself at read (§6.2, and the 2026-07-18 correction note in
- *  `engineering/decisions/2026-07-13-lente-reader-lenses.md`). Deliberately does NOT bind the component
+ *  `engineering/decisions/2026-07-13-lente-reader-lenses.md`). Deliberately does NOT bind the layout
  *  catalog version: a reader's tag-driven view must stay stable across reclassification (§4).
  *
  *  The pre-image is an INJECTIVE (JSON) encoding of `[lensId, base, [[index, slide], …]]`. An earlier

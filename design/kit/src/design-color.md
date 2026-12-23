@@ -42,4 +42,4 @@ Text on a fill uses `--on-cat-pale` (4.5:1 or more). Re-hue a palette by copying
 re-checking all three layers in both modes; do not hand-derive tiers. For color-blind viewers ship a
 palette that re-maps only the categorical hues (see `design-tokens`).
 
-Sources: `design/theming.md`, `lib/theme/contract.js`, `engineering/decisions/2026-08-11-on-dark-ink-tiers.md`.
+Sources: `design/theming.md`, `lib/palette/contract.js`, `engineering/decisions/2026-08-11-on-dark-ink-tiers.md`.

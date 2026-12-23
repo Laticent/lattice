@@ -6,7 +6,7 @@
       "html": "studio/index.html",
       "eagerJsGz": {
         "soft": 571778,
-        "hard": 651692
+        "hard": 657836
       },
       "htmlRaw": {
         "soft": 226628,
@@ -14,7 +14,7 @@
       },
       "engineJsGz": {
         "soft": 648151,
-        "hard": 713990
+        "hard": 715014
       },
       "chartKernelGz": {
         "soft": 82236,
@@ -22,7 +22,7 @@
       },
       "lintCoreGz": {
         "soft": 177055,
-        "hard": 202924
+        "hard": 204460
       },
       "chartKernelsGz": {
         "soft": 231477,
@@ -41,7 +41,7 @@
       },
       "engineJsGz": {
         "soft": 648151,
-        "hard": 713990
+        "hard": 715014
       }
     },
     "home": {
@@ -56,11 +56,11 @@
       },
       "engineJsGz": {
         "soft": 648151,
-        "hard": 713990
+        "hard": 715014
       }
     },
     "components": {
-      "html": "components/index.html",
+      "html": "layouts/index.html",
       "eagerJsGz": {
         "soft": 167908,
         "hard": 184139
@@ -71,7 +71,7 @@
       },
       "engineJsGz": {
         "soft": 648151,
-        "hard": 713990
+        "hard": 715014
       }
     },
     "getting-started": {
@@ -86,7 +86,7 @@
       },
       "engineJsGz": {
         "soft": 310700,
-        "hard": 361877
+        "hard": 362901
       }
     }
   }

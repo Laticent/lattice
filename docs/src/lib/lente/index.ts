@@ -34,14 +34,14 @@ export { approvalHash, deeperLens, ladderRungs, lensEligibility, lensEscapees, l
 // Registry — parse / emit / upsert the front-matter `lenses:` block (Lente is its sole writer).
 export { emitRegistry, emitRegistryDelta, isPristineInherited, lensRegistryUnchanged, parseLensRegistry, upsertLensRegistry } from './registry.js';
 // Suggest path — a SEPARATE module; pure, no AI, proposes membership, writes nothing.
-export { catalogFromComponents, type SlideClassReader, suggestMembership } from './suggest.js';
+export { catalogFromLayouts, type SlideClassReader, suggestMembership } from './suggest.js';
 // Tags — the per-slide membership carrier.
 export { applyTag, commentLensCarrier, type LensTagCarrier, parseSlideTags, parseTagsWith, setLensTagCarrier, taggedLensIds } from './tags.js';
 export type {
-	ComponentCatalog,
-	ComponentInfo,
 	Diagnostic,
 	DiagnosticLevel,
+	LayoutCatalog,
+	LayoutInfo,
 	LensBase,
 	LensDef,
 	LensKind,

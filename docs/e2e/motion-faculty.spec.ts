@@ -215,7 +215,7 @@ test.describe('the Motion faculty at every width', () => {
 			const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 			expect(overflow, `${label} must not scroll horizontally`).toBeLessThanOrEqual(1);
 
-			// The inspector is ONE component placed by breakpoint. Both halves are in the DOM at all
+			// The inspector is ONE layout placed by breakpoint. Both halves are in the DOM at all
 			// times; exactly one may be VISIBLE, and at no width may both be hidden — the 1024-1099
 			// band had that defect until the two breakpoints were made the same number.
 			await page.getByRole('listbox', { name: 'Parts, grouped by beat' }).getByRole('option').first().click();

@@ -4,7 +4,7 @@
  *
  * Every case here is one a DEPTH-BLIND regex gets wrong, because that regex is
  * what this module exists to replace: it is still hand-rolled at five other
- * sites, and the one time it reached a component it lifted a QR card's in-card
+ * sites, and the one time it reached a layout it lifted a QR card's in-card
  * title into the masthead band.
  */
 const test = require('node:test');

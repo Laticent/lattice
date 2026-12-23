@@ -36,8 +36,8 @@ the owner typed it.
 | H10 Gotchas, artifacts, timing | the same answer: gotchas "To gotchas/ when found (Recommended)"; artifacts "On the work branch (Recommended)"; build timing "This week" (the recommendation was after 1.0.0) | owner's own answers |
 
 The W1 to W5 incident facts below reached the desk in a command-center message (the desk's
-transcript, 2026-11-22 22:36 UTC), relayed from the presets desk. This session could not read the
-presets desk's own sessions.
+transcript, 2026-11-22 22:36 UTC), relayed from the themes desk. This session could not read the
+themes desk's own sessions.
 
 **Builds on** the two-person relay, PR #3427
 (`engineering/decisions/2026-11-22-two-person-relay.md`, `engineering/workflow/relay.md` §Relay). That PR
@@ -93,7 +93,7 @@ with it.
 
 ## Why
 
-The presets desk took over a colleague's Wave 1 and found five kinds of state that lived nowhere
+The themes desk took over a colleague's Wave 1 and found five kinds of state that lived nowhere
 durable:
 
 | # | What was lost or nearly lost | Where it lived |
@@ -274,7 +274,7 @@ with branches other sessions own.
 only what the owner said in a session about the work, never anything marked private, and never
 personal details.
 
-### Worked example: presets Wave 1
+### Worked example: themes Wave 1
 
 The example the owner approved (H6), with the Wave 1 names as they were relayed. Slice 1 commits a
 filled-in version as the test fixture.
@@ -284,7 +284,7 @@ handoffs.d/presets-wave-1/
   HANDOFF.md
   artifacts/
     decks/wave1-sample.md            the source deck the judges scored
-    css/earnings.css                 the preset as last tried
+    css/earnings.css                 the theme as last tried
     css/museum-cuoio.css
     recipes/candidates.json          the exact looks that scored 8.5 and up (lost last time)
     prototypes/cover-sizes.html      the G4 mockup shown to the owner
@@ -526,7 +526,7 @@ One PR, one commit per slice (`workflow/branches.md` §Batch a session's slices)
    branch; `checkpoint [25|50|75|90]` rewrites the front matter in place (with no percentage it only
    refreshes `updated:` and the commit list; at 90 it also sets `status: released`); `check` reports shape problems (the function the gate calls); `close` runs
    §Lifecycle step 5. Unit tests cover each shape problem, against a fixture filled in from the
-   presets Wave 1 example (§Worked example), which `handoffs.d/README.md` also shows. Reuse `tools/followups.js` for the evidence-folder move and
+   themes Wave 1 example (§Worked example), which `handoffs.d/README.md` also shows. Reuse `tools/followups.js` for the evidence-folder move and
    `tools/card.js` for the 🎯 card. Check `dist/engineering/capabilities.md` first (HARD RULE #15).
 2. **Gate: `checkHandoffs` with a failing arm, and the precheck refusal.** Add the arm and a unit test
    that proves each kind can fail (HARD RULE #34): a fixture tree with a folder and

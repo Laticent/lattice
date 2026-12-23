@@ -34,7 +34,7 @@ test('the chart kernels\' local strippers all go through removeTags', () => {
     'lib/plugins/chart-family/kinds/journey/journey.transform.js',
     'lib/plugins/chart-family/kinds/map/map.transform.js',
     'lib/plugins/chart-family/kinds/word-cloud/word-cloud.transform.js',
-    'lib/components/connect/_qr-card/qr-card.js',
+    'lib/layouts/connect/_qr-card/qr-card.js',
     'lib/core/bg-image.js',
     'lib/core/carousel.js',
   ]) {

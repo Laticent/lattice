@@ -8,7 +8,7 @@
 // the live frames take over later (MapRail's `ramp`).
 //
 // THE KEY IS THE HOST'S, AND IT CARRIES WHAT CHANGES A PICTURE. StudioMap.tsx `keyOf` hashes the slide's text, the look,
-// the engine build (`options.themeBase` is the hashed `/playground/v/<hash>/themes/` URL) and the capture's own version
+// the engine build (`options.themeBase` is the hashed `/playground/v/<hash>/palettes/` URL) and the capture's own version
 // (`POSTER_FORMAT`), so a new build, palette, edit or capture change simply misses. What it cannot see is a picture that
 // changes under the same text: a library photo replaced under its name. The host keeps those slides live instead.
 // Nothing here invalidates anything.

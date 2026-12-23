@@ -140,7 +140,7 @@ The discovery frontier needs a priority function. v1 ships **one tier**: a deter
 ranks by **leak surface**, not "user value" — mount/unmount density, iframe/realm creation, theme/CSS
 rewrites, dialog open/close — because **leak-proneness is orthogonal to how central a control is to the
 product** (the worst leaks the audit found live in boring corners: the add-slide gallery's 14 thumbnail
-realms, theme toggles). It also folds in role/aria/visibility/size to stay legible. Fully reproducible;
+realms, palette toggles). It also folds in role/aria/visibility/size to stay legible. Fully reproducible;
 works with no API key.
 
 **The LLM salience lever is CUT from v1** (not deferred). The trio's Munger lens showed the predictable
@@ -181,7 +181,7 @@ greedy crawl; **all three lenses independently found that unsound** (§12). The 
    leak explicitly** (re-run at higher N; slope decay ⇒ plateau). If N is too low to discriminate, it says
    so — it does **not** guess.
 7. **Per-action-class deltas (secondary), seed-paired only.** open→close pairs that net residue signal a
-   leak — but the *inverse* pairing requires per-component knowledge only a human has (which "close" undoes
+   leak — but the *inverse* pairing requires per-layout knowledge only a human has (which "close" undoes
    which "open"). So this signal uses **seed/human-provided pairs**, not crawler-inferred ones.
 
 **Observer-safe autonomous driving needs two NEW primitives.** The doc's earlier claim that the crawler
@@ -244,7 +244,7 @@ was imprecise and is corrected here.
   (`2026-07-20-preview-theme-restyle-in-place.md`) is an *accumulate-on-the-persistent-page* leak → it is
   caught by the **per-action-class toggle delta** (and by lap-and-return **only because** checkpoints are
   now non-navigating, §6/4). The replay verdict must **flag a pre-`restyle` build and clear post-`restyle`**,
-  driving the theme change through a **real, discoverable DOM control** (`[data-demo="mode"]`, not the
+  driving the palette change through a **real, discoverable DOM control** (`[data-demo="mode"]`, not the
   scripted `setAttribute`) so the crawl path actually reaches it.
 - **A lap-and-return positive control** that is a *growing-tour* leak (an unbounded listener/Map surviving
   action-inversion), so the primary signal has a control that isn't really the secondary signal's.

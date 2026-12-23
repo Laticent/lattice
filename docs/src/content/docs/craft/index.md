@@ -1,6 +1,6 @@
 ---
 title: Make it yours
-description: Three short tracks that teach you to build a Lattice theme, component, and finish from scratch — with a live editor on nearly every page.
+description: Three short tracks that teach you to build a Lattice palette, layout, and finish from scratch — with a live editor on nearly every page.
 ---
 
 You can change how every Lattice slide looks by writing three small files:
@@ -9,8 +9,8 @@ Each is short enough to read in a sitting.
 
 | Layer | What it decides | The file you write |
 |---|---|---|
-| **Theme** | Every color in the deck | `themes/<name>/<name>.css` — a list of colors |
-| **Component** | How one slide is arranged | `<name>.styles.css` — about twenty lines of CSS |
+| **Palette** | Every color in the deck | `palettes/<name>/<name>.css` — a list of colors |
+| **Layout** | How one slide is arranged | `<name>.styles.css` — about twenty lines of CSS |
 | **Finish** | The texture or glow behind the words | One block in `base.finish.css` |
 
 They stay separate on purpose. A theme designer picks colors without
@@ -20,8 +20,8 @@ palettes without a single slide breaking.
 
 ## Before you start
 
-**Themes and components are files you add.** Drop a `.css` file in `themes/`,
-or a folder in `lib/components/`, and the engine picks it up — you are adding
+**Palettes and layouts are files you add.** Drop a `.css` file in `palettes/`,
+or a folder in `lib/layouts/`, and the engine picks it up — you are adding
 to it, not changing it.
 
 **A finish is different, and the finishes track says so where it matters.** A
@@ -30,7 +30,7 @@ engine code, plus an entry in the docs site's own catalog. It is two small
 edits, but they are edits to files you did not create.
 
 **All three tracks assume a checkout and a terminal.** Every "build your first
-X" page opens with a command — `npm run new:theme`, `npm run new:component` —
+X" page opens with a command — `npm run new:theme`, `npm run new:layout` —
 that runs inside a clone of the repo. If you do not have one,
 [Getting started](/getting-started/) sets it up in a few minutes.
 
@@ -42,12 +42,12 @@ three visually and hands you the finished file.
 
 ## Start here
 
-**[Theme anatomy →](/craft/themes/anatomy/)** if you want the deck in your
-brand's colors. Themes are the easiest of the three: a theme is a list of
+**[Palette anatomy →](/craft/themes/anatomy/)** if you want the deck in your
+brand's colors. Palettes are the easiest of the three: a palette is a list of
 colors and nothing else, and you can get a usable one in about fifteen
 minutes.
 
-**[Component anatomy →](/craft/components/anatomy/)** if the sixty-one
+**[Layout anatomy →](/craft/components/anatomy/)** if the sixty-one
 shipped layouts cannot express the slide you have in mind. This is the one
 that needs CSS you write yourself, though usually less than you expect.
 
@@ -83,7 +83,7 @@ three words that mean different things in different rooms.
 ## When you would rather click than type
 
 The [Studio](/studio/) has visual workbenches for all three: pick ten
-colors and it derives a full theme with a contrast report, or build a
+colors and it derives a full palette with a contrast report, or build a
 finish from dropdowns and sliders. These pages teach the file underneath,
 which is what the Studio writes for you — worth knowing either way, and
 the only path if you want the file in version control.

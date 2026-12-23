@@ -26,20 +26,20 @@
  * diagram-ink-contrast.test.js: a gate that derives the surface from whatever
  * token the CSS happens to name cannot fail, because re-pointing the ink also
  * re-points what it is judged against. WHERE each badge is drawn is a fact about
- * the component's box model, so it is asserted independently below; the inks are
+ * the layout's box model, so it is asserted independently below; the inks are
  * then read out of the real stylesheet. Point a badge at the wrong token and
  * this bites.
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveTokenExpr, mixSrgb } = require('../../../lib/core/resolve-token-expr');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(REPO, 'themes');
+const THEMES_DIR = path.join(REPO, 'palettes');
 const JOURNEY_CSS = path.join(REPO, 'lib', 'plugins', 'chart-family', 'kinds', 'journey', 'journey.styles.css');
 const AA = 4.5;
 
@@ -65,9 +65,9 @@ function tokenMap(css) {
 }
 
 /**
- * The mood scale is declared by the COMPONENT (journey.styles.css `:root`), not
+ * The mood scale is declared by the LAYOUT (journey.styles.css `:root`), not
  * by any palette — it is a derivation over the palette's categorical tier. Read
- * it from the component's own `:root` block so the test tracks the real recipe
+ * it from the layout's own `:root` block so the test tracks the real recipe
  * instead of restating it.
  */
 function moodScale() {

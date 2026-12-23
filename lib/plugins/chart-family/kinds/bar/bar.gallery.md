@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · bar"
 ---
@@ -162,7 +162,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — attainment against 100% rather than magnitude against each other
 - `piechart` — parts of a single whole, where the shares sum to one total

@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
 const BODY = ['## Icons', '', 'Storage `^{database, c3}` and `{S3, icon=bucket, c4}` and `{icon=lock}` done.', ''];
-const deck = (extra, body = BODY) => ['---', 'theme: indaco', ...extra, '---', '', ...body].join('\n');
+const deck = (extra, body = BODY) => ['---', 'palette: indaco', ...extra, '---', '', ...body].join('\n');
 
 describe('icon-font-exports', () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-icon-font-'));

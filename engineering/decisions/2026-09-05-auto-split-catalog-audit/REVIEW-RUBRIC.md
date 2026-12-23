@@ -1,15 +1,15 @@
 # Auto-split catalog audit — reviewer rubric
 
 ## What you are looking at
-`.scratch/asaudit/sheets2/<component>.<size>__NN.png` — contact sheets, 8 rendered
+`.scratch/asaudit/sheets2/<layout>.<size>__NN.png` — contact sheets, 8 rendered
 pages per sheet, 4 across × 2 down, read LEFT-TO-RIGHT then down. Each page is
-labeled at the bottom with `<component> · <variant>` on the left and its page
+labeled at the bottom with `<layout> · <variant>` on the left and its page
 number on the right. A page number like `2.3` means "third page of the run that
 began at authored slide 2" — that is auto-split's own numbering.
 
 `<size>` is `portrait` (1080×1350) or `square` (1080×1080).
 
-Every deck was authored at the component's `sweet` capacity — a normal author's
+Every deck was authored at the layout's `sweet` capacity — a normal author's
 slide, not a stress fixture — and every deck passes `lint:deck` with zero errors
 and zero warnings. So anything that looks wrong is the ENGINE's doing, not the
 author's.
@@ -26,10 +26,10 @@ A slide holding more than one structural element becomes:
   together, at full size, alone
 - a split page carries only the page number and the k-of-N dot rail — no deck
   header, no running footer
-- components that never split ring or clip instead
+- layouts that never split ring or clip instead
 
-## What to report, per component AND size
-For each `<component>.<size>` you were given, report:
+## What to report, per layout AND size
+For each `<layout>.<size>` you were given, report:
 
 1. **Structure** — is there a cover? a closing page? do body pages carry a
    forward pointer? Is anything MISSING that the rule promises?
@@ -57,6 +57,6 @@ For each `<component>.<size>` you were given, report:
 - Report only what you can point at. If you did not open a sheet, say so.
 
 ## Output format
-A markdown section per `<component>.<size>` using the seven headings above,
-then a final `## Worst offenders` list ranking the components you reviewed by
+A markdown section per `<layout>.<size>` using the seven headings above,
+then a final `## Worst offenders` list ranking the layouts you reviewed by
 how badly the split output falls short.

@@ -1,6 +1,6 @@
 ---
 title: The rest of the colors
-description: Signals, code, and what happens to every color a theme leaves out.
+description: Signals, code, and what happens to every color a palette leaves out.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -45,7 +45,7 @@ So you set no color for "unknown". What you do owe: `--muted-mark` has to clear
 
 The `heat` modifier swaps `--pass` and `--fail` on the marks, for slides read as
 risk. It borrows your two inks rather than adding any, so it needs nothing
-from the theme either.
+from the palette either.
 
 ## Code — syntax highlighting
 
@@ -87,27 +87,27 @@ in the block above and still clears the floor with room to spare.
 	canvasToggle={false}
 	markdown={SLIDE_CODE}
 	size="tall"
-	hint="This theme sets none of the twelve, so the code block is wearing the engine's defaults. Paste --syntax-comment: #8B9FB8; into the :root block and watch just the comment line move — then --syntax-keyword: #F0A6C0; and function, const and return follow."
+	hint="This palette sets none of the twelve, so the code block is wearing the engine's defaults. Paste --syntax-comment: #8B9FB8; into the :root block and watch just the comment line move — then --syntax-keyword: #F0A6C0; and function, const and return follow."
 />
 
 ## What happens to the ones you skip
 
-The lab above renders a complete code slide from a theme that never
+The lab above renders a complete code slide from a palette that never
 mentions code, because the engine carries a default for every color on this
-page. That is good while you work and a bad way to ship: a theme that stops
+page. That is good while you work and a bad way to ship: a palette that stops
 at the colors on these two pages is, in every group it skipped, quietly
 wearing somebody else's.
 
 **One family has no default at all.** The twelve categorical pairs fall
-through to nothing rather than to a fallback, so a theme that omits them
+through to nothing rather than to a fallback, so a palette that omits them
 does not draw its charts in the wrong colors — it draws them in none, and a
 flowchart comes out as four identical boxes with unreadable labels. That is
 why the contract requires all twenty-four values, and why
 [Colors for charts and diagrams](/craft/themes/categorical/) is the one
 group with a page to itself.
 
-[Ship your theme](/craft/themes/checklist/) lists the full 98, and
-[a finished theme](/craft/examples/theme/) shows the hand-written half
+[Ship your palette](/craft/themes/checklist/) lists the full 98, and
+[a finished palette](/craft/examples/theme/) shows the hand-written half
 whole.
 
 ## Next

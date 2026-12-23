@@ -26,7 +26,7 @@ slide today and a page, cell, cue or photo elsewhere. The window decides which u
 which are a picture and which are an empty box. Three things you named fall out of that one
 idea:
 
-- **Single, multi and picture-in-picture are three window policies**, not three components.
+- **Single, multi and picture-in-picture are three window policies**, not three layouts.
   Single mounts one unit. Multi mounts the units near the viewport. Picture-in-picture is single
   plus a map that mounts its own window.
 - **A map is a second window over the same units**, drawn with one of four tile kinds: pills,
@@ -51,7 +51,7 @@ each own a renderer for good reasons (§4). The library coordinates *which* unit
 | Playground | `deck-render.js`, `virtual-window.js` (106), `preview-virtual.js` | all slides, scrolling | **one** iframe; unseen slides are `<div data-lv-ph>` placeholders | none; a step dropdown and the Walk bar (`WalkBar.tsx`) in Explore | scroll, keys |
 | Present | `PresentOverlay.tsx` (2,435), `PresentRail.tsx` (245), `stage-window.js` (952) | one slide, fit to the screen | stage document; the room's copy is a second window | `PresentRail`: segments grouped by section | keys, swipe, wheel |
 | Slide overview | `SlideOverview.tsx` (126) | grid of every slide | `PreviewPool` (a fixed set of frames) | is the map | click a tile |
-| Add slide, Reshape | `SlidePicker.tsx` (720), `ReshapePicker.tsx` | component skeletons (add slide); the author's own slide in each look (Reshape) | the same `PreviewPool` | tiles | click |
+| Add slide, Reshape | `SlidePicker.tsx` (720), `ReshapePicker.tsx` | layout skeletons (add slide); the author's own slide in each look (Reshape) | the same `PreviewPool` | tiles | click |
 | Exported player | `lib/export/player-core.mjs` (3,445) | Present, Slides and Article views | **no iframe**; sections in one document | `#lp-toc`; `#lp-nav` | keys, swipe, wheel, `#lp-top`/`#lp-bottom` buttons |
 
 The shared kernels that already exist:
@@ -73,7 +73,7 @@ four jobs, and each surface wrote the glue between them by hand.
 **F1. The main stage has no picture map.** The Studio's pills carry a class label or a title
 (`SlideRail.tsx`), not a picture. Navigable pictures exist only in the full-screen overview (`g` in
 Present) and the add-slide and reshape pickers. Other pooled previews exist (print N-up, chat
-figures, the preset picker), but none is a navigator. To find slide 47 by sight you leave the editor.
+figures, the theme picker), but none is a navigator. To find slide 47 by sight you leave the editor.
 
 **F2. Two windowing strategies that cannot share code.** The Playground keeps all slides in *one*
 iframe and swaps unseen ones for empty `<div>`s. The grids keep a *pool* of iframes and re-point
@@ -112,12 +112,12 @@ These are the failures the library must not rediscover. Each cites its note.
    522-slide deck at **722 frame nodes against 25,494** and first slide at **3.4 s against 8.5 s**
    (1x CPU).
 3. **One document or many is a safety choice.** One shared document is cheapest (~60 MB for 69
-   tiles), but a local component's `extraCss` would then style every tile. Per-tile documents keep
+   tiles), but a local layout's `extraCss` would then style every tile. Per-tile documents keep
    isolation (`preview-pool.tsx`). The library must let the connector choose.
 4. **A poster capture needs CDATA, every `url()` inlined as `data:`, and must be taken at native size (never scaled inside the SVG; §11c).** The engine stylesheet holds 147 literal `<`, which kills an
    SVG `foreignObject` (XHTML) but not an HTML `<style>`. Wrap the CSS in CDATA
-   (`2026-09-13-gallery-preview-memory.md` §5). The cache key must include component skeleton,
-   theme, palette, mode, `@size`, front matter, engine version and `extraCss`; miss one and the map
+   (`2026-09-13-gallery-preview-memory.md` §5). The cache key must include layout skeleton,
+   palette, palette, mode, `@size`, front matter, engine version and `extraCss`; miss one and the map
    lies about the slide. The red-team (§11a) found two gaps in the earlier note: the live sheets
    reference fonts by URL, which an SVG-as-image does not load (a URL face rendered exactly like a
    missing font in Chromium 131; a data-URL face rendered correctly), so the capture must inline
@@ -156,7 +156,7 @@ Axes, with the candidate values and my pick:
 **The unifying claim, stated so it can fail.** Single, multi and picture-in-picture differ only
 in *which ranges are mounted and at what tier*, **times two stage kinds** (paged, scrolled), which
 differ in input and in how `next` runs. The first draft said "only"; the red-team showed that was too strong (§11a). If a prototype needs a mode-specific code path
-beyond layout, the claim is wrong and the library is three components in a trench coat. This is
+beyond layout, the claim is wrong and the library is three layouts in a trench coat. This is
 the same test the Fuoco demo set for itself in its §12: one set of views, three document types,
 no per-domain change.
 
@@ -176,7 +176,7 @@ would double the surface. §9 asks.
    blank.
 
 **What the library does not do.** It does not render a slide, parse Markdown, sanitize, or know
-what a theme is. Those stay in `single-slide-render.ts`, `lib/core` and the engine.
+what a palette is. Those stay in `single-slide-render.ts`, `lib/core` and the engine.
 
 ## 6. Proposed shape
 
@@ -467,7 +467,7 @@ Safari, pruned capture time, and any of the window, tier or hub work (nothing of
 
 The owner asked to prototype the ideas borrowed from games and CGI (proxies, tile pyramids, derived-data
 caches, budgeted streaming) and measure them. Scratch scripts only, not committed; Chromium 131 and
-Linux WebKit, not iOS. Decks: `focus.md` in two themes (14 slides) and the 120-slide gallery, rendered
+Linux WebKit, not iOS. Decks: `focus.md` in two palettes (14 slides) and the 120-slide gallery, rendered
 by the CLI. Every number below is a median-ish of 4 slides or one run; treat differences under about 2x
 as noise.
 
@@ -489,7 +489,7 @@ spike's "derived vs direct" comparison, whose direct side was the scaled, wrong 
 **2. Pruning the stylesheet saves bytes, not yet time.** Pruning font faces to the used families cut the SVG
 17% (2,135 to 1,778 KB) with identical pixels. Pruning to the CSS rules the slide matches cut it **58% (to
 about 900 KB)**, also pixel-identical, but computing the used rules cost 60 to 165 ms per slide, about what
-it saved on average (per slide, Chromium gained time and WebKit lost it). It pays only with an index built once per theme and class set, as the export player's prune
+it saved on average (per slide, Chromium gained time and WebKit lost it). It pays only with an index built once per palette and class set, as the export player's prune
 effectively has. Not built.
 
 **3. A poster cannot be captured in the background without jank.** Baking 40 tiles while the page scrolled
@@ -517,9 +517,9 @@ input arrives.
 coloured by tokens: **0.8 to 2.5 KB, 0.3 to 2 ms** to generate, against 150 to 300 ms for a poster. Its
 likeness to the real slide is moderate (luminance correlation 0.44 to 0.66 on Chromium, 0.30 to 0.52 on
 WebKit; mean error 12 to 32), and my flat-gray baseline has zero variance, so the correlation comparison
-against it is uninformative. After a theme switch (indaco to cuoio) the recolored wireframe was off by 11
+against it is uninformative. After a palette switch (indaco to cuoio) the recolored wireframe was off by 11
 to 20; the stale poster was off by 10 on three slides and 48 on the title slide, so a wireframe beats a
-stale poster only where the theme changes the slide a lot. (The WebKit stale-poster rows used the scaled
+stale poster only where the palette changes the slide a lot. (The WebKit stale-poster rows used the scaled
 capture from finding 1 and are not usable.) **Verdict: keep it as the tier for cold start and for
 interaction time, when a poster cannot be afforded; do not treat it as a poster replacement.** It still
 needs a look-at-it check before it ships.
@@ -634,7 +634,7 @@ the real engine), the 1280 capture at thumbnail size, and the supersede and idle
    hitch at input onset", and it must be measured in the first real build.
 4. The wireframe is the interaction-time tier, behind a visual check. The ladder reads placeholder,
    wireframe, poster, live.
-5. Static content (the component gallery) and exports are baked off the user's machine (CI, export), because
+5. Static content (the layout gallery) and exports are baked off the user's machine (CI, export), because
    foreground baking costs a hitch per tile.
 6. The used-rule CSS index is a candidate optimization, not a given.
 
@@ -801,7 +801,7 @@ re-checked marked **verified**:
    export). A sandboxed capture frame is one more document that WebKit never frees and that counts against the live
    budget, and it owes a #22 justification. The poster key is defined two ways (constraint 4 says the renderer's own
    slice-cache key; §11c.5 normalizes `outerHTML` with a regex), and the regex is a standing invariant any new
-   component that mints position-based ids can break silently. IndexedDB persistence adds versioning across engine
+   layout that mints position-based ids can break silently. IndexedDB persistence adds versioning across engine
    releases. P2 needs the Fuoco fix, stamping, the pool API and capture together, which is the stacked-PR trap
    (HARD RULE #17). **Verified:** `@laticent/fuoco` is not on npm (404) and is `AGPL-3.0-only`, so a published package
    buys a demo page and API-freeze pressure but no users yet.
@@ -1097,7 +1097,7 @@ The last two pieces of the 2789 follow-up. Both are rulings with a small change 
   no labels and no steps, so the pills stay there. This session also weighed pills as a map tier (a tile kind Veduta can
   fall to) and chose against it: a pill is a label you read, a tile now carries the same label (below), and the ladder
   falls only when a budget binds, which no shipped host's does.
-- **What the pills carried moves onto the tiles.** Outside the Read stop a pill's visible text is the slide's component
+- **What the pills carried moves onto the tiles.** Outside the Read stop a pill's visible text is the slide's layout
   class, which no slide renders, so a tile that shows only a picture would have dropped the one deck-wide view of the
   classes (an inversion found this in the first draft, which claimed nothing was lost). Tiles now carry it as a caption
   beside the number (`MapRail`'s `caption`, filled by `StudioMap` from `slideClass` outside Read). In Read a pill shows
@@ -1159,7 +1159,7 @@ API is built here; the Safari device number is still owed.
   the frame check live in `pool-capture.ts`, a chunk the pool imports on the first capture, because every grid that
   pools its frames loads `preview-pool.tsx` eagerly and only the slide map captures.
 - **The Studio map stores them** (`StudioMap.tsx`). The key is `posterKey` of the slide's text with a look that carries
-  the theme, palette, mode, finish and theme CSS, front matter, the slide's place and the deck's length (a page number),
+  the palette, palette, mode, finish and palette CSS, front matter, the slide's place and the deck's length (a page number),
   and every plain directive carried from earlier slides (section 11n). A deck that trips a deck-derived fact
   (`DECK_DERIVED_FACTS`: a divider's rail and total, a proof run's ordinal, `glossary: auto`, an expander) draws a slide
   from the whole deck, so its key carries the whole deck and any edit retires its posters. The look is hashed once per
@@ -1239,7 +1239,7 @@ and footer scope (`SLIDE_ONLY_KEYS`, `marp-slide-only.mjs`) and these.
 
 - **Page numbers are not a slide directive.** Front matter `paginate:` numbers the deck and is ON unless it says
   `false` (lib/engine/index.js). One slide opts out with the `no-pagination` class (renamed from `no-paginate`) and back
-  in with `with-pagination`. A component opts its slides out in its manifest, `"chrome": { "pagination": false }`
+  in with `with-pagination`. A layout opts its slides out in its manifest, `"chrome": { "pagination": false }`
   (title, divider and closing, compiled to lib/packages/chrome.generated.js; collage hides the number in its CSS, and `with-pagination` overrides that). A `paginate:` / `_paginate:`
   comment is ignored, and the lint rule `paginate-comment-retired` says what to write. One rule decides it for the
   engine, Export to Marp, the lint and the Studio: lib/core/pagination.js (`paginateOn`, `slidePaginates`). So

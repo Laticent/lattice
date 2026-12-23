@@ -217,7 +217,7 @@ function writePackage(dir, origin) {
   return p;
 }
 
-const PROBE_DECK = `---\ntheme: indaco\n---\n\n<!-- @meta{class="${PKG}"} -->\n\n## Sandbox probe\n\n- First row\n- Second row\n- Third row\n`;
+const PROBE_DECK = `---\npalette: indaco\n---\n\n<!-- @meta{class="${PKG}"} -->\n\n## Sandbox probe\n\n- First row\n- Second row\n- Third row\n`;
 
 function startLogServer() {
   return new Promise((resolve) => {
@@ -432,7 +432,7 @@ async function main() {
 
     // 5 ─ Control: the log server is reachable, so a zero later means something
     const control = path.join(work, 'control.md');
-    fs.writeFileSync(control, `---\ntheme: indaco\n---\n\n## Control\n\n![control](${log.origin}/control.png)\n`);
+    fs.writeFileSync(control, `---\npalette: indaco\n---\n\n## Control\n\n![control](${log.origin}/control.png)\n`);
     const controlOut = path.join(work, 'control.pdf');
     const controlArgs = [CLI, control, controlOut, '--allow-remote'];
     header(5, TOTAL, 'Control: show the test server can be reached', [

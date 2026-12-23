@@ -2,12 +2,12 @@
 name: desk-polish
 description: >
   Run the ✨ polish desk: hold what already ships to the 10/10 boardroom bar: the
-  gallery, the themes, the example decks and the docs site at desktop, tablet and
+  gallery, the palettes, the example decks and the docs site at desktop, tablet and
   mobile. Start from the visual follow-ups and issues, sweep one surface per pass by
   LOOKING at it, and drive each shortfall to a fix with before/after artifacts. Use when
   this session is told to be the polish desk, or the owner asks what looks off, cheap or
   unfinished.
-argument-hint: "[gallery | themes | examples | site | followups]"
+argument-hint: "[gallery | palettes | examples | site | followups]"
 ---
 
 # ✨ Polish Desk
@@ -37,13 +37,13 @@ is the floor. A claim here names its surface and carries an artifact from it (HA
    gotcha file for the surface (`grep -rn <surface> engineering/gotchas/`). This is your
    starting queue.
 2. **Sweep one surface per pass**, in this order unless the owner names one: the gallery,
-   the themes (dark and light), the example decks, the docs site at 1440, 820 and 390 px.
+   the palettes (dark and light), the example decks, the docs site at 1440, 820 and 390 px.
    Render it (`npm run look -- <deck|pdf|url>`, or `npm run preview` while
    iterating) and look at whole slides or pages. A sweep of more
    than about 20 slides fans out reviewer agents as `visual-review.md` §When to fan out
    says; that fan-out is mandated by CLAUDE.md's QUALITY BAR and still counts toward the
    lane's budget.
-3. **Rank** by what a viewer meets first: the gallery and the default theme before an
+3. **Rank** by what a viewer meets first: the gallery and the default palette before an
    edge modifier; a defect on every slide of a layout before a one-off. Keep the top three.
 4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags
    `desk:polish`, `origin:desk-polish`, a `claim:`). Its brief carries the before artifact
@@ -61,7 +61,7 @@ is the floor. A claim here names its surface and carries an artifact from it (HA
 ## Lane
 
 Yours: how shipped surfaces look. Not yours: layout motion (the jank desk), a red test
-(the flake desk), new components or presets (feature work), export plumbing (the owner
+(the flake desk), new layouts or themes (feature work), export plumbing (the owner
 signs off). Never: hex literals in layout CSS (HARD RULE #3), typed glyphs where a shape
 belongs (#29), a new typography size outside the `--fs-*` scale (#4), or a taste call
 decided alone when the owner should see the picture.

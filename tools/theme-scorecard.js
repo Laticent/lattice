@@ -26,11 +26,11 @@
  */
 
 const fs = require('node:fs');
-const { themeEntries, themePath } = require('../lib/theme/files.js');
+const { themeEntries, themePath } = require('../lib/palette/files.js');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const DIST = path.join(ROOT, 'dist', 'lattice.css');
 
 // SCOPE COMES FROM THE MANIFESTS. The hardcoded array this replaces named 13 themes
@@ -60,7 +60,7 @@ const CONTRACT = [
   // categorical band scale (12 paired slots) + role tokens
   ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`]).flat(),
   'on-cat-pale', 'on-cat-edge',
-  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so a palette owns all.
+  // The ramps and the text tiers (spec/PALETTE-1.0.md §4.1): the engine declares none of them, so a palette owns all.
   ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
   'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   // chart family

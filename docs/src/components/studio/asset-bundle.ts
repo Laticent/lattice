@@ -1,4 +1,4 @@
-// The Lattice asset-share format — a portable `.zip` of saved themes, components,
+// The Lattice asset-share format — a portable `.zip` of saved palettes, layouts,
 // finishes and motion.
 //
 // SINCE 2026-09 THE ZIP IS THE PACKAGE FOLDER (engineering/decisions/2026-09-23-portable-
@@ -7,7 +7,7 @@
 // `<name>.manifest.json` plus role files. package-zip.ts maps records to packages and back
 // through the package spine.
 //
-//   <slug>.lattice-theme.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
+//   <slug>.lattice-palette.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
 //                                 + README.md and <slug>-showcase.pdf beside the folder
 //   <slug>.lattice-component.zip  <slug>/<slug>.manifest.json · <slug>.styles.css · <slug>.gallery.md
 //   <slug>.lattice-finish.zip     <slug>/<slug>.manifest.json · <slug>.recipe.json
@@ -73,7 +73,7 @@ export type ParsedScene = { name: string; label: string; description?: string; s
  *  `refused`: packages it would not import, each with the reason. */
 export type ParsedBundle = { themes: ParsedTheme[]; components: ParsedComponent[]; finishes: ParsedFinish[]; scenes: ParsedScene[]; /** Zip plugins; read only when the caller asked for them (`unpackBundle`'s `plugins`), and absent otherwise. */ plugins?: ParsedPlugin[]; notes: string[]; refused: { name: string; why: string }[] };
 
-export const themeZipName = (t: { name: string }) => `${t.name}.lattice-theme.zip`;
+export const themeZipName = (t: { name: string }) => `${t.name}.lattice-palette.zip`;
 export const componentZipName = (c: { name: string }) => `${c.name}.lattice-component.zip`;
 export const finishZipName = (f: { name: string }) => `${f.name}.lattice-finish.zip`;
 export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zip`;
@@ -84,7 +84,7 @@ export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zi
 // SHOWS the look. (Journey reads the `--cat-N` series tokens the derived
 // theme emits; piechart would need `--chart-cat-N-hue`, which it doesn't.)
 export function showcaseDeck(label: string): string {
-	const L = label || 'Your theme';
+	const L = label || 'Your palette';
 	return `---
 size: hd
 pagination: true
@@ -179,20 +179,20 @@ A palette-blind theme for [Lattice](https://lattice.style). Every color is a
 token; the derivation is WCAG-AA in light **and** dark.
 
 ## What's inside
-- \`${t.name}/\` — the theme as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
-${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this theme (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
+- \`${t.name}/\` — the palette as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
+${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this palette (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
 ## Use it
 Open the Studio → **Library** → **Import**. The folder is the same shape a Lattice repo keeps its packages in.
 `;
 }
 
 function componentReadme(c: StudioComponent): string {
-	return `# .${c.name} — a Lattice component
+	return `# .${c.name} — a Lattice layout
 
 A local, palette-blind, scope-checked component for [Lattice](https://lattice.style).
 
 ## What's inside
-- \`${c.name}/\` — the component as a Lattice package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
+- \`${c.name}/\` — the layout as a Lattice package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
 
 ## Use it
 Open the Studio → **Library** → **Import**, then **Insert** it into any deck.
@@ -222,7 +222,7 @@ a PDF.
 
 ## What's inside
 - \`${s.name}/\` — the motion as a Lattice package: \`${s.name}.manifest.json\` and \`${s.name}.scene.json\`, the canonical Anima scene spec (${engineOf(s.spec)} engine).
-${s.poster ? `- \`${s.name}/${s.name}.poster.svg\` — the hero still (keeps \`var(--token)\`, so it recolors with the theme).\n` : ''}${s.art ? `- \`${s.name}/${s.name}.art.svg\` — the authored line-art the scene draws.\n` : ''}
+${s.poster ? `- \`${s.name}/${s.name}.poster.svg\` — the hero still (keeps \`var(--token)\`, so it recolors with the palette).\n` : ''}${s.art ? `- \`${s.name}/${s.name}.art.svg\` — the authored line-art the scene draws.\n` : ''}
 
 ## Use it
 Open the Studio → **Library** → **Import**, then place it via the scene component.
@@ -270,7 +270,7 @@ export async function packBundle(themes: { theme: StudioTheme; showcase?: Blob |
 	const { themePackage, componentPackage, finishPackage, motionPackage } = await packageZip();
 	const pkgs = [...themes.map((t) => themePackage(t.theme)), ...components.map(componentPackage), ...finishes.map(finishPackage), ...scenes.map(motionPackage)];
 	const extras: Record<string, string | Blob> = {
-		'README.md': `# Lattice asset bundle\n\n${themes.length} theme(s) + ${components.length} component(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Lattice package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
+		'README.md': `# Lattice asset bundle\n\n${themes.length} palette(s) + ${components.length} layout(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Lattice package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
 	};
 	for (const { theme, showcase } of themes) if (showcase) extras[`showcases/${theme.name}-showcase.pdf`] = showcase;
 	// A single-item "bundle" still lands under its type folder, so a bundle is always the same shape.
@@ -333,7 +333,7 @@ export async function unpackPackages(zip: any, read: (path: string | undefined) 
 				const declared = (fence ? (p.manifest.contributes as { fences?: Record<string, { placeholder?: unknown }> } | undefined)?.fences?.[fence]?.placeholder : undefined) as unknown;
 				out.plugins?.push({ name: p.name, fence, code, css: p.roles['styles.css'] ?? '', title: typeof p.manifest.title === 'string' ? p.manifest.title : p.name, description: typeof p.manifest.description === 'string' ? p.manifest.description : '', ...(declared && typeof declared === 'object' ? { placeholder: placeholderHint(declared) } : {}), ...(kinds.length ? { kinds } : {}), ...(returns !== undefined ? { returns } : {}) });
 			}
-		} else if (p.type === 'theme') out.themes.push(themeFromPackage(p));
+		} else if (p.type === 'palette') out.themes.push(themeFromPackage(p));
 		else if (p.type === 'component') {
 			const c = componentFromPackage(p);
 			// LINE ENDINGS: the gallery (the Studio's skeleton) is spliced into a deck's source.

@@ -1,7 +1,7 @@
 ---
 marp: true
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · portrait split chrome"
 ---
@@ -24,7 +24,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 `Head of Product · month five`
 
 - The footer sits on the white field
-  - It used to keep the panel's white ink: 1.00:1. Now 5.05:1 at worst, across all 32 themes.
+  - It used to keep the panel's white ink: 1.00:1. Now 5.05:1 at worst, across all 32 palettes.
 
 ---
 

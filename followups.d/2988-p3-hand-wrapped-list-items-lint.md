@@ -15,7 +15,7 @@ why now   — The engine renders Markdown with line breaks on (Marp's convention
             wrapped by hand in the source keeps every wrap as a `<br>`, mid-sentence, at every size. #2988 found
             it on `examples/drawn-not-typed.md` (fixed there, on its path); a scan of the decks finds 37 such
             items in 16 more, e.g. the flowchart and state-chart galleries (4 each), `chart-axis-grammar.md`,
-            `finish-backdrops.md`, `footer-cell.md` (3 each).
+            `finish-showcase.md`, `footer-cell.md` (3 each).
 where     — lib/authoring/lint-core.js (a new rule), then the decks it names
 done when — `lint:deck` warns on a list item continued on an indented line (outside a fence), naming the line,
             and the shipped decks are joined so none warns

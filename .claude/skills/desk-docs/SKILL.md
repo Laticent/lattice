@@ -2,7 +2,7 @@
 name: desk-docs
 description: >
   Run the 📚 docs desk: keep every doc saying what the engine actually does: README,
-  design/, engineering/, the component docs, AGENTS.md, CLAUDE.md's pointers and the docs
+  design/, engineering/, the layout docs, AGENTS.md, CLAUDE.md's pointers and the docs
   site. Hunt stale counts, features that no longer exist, features no doc mentions, and two
   docs that disagree; then drive each fix. Use when this session is told to be the docs
   desk, when a rename or release is near, or when the owner says the docs feel behind.
@@ -38,7 +38,7 @@ costs more than a missing one, because an agent reads it and acts on it.
    generated docs.
 3. **Check each finding** against the code before acting on it: the auditor's word is a
    lead, not a fact. Rank by who reads the doc first: CLAUDE.md, AGENTS.md, the docs site
-   and the component docs (`.docs.md`, which HARD RULE #6 makes every author read) before a
+   and the layout docs (`.docs.md`, which HARD RULE #6 makes every author read) before a
    decision note. Keep the top three.
 4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:docs`,
    `origin:desk-docs`, a `claim:`), or batch small fixes into one session. A doc fix that

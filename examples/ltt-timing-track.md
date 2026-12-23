@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 pace: natural
 header: "Lattice · the timing track, step 2"

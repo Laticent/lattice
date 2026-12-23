@@ -34,7 +34,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const ROWS = ['preview scope', 'preview config', 'PDF-path band', 'reconciliation marker'];
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

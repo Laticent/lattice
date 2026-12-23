@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 ---
 
@@ -33,7 +33,7 @@ The same `--accent` ink on a fixed `--bg-alt` fill — fine on the canvas, wrong
 - Accent-soft callouts
   - The gray chip fill clashes with the tinted `--accent-soft` panel
 - Contrast was audited for the wrong pair
-  - Themes measure `--accent` on `--bg`, but the chip rides `--bg-alt` — mustard fell to 3.89:1, below AA
+  - Palettes measure `--accent` on `--bg`, but the chip rides `--bg-alt` — mustard fell to 3.89:1, below AA
 
 ---
 

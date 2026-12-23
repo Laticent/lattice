@@ -104,7 +104,7 @@ const runs = api(`repos/${repo}/actions/workflows/golden-bless.yml/runs?per_page
   .sort((a, b) => a.created_at.localeCompare(b.created_at));
 
 // Could anything that renders this first-time golden have changed between two commits?
-// golden-affected's own classification: the deck's markdown, its component directory, or
+// golden-affected's own classification: the deck's markdown, its layout directory, or
 // any shared input (which golden-diff answers by rendering galleries, never decks).
 function movedBetween(from, to, created) {
   if (from === to) return () => false;

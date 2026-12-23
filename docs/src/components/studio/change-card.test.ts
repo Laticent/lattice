@@ -8,7 +8,7 @@ import { applyRows, cardHistoryLabel, type RowState, reconcile, rowDetailRuns, r
 import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
 
-const DECK = '---\ntheme: cuoio\n---\n\n# Title\n\n---\n\n## Revenue\n\nUp a bit.\n\n---\n\n## Costs\n\nUp too.\n\n---\n\n## Hiring\n\nSome.\n';
+const DECK = '---\npalette: cuoio\n---\n\n# Title\n\n---\n\n## Revenue\n\nUp a bit.\n\n---\n\n## Costs\n\nUp too.\n\n---\n\n## Hiring\n\nSome.\n';
 type RawIn = { action: string; slide: number; body: string; key?: string; value?: string | null; block?: boolean };
 // The card row for a raw edit, by the same before/after rule as mastro-agent's describeEdit.
 const prop = (raw: RawIn): ChatProposal => {
@@ -84,10 +84,10 @@ describe('undoRows', () => {
 	});
 
 	it('will not apply a deck setting the author changed since the proposal', () => {
-		const set = prop({ action: 'frontmatter', slide: 0, body: 'onyx', key: 'theme', value: 'onyx' });
-		const changed = DECK.replace('theme: cuoio', 'theme: indaco');
+		const set = prop({ action: 'frontmatter', slide: 0, body: 'onyx', key: 'palette', value: 'onyx' });
+		const changed = DECK.replace('palette: cuoio', 'palette: indaco');
 		expect(applyRows(changed, [set], ['waiting'], [0]).refused).toEqual([0]);
-		expect(getFrontMatter(applyRows(DECK, [set], ['waiting'], [0]).source, 'theme')).toBe('onyx');
+		expect(getFrontMatter(applyRows(DECK, [set], ['waiting'], [0]).source, 'palette')).toBe('onyx');
 	});
 
 	it('restores a deck setting by key, including one that did not exist before', () => {

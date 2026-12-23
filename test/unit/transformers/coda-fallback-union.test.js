@@ -3,7 +3,7 @@
  *
  * Two tiers render the trailing beats' chrome (lib/base/base.modifiers.css §
  * THE TRAILING BEATS' CHROME). Tier 1 keys on the `.below-note` WRAPPER and names
- * no component: the kernel only emits that wrapper where `rendersBeat` said yes, so
+ * no layout: the kernel only emits that wrapper where `rendersBeat` said yes, so
  * the class IS the permission and there is nothing left for CSS to decide. (It is
  * keyed on the wrapper rather than on `.cell-coda` because the cell is a DOM PATH —
  * a hand-authored `.below-note` that the Form transform folds into `.cell-stage` is
@@ -15,14 +15,14 @@
  *
  * WHAT ROTTED, MEASURED. The annotation register used to be a hand-written
  * OPT-IN union of seventeen layouts. Rendered through the real emulator, one
- * probe slide per component, measured in Chromium: 15 layouts got the spark and
+ * probe slide per layout, measured in Chromium: 15 layouts got the spark and
  * 19 that render a below-note got an ordinary one instead. Two of the seventeen
- * — `timeline` and `principles` — are not components but VARIANT classes, so the
+ * — `timeline` and `principles` — are not layouts but VARIANT classes, so the
  * union was also reaching across an axis it never declared: `timeline` was its
  * only route into an `inventory timeline` slide. (An earlier revision of this
  * docstring said those arms "had never matched anything in any render." That was
  * wrong, and wrong in a way this file should record: the probe behind it rendered
- * one slide per component NAME and never composed a variant, so it could not have
+ * one slide per layout NAME and never composed a variant, so it could not have
  * seen a match if one existed.)
  *
  * THIS TEST DERIVES, IT DOES NOT MIRROR. The expected set comes from
@@ -126,13 +126,13 @@ describe('coda CSS-only fallback union', () => {
     assert.deepEqual(missing, [],
       `these layouts render a below-note but are absent from the CSS-only fallback: ${missing.join(', ')}`);
     assert.deepEqual(stale, [],
-      `these names are in the CSS-only fallback but render no below-note (or are not components at all): ${stale.join(', ')}`);
+      `these names are in the CSS-only fallback but render no below-note (or are not layouts at all): ${stale.join(', ')}`);
   });
 
   test('every name in the union is a real component', () => {
     const unknown = fallbackUnions()[0].filter((n) => !CATALOG[n]);
     assert.deepEqual(unknown, [],
-      `the fallback names layouts that are not components: ${unknown.join(', ')}. NOTE a VARIANT class (\`timeline\`, \`principles\`) is also refused here and that is deliberate — the register is keyed on the wrapper, so a variant needs no arm of its own.`);
+      `the fallback names layouts that are not layouts: ${unknown.join(', ')}. NOTE a VARIANT class (\`timeline\`, \`principles\`) is also refused here and that is deliberate — the register is keyed on the wrapper, so a variant needs no arm of its own.`);
   });
 
   test('tier 1 names no component', () => {
@@ -158,7 +158,7 @@ describe('coda CSS-only fallback union', () => {
       // a bare `section.<layout>` is the per-layout enumeration coming back.
       const perLayout = /section\.[a-z][\w-]*/.exec(line.replace(/section:is\([^)]*\)/g, ''));
       assert.equal(perLayout, null,
-        `the annotation register must be component-blind, found \`${perLayout?.[0]}\` in: ${line.trim()}`);
+        `the annotation register must be layout-blind, found \`${perLayout?.[0]}\` in: ${line.trim()}`);
     }
     // All three arms of the register must be present. Adding a layout to one or two
     // of them used to produce a half-styled note rather than a visible failure.

@@ -235,10 +235,10 @@ function processEntry(graph, entry, distDir = DIST) {
 	const entryFileName = findEntryChunk(graph, entry.sourceSuffix);
 	if (!entryFileName) {
 		// Fail loudly, not a silent skip: a future rename/move of an island's
-		// entry component (or a Vite chunking-strategy change that stops
+		// entry layout (or a Vite chunking-strategy change that stops
 		// giving it its own facade chunk) must not quietly regress this
 		// optimization to zero with nothing but a log line to notice it by.
-		throw new Error(`inject-modulepreload: no chunk found for ${entry.sourceSuffix} (${entry.page}) — did the component move, or does it no longer get its own facade chunk?`);
+		throw new Error(`inject-modulepreload: no chunk found for ${entry.sourceSuffix} (${entry.page}) — did the layout move, or does it no longer get its own facade chunk?`);
 	}
 	const { jsChunks, cssFiles } = resolveTransitiveDeps(graph, entryFileName, entry.eagerDynamicImportSuffixes);
 	const leaks = findLazyOnlyLeaks(graph, jsChunks, entry.lazyOnlySuffixes);

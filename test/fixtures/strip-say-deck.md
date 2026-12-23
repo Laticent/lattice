@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 ---
 
 # Caption Disclosure Fixture

@@ -23,7 +23,7 @@ const SEEDED = 'e2e-mermaid-motion-seeded';
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 motion: on
 ---
 

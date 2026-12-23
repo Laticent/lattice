@@ -16,10 +16,10 @@ const { createEngine } = require('../../../lib/engine/index.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-const CUOIO = fs.readFileSync(path.join(ROOT, 'dist', 'themes', 'cuoio-min.css'), 'utf8');
-const CUOIO_DARK = fs.readFileSync(path.join(ROOT, 'dist', 'themes', 'cuoio-dark-min.css'), 'utf8');
-const DECK = '---\ntheme: cuoio\n---\n\n# Quarterly review\n\nRevenue grew in every region.\n';
-const PANES = '---\ntheme: cuoio\n---\n\n<!-- @meta{layout=columns} -->\n\n## Two sides\n\n### Left\n\nOne.\n\n### Right\n\nTwo.\n';
+const CUOIO = fs.readFileSync(path.join(ROOT, 'dist', 'palettes-min', 'cuoio-min.css'), 'utf8');
+const CUOIO_DARK = fs.readFileSync(path.join(ROOT, 'dist', 'palettes-min', 'cuoio-dark-min.css'), 'utf8');
+const DECK = '---\npalette: cuoio\n---\n\n# Quarterly review\n\nRevenue grew in every region.\n';
+const PANES = '---\npalette: cuoio\n---\n\n<!-- @meta{layout=columns} -->\n\n## Two sides\n\n### Left\n\nOne.\n\n### Right\n\nTwo.\n';
 const SENTINEL = '/* precomposed */section{color:red}';
 
 function composed() {
@@ -63,7 +63,7 @@ describe('preparedPreviewCss', () => {
     const opts = { preparedPreviewCss: { css: SENTINEL } };
     assert.notEqual(createEngine().render(DECK, undefined, opts).css, SENTINEL, 'not a preview');
     assert.notEqual(createEngine().render(DECK.replace('cuoio', 'indaco'), undefined, { ...opts, preview: true }).css, SENTINEL, 'another theme');
-    assert.notEqual(createEngine().render(DECK.replace('theme: cuoio', 'theme: cuoio\nsize: 4:3'), undefined, { ...opts, preview: true }).css, SENTINEL, 'another size');
+    assert.notEqual(createEngine().render(DECK.replace('palette: cuoio', 'palette: cuoio\nsize: 4:3'), undefined, { ...opts, preview: true }).css, SENTINEL, 'another size');
     assert.notEqual(createEngine().render(DECK, undefined, { ...opts, preview: true, styles: 'flat' }).css, SENTINEL, 'flat styles');
     assert.notEqual(createEngine().render(PANES, undefined, { ...opts, preview: true }).css, SENTINEL, 'panes');
   });
@@ -104,7 +104,7 @@ describe('preparedPreviewCss for the dark twin', () => {
       fs.readdirSync(path.join(ROOT, d)).filter((n) => n.endsWith('.md')).map((n) => path.join(d, n)));
     let served = 0;
     for (const f of decks) {
-      const md = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^(---\n[\s\S]*?)^(theme|size):.*\n/gm, '$1');
+      const md = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^(---\n[\s\S]*?)^(palette|size):.*\n/gm, '$1');
       const fresh = createEngine().render(md, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: light } });
       if (!fresh.css.startsWith(light)) continue; // a deck with panes composes its own sheet: declined, as for light
       served++;

@@ -121,7 +121,7 @@ function sourceStylesheets() {
       else if (entry.name.endsWith('.css')) out.push(p);
     }
   };
-  for (const dir of ['lib', 'themes']) walk(path.join(ROOT, dir));
+  for (const dir of ['lib', 'palettes']) walk(path.join(ROOT, dir));
   return out;
 }
 

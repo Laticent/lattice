@@ -17,7 +17,7 @@ const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const lintCore = require('../../../lib/authoring/lint-core');
 const engine = require('../../../lib/engine');
 
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const rewrites = (md) => findBoldLeads(md).map((h) => h.replaceLine);
 
 describe('findBoldLeads: each bold-lead shape and its rewrite', () => {

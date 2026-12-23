@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: After the #1059 divider merged, on-device use surfaced four issues — the first slide had no line (inconsistency), the controls had no physical grouping, the context-sensitivity was shallow (a body slide offered H1, a title slide would offer a list), and the look wasn't settled. We ran a 5-way VISUAL design competition (Editorial hairline · Segmented control · Floating command pill · Spectrum trim rail · Notched tab), rendered all five live in a comparison artifact, and the user picked a HYBRID: Register's circular structural caps on the line + Halo's floating content pill. The shipped divider is a COLUMN — a full-width hairline carrying circular caps (collapse left, delete right) on EVERY slide (the structural register), and, only on the ACTIVE slide, a floating rounded pill (context Format group · divider · insert · settings — the content register). SHAPE (circle vs rounded pill), not color, tells the two registers apart, so the split is colorblind-safe (load-bearing, per the user). Only the active slide's pill ever shows, so the accent bloom never becomes a column of glows. Separately, the HEADING register is now grammar-driven: the slide `_class`'s heading slot (from `dist/docs/grammar.json`, built from the component manifests) decides H1 (title family) vs H2 (body) — never both — threaded studio.astro → StudioShell → ComposeView → registers.ts; unknown classes stay permissive; eyebrow/subtitle/insight/note stay block-driven (they're base modifiers the engine renders on any class). Verified on the real Studio surface at 390/1440, light+dark: caps on every slide, pill only on active, H1-only on the title, H2-only on content, collapse/delete-confirm/apply all work. registers.test.ts covers the grammar cases (19 pass).
+summary: After the #1059 divider merged, on-device use surfaced four issues — the first slide had no line (inconsistency), the controls had no physical grouping, the context-sensitivity was shallow (a body slide offered H1, a title slide would offer a list), and the look wasn't settled. We ran a 5-way VISUAL design competition (Editorial hairline · Segmented control · Floating command pill · Spectrum trim rail · Notched tab), rendered all five live in a comparison artifact, and the user picked a HYBRID: Register's circular structural caps on the line + Halo's floating content pill. The shipped divider is a COLUMN — a full-width hairline carrying circular caps (collapse left, delete right) on EVERY slide (the structural register), and, only on the ACTIVE slide, a floating rounded pill (context Format group · divider · insert · settings — the content register). SHAPE (circle vs rounded pill), not color, tells the two registers apart, so the split is colorblind-safe (load-bearing, per the user). Only the active slide's pill ever shows, so the accent bloom never becomes a column of glows. Separately, the HEADING register is now grammar-driven: the slide `_class`'s heading slot (from `dist/docs/grammar.json`, built from the layout manifests) decides H1 (title family) vs H2 (body) — never both — threaded studio.astro → StudioShell → ComposeView → registers.ts; unknown classes stay permissive; eyebrow/subtitle/insight/note stay block-driven (they're base modifiers the engine renders on any class). Verified on the real Studio surface at 390/1440, light+dark: caps on every slide, pill only on active, H1-only on the title, H2-only on content, collapse/delete-confirm/apply all work. registers.test.ts covers the grammar cases (19 pass).
 ---
 
 # Compose divider — the design competition, the hybrid, and grammar-driven registers
@@ -68,7 +68,7 @@ grouping (pill container + divider), the shape-coded register split, and a settl
 
 The context-sensitivity fix the user asked for: *"driven by the grammar and semantics of how the slide
 is authored."* Research (`engineering/` scratch) confirmed a machine-readable per-class grammar already
-exists — each component manifest's `slots` (surfaced in `dist/docs/grammar.json`) declares its heading
+exists — each layout manifest's `slots` (surfaced in `dist/docs/grammar.json`) declares its heading
 slot: `title` → `h1`, `content`/`cards-grid`/`closing`/`divider`/`split-compare` → `h2`, `big-number`
 → none. So the **heading register** is now grammar-driven:
 
@@ -80,7 +80,7 @@ slot: `title` → `h1`, `content`/`cards-grid`/`closing`/`divider`/`split-compar
   body slide or an H2 on a title. A class **not in the map** (unknown, or one with no heading slot)
   stays **permissive** (both) — the control is never silently dropped on an unrecognized class.
 - **Scope decision:** only the HEADING register is grammar-gated. Eyebrow / subtitle / key-insight /
-  below-note are BASE modifiers the engine renders on *any* class (not per-component slots), so gating
+  below-note are BASE modifiers the engine renders on *any* class (not per-layout slots), so gating
   them by slots would diverge from what the engine actually renders — they stay driven by the caret's
   block context (a code label adjacent to a heading, a trailing blockquote, a trailing em-dash).
 

@@ -51,7 +51,7 @@ describe('palette', () => {
     test(`palette: ${name} defines all ${REQUIRED_DIAGRAM_VARS.length} required palette tokens`, () => {
       const p = loadPalette(name);
       const missing = REQUIRED_DIAGRAM_VARS.filter(v => !p.vars[v]);
-      assert.deepEqual(missing, [], `missing vars in themes/${name}/${name}.css: ${missing.join(', ')}`);
+      assert.deepEqual(missing, [], `missing vars in palettes/${name}/${name}.css: ${missing.join(', ')}`);
     });
 
     test(`palette: ${name} no longer carries the legacy MERMAID THEME CSS sentinel`, () => {
@@ -59,7 +59,7 @@ describe('palette', () => {
       assert.equal(
         p.raw.indexOf('===== MERMAID THEME CSS ====='),
         -1,
-        `themes/${name}/${name}.css still contains the legacy sentinel comment; the post-sentinel CSS now lives in lattice-diagram.css`,
+        `palettes/${name}/${name}.css still contains the legacy sentinel comment; the post-sentinel CSS now lives in lattice-diagram.css`,
       );
     });
 
@@ -69,7 +69,7 @@ describe('palette', () => {
       const p = loadPalette(name);
       const own = parsePaletteVars(p.raw);
       const mermaid = Object.keys(own).filter((v) => /^(mermaid-|diagram-(stroke|line|accent-warm|active|done|critical|today|note)|c-(container|subcontainer|on-))/.test(v));
-      assert.deepEqual(mermaid, [], `themes/${name}/${name}.css declares Mermaid colors: ${mermaid.join(', ')}`);
+      assert.deepEqual(mermaid, [], `palettes/${name}/${name}.css declares Mermaid colors: ${mermaid.join(', ')}`);
     });
   }
 });

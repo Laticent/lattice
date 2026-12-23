@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Laticent · symbols fallback"
 footer: "Lattice Symbols · the same glyphs on every machine"

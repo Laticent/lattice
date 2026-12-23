@@ -90,7 +90,7 @@ function statefulPanel(initial = CHOICE) {
 		const [v, setV] = React.useState<NarrationChoice>(initial);
 		return (
 			<NarrationExportOptions
-				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'}
 				project={async () => ['A sentence.']}
 				value={v}
 				onChange={(next) => { emitted.push(next); setV(next); }}
@@ -104,7 +104,7 @@ function statefulPanel(initial = CHOICE) {
 const panel = () =>
 	render(
 		<NarrationExportOptions
-			source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+			source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'}
 			project={async () => ['A sentence.']}
 			value={CHOICE}
 			onChange={() => {}}
@@ -220,7 +220,7 @@ describe('the copy at rest', () => {
 		onDeviceBakeVoice.mockResolvedValue({ rung: 'kokoro' as const, model: 'hexgrad/kokoro-82m', voice: 'af_sky', speed: 1 });
 		render(
 			<NarrationExportOptions
-				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'}
 				project={async () => ['A sentence.']}
 				value={{ captions: false, audio: false, voice: VOICE, allowPartial: false }}
 				onChange={() => {}}
@@ -238,7 +238,7 @@ describe('the Guide switch', () => {
 		listTtsCatalog.mockResolvedValue({ models: [], reachable: true });
 		voiceAvailability.mockResolvedValue({ rung: 'kokoro', openRouterReady: false, kokoroReady: true, kokoroCached: true, kokoroSupported: true, webgpu: true, speechAllowed: false });
 		onDeviceBakeVoice.mockResolvedValue({ rung: 'kokoro' as const, model: 'hexgrad/kokoro-82m', voice: 'af_sky', speed: 1 });
-		return render(<NarrationExportOptions source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'} project={async () => ['A sentence.']} value={value} onChange={onChange} />);
+		return render(<NarrationExportOptions source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'} project={async () => ['A sentence.']} value={value} onChange={onChange} />);
 	};
 
 	it('waits for narration, then starts on', async () => {
@@ -278,7 +278,7 @@ describe('a fully-rehearsed deck states its wait', () => {
 	async function rehearsed(extra: Record<string, unknown>) {
 		measureOverride = { ...REHEARSED, ...extra };
 		listTtsCatalog.mockResolvedValue({ models: [{ id: VOICE.model, name: 'Kokoro', voices: ['af_heart'] }], reachable: true });
-		render(<NarrationExportOptions source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'} project={async () => ['A sentence.']} value={CHOICE} onChange={() => {}} />);
+		render(<NarrationExportOptions source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'} project={async () => ['A sentence.']} value={CHOICE} onChange={() => {}} />);
 		// NOT /already prepared/ — the SPINNER says "checking what this device has already
 		// prepared…", so that regex matches before the measurement exists and every assertion
 		// below then reads an empty bill. Wait for a line only the settled bill renders.
@@ -340,7 +340,7 @@ describe('when the chosen voice does not speak the deck’s language', () => {
 	const panelWithLang = (lang: string, choice = CHOICE) =>
 		render(
 			<NarrationExportOptions
-				source={`---\ntheme: indaco\nlang: ${lang}\n---\n\n# One\n\nA sentence.\n`}
+				source={`---\npalette: indaco\nlang: ${lang}\n---\n\n# One\n\nA sentence.\n`}
 				project={async () => ['A sentence.']}
 				value={choice}
 				onChange={() => {}}
@@ -498,7 +498,7 @@ describe('pending, while the bill is measured', () => {
 		const seen: { pending: boolean; bill: boolean }[] = [];
 		render(
 			<NarrationExportOptions
-				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'}
 				project={async () => ['A sentence.']}
 				value={CHOICE}
 				onChange={() => {}}
@@ -517,7 +517,7 @@ describe('pending, while the bill is measured', () => {
 		const seen: boolean[] = [];
 		render(
 			<NarrationExportOptions
-				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				source={'---\npalette: indaco\n---\n\n# One\n\nA sentence.\n'}
 				project={async () => ['A sentence.']}
 				value={{ ...CHOICE, audio: false, captions: false }}
 				onChange={() => {}}

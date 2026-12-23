@@ -2,7 +2,7 @@
 
 > Pie or donut chart with legend — proportional wedges.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Wedges, their radial gradients, the percentages and the legend are all one `<svg>`. A wedge is an arc path, and keeping the legend inside the same drawing means a swatch hue can never drift from the slice it names.
 
@@ -81,7 +81,7 @@ Use for part-to-whole breakdowns with three to six slices. Add the `donut` modif
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `donut` — donut
 
@@ -107,14 +107,14 @@ Refreshed weekly · figures from the time-tracking export
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — comparable parts but precise differences matter
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — the values are independent metrics, not a partition
-- [`big-number`](../../../../components/statement/big-number/big-number.docs.md) — the headline is one slice, not the breakdown
-- [`kpi`](../../../../components/evidence/kpi/kpi.docs.md) — the slices need status framing and targets
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — the values are independent metrics, not a partition
+- [`big-number`](../../../../layouts/statement/big-number/big-number.docs.md) — the headline is one slice, not the breakdown
+- [`kpi`](../../../../layouts/evidence/kpi/kpi.docs.md) — the slices need status framing and targets
 
 ## Demo deck
 

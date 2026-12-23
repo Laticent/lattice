@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * inside it, so it can outlive the column.
  *
  * WHY. Closing the docked settings used to unmount the column, and the preview pool inside it with
- * it. WebKit never frees a preview document whose frame is destroyed, so the preset tiles stranded
+ * it. WebKit never frees a preview document whose frame is destroyed, so the theme tiles stranded
  * ~30 MB on every close and reopen (Playwright WebKit, 8 new documents per reopen;
  * `engineering/decisions/2026-09-26-render-drift-and-unclosed-comments.md` §5).
  *

@@ -144,7 +144,7 @@ input gate; a photo named in the front matter or finish CSS was not seen; and th
 had introduced, and an overclaim. The regression: a weight tie-break that picked 600 for weight 500 out of {400, 600}
 (Barlow Condensed), where CSS draws 400; `cssWeightFor` now implements CSS Fonts 4's matching outright. The overclaim:
 that commit said each of its fixes had a failing-arm test, and four did not; `417aad39` added them and says so. It also
-found a library photo named in a custom theme's CSS, a case-sensitive `asset:` check, list markers' faces, and an
+found a library photo named in a custom palette's CSS, a case-sensitive `asset:` check, list markers' faces, and an
 unswallowed stamp failure, all fixed with a failing-arm test (9 arms red, 119 tests 5x alone and 4x in parallel).
 
 **Verified in WebKit, not on iOS.** In Playwright's WebKit build a returning load shows every tile as a still drawn in

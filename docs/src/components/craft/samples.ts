@@ -223,17 +223,17 @@ export const THEME_EVERGREEN = `/* @theme evergreen
 }
 `;
 
-/** The slide the component labs style. Plain markdown, no component class yet. */
+/** The slide the component labs style. Plain markdown, no layout class yet. */
 export const SLIDE_PLAIN = `<!-- @meta{content} -->
 
 ## A slide with nothing but a heading and a paragraph.
 
 The engine gives you a section, a stage, and your words. Everything
-past that is the component's CSS.
+past that is the layout's CSS.
 `;
 
 /** A hand-written component: the smallest thing that counts as one. */
-export const SLIDE_CUSTOM_COMPONENT = `<!-- @meta{class=takeaway} -->
+export const SLIDE_CUSTOM_LAYOUT = `<!-- @meta{class=takeaway} -->
 
 ## We should renew the contract.
 
@@ -242,7 +242,7 @@ export const SLIDE_CUSTOM_COMPONENT = `<!-- @meta{class=takeaway} -->
 - The team already knows the tool
 `;
 
-export const CSS_CUSTOM_COMPONENT = `/* Every selector hangs off the slide's stage cell — the box your
+export const CSS_CUSTOM_LAYOUT = `/* Every selector hangs off the slide's stage cell — the box your
  * content lands in. The heading is NOT in here; the engine gives it
  * its own cell above (.cell-masthead), already styled. */
 section.takeaway > .cell-stage {
@@ -278,9 +278,9 @@ section.takeaway.takeaway > .cell-stage > ul > li {
 `;
 
 /**
- * The scaffold's starting point — byte-for-byte what `npm run new:component
- * takeaway --bucket statement --function statement --form canvas --substance
- * structure` writes to `takeaway.styles.css` (tools/new-component.js). The capstone
+ * The scaffold's starting point — byte-for-byte what `npm run new:layout
+ * takeaway --bucket statement --purpose statement --frame canvas --content
+ * structure` writes to `takeaway.styles.css` (tools/new-layout.js). The capstone
  * lab opens on THIS, not on the finished component, so the reader builds the thing
  * rather than reading it — and the first move is a real one: the scaffold anchors on
  * `section.takeaway`, and rule 3 says to move it to `> .cell-stage`.
@@ -288,7 +288,7 @@ section.takeaway.takeaway > .cell-stage > ul > li {
  * Keep this in sync with the generator's template. It is the one seed in this file
  * that claims to MATCH a command the reader just ran in their own terminal.
  */
-export const CSS_COMPONENT_STUB = `/* takeaway — statement · canvas · structure
+export const CSS_LAYOUT_STUB = `/* takeaway — statement · canvas · structure
  *
  * Palette-blind: every color goes through var(--token). No hex literals.
  * See lib/base/ for the cascade and design/design-system.md for the model.

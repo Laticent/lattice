@@ -105,7 +105,7 @@ fi
 #     committed (.gitignore, 2026-08-17), so a fresh container has neither. Almost
 #     everything here needs them: `node dist/lattice.js`, the unit and
 #     integration suites, the docs site, and the agent-facing catalog
-#     dist/docs/components.pick.md that CLAUDE.md tells you to grep. ~16s, no
+#     dist/docs/layouts.pick.md that CLAUDE.md tells you to grep. ~16s, no
 #     browser. Idempotent — a no-op when they are already current.
 # A build failure must NOT abort the hook under `set -euo pipefail`, because everything
 # below it — poppler-utils and CHROME_PATH — is what the render pipeline needs. But a

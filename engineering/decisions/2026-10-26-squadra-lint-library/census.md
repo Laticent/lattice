@@ -47,7 +47,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 - `unknown-map-region` — top-level bullet name vs basemap vocab (slide class picks world/us); message already computes a did-you-mean but attaches no replace [findUnknownMapRegions@3157 (rule at L3190)]
 - `typed-shape-glyph` — line vs curated glyph table; grouped per slide for output only; advice varies by context [findTypedShapeGlyphs@3245 (rule at L3290)]
 - `pill-shape-crowded` — one inline span + pill kernel [findCrowdedShapePills@3591 (rule at L3600)]
-- `bracket-list-closed-early` — one lone span on a component slide; fix text already carries a computed repaired string [findStrayBracketAfterQuote@3647 (rule at L3657)]
+- `bracket-list-closed-early` — one lone span on a layout slide; fix text already carries a computed repaired string [findStrayBracketAfterQuote@3647 (rule at L3657)]
 - `pill-literal` — one span + pill kernel diagnose [findLiteralPills@3824 (rule at L3856)]
 - `callout-spelling` — one span (`@legend` anchored) + slide class reader; fix is a swap to `@callout` [findLegendSpans@3895 (rule at L3940)]
 - `spark-literal` — one span + spark kernel diagnose [findLiteralSparks@4118 (rule at L4121)]
@@ -115,7 +115,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `unknown-map-region` | D | H | deck-markdown | findUnknownMapRegions@3157 (rule at L3190) | top-level bullet name vs basemap vocab (slide class picks world/us); message already computes a did-you-mean but attaches no replace |
 | `typed-shape-glyph` | D | H | deck-markdown | findTypedShapeGlyphs@3245 (rule at L3290) | line vs curated glyph table; grouped per slide for output only; advice varies by context |
 | `pill-shape-crowded` | D | H | deck-markdown | findCrowdedShapePills@3591 (rule at L3600) | one inline span + pill kernel |
-| `bracket-list-closed-early` | D | H | deck-markdown | findStrayBracketAfterQuote@3647 (rule at L3657) | one lone span on a component slide; fix text already carries a computed repaired string |
+| `bracket-list-closed-early` | D | H | deck-markdown | findStrayBracketAfterQuote@3647 (rule at L3657) | one lone span on a layout slide; fix text already carries a computed repaired string |
 | `spark-too-big` | C | M:replace | other | sparkFitFindings@3743 (rule at L3753) | needs Studio browser measurements passed in (reports); not decidable from source |
 | `pill-literal` | D | H | deck-markdown | findLiteralPills@3824 (rule at L3856) | one span + pill kernel diagnose |
 | `legend-span` | C | H | deck-markdown | findLegendSpans@3895 (rule at L3905) | several branches cross-check the slide's table cells / mark names and a per-slide cap |
@@ -209,7 +209,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `bad-render-target-value` | D | H | yaml | findBadRenderTargetValues@8299 (rule at L8333) | machine fix DELIBERATELY refused in source (polarity ambiguity) |
 | `nested-render-target-key` | D | H | yaml | findNestedRenderTargetKeys@8389 (rule at L8397) | machine fix deliberately refused (three plausible repairs) |
 | `unknown-color-mode` | D | M:suggest | yaml | findUnknownColorMode@8433 (rule at L8450) |  |
-| `deck-wide-component` | C | H | yaml | findRefusedDeckClass@8479 (rule at L8508) | component branch is D; color-mode branch reads `color-mode:` too |
+| `deck-wide-component` | C | H | yaml | findRefusedDeckClass@8479 (rule at L8508) | layout branch is D; color-mode branch reads `color-mode:` too |
 | `unknown-claim` | D | M:suggest | yaml | findUnknownClaim@8528 (rule at L8538) |  |
 | `unknown-stamp` | D | M:suggest | yaml | findUnknownStamp@8554 (rule at L8564) |  |
 | `unknown-tone` | D | M:suggest | yaml | findUnknownToneStyle@8579 (rule at L8589) |  |
@@ -255,8 +255,8 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 |---|---|---|---|---|---|---|
 | `checkVariantDeclaration` | R | R | N | VARIANT_DECL_IGNORE (allowlist, no stale check) | json | manifest variants vs CSS root modifiers + transform dispatch tokens |
 | `checkTagClustering` | R | R | N | SINGLETON_TAGS (no stale check; unused vocab terms ARE reported) | json | tag usage counted across all manifests |
-| `checkThemeManifestCoverage` | R | R | - | none | json | themes/*.css <-> manifest bijection |
-| `checkThemeManifestShape` | D | D | - | none | json | manifest vs theme.schema.json via ajv; already declarative |
+| `checkThemeManifestCoverage` | R | R | - | none | json | palettes/*.css <-> manifest bijection |
+| `checkThemeManifestShape` | D | D | - | none | json | manifest vs palette.schema.json via ajv; already declarative |
 | `checkThemeRoles` | R | C | - | none | json | manifest role vs the CSS's @import and token count |
 | `checkThemeIdentity` | R | D | - | none | css | filename vs `@theme` directive vs manifest name |
 | `checkPackageIdentity` | R | R | - | none | json | package spine vs manifest-schema sweep counts |
@@ -267,8 +267,8 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `checkLayoutOwnership` | R | R | N | CO_OWNED_LAYOUTS (no stale check) | js | layout claimed by >1 transformer |
 | `checkComponentNames` | R | R | - | none | json | duplicate names across buckets |
 | `checkRelatedTargets` | R | R | - | none | json | related[] names must exist |
-| `checkComponentCss` | R | R | - | none | css | top-level selector owned by >1 component |
-| `checkPackedRootReach` | C | C | - | none | css | same token at :root and an over-specific root selector, within one theme file |
+| `checkComponentCss` | R | R | - | none | css | top-level selector owned by >1 layout |
+| `checkPackedRootReach` | C | C | - | none | css | same token at :root and an over-specific root selector, within one palette file |
 | `checkRetiredTokenNames` | D | D | - | none (static RETIRED_TOKEN_NAMES vocab) | css | declared token name vs retired set / -light or -dark suffix |
 | `checkTypographyTokens` | D | D | - | none (static CANONICAL_FS_TOKENS) | css | declared --fs-* not canonical |
 | `checkLabelVoiceFont` | R | D | S | SANCTIONED_MONO_FONTS (stale: yes, count) + LABEL_VOICE_MONO_BUDGET | css | font-family reading --font-mono |
@@ -288,7 +288,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `checkRouterBudget` | C | C | - | none (ROUTER_TOKEN_CEILING) | other | CLAUDE.md token count |
 | `checkTypedGlyphs` | R | D | S | SANCTIONED_GLYPH_CHROME + SANCTIONED_GLYPH_DECKS (stale: yes) + TYPED_GLYPH_BUDGET | css | glyph in CSS content: + shipped decks (deck-markdown) |
 | `checkThemeTokenParity` | R | R | - | none | css | every base palette defines REQUIRED_THEME_TOKENS |
-| `checkNoSafeDefaultTokens` | R | R | S | SANCTIONED_FALLBACK_READS (stale: yes) | css | theme token vocab vs engine defaults/bare reads |
+| `checkNoSafeDefaultTokens` | R | R | S | SANCTIONED_FALLBACK_READS (stale: yes) | css | palette token vocab vs engine defaults/bare reads |
 | `checkNativeRowReaders` | R | R | T | PRIVATE_ROW_READER_BUDGET (exact-count ratchet, not an allowlist) | json | manifest rows.native vs kernel calling takeRecord |
 | `checkAdaptDeclarations` | R | R | - | none | json | manifest adapt.mode vs CSS/JS reflow evidence |
 | `checkSolverIntentDeclared` | D | D | - | none | json | one manifest field present and well-shaped |
@@ -332,11 +332,11 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `checkAudioPlaybackBoundary` | R | D | S | SANCTIONED_LEGACY_AUDIO (stale: yes; empty) | js | raw AudioContext / speak() outside Suono |
 | `checkSanctionedGestures` | R | R | S | SANCTIONED_GESTURES (stale: yes, both directions) | js | TS Gesture union vs allowlist |
 | `checkDensityCoverage` | R | D | S | SANCTIONED_DENSITY_EXEMPT (stale: yes) | json | manifest has density block |
-| `checkCatInkDeclared` | C | C | - | none | css | theme declaring --cat-1-mark must declare 12 inks (within one file) |
+| `checkCatInkDeclared` | C | C | - | none | css | palette declaring --cat-1-mark must declare 12 inks (within one file) |
 | `checkCatInkFallback` | D | D | - | none | css | each var(--cat-N-ink) read carries var(--cat-N-mark) fallback (css/js/mjs) |
 | `checkSyntaxContrast` | R | C | - | none | css | resolves palette inheritance, contrast math |
-| `checkCodeRecede` | R | C | - | none | css | mix + contrast across themes |
-| `checkCatContrast` | R | C | - | none | css | umbrella: calls four sub-checks + contrast across themes |
+| `checkCodeRecede` | R | C | - | none | css | mix + contrast across palettes |
+| `checkCatContrast` | R | C | - | none | css | umbrella: calls four sub-checks + contrast across palettes |
 | `checkAgentModelPinning` | D | D | - | none | other | each .claude/agents/*.md front matter + each workflow agent() options (md, js) |
 | `checkSkillFreshness` | R | R | - | none | other | design/skills/*.md counts vs source of truth |
 | `checkSplitOracle` | R | R | T | none (stale oracle entries reported) | json | manifests vs blessed test/oracle/split-oracle.json |
@@ -345,7 +345,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `checkNulBytes` | R | D | S | SANCTIONED_NUL_FILES (stale: yes; empty) | other | NUL byte in any tracked file |
 | `checkCommittedPdfs` | R | R | T | PDF_OWNERSHIP rules (stale rules reported) | other | git ls-files *.pdf vs ownership rules |
 | `checkFallbackContracts` | R | R | S | KNOWN_CONTRACT_DROPS + SANCTIONED_TOKEN_CONTRACTS in lib/tokens/contracts.js (stale: yes) | css | var() fallback hops in lib |
-| `checkMutedTierFloors` | R | C | - | none | css | contrast floors per theme |
+| `checkMutedTierFloors` | R | C | - | none | css | contrast floors per palette |
 | `checkSyntaxSeparation` | R | C | - | none | css | CVD-simulated distance between syntax roles |
 | `checkPhantomTokenReads` | R | R | T | AUTHOR_SET_ENGINE_TOKENS (stale: yes) | css | token reads vs engine declarations + runtime writers |
 | `checkChangelogFragments` | D | D | - | none | other | each changelog.d file: name pattern, LF, no BOM, no headings (tools/changelog.js) |
@@ -361,7 +361,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 ## Not classified (emitted with computed rule ids, outside the 155)
 
 - `${kind}-literal` from findLiteralPluginKinds (lint-core.js:4205) — one id per plugin inline kind (e.g. icon-literal); per-span D + kernel diagnose, H. Exact id list depends on INLINE_KINDS at runtime: UNKNOWN count.
-- `unknown-${row.key}` from findUnknownSettingValues (lint-core.js:9337) — one per DECK_SETTINGS generic row (theme, size, motion, … per its docblock); D, M:suggest.
+- `unknown-${row.key}` from findUnknownSettingValues (lint-core.js:9337) — one per DECK_SETTINGS generic row (palette, size, motion, … per its docblock); D, M:suggest.
 - `unknown-${key}` from findUnknownAxisRegister (lint-core.js:9442) — spark:, image-card:, logo-finish:, each plugin register; D, M:suggest.
 - 31 hub-spoke-* ids from lib/core/hub-spoke-model.js lintModel (via lint-core.js:7560) and 19 flowchart-*/state-chart ids from lib/core/flowchart-grammar.js (via lint-core.js:6831): detectors live in those kernels, NOT read; class UNKNOWN.
 - lib/authoring/review-core.js emits 18 more ids (label-title, wall-of-text, density-*, …): a separate review surface, not read.

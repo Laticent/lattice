@@ -62,7 +62,7 @@ async function packageFiles(blob: Blob, name: string): Promise<Record<string, st
 describe('repo package → zip → Studio → zip yields identical files', () => {
 	it('a component (manifest, styles, gallery, docs)', async () => {
 		// The gallery PDFs are build outputs; the spine drops them, as it should.
-		const first = repoPackage('component', 'lib/components/statement/content', 'probe-content', ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']);
+		const first = repoPackage('component', 'lib/layouts/statement/content', 'probe-content', ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']);
 		expect(Object.keys(first).sort()).toEqual(['probe-content.docs.md', 'probe-content.gallery.md', 'probe-content.manifest.json', 'probe-content.styles.css']);
 		const parsed = await unpackBundle(await zipFolder('probe-content', first));
 		const c = parsed.components[0];
@@ -70,9 +70,9 @@ describe('repo package → zip → Studio → zip yields identical files', () =>
 		expect(await packageFiles(await packComponent(saved), 'probe-content')).toEqual(first);
 	});
 
-	it('a theme (manifest, css)', async () => {
-		// A theme is a folder, themes/indaco/ (portable-packages phase 5), like every other kind.
-		const first = repoPackage('theme', 'themes/indaco', 'probe-indaco');
+	it('a palette (manifest, css)', async () => {
+		// A palette is a folder, palettes/indaco/ (portable-packages phase 5), like every other kind.
+		const first = repoPackage('palette', 'palettes/indaco', 'probe-indaco');
 		const parsed = await unpackBundle(await zipFolder('probe-indaco', first));
 		const t = parsed.themes[0];
 		const saved = await saveStudioTheme({ name: t.name, label: t.label, essentials: t.essentials ?? {}, css: t.css, pkg: t.pkg });

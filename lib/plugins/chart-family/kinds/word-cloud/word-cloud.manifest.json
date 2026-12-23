@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "word-cloud",
   "adapt": {
     "mode": "reflow",
@@ -8,10 +8,10 @@
       "words"
     ]
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "canvas",
-  "substance": "series",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "The words are `<svg>` `<text>` \u2014 the packer places them at arbitrary sizes and angles, which CSS text flow cannot do \u2014 and since the 2026-07-27 conversion the `size = frequency` key and the spine share that same viewBox. Key and cloud used to scale by two different rules (`--fs-*` against the slide, the words against the svg box); now they are locked together at any size, and an export carries the legend that makes the words readable. The key stays `aria-hidden`: a screen reader gets the words themselves, not the A-ramp.",
   "kernel": {
@@ -39,7 +39,6 @@
   ],
   "searchTerms": ["words", "themes", "feedback", "keywords", "word cloud"],
   "description": "Spiral-packed word cloud — items sized by weight.",
-  "purpose": "Use for qualitative summaries — retrospective themes, survey verbatims. Word size encodes frequency or weight; not a precise data viz.",
   "lists": "neutral",
   "slots": {
     "title": {
@@ -63,6 +62,9 @@
     "sample": "<!-- @meta{word-cloud, class=dense} -->\n\n## Stress test — 20 terms, raw frequency counts, 512 down to 5.\n\n- component `512`\n- variant `327`\n- manifest `261`\n- gallery `204`\n- function `168`\n- form `139`\n- substance `116`\n- transform `94`\n- selector `77`\n- palette `63`\n- cascade `51`\n- bundle `42`\n- scaffolder `34`\n- token `28`\n- normalize `22`\n- packer `17`\n- spiral `13`\n- footer `9`\n- eyebrow `7`\n- watermark `5`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for qualitative summaries — retrospective themes, survey verbatims. Word size encodes frequency or weight; not a precise data viz."
+    },
     {
       "title": "Qualitative themes at a glance",
       "body": "Retrospective summaries, survey verbatims, theme extraction, sentiment scans. The cloud lands what the corpus is about; the silhouette and the biggest words are the read."

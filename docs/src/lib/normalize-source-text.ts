@@ -25,7 +25,7 @@
  *     render in the wrong palette, it mis-split into slides.
  *   · A LEADING U+FEFF. Notepad, PowerShell `>` / `Out-File` and Visual Studio all emit one, and
  *     it is STRICTLY WORSE than the CRLF bug: measured through the real CLI, a BOM'd deck
- *     declaring `theme: cuoio` exported in `indaco` (13 slides → 14), losing its `size:` too and
+ *     declaring `palette: cuoio` exported in `indaco` (13 slides → 14), losing its `size:` too and
  *     rendering its own front matter as a visible slide. It also diverged BY PATH — `Blob.text()`
  *     strips a BOM during the UTF-8 decode, `fs.readFileSync(p, 'utf8')` does not — so the same
  *     file rendered correctly in the Studio and wrong through the CLI (HARD RULE #1).

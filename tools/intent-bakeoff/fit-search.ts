@@ -1,4 +1,4 @@
-// Does this component FIT the described task? — measured, and mostly REFUTED.
+// Does this layout FIT the described task? — measured, and mostly REFUTED.
 //
 // STATUS: an experiment with a negative result, kept because the result is worth
 // keeping. It lives under tools/ rather than docs/src/lib/ precisely BECAUSE nothing
@@ -9,8 +9,8 @@
 // engineering/decisions/2026-08-09-on-device-intent-routing.md.
 //
 // THE IDEA. #1440 asks for a recommender, not a search box: describe the task, get
-// ranked components with confidence. The manifest looks perfectly set up for that —
-// every component ships `whenToUse` (190 authored fit rules) and `antiPatterns`
+// ranked layouts with confidence. The manifest looks perfectly set up for that —
+// every layout ships `whenToUse` (190 authored fit rules) and `antiPatterns`
 // (190 authored anti-fit rules), plus `capacity` {min, sweet, soft, hard,
 // escalateTo}. The argument wrote itself: a bag-of-words ranker cannot use negative
 // evidence at all — `actors`' anti-pattern says "if the rows describe stages in
@@ -112,7 +112,7 @@ export type FitReasonKind = 'name' | 'tag' | 'when' | 'anti' | 'function' | 'cap
 export type FitReason = { kind: FitReasonKind; text: string; delta: number };
 export type FitHit = { name: string; fit: number; raw: number; reasons: FitReason[] };
 
-/** The unweighted evidence for one component, each in its natural 0–1 units.
+/** The unweighted evidence for one layout, each in its natural 0–1 units.
  *  Kept separate from the weights so the tuner can search weights over cached
  *  features instead of re-scoring the catalog thousands of times — and so the
  *  weights stay one readable table rather than being smeared through the scorer. */
@@ -135,7 +135,7 @@ export type FitWeights = typeof W;
 type FitDoc = {
 	item: FitCatalogItem;
 	nameWords: Set<string>;
-	/** How distinctive this component's NAME is, 0–1. A name that is also an ordinary
+	/** How distinctive this layout's NAME is, 0–1. A name that is also an ordinary
 	 *  English word ("list", "title", "code", "map") is weak evidence; "choropleth" or
 	 *  "kanban" is strong. Without this the name bonus was flat, and "Right after the
 	 *  title, before the first section" handed `title` a full name match and buried
@@ -144,7 +144,7 @@ type FitDoc = {
 	tagWords: Set<string>;
 	when: { stems: Set<string>; title: string }[];
 	anti: { stems: Set<string>; title: string }[];
-	/** Description/purpose stems — kept only to feed the shared IDF table. */
+	/** Description/lead stems — kept only to feed the shared IDF table. */
 	lexical: Set<string>;
 };
 
@@ -173,7 +173,7 @@ export function buildFitIndex(items: FitCatalogItem[], opts: { excludeKey?: stri
 			tagWords: new Set(stemsOf(contentWords((item.tags ?? []).join(' ').replace(/-/g, ' ')))),
 			when: notes('whenToUse'),
 			anti: notes('antiPatterns'),
-			lexical: new Set(stemsOf(contentWords(`${item.description ?? ''} ${item.purpose ?? ''} ${item.form} ${item.substance}`))),
+			lexical: new Set(stemsOf(contentWords(`${item.description ?? ''} ${item.lead ?? ''} ${item.frame} ${item.content}`))),
 		};
 	});
 
@@ -251,7 +251,7 @@ function noteCoverage(queryStems: Set<string>, note: Set<string>, idf: Map<strin
 	return total ? hit / total : 0;
 }
 
-/** Extract the unweighted evidence for every component. */
+/** Extract the unweighted evidence for every layout. */
 export function fitFeatures(index: FitIndex, query: string): Map<string, FitFeatures> {
 	const out = new Map<string, FitFeatures>();
 	const task = readTask(query);
@@ -274,14 +274,14 @@ export function fitFeatures(index: FitIndex, query: string): Map<string, FitFeat
 		const tagHit = [...d.tagWords].filter((w) => qSet.has(w));
 		const tag = tagHit.length ? Math.min(2, tagHit.reduce((a, t) => a + (idf.get(t) ?? 0), 0) / maxIdf) : 0;
 
-		// THE AUTHORED VERDICT — the component's own notes for and against itself,
+		// THE AUTHORED VERDICT — the layout's own notes for and against itself,
 		// resolved against EACH OTHER rather than scored independently.
 		//
 		// Independent scoring was wrong in a way that quietly penalized the right
-		// answer: a component's anti-patterns are about the same subject as its use
+		// answer: a layout's anti-patterns are about the same subject as its use
 		// cases (cards-grid's "More than 4 items" shares nearly all its vocabulary with
 		// cards-grid's "Parallel items"), so an absolute penalty docked the correct
-		// component on almost every query in its own domain. What matters is which note
+		// layout on almost every query in its own domain. What matters is which note
 		// the task matches BETTER.
 		const best = (notes: { stems: Set<string>; title: string }[]) =>
 			notes.reduce<{ score: number; title: string }>(
@@ -295,7 +295,7 @@ export function fitFeatures(index: FitIndex, query: string): Map<string, FitFeat
 		const against = best(d.anti);
 		const margin = forIt.score - against.score;
 
-		const fn = task.functions.size && d.item.function && task.functions.has(d.item.function) ? 1 : 0;
+		const fn = task.functions.size && d.item.purpose && task.functions.has(d.item.purpose) ? 1 : 0;
 
 		let capFit = 0;
 		let capSoft = 0;
@@ -344,7 +344,7 @@ export function fitFeatures(index: FitIndex, query: string): Map<string, FitFeat
 	return out;
 }
 
-/** Rank the catalog by how well each component fits the described task. */
+/** Rank the catalog by how well each layout fits the described task. */
 export function scoreFit(index: FitIndex, query: string, weights: FitWeights = W): FitHit[] {
 	const features = fitFeatures(index, query);
 	const hits: FitHit[] = [];
@@ -362,7 +362,7 @@ export function scoreFit(index: FitIndex, query: string, weights: FitWeights = W
 		add('tag', f.labels.tag, weights.tag * f.tag);
 		add('when', f.labels.when, weights.when * f.when);
 		add('anti', f.labels.anti, weights.anti * f.anti);
-		add('function', `${d.item.function} layout`, weights.fn * f.fn);
+		add('function', `${d.item.purpose} layout`, weights.fn * f.fn);
 		add('capacity', f.labels.cap, weights.capacityFit * f.capFit + weights.capacitySoft * f.capSoft + weights.capacityHard * f.capHard);
 		add('lexical', 'matches its description', weights.lexical * f.lexical);
 		if (raw > 0) hits.push({ name: d.item.name, fit: squash(raw), raw, reasons: reasons.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)) });

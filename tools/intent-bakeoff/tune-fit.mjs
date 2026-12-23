@@ -28,17 +28,17 @@ execFileSync('npx', ['esbuild', join(ROOT, 'tools/intent-bakeoff/fit-search.ts')
 });
 const fit = await import(pathToFileURL(out).href);
 
-const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 const CATALOG = raw.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function || '',
-	form: c.form || '',
-	substance: c.substance || '',
+	purpose: c.purpose || '',
+	frame: c.frame || '',
+	content: c.content || '',
 	family: '',
 	familyLabel: '',
 	description: c.description || '',
-	purpose: c.purpose || '',
+	lead: c.lead || '',
 	tags: Array.isArray(c.tags) ? c.tags : [],
 	whenToUse: c.whenToUse ?? [],
 	antiPatterns: c.antiPatterns ?? [],
@@ -65,7 +65,7 @@ function rank(features, w) {
 }
 
 /** Balanced objective: getting it right, having it in reach, and — the point of the
- *  whole exercise — keeping the warned-against component behind the right one. */
+ *  whole exercise — keeping the warned-against layout behind the right one. */
 function objective(w) {
 	let p1 = 0;
 	let p3 = 0;

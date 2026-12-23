@@ -31,7 +31,7 @@ const CAP = 6;
 /** Requests (by arrival order, 1-based) the provider refuses once with a 429. */
 const REFUSED = new Set([60, 61, 62, 63, 64, 65]);
 
-const DECK = `---\ntheme: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, s) =>
+const DECK = `---\npalette: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, s) =>
 	`## Slide ${s + 1}\n\n${Array.from({ length: PER_SLIDE }, (_, i) => `Point ${i + 1} of slide ${s + 1} holds.`).join(' ')}`,
 ).join('\n\n---\n\n')}\n`;
 

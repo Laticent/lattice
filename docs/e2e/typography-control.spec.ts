@@ -3,12 +3,12 @@ import { expect, gotoStudio, openDeckSettingsAt, persistedSource, setEditorConte
 // DECK SETTINGS → LOOK → TYPOGRAPHY, ON THE REAL STUDIO AT ALL THREE SHIPPED WIDTHS.
 //
 // `typography:` (lib/core/resolve-typography.js) picks one curated type set. The control reads
-// the deck's set, a preset's included, and writes the line through the preset-aware helpers in
-// src/components/studio/typography.ts: picking the set the preset already gives drops the line.
+// the deck's set, a theme's included, and writes the line through the theme-aware helpers in
+// src/components/studio/typography.ts: picking the set the theme already gives drops the line.
 // Each width saves a screenshot of the open control under .scratch/shots/ for the PR's evidence.
 
 const deck = (fm = '') =>
-	`---\nmarp: true\ntheme: indaco\n${fm}header: "Type sets"\n---\n\n` + '`Revenue · Part two`\n\n## Three segments carried the quarter\n\n- Enterprise grew 18%\n- Mid-market held flat\n';
+	`---\nmarp: true\npalette: indaco\n${fm}header: "Type sets"\n---\n\n` + '`Revenue · Part two`\n\n## Three segments carried the quarter\n\n- Enterprise grew 18%\n- Mid-market held flat\n';
 const live = (page: import('@playwright/test').Page) => page.frameLocator('[aria-label="Live deck preview"] iframe.live');
 
 // The tablet and phone cases also run on real WebKit (iPad, iPhone): `@crosswidth` keeps them on desktop too. The
@@ -44,10 +44,10 @@ for (const [label, width, height, tag] of [
 	});
 }
 
-test('a preset carries its set; picking the preset\'s own set writes no line', async ({ page }) => {
+test('a theme carries its set; picking the theme\'s own set writes no line', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
-	await setEditorContent(page, deck('preset: editorial\n'));
+	await setEditorContent(page, deck('theme: editorial\n'));
 	await openDeckSettingsAt(page, 1440);
 	const control = page.getByRole('combobox', { name: 'Choose deck typography' });
 	await expect(control).toContainText('Editorial');

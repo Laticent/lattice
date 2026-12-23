@@ -37,7 +37,7 @@ version that renders is marp-core's, and an older one reaches a recipient only t
 the floor was taken on both packages, marp-core forced with an npm `overrides`.
 
 Each row rendered the kit's Sample-Deck (13 slides), a video deck and a plugin probe through real marp-cli and read the
-result in Chromium: the runtime loaded, the theme registered, the Mermaid diagram, the chart, the split panel, the video
+result in Chromium: the runtime loaded, the palette registered, the Mermaid diagram, the chart, the split panel, the video
 figures and cards, the pills, and the PDF's page count. Every row matched the reference (13 pages; 1 diagram, 1 split panel,
 5 bars, 3 pills; 3 video figures, 2 cards):
 
@@ -50,7 +50,7 @@ An Export-to-Marp bundle (its HTML allowlist, notes engine and baked math) rende
 The five Marp integration suites (52 tests) pass on the floor fixture and on `LATTICE_MARP_CLI=range` (4.5.1 / 4.4.0).
 
 Marp for VS Code, driven in VS Code 1.145.2 at the *Disable* security level: 3.0.0 (the first release with the
-`markdown.marp.html` setting the kit writes) and 3.6.1 both drew the Sample-Deck whole (runtime, theme, diagram, chart, split
+`markdown.marp.html` setting the kit writes) and 3.6.1 both drew the Sample-Deck whole (runtime, palette, diagram, chart, split
 panel) and the video deck's figures and cards.
 
 ## What holds it

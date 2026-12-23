@@ -1,14 +1,14 @@
 /**
- * From a component's coefficients to its samples: the IDCT of every block, and, for a progressive file
+ * From a layout's coefficients to its samples: the IDCT of every block, and, for a progressive file
  * whose low-frequency coefficients are not all fully refined (a file cut short, or an encoder that
  * never sent them), libjpeg's block smoothing first.
  *
  * Block smoothing transcribes libjpeg-turbo 3.1's `jdcoefct.c` (`smoothing_ok` and
  * `decompress_smooth_data`): each block's first nine AC coefficients that are still zero and not known
  * to be exact are estimated from the DC values of its 5x5 neighborhood; when no AC data at all has
- * arrived for the component, its DC is interpolated too. It runs only when libjpeg's would: a
- * progressive frame, every component's quantization table latched with its DC and first nine AC entries
- * nonzero, every component's DC partly known, and some coefficient among the first nine not exact.
+ * arrived for the layout, its DC is interpolated too. It runs only when libjpeg's would: a
+ * progressive frame, every layout's quantization table latched with its DC and first nine AC entries
+ * nonzero, every layout's DC partly known, and some coefficient among the first nine not exact.
  * Rows past where the last scan's data ran out use the precision the scan before it left
  * (`last_good_iMCU_row`), as in libjpeg.
  *
@@ -23,7 +23,7 @@ import { idctIslow } from './jpeg-idct.js';
 import { tickWork } from './limits.js';
 import type { WorkMeter } from './types.js';
 
-/** The coefficients a component holds and what the smoothing needs to know about them. */
+/** The coefficients a layout holds and what the smoothing needs to know about them. */
 export interface CoefComponent {
   coefs: Int16Array;
   /** Blocks per row and block rows in the store (whole MCUs, as libjpeg's virtual array). */
@@ -33,7 +33,7 @@ export interface CoefComponent {
   bw: number;
   bh: number;
   v: number;
-  /** Latched at the component's first scan: as stored (smoothing) and as 16-bit (IDCT). */
+  /** Latched at the layout's first scan: as stored (smoothing) and as 16-bit (IDCT). */
   quant: Uint16Array | null;
   quantIdct: Int16Array | null;
   coefBits: Int8Array;
@@ -56,7 +56,7 @@ const SMOOTH_Q12 = 10;
 const SMOOTH_Q21 = 17;
 const SMOOTH_Q30 = 24;
 
-/** `smoothing_ok`: the per-component latches when smoothing applies, else null. */
+/** `smoothing_ok`: the per-layout latches when smoothing applies, else null. */
 export function smoothingLatches(comps: CoefComponent[], progressive: boolean, scans: number): Latch[] | null {
   if (!progressive) return null;
   let useful = false;
@@ -88,7 +88,7 @@ function smoothEstimate(num: number, q: number, al: number): number {
 }
 
 /**
- * The samples of one component: `bw * 8` wide, `bh * 8` tall. With `latch`, smoothed per libjpeg;
+ * The samples of one layout: `bw * 8` wide, `bh * 8` tall. With `latch`, smoothed per libjpeg;
  * `lastGood` is the last iMCU row the final scan had data for.
  */
 export function* componentSamples(c: CoefComponent, latch: Latch | null, lastGood: number, meter: WorkMeter): Generator<void, Uint8Array> {

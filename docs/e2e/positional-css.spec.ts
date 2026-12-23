@@ -10,7 +10,7 @@ import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, test }
 test.describe.configure({ timeout: 120_000 });
 
 const DECK = `---
-theme: indaco
+palette: indaco
 style: "section:nth-of-type(3) h2 { color: rgb(220, 0, 0) } section:last-of-type h2 { color: rgb(0, 0, 220) }"
 ---
 

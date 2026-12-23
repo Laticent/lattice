@@ -1,8 +1,8 @@
-# Universal x component matrix (rendered, Chromium, lattice.js emulator, indaco, --no-split)
+# Universal x layout matrix (rendered, Chromium, lattice.js emulator, indaco, --no-split)
 
-Codes: S supported | S* supported, probe caveat | O declared opt-out (coda.claims) | D SILENT-DROP (text gone from DOM) | B BROKEN (misplaced/unstyled/layout collapse) | Bo BROKEN by overflow (engine ring or "Content clipped" fires; lint silent) | Sh slot shadowed by component anatomy, undeclared | L literal code, lint warns | Dn not drawn, listed in SVG desc, lint warns | T no focus target, no focusAxes, lint silent | N n/a | U unverified
+Codes: S supported | S* supported, probe caveat | O declared opt-out (coda.claims) | D SILENT-DROP (text gone from DOM) | B BROKEN (misplaced/unstyled/layout collapse) | Bo BROKEN by overflow (engine ring or "Content clipped" fires; lint silent) | Sh slot shadowed by layout anatomy, undeclared | L literal code, lint warns | Dn not drawn, listed in SVG desc, lint warns | T no focus target, no focusAxes, lint silent | N n/a | U unverified
 
-| component | coda | note | eyebrow | subtitle | pillhead | markhead | image | video | legend | speaker | focus | bleed |
+| layout | coda | note | eyebrow | subtitle | pillhead | markhead | image | video | legend | speaker | focus | bleed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | actors | S | S | S | S | S | S | Bo | Bo | L | S | S | S |
 | agenda | Bo | S | S | S | S | S | Bo | Bo | L | S | S | S |
@@ -104,8 +104,8 @@ Codes: S supported | S* supported, probe caveat | O declared opt-out (coda.claim
 
 ## Method and artifacts
 
-- Decks: `decks/<component>.md` (one slide per universal appended to the manifest `sample`), `decks2/` (eyebrow/subtitle re-probe that REPLACES the sample's own kicker/subtitle), `decks/posters*.md` (targeted re-checks).
+- Decks: `decks/<layout>.md` (one slide per universal appended to the manifest `sample`), `decks2/` (eyebrow/subtitle re-probe that REPLACES the sample's own kicker/subtitle), `decks/posters*.md` (targeted re-checks).
 - Render: `node lattice.js <deck> <html> indaco -q --no-split`, opened in puppeteer/Chrome; `probe.js` walks each slide for the marker text, its DOM chain, visibility (display/opacity, inside slide, ancestor clip, elementFromPoint) and the CLI's OVERFLOW page list. Raw: `results.json`, `results2.json`, `classified.json`.
-- Lint: `node tools/lint-deck.js --json` per deck, `lint/<component>.json`; a finding counts only if absent on the bare slide.
+- Lint: `node tools/lint-deck.js --json` per deck, `lint/<layout>.json`; a finding counts only if absent on the bare slide.
 - Screenshots: `kpi-coda.png` (4th tile clipped under the coda), `premise-eyebrow.png` (eyebrow = raw code chip as a 3rd column), `premise-subtitle.png` (list collapses off-slide), `mg-coda.png`.
 - Not probed in this first run: annotation, sparks, `_build` and the PowerPoint notes channel were probed in the re-derivation (see the note's table). Universal modifiers: `npm run check:modifier-effects`, run 2026-11-19, found 14 drifts, fixed in the same PR (see the note's owner table). The labeled corner tag is not a universal (it belongs to `compare-prose` and `decision`). Header/footer chrome and the logo were probed in the re-derivation.

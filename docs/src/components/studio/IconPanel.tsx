@@ -101,7 +101,7 @@ export function IconPanel({ fields, src, kernels, slotColors, onEdit, onEditAsTe
 
 				<Field label="Color" id={`${labelId}-color`}>
 					<ColorRow labeledBy={`${labelId}-color`} value={typeof written.color === 'number' ? `c${written.color}` : null} slotColors={slotColors} slots={slotsOf(params.color as { prefix?: string; max?: number })} onPick={(c) => send({ color: c }, 'That color cannot be written here. Use Edit as text.')} />
-					<p className="text-[11px] text-muted-foreground">Colors follow your theme; a number is a place in it, not a meaning.</p>
+					<p className="text-[11px] text-muted-foreground">Colors follow your palette; a number is a place in it, not a meaning.</p>
 				</Field>
 
 				{chips('size', SIZE_NAMES, 'Size')}

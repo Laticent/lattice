@@ -23,7 +23,7 @@ scripts are in `2026-12-04-docs-reader-audit/`*
 
 The home page now tells one story: you tell it, Lattice designs it, and you pick the room you present to. Click
 **Docs** and the story stops. The 204 pages behind the home page are sorted by what Lattice is made of (guides,
-components, libraries, plugins, specifications), drawn in five different page shells, and written for a reader
+layouts, libraries, plugins, specifications), drawn in five different page shells, and written for a reader
 nobody named. The person the home page invites in, an author with a deck due and no wish to learn Markdown, finds a
 hub that talks about Markdown, PDF and `git diff`, a "Getting started" that opens with `git clone`, and no page
 about the Studio.
@@ -58,7 +58,7 @@ sheets; the voice of the FAQ; the agent pack; the page frame that already holds 
    before it tells, gives one thing to try, and closes on one next step. Six page kinds, each with a fixed spine and
    a free middle. A test holds it, the way `catalog.test.ts` holds the Learn pages today.
 3. **One live-slide frame.** The home page's frame, CraftLab's slide-beside-source and the Specimen's variants
-   become one component with one row of verbs. The flip goes.
+   become one layout with one row of verbs. The flip goes.
 4. **Give the Studio author a path.** About six pages, built from the 17 lessons, the FAQ and the September
    audit's backlog.
 5. **Hold the docs to the deck standard.** Titles that make the point, lines of 45 to 75 characters, motion only
@@ -148,7 +148,7 @@ answers agree more than they differ.
 | Your brief for this audit | Non-technical people, technical people, developers, designers. |
 | The Studio's dial (`2026-07-17-studio-persona-dial.md`) | Three people, one Studio: a newcomer who is not technical (Read), a familiar author who wants "to write Markdown and see slides" (Write), an expert (Craft). The stops are "named for what you do, not who you are, so no stop reads as a rank". |
 | The home page (`2026-12-02-home-redesign.md` §4) | Six rooms a deck is presented to, plus "I build with code". Every room's button opens the Studio. |
-| The concept map (`/model/concepts/`) | Each of the four axes has an owner: deck authors, layout designers, engine maintainers, theme designers. |
+| The concept map (`/model/concepts/`) | Each of the four decisions has an owner: deck authors, layout designers, engine maintainers, theme designers. |
 | "What is Lattice?" (`/introduction/`, "What changes for…") | Authors, brand and design, architects, and "InfoSec, risk, and procurement". |
 | The agent pack (`/llms.txt`, `/agents/`) | AI agents: "Start here, under 1,500 tokens." |
 
@@ -162,7 +162,7 @@ verbs. The docs should use the same kind of word.
 |---|---|---|---|---|
 | **Make a deck.** The author who does not code: a chief of staff, a sales lead, a program officer, a teacher. *You named this reader.* | Turn what they know into a deck that looks finished, present it, send a PDF or a PowerPoint. | The night before the meeting, spent fighting text boxes. | "Where is my deck kept? Can I get a PowerPoint? Does an AI change my words? Do I need Markdown?" | The FAQ. A Studio lesson, if they type the right word into search. |
 | **Write in Markdown.** The technical author: an engineer, an analyst, an academic, someone coming from Marp, Slidev or Beamer. *You named this reader.* | Learn the few rules, pick the right layout, check the deck, render it in a build, keep it in version control. | Slides that drift, in a binary file nobody can review. | "How much is there to learn? Am I locked in?" | Getting started, Authoring decks, the layout pages, the inline guides and cheat sheets, the command-line guide. |
-| **Make it yours.** The designer or brand owner. *You named this reader.* | Put the brand's colors and type in once. Build a theme, a finish or a layout. | Policing every deck for the wrong blue. | "Will it stay accessible? Do I have to write code?" | Themes and palettes, Typography, the three Craft tracks, the glossary. |
+| **Make it yours.** The designer or brand owner. *You named this reader.* | Put the brand's colors and type in once. Build a palette, a finish or a layout. | Policing every deck for the wrong blue. | "Will it stay accessible? Do I have to write code?" | Palettes and palettes, Typography, the three Craft tracks, the glossary. |
 | **Build with code.** The developer: lifting one library, writing a plugin, implementing the format, wiring an agent. *You named this reader.* | Get one part running in their own app. | Rebuilding audio, captions, undo or lint from scratch. | "What does it depend on? What is the license? Is the format stable?" | Library demos and Learn pages, the specifications, the README on GitHub. |
 | **Decide if it fits.** The evaluator: a team lead, a brand gatekeeper, IT and security. *Added: "What is Lattice?" already writes to them.* | Decide whether a team should adopt it. | Reading three pages to find one answer about privacy or licenses. | "What can't it do? Who can see our decks?" | What is Lattice?, Comparison, Features, Privacy, the FAQ. |
 | **Read it for someone.** The AI assistant asked to write or check a deck. *Added: the site already ships a pack for it.* | The rules in few tokens, one file per layout, a checker it can run. | Loading 95,000 tokens to pick one layout. | Whether what it read matches the engine. | `llms.txt`, the agent pack, the Markdown copy of every page. |
@@ -270,7 +270,7 @@ first three screens tell them the docs are for someone else.
 | In site search | Yes | No | No | No | No |
 
 **The top bar marks the wrong place on 41 pages.** Of the 61 docs pages, 28 mark "Docs", 27 mark nothing (Craft,
-Typography, Reference, FAQ, Privacy) and 6 mark "Components" (the Craft pages about components). All 8 layout
+Typography, Reference, FAQ, Privacy) and 6 mark "Components" (the Craft pages about layouts). All 8 layout
 pages under `/components/comparison/` mark both "Components" and "Comparison". Cause: `docs/src/lib/nav.mjs:40`
 lists eight path words for Docs and omits `craft`, `typography`, `reference`, `faq` and `privacy`; and
 `isCurrent` (`nav.mjs:168`) tests `pathname.includes('/' + seg)`, so `/craft/components/…` matches "components"
@@ -291,7 +291,7 @@ site:
 ![Figure 4. Three searches on the built site. None returns the page the reader wants.](2026-12-04-docs-reader-audit/fig-04-search.jpg)
 
 **Two phone menus.** The docs shell opens a full-screen list with the 61 pages under it. Every other shell opens
-a side sheet with a line under each destination and the theme controls. Figure 5 also shows the double mark.
+a side sheet with a line under each destination and the palette controls. Figure 5 also shows the double mark.
 
 ![Figure 5. The phone menu in three shells at 390 px. Middle: "Components" and "Comparison" are both marked current.](2026-12-04-docs-reader-audit/fig-05-phone-menus.jpg)
 
@@ -509,7 +509,7 @@ You asked whether every concept should have a page, and who would care. A census
   four are one subject, and the two shells do not share a tab bar.
 - **Uncovered.** Compose, Present, Share and the Coach are what the home page sells. They have lessons no page
   links, and one FAQ answer between them.
-- **Covered for nobody in particular.** The concept map explains the four-axis model in the engine's terms
+- **Covered for nobody in particular.** The concept map explains the four-decision model in the engine's terms
   ("a Frame carves the slide into Cells") and says it "mirrors the in-repo design doc". It is a maintainer's page
   on a reader's site. The same model, told for a reader, is Principle 1: "A slide is four decisions, not one."
 
@@ -621,7 +621,7 @@ Every part exists somewhere on the site today. HARD RULE #15 applies: extend, do
 | Part | Exists as | Work | Used on |
 |---|---|---|---|
 | Page opening | The Learn page's hero in `layouts/LearnPage.astro` | Lift it into a shared part; mount it in the docs shell | Every page |
-| Live slide | `landing/LiveFrame.tsx`, `SlideExpandDialog`, `slide-expand-bus.ts`, `lib/preview-zoom.ts`; `craft/CraftLab.tsx`; `Specimen.astro` | One component (§6.5) | The 121 pages with a slide, and new ones |
+| Live slide | `landing/LiveFrame.tsx`, `SlideExpandDialog`, `slide-expand-bus.ts`, `lib/preview-zoom.ts`; `craft/CraftLab.tsx`; `Specimen.astro` | One layout (§6.5) | The 121 pages with a slide, and new ones |
 | Concept tabs | `catalog/CatalogTabs.astro` (Demo, Learn) | Two more tabs: Guide, Cheat sheet | Sparks, status marks, pills, avatars |
 | Try this | The lab's hint line | A part that stands alone | Guides |
 | Show me in the Studio | `lib/lesson-catalog.ts`, `/studio/?lesson=…` | A link that takes a lesson id | Make a deck |
@@ -636,7 +636,7 @@ Every part exists somewhere on the site today. HARD RULE #15 applies: extend, do
 
 ![Figure 19. Three frames today, and the one frame that keeps the best of each.](2026-12-04-docs-reader-audit/fig-19-three-frames-one-frame.png)
 
-- **One component, three callers.** A lab passes editable CSS. A layout page passes variants. A plugin demo
+- **One layout, three callers.** A lab passes editable CSS. A layout page passes variants. A plugin demo
   passes examples. Everything else is shared.
 - **It renders through what CraftLab uses today** (`DeckPreview` and the single-slide renderer), so there is no
   second preview builder and no new sanitizer sink (HARD RULE #22).
@@ -750,7 +750,7 @@ more than three pull requests, so it passes the plan gate first (`workflow/fleet
 |---|---|---|---|---|
 | 0 | **Fix first.** (a) Preload the faces that paint, on every head. (b) The top bar marks the right section. (c) Site search indexes every documentation page. (d) Delete the flip. (e) The six pages at 320 px. | (a) In Chromium, on a first visit, body text and H1 report the web font on one page of each shell, and `font-preload.spec.ts` fails when a painted face is not preloaded. (b) All 61 docs pages mark "Docs" and only "Docs"; the comparison layouts mark only "Components". (c) The index holds 186 pages or more, and "waterfall" returns the waterfall layout first. (d) No `ll-flip` and no `perspective` in `components.css`; the switch is instant. (e) No page wider than its window at 320. | Nothing | |
 | 1 | **The reader contract.** The front-matter fields; the opening and the close as shared parts; the contract test; the six lines filled in on all 61 docs pages. | Every docs page declares a path and a kind, shows the opening and one "Next", and the test fails a page that does not. Screenshots at 1440, 820 and 390. | Decisions 1 and 2 | The eight closing names |
-| 2 | **One live-slide frame.** | One component draws every live slide on layout pages, plugin demos and labs. The numbers in §6.5 are met and reported. | Slice 0d; decision 4 | |
+| 2 | **One live-slide frame.** | One layout draws every live slide on layout pages, plugin demos and labs. The numbers in §6.5 are met and reported. | Slice 0d; decision 4 | |
 | 3 | **The front door and the map.** The Docs page asks "What did you come to do?"; the sidebar shows a path; the pager follows it; one footer and one phone menu. | Each path's first page is one click from the door and says who it is for; the pager on a path page never leaves the path; every old address still answers, by itself or by a redirect. | Slice 1; decisions 1 and 8 | |
 | 4 | **Path: Make a deck.** About six pages. | Each page passes the contract, links its lessons, and a person who has never seen Lattice reaches a shared PDF without leaving the path (slice 8 proves it). | Slices 1 and 3; decision 3 | `followups.d/2348-p1-author-reference-docs.md` items 3 to 6, the Studio half; the picture view of the layouts that #297 asked for (closed as obsolete on 2026-10-25; the layouts index still shows 80 cards and no picture); the docs half of `followups.d/2371-p2-vetrina-demo-and-docs-section.md` (sending a deck) |
 | 5 | **Path: Write in Markdown.** Split Getting started and Authoring decks; one install story; the assistant page. | The two pages are split as Appendix A says; the first page shows a rendered slide; every page that installs tells the same install story; the path's "Next" never leaves it. | Slices 1 and 3 | `2348-p1` items 1, 2 and 6, and the command-line half of 3 and 4; `followups.d/2798-p3-website-page-for-the-legend-plugin.md` |
@@ -792,7 +792,7 @@ Each is written to be answered in a word. The recommended answer is first.
    link that opens the feedback sheet the site already has. No analytics: the site carries none today. *Or:*
    add privacy-safe page counts, and say so on the Privacy page.
 8. **The word in the top bar.** *Recommended:* rename the item "Components" to "Layouts". The address
-   `/components/` and the engineering word stay. *Or:* keep "Components" and say "layouts (components)" in prose.
+   `/components/` and the engineering word stay. *Or:* keep "Components" and say "layouts (layouts)" in prose.
 
 ## 9. Risks, and what is not known
 
@@ -841,12 +841,12 @@ holds it, and the proposed path, kind and change.
 | Page | Words | Shows | Top bar marks | Proposed path | Kind | Change |
 |---|---:|---|---|---|---|---|
 | `/craft/` | 715 | text only | (none) | Make it yours | hub | Adapt: lead with the look and the no-code route |
-| `/craft/components/anatomy/` | 1,294 | live lab | Components | Make it yours | concept | Keep |
-| `/craft/components/capacity/` | 563 | live lab | Components | Make it yours | concept | Keep |
-| `/craft/components/checklist/` | 563 | text only | Components | Make it yours | reference | Keep |
-| `/craft/components/css-rules/` | 941 | live lab | Components | Make it yours | concept | Keep |
-| `/craft/components/first-component/` | 1,015 | live lab | Components | Make it yours | start | Keep |
-| `/craft/components/slots/` | 623 | live lab | Components | Make it yours | concept | Keep |
+| `/craft/components/anatomy/` | 1,294 | live lab | Layouts | Make it yours | concept | Keep |
+| `/craft/components/capacity/` | 563 | live lab | Layouts | Make it yours | concept | Keep |
+| `/craft/components/checklist/` | 563 | text only | Layouts | Make it yours | reference | Keep |
+| `/craft/components/css-rules/` | 941 | live lab | Layouts | Make it yours | concept | Keep |
+| `/craft/components/first-component/` | 1,015 | live lab | Layouts | Make it yours | start | Keep |
+| `/craft/components/slots/` | 623 | live lab | Layouts | Make it yours | concept | Keep |
 | `/craft/examples/component/` | 854 | live lab | (none) | Make it yours | reference | Keep |
 | `/craft/examples/finish/` | 647 | live lab | (none) | Make it yours | reference | Keep |
 | `/craft/examples/theme/` | 562 | live lab | (none) | Make it yours | reference | Keep |
@@ -939,7 +939,7 @@ holds it, and the proposed path, kind and change.
 |---|---:|---|
 | Docs | 28 | Introduction, Get started, Guides, Inline elements, The model, Specification, three cheat sheets |
 | Nothing | 27 | Craft (19), Typography (3), Reference (3), Questions and answers, Privacy |
-| Components | 6 | The six Craft pages under `/craft/components/` |
+| Layouts | 6 | The six Craft pages under `/craft/components/` |
 
 Outside the docs: the 8 pages under `/components/comparison/` mark "Components" and "Comparison"; the 18 library
 demos have no top bar.

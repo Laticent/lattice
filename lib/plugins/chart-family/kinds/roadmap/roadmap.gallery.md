@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · roadmap"
 ---
@@ -167,7 +167,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `gantt` — continuous task bars across a date axis rather than discrete phase cells
 - `kanban` — current state by stage rather than phased schedule

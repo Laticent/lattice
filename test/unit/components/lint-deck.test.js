@@ -17,7 +17,7 @@ const { SANCTIONED_SUBJECT_DECKS, isSubjectFinding } = require('../../../tools/l
 
 const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 
-const FM = '---\nmarp: true\ntheme: indaco\n---\n\n';
+const FM = '---\nmarp: true\npalette: indaco\n---\n\n';
 
 describe('deck linter', () => {
   const vocab = buildVocab();
@@ -118,7 +118,7 @@ describe('deck linter', () => {
     assert.equal(f.classToken, 'card-grid');
   });
 
-  test('does not flag known components or modifiers', () => {
+  test('does not flag known layouts or modifiers', () => {
     const src = `${FM}<!-- @meta{layout=cards-grid, class=dark compact} -->\n\n## H.\n\n- A\n  - b\n`;
     assert.equal(lintText(src, { vocab }).length, 0);
   });
@@ -149,8 +149,8 @@ describe('deck linter', () => {
     assert.equal(f.slide, 2);
   });
 
-  test('warns on an unrecognized front-matter `finish:` (backdrop) register value (warning)', () => {
-    const src = '---\nmarp: true\ntheme: indaco\nfinish: atriumm\n---\n\n## H.\n';
+  test('warns on an unrecognized front-matter `finish:` register value (warning)', () => {
+    const src = '---\nmarp: true\npalette: indaco\nfinish: atriumm\n---\n\n## H.\n';
     const f = lintText(src, { vocab }).find((x) => x.rule === 'unknown-finish');
     assert.ok(f, JSON.stringify(lintText(src, { vocab })));
     assert.equal(f.severity, 'warning');
@@ -160,122 +160,122 @@ describe('deck linter', () => {
 
   test('a former finish (sketch/boardroom) is now an UNKNOWN finish — it moved to `drawing:`', () => {
     for (const v of ['sketch', 'boardroom', 'sketch-headings']) {
-      const src = `---\nmarp: true\ntheme: indaco\nfinish: ${v}\n---\n\n## H.\n`;
+      const src = `---\nmarp: true\npalette: indaco\nfinish: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-finish').length, 1, `finish: ${v} should now be flagged`);
     }
   });
 
-  test('accepts the known finish register values (none + backdrops)', () => {
+  test('accepts the known finish register values (none + finishes)', () => {
     for (const v of ['none', 'atrium', 'gallery', 'ATRIUM']) {
-      const src = `---\nmarp: true\ntheme: indaco\nfinish: ${v}\n---\n\n## H.\n`;
+      const src = `---\nmarp: true\npalette: indaco\nfinish: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-finish').length, 0, v);
     }
   });
 
   test('warns on an unrecognized `drawing:` value; accepts clean/sketch/sketch-headings', () => {
-    const bad = lintText('---\ntheme: indaco\ndrawing: sketchh\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-drawing');
+    const bad = lintText('---\npalette: indaco\ndrawing: sketchh\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-drawing');
     assert.ok(bad, 'unknown drawing should warn');
     assert.equal(bad.classToken, 'sketchh');
     assert.match(bad.fix, /clean, sketch, sketch-headings/);
     for (const v of ['clean', 'sketch', 'sketch-headings', 'SKETCH']) {
-      const src = `---\ntheme: indaco\ndrawing: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\ndrawing: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-drawing').length, 0, v);
     }
   });
 
   test('warns on an unrecognized `color-mode:` value; accepts light/dark/system/inherited', () => {
-    const bad = lintText('---\ntheme: indaco\ncolor-mode: darrk\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-color-mode');
+    const bad = lintText('---\npalette: indaco\ncolor-mode: darrk\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-color-mode');
     assert.ok(bad, 'unknown color-mode should warn');
     assert.equal(bad.severity, 'warning');
     assert.equal(bad.classToken, 'darrk');
     assert.match(bad.fix, /light, dark, system, inherited/);
     for (const v of ['light', 'dark', 'system', 'inherited', 'SYSTEM']) {
-      const src = `---\ntheme: indaco\ncolor-mode: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\ncolor-mode: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-color-mode').length, 0, v);
     }
   });
 
   // Pre-1.0 migration rule. Failing arm: drop the color branch from findRefusedDeckClass and both decks lint clean.
   test('a color word in the deck-wide `class:` is an error whose fix moves it to `color-mode:`', () => {
-    const alone = lintText('---\ntheme: indaco\nclass: dark\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+    const alone = lintText('---\npalette: indaco\nclass: dark\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
     assert.ok(alone);
     assert.equal(alone.severity, 'error');
     assert.equal(alone.autofixable, true);
     assert.match(alone.fix, /color-mode: dark/);
-    const half = lintText('---\ntheme: indaco\nclass: dark\ncolor-mode: light\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+    const half = lintText('---\npalette: indaco\nclass: dark\ncolor-mode: light\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
     assert.ok(half, 'beside the key it is flagged too');
     assert.match(half.message, /`color-mode: light` sets the deck's color/);
     assert.equal(half.autofixable, true);
   });
 
-  test('warns when the deck-wide `class:` names a COMPONENT — every slide would be that layout', () => {
-    const found = lintText('---\ntheme: indaco\nclass: kpi no-note\n---\n\n## H.\n', { vocab })
-      .filter((x) => x.rule === 'deck-wide-component');
-    assert.equal(found.length, 1, 'only the component token is flagged, not the modifier');
+  test('warns when the deck-wide `class:` names a LAYOUT — every slide would be that layout', () => {
+    const found = lintText('---\npalette: indaco\nclass: kpi no-note\n---\n\n## H.\n', { vocab })
+      .filter((x) => x.rule === 'deck-wide-layout');
+    assert.equal(found.length, 1, 'only the layout token is flagged, not the modifier');
     assert.equal(found[0].severity, 'warning');
     assert.equal(found[0].classToken, 'kpi');
     assert.match(found[0].message, /every slide would be a kpi slide/);
     assert.match(found[0].fix, /<!-- @meta\{kpi\} -->/);
     // The per-slide and the mid-deck-global spellings are both legitimate and silent.
     for (const src of [
-      '---\ntheme: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n## H.\n',
-      '---\ntheme: indaco\n---\n\n<!-- @meta{layout=kpi, carry} -->\n\n## H.\n',
+      '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n## H.\n',
+      '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi, carry} -->\n\n## H.\n',
     ]) {
-      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'deck-wide-component').length, 0, src);
+      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'deck-wide-layout').length, 0, src);
     }
     // And a deck with neither problem says nothing at all.
-    assert.equal(lintText('---\ntheme: indaco\nclass: no-note\n---\n\n## H.\n', { vocab })
-      .filter((x) => x.rule === 'deck-wide-component').length, 0);
+    assert.equal(lintText('---\npalette: indaco\nclass: no-note\n---\n\n## H.\n', { vocab })
+      .filter((x) => x.rule === 'deck-wide-layout').length, 0);
   });
 
   // The checker on #3873: a settings block is read too; an empty or comment-only key is unset, so no fix writes a second
   // one; and `print` beside a scheme word wins, as it did on the old canvas.
   test('deck-class-color-mode reads a settings block, leaves an unset key to the author, and keeps print', () => {
     const { applyAllFixes } = require('../../../lib/authoring/lint-core.js');
-    const block = '---\nmarp: true\ntheme: cuoio\n---\n<script type="application/lattice-settings">\nclass: dark\nclaim: quiet\n</script>\n\n## H.\n';
+    const block = '---\nmarp: true\npalette: cuoio\n---\n<script type="application/lattice-settings">\nclass: dark\nclaim: quiet\n</script>\n\n## H.\n';
     assert.match(applyAllFixes(block, vocab), /<script type="application\/lattice-settings">\ncolor-mode: dark\nclaim: quiet/);
     for (const fm of ['class: dark\ncolor-mode:', 'color-mode: # later\nclass: dark']) {
-      const f = lintText(`---\ntheme: indaco\n${fm}\n---\n\n## H.\n`, { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+      const f = lintText(`---\npalette: indaco\n${fm}\n---\n\n## H.\n`, { vocab }).find((x) => x.rule === 'deck-class-color-mode');
       assert.ok(f, fm);
       assert.equal(f.autofixable, undefined, fm);
     }
-    assert.match(applyAllFixes('---\ntheme: indaco\nclass: dark print\n---\n\n## H.\n', vocab), /color-mode: print/);
+    assert.match(applyAllFixes('---\npalette: indaco\nclass: dark print\n---\n\n## H.\n', vocab), /color-mode: print/);
     // `print` is a class word only in the list: quoted, it still wins; in a YAML comment it is not there.
-    for (const cls of ['"dark print"', '"print dark"']) assert.match(applyAllFixes(`---\ntheme: indaco\nclass: ${cls}\n---\n\n## H.\n`, vocab), /color-mode: print/, cls);
-    assert.match(applyAllFixes('---\ntheme: indaco\nclass: dark # print later\n---\n\n## H.\n', vocab), /color-mode: dark/);
+    for (const cls of ['"dark print"', '"print dark"']) assert.match(applyAllFixes(`---\npalette: indaco\nclass: ${cls}\n---\n\n## H.\n`, vocab), /color-mode: print/, cls);
+    assert.match(applyAllFixes('---\npalette: indaco\nclass: dark # print later\n---\n\n## H.\n', vocab), /color-mode: dark/);
   });
 
   test('`class: print` is the same pre-1.0 color word, and never a deck-wide component', () => {
-    const found = lintText('---\ntheme: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab });
+    const found = lintText('---\npalette: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab });
     assert.equal(found.find((x) => x.rule === 'deck-class-color-mode')?.classToken, 'print');
-    assert.equal(found.filter((x) => x.rule === 'deck-wide-component').length, 0);
+    assert.equal(found.filter((x) => x.rule === 'deck-wide-layout').length, 0);
   });
 
   test('warns on an unrecognized `stamp-shape:` (state-marker shape) value; accepts the shapes', () => {
-    const bad = lintText('---\ntheme: indaco\nstamp-shape: sael\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-stamp-shape');
+    const bad = lintText('---\npalette: indaco\nstamp-shape: sael\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-stamp-shape');
     assert.ok(bad, 'unknown stamp should warn');
     assert.equal(bad.severity, 'warning');
     assert.equal(bad.classToken, 'sael');
     assert.match(bad.fix, /tab, notch, bracket, seal, pill/);
     for (const v of ['tab', 'seal', 'ribbon', 'PILL']) {
-      const src = `---\ntheme: indaco\nstamp-shape: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\nstamp-shape: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-stamp-shape').length, 0, v);
     }
   });
 
   test('warns on an unrecognized `status-shape:` (tone-marker shape) value; accepts stripe/edge/glow', () => {
-    const bad = lintText('---\ntheme: indaco\nstatus-shape: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-status-shape');
+    const bad = lintText('---\npalette: indaco\nstatus-shape: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-status-shape');
     assert.ok(bad, 'unknown status-shape should warn');
     assert.equal(bad.classToken, 'stripee');
     assert.match(bad.fix, /stripe, edge, glow/);
     for (const v of ['stripe', 'edge', 'glow', 'GLOW']) {
-      const src = `---\ntheme: indaco\nstatus-shape: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\nstatus-shape: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-status-shape').length, 0, v);
     }
   });
 
   test('the three spectrum keys take one word per axis; an unknown or a doubled word warns', () => {
-    const fm = (line) => `---\ntheme: indaco\n${line}\n---\n\n## H.\n`;
+    const fm = (line) => `---\npalette: indaco\n${line}\n---\n\n## H.\n`;
     const rules = (line) => lintText(fm(line), { vocab }).filter((x) => /spectrum/.test(x.rule));
     for (const line of ['spectrum: solid left thick', 'spectrum: thick LEFT duo', 'spectrum: off', 'spectrum: rainbow top regular',
       'card-spectrum: rainbow top hairline', 'card-spectrum: off', 'trim-spectrum: mono', 'trim-spectrum: rainbow']) {
@@ -293,7 +293,7 @@ describe('deck linter', () => {
   test('the retired spectrum keys and values are errors, and the fix merges them onto the new keys', () => {
     const { applyAllFixes } = require('../../../lib/authoring/lint-core');
     const src = [
-      '---', 'theme: indaco', 'spectrum: on  # brand', 'spectrum-edge: left', 'spectrum-card: auto', 'spectrum-card-edge: top',
+      '---', 'palette: indaco', 'spectrum: on  # brand', 'spectrum-edge: left', 'spectrum-card: auto', 'spectrum-card-edge: top',
       'spectrum-trim: restrained', '---', '', '<!-- @meta{layout=cards-grid, class=spectrum-edge-top no-spectrum-card with-spectrum-trim} -->', '', '## H.', '',
     ].join('\n');
     const found = lintText(src, { vocab }).filter((x) => /spectrum|unknown-class/.test(x.rule));
@@ -302,7 +302,7 @@ describe('deck linter', () => {
     assert.ok(!found.some((f) => f.rule === 'unknown-spectrum'), '`spectrum: on` is reported once, as retired');
     const fixed = applyAllFixes(src, vocab);
     assert.equal(fixed, [
-      '---', 'theme: indaco', 'spectrum: rainbow left # brand', 'card-spectrum: rainbow top',
+      '---', 'palette: indaco', 'spectrum: rainbow left # brand', 'card-spectrum: rainbow top',
       // Fix all also writes the old comment as a `@meta` record (`legacy-directive-comment`, last, after the class fix).
       'trim-spectrum: mono', '---', '', '<!-- @meta{layout=cards-grid, class=spectrum-top no-card-spectrum trim-spectrum-rainbow} -->', '', '## H.', '',
     ].join('\n'));
@@ -311,7 +311,7 @@ describe('deck linter', () => {
 
   test('the retired-spectrum fix keeps the look: an edge-off stays off, a typo stays for the author, a comment survives', () => {
     const { applyAllFixes } = require('../../../lib/authoring/lint-core');
-    const deck = (...lines) => ['---', 'theme: indaco', ...lines, '---', '', '## H.', ''].join('\n');
+    const deck = (...lines) => ['---', 'palette: indaco', ...lines, '---', '', '## H.', ''].join('\n');
     // `spectrum-edge: off` dropped the stripe; keeping `spectrum: solid` would turn it back on.
     assert.equal(applyAllFixes(deck('spectrum: solid', 'spectrum-edge: off'), vocab), deck('spectrum: off'));
     // The old card `auto` and trim `on` copied the slide edge; nothing copies it now, so the fix writes the style the
@@ -324,8 +324,8 @@ describe('deck linter', () => {
     assert.equal(applyAllFixes(deck('spectrum-card: auto', 'spectrum-trim: restrained'), vocab), deck('card-spectrum: rainbow', 'trim-spectrum: mono'));
     // A preset's style counts as what the deck was showing: Brand's slide edge is solid, so its cards and trim stay solid.
     assert.equal(
-      applyAllFixes(deck('preset: brand', 'spectrum: left', 'spectrum-card: auto', 'spectrum-trim: on'), vocab),
-      deck('preset: brand', 'spectrum: left', 'card-spectrum: solid', 'trim-spectrum: solid'),
+      applyAllFixes(deck('theme: brand', 'spectrum: left', 'spectrum-card: auto', 'spectrum-trim: on'), vocab),
+      deck('theme: brand', 'spectrum: left', 'card-spectrum: solid', 'trim-spectrum: solid'),
     );
     // A word the old key never had is not deleted silently.
     assert.equal(applyAllFixes(deck('spectrum-edge: sideways'), vocab), deck('spectrum-edge: sideways'));
@@ -340,7 +340,7 @@ describe('deck linter', () => {
   test('a retired key whose word was the default migrates to nothing; a word the new key already has wins', () => {
     const { applyAllFixes } = require('../../../lib/authoring/lint-core');
     const deck = (...lines) => ['---', ...lines, '---', '', '## H.', ''].join('\n');
-    assert.equal(applyAllFixes(deck('theme: indaco', 'spectrum-edge: top', 'spectrum-trim: off'), vocab), deck('theme: indaco'));
+    assert.equal(applyAllFixes(deck('palette: indaco', 'spectrum-edge: top', 'spectrum-trim: off'), vocab), deck('palette: indaco'));
     assert.equal(applyAllFixes(deck('spectrum: duo right', 'spectrum-edge: left'), vocab), deck('spectrum: duo right'));
     assert.equal(applyAllFixes(deck('spectrum-edge: off'), vocab), deck('spectrum: off'));
     assert.equal(applyAllFixes(deck('spectrum-trim: on'), vocab), deck('trim-spectrum: rainbow'));
@@ -348,28 +348,28 @@ describe('deck linter', () => {
   });
 
   test('warns on an unrecognized `heading-rule:` value; accepts auto/full/short/accent/none', () => {
-    const bad = lintText('---\ntheme: indaco\nheading-rule: fulll\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-heading-rule');
+    const bad = lintText('---\npalette: indaco\nheading-rule: fulll\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-heading-rule');
     assert.ok(bad, 'unknown rule should warn');
     assert.equal(bad.classToken, 'fulll');
     for (const v of ['auto', 'full', 'short', 'accent', 'none']) {
-      const src = `---\ntheme: indaco\nheading-rule: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\nheading-rule: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-heading-rule').length, 0, v);
     }
   });
 
   test('warns on an unrecognized `eyebrow:` value; accepts plain/dot/bar/arrow/underline', () => {
-    const bad = lintText('---\ntheme: indaco\neyebrow: dott\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-eyebrow');
+    const bad = lintText('---\npalette: indaco\neyebrow: dott\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-eyebrow');
     assert.ok(bad, 'unknown eyebrow should warn');
     assert.equal(bad.classToken, 'dott');
     for (const v of ['plain', 'dot', 'stroke', 'arrow', 'underline']) {
-      const src = `---\ntheme: indaco\neyebrow: ${v}\n---\n\n## H.\n`;
+      const src = `---\npalette: indaco\neyebrow: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-eyebrow').length, 0, v);
     }
   });
 
   test('per-slide accent tokens (spectrum-*, card-spectrum-*, trim-spectrum-*, rule-*, eyebrow-*) are known classes', () => {
     for (const t of ['spectrum-duo', 'spectrum-left', 'no-spectrum', 'with-spectrum', 'spectrum-thick', 'spectrum-hairline', 'spectrum-regular', 'spectrum-top', 'no-heading-rule', 'with-heading-rule', 'with-card-spectrum', 'card-spectrum-thick', 'card-spectrum-solid', 'no-card-spectrum', 'card-spectrum-top', 'trim-spectrum-rainbow', 'trim-spectrum-mono', 'trim-spectrum-quiet', 'heading-rule-short', 'eyebrow-dot']) {
-      const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${t}} -->\n\n## H.\n`;
+      const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${t}} -->\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-class').length, 0, t);
     }
   });
@@ -377,11 +377,11 @@ describe('deck linter', () => {
   test('every retired switch spelling is flagged with an autofix to its no-X / with-X name', () => {
     const { RETIRED_SWITCHES } = require('../../../lib/authoring/switches-retired.mjs');
     for (const [from, to] of Object.entries(RETIRED_SWITCHES)) {
-      const hits = lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=content ${from}} -->\n\n## H.\n`, { vocab })
+      const hits = lintText(`---\npalette: indaco\n---\n\n<!-- @meta{class=content ${from}} -->\n\n## H.\n`, { vocab })
         .filter((x) => x.rule === 'unknown-class' && x.classToken === from);
       assert.equal(hits.length, 1, `${from} on a slide is not flagged`);
       assert.deepEqual(hits[0].replace, { from, to }, `${from} has no autofix to ${to}`);
-      const deck = lintText(`---\ntheme: indaco\nclass: ${from}\n---\n\n## H.\n`, { vocab })
+      const deck = lintText(`---\npalette: indaco\nclass: ${from}\n---\n\n## H.\n`, { vocab })
         .filter((x) => (x.message || '').includes(from));
       assert.ok(deck.length >= 1, `${from} in the deck class: is not flagged`);
     }
@@ -392,23 +392,24 @@ describe('deck linter', () => {
     assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-finish').length, 0);
   });
 
-  test('warns that a top-level `backdrop:` block is retired (migrate to finish-override:)', () => {
-    // Retired: backdrop is a baked finish layer now; a top-level `backdrop:` map silently
-    // no-ops, so it earns one migration warning (not per-axis validation).
-    const bad = lintText('---\ntheme: indaco\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n## H.\n', { vocab });
-    const retired = bad.filter((x) => x.rule === 'retired-backdrop-key');
-    assert.equal(retired.length, 1, 'exactly one migration warning for the block');
-    assert.equal(retired[0].classToken, 'backdrop');
-    // a `backdrop:` NESTED under finish-override: is the supported form → no warning
-    const ok = lintText('---\ntheme: indaco\nfinish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n## H.\n', { vocab });
-    assert.equal(ok.filter((x) => /backdrop/.test(x.rule)).length, 0);
+  test('reports the old `backdrop:` key, even as a map, under the key-renamed rule', () => { // rename-vocabulary: keep
+    // The old key's strength and mask moved onto `finish:`. Its map form (a pre-1.0 shape) holds no word to move, so it is
+    // reported with no fix: one finding for the block, never one per child.
+    const bad = lintText('---\npalette: indaco\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n## H.\n', { vocab }); // rename-vocabulary: keep
+    const renamed = bad.filter((x) => x.rule === 'key-renamed');
+    assert.equal(renamed.length, 1, 'exactly one finding for the block');
+    assert.equal(renamed[0].classToken, 'backdrop'); // rename-vocabulary: keep
+    assert.notEqual(renamed[0].autofixable, true);
+    // a `restraint:` NESTED under finish-override: is the supported form → no finding
+    const ok = lintText('---\npalette: indaco\nfinish: atrium\nfinish-override:\n  restraint:\n    strength: 0.4\n---\n\n## H.\n', { vocab });
+    assert.equal(ok.filter((x) => x.rule === 'key-renamed' || /unknown-finish/.test(x.rule)).length, 0);
   });
 
   test('warns about `form: off`, the one retired `form:` value that changes the render', () => {
     // Retired 2026-09-20: Form is the composition model and cannot be disabled. Only `off`
     // (and its YAML spellings) suppressed chrome, so only it moves an existing deck.
     for (const v of ['off', 'false', 'no']) {
-      const found = lintText(`---\ntheme: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
+      const found = lintText(`---\npalette: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
         .filter((x) => x.rule === 'retired-form-key');
       assert.equal(found.length, 1, `exactly one migration warning for form: ${v}`);
       assert.equal(found[0].classToken, 'form');
@@ -416,15 +417,15 @@ describe('deck linter', () => {
     }
     // Every other value was already a no-op, so its line is inert and not reported (2026-10-06).
     for (const v of ['minimal', 'standard', 'on']) {
-      assert.equal(lintText(`---\ntheme: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
+      assert.equal(lintText(`---\npalette: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
         .filter((x) => x.rule === 'retired-form-key').length, 0, `form: ${v} is inert`);
     }
-    const off = lintText('---\ntheme: indaco\nform: off\n---\n\n## H.\n', { vocab })
+    const off = lintText('---\npalette: indaco\nform: off\n---\n\n## H.\n', { vocab })
       .find((x) => x.rule === 'retired-form-key');
     assert.match(off.message, /title band and progress bar/);
     // A deck with no `form:` key earns nothing.
     assert.equal(
-      lintText('---\ntheme: indaco\n---\n\n## H.\n', { vocab }).filter((x) => x.rule === 'retired-form-key').length,
+      lintText('---\npalette: indaco\n---\n\n## H.\n', { vocab }).filter((x) => x.rule === 'retired-form-key').length,
       0, 'a clean deck is not nagged');
   });
 
@@ -434,45 +435,45 @@ describe('deck linter', () => {
   // nag a deck that renders identically; a shape-changing one marked inert would let
   // a breaking change through in silence. Both directions are pinned.
   test('`shapeChange` marks exactly the retired Form shapes that move a deck', () => {
-    const keyOf = (v) => lintText(`---\ntheme: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
+    const keyOf = (v) => lintText(`---\npalette: indaco\nform: ${v}\n---\n\n## H.\n`, { vocab })
       .find((x) => x.rule === 'retired-form-key');
     assert.equal(keyOf('off').shapeChange, true, '`form: off` suppressed chrome — the deck moves');
 
     const tokens = (src) => lintText(src, { vocab }).filter((x) => x.rule === 'retired-form-token');
     // Deck-wide: `no-form` propagated to every slide, so the whole deck moves.
-    const deckWide = tokens('---\ntheme: indaco\nclass: no-form\n---\n\n## H.\n');
+    const deckWide = tokens('---\npalette: indaco\nclass: no-form\n---\n\n## H.\n');
     assert.equal(deckWide.length, 1);
     assert.equal(deckWide[0].shapeChange, true);
-    assert.equal(tokens('---\ntheme: indaco\nclass: form\n---\n\n## H.\n').length, 0,
+    assert.equal(tokens('---\npalette: indaco\nclass: form\n---\n\n## H.\n').length, 0,
       'a deck-wide `form` token was always redundant, so it is not reported');
 
     // Per slide.
-    const perSlide = tokens('---\ntheme: indaco\n---\n\n# T\n\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n');
+    const perSlide = tokens('---\npalette: indaco\n---\n\n# T\n\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n');
     assert.equal(perSlide.length, 1);
     assert.equal(perSlide[0].shapeChange, true);
     assert.equal(
-      tokens('---\ntheme: indaco\n---\n\n# T\n\n---\n\n<!-- @meta{layout=content, class=form} -->\n\n## H.\n').length,
+      tokens('---\npalette: indaco\n---\n\n# T\n\n---\n\n<!-- @meta{layout=content, class=form} -->\n\n## H.\n').length,
       0, 'a per-slide `form` token was always redundant, so it is not reported');
   });
 
   test('warns that a per-slide `no-form` token is retired; a bare `form` is inert', () => {
     // `no-form` no longer opts a slide out and `form` no longer opts one in. A slide
     // that carries no chrome does so because its FRAME is sovereign, which is a
-    // property of the component, not something a token selects.
-    const out = lintText('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n', { vocab })
+    // property of the layout, not something a token selects.
+    const out = lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n', { vocab })
       .filter((x) => x.rule === 'retired-form-token');
     assert.equal(out.length, 1);
     assert.equal(out[0].classToken, 'no-form');
     assert.equal(out[0].severity, 'warning');
     assert.match(out[0].fix, /a layout like/);
     // The bare `form` token never changed the render, so it is not reported (2026-10-06).
-    const optIn = lintText('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=form} -->\n\n## H.\n', { vocab })
+    const optIn = lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=form} -->\n\n## H.\n', { vocab })
       .filter((x) => x.rule === 'retired-form-token');
     assert.equal(optIn.length, 0);
     // A slide naming neither is untouched — and `no-progress`, the SURVIVING rail
     // control, must never be mistaken for one of them.
     assert.equal(
-      lintText('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=no-progress} -->\n\n## H.\n', { vocab })
+      lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=no-progress} -->\n\n## H.\n', { vocab })
         .filter((x) => x.rule === 'retired-form-token').length,
       0, 'no-progress is a different register and stays');
   });
@@ -485,7 +486,7 @@ describe('deck linter', () => {
     // the editor anchors a diagnostic inside the chunk for that slide, so slide 0 is the
     // FRONT MATTER and every warning collapsed onto the deck's opening `---`.
     const two = lintText(
-      '---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## One.\n\n---\n\n<!-- @meta{layout=table, class=no-form} -->\n\n## Two.\n',
+      '---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## One.\n\n---\n\n<!-- @meta{layout=table, class=no-form} -->\n\n## Two.\n',
       { vocab },
     ).filter((x) => x.rule === 'retired-form-token');
     assert.deepEqual(two.map((x) => x.slide), [1, 2], 'each finding names its own slide');
@@ -493,7 +494,7 @@ describe('deck linter', () => {
     // (b) THE MULTI-LINE DIRECTIVE. Marpit accepts it across lines and the engine honors
     // it; a line-wise scan saw none of them.
     const multiline = lintText(
-      '---\ntheme: indaco\n---\n\n<!--\n_class: content no-form\n-->\n\n## H.\n', { vocab },
+      '---\npalette: indaco\n---\n\n<!--\n_class: content no-form\n-->\n\n## H.\n', { vocab },
     ).filter((x) => x.rule === 'retired-form-token');
     assert.equal(multiline.length, 1, 'a directive split across lines still warns');
     assert.equal(multiline[0].classToken, 'no-form');
@@ -501,7 +502,7 @@ describe('deck linter', () => {
     // (c) THE DECK-WIDE `class:`. This opted EVERY slide out on main — the deck class
     // propagates onto each section — so it deserves the loudest message, not silence.
     const deckWide = lintText(
-      '---\ntheme: indaco\nclass: no-form\n---\n\n## H.\n', { vocab },
+      '---\npalette: indaco\nclass: no-form\n---\n\n## H.\n', { vocab },
     ).filter((x) => x.rule === 'retired-form-token');
     assert.equal(deckWide.length, 1, 'a deck-wide `class: no-form` warns');
     assert.match(deckWide[0].message, /every slide now shows/);
@@ -510,7 +511,7 @@ describe('deck linter', () => {
     // `off  # legacy`, so the one deck whose render actually changes was told the key
     // was inert. Only an unquoted `#` opens a YAML comment, so a quoted value is whole.
     const commented = lintText(
-      '---\ntheme: indaco\nform: off  # legacy deck\n---\n\n## H.\n', { vocab },
+      '---\npalette: indaco\nform: off  # legacy deck\n---\n\n## H.\n', { vocab },
     ).find((x) => x.rule === 'retired-form-key');
     assert.match(commented.message, /no longer works/, 'the comment does not hide the value');
   });
@@ -519,7 +520,7 @@ describe('deck linter', () => {
     // A deck DOCUMENTING this migration quotes the token to show what to delete.
     // Warning on the example is the rule failing at the deck most likely to carry it.
     const fenced = lintText(
-      '---\ntheme: indaco\n---\n\n## Migrating.\n\n```markdown\n<!-- @meta{layout=content, class=no-form} -->\n```\n',
+      '---\npalette: indaco\n---\n\n## Migrating.\n\n```markdown\n<!-- @meta{layout=content, class=no-form} -->\n```\n',
       { vocab },
     ).filter((x) => x.rule === 'retired-form-token');
     assert.equal(fenced.length, 0, 'quoted material is not authored material');
@@ -529,7 +530,7 @@ describe('deck linter', () => {
     // `form` left UNIVERSAL_GROUPS.chrome, so the generic `unknown-class` rule started
     // firing on it — telling the author to "check the spelling" of a token that is
     // spelled perfectly and is never coming back. The token is inert, so nothing reports it.
-    const all = lintText('---\ntheme: indaco\n---\n\n<!-- @meta{layout=table, class=form} -->\n\n## H.\n', { vocab });
+    const all = lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=table, class=form} -->\n\n## H.\n', { vocab });
     assert.equal(all.filter((x) => x.rule === 'retired-form-token').length, 0);
     assert.equal(
       all.filter((x) => x.rule === 'unknown-class' && x.classToken === 'form').length,
@@ -543,7 +544,7 @@ describe('deck linter', () => {
     // anchor with no chrome would reach for.
     const catalog = require('../../../lib/forms/cell/masthead/stage-catalog.generated.js');
     const sovereign = Object.keys(catalog).filter((k) => catalog[k] === 'sovereign');
-    const found = lintText('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n', { vocab })
+    const found = lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n', { vocab })
       .find((x) => x.rule === 'retired-form-token');
     for (const id of sovereign) {
       assert.match(found.fix, new RegExp(`\\\`${id}\\\``), `the coaching names \`${id}\``);
@@ -557,12 +558,12 @@ describe('deck linter', () => {
     // the slide whole (lib/core/auto-split.js), because paginating a specimen paginates it
     // out of showing the thing it exists to show.
     // checklist's crowd band is (8, 9]: nine items crowd without passing `hard`.
-    const crowd = (marker) => `---\nmarp: true\ntheme: indaco\n---\n\n<!-- @meta{layout=checklist} -->\n${marker}\n\n## H.\n\n${Array.from({ length: 9 }, (_, i) => `- [x] Item ${i}`).join('\n')}\n`;
+    const crowd = (marker) => `---\nmarp: true\npalette: indaco\n---\n\n<!-- @meta{layout=checklist} -->\n${marker}\n\n## H.\n\n${Array.from({ length: 9 }, (_, i) => `- [x] Item ${i}`).join('\n')}\n`;
     assert.equal(lintText(crowd('<!-- @meta{stress-slide} -->'), { vocab }).filter((x) => x.rule === 'capacity-crowd').length, 0, 'marker holds the crowd suggestion');
     assert.equal(lintText(crowd(''), { vocab }).filter((x) => x.rule === 'capacity-crowd').length, 1, 'no marker, crowd speaks as before');
     // Past hard, an ordinary slide at the landscape authoring box gets the overflow warning
     // (at a presentation @size the engine splits it, and nothing is said)…
-    const over = (marker, size = '') => `---\nmarp: true\ntheme: indaco\n${size}---\n\n<!-- @meta{layout=q-and-a} -->\n${marker}\n\n## H.\n\n${Array.from({ length: 8 }, (_, i) => `- Q${i}?\n  - A${i}.`).join('\n')}\n`;
+    const over = (marker, size = '') => `---\nmarp: true\npalette: indaco\n${size}---\n\n<!-- @meta{layout=q-and-a} -->\n${marker}\n\n## H.\n\n${Array.from({ length: 8 }, (_, i) => `- Q${i}?\n  - A${i}.`).join('\n')}\n`;
     assert.equal(lintText(over(''), { vocab }).filter((x) => x.rule === 'capacity-overflow').length, 1, 'the budget speaks where nothing will be split');
     // …but a SPECIMEN is not, in either box: it overflows on purpose, so the warning is
     // noise its author has already answered.
@@ -574,10 +575,10 @@ describe('deck linter', () => {
   });
 
   test('narrationText strips front matter, fenced + inline code, keeps prose', () => {
-    const src = '---\ntheme: indaco\n---\n\n# Head\n\nWe track XYZ.\n\n```\nconst API = "HTTP";\n```\n\nUse `JSON` inline.\n';
+    const src = '---\npalette: indaco\n---\n\n# Head\n\nWe track XYZ.\n\n```\nconst API = "HTTP";\n```\n\nUse `JSON` inline.\n';
     const out = narrationText(src);
     assert.match(out, /We track XYZ\./);
-    assert.doesNotMatch(out, /theme: indaco/); // front matter gone
+    assert.doesNotMatch(out, /palette: indaco/); // front matter gone
     assert.doesNotMatch(out, /HTTP|const API/); // fenced code gone
     assert.doesNotMatch(out, /JSON/); // inline code gone
   });
@@ -587,7 +588,7 @@ describe('deck linter', () => {
     // a registered term (ROI here) and a lexicon term (GTM) are NOT flagged.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-disc-'));
     const file = path.join(dir, 'deck.md');
-    fs.writeFileSync(file, '---\ntheme: indaco\nterms:\n  ROI: return on investment\n---\n\n# Plan\n\nWe track ROI, GTM, and XYZ.\n');
+    fs.writeFileSync(file, '---\npalette: indaco\nterms:\n  ROI: return on investment\n---\n\n# Plan\n\nWe track ROI, GTM, and XYZ.\n');
     const chunks = [];
     const orig = process.stdout.write.bind(process.stdout);
     process.stdout.write = (s) => { chunks.push(String(s)); return true; };
@@ -612,7 +613,7 @@ describe('deck linter', () => {
     // suggestion lists them so the author picks one. IRBs is reported as IRB, the key one entry covers.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-disc3-'));
     const file = path.join(dir, 'deck.md');
-    fs.writeFileSync(file, '---\ntheme: indaco\nterms:\n  CS: { expansion: customer success }\n---\n\n# Plan\n\nAP and CS met the IRBs.\n');
+    fs.writeFileSync(file, '---\npalette: indaco\nterms:\n  CS: { expansion: customer success }\n---\n\n# Plan\n\nAP and CS met the IRBs.\n');
     const chunks = [];
     const orig = process.stdout.write.bind(process.stdout);
     process.stdout.write = (s) => { chunks.push(String(s)); return true; };
@@ -631,7 +632,7 @@ describe('deck linter', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-disc2-'));
     const file = path.join(dir, 'deck.md');
     // PDF/HTML/VTT read fine as letters; ACME is a deck-specific token worth surfacing.
-    fs.writeFileSync(file, '---\ntheme: indaco\n---\n\n# Export\n\nWe ship PDF, HTML, and VTT for ACME.\n');
+    fs.writeFileSync(file, '---\npalette: indaco\n---\n\n# Export\n\nWe ship PDF, HTML, and VTT for ACME.\n');
     const chunks = [];
     const orig = process.stdout.write.bind(process.stdout);
     process.stdout.write = (s) => { chunks.push(String(s)); return true; };
@@ -668,10 +669,10 @@ describe('deck linter', () => {
     assert.match(lf, /card-style-inline-title/, 'the fixture must actually produce a finding, or this asserts nothing');
   });
 
-  // THE HUMAN REPORT CHANNEL, not the `--json` one. `classToken` is the component token a
+  // THE HUMAN REPORT CHANNEL, not the `--json` one. `classToken` is the layout token a
   // finding is ABOUT, and three shipped rules legitimately carry none: `focus-spec`,
   // `focus-style` and `focus-steps` judge a `_focus` DIRECTIVE, which belongs to the slide
-  // rather than to any one component. The CLI interpolated the field unconditionally, so a
+  // rather than to any one layout. The CLI interpolated the field unconditionally, so a
   // malformed `_focus` printed `⚠ … · focus-spec [undefined]` at the author — a defect that
   // was reachable from a real deck, not a hypothetical about some future rule.
   //

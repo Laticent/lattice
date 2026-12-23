@@ -25,8 +25,8 @@ of 1,351, and 131 comma numbers instead of 99. Every difference comes from that 
 - **The corpus**, three kinds of source, each counted separately because a codemod has to reach
   all three:
   - **425 decks**: `examples/`, `test/integration/baseline-decks/`, every
-    `lib/components/**/*.gallery.md` and `design/*.gallery.md`, `exemplars/` and `kit/`.
-  - **298 doc examples**: each fenced `markdown` block in `lib/components/**/*.docs.md`, read as
+    `lib/layouts/**/*.gallery.md` and `design/*.gallery.md`, `exemplars/` and `kit/`.
+  - **298 doc examples**: each fenced `markdown` block in `lib/layouts/**/*.docs.md`, read as
     its own deck, because a doc's example is what an author copies.
   - **136 manifest snippets**: every string in a chart manifest that holds a `_class` directive
     (`sample`, `skeleton`, variant samples). This is the text the Insert menu, the catalog and
@@ -63,7 +63,7 @@ of 1,351, and 131 comma numbers instead of 99. Every difference comes from that 
 
 **Against the earlier counts.** The model note's §5 counted 96 comma-grouped values on shipped
 chart list rows (funnel 64, hub-spoke 19, line 12, bar 1). On `examples/`, the baseline decks, the
-component galleries and `exemplars/` this census finds the same 96, chart by chart. §9 counted 617
+layout galleries and `exemplars/` this census finds the same 96, chart by chart. §9 counted 617
 chart slides with `.docs.md` excluded. Over the same files without `exemplars/` this census finds
 616, and so does a plain line grep for `_class:` over those files, so the one-slide gap is not a
 parser effect; where the 617 came from is not recorded. §9's "338 in scope" cannot be reproduced
@@ -102,7 +102,7 @@ heading. A codemod keyed on spans alone would rewrite every one of them. Row and
 
 Every chart reads its rows with its own parser, and every narrator in `lib/core/chart-narration.js`
 reads the same rows a second time from source with regexes. No chart reads a `>` blockquote; mark
-detail always comes from the first nested list (`lib/components/chart/_chart-family/mark-detail.js`).
+detail always comes from the first nested list (`lib/layouts/chart/_chart-family/mark-detail.js`).
 The reader of each chart today:
 
 | chart | transform reads | narrator reads | where it disagrees with §2 |
@@ -189,7 +189,7 @@ removes both disagreements; §6's `check-ownership` rule keeps them from coming 
   remain. The note as written:
 - **A row's `>` description has three readers until phase 2's one reader lands.** The engine
   lifts it from the rendered HTML (`takeRowDescription`,
-  `lib/components/chart/_chart-family/mark-detail.js`); the narrator rewrites it into nested
+  `lib/layouts/chart/_chart-family/mark-detail.js`); the narrator rewrites it into nested
   bullets from the source (`rowQuotesAsBullets`, `lib/core/chart-row-detail.js`), following
   markdown-it's list rules (the row's content column, tab stops, lazy lines) because the
   narration bundle carries no markdown-it; and flowchart and state chart keep their own grammar.

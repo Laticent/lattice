@@ -118,7 +118,7 @@ mermaid 123, math 134), and its frames end at 4 live iframes.
    the 25 to 45 s would remain.
 3. **The pool's first figure is 0.1 to 0.3 s later than `eager`'s.** That is the pool's own 220 ms
    re-point debounce (`APPLY_MS`), and it is the price of the flat line.
-4. **Presentation differs, and it is a choice.** A pooled figure is a **slide** in the deck's theme
+4. **Presentation differs, and it is a choice.** A pooled figure is a **slide** in the deck's palette
    (frame, heading, edge line). A baked figure is a **bare diagram** with no frame, which suits a diagram
    in a sentence better than a slide does. If a bubble should show a bare diagram, the pool can draw a
    minimal wrapper slide, and that is a design choice for the build, not a measurement.
@@ -127,7 +127,7 @@ mermaid 123, math 134), and its frames end at 4 live iframes.
 
 **Draw chat figures through a `PreviewPool` of their own, around the transcript's scroll content.** It
 is the only strategy whose memory does not grow with the conversation, it reuses a measured, tested
-component, and it needs no new sanction under HARD RULE #22: the pool renders through
+layout, and it needs no new sanction under HARD RULE #22: the pool renders through
 `createSingleSlideRenderer`, which is already on `SANCTIONED_PREVIEW_BUILDERS`. Baking is rejected on
 time and memory. A per-bubble `DeckPreview` is rejected on memory.
 
@@ -146,7 +146,7 @@ matter, so a plugin the author turned off for the deck stays off in the chat.
   cover everything on screen, so the floor is what an off-screen figure may hold.
   In the real Studio that is a bound by the **visible** count, not a constant: a docked column at
   1440 px shows about seven short figures at once and held nine frames; the phone showed three.
-- **Each figure is a one-slide deck in the open deck's front matter**, so it takes the deck's theme,
+- **Each figure is a one-slide deck in the open deck's front matter**, so it takes the deck's palette,
   mode and plugin admission. The render context is the one the shell already hands the chat for its
   fit check (`grounding.fitRender`), so the shell did not change.
 - **The agent is told** (`buildAgentSystem`) that these fences draw in the chat and are not edits.

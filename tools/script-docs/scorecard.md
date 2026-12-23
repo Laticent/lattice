@@ -1,4 +1,4 @@
 ---
 group: Lint & audit
 ---
-Token-parity + palette-quality score for every theme.
+Token-parity + palette-quality score for every palette.

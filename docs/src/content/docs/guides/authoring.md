@@ -4,7 +4,7 @@ description: How a Lattice deck is built — slides, layouts, slots and deck set
 ---
 
 A Lattice deck is a run of slides, and each slide uses one named
-**layout** (a *component*, in the catalog's vocabulary). In the
+**layout** (a *layout*, in the catalog's vocabulary). In the
 [Studio](/studio/) you write in **Compose**: type a headline and its
 points, and pick the slide's layout from the layout button above it. The
 layout decides the structure, and what you write fills its **slots**: the
@@ -23,7 +23,7 @@ users, Source view, the [command line](/guides/cli/) and agents.
 
 ```markdown
 ---
-theme: indaco       # palette (see Themes & palettes)
+palette: indaco       # palette (see Palettes)
 pagination: true
 header: "Quarterly Review"
 ---
@@ -52,38 +52,38 @@ One-line subtitle that frames the deck.
 
 Three things to notice:
 
-1. **Front matter** selects the palette (`theme:`), the deck's finish
+1. **Front matter** selects the palette (`palette:`), the deck's finish
    (`finish:`), and global chrome (`pagination`, `header`, `footer`).
 2. **Headings** separate slides by default — each `##` starts a new one (and a
    `---` still works too). Set `split: rule` for separators-only (see The
    `split:` key below).
-3. **The slide's record, `@meta{NAME}`**, picks the component for that slide. You write it
-   inside an HTML comment: `<!-- @meta{NAME} -->`. The component decides the structure;
+3. **The slide's record, `@meta{NAME}`**, picks the layout for that slide. You write it
+   inside an HTML comment: `<!-- @meta{NAME} -->`. The layout decides the structure;
    your Markdown fills the slots.
 
-## Picking a component
+## Picking a layout
 
-Each component has a contract: which headings, lists, and slots it expects,
-and what it's for. The components are organized into fourteen buckets by the
+Each layout has a contract: which headings, lists, and slots it expects,
+and what it's for. The layouts are organized into fourteen buckets by the
 job they do — anchor, statement, inventory, comparison, progression,
 evidence, imagery, plus the substance buckets (chart, diagram, math,
-code, connect), the legal domain set, and `layout`, the hosts that put two
-components on one slide (`columns`, `rows`).
+code, connect), the legal domain set, and `arrangement`, the hosts that put two
+layouts on one slide (`columns`, `rows`).
 
-The fastest way to choose is the **[component reference](/components/)**:
-an interactive catalog of every component with its slots, variants, when to
+The fastest way to choose is the **[layout reference](/layouts/)**:
+an interactive catalog of every layout with its slots, variants, when to
 reach for it, and when not to — and you can preview the whole thing in
 any Lattice palette. The same content is also available as a single
-[Markdown document](/components.md). An AI agent should start from
+[Markdown document](/layouts.md). An AI agent should start from
 [`/agents/start.md`](/agents/start.md) instead: the short contract, in under
 1,500 tokens. [`/agents/layouts.md`](/agents/layouts.md) gives every layout in one
-line each, and `/agents/components/` has one Markdown file per layout.
+line each, and `/agents/layouts/` has one Markdown file per layout.
 
 ## Swappable renderings (variants)
 
-Some components offer several interchangeable looks over one authored content
+Some layouts offer several interchangeable looks over one authored content
 shape — you change one class and the same Markdown re-renders a different way,
-no re-authoring. The **`inventory`** component (an eyebrow, a title, a bulleted
+no re-authoring. The **`inventory`** layout (an eyebrow, a title, a bulleted
 list of leads with their detail nested under each, and a closing insight) is the clearest example: its
 default is a numbered **ledger**, and three variants restyle the identical
 content:
@@ -95,13 +95,13 @@ content:
 
 Write the list once, then swap `<!-- @meta{inventory} -->` for
 `inventory cards` (and so on) to try each. The variants are looks of the one
-`inventory` component, so they don't add to the component count.
+`inventory` layout, so they don't add to the layout count.
 See [`examples/inventory.md`](https://github.com/Laticent/lattice/blob/main/examples/inventory.md)
 for one deck that renders the same content all four ways.
 
 ## The card-style nesting rule
 
-Card-style components (`cards-grid`, `cards-stack`,
+Card-style layouts (`cards-grid`, `cards-stack`,
 `decision`, `verdict-grid`, and others) expect **nested** list items,
 not inline bold titles:
 
@@ -110,9 +110,9 @@ not inline bold titles:
   - body text continues here
 ```
 
-Not `- **Title.** body text` — the autobold rule on those components would
-make the body inherit the title's weight. The component reference flags
-this per component, and the repo's commit-time validator catches it across
+Not `- **Title.** body text` — the autobold rule on those layouts would
+make the body inherit the title's weight. The layout reference flags
+this per layout, and the repo's commit-time validator catches it across
 every deck.
 
 ## Closing a slide — key insight, note, source line
@@ -151,7 +151,7 @@ their own anatomy and do not take it. The title, closing, divider and topic slid
 take neither, by design: put the takeaway on the content slide it sums up. `math` and
 the QR posters take neither,
 `image` takes no note, and `inventory`, `policy-recommendation` and
-`split-compare` draw your `> …` as their own insight. Each component's page lists
+`split-compare` draw your `> …` as their own insight. Each layout's page lists
 what it takes (its `authoring.blocks`), and the editor flags a mismatch.
 
 **When a slide is slightly too full**, the export names a fix it has checked: the
@@ -167,12 +167,12 @@ beats are built by Lattice's runtime script, so they appear only where it runs.
 
 ## Modifiers
 
-Nearly every component accepts universal modifiers appended to the class —
+Nearly every layout accepts universal modifiers appended to the class —
 `dark`, `light`, `scale-xl`, and treatments such as `tint-corner`.
 For example `<!-- @meta{cards-grid, class=dark} -->` renders the grid on the
 dark canvas. The poster layouts (`contact`, `wifi`, `gift-card`, `video`)
 do not render several of them. The [catalog of modifiers](/agents/authoring/modifiers.md)
-lists the core ones, grouped by what they are for, and each component's page lists its own
+lists the core ones, grouped by what they are for, and each layout's page lists its own
 variants.
 
 ## The `split:` key — your outline divides the slides
@@ -183,7 +183,7 @@ separators to remember:
 
 ```markdown
 ---
-theme: indaco
+palette: indaco
 ---
 
 # Deck title          ← the lead slide
@@ -220,12 +220,12 @@ falling back to the default.
 ## The `drawing:` key — a hand-drawn deck
 
 A deck's **mode** is how the content itself is drawn — its type-and-geometry
-hand — separate from its palette (`theme:`) and its backdrop (`finish:`). Set it
+hand — separate from its palette (`palette:`) and its finish (`finish:`). Set it
 once in front matter and every slide inherits it:
 
 ```markdown
 ---
-theme: carta        # palette — still owns the colors
+palette: carta        # palette — still owns the colors
 drawing: sketch      # rendering hand — the whole-deck mode
 ---
 ```
@@ -240,26 +240,26 @@ injection.) `drawing:` takes one of three values:
   text-dense slides.
 
 The mode is **palette-blind** — it wobbles type and geometry, never color, so
-it pairs with any theme. It **composes** with per-slide components (`drawing:
+it pairs with any palette. It **composes** with per-slide layouts (`drawing:
 sketch` plus `<!-- @meta{cards-grid} -->` renders a hand-drawn grid) and with a
-`finish:` **backdrop** (`drawing: sketch` + `finish: atrium` is a hand-drawn deck on
-an atrium backdrop — the two are orthogonal axes). Add `<!-- @meta{class=no-sketch} -->`
+`finish:` **finish** (`drawing: sketch` + `finish: atrium` is a hand-drawn deck on
+an atrium finish — the two are orthogonal axes). Add `<!-- @meta{class=no-sketch} -->`
 to opt one slide back to clean. A misspelled value (`drawing: sketchh`) is caught by
 the deck linter rather than silently rendering the baseline.
 
 > **Moved in a recent release:** `sketch`/`clean` used to be `finish:` values.
-> They're now `drawing:` — `finish:` is backdrops only (`none` / `atrium` … `gallery`).
+> They're now `drawing:` — `finish:` is finishes only (`none` / `atrium` … `gallery`).
 
 ## Autocomplete in the editor
 
 The **[Studio](/studio/)** and the **[Playground](/playground/)** both complete
-the deck vocabulary as you type, from the same catalog the component reference
+the deck vocabulary as you type, from the same catalog the layout reference
 and the linter use. Every suggestion is deterministic and offline;
 `Ctrl-Space` summons any of them on demand.
 
-- **`theme:` in front matter** — the registered palette names. An unknown one
+- **`palette:` in front matter** — the registered palette names. An unknown one
   renders an unstyled white deck, so the name stays valid.
-- **`finish:` in front matter** — the backdrop-register names (`none`, `atrium`
+- **`finish:` in front matter** — the finish-register names (`none`, `atrium`
   … `gallery`), the same set the linter validates, so a typo can't slip through.
   The **Deck setup** drawer also exposes Finish as a picker.
 - **`drawing:` in front matter** — the rendering-mode names (`clean`,
@@ -268,11 +268,11 @@ and the linter use. Every suggestion is deterministic and offline;
 - **`split:` in front matter** — the two split modes (`rule`, `headings`), again
   linter-validated. The **Deck setup** drawer exposes it as the Slide-splitting
   picker.
-- **Inside a slide record, `<!-- @meta{…} -->`** — the component names first
+- **Inside a slide record, `<!-- @meta{…} -->`** — the layout names first
   (tagged by bucket; a layout is written as its bare word), then the field names, and after `class=` the
-  modifiers that component accepts, its own variants first and the universal ones
+  modifiers that layout accepts, its own variants first and the universal ones
   after.
-- **On an empty slide** — a `skeleton` completion drops the component's slot
+- **On an empty slide** — a `skeleton` completion drops the layout's slot
   scaffold already in the correct nesting, so a card-style slide starts from
   the `- Title` / `  - body` shape rather than the inline-bold trap above.
 - **Other slide fields** — `header=`, `footer=`, `focus=`, and friends
@@ -287,9 +287,9 @@ and the linter use. Every suggestion is deterministic and offline;
 ### Type-ahead — suggestions open on their own
 
 By default the popup opens **the moment your cursor enters a slide record
-(`<!-- @meta{…} -->`)**, before you type anything — so the component list is right there, and
-picking a component then pressing space cascades straight into its modifiers. Deck
-directives (`theme:`, `finish:`, fence languages, …) stay quiet until you type or
+(`<!-- @meta{…} -->`)**, before you type anything — so the layout list is right there, and
+picking a layout then pressing space cascades straight into its modifiers. Deck
+directives (`palette:`, `finish:`, fence languages, …) stay quiet until you type or
 press `Ctrl-Space`, so front matter doesn't pop a menu in your face.
 
 ## Inline validation — issues underlined as you type
@@ -367,12 +367,12 @@ the deck switcher with **Import deck…**, right under **New deck** (also in ⌘
 drop the file anywhere on the Studio, and get your deck exactly as you wrote it, as a
 new deck of their own. A drop never changes the deck they have open, and a drop while
 presenting is ignored. The Library and
-the editor keep their own drops: a theme or component file dropped on the Library is
+the editor keep their own drops: a palette or layout file dropped on the Library is
 added there, and the editor takes dropped text.
 
 | Send | What they get |
 |---|---|
-| **Share → Lattice project (.lattice)** | The deck, its review comments, the saved themes, components and finishes it uses, and the Library photos it names (an "Include photos" switch, on by default). The complete handoff. |
+| **Share → Lattice project (.lattice)** | The deck, its review comments, the saved palettes, layouts and finishes it uses, and the Library photos it names (an "Include photos" switch, on by default). The complete handoff. |
 | **Share → PDF** or **PowerPoint**, with **Re-openable in Lattice** on | A normal PDF or PowerPoint that also carries the deck. Anyone can view it; anyone with Lattice can import it and edit. |
 | **Share → Webpage (.html)** | The self-contained player, which always carries the deck. |
 | **Share → Markdown** | The source, and nothing else. |
@@ -394,7 +394,7 @@ never hand-write the `---` block. In the [Playground](/playground/), the
 **Deck setup** drawer (the sliders button beside the settings chip) edits the
 front matter through plain controls, and the Markdown body stays content-only.
 The drawer covers the whole-deck settings: the **deck name** (see Naming the deck above),
-**theme**, slide **size** (landscape HD / 4K /
+**palette**, slide **size** (landscape HD / 4K /
 Standard, plus social/mobile Square / Portrait / Story / Mobile),
 **page numbers**, running **header** / **footer**, **inline validation** on/off,
 and a few advanced ones
@@ -404,10 +404,10 @@ each change writes a minimal block back to the top of the source — so the
 values persist across refreshes and travel with an exported `.md`. A deck with
 nothing configured carries no front matter at all.
 
-**Theme is one value in three places.** The top-bar palette picker, the Deck
-setup drawer's theme select, and the editor's `theme:` line are kept in sync:
+**Palette is one value in three places.** The top-bar palette picker, the Deck
+setup drawer's palette select, and the editor's `palette:` line are kept in sync:
 pick a palette in either control and it's written into the deck (and the
-preview + page recolor); type a valid `theme:` in the editor and the picker
+preview + page recolor); type a valid `palette:` in the editor and the picker
 follows. Only a registered palette is applied — a typo stays in your source so
 you can fix it, but the deck keeps rendering in the last valid palette rather
 than going unstyled, and the drawer flags it.
@@ -508,12 +508,12 @@ chip, to bring it back. The command palette has both.
 
 ## Where to go next
 
-- [Deck settings](/guides/deck-settings/) — the front-matter block: theme, chrome,
+- [Deck settings](/guides/deck-settings/) — the front-matter block: palette, chrome,
   accents, motion and voice for every slide at once.
 - [Status and labels](/guides/status/) — state marks like `[x]` and `[!]`,
   `{LABEL}` pills and status words: which one to reach for, and where each works.
-- [Themes & palettes](/guides/themes/) — choose or author a palette.
-- [Component reference](/components/) — every component's
+- [Palettes](/guides/themes/) — choose or author a palette.
+- [Layout reference](/layouts/) — every layout's
   authoring contract.
 - [Studio](/studio/) — author a full deck in the browser
   (autocomplete, live linting, coaching, present, export).

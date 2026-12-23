@@ -30,8 +30,8 @@ function cssFiles(dir) {
 
 test('no rule outside :root redefines --spectrum or --spectrum-vertical, except print', () => {
   const offenders = [];
-  // themes/ too: a palette's `section.dark { --spectrum }` would break the pin the same way.
-  for (const file of [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'themes'))]) {
+  // palettes/ too: a palette's `section.dark { --spectrum }` would break the pin the same way.
+  for (const file of [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'palettes'))]) {
     // Comments out, then nested blocks flattened to their own `sel { … }` so a parent's
     // `--spectrum:` before a nested `& .y {}` is still seen by the brace-free body match.
     const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/;\s*([^;{}]*\{)/g, ';}$1');

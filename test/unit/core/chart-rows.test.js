@@ -10,15 +10,15 @@ const rows = require('../../../lib/core/chart-rows.js');
 const { readChartRows } = require('../../../lib/core/chart-row-source.js');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
-const manifests = loadAll(path.join(__dirname, '../../../lib/components'));
+const manifests = loadAll(path.join(__dirname, '../../../lib/layouts'));
 const vocab = buildVocab(manifests);
 const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`;
 const recordFindings = (src) => lintCore.lintTextWith(src, vocab).filter((f) => f.rule === 'chart-row-record-unread');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const { CHART_STATUS } = require('../../../lib/core/chart-status.js');
-const { componentReads } = require('../../../lib/core/segno-slots.js');
+const { layoutReads } = require('../../../lib/core/segno-slots.js');
 
 // The 16 charts the model covers (model note §2, census note §2).
 const IN_SCOPE = ['bar', 'bullet', 'funnel', 'heatmap', 'line', 'map', 'matrix-grid', 'piechart', 'progress',
@@ -72,10 +72,10 @@ describe('the row schemas', () => {
   });
 
   test('a schema the chart does not draw yet does not silence the pill lint', () => {
-    assert.equal(componentReads('map', '{EMEA region}'), false);
-    assert.equal(componentReads('bar', '{4.2}'), false);
+    assert.equal(layoutReads('map', '{EMEA region}'), false);
+    assert.equal(layoutReads('bar', '{4.2}'), false);
     // scatter and quadrant draw their record today.
-    assert.equal(componentReads('scatter', '{1, 2}'), true);
+    assert.equal(layoutReads('scatter', '{1, 2}'), true);
   });
 
   test('markless rows: a radar series, a quadrant group, and radar quadrant\'s group too', () => {

@@ -22,7 +22,7 @@ const {
 const DECK = [
   '---',
   'marp: true',
-  'theme: indaco',
+  'palette: indaco',
   '---',
   '',
   '<!-- _class: title silent -->',
@@ -112,7 +112,7 @@ describe('exemplar tier-filter', () => {
 
   test('frontmatter is preserved verbatim', () => {
     const out = filterToTier(DECK, 'standard');
-    assert.match(out, /^---\nmarp: true\ntheme: indaco\n---/);
+    assert.match(out, /^---\nmarp: true\npalette: indaco\n---/);
   });
 
   test('an unknown tier falls back to standard', () => {

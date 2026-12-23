@@ -22,7 +22,7 @@ how and why.
 
 Every chart should take custom labels. Heatmap has none. One plugin should replace the labels
 and keys we have today, work in HTML and SVG, scale with the slide, serve every current and
-future component, work on any component, be authored through Segno, and support narration and
+future layout, work on any layout, be authored through Segno, and support narration and
 gestures. The default render is a bare label: no background, no border, no icon.
 
 ## 2. Names (settled by the owner)
@@ -36,11 +36,11 @@ gestures. The default render is a bare label: no background, no border, no icon.
 
 ### 3.1 Keys and labels
 
-21 components draw a key. They use 11 separate implementations: 4 shared builders and 7 private
-ones (command: per-symbol `grep -rln` over `lib/components` and `lib/core`, per-chart `grep -c`
+21 layouts draw a key. They use 11 separate implementations: 4 shared builders and 7 private
+ones (command: per-symbol `grep -rln` over `lib/layouts` and `lib/core`, per-chart `grep -c`
 of each builder). Bullet, funnel and waterfall mention a legend only in comments.
 
-| Implementation | Components | Medium |
+| Implementation | Layouts | Medium |
 |---|---|---|
 | `buildSvgLegend` (`svg-legend.js`) | bar, stacked-bar, line (fallback only), tower, piechart, map, quadrant, radar, heatmap (only with `scale`) | SVG |
 | `buildHtmlLegend` (`html-legend.js`) | roadmap, matrix-grid | HTML |
@@ -48,7 +48,7 @@ of each builder). Bullet, funnel and waterfall mention a legend only in comments
 | `graph-key.js` `buildKey` | flowchart, state-chart | HTML |
 | Private builders | journey (23 lines), gantt (~62), hub-spoke (~29), risk-matrix (~17), scatter (89, a size ramp), word-cloud (~141, a size ramp), slope (~60) | mixed |
 
-Components with no key by design: waterfall, funnel, bullet, progress, kanban, timeline-list,
+Layouts with no key by design: waterfall, funnel, bullet, progress, kanban, timeline-list,
 histogram, ep-curve (they label their own marks). Heatmap's key is opt-in, so a five-band ramp
 has no key by default (`heatmap.docs.md:38`).
 
@@ -57,7 +57,7 @@ Size of the layer, measured with `wc -l`:
 - Shared emit layer: 2,857 lines (`svg-legend.js` 637, `svg-label.js` 1,195, `label-drops.js`
   187, `label-set.js` 264, `label-set-catalog.generated.js` 138, `label-set-key.js` 178,
   `html-legend.js` 111, `graph-key.js` 76, `lift-label-set.js` 71).
-- Private key code: about 421 lines across seven components (journey 23, scatter 89 and
+- Private key code: about 421 lines across seven layouts (journey 23, scatter 89 and
   word-cloud about 140 measured; gantt, hub-spoke, risk-matrix and slope are estimates).
 - Shared label kernels in `cartesian.js`: `buildCategoryLabels` (`:1052-1155`) and
   `buildValueLabel` (`:1204-1215`), about 116 lines.
@@ -303,7 +303,7 @@ Constraints that bind every tier:
 | `html-legend.js` | 111 |
 | `graph-key.js` | 76 |
 | `label-set-key.js` | 178 |
-| Private key code (seven components) | about 421 |
+| Private key code (seven layouts) | about 421 |
 | **Total** | **about 1,423** |
 
 `label-set.js` (264) and `lift-label-set.js` (71) fold into the plugin's data layer rather than
@@ -323,7 +323,7 @@ Rule: **a port is byte-identical or it is an export change.** The legend port al
 method: `buildHtmlLegend` matched `buildStatusLegend` against a committed PDF. A port that
 changes bytes stops for the owner's dark and light sign-off (QUALITY BAR).
 
-| Wave | Components | Why this order |
+| Wave | Layouts | Why this order |
 |---|---|---|
 | 0 | `legend-mark.js`, both emitters, `legend-entry` slot, plugin shell, heatmap anchored labels (first PR) | The kernel, plus one visible new capability that proves it end to end |
 | 1 | roadmap, matrix-grid, obligation-matrix | Already on `buildHtmlLegend` or the post-pass; HTML; lowest risk |
@@ -469,7 +469,7 @@ What shipped, and the four places it departs from the design above.
 | Diagnostic words | `lib/authoring/legend-messages.js` |
 | Mark slot | `lib/core/legend-mark.js` |
 | The two entry slots and the `legend` record | `lib/core/segno-slots.js` (`legend-entry`, `legend-keyed`, `legend`) |
-| SVG `anchored` emitter | `lib/components/chart/_chart-family/legend-svg.js` |
+| SVG `anchored` emitter | `lib/layouts/chart/_chart-family/legend-svg.js` |
 | The lift of a `@legend{…}` paragraph | `lib/core/lift-label-set.js` `liftLegends` |
 | Plugin shell (on by default, `legend:` register) | `lib/plugins/legend/` |
 | First reader | `heatmap` (`resolveCallouts`, `calloutLane`) |
@@ -523,10 +523,10 @@ longer taught. The reader turns the pair into the entry's target, so every surfa
 narration, lint) resolves it through the one `gridTarget`. A pair missing a half, and a label that
 names its cell both ways, are diagnostics of their own.
 
-**Departure 2: the `@legend{…}` paragraph is read by the component, not by an inline row.** The
+**Departure 2: the `@legend{…}` paragraph is read by the layout, not by an inline row.** The
 plugin adds no row to the dispatcher (`inline-code-directives.js`). A row would have to draw a
 legend in place, and an anchored label has no place of its own: it belongs to the chart. So the
-component lifts the paragraph, the way it lifts a label set. `LEGEND_READERS` in `legend.js` lists
+layout lifts the paragraph, the way it lifts a label set. `LEGEND_READERS` in `legend.js` lists
 the readers (today, `heatmap`), and `lint:deck` warns on a legend anywhere else, where it renders
 as code. When a second reader lands, that list moves to a manifest field the build collects.
 
@@ -553,7 +553,7 @@ through the register factory the render uses, so `legend: OFF` or `legend: [off]
 the render, the narrator and the linter. The narrator sees one split slide at a time, so its callers
 (the CLI read-along, the Studio's Present and bake, the share export) hand it the deck's front matter
 and the host's off-list. An exported runtime stamps `legend-off` on each slide when its host left the
-plugin off. `lint:deck` gives the info note only on a slide whose component reads a legend; anywhere
+plugin off. `lint:deck` gives the info note only on a slide whose layout reads a legend; anywhere
 else the span shows as code whatever the switch says, so the `legend-span` warning stands.
 
 **The route budget (owner, 2026-10-19, D1).** The preview runtime carries the heatmap transform and
@@ -577,8 +577,8 @@ cell's card through the existing proxy), and a website catalog page for the plug
 
 roadmap, matrix-grid and obligation-matrix draw their keys through `keyHtml` in `lib/core/legend-key.js`,
 and `lib/core/html-legend.js` is gone. `keyHtml` has two modes with one markup shape: the legend's
-own classes (the mark slot draws the mark, the text may carry a plate), and a component's own
-classes, where the swatch is an empty span painted by the component's stylesheet from the row's
+own classes (the mark slot draws the mark, the text may carry a plate), and a layout's own
+classes, where the swatch is an empty span painted by the layout's stylesheet from the row's
 classes (`rowClass`) or the swatch's (`swatch`). The second mode is the old builder, moved.
 
 **The byte-identical claim is now a diff, not a reading of call shapes (§ 10, § 13).** Every
@@ -593,7 +593,7 @@ one transcribed from roadmap's original `buildStatusLegend`.
 
 The nine SVG keys of the chart family (bar, stacked-bar, tower, piechart, map, quadrant, radar, the
 heatmap key and the line fallback) draw through `keySvg`, the legend's SVG emitter for the `key`
-layout. It lives in `lib/components/chart/_chart-family/legend-svg-key.js`, and `legend-svg.js`, home
+layout. It lives in `lib/layouts/chart/_chart-family/legend-svg-key.js`, and `legend-svg.js`, home
 of the `anchored` lane Wave 0 built, re-exports it, so the emitter has one front door. `buildSvgLegend`
 is gone from `svg-legend.js`.
 
@@ -756,11 +756,11 @@ The shapes are small on that grid, but all six are there, the same size, in the 
 
 **One color per callout, measured (owner, 2026-10-20).** The owner found a cell's marker and its
 label's marker the same shape and different colors. The cause: the solid shapes on the cells took a
-slot's `mark` tier and the lane's markers its `fill` tier, and a theme's two tiers of one slot need
+slot's `mark` tier and the lane's markers its `fill` tier, and a palette's two tiers of one slot need
 not share a hue (indaco's slot 3 is pale pink `#E7BEBE` against olive `#7B772D`). Now every marker, on
 a cell or in the lane, with or without its digit, is one solid shape in ONE tier per mode, the strong
 one (`mark` in light, `fill` in dark), and its digit takes that tier's paired ink (`--cat-on-mark`,
-`--cat-on-fill`), the pairs the theme's contrast gate already holds. With a solid fill an edge is
+`--cat-on-fill`), the pairs the palette's contrast gate already holds. With a solid fill an edge is
 either invisible or a rim, so no marker has one; the knockout parts every shape from the cell. In
 Chrome, every cell marker on the demo deck computes to exactly its lane marker's fill, in light and
 in dark, with no stroke. The digits' ink first came out dark in light mode, 1.7:1 on the deep fills:

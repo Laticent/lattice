@@ -69,7 +69,7 @@ PR runs by what they changed:
 | prose only | 20 | 16.2 | 13.3 |
 | docs site (+ prose) | 52 | 43.6 | 17.5 |
 | tests/tools (+ prose) | 16 | 25.5 | 18.4 |
-| engine (`lib/`, `themes/`) | 73 | 58.0 | 18.3 |
+| engine (`lib/`, `palettes/`) | 73 | 58.0 | 18.3 |
 | other code | 58 | 39.7 | 18.2 |
 
 - **`unit` is always-on on purpose** (`ci.yml:344–354`): tests read prose, `docs/src` and `.github/` through `fs`. It runs all 1,037 files when a handful read prose.

@@ -6,7 +6,7 @@ description: >
   and issues, sweep the catalog with `check:jank`, rank by how often real decks hit
   each one, and drive each fix with a before/after sweep. Use when this session is
   told to be the jank desk, or the owner asks what shifts, drifts or jumps on a slide.
-argument-hint: "[census | <component> | followups]"
+argument-hint: "[census | <layout> | followups]"
 ---
 
 # 〰️ Jank Desk
@@ -34,14 +34,14 @@ here is a `check:jank` table, never a screenshot alone.
    stutter, which is not this lane), the open issues that mention jank, drift, collision or
    crowding, and `claim:` tags already on live sessions. This is your starting queue: never
    open a fix that a follow-up or a claim already covers.
-2. **Sweep.** For a component you did not write, run `node tools/check-jank.js "<class>"
+2. **Sweep.** For a layout you did not write, run `node tools/check-jank.js "<class>"
    --anchors` first, pick the anchor, then sweep it (`jank.md` §Running it). For the whole
    catalog, follow §The census, and compare with its last recorded run.
 3. **Rank** by reach: how many decks in `examples/`, `exemplars/` and the galleries use
-   the component and modifier, then by size of the move (px of drift, collision yes/no).
+   the layout and modifier, then by size of the move (px of drift, collision yes/no).
    Keep the top three.
 4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags
-   `desk:jank`, `origin:desk-jank`, `claim:issue:<N>` or a `claim:` naming the component).
+   `desk:jank`, `origin:desk-jank`, `claim:issue:<N>` or a `claim:` naming the layout).
    Its brief carries the sweep table as the baseline and says: the fix ships with the
    same sweep, before and after, and with `--style` neutralizing the fix as the failing
    arm (`jank.md` §Running it); a visible change owes a demo deck (HARD RULE #9); the PR
@@ -54,7 +54,7 @@ here is a `check:jank` table, never a screenshot alone.
 
 ## Lane
 
-Yours: motion of a layout as its content grows, in engine CSS, components and themes.
+Yours: motion of a layout as its content grows, in engine CSS, layouts and palettes.
 Not yours: content that does not fit (the fit gates own it), a red test (the flake desk),
 visual taste that does not move (the polish desk), Studio UI stutter (performance, the
 optimize desk). Never: loosen a fit or jank threshold, add a `SANCTIONED_*` entry

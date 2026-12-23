@@ -200,13 +200,13 @@ disposition and a gate collide, the gate wins.
 
 ## QUALITY BAR — 10/10 boardroom, or it isn't done
 
-For anything a human sees — themes, `lattice.css`, layouts, the docs site,
+For anything a human sees — palettes, `lattice.css`, layouts, the docs site,
 UI/UX — **"it renders" is the floor.** The target is the boardroom 10/10 rubric
 (`engineering/decisions/2026-06-06-layout-audit/`). Before handing visual work
 back: rebuild and **actually look at it** (`npm run look -- <deck|pdf|url>`, then
 `Read` / `SendUserFile` every image; for web, build and serve the docs site first), run `tools/pixel-check.js`, and fix what's short
-of excellent without being told. For a *large* sweep (whole gallery, a theme
-across all components, a responsive pass over many pages), **fan out parallel
+of excellent without being told. For a *large* sweep (whole gallery, a palette
+across all layouts, a responsive pass over many pages), **fan out parallel
 reviewer agents**, each viewing *whole* slides — see `engineering/visual-review.md`.
 If a tool genuinely can't run here, **say so**; never claim quality you didn't verify.
 A claim of "verified" names its surface and carries an artifact from *that* surface —

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const k = require('../../../lib/components/imagery/collage/collage.transform');
+const k = require('../../../lib/layouts/imagery/collage/collage.transform');
 
 const img = (name, extra = '') => `<img src="file:///${name}.jpg" alt="${name}"${extra} />`;
 const section = (items, cls = 'collage') =>
@@ -175,15 +175,15 @@ test('live path and engine path pick the same layout for the same sizes', () => 
 const path = require('node:path');
 const fs = require('node:fs');
 const ss = require('../../../lib/engine/structural-split');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { createEngine } = require('../../../lib/engine');
 
-const MANIFESTS = loadAll(path.join(__dirname, '..', '..', '..', 'lib', 'components'));
+const MANIFESTS = loadAll(path.join(__dirname, '..', '..', '..', 'lib', 'layouts'));
 const CAPACITY = ss.splitCapacityFrom(MANIFESTS);
 const engine = createEngine();
 
 const photoDeck = (size, cls, n = 6) => `---
-theme: indaco
+palette: indaco
 ${size ? `size: ${size}\n` : ''}---
 
 <!-- @meta{class=${cls}} -->
@@ -205,7 +205,7 @@ test('the collage declares no capacity axis (a declared axis that is missing fro
   assert.ok(m, 'collage manifest loads');
   assert.equal(m.capacity, undefined, 'no capacity block');
   assert.equal(m.adapt?.capacity, undefined, 'no adapt.capacity block');
-  assert.equal(CAPACITY.collage, undefined, 'splitCapacityFrom keeps only components that can split');
+  assert.equal(CAPACITY.collage, undefined, 'splitCapacityFrom keeps only layouts that can split');
 });
 
 test('six photos on a portrait, a square and a story deck stay ONE slide', () => {
@@ -217,13 +217,13 @@ test('six photos on a portrait, a square and a story deck stay ONE slide', () =>
   }
 });
 
-test('failing arm: the same six-bullet list in a splittable component DOES split on a portrait deck', () => {
+test('failing arm: the same six-bullet list in a splittable layout DOES split on a portrait deck', () => {
   const r = splitRun(photoDeck('portrait', 'inventory'));
   assert.ok(r.changed >= 1, 'the control splits, so the collage result above is not a vacuous pass');
 });
 
 test('the collage hides the page number with the doubled-class arms', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'components', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
   // Both arms yield to `with-pagination`, which wins over every opt-out (lib/core/pagination.js).
   // The `:where(…)` suffix keeps Marp's pagination mask off the rule (test/unit/export/marp-pagination-mask.test.js).
   assert.match(css, /section\.collage\.collage:not\(\.with-pagination\):where\(:not\(\* > \.lat-never\)\)::after\s*\{\s*content:\s*none;\s*\}/, 'the pagination pseudo is suppressed at doubled-class specificity');
@@ -231,7 +231,7 @@ test('the collage hides the page number with the doubled-class arms', () => {
 });
 
 test('the description is a plain paragraph under the header rule: no hairline above it, no bottom-aligned gap', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'components', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
   // The shared below-note rule (base.modifiers.css) hairlines any paragraph that follows a block, so the
   // paragraph that follows the masthead needs an override that out-ranks it.
   assert.match(css, /section\.collage\.collage\.collage\s*>\s*\.cell-masthead\s*\+\s*p::before\s*\{\s*content:\s*none;\s*\}/, 'the second hairline is suppressed');
@@ -242,7 +242,7 @@ test('the description is a plain paragraph under the header rule: no hairline ab
 });
 
 test('bleed takes the whole slide: no header or footer, a stretched grid, a translucent card holding the title and the description', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'components', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
   assert.match(css, /section\.collage\.bleed > header,\s*section\.collage\.bleed > footer\s*\{\s*display:\s*none;\s*\}/, 'the header and footer are off');
   assert.match(css, /section\.collage\.bleed \.collage-list\s*\{\s*--collage-h:\s*100cqh;\s*--collage-w:\s*100cqw;\s*\}/, 'the grid is stretched to the slide, not kept at its own shape');
   assert.match(css, /section\.collage\.bleed > \.cell-masthead,\s*section\.collage\.bleed > p\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--bg\) \d+%, transparent\)/, 'the card is translucent');
@@ -250,7 +250,7 @@ test('bleed takes the whole slide: no header or footer, a stretched grid, a tran
   assert.doesNotMatch(css, /section\.collage\.bleed > p\s*\{\s*display:\s*none;/, 'the description is shown on bleed, not hidden');
   assert.match(css, /section\.collage\.bleed > p\s*\{\s*padding-block:\s*var\(--sp-md\);/, 'a description alone keeps the card padding');
   assert.match(css, /section\.collage\.bleed\.bleed\.bleed > \.cell-masthead \+ p\s*\{[^}]*grid-row:\s*2;/, 'the description is the second row of the same card');
-  const { STAGE_ASPECT } = require('../../../lib/components/imagery/collage/collage.pack');
+  const { STAGE_ASPECT } = require('../../../lib/layouts/imagery/collage/collage.pack');
   assert.equal(STAGE_ASPECT.landscape.bleed, 16 / 9, 'the bleed estimate is the slide itself, so no bands are left');
 });
 
@@ -258,7 +258,7 @@ test('bleed takes the whole slide: no header or footer, a stretched grid, a tran
 const lintCore = require('../../../lib/authoring/lint-core');
 
 const VOCAB = { names: new Set(['collage']), modifiers: new Set(['ordered', 'fill', 'above', 'bleed', 'mirror']) };
-const lintCollage = (body) => lintCore.lintTextWith(`---\nmarp: true\ntheme: indaco\n---\n\n<!-- @meta{layout=collage} -->\n\n## T\n\n${body}\n`, VOCAB);
+const lintCollage = (body) => lintCore.lintTextWith(`---\nmarp: true\npalette: indaco\n---\n\n<!-- @meta{layout=collage} -->\n\n## T\n\n${body}\n`, VOCAB);
 const rules = (res) => res.map((f) => f.rule);
 const six = Array.from({ length: 6 }, (_v, i) => `- ![Photo ${i + 1}](p${i + 1}.jpg)`).join('\n');
 
@@ -314,7 +314,7 @@ test('a tile is named by its alt text, so the Present Guide can land on it', () 
 
 // ── the readers: article projection, narration ──────────────────────────────────────────
 async function renderedSections(md) {
-  const { html } = await engine.render(`---\ntheme: indaco\n---\n\n${md}`);
+  const { html } = await engine.render(`---\npalette: indaco\n---\n\n${md}`);
   return [...new JSDOM(`<body>${html}</body>`).window.document.querySelectorAll('article > section')];
 }
 const COLLAGE_MD = '<!-- @meta{layout=collage} -->\n\n`The atelier`\n\n## Hand-lasted.\n\n`Four photographs`\n\nEach pair starts as a last.\n\n- ![Tall derby, apron toe](https://example.com/a.jpg) `hero`\n- ![Black macro](https://example.com/b.jpg)\n- ![Wingtip brogue](https://example.com/c.jpg)\n- ![Suede chelsea](https://example.com/d.jpg)\n';
@@ -391,7 +391,7 @@ test('live path: three passes stamp the tiles once, and a failed photo does not 
 });
 
 test('css: an unstamped list shows an even grid, and only a list being measured is hidden', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'components', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
   assert.ok(!/data-collage="pending"\]\s*\{\s*visibility:\s*hidden/.test(css), 'pending is not hidden');
   assert.match(css, /data-collage="measuring"\]\s*\{\s*visibility:\s*hidden/);
   assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
@@ -414,7 +414,7 @@ const bleedPlan = (orientation, slideAspect) =>
   k.planStamp(DEMO_ASPECTS, [null, null, null, null], [false, false, false, false], k.optionsFromClass('collage bleed'), orientation, slideAspect);
 
 test('bleed: a measured slide aspect steers the packer; the table is the fallback', () => {
-  const { stageAspectEstimate } = require('../../../lib/components/imagery/collage/collage.pack');
+  const { stageAspectEstimate } = require('../../../lib/layouts/imagery/collage/collage.pack');
   assert.equal(stageAspectEstimate({ orientation: 'landscape', composition: 'bleed' }), 16 / 9);
   assert.equal(stageAspectEstimate({ orientation: 'landscape', composition: 'bleed', slideAspect: 4 / 3 }), 4 / 3);
   assert.equal(stageAspectEstimate({ orientation: 'landscape', composition: 'beside', slideAspect: 4 / 3 }), 1.41, 'only a bleed collage fills the slide');
@@ -451,7 +451,7 @@ test('stampSection and stampCollage pass the slide aspect through', () => {
 });
 
 test('bleed pays more for empty space than a plain collage does, and a plain collage is unchanged', () => {
-  const { packCollage } = require('../../../lib/components/imagery/collage/collage.pack');
+  const { packCollage } = require('../../../lib/layouts/imagery/collage/collage.pack');
   let seed = 11;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
   const menu = [0.5625, 0.667, 0.75, 1, 1.333, 1.5, 1.778, 2, 2.667];

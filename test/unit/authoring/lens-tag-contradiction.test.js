@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const core = require('../../../lib/authoring/lint-core.js');
 
 const { findLensTagContradictions } = core;
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 const found = (src) => findLensTagContradictions(src).map((f) => `${f.slide}:${f.rule}:${f.severity}`);
 // Through the whole linter too, so the rule is proven wired into `lintTextWith`.
 const VOCAB = { names: new Set(['content']), modifiers: new Set() };

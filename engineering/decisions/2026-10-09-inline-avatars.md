@@ -41,7 +41,7 @@ point.
 
 The owner settled four in one round (2026-10-09):
 
-1. **A plugin, written in inline code like sparks and icons.** Not a component: an avatar goes wherever a
+1. **A plugin, written in inline code like sparks and icons.** Not a layout: an avatar goes wherever a
    word can, and a team-profile roster is one place among several.
 2. **The tag character is `!`.** `@` was the first pick, and it collides: journey writes an actor as a
    bare `` `@sales` `` span (127 uses across the decks and docs), and Segno reads a tag character at the
@@ -106,12 +106,12 @@ face and ears, earrings, nose, beard, mouth, eyes, brows, front hair, head cover
 vanished on skin tones 7 and 8 (caught on the rendered contact sheet).
 
 **The face is identity; the tile is the deck's.** Skin, hair, eyes and clothes are fixed colors, like a
-photograph's, and do not follow the theme. The tile is a pale tint of a chart color slot over white in both
+photograph's, and do not follow the palette. The tile is a pale tint of a chart color slot over white in both
 modes: a dark tile in dark mode sank navy and charcoal clothes into the ground. The ring (`border=cN`) is
 the slot's `--cat-N-mark`, the graphical token team-profile's monogram ring uses.
 
 The SVG root sets `stroke: none`. `stroke` inherits, and a team-profile figure passed one down: every shape
-of the face rendered traced in the theme's ink. A node's own `stroke` attribute still wins.
+of the face rendered traced in the palette's ink. A node's own `stroke` attribute still wins.
 
 ## 8. Accessibility
 
@@ -128,7 +128,7 @@ nothing the author wrote is dropped. A drawn avatar counts as a face for the ros
 test, so monograms beside it stay quiet.
 
 A `!{…}` the plugin did NOT draw is sorted three ways, through the plugin's services (`reads`, `pending`)
-so the component never imports the plugin:
+so the layout never imports the plugin:
 
 | case | what the author sees |
 |---|---|

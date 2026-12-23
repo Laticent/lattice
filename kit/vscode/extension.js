@@ -16,7 +16,7 @@
  *
  * Pure CommonJS with no dependencies: `vscode` is the host's module, and `layouts.json` (name,
  * summary, bucket per layout) is written beside this file when the kit is built
- * from the component manifests (kit/vscode/vsix.js), so the list cannot drift from the catalog.
+ * from the layout manifests (kit/vscode/vsix.js), so the list cannot drift from the catalog.
  */
 
 const path = require('node:path');

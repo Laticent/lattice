@@ -1,10 +1,10 @@
 /**
  * Unit: lib/runtime/axis-dom-catalog.generated.js is not just DECLARED, it is
- * VERIFIED — for every component that has a `density.axis`, render its
+ * VERIFIED — for every layout that has a `density.axis`, render its
  * manifest `sample` through the real engine and confirm the resolved
  * selector (the catalog's explicit `domSelector` override, or the universal
  * per-axis default from lib/core/collections.js) actually finds live DOM
- * elements. This is the regression guard against a FUTURE component quietly
+ * elements. This is the regression guard against a FUTURE layout quietly
  * becoming a "retagged" case (like split-compare/kanban/timeline-list/
  * glossary) without anyone updating its manifest's `domSelector` — silence
  * here means the Fix-Me overlay drill-down would find nothing and fall back
@@ -16,7 +16,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const catalog = require('../../../lib/runtime/axis-dom-catalog.generated.js');
 const { domItemElements, domRowElements } = require('../../../lib/core/collections');
@@ -69,7 +69,7 @@ describe('axis-dom catalog resolves against real rendered DOM', () => {
           els.length >= 1,
           `expected >=1 "${entry.axis}" element for "${m.name}"` +
             (entry.domSelector ? ` via override "${entry.domSelector}"` : ' via the universal default') +
-            `, got ${els.length} — if this component's own transform now retags its axis elements, ` +
+            `, got ${els.length} — if this layout's own transform now retags its axis elements, ` +
             'add/update density.domSelector in its manifest and rerun npm run axis-dom-catalog:build.',
         );
       }

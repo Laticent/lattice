@@ -35,7 +35,7 @@ const BANDS = [['Added', 'EU AI Act'], ['Amended', 'Texas DPSA'], ['Enforced', '
 const ENTRIES = ['EU AI Act', 'Colorado AI Act', 'Texas DPSA', 'FTC v. Avast'];
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

@@ -107,11 +107,11 @@ still skips re-routing while the figure carries a live reveal transform.
 
 ## Files
 
-- `lib/components/chart/state-chart/state-chart.transform.js` — emit the `.state-chart-scale`
+- `lib/layouts/chart/state-chart/state-chart.transform.js` — emit the `.state-chart-scale`
   wrapper; `draw()` measures against it + applies the letterbox fit.
-- `lib/components/chart/state-chart/state-chart.styles.css` — figure→flex viewport (zero
+- `lib/layouts/chart/state-chart/state-chart.styles.css` — figure→flex viewport (zero
   basis), absolute scale box, portrait fill retargeted.
-- `lib/components/chart/_chart-family/chart-family.css` — remove state-chart from the pin set.
+- `lib/layouts/chart/_chart-family/chart-family.css` — remove state-chart from the pin set.
 - `test/integration/parity/chart-overflow-preserved.test.js` — state-chart is self-scaling:
   a fitting AND a dense machine both report `over:false`.
 

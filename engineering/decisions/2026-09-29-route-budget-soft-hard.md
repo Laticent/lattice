@@ -107,7 +107,7 @@ The red team appended 300KB to two shared chunks and three routes read +0.
 | studio | 637,490 | 636,788 | 111 |
 | playground | 602,240 | 629,388 | 62 |
 | home | 80,300 | 262,124 | 52 |
-| components | 81,400 | 167,399 | 38 |
+| layouts | 81,400 | 167,399 | 38 |
 | getting-started | 76,600 | 149,548 | 37 |
 
 The owner approved one reset for the switch: every eager-JS soft target is set to that
@@ -178,7 +178,7 @@ searching for the checkout's text: a checkout at `/src` would match `docs/src/�
 
 **The HTML had the same bug, in Astro.** Astro names each island
 `uid = shorthash(componentUrl + html + props)`, and at build time `componentUrl` is the
-component's absolute source path. shorthash is variable-length, so `htmlRaw` moved 1–3 bytes
+layout's absolute source path. shorthash is variable-length, so `htmlRaw` moved 1–3 bytes
 between folders even after the engine fix. It never failed a PR, because only `eagerJsGz` is
 compared against `main`, but it meant `htmlRaw` never measured the same twice. A patch to Astro would have to be re-made on every
 Astro upgrade, so `docs/scripts/stable-island-uids.mjs` rewrites each uid after the build instead,

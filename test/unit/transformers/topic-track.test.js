@@ -77,7 +77,7 @@ test('the heading reader is depth-aware — a nested h2 is not the slide title',
     S('topic', '<div class="card"><h2>Inner</h2></div><h2>Real</h2>') + topic('Beta');
   const t = tracks(tt.applyToHtml(deck));
   assert.ok(t.every((x) => !x.some((i) => i.name === 'Inner')),
-    'a heading inside a component card must never become the topic name');
+    'a heading inside a layout card must never become the topic name');
   assert.ok(t[0].some((i) => i.name === 'Real'));
 });
 

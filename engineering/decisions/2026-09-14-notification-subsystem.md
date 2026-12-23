@@ -58,7 +58,7 @@ mechanisms. **Three orthogonal properties explain all 79:**
    Some messages are addressed to an **entity** and must be waiting when the reader
    returns to it.
 3. **Is there a `<Toaster>` on this route at all.** Two files mount one. Everything
-   else — the landing page, the docs, the component reference, and any ErrorBoundary
+   else — the landing page, the docs, the layout reference, and any ErrorBoundary
    catching the tree that *owns* the Toaster — is structurally unreachable by `toast()`.
 
 ## What the subsystem owns
@@ -148,7 +148,7 @@ A missed Undo is a lost edit; a second of extra pill is not.
 ## The announcement layer
 
 25 surfaces reached a screen reader with **nothing at all** — visible text, announced
-to no one. What makes this a component rather than an attribute is that whether an
+to no one. What makes this a layout rather than an attribute is that whether an
 announcement happens is a property of the **node's history**, and this repo has been
 caught by it from both directions: a freshly *inserted* live region is mostly not
 announced (StudioShell's scope echo keeps one persistent node for exactly this

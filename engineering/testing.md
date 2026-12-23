@@ -485,11 +485,11 @@ budget passes the same budget to the container finder. Uniqueness is now checked
 
 ## A test that writes into the tree races the deck walkers
 
-**Trap.** Many tests walk `lib/components/` and `examples/` for every deck, and others walk `docs/src`,
+**Trap.** Many tests walk `lib/layouts/` and `examples/` for every deck, and others walk `docs/src`,
 `tools/` and the root. A file another test writes there and deletes appears in one walk's listing and
 is gone when it reads it.
 
-**Example.** `check-ownership.test.js` wrote `pricing.gallery.probe.tmp.md` into `lib/components/`;
+**Example.** `check-ownership.test.js` wrote `pricing.gallery.probe.tmp.md` into `lib/layouts/`;
 `slide-boundaries.test.js` listed it, then hit ENOENT reading it.
 
 **Do instead.** Write temp files to a `mkdtemp` folder under `os.tmpdir()`. Deck walkers also skip

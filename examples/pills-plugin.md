@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · pills plugin"
 ---
@@ -12,7 +12,7 @@ header: "Lattice · pills plugin"
 `Plugin · Embedded · Structure`
 
 A pill is `` `{LABEL}` `` in inline code, drawn by one plugin that is part of every
-slide. Components place and tint it; none of them paints its own.
+slide. Layouts place and tint it; none of them paints its own.
 
 ---
 
@@ -127,7 +127,7 @@ slide. Components place and tint it; none of them paints its own.
 
 <!-- @meta{layout=title, class=silent} -->
 
-# The plugin draws, the component places
+# The plugin draws, the layout places
 
 `--lat-pill-edge · -bg · -ink · -case · -tracking · -size · -cap · -scale`
 

@@ -1,0 +1,503 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "cards-grid",
+  "inlineRun": { "depths": [1] },
+  "focusAxes": [
+    "item"
+  ],
+  "capacity": {
+    "axis": "item",
+    "min": 2,
+    "sweet": 3,
+    "perPage": 1,
+    "soft": 4,
+    "hard": 4,
+    "escalateTo": [
+      "list-tabular",
+      "split across slides"
+    ],
+    "note": "the grid loses scannability past four cards",
+    "withClaim": {"hero":{"soft":5,"hard":6}}
+  },
+  "align": {
+    "default": "middle",
+    "byFamily": {
+      "tall": "spread",
+      "strip": "spread"
+    },
+    "withCoda": "fill"
+  },
+  "density": {
+    "axis": "item",
+    "soft": 15,
+    "hard": 24,
+    "note": "a card body is one short clause, not a paragraph"
+  },
+  "purpose": "inventory",
+  "frame": "grid",
+  "content": "structure",
+  "stage": "flow",
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "cards"
+    ],
+    "keepTogether": [
+      "card"
+    ],
+    "capacity": {
+      "axis": "item",
+      "wide": {
+        "sweet": 4,
+        "soft": 4,
+        "hard": 5
+      },
+      "square": {
+        "sweet": 3,
+        "soft": 4,
+        "hard": 6
+      },
+      "tall": {
+        "sweet": 3,
+        "soft": 4,
+        "hard": 6
+      },
+      "strip": {
+        "sweet": 3,
+        "soft": 3,
+        "hard": 5
+      }
+    }
+  },
+  "tags": [
+    "overview",
+    "showcase",
+    "summary"
+  ],
+  "searchTerms": ["features", "benefits", "pillars", "highlights", "services", "grid of cards"],
+  "description": "2–4 parallel items, similar weight, scannable in a grid.",
+  "variantKinds": {
+    "numbered": {
+      "kind": "source",
+      "means": "Write the cards as a `1.` list; the corner numbers come from it, and the class adds nothing."
+    }
+  },
+  "variants": [
+    "four",
+    "three",
+    "numbered"
+  ],
+  "variantAxes": [
+    {
+      "label": "Columns",
+      "exclusive": true,
+      "members": [
+        "three",
+        "four"
+      ]
+    }
+  ],
+  "lists": "numbered-tags",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading."
+    },
+    "cards": {
+      "selector": "ul > li",
+      "match": { "kind": "list", "depth": 1, "marker": "any" },
+      "required": true,
+      "description": "Each list item becomes one card. Authoring contract: a top-level bullet is the card title (renders bold by default); an indented bullet underneath carries the body text (renders normal weight via the nested-list rule)."
+    },
+    "insight": {
+      "selector": "blockquote",
+      "match": { "kind": "blockquote" },
+      "required": false,
+      "description": "Optional key-insight panel below the cards."
+    },
+    "body": {
+      "selector": "li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": false,
+      "description": "Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`)."
+    }
+  },
+  "skeleton": "<!-- @meta{cards-grid} -->\n\n## Slide heading.\n\n- First card title\n  - Body text for the first card, one sentence.\n- Second card title\n  - Body text for the second card, one sentence.\n- Third card title\n  - Body text for the third card, one sentence.\n- Fourth card title\n  - Body text for the fourth card, one sentence.\n",
+  "sample": "<!-- @meta{cards-grid} -->\n\n## A cards grid gives equal weight to peers.\n\n- Parallel titles.\n  - Noun phrases of similar weight, never mixed.\n- Short bodies.\n  - One clause each; a long card collapses the grid.\n- Rank order.\n  - Left to right reads strongest first.\n- Four cards.\n  - The hard ceiling; five means a new slide.\n",
+  "stressDoc": {
+    "summary": "Four cards at the hard budget.",
+    "sample": "<!-- @meta{cards-grid} -->\n\n## Four full cards is this grid's loud maximum.\n\n- Card one.\n  - A body at the hard budget runs this long — two clauses that read as one breath, and not a word more.\n- Card two.\n  - Parallel structure matters most at the ceiling; matching shapes are what keep four dense cards readable as a set.\n- Card three.\n  - The grid trades white space for words here; past this density the audience reads one card and skips the rest.\n- Card four.\n  - The hard stop. A fifth card or a longer body does not fit — split the slide or reach for list-tabular.\n"
+  },
+  "anatomyBlock": "T7-card-grid-2x2",
+  "whenToUse": [
+    {
+      "body": "Use when the audience needs to compare or scan a small set of options at a glance. Avoid for more than 4 items — split into multiple slides. For ordered/numbered steps, use list-steps instead."
+    },
+    {
+      "title": "Parallel items",
+      "body": "Four cards or fewer, each item gets equal weight in the layout. Audience compares them at a glance."
+    },
+    {
+      "title": "Scannable at a glance",
+      "body": "The audience absorbs the whole set in one look — no scrolling, no eye-leaping between rows."
+    },
+    {
+      "title": "Equal information density",
+      "body": "Each card carries roughly the same text length. Uneven density makes the grid feel unbalanced."
+    },
+    {
+      "title": "Order is decorative",
+      "body": "When sequence carries meaning, use list-steps or `list principles` instead. cards-grid is for parallel options."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "More than 4 items",
+      "body": "Split into multiple slides instead. The grid loses scannability past 4 cards."
+    },
+    {
+      "title": "Order carries meaning",
+      "body": "Use list-steps or `list principles`. cards-grid is for parallel options, not sequences."
+    },
+    {
+      "title": "Lopsided density",
+      "body": "Equalize the prose when one card has three sentences and the rest have one. Otherwise change layout."
+    },
+    {
+      "title": "Inline-code-only body",
+      "body": "A body bullet containing only `code` gets promoted to an eyebrow label. Mix it with surrounding prose."
+    }
+  ],
+  "related": [
+    {
+      "name": "list-steps",
+      "when": "items carry an explicit sequence"
+    },
+    {
+      "name": "cards-stack",
+      "when": "items stack vertically as full-width rows"
+    },
+    {
+      "name": "compare-prose",
+      "when": "two-option comparison, side by side"
+    },
+    {
+      "name": "verdict-grid",
+      "when": "comparing options against shared criteria"
+    }
+  ],
+  "variantDocs": {
+    "three": {
+      "label": "Three columns",
+      "summary": "Three equal columns.",
+      "sample": "<!-- @meta{cards-grid, class=three} -->\n\n## three widens the grid to three columns.\n\n- Wider cards.\n  - Each card earns a third of the row.\n- Same budget.\n  - Bodies stay one clause, titles stay parallel.\n- Sweet spot.\n  - Three peers is the count this grid loves.\n"
+    },
+    "four": {
+      "label": "Four columns",
+      "summary": "Four columns; pair with compact.",
+      "sample": "<!-- @meta{cards-grid, class=four compact} -->\n\n## four locks a two-by-two, compact tightens it.\n\n- Quadrant read.\n  - Four cells scan as a loop.\n- Compact pairing.\n  - Padding shrinks so labels stay whole.\n- Named corners.\n  - Position carries meaning; place cards deliberately.\n- Still four.\n  - The ceiling does not move.\n"
+    },
+    "numbered": {
+      "label": "Numbered cards",
+      "summary": "Ordered source stamps corner tags.",
+      "sample": "<!-- @meta{cards-grid} -->\n\n## An ordered list numbers the cards.\n\n1. Numbers appear\n   - Markdown's ordered list turns cards into steps.\n2. Sequence reads\n   - The grid now implies order, so mean it.\n3. Budget holds\n   - Same one-clause bodies as the unnumbered grid.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Writing the card as one inline line (`- **Title.** body`) instead of a nested bullet.",
+      "fix": "cards-grid requires the nested `- Title` / `  - body` format (HARD RULE #5, lint-enforced) — the inline form fails the deck-authoring lint, and the body inherits the parent li's bold weight instead of rendering at normal weight."
+    },
+    {
+      "mistake": "Adding a `numbered` class to the slide, expecting it to turn on corner numbers.",
+      "fix": "There is no `numbered` CSS class — the numbering comes purely from authoring the cards as an ordered list (`1.`) instead of a bullet list (`-`); the `numbered` entry in variants documents that authoring choice, not a class to type."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "Two cards, or the default column count already fits — no need to force a specific column count."
+    },
+    {
+      "variant": "three",
+      "useWhen": "Exactly three parallel items need equal width — widens the grid to three columns."
+    },
+    {
+      "variant": "four",
+      "useWhen": "Four parallel items, often a 2×2 quadrant read where card position itself carries meaning."
+    },
+    {
+      "variant": "numbered",
+      "useWhen": "The cards have an implicit rank or step order worth surfacing as corner numbers — author with `1.` instead of `-`."
+    }
+  ],
+  "showcase": {
+    "featured": true
+  },
+  "specimenVoice": true,
+  "pane": {
+    "side": 25,
+    "stack": 30,
+    "budget": {
+      "at": 65,
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 3,
+        "hard": 4
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 2
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 8 words per element, half the slide density (side 65%: clips at 6, capped at the slide's own hard 4; stack 50/50: clips at 3). sweet sits below it.",
+      "min": 2
+    }
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 6,
+        "huddle": 6,
+        "conference": 6,
+        "hall": 4
+      },
+      "15": {
+        "laptop": 5,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 2
+      }
+    },
+    "insight": {
+      "byWords": {
+        "15": {
+          "laptop": 4,
+          "huddle": 3,
+          "conference": 2,
+          "hall": 2
+        }
+      }
+    },
+    "rows": {
+      "frame": {
+        "eyebrow": {
+          "laptop": [95.9, 103],
+          "huddle": [83.4, 119],
+          "conference": [64.1, 134],
+          "hall": [49.2, 155]
+        },
+        "heading": {
+          "laptop": [66.1, 135],
+          "huddle": [57.5, 155],
+          "conference": [50.9, 176],
+          "hall": [44.1, 203]
+        },
+        "callout": {
+          "laptop": [119.5, 97],
+          "huddle": [103.9, 111],
+          "conference": [91.9, 126],
+          "hall": [79.7, 145]
+        },
+        "eyebrowAt": {
+          "laptop": 11,
+          "huddle": 11,
+          "conference": 11,
+          "hall": 11
+        },
+        "calloutAt": {
+          "laptop": 211,
+          "huddle": 222,
+          "conference": 247,
+          "hall": 280
+        }
+      },
+      "bare": {
+        "nested": {
+          "title": {
+            "laptop": [53.2, 97],
+            "huddle": [46, 111],
+            "conference": [41.1, 126],
+            "hall": [35.8, 145]
+          },
+          "body": {
+            "laptop": [55.8, 103],
+            "huddle": [48.5, 119],
+            "conference": [42.9, 134],
+            "hall": [37.2, 155]
+          },
+          "budget": {
+            "laptop": 1544,
+            "huddle": 1544,
+            "conference": 1542,
+            "hall": 1543
+          },
+          "row": {
+            "laptop": 195,
+            "huddle": 195,
+            "conference": 195,
+            "hall": 195
+          }
+        },
+        "cols": 2,
+        "span": 2.04,
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [53.2, 97],
+              "huddle": [46, 111],
+              "conference": [41.1, 126],
+              "hall": [35.8, 145]
+            },
+            "body": {
+              "laptop": [55.8, 103],
+              "huddle": [48.5, 119],
+              "conference": [42.9, 134],
+              "hall": [37.2, 155]
+            },
+            "budget": {
+              "laptop": 1543,
+              "huddle": 1545,
+              "conference": 1543,
+              "hall": 1543
+            },
+            "row": {
+              "laptop": 297,
+              "huddle": 309,
+              "conference": 335,
+              "hall": 371
+            }
+          }
+        }
+      },
+      "three": {
+        "nested": {
+          "title": {
+            "laptop": [33.3, 97],
+            "huddle": [28.9, 111],
+            "conference": [24.9, 126],
+            "hall": [22.2, 145]
+          },
+          "body": {
+            "laptop": [34.6, 103],
+            "huddle": [30.1, 119],
+            "conference": [26.6, 134],
+            "hall": [23.1, 155]
+          },
+          "budget": {
+            "laptop": 1543,
+            "huddle": 1545,
+            "conference": 1543,
+            "hall": 1544
+          },
+          "row": {
+            "laptop": 195,
+            "huddle": 196,
+            "conference": 195,
+            "hall": 195
+          }
+        },
+        "cols": 3,
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [33.3, 97],
+              "huddle": [28.9, 111],
+              "conference": [24.9, 126],
+              "hall": [22.2, 145]
+            },
+            "body": {
+              "laptop": [34.6, 103],
+              "huddle": [30.1, 119],
+              "conference": [26.6, 134],
+              "hall": [23.1, 155]
+            },
+            "budget": {
+              "laptop": 1544,
+              "huddle": 1544,
+              "conference": 1543,
+              "hall": 1543
+            },
+            "row": {
+              "laptop": 297,
+              "huddle": 309,
+              "conference": 335,
+              "hall": 371
+            }
+          }
+        }
+      },
+      "four": {
+        "nested": {
+          "title": {
+            "laptop": [22.8, 97],
+            "huddle": [19.6, 111],
+            "conference": [17.5, 126],
+            "hall": [15.1, 145]
+          },
+          "body": {
+            "laptop": [24, 103],
+            "huddle": [20.8, 119],
+            "conference": [18.4, 134],
+            "hall": [16, 155]
+          },
+          "budget": {
+            "laptop": 1544,
+            "huddle": 1545,
+            "conference": 1543,
+            "hall": 1543
+          },
+          "row": {
+            "laptop": 195,
+            "huddle": 195,
+            "conference": 195,
+            "hall": 195
+          }
+        },
+        "cols": 4,
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [22.8, 97],
+              "huddle": [19.6, 111],
+              "conference": [17.5, 126],
+              "hall": [15.1, 145]
+            },
+            "body": {
+              "laptop": [24, 103],
+              "huddle": [20.8, 119],
+              "conference": [18.4, 134],
+              "hall": [16, 155]
+            },
+            "budget": {
+              "laptop": 1543,
+              "huddle": 1544,
+              "conference": 1543,
+              "hall": 1544
+            },
+            "row": {
+              "laptop": 297,
+              "huddle": 309,
+              "conference": 335,
+              "hall": 371
+            }
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "grid"
+  }
+}

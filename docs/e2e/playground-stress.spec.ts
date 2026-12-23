@@ -39,7 +39,7 @@ import { expect, test } from './studio-fixture';
  * exists on the touch projects). The rest are functional oracles and run on `desktop`.
  */
 
-/** A component with a long plan, so a walk has somewhere to go. Its length is read off the walk
+/** A layout with a long plan, so a walk has somewhere to go. Its length is read off the walk
  *  bar, never written here: the plan grew from 13 to 15 slides with the catalog and five specs
  *  broke on the literal while the behavior they guard was fine. */
 const DECK = 'kpi';
@@ -177,7 +177,7 @@ async function claimed(page: Page): Promise<{ index: number; count: number }> {
  *
  * Both readings are taken INSIDE the poll. Taking one of them once and polling the other
  * locks in whatever value the transition happened to be passing through — which is how the
- * first draft of this helper reported a cross-component PageUp as broken while the surface
+ * first draft of this helper reported a cross-layout PageUp as broken while the surface
  * was in fact correct a frame later.
  */
 async function expectPositionIsTruthful(page: Page, note: string) {
@@ -360,13 +360,13 @@ test('@parity PageDown / PageUp / Home / End come from the shared keymap', async
 	await settle(page);
 	expect((await claimed(page)).index).toBe(1);
 	await expectPositionIsTruthful(page, 'Home');
-	// Off the FRONT of a plan the walk crosses into the previous component's closing
+	// Off the FRONT of a plan the walk crosses into the previous layout's closing
 	// slide — the continuous read the Prev button already offers, now reachable from the
 	// keyboard too. Asserted rather than assumed, because "PageUp did nothing" and "PageUp
 	// crossed a component" look identical from the index alone.
 	await page.keyboard.press('PageUp');
 	await expect.poll(async () => (await page.locator('#pg-template-trigger').textContent())?.trim(), { timeout: 8_000 }).not.toBe(DECK);
-	await expectPositionIsTruthful(page, 'PageUp across a component boundary');
+	await expectPositionIsTruthful(page, 'PageUp across a layout boundary');
 });
 
 test('@parity a horizontal swipe turns the slide; a vertical one scrolls the filmstrip', async ({ page, browserName }, testInfo) => {
@@ -434,8 +434,8 @@ test('a wheel during the post-render landing is obeyed, not swallowed or undone'
 });
 
 test('editing the deck in Edit re-points the walk instead of counting slides that are gone', async ({ page }) => {
-	// Explore renders whatever the editor holds, but the WALK was a component plan and
-	// stayed one — so picking a component in Edit (which loads its one-slide sample) left
+	// Explore renders whatever the editor holds, but the WALK was a layout plan and
+	// stayed one — so picking a layout in Edit (which loads its one-slide sample) left
 	// the bar reading "1 / 13" over a single slide, Next stepping to a slide that did not
 	// exist, and `?c=kpi` naming a deck nobody was looking at.
 	await gotoExplore(page);
@@ -456,10 +456,10 @@ test('editing the deck in Edit re-points the walk instead of counting slides tha
 	expect(slides).toBeGreaterThan(0);
 	expect((await claimed(page)).count, 'the bar counted the old plan, not the deck on screen').toBe(slides);
 	await expectPositionIsTruthful(page, 'entering Explore over an edited deck');
-	// The URL must not go on naming a component this deck is not.
+	// The URL must not go on naming a layout this deck is not.
 	await expect(page).not.toHaveURL(/c=kpi/);
 	// Next cannot step past the end of a deck it is actually counting. It DISABLES at the
-	// end of a `deck` walk (there is no adjacent component to cross into), so the loop stops
+	// end of a `deck` walk (there is no adjacent layout to cross into), so the loop stops
 	// on that rather than waiting on a control that will never be clickable.
 	for (let i = 0; i < slides + 3; i++) {
 		if (await nextSlide(page).isDisabled()) break;
@@ -515,7 +515,7 @@ test('a step taken while a fresh deck is still being fit lands on the slide it a
 
 // ── Selecting ──────────────────────────────────────────────────────────────────
 
-test('the component picker opens ON the current component, and Enter does not replace the deck', async ({ page }) => {
+test('the layout picker opens ON the current layout, and Enter does not replace the deck', async ({ page }) => {
 	await gotoExplore(page, '?c=wifi&view=read');
 	await expect(page.locator('#pg-template-trigger')).toHaveText('wifi');
 	await page.locator('#pg-template-trigger').click();
@@ -629,8 +629,8 @@ test('a search shows its top hit, not wherever the previous list was scrolled to
 	const all = await page.locator('[cmdk-item]').count();
 	await page.locator('[cmdk-input]').fill('chart');
 	await expect(page.locator('[cmdk-item]')).not.toHaveCount(all);
-	// The TOP hit is highlighted — whichever component ranks first for "chart" today. Naming it
-	// (`piechart`) broke the day a new component outranked it; the defect was the scroll.
+	// The TOP hit is highlighted — whichever layout ranks first for "chart" today. Naming it
+	// (`piechart`) broke the day a new layout outranked it; the defect was the scroll.
 	const top = ((await page.locator('[cmdk-item]').first().textContent()) ?? '').trim();
 	await expect(page.locator('[cmdk-item][data-selected="true"]')).toHaveText(top);
 	const seen = await page.evaluate(() => {
@@ -647,7 +647,7 @@ test('a search shows its top hit, not wherever the previous list was scrolled to
 // ── What an independent checker found in the first cut of the fixes above ──────
 //
 // Both were REGRESSIONS THIS CHANGE INTRODUCED, and both lived in ops the committed walk
-// did not have: it ran 24 steps, on `desktop` only, with no component pick, no gallery
+// did not have: it ran 24 steps, on `desktop` only, with no layout pick, no gallery
 // load and no width change. The walk below now carries all three and runs on a touch
 // project too, which is the durable half of the lesson.
 
@@ -826,7 +826,7 @@ test('@parity a swipe that turns the slide is not counted as the reader scrollin
 
 test('@mobile replacing the deck in Edit does not leave the walk counting the plan', async ({ page }) => {
 	// Reported from a real iPhone: "only a single slide being shown" with the Step list dead.
-	// Reproduced on the deployed preview — picking a component in EDIT loads that component's
+	// Reproduced on the deployed preview — picking a layout in EDIT loads that layout's
 	// ONE-SLIDE SAMPLE, and `toPreview` flips the phone's single pane to the deck, so the
 	// surface showed one slide while the walk still held the 12-slide PLAN. The Step list being
 	// dead is correct in that state (a sample has no gallery steps to jump to); the walk still
@@ -861,9 +861,9 @@ test('@mobile replacing the deck in Edit does not leave the walk counting the pl
 	if (after.count > 0) expect(after.count).toBe(slides);
 });
 
-test('@mobile picking a component gives the same deck in Edit as in Explore', async ({ page }) => {
+test('@mobile picking a layout gives the same deck in Edit as in Explore', async ({ page }) => {
 	// Least astonishment, reported from a real iPhone. The same tap used to mean two things:
-	// in Explore it walked the component's twelve-slide GALLERY, in Edit it loaded its
+	// in Explore it walked the layout's twelve-slide GALLERY, in Edit it loaded its
 	// one-slide SAMPLE. Both flip the phone's single pane to the deck, so the two were
 	// indistinguishable until you counted slides — one with a live Step list, one with a dead
 	// one.
@@ -902,7 +902,7 @@ test('@mobile picking a component gives the same deck in Edit as in Explore', as
 	await pick('q-and-a');
 	await expect(page.locator('body'), 'a pick from Edit did not switch to Explore').toHaveAttribute('data-view', 'read');
 	expect(await deckSlides(), 'the same pick gave a different deck in Edit').toBe(inExplore);
-	// …and it still names what you picked. `applyDeck`'s `syncPickers` DETECTS the component
+	// …and it still names what you picked. `applyDeck`'s `syncPickers` DETECTS the layout
 	// from the source, and detection reads the first slide — which on a gallery is the
 	// gallery's own title slide, so the picker labeled itself "title" until the explicit pick
 	// was applied last.

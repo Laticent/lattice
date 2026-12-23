@@ -3,16 +3,16 @@ import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture
 // A FRESH GENERATE AFTER A REOPEN MUST NOT OVERWRITE THE REOPENED RECORD.
 //
 // This is the one hazard the id pin introduced rather than closed. Save is now id-pinned
-// (#1839), and the component faculty's bare generate replaces name, description, CSS,
-// skeleton and manifest with a wholly different component. Leave `compEditingId` set
-// across that and the unrelated component OVERWRITES the record you opened: reopen
+// (#1839), and the layout faculty's bare generate replaces name, description, CSS,
+// skeleton and manifest with a wholly different layout. Leave `compEditingId` set
+// across that and the unrelated layout OVERWRITES the record you opened: reopen
 // `.quarter-callout`, ask for a pricing table, Save, and every deck saying
 // `_class: quarter-callout` renders unstyled. Before the id pin the same save created a
 // second record, so this failure did not exist until the fix for the other one landed.
 //
 // Theme and finish avoid it by accident — both keep an existing name (`if (out.name &&
-// !name.trim())`), so their generate lands on the record you opened. Only the component
-// branch replaces the name outright, which is correct for a new component and exactly why
+// !name.trim())`), so their generate lands on the record you opened. Only the layout
+// branch replaces the name outright, which is correct for a new layout and exactly why
 // the id has to go.
 //
 // THE MODEL IS MOCKED, NOT SPENT. HARD RULE #24 bars our `OPEN_ROUTER_KEY` from any
@@ -21,13 +21,13 @@ import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture
 // seeded key is a throwaway string that never leaves the browser, and no request reaches
 // openrouter.ai because the route handler fulfills every one.
 
-/** A gate-clean component the mocked model "returns" — deliberately unrelated to the
+/** A gate-clean layout the mocked model "returns" — deliberately unrelated to the
  *  record under edit, because the defect is that it lands on that record. */
 const GENERATED = {
 	name: 'pricing-trio',
-	function: 'comparison',
-	form: 'panel',
-	substance: 'structure',
+	purpose: 'comparison',
+	frame: 'panel',
+	content: 'structure',
 	bucket: 'comparison',
 	// 3–5 entries, because `validateManifest` requires it — a shorter list leaves Save
 	// disabled on `manifest:tags` and the spec never reaches its assertion.
@@ -85,18 +85,18 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 	await page.keyboard.insertText(text);
 }
 
-test('@smoke a generate after reopening a component does not overwrite the reopened record', async ({ page }) => {
+test('@smoke a generate after reopening a layout does not overwrite the reopened record', async ({ page }) => {
 	test.slow();
 	const model = await mockModel(page);
 	await gotoStudio(page);
 
-	// Save a component this spec owns.
+	// Save a layout this spec owns.
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
-	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
-	await retype(page, 'Component CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await page.getByRole('textbox', { name: 'Layout name' }).fill('quarter-callout');
+	await retype(page, 'Layout skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
+	await retype(page, 'Layout CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*quarter-callout/);
 
@@ -104,21 +104,21 @@ test('@smoke a generate after reopening a component does not overwrite the reope
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
 	await page.getByRole('button', { name: 'Edit .quarter-callout' }).click();
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('quarter-callout');
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('quarter-callout');
 
 	// …then ask for something completely different.
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
-	await expect(prompt, 'the component faculty should offer its generate field with a model connected').toBeVisible();
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
+	await expect(prompt, 'the layout faculty should offer its generate field with a model connected').toBeVisible();
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('pricing-trio', { timeout: 30_000 });
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('pricing-trio', { timeout: 30_000 });
 	expect(model.chatCalls(), 'the mocked endpoint should have been asked at least once').toBeGreaterThan(0);
 
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*pricing-trio/);
 
-	// THE ASSERTION. Both records exist: the generate created a NEW component and left the
+	// THE ASSERTION. Both records exist: the generate created a NEW layout and left the
 	// one that was open for editing alone. With `compEditingId` still set, the save would
 	// have written `pricing-trio` over `quarter-callout`'s id and the first card would be
 	// gone.
@@ -132,26 +132,26 @@ test('@smoke a generate after reopening a component does not overwrite the reope
 });
 
 // SAVE IN THE SAME TICK THE GENERATE LANDS (ci-flake-audit §3). studio-smoke once clicked Save 90 ms after a
-// component generate landed and never saw "Saved". The trace showed why: the generate's notice was raised just as
+// layout generate landed and never saw "Saved". The trace showed why: the generate's notice was raised just as
 // the previous "Saved" pill's dwell ended, landed on that dying pill, and left the notice slot pointing at it, so the
 // next "Saved" vanished with it (notify.ts trap 3, pinned deterministically in src/lib/notify.dom.test.tsx). This spec
 // covers the other half of "Save right after a generate": a MutationObserver in the page clicks Save inside the same
 // task that commits the generated draft (its callback runs as a microtask after React's DOM writes), the earliest a
 // click can reach the button, and the save must land and say so.
-test('@smoke Save clicked in the same tick a component generate lands still saves', async ({ page }) => {
+test('@smoke Save clicked in the same tick a layout generate lands still saves', async ({ page }) => {
 	test.slow();
 	await mockModel(page);
 	await gotoStudio(page);
 
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 
 	// Arm the click before the generate: the first DOM change that shows the generated name clicks Save, once.
 	await page.evaluate((name) => {
 		const w = window as unknown as { __sameTickClick?: string };
 		const mo = new MutationObserver(() => {
-			const input = document.querySelector<HTMLInputElement>('input[aria-label="Component name"]');
+			const input = document.querySelector<HTMLInputElement>('input[aria-label="Layout name"]');
 			if (input?.value !== name) return;
 			mo.disconnect();
 			const save = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save' || b.textContent?.trim() === 'Saving…');
@@ -161,7 +161,7 @@ test('@smoke Save clicked in the same tick a component generate lands still save
 		mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
 	}, GENERATED.name);
 
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 

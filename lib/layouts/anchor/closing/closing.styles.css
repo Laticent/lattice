@@ -1,0 +1,230 @@
+/* closing — anchor.bookend.closing
+ *
+ * Mirror of title. Dark canvas, centered; the `spectrum` variant below adds
+ * the generated gradient bar (title carries the same one).
+ *
+ * See lib/layouts/closing/closing.manifest.json for the component contract.
+ */
+
+
+
+/* align-items (horizontal, this is a flex column) + the h2/p text-align read the headline
+ * seam (`headline-align:` register). `auto`/no register → the fallback `center` — byte-identical to
+ * the centered closing bookend. */
+/* `color-scheme: dark` rides with `--bg-inverse` — see the note on `section.title`.
+ * Without it this bookend's own accent heading measured 2.06:1 on indaco (light-canvas
+ * `--accent` on the dark field), and every unnamed inherited ink was equally exposed. */
+section.closing { justify-content:center; align-items:var(--headline-justify, center); background:var(--bg-inverse); color-scheme: dark; }
+section.closing { border-top: none; --_edge-t: 1; --_bar-t: 0px; --_bar-room-t: 0px; /* owns its top edge: no bar room to hold */ }
+section.closing hr { margin:0; }
+/* The shared sovereign-bookend measures (base.tokens.css), mirroring title.
+ * They replace a pair of hand-set `cqi` caps that named a fraction of the SLIDE
+ * where they meant a count of CHARACTERS — so one declaration allowed ~23
+ * characters per heading line on landscape and ~12 on portrait, and the subtitle's
+ * allowed ~43 and ~18, which is what ran a three-clause sentence to six short
+ * lines on a portrait sign-off. `text-wrap: balance` handles
+ * the break positions the cap can't (closing.styles.css' predecessor comment
+ * blamed the cap for an orphan word that was always balance's job). */
+/* An author's `# heading` lands here too — `h1` is a supported shape on this
+ * bookend (base.modifiers.css ships its before-heading eyebrow rules for `+ h1`
+ * as well as `+ h2`), and the component styles only `h2`. It used to inherit the
+ * right ink by accident, because base's `section h1` named --text-display, the
+ * DARK-PANEL ink. That default was wrong for the whole light canvas and was
+ * changed to --text-heading (#1292 §5) — which left this panel painting dark ink
+ * on a dark surface. Measured at 1.00:1 on onyx: black glyphs on black. So the
+ * ink is named here, where the panel is, exactly as `h2` above names it. */
+section.closing h1 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; margin:0; padding-bottom:var(--sp-sm); text-align:var(--headline-align, center); }
+section.closing h2 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; margin:0; padding-bottom:var(--sp-sm); text-align:var(--headline-align, center); }
+section.closing p  { color:var(--on-bg-inverse-secondary); font-size:var(--fs-message); font-style:italic; max-width:var(--measure-bookend-lede); text-wrap:balance; margin:0; padding-top:var(--sp-md); text-align:var(--headline-align, center); }
+
+/* Mirror of title: the inline-code paragraph after the heading is the
+ * eyebrow, rendered visually ABOVE the heading via flex order (overriding
+ * the italic subtitle rule). The heading slot is h2 — closing is a section
+ * of the deck, not its document title; the lone h1 belongs to `title`.
+ * max-width:none — the eyebrow is a single-line label and must NOT inherit the
+ * subtitle's readable-width cap (--measure-bookend-lede), which the portrait
+ * type-boost overflows into a two-line wrap with a dangling separator. (title's
+ * subtitle has no cap, so its eyebrow never wrapped — this restores parity.)
+ * text-wrap:wrap — balance on a one-line label is a no-op at best, and if a
+ * long eyebrow ever does wrap, an even split reads as a heading, not a label.
+ * `wrap`, NOT `normal`: `text-wrap` is a shorthand over text-wrap-mode
+ * (wrap|nowrap) and text-wrap-style (auto|balance|stable|pretty), and `normal`
+ * is in neither list — `CSS.supports('text-wrap','normal')` is false, so the
+ * declaration parses as invalid, is DROPPED, and the eyebrow silently keeps the
+ * subtitle rule's `balance`. `wrap` resets both halves (mode:wrap, style:auto),
+ * which is the reset this wants. Caught by review; the first cut shipped the
+ * dead `normal`. */
+section.closing h2 + p:has(> code:only-child):not(:where([data-prose])) { order:-1; margin:0; padding-top:0; padding-bottom:0.3125cqi; max-width:none; text-wrap:wrap; }
+section.closing h2 + p:has(> code:only-child):not(:where([data-prose])) > code {
+  /* The eyebrow's voice (lib/base/base.typography.css), at half the heading's size: a bookend
+   * eyebrow at label size is stranded above display type (type-hierarchy-study §4 rule 7). */
+  font-family: var(--eyebrow-face);
+  font-size: max(var(--fs-meta), calc(var(--fs-h1) * var(--eyebrow-anchor-scale)));
+  font-style: var(--eyebrow-style);
+  font-weight: var(--eyebrow-weight);
+  letter-spacing: var(--eyebrow-tracking);
+  text-transform: var(--eyebrow-case);
+  color: var(--on-bg-inverse-secondary);
+  background: none;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* ── spectrum — mirrors title.spectrum: a generated gradient bar reading
+ * the theme's own `--cat-N` input tokens directly (not the scoped
+ * `--chart-cat-N-hue`, which resolves to nothing outside `.chart-frame`;
+ * not `--cat-N-edge`, which collapses to washed-out near-white on a dark
+ * bookend canvas — see title.styles.css for both, empirically confirmed).
+ * See title.styles.css for why this must be CSS-generated (no authoring
+ * hook exists for a real closing-body <hr>) and why it's a `::before` +
+ * `order` pair, not `::after` (the universal `silent` modifier claims
+ * `section::after` for its own pagination suppression). */
+section.closing.spectrum::before {
+  content: '';
+  display: block;
+  order: 1;
+  width: 200px;
+  height: 4px;
+  /* padding-top (not margin-top — HARD RULE #20) reserves the gap above the
+   * bar; background-clip keeps the gradient painted only in the content
+   * box, so the padding area stays blank instead of tinting the gap. */
+  padding-top: var(--sp-lg);
+  background: linear-gradient(
+    90deg,
+    var(--cat-1, light-dark(#0A6CE0, #2E8BFF)),
+    var(--cat-2, light-dark(#C2670A, #FFA630)),
+    var(--cat-3, light-dark(#1E9E48, #34D058)),
+    var(--cat-4, light-dark(#9333D6, #BE5AF2)),
+    var(--cat-5, light-dark(#0E96AE, #3FC8E0)),
+    var(--cat-6, light-dark(#E11D48, #FF4D6A))
+  );
+  background-clip: content-box;
+  border-radius: 2px;
+}
+
+/* ── Trailing list (base safety-net) ──────────────────────────────────────
+ * A closing may end with a short list — related components, next steps,
+ * references. The canvas is always dark, so an UNSTYLED list inherits
+ * --text-body, which is dark ink under the LIGHT theme and vanishes against
+ * the dark canvas (dark-mode happened to survive on the light ink). These
+ * rules bind the list to the theme-stable on-dark ink so it stays legible
+ * in BOTH themes, and rebind the inline-code chip to on-dark so its wash
+ * follows (base.tokens.css --code-inline-*) instead of the heavy accent
+ * chip. The default one-line closing carries no list and is untouched; the
+ * `index` variant below refines this into a first-class reference set. */
+section.closing :is(ul,ol) {
+  list-style:none; padding:0; margin:0;
+  display:flex; flex-direction:column; align-items:var(--headline-justify, center);
+  gap:var(--sp-xs); padding-top:var(--sp-md);
+}
+/* The measure sits on the ROW, not on the list. It used to cap the `ul`
+ * (60cqi, and 62cqi on `.index` — a 3% split with no intent behind it), which
+ * put an `em`-shaped decision on the one box in the stack that does NOT declare
+ * a type tier: a `ul` inherits the section's body size while its rows render at
+ * --fs-message, so a measure written there would have counted characters of the
+ * wrong tier. Capping the `li` puts the measure on the text it measures. The
+ * list is a shrink-to-fit column (align-items is always flex-start/center/
+ * flex-end, never stretch), so it still tracks its widest row. */
+section.closing :is(ul,ol) li {
+  color:var(--on-bg-inverse-secondary);
+  font-size:var(--fs-message); font-style:normal;
+  line-height:var(--lh-snug); text-align:var(--headline-align, center);
+  max-width:var(--measure-bookend-lede);
+}
+/* Inline-code chips ride on-dark already — base.modifiers.css rebinds
+ * `section.closing code` to --on-bg-inverse, so the wash follows the
+ * light ink on the dark canvas. The index variant below only resizes it. */
+
+/* ── index — the list-bearing closing (component variant) ──────────────────
+ * A takeaway line over a centered index of `key — description` rows — a
+ * refined "see also" / "next steps". Keeps closing's centered bookend
+ * symmetry; adds a little more air above the set and gives the leading key
+ * a mono meta-chip so it reads as a reference key. */
+section.closing.index :is(ul,ol) { gap:var(--sp-xs); padding-top:var(--sp-lg); }
+section.closing.index :is(ul,ol) li code {
+  font-family:var(--font-label); font-size:var(--fs-meta); font-weight:600;
+}
+
+
+
+/* On a square, tall or strip slide (a phone, a tablet, a post) the index rows read at body size.
+ * Five two-line rows at --fs-message ran 98px past the footer on a phone square. A reference row
+ * is body text, and only the 16:9 slide has the width that justifies the lede tier for it. */
+section.closing.index:where([data-family="square"], [data-family="tall"], [data-family="strip"]) :is(ul,ol) li {
+  font-size:var(--fs-body); text-wrap:balance;
+}
+
+/* A closing's lede page (lib/core/carousel.js `lede-page`; owner, 2026-11-16) carries the message, not the
+   bookend's accent: the `spectrum` bar stays on the cover, as it does for a title's lede page. */
+section.closing-lede.spectrum::before { display: none; }
+
+/* ── COVER COMPOSITIONS — mirror of title.styles.css, rule for rule ──────────────────────────
+ * The back cover composes the way the front cover does. Why these are variants, why each is
+ * surface-blind and why the alignment sits in `:where()`: the note on the title block. The
+ * closing's heading may be an `h1` or an `h2`, so every heading rule names both; the trailing list
+ * follows the alignment through the `headline-align:` seam like the rest of the cluster. */
+section:where(.closing.cover-masthead), section:where(.closing.cover-column), section:where(.closing.cover-label), section:where(.closing.cover-poster) { --headline-align: left; --headline-justify: flex-start; }
+section.closing.cover-masthead :is(h1, h2) {
+  align-self: stretch;
+  border-top: calc(var(--_sec-1cqi, 1cqi) * 0.55) solid var(--text-display);
+  padding-top: var(--sp-md);
+}
+section.closing.cover-ledger :is(h1, h2) {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  border-bottom: calc(var(--_sec-1cqi, 1cqi) * 0.47) double var(--text-display);
+  padding-bottom: var(--sp-sm);
+}
+section.closing.cover-column {
+  --_cover-col-w: calc(var(--_sec-1cqi, 1cqi) * 8);
+  padding-inline-end: calc(var(--_inline-inset) - var(--_bar-r, 0px) + var(--_cover-col-w) + var(--sp-xl));
+}
+section.closing.cover-column :is(h1, h2)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--_sec-1cqi, 1cqi) * 6.875);
+  bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875);
+  inset-inline-end: 0;
+  width: var(--_cover-col-w);
+  background: var(--accent);
+  pointer-events: none;
+}
+section.closing.cover-label { justify-content: flex-end; }
+section.closing.cover-label :is(h1, h2) {
+  font-size: var(--fs-h2);
+  border-top: max(1px, calc(var(--_sec-1cqi, 1cqi) * 0.08)) solid var(--text-display);
+  padding-top: var(--sp-sm);
+}
+section.closing.cover-label p,
+section.closing.cover-label :is(ul, ol) li { font-size: var(--fs-body); }
+/* The eyebrow steps down with the heading, in either source order: written after the heading
+ * (this sheet's rule) or before it (base.modifiers.css, the `:has(+ h1)` / `:has(+ h2)` rules),
+ * so this names the code-only paragraph alone. (0,3,4) beats both (found by the checker: an
+ * eyebrow written first kept the `--fs-h1` scale and came out larger than the heading). */
+section.closing.cover-label p:has(> code:only-child):not(:where([data-prose])) > code {
+  font-size: max(var(--fs-meta), calc(var(--fs-h2) * var(--eyebrow-anchor-scale)));
+}
+section.closing:is(.cover-stage, .cover-poster) {
+  justify-content: safe center;
+  --_cover-foot: calc(var(--frame-inset-y) + 2 * var(--fs-meta));
+  padding-bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875 - var(--_bar-b, 0px) - var(--_cover-foot));
+}
+section.closing:is(.cover-stage, .cover-poster) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) { padding-bottom: var(--_cover-foot); }
+section.closing:is(.cover-stage, .cover-poster) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) { padding-bottom: calc(var(--sp-sm) + var(--_cover-foot)); }
+section.closing.cover-stage :is(h1, h2) {
+  font-size: var(--fs-hero);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+section.closing.cover-frame :is(h1, h2) {
+  border: max(1px, var(--rule-w, calc(var(--_sec-1cqi, 1cqi) * 0.16))) var(--rule-style, solid) var(--text-display);
+  padding: var(--sp-md) var(--sp-lg);
+}
+section.closing.cover-poster :is(h1, h2) {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  max-width: 11em;
+}

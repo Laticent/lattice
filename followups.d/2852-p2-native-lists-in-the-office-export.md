@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/2852
 ```text
   P2 · [no ticket] Native lists in the office export.
        why now   — Each list item is a text paragraph and its bullet or number is a small separate picture (13 px sprites on the Bilan deck). Write native bullets and numbering instead.
-       where     — lib/components lists via docs/src/lib/calco/reader.ts (list-marker items), pptx.ts (a:buChar, a:buAutoNum), odp.ts (text:list)
+       where     — lib/layouts lists via docs/src/lib/calco/reader.ts (list-marker items), pptx.ts (a:buChar, a:buAutoNum), odp.ts (text:list)
        done when — a list in the editable .pptx and .odp is real list paragraphs: adding or reordering an item keeps the marker, and no marker pictures remain
        evidence  — the Bilan deck slides 8, 18 and 31 exported before and after, and the picture count per slide
        verify    — tier 1 maker-checker: it changes both writers and the reader

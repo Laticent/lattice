@@ -24,7 +24,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-const cuoioCss = fs.readFileSync(path.join(ROOT, 'themes', 'cuoio', 'cuoio.css'), 'utf8');
+const cuoioCss = fs.readFileSync(path.join(ROOT, 'palettes', 'cuoio', 'cuoio.css'), 'utf8');
 
 // lib/playground/index.js is an ESM module; dynamic import() loads it from CJS.
 // In Node `typeof window === 'undefined'`, so the window.LatticePlayground
@@ -100,7 +100,7 @@ describe('playground engine', () => {
   // Read · Article charts again with nothing failing. Pin the pass-through here.
   test('passes flatCss through only when asked, beside the unchanged preview css', async () => {
     const pg = await loadEngine();
-    const deck = '---\ntheme: cuoio\n---\n\n# Hi\n';
+    const deck = '---\npalette: cuoio\n---\n\n# Hi\n';
     const plain = pg.render(deck, 'cuoio');
     assert.equal(plain.flatCss, undefined, 'no flatCss unless the caller asks');
     const flat = pg.render(deck, 'cuoio', { styles: 'flat' });

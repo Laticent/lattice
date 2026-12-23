@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { KPI_PILL_ROWS } = require('../../../lib/authoring/lint-core.js');
 
-const CSS = path.join(__dirname, '..', '..', '..', 'lib', 'components', 'evidence', 'kpi', 'kpi.styles.css');
+const CSS = path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'evidence', 'kpi', 'kpi.styles.css');
 const MODIFIERS = ['attention', 'ops', 'compliance', 'trajectory', 'lead'];
 const BASE_EXCLUDES = /^section\.kpi:where\(((?::not\(\.[a-z]+\))+)\) > \.cell-stage > ol > li$/;
 

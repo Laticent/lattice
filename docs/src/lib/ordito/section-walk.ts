@@ -44,7 +44,7 @@ import { splitSections } from './sections.js';
  *                   ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
  *                   the RAW `_class:`     the RESOLVED list — deck-wide
  *                   directive payload,    `class:` tokens merged in, plus
- *                   mirrored from         `form` / the default component /
+ *                   mirrored from         `form` / the default layout /
  *                   marp-core             finish / mode / …
  *
  * `data-class` comes FIRST, so a bare `/class="([^"]*)"/` — leftmost match wins —

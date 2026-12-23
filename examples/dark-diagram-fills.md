@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: laguna-dark
+palette: laguna-dark
 pagination: true
 header: "Dark diagram fills"
 ---
@@ -14,7 +14,7 @@ header: "Dark diagram fills"
 
 `Palette · eight dark faces`
 
-Eight themes painted dark-mode diagram boxes in raw electric blue and violet. They now match indaco's restraint.
+Eight palettes painted dark-mode diagram boxes in raw electric blue and violet. They now match indaco's restraint.
 
 ---
 
@@ -61,7 +61,7 @@ flowchart LR
 
 ## The dark fills were up to 70% more saturated than indaco's.
 
-- Before: dark `--cat-N-pale` chroma reached 0.215–0.256 in eight themes; indaco and cuoio cap at 0.150.
+- Before: dark `--cat-N-pale` chroma reached 0.215–0.256 in eight palettes; indaco and cuoio cap at 0.150.
 - After: every fill above 0.16 is held at 0.16, lightness and hue kept, with one exception (next slide).
 - Themes: ardesia, atelier, brina, burgundy, crepuscolo, laguna, magnolia, mustard.
 
@@ -76,7 +76,7 @@ flowchart LR
 
 - Laguna's indigo sat at hue 270, beside its blue at 260. Its own light fill and mark sit at 290, so its dark fill returns to 295.
 - Ardesia, burgundy, crepuscolo and laguna each had near-twin neighbors in the first six slots. One swap each parts them.
-- The adjacency ratchet now counts no hue theme below its floor.
+- The adjacency ratchet now counts no hue palette below its floor.
 
 ---
 

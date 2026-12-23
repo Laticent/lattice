@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Split envelope"
 footer: "Split envelope"

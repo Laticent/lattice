@@ -44,7 +44,7 @@ let page;
 let slides;
 
 const deck = () =>
-  `---\ntheme: indaco\n---\n\n${CASES.map(
+  `---\npalette: indaco\n---\n\n${CASES.map(
     ([mark, opacity, color, style = 'pin', cls = 'full-bleed'], i) =>
       `<!-- @meta{image, class=${cls}} -->\n\n## Slide ${i + 1}\n\n![A lake](sample:photo-wide.jpg)\n\n\`@callout{[{Here, x=${style === 'leader' ? 92 : 50}, y=50${mark ? `, mark=${mark}` : ''}${opacity ? `, opacity=${opacity}` : ''}${color ? `, color=${color}` : ''}}], style=${style}}\`\n`,
   ).join('\n---\n\n')}`;

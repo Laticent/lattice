@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: onyx
+palette: onyx
 pagination: true
 header: "Lattice · per-slide diagram band"
 footer: "Feature deck"
@@ -22,7 +22,7 @@ The preview used to bake every diagram from slide 1. Now both render paths resol
 ## Baked ink over a live chip: both have to mean the same slide.
 
 - Baked
-  - Mermaid resolves its theme variables to literal hex before the shape reaches the page. No later restyle recolors a node label.
+  - Mermaid resolves its palette variables to literal hex before the shape reaches the page. No later restyle recolors a node label.
 - Live
   - The chip underneath is per-section CSS, repainted whenever the section's class changes.
 

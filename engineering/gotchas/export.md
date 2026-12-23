@@ -207,7 +207,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **The same trap catches an EMBEDDER, with no flattening involved.** A page that
   hosts slides inside its own chrome — a review harness, a docs-site preview, a
   published prototype — usually sets `:root { color-scheme: light dark }` so its
-  chrome follows the reader's device. Every theme token inside the slides then
+  chrome follows the reader's device. Every palette token inside the slides then
   resolves through the READER's preference, because `light-dark()` reads
   `color-scheme` and knows nothing about a control the page is offering. Measured
   on a chart-finish prototype: the same page with the same "light" control gave a
@@ -221,7 +221,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A token flattened for the player took the print band's value
 
 - **Symptom:** In an exported `.html` player, one token family is wrong in dark
-  mode — and wrong in a specific direction: near-white or near-gray where the theme
+  mode — and wrong in a specific direction: near-white or near-gray where the palette
   says a color. `examples/accent-on-accent.md` slide 5 shipped its headline, eyebrow,
   watermark and counter chip as `#ECECEC` on the cream accent rail — **1.24:1**, on the
   deck whose subject is on-accent contrast (13.0:1 in the reference render). On a
@@ -237,22 +237,22 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   band's gray and every `--chart-cat-N-hue` a grayscale value in dark mode.
 - **Fix:** the map is scoped to `:root`-subject blocks (`rootScopedDecls`), the same
   scoping the derived-token closure beside it already had, and both now read ONE map.
-  A component-scoped declaration is simply absent, so the chain stops and the `var()`
+  A layout-scoped declaration is simply absent, so the chain stops and the `var()`
   ships intact — a missed flatten, never a wrong color. `lib/export/player-core.mjs`.
 - **The general shape:** a flattener answers "what does this resolve to ON THE ELEMENT
   I am writing to". Scanning a whole sheet for the last declaration answers a different
-  question, and the two agree only until some component declares the same token.
+  question, and the two agree only until some layout declares the same token.
 
 ## Chart fills took one scheme while the page took the other
 
 - **Symptom:** In an exported `.html` player, gantt bars / state-chart nodes / kanban cards
   paint with the DARK fills while the slide canvas, labels, axes, badges and legend dots
   beside them are all correctly light. Reported from a real iPad; not reproducible in a
-  headless browser with default settings, which is what made it look like a theme bug.
+  headless browser with default settings, which is what made it look like a palette bug.
 - **Cause:** the player's contract is that nothing it ships depends on the `light-dark()`
   CSS function — `themeDualMode` collapses every pair to a light base plus a block keyed on
   the `data-lp-scheme` attribute. That contract had a hole the width of an attribute:
-  `themeDualMode` only ever read `<style>` BLOCKS, and two chart components write their
+  `themeDualMode` only ever read `<style>` BLOCKS, and two chart layouts write their
   gradient stops as an inline `style` ATTRIBUTE
   (`lib/plugins/chart-family/chart-family.dispatch.js`,
   the state chart's browser pass, now `lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js`). Those shipped verbatim — 22
@@ -285,7 +285,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   their light drop-shadow and hairline on a near-black slide, the progress fill and its
   percentage chip stay pale, the state-chart nodes and index disc keep their light gradient,
   and the spectrum ribbon on a `title` / `closing` bookend keeps the light ramp. Nothing
-  looks broken; it looks like those components simply were not themed for dark.
+  looks broken; it looks like those layouts simply were not themed for dark.
 - **Cause:** `themeDualMode` rebuilds the dark side of the player from CUSTOM-PROPERTY
   declarations only — it scans for `--x: …light-dark(…)` and re-emits those under the scheme
   scopes, which is complete for `:root` TOKENS (a token declared anywhere else is the next
@@ -324,7 +324,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   VALUE, not its RULE. Re-scoping a selector changes who wins, everywhere that selector
   applied — a much larger blast radius than the one declaration you meant to change.
 
-## A player's dark mode kept a component's own token light — heatmap values at 2.1:1
+## A player's dark mode kept a layout's own token light — heatmap values at 2.1:1
 
 - **Symptom:** In a dark `--player` export, the heatmap's darkest-ramp cells print near-black
   values on a mid-blue fill, visibly fainter than every other label on the slide. The same
@@ -333,8 +333,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fix. The same hole froze 66 component-token declarations light in all, among them the chart-frame `--chart-cat-N-hue`
   set, the flowchart and state-chart fills, hub-spoke, quadrant labels and the callout inks.
 - **Cause:** `themeDualMode` hoists every custom-property `light-dark()` pair onto a flat
-  `:root[data-lp-scheme=dark]` block. That is right for a theme token on `:root` and wrong for
-  one declared on a component selector: `section.heatmap{--heatmap-pole:light-dark(…)}` keeps
+  `:root[data-lp-scheme=dark]` block. That is right for a palette token on `:root` and wrong for
+  one declared on a layout selector: `section.heatmap{--heatmap-pole:light-dark(…)}` keeps
   its LIGHT arm on the section in the base, and an element's own declaration beats the dark
   value it would inherit from `:root`. So the pole stayed the light-canvas hue, while the
   per-step INK (a `:root` token) switched to its dark-canvas value, solved against a much
@@ -627,7 +627,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   belief that `FRONT_MATTER_BLOCK`'s close fence always carries the last body line's terminator
   so `body` can never end with one. It can: the close group is a single `\r?\n---`, so an
   author's BLANK LINE before the fence leaves that newline inside `body`. A deck with **no
-  `say:` key at all** then came back a byte shorter — `themes/palette-audit.md`, shipped
+  `say:` key at all** then came back a byte shorter — `palettes/palette-audit.md`, shipped
   here, was the measured case — and a deck with an EMPTY front matter lost the whole fence.
   Neither changes the render, so the fidelity guard cannot see either, and the envelope's
   "verbatim source for lossless re-import" quietly was not. A source with no top-level
@@ -823,12 +823,12 @@ paths on Chromium, Firefox and WebKit (iPhone 15 Pro, Safari / Firefox / Chrome 
   `STEP 01`–`04` and an `agenda progress-2` list as 01, →, 03, 04, and the editable `.odp`
   carries the same shapes as Chromium's. WebKit does not need a separate code path.
 
-## A Studio slide picture comes out shifted, framed or on a gray backdrop
+## A Studio slide picture comes out shifted, framed or on a gray background
 
 - **Symptom:** a PNG, PowerPoint or PDF photo from the Studio shows the slide inset a few pixels with a soft shadow, or on a
   light gray field, and the CLI's picture of the same slide does not.
 - **Cause:** the slide camera (`lib/core/slide-camera.mjs`) clones the slide's ancestors so it inherits the deck's tokens, and
-  the Studio's capture frame wraps slides in preview chrome (the slide frame: margin, shadow, backdrop). A native screenshot
+  the Studio's capture frame wraps slides in preview chrome (the slide frame: margin, shadow, background). A native screenshot
   of the slide never carried that chrome.
 - **Fix:** every ancestor wrapper carries `__lc-wrap`, and `ISOLATE` strips its box (margin, padding, background, shadow,
   transform, size) with `!important` while leaving what inherits. A new kind of host chrome that survives that list is the

@@ -22,7 +22,7 @@ measured, what the owner ruled, and what E1 changed. It does not repeat the brie
 
 | Fork (brief §5) | Ruling |
 |---|---|
-| 1. What is a module | **Per-component file plus a split base.** Components stay one module each; the large base files are cut. |
+| 1. What is a module | **Per-layout file plus a split base.** Layouts stay one module each; the large base files are cut. |
 | 2. How the scanner knows what a unit needs | **The library works on HTML and takes hints.** The core scans the rendered HTML in full. Hints (from Markdown and front matter) only warm the loader early. Test the idea before building on it (§4). |
 | 3. Delivery | **One manifest, two modes.** A build-time per-deck bundle (CLI, PDF, PPTX, player export) and runtime content-hashed chunks (docs site, Studio, Playground). Fonts by URL at runtime, `data:` only for standalone exports and poster capture. |
 | 8. Scope this round | **E0 baseline, this note, and E1, then stop for review.** |
@@ -70,7 +70,7 @@ into runs), the modules are `dist/lattice.css` byte for byte. `test/unit/cli/css
 it, proves each module parses, and proves a built `dist/styles/` matches the build; `css:check`
 also fails on a stale `dist/styles/`.
 
-- **Source cuts.** Every source the bundler emits is one module: 75 components, the head files, the
+- **Source cuts.** Every source the bundler emits is one module: 75 layouts, the head files, the
   plugin sheets, the base files. The bundler names them in `assemble()`; nothing is guessed.
 - **Run cuts.** Five base files are too big whole: `base.tokens` (116 KB), `base.modifiers` (290 KB),
   `base.finish` (82 KB), `base.sketch` (56 KB), `base.variants` (47 KB). Their top-level rules are grouped
@@ -98,13 +98,13 @@ matches (the loose matcher, per rule):
 
 | Deck | Modules needed | Bytes to fetch | Rules actually matched | Before E1 (whole files) |
 |---|---|---|---|---|
-| `focus.md` | 44 of 183 | 535 KB | 44 KB | about 725 KB (7 component files 105 KB + 8 base files 619 KB) |
-| gallery | 108 of 183 | 1,849 KB | 248 KB | about 1,720 KB (58 components + base) |
+| `focus.md` | 44 of 183 | 535 KB | 44 KB | about 725 KB (7 layout files 105 KB + 8 base files 619 KB) |
+| gallery | 108 of 183 | 1,849 KB | 248 KB | about 1,720 KB (58 layouts + base) |
 
 For a typical deck the run cuts save about 26%. That is far short of the 44 KB the deck matches, because
 the biggest needed modules are always-on: `head:base.tokens#head` (104 KB of custom properties),
 `tail:stage` (38 KB), `head:base.elements` (28 KB), `base:card-tag` (25 KB), KaTeX (21 KB). **So the
-base is not small yet, and the work that moves the number is in the base, not in more component files.**
+base is not small yet, and the work that moves the number is in the base, not in more layout files.**
 The gallery is the worst case and barely moves, as expected.
 
 This is the answer to "how well do contiguous cuts do?" Where the source already groups rules by feature
@@ -156,12 +156,12 @@ Known limits, recorded rather than fixed (each belongs to a later step):
   identity forces this. A module loaded from `dist/styles/` would look for `dist/styles/fonts/`. The loader
   (E3) and the per-deck bundler (E5) must resolve them against `dist/` (the manifest `note` says so). Runtime
   chunks served from a CDN will rewrite them to hashed font URLs, which is the §5.5 font decision.
-- **File names and run ids are position-based** (`0042-...`, `rest~2`). Adding a component renames every later
+- **File names and run ids are position-based** (`0042-...`, `rest~2`). Adding a layout renames every later
   file. Fine while only the manifest names files; E3's content-hashed immutable chunks replace the index prefix.
 - **`--modules` counts a module as used only when a style rule in it matches**, so a module of only `@font-face`
   or `@keyframes` reads as unused. Those are loaded by name from E2's dependency data, not by selector matching.
 - **`component:journey` counts as used by every deck** because its `:root` token block sits in the same file.
-  Real finding for E2: a component file mixing global tokens with component rules cannot be skipped.
+  Real finding for E2: a layout file mixing global tokens with layout rules cannot be skipped.
 - **`css:check` now takes about 1.2 s** (the module build assembles the bundle three times and parses the five
   split files). Acceptable; `assemble()` can be memoized if it starts to matter.
 - **Not run:** Windows paths (the `source` field and the bundle's header comments use `path.join`), the
@@ -297,7 +297,7 @@ carries a `:root` token block, so it is unconditional), `tail:mermaid.styles` an
 114 KB each (14% together, loaded by 116 and 98 decks because a generic `section svg path` alternative is
 met), `tail:stage` 39 KB, `head:base.elements` 28 KB, `base:card-tag` 25 KB (a `*`-style rule makes it
 unconditional). Three moves would remove most of it, each a source change with its own review:
-1. **Move global rules out of component files** (the `:root` block in `journey`, the universal rule in
+1. **Move global rules out of layout files** (the `:root` block in `journey`, the universal rule in
    `card-tag`, `variants#rest`) into the tokens/elements modules. Removes about 90 KB unminified from
    the always-on floor.
 2. **Give the diagram sheets a real gate.** Their `section svg path`-style selectors meet in every deck with
@@ -567,7 +567,7 @@ runtime script holds the connection first (it ends at 2.6 s and 8.2 s). The load
 **Guessing the modules from the Markdown, to skip the second render.** `scanMarkdown` (`lib/core/style-markdown-scan.mjs`, loaded lazily, never in the eager bundle) reads class
 directives, front matter, raw HTML classes and the elements Markdown becomes; `tools/style-predict-eval.mjs` scores it against the
 rendered HTML on all 295 decks, counting modules beyond the floor. Markdown alone is perfect on 28 decks (median 2 modules missed,
-9 KB). Adding what each component's class word implies (rendering each component's own exemplar slides once, `impliesFor`) raises
+9 KB). Adding what each layout's class word implies (rendering each layout's own exemplar slides once, `impliesFor`) raises
 that to 145 decks (49%), with a median of 0 KB missed and 0 KB wasted, and costs about 14 s of build time to compute. The loader has
 an opt-in `&predict=source` (and `&predict=3,9,12`, an explicit list, as an oracle). **The ceiling is small:** with a PERFECT guess
 (`+oracle`, the true modules handed over before the first render) the first styled slide moves by -5% to +3% across five decks on cable,

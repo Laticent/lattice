@@ -1,8 +1,8 @@
 # lib/base — the foundational CSS layer
 
-The CSS every component inherits: design tokens, semantic element defaults,
+The CSS every layout inherits: design tokens, semantic element defaults,
 auto-detected chrome (eyebrow/subtitle), universal variants, tint/mark
-treatments, finish backdrops, and sketch mode. All CSS — nothing here is
+treatments, finishes, and sketch mode. All CSS — nothing here is
 `require`d as JavaScript.
 
 **Read `base.docs.md` in this folder** — it is the canonical file-by-file

@@ -12,13 +12,13 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const ROW_DETAIL = require('../../../lib/core/chart-rows.js');
 const { readChartRows } = require('../../../lib/core/chart-row-source.js');
 
-const manifests = loadAll(path.join(__dirname, '../../../lib/components'));
+const manifests = loadAll(path.join(__dirname, '../../../lib/layouts'));
 const vocab = buildVocab(manifests);
 const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`;
 const findings = (src, rule) => lintCore.lintTextWith(src, vocab).filter((f) => f.rule === rule);

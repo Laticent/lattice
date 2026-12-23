@@ -29,7 +29,7 @@ import { listAssetVersions, pruneOrphanVersions, VERSION_CAP } from './asset-his
 import { deleteAsset, getAsset, listAssets, putAsset, restoreAssetVersion } from './asset-store.js';
 
 const theme = (over: Record<string, unknown> = {}) => ({
-	kind: 'theme',
+	kind: 'palette',
 	name: 'ardesia-mine',
 	label: 'Ardesia Mine',
 	text: ':root{--accent:#123456}',
@@ -120,8 +120,8 @@ describe('putAsset snapshots the record it replaces', () => {
 		// `previous` comes back through a structured clone and `toStore` is freshly
 		// built, so relying on JSON.stringify's insertion order would version every
 		// save of unchanged content.
-		const t = await putAsset({ kind: 'theme', name: 'ordered', label: 'Ordered', text: 'X', addedAt: 1 });
-		await putAsset({ addedAt: 2, text: 'X', label: 'Ordered', name: 'ordered', kind: 'theme', id: t.id }, { ts: 10 });
+		const t = await putAsset({ kind: 'palette', name: 'ordered', label: 'Ordered', text: 'X', addedAt: 1 });
+		await putAsset({ addedAt: 2, text: 'X', label: 'Ordered', name: 'ordered', kind: 'palette', id: t.id }, { ts: 10 });
 		expect(await listAssetVersions(t.id)).toEqual([]);
 	});
 
@@ -168,7 +168,7 @@ describe('concurrent saves of one asset', () => {
 			putAsset(theme({ name: 'race', text: 'B' }), { ts: 21 }),
 		]);
 		expect(x.id).toBe(y.id);
-		expect((await listAssets('theme')).filter((t: { name: string }) => t.name === 'race')).toHaveLength(1);
+		expect((await listAssets('palette')).filter((t: { name: string }) => t.name === 'race')).toHaveLength(1);
 	});
 });
 
@@ -219,10 +219,10 @@ describe('restoreAssetVersion', () => {
 		const [v] = await listAssetVersions(a.id);
 		expect(v.snapshot.name).toBe('alpha');
 
-		await expect(restoreAssetVersion(v)).rejects.toThrow(/another saved theme/);
+		await expect(restoreAssetVersion(v)).rejects.toThrow(/another saved palette/);
 
 		// Nothing moved: one record per name, and the new one is untouched.
-		const names = (await listAssets('theme')).map((t: { name: string }) => t.name).sort();
+		const names = (await listAssets('palette')).map((t: { name: string }) => t.name).sort();
 		expect(names).toEqual(['alpha', 'beta']);
 		expect((await getAsset(b.id))?.text).toBe('NEW');
 		expect((await getAsset(a.id))?.text).toBe('B');

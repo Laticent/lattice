@@ -15,7 +15,7 @@ deferred: large — DECK_SETTINGS has 101 rows read by the engine, lint, the Stu
   P2 · W5's second slice: the base manifest becomes the source the registers are built from
        why now   — #3321 declared every register in lib/base/base.manifest.json with the groups it
                    stamps, and a test holds the two lists equal. They are still written twice.
-       where     — lib/core/deck-settings.js, lib/base/base.manifest.json, lib/components/index.js
+       where     — lib/core/deck-settings.js, lib/base/base.manifest.json, lib/layouts/index.js
                    (UNIVERSAL_GROUPS), lib/authoring/lint-core.js (list-modifier-inert)
        done when — (1) DECK_SETTINGS' register and axis rows, and the front-matter reference
                    page, are generated from the base manifest plus the plugin manifests;

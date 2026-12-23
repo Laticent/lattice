@@ -17,7 +17,7 @@ summary: >
 # Shell highlighting — own the grammar, don't borrow one
 
 **Date:** 2026-08-30 · **Status:** shipped
-**Trigger:** owner, on the `code` component: *"bash highlighting is terrible but
+**Trigger:** owner, on the `code` layout: *"bash highlighting is terrible but
 crystal or powershell highlighting on bash is pretty good … some languages do a
 poor job of syntax highlighting and in those instances we should adopt another
 language as the syntax highlighter."*
@@ -60,8 +60,8 @@ hljs's own bash definition plus exactly two things:
    words that happen to be commands (`next`, `bundle`) are deliberately omitted.
 2. **Flags as `params`** — `-d`, `--build`, `-sSL`.
 
-Both reuse token roles the theme already styles, so **no CSS, no token, and no
-theme changed.**
+Both reuse token roles the palette already styles, so **no CSS, no token, and no
+palette changed.**
 
 **The flag rule is deliberately lookbehind-free.** `(?<=\s)--?\w+` is the obvious
 spelling and is barred: lookbehind is a SyntaxError on Safari < 16.4, and this

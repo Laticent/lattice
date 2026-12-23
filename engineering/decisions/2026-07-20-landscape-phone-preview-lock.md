@@ -217,7 +217,7 @@ completely missed. (3) Don't trust the `svh/dvh/lvh` ordering — a real browser
 ## Promotion — `?vvdebug` is now a first-class Viewport-debug overlay
 
 The comprehensive readout that finally cracked this (§Real-device fix) was, in the fix
-commit, an inline `LandscapeViewportDebug` component: a `<pre>` pinned to the cinema
+commit, an inline `LandscapeViewportDebug` layout: a `<pre>` pinned to the cinema
 stage, gated on a raw `?vvdebug` URLSearchParams check, only ever mounted on a landscape
 phone. Useful enough to keep — the geometry it surfaces (layout vs. visual viewport,
 what `svh`/`dvh`/`lvh` actually resolve to, the stage + preview-frame rects) is exactly
@@ -319,5 +319,5 @@ Off the path of this change; recorded so they aren't lost:
 - `docs/src/components/studio/StudioShell.tsx` — `landscapePhone` / `effPane` /
   `previewChromeless` derivation, `splitUsable`, the header suppression, the cinema
   body branch (incl. `sr-only` Prev/Next + `aria-live` position for AT), `previewPane`
-  chromeless/full-bleed rendering, the `LandscapeWhisper` component + `whisperReveal`
+  chromeless/full-bleed rendering, the `LandscapeWhisper` layout + `whisperReveal`
   tap state.

@@ -4,7 +4,7 @@
 // Every entry is a LAZY raw import: Vite emits each doc as its own small chunk and the
 // browser fetches one only when the agent calls a read tool for it. Nothing here is on the
 // Studio's startup path. The sources are the canonical docs themselves, not copies:
-// `lib/components/<bucket>/<name>/<name>.docs.md` (HARD RULE #6's mandated read),
+// `lib/layouts/<bucket>/<name>/<name>.docs.md` (HARD RULE #6's mandated read),
 // `design/skills/*.md`, and the base docs for registers and universals. The agent kit
 // (`dist/agent-kit/`) is generated from the same files; reading them directly means the
 // Studio needs no build step to stay current.
@@ -16,7 +16,7 @@ import type { AgentLibrary } from './mastro-agent';
 type Loader = () => Promise<string>;
 
 // A plugin's kinds (the charts plugin's chart kinds) keep their docs beside them, so both trees are read.
-const componentDocs = import.meta.glob<string>(['../../../../lib/components/*/*/*.docs.md', '../../../../lib/plugins/*/kinds/*/*.docs.md'], {
+const layoutDocs = import.meta.glob<string>(['../../../../lib/layouts/*/*/*.docs.md', '../../../../lib/plugins/*/kinds/*/*.docs.md'], {
   query: '?raw',
   import: 'default',
 });
@@ -44,7 +44,7 @@ function byFolder(map: Record<string, Loader>): Map<string, Loader> {
 	return out;
 }
 
-const COMPONENTS = byBasename(componentDocs, '.docs.md');
+const LAYOUTS = byBasename(layoutDocs, '.docs.md');
 const KIT = byFolder(kitDocs);
 const SKILLS = byBasename(skillDocs, '.md');
 const DESIGN = byBasename(designDocs, '.md');
@@ -92,7 +92,7 @@ function load(fn: Loader | undefined): Promise<string | null> {
 }
 
 export const agentLibrary: AgentLibrary = {
-	componentDoc: (name) => load(COMPONENTS.get(name)),
+	layoutDoc: (name) => load(LAYOUTS.get(name)),
 	guide: (topic) => load(GUIDE_SOURCE[topic]),
 	registersDoc: () => load(BASE.get('base.registers')),
 	universalsDoc: () => load(BASE.get('base')),
@@ -100,5 +100,5 @@ export const agentLibrary: AgentLibrary = {
 
 /** Test seam: which docs the shelf can reach, by kind. */
 export function agentLibraryInventory() {
-	return { components: [...COMPONENTS.keys()], skills: [...SKILLS.keys()], kit: [...KIT.keys()], design: [...DESIGN.keys()], base: [...BASE.keys()] };
+	return { components: [...LAYOUTS.keys()], skills: [...SKILLS.keys()], kit: [...KIT.keys()], design: [...DESIGN.keys()], base: [...BASE.keys()] };
 }

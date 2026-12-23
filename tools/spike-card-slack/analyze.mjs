@@ -58,7 +58,7 @@ console.log(`out-of-flow children seen on ${cards.filter((c) => c.outOfFlow > 0)
   `components: ${[...new Set(cards.filter((c) => c.outOfFlow > 0).map((c) => c.component))].join(', ') || '(none)'}`);
 
 // ─────────────────────────────────────────── class table at the note's constants
-section(`CLASS BY COMPONENT × FAMILY at the note's constants (S>=${S0}, |A|>${A0})`);
+section(`CLASS BY LAYOUT × FAMILY at the note's constants (S>=${S0}, |A|>${A0})`);
 for (const size of SIZES) {
   const cs = cards.filter((c) => c.size === size);
   if (!cs.length) continue;
@@ -75,7 +75,7 @@ for (const size of SIZES) {
     const worst = tr.length ? Math.max(...tr.map((c) => c.trail / c.cardH)) : 0;
     return { comp, n: list.length, ...k, worst, lab: label(list[0]) };
   }).sort((a, b) => b.trailing - a.trailing || b.n - a.n);
-  console.log('  component          lab       n  tight  cent  trail  lead   worst-trail/cardH');
+  console.log('  layout          lab       n  tight  cent  trail  lead   worst-trail/cardH');
   for (const r of rowsOut) {
     console.log(`  ${r.comp.padEnd(18)} ${r.lab.padEnd(8)} ${String(r.n).padStart(3)} ` +
       `${String(r.tight).padStart(6)} ${String(r.centered).padStart(5)} ${String(r.trailing).padStart(6)} ` +
@@ -136,7 +136,7 @@ function gap(size, { conditionalA = A0, conditionalS = S0 } = {}) {
   return out;
 }
 
-section('GAP ANALYSIS — labeled by component (composed vs defect), per family');
+section('GAP ANALYSIS — labeled by layout (composed vs defect), per family');
 for (const size of SIZES) {
   if (!cards.some((c) => c.size === size)) continue;
   const g = gap(size);

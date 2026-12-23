@@ -1,6 +1,6 @@
 /**
  * Unit: the gallery's "When NOT to reach for X" slide pages its anti-patterns into COLUMNS
- * (tools/build-component-docs.js `antiPatternPages`): `cards-grid three`, `cards-grid` for two or
+ * (tools/build-layout-docs.js `antiPatternPages`): `cards-grid three`, `cards-grid` for two or
  * one, balanced across slides, with a word cap per column count (60 / 100 / 200 per card).
  *
  * Why: the slide was `cards-stack`, calibrated for ~16 words per item, while the manifests'
@@ -10,9 +10,9 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { antiPatternPages, antiPatternColumns, ANTI_PATTERN_WORD_CAPS, galleryPlan } = require('../../../tools/build-component-docs.js');
+const { antiPatternPages, antiPatternColumns, ANTI_PATTERN_WORD_CAPS, galleryPlan } = require('../../../tools/build-layout-docs.js');
 const antiPatternWords = (p) => `${p.title} ${p.body}`.split(/\s+/).filter(Boolean).length;
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { metaComment } = require('../../../lib/core/meta-comment.mjs');
 
 const card = (n) => ({ title: 'Title', body: Array.from({ length: n - 1 }, () => 'w').join(' ') });

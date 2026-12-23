@@ -12,7 +12,7 @@ summary: >
   them — jsdom returns zeros and a flexbox solver would be a second engine to drift from
   Chromium (HARD RULE #1) — so the lever is not the oracle but the RENDER COUNT feeding
   it. The largest single one, measured both ways: the component-invariant suite spawns
-  the emulator 61 times (once per component, ~150s) to lay out 61 independent one-slide
+  the emulator 61 times (once per layout, ~150s) to lay out 61 independent one-slide
   decks that are sections of one deck — one render of all 61 takes 8.7s. Second:
   `integration` waits on `unit` for no technical reason, adding ~2m to the critical
   path; third, `golden-diff` spends 1m23 on a full-history checkout for a job whose
@@ -91,7 +91,7 @@ differs even with identical input. This is why T5 informs and never gates.
 
 | Gate | What it reads | Cadence | Cost |
 |---|---|---|---|
-| `check:ownership` — ~60 named checks, run via `build:check` | manifests, theme CSS, layout CSS, workflow YAML, agent cards | every PR (always-on, not path-gated) | **13s** |
+| `check:ownership` — ~60 named checks, run via `build:check` | manifests, palette CSS, layout CSS, workflow YAML, agent cards | every PR (always-on, not path-gated) | **13s** |
 | `npm run lint` (biome) | JS/TS/CSS source | every PR | 3s |
 | `npm run lint:deck:all` | every committed deck's markdown | every PR | 1s |
 | `build:check` byte-diff of every generated artifact | `dist/`, indexes, spec docs | every PR | (in the 13s) |
@@ -109,8 +109,8 @@ is 8,878 lines, and it is the cheapest thing in CI.
 
 | Tool | Question it answers | Consumed by |
 |---|---|---|
-| `tools/contrast-audit.js` | does each theme's declared ink/surface matrix hit WCAG AA? | `test/unit/palette/theme-surface-aa.test.js` |
-| `tools/composed-contrast.js` | does a surface a COMPONENT invents by stacking tints still pass? | `composed-surface-contrast.test.js` |
+| `tools/contrast-audit.js` | does each palette's declared ink/surface matrix hit WCAG AA? | `test/unit/palette/theme-surface-aa.test.js` |
+| `tools/composed-contrast.js` | does a surface a LAYOUT invents by stacking tints still pass? | `composed-surface-contrast.test.js` |
 | `tools/cvd-audit.js` | do adjacent categoricals collapse under dichromacy? | `cvd-trio-floor.test.js` |
 | `tools/derive-cat-ink.js`, `check-shadcn-bridge-contrast.js` | derived ink correctness | `theme-cat-ink.test.js`, `shadcn-bridge.test.js` |
 
@@ -134,7 +134,7 @@ unit-tested at T2 in milliseconds; only the *measurement* needs T3.
 | `test:integration:pr` — 36 files under `parity/`, `export/`, `invariants/` | every PR | **7m43** (the long pole) |
 | `docs` `check:overflow` — 4 viewports × converted routes × interaction states | every PR (docs-touching) | 1m41 |
 | Studio Playwright `@smoke` | every PR (docs-touching) | 2m01 |
-| `test:integration:nightly` — galleries, components, exemplars, mermaid, screenshot | nightly | 6.9m |
+| `test:integration:nightly` — galleries, layouts, exemplars, mermaid, screenshot | nightly | 6.9m |
 | `check:family-tiers` / `check:family-conformance` | nightly | (in the 6.9m job) |
 | Studio Playwright full matrix + `@visual` | nightly | 29m |
 | `preview-e2e` (playground gallery render) | nightly | 3.0m |
@@ -329,7 +329,7 @@ Sizes are measured or arithmetic on measured figures; each says which.
 
 | # | Lever | Size | Confidence |
 |---|---|---|---|
-| **A** | **Batch the component-invariant renders.** ✅ **SHIPPED in this change.** `component-invariants.test.js` spawned the emulator **61 times** — once per component — to lay out 61 independent one-slide decks that share identical front matter. They are sections of one deck. **Before:** 214s, 265 tests. **After:** **13–17s, 266 tests** (the extra is the mapping-integrity assertion), all passing, zero fallbacks. **~12.6× on the file, ~197s of serial work removed.** | **largest measured** | shipped + verified locally and in CI (§3c) |
+| **A** | **Batch the component-invariant renders.** ✅ **SHIPPED in this change.** `component-invariants.test.js` spawned the emulator **61 times** — once per layout — to lay out 61 independent one-slide decks that share identical front matter. They are sections of one deck. **Before:** 214s, 265 tests. **After:** **13–17s, 266 tests** (the extra is the mapping-integrity assertion), all passing, zero fallbacks. **~12.6× on the file, ~197s of serial work removed.** | **largest measured** | shipped + verified locally and in CI (§3c) |
 | **B** | **Stop making `integration` wait on `unit`.** ✅ **SHIPPED in this change.** `needs: [changes, unit]` cost **~2m00 of critical path** (18% of the PR wall clock) and bought only "don't burn integration minutes when unit is broken". The aggregate `ci` gate still requires both, so nothing merges on a red unit tier. | ~2m15 wall/PR | shipped + measured in CI (§3c) |
 | **C** | **Fix `golden-diff`'s checkout.** ✅ **SHIPPED in this change** as `filter: blob:none` (history kept, blobs fetched on demand — the job reads blob OIDs out of trees and materializes only the goldens that moved). `fetch-depth: 0` alone cost **1m23** for a job whose work took **1s**. | 83s → 12s of checkout, measured (§3c) | shipped + measured in CI |
 | **D** | **Converge the emulator's front-matter post-process into the shared kernel** (the prior note's L3). `deck-class-fm`, `deck-mode-fm` and `deck-logo` each boot a whole browser to assert a *string* — their headers say so — only because the emulator re-implements the reader (a HARD RULE #1 violation in place). Converging makes them T2 unit tests. | 3 full renders/PR | mechanism confirmed in the test headers |
@@ -337,7 +337,7 @@ Sizes are measured or arithmetic on measured figures; each says which.
 | **F** | **Give the unscheduled gates a cadence.** ✅ **`overflow:check` SHIPPED** (2026-08-24, `.github/workflows/overflow-nightly.yml` — nightly 02:41 UTC, report-only, rolling issue). Its size in this row was ESTIMATED from the tool's own header and both halves were wrong: not 185 renders but **279 decks**, and not "tens of minutes" but **5m21** (with `--jobs 4` at 5m22 — the box saturates at 3, so parallelism is not a lever). ~5.5 runner-min/night against the ~1,900 runner-min A DAY §3 measured for per-PR CI, i.e. ~0.3%. That is what moved it off the "weekly" recommendation in §6 — the tier was chosen from the estimate, not the measurement. Still unscheduled: `geometry:check`, `css:values`, `check:chart-fit`, `check:render`, `build:galleries:check` and `build:bucket-galleries:check`, wired into **no workflow and no hook** — they run when someone remembers. `lefthook.yml`'s `pre-push-disabled` block already carries a correction saying so about the last two. A blessed baseline nothing evaluates is an assertion that rots (the same reasoning `integration-nightly.yml` already gives for the family gates). | correctness, not speed | verified by grepping every workflow + `lefthook.yml` |
 | **G** | **`docs-build`'s vitest step is 2m47** across 236 test files — the second-largest single step in the pipeline and never profiled. | unknown | unmeasured |
 | **H** | **Split `export-formats.test.js` (32 cases, 257s) by format.** Still conditional after A: the sum ÷ 4 is 268s against a 257s longest file, so the sum binds by 11s and splitting changes the floor by nothing — the next-longest file (`html-player`, 197s) simply takes over. H pays only once total serial work drops below ~1,030s. Listed so it is not mistaken for a free win. | conditional | arithmetic on measured figures |
-| **I** | **Prefer the `setContent` T3 pattern where the claim is about the cascade.** `invariants/bookend-ink.test.js` runs its whole suite in **1.3s** — real Chromium, real computed colors — by injecting `dist/lattice.css` + the theme into synthetic markup with `page.setContent`, no emulator and no PDF. It is the cheapest T3 in the repo by two orders of magnitude. **Its limit is real and must be stated with it:** it bypasses the engine's transforms, so it can only carry claims about the CASCADE (does this token land on this surface), never about the PIPELINE (does the transform emit this markup). HARD RULE #23 — a claim names its surface — is what keeps the two apart. | pattern, not a one-off | measured |
+| **I** | **Prefer the `setContent` T3 pattern where the claim is about the cascade.** `invariants/bookend-ink.test.js` runs its whole suite in **1.3s** — real Chromium, real computed colors — by injecting `dist/lattice.css` + the palette into synthetic markup with `page.setContent`, no emulator and no PDF. It is the cheapest T3 in the repo by two orders of magnitude. **Its limit is real and must be stated with it:** it bypasses the engine's transforms, so it can only carry claims about the CASCADE (does this token land on this surface), never about the PIPELINE (does the transform emit this markup). HARD RULE #23 — a claim names its surface — is what keeps the two apart. | pattern, not a one-off | measured |
 
 Deliberately **not** proposed: switching tests or goldens to images, replacing the
 browser render wholesale with the engine's in-process HTML, or rasterizing for review
@@ -377,7 +377,7 @@ what the nightlies already do.
 One more weekly candidate, and it is the strongest color answer available: run
 `tools/check-slide-contrast.js` over the **whole corpus × every palette**. The per-PR
 gate (`invariants/slide-contrast.test.js`) says in its own header what it does not
-cover — "THREE surfaces, not the 32-palette matrix", four components on no gated
+cover — "THREE surfaces, not the 32-palette matrix", four layouts on no gated
 surface at all, one viewport. That is the right scope for a per-PR gate and the wrong
 scope for the truth. The full sweep is exactly the kind of expensive, slow-moving,
 high-value check a weekly tier exists for.
@@ -414,12 +414,12 @@ it (HARD RULE #18).
 ## 8. What is not measured here
 
 - **Lever A in CI.** Measured end-to-end on this sandbox (214s → 13–17s, 265 → 266
-  tests, all passing, no component falling back to a solo render). What is NOT measured
+  tests, all passing, no layout falling back to a solo render). What is NOT measured
   is the same file on a GitHub runner, or what the integration job's wall clock does once
   its second-longest file stops binding — §3a's arithmetic predicts the total, not the
   longest file, becomes the constraint. Two accepted costs ride with it: a sample is no
   longer slide 1 (so deck-position chrome differs — a two-digit page number), and one
-  hanging component now takes the batch's render down instead of only its own.
+  hanging layout now takes the batch's render down instead of only its own.
 - **Two after-runs against four before-runs — a small sample, not a distribution.**
   GitHub runners vary enough to matter: one `apt-get` step swung 13s → 118s for reasons
   that have nothing to do with the change. Read the wall-clock delta as the signal and

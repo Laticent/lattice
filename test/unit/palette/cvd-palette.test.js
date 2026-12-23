@@ -19,10 +19,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { simulate } = require('../../../lib/theme/cvd.js');
+const { simulate } = require('../../../lib/palette/cvd.js');
 const { oklabDistance, contrastRatio, normalizeHex } = require('../../../lib/core/color.js');
 
-const THEMES = path.join(__dirname, '../../../themes');
+const THEMES = path.join(__dirname, '../../../palettes');
 const FLOOR = 0.15; // "just about distinct" — the audit's collapse threshold
 // Achromatopsia has no color axis, so distinctness is pure luminance: every
 // pair of status grays must clear this WCAG contrast ratio. Identity grays give

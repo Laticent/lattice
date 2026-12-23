@@ -246,7 +246,7 @@ whose gap is one value shared by every seam in the column).
   defect this change did not cause and does not fix — its content is 677.8 in a
   666.9 stage with its `data-family="square"` arm already applied. `check-chart-fit`
   was red on `main` with three clips and is red here with one. Off the path of this
-  change (it is a capacity tuning in another component), so it is recorded rather
+  change (it is a capacity tuning in another layout), so it is recorded rather
   than pulled into the diff — HARD RULE #18's find-vs-cause boundary, and #17's.
 - **The marp-vscode webview is UNVERIFIED**, as it was for #1598. It cannot be
   driven from this sandbox. What is known is that this change only ever *removes*

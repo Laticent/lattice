@@ -1,4 +1,4 @@
-// The HTML key — `keyHtml` in lib/core/legend-key.js, in the component mode that replaced
+// The HTML key — `keyHtml` in lib/core/legend-key.js, in the layout mode that replaced
 // lib/core/html-legend.js (legend note § 10, Wave 1). Every arm below is that file's, unchanged in
 // what it asserts; only the call shape moved onto the legend's entry fields.
 //
@@ -56,7 +56,7 @@ describe('the markup contract', () => {
 
   test('a row with no label is dropped rather than rendering an empty chip', () => {
     // A member whose manifest omits `label` has it derived at render time. If a
-    // component forgets to derive one, the honest outcome is a missing row, not
+    // layout forgets to derive one, the honest outcome is a missing row, not
     // a swatch beside a blank.
     assert.equal(buildHtmlLegend({ listClass: 'x-legend', rows: [{ stateClass: 's' }] }), '');
   });
@@ -107,7 +107,7 @@ describe('escaping — new, because labels are now author text', () => {
   test('the prefix and the state class are escaped too', () => {
     // Neither is author text today, but both are interpolated into a class
     // attribute, and "not author text today" is exactly the assumption that
-    // stops being true when a component grows a variant.
+    // stops being true when a layout grows a variant.
     const out = buildHtmlLegend({ listClass: 'x"><b', rows: [{ stateClass: 'y"><i', label: 'A' }] });
     assert.ok(!out.includes('<b'), 'the list class must not break out of the class attribute');
     assert.ok(!out.includes('<i'), 'the state class must not break out of the class attribute');

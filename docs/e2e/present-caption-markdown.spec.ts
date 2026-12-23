@@ -8,7 +8,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // off, Present runs the estimate clock and still builds the caption band.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe

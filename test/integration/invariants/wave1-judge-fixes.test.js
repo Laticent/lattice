@@ -39,7 +39,7 @@ const FULL = '`This slide is a sovereign frame`\n\n## The cost was paid in rules
 
 const DECK = `---
 marp: true
-theme: cuoio
+palette: cuoio
 paginate: true
 header: "Lattice · one page number"
 footer: "The mark in the bottom-right corner is the same mark on every page of the deck"

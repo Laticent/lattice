@@ -2,7 +2,7 @@
 status: shipped
 summary: >
   Narration read three charts aloud and never said what they meant — bullet spoke two bare
-  numbers with nothing naming the plan, word-cloud recited twenty counts for a component whose
+  numbers with nothing naming the plan, word-cloud recited twenty counts for a layout whose
   own docs say the rank matters more than the count, and state-chart read every edge in
   authored order while the topology went unsaid. Four rungs named (frame, shape, relation,
   enumeration) with interpretation deliberately left to the author's heading; explanation made
@@ -10,7 +10,7 @@ summary: >
   moved to lib/core so the picture's <desc> and the caption voice compute once, proved
   behavior-preserving over 8973 row shapes; the per-chart frame is declared in each manifest's
   projection block rather than tabulated in the narrator. Mean coverage 0.839 to 0.902 across
-  71 components, 57 mutations all killed, five test arms added only because a mutation survived
+  71 layouts, 57 mutations all killed, five test arms added only because a mutation survived
   first and three of those had been passing for the wrong reason.
 ---
 
@@ -63,7 +63,7 @@ twenty numbers aloud and explained nothing.
 
 ### Why Interpretation stays off the ladder
 
-The slide's heading is already the author's interpretation, and the components say
+The slide's heading is already the author's interpretation, and the layouts say
 so themselves. `bullet.docs.md`'s `title` slot instructs the author to *"name the
 verdict ('Three of five are behind plan'), not the chart type"* — and the shipped
 gallery heading duly reads *"Two of five KPIs cleared the plan line."* A narrator
@@ -92,7 +92,7 @@ So the derivations moved down to `lib/core` and both surfaces read them:
 | `chart-values.js` | `_chart-family/cartesian.js` | none — a MOVE, so `lib/core` can parse a pill |
 
 `chart-values.js` is the one that was not optional. `lib/core` reaches into
-`lib/components` **nowhere** (measured: not one module), and `parseValue` carries
+`lib/layouts` **nowhere** (measured: not one module), and `parseValue` carries
 four sign spellings, a magnitude table and a separator rule written against real
 decks pasted out of French and German spreadsheets. A second copy in the narrator
 would have been a defect waiting to come back, so the parser moved down a layer and
@@ -113,7 +113,7 @@ could not have proved this.
 ```
 
 A table in `chart-narration.js` would have been the tenth hand-kept roster over this
-exact set of components. `2026-09-13-projected-rosters.md` records nine, four of them
+exact set of layouts. `2026-09-13-projected-rosters.md` records nine, four of them
 holding the same twelve names, and **not one went red on omission**. Riding the
 projection block means a chart declares how it should be EXPLAINED in the same file
 where it declares how it PROJECTS, and the generator copies the whole block, so it
@@ -123,7 +123,7 @@ The contract is a **lowercase clause, unterminated**, because callers compose it
 the floor speaks it as its own sentence, and `bullet` builds *"Each row shows where
 we landed against where we planned"* around it. The manifest validator rejects a
 leading capital and a trailing period — both land mid-track as *"Sized by how often
-each came up. ."* — and rejects a frame on a component with no `data`, which would
+each came up. ."* — and rejects a frame on a layout with no `data`, which would
 have nothing to frame.
 
 *(`word-cloud` composed a count around it too — *"Nine terms, sized by …"* — until
@@ -197,7 +197,7 @@ replaces the echo.
 ## Evidence
 
 **Coverage — `node tools/measure-narration-coverage.mjs`, real CLI, real Chrome, real
-`--captions`:** mean **0.839 → 0.902** across 71 components. `bullet` 1.47 → 2.86,
+`--captions`:** mean **0.839 → 0.902** across 71 layouts. `bullet` 1.47 → 2.86,
 `state-chart` → 1.37, `word-cloud` 0.88 → **1.08 while saying LESS** on a large
 cloud, because explaining the rank costs fewer words than reciting twenty counts.
 
@@ -538,7 +538,7 @@ stacked-bar   0 of 81      bar           0 of 71
 word-cloud   68 of 77      bullet       45 of 97
 ```
 
-Every divergence is in the two components the round set out to change. Zero
+Every divergence is in the two layouts the round set out to change. Zero
 anywhere else.
 
 One latent crash was found by re-reading the diff rather than by a checker: the
@@ -588,7 +588,7 @@ bullet slides in the tree narrate identically before and after, and the refusal
 fires on none of them.
 
 *(An earlier draft said "one slide in the tree carries an indent this refuses, a
-`docs/public/components.md` fragment". A checker found that file is generated and
+`docs/public/layouts.md` fragment". A checker found that file is generated and
 untracked, and that it carries none of the refusal shapes. The real answer is
 stronger than the one that was written — the sentence was a guess dressed as a
 measurement, in a section about exactly that.)*

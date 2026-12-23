@@ -65,13 +65,13 @@ The masthead clearance is load-bearing for title-only slides (most chart/diagram
 slides don't carry a dek): the body should not crowd the title rule. A flat
 tighten would fix the dek case and regress every title-only case. `:has()`
 scopes the tighten to exactly the slides that have a leading subtitle. Plain
-`:has()` in engine component CSS is allowed — HARD RULE #12 bans only the
-`:not(:has())` / `:is(:has())` compound forms, and only in `themes/`.
+`:has()` in engine layout CSS is allowed — HARD RULE #12 bans only the
+`:not(:has())` / `:is(:has())` compound forms, and only in `palettes/`.
 
 ## Blast radius
 
-CSS-only; two files (`lib/components/chart/_chart-family/chart-family.css`,
-`lib/components/diagram/diagram/diagram.styles.css`). No transform, no manifest,
+CSS-only; two files (`lib/layouts/chart/_chart-family/chart-family.css`,
+`lib/layouts/diagram/diagram/diagram.styles.css`). No transform, no manifest,
 no token changes. All rules are scoped to `section.form…`, so a non-form render
 is byte-identical (keeps the centered header + hairline + full clearance). No
 `margin`, hex literal, or retired token introduced (HARD RULES #3/#11/#20 clean;

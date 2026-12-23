@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * calibrate-rows — the LINE GEOMETRY of a list or card component, for
- * `calibrate-capacity <component> --rows`.
+ * calibrate-rows — the LINE GEOMETRY of a list or card layout, for
+ * `calibrate-capacity <layout> --rows`.
  *
  * A count row says "4 items of 14 words fit at hall". It cannot see where a line breaks: a
  * `list takeaway` item written as a title over a body takes two lines whatever its word count, and
@@ -29,7 +29,7 @@
  * (a title over body items), because `list takeaway` lays the two out differently
  * (list.styles.css `:has(> li > :is(ul,ol))`).
  *
- * Usage (through calibrate-capacity, or directly): node tools/lib/calibrate-rows.js <component> [--json]
+ * Usage (through calibrate-capacity, or directly): node tools/lib/calibrate-rows.js <layout> [--json]
  */
 
 const { gradedDeck, renderProbe, cap } = require('./calibrate-core.js');
@@ -42,7 +42,7 @@ function die(msg) {
   process.exit(1);
 }
 
-// The registers each component is measured in, with the shapes it is written in and its columns.
+// The registers each layout is measured in, with the shapes it is written in and its columns.
 // A register not listed is judged by its count row.
 const ROWS = {
   // `takeaway` numbers a `1.` list (W2 retired `numbered`): its counter rows are the `ordered` shape below.
@@ -99,10 +99,10 @@ const prose = (n, from = 0) => cap(Array.from({ length: n }, (_, i) => SAMPLE[(i
 // Words in a nested body. Two compare-prose cards share the whole stage, so a 40-word body leaves
 // the laptop probe with no eyebrow short of the stage's foot; a probe that fits measures nothing.
 const BODY_WORDS = { 'compare-prose': 110 };
-// Components whose slide may close on a NOTE, a paragraph under the list inside the stage
+// Layouts whose slide may close on a NOTE, a paragraph under the list inside the stage
 // (compare-prose `:is(ul, ol) + p`): measured as its own role, with the block's cost (`noteAt`).
 const NOTE = new Set(['compare-prose']);
-// Components whose overflow is read with the export's own probe (`probeSectionOverflow`) rather
+// Layouts whose overflow is read with the export's own probe (`probeSectionOverflow`) rather
 // than the stage's scroll height. A note sits under the squeezed cards, so the cards' text runs
 // down past it, and a scroll height takes the larger of the two where the export measures the
 // cards against the note's top: the sum, which is what the model adds.
@@ -288,7 +288,7 @@ async function main() {
             const row = t.B ? (t.B.k - t.A.k) / (t.B.rows - t.A.rows) : 0;
             const f = { eyebrow: t.A.geo.eyebrow, heading: t.A.geo.heading, callout: t.A.geo.callout, eyebrowAt: Math.round(t.A.k - t.E.k), calloutAt: Math.round(t.A.k - t.C.k) };
             // A register measured with a universal modifier that tightens the masthead too (`compact`)
-            // keeps its own frame (Amendment (10)); every other register shares the component's.
+            // keeps its own frame (Amendment (10)); every other register shares the layout's.
             const own = OWN_FRAME.some((t) => reg.split(' ').includes(t));
             const fr = own ? (R.frame ||= {}) : frame;
             for (const [k, v] of Object.entries(f)) {

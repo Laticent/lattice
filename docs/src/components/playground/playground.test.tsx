@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
 	type Catalog,
-	detectComponent,
+	detectLayout,
 	loadClassReader,
 	renderSig,
 	resolveThemeName,
@@ -26,35 +26,35 @@ const catalog: Catalog = {
 	},
 };
 
-describe('detectComponent', () => {
+describe('detectLayout', () => {
 	// The class reader loads on demand; the Playground awaits it on mount.
 	beforeAll(() => loadClassReader());
 
 	it('returns null when there is no _class comment', () => {
-		expect(detectComponent(catalog, '# just a heading')).toBeNull();
+		expect(detectLayout(catalog, '# just a heading')).toBeNull();
 	});
 
 	it('returns null when no token names a known component', () => {
-		expect(detectComponent(catalog, '<!-- @meta{class=unknown thing} -->')).toBeNull();
+		expect(detectLayout(catalog, '<!-- @meta{class=unknown thing} -->')).toBeNull();
 	});
 
 	it('detects the component and defaults the variant', () => {
-		expect(detectComponent(catalog, '<!-- @meta{layout=verdict-grid} -->\n# x')).toEqual({
+		expect(detectLayout(catalog, '<!-- @meta{layout=verdict-grid} -->\n# x')).toEqual({
 			name: 'verdict-grid',
 			variant: 'default',
 		});
 	});
 
 	it('detects a documented variant token alongside the component', () => {
-		expect(detectComponent(catalog, '<!-- @meta{layout=verdict-grid, class=compact} -->')).toEqual({
+		expect(detectLayout(catalog, '<!-- @meta{layout=verdict-grid, class=compact} -->')).toEqual({
 			name: 'verdict-grid',
 			variant: 'compact',
 		});
 	});
 
-	it('picks the first component token when several appear', () => {
+	it('picks the first layout token when several appear', () => {
 		// base modifiers (e.g. `dark`) precede; the component is still found.
-		expect(detectComponent(catalog, '<!-- @meta{class=dark verdict-grid wide} -->')?.name).toBe('verdict-grid');
+		expect(detectLayout(catalog, '<!-- @meta{class=dark verdict-grid wide} -->')?.name).toBe('verdict-grid');
 	});
 });
 

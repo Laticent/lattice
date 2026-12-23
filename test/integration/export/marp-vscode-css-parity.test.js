@@ -16,7 +16,7 @@
  *
  * Both hand-offs are covered: the copy-and-go kit (dist/lattice-vscode-min.css) and an Export-to-Marp bundle, whose themes pass
  * through `marpScopableCss` first (dist/lattice-vscode-bundle-min.css, shipped as `lattice-vscode.css`). The decks: the kit's
- * Sample-Deck (cuoio, and cuoio-dark, a palette that `@import`s another), and the layout gallery (every component, mustard, 4K:
+ * Sample-Deck (cuoio, and cuoio-dark, a palette that `@import`s another), and the layout gallery (every layout, mustard, 4K:
  * also proves the stubs keep a deck's own `size:`).
  *
  * EVERY BUNDLED MARP. A user's preview runs the marp-core (and marpit) THEIR Marp for VS Code bundles, and Marp's own rules differ
@@ -43,6 +43,7 @@ let Marp;
 try { ({ Marp } = require('@marp-team/marp-core')); } catch { Marp = null; }
 const { VSCODE_OPTIONS, VSCODE_CORES, stubOf } = require('../../../tools/build-marp-vscode-css.js');
 const { marpScopableCss, withoutEmojiFont, VSCODE_STYLESHEET } = require('../../../lib/export/marp-bundle.js');
+const { withBundleFrontMatter } = require('../../../lib/export/bundle-front-matter.js');
 
 // The two hand-offs, each with the theme text it registers and the stylesheet its deck links. The kit registers the dist files
 // as they are; an Export-to-Marp bundle registers them through the same `prepare` its producers use (tools/export-marp.js
@@ -56,7 +57,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const ENGINE = () => read('dist/lattice-min.css');
 // Every palette is registered, as a hand-off registers every theme it ships: a palette `@import`s the one it extends
 // (cuoio-dark → cuoio), and Marp resolves that by name among the registered themes.
-const PALETTES = () => fs.readdirSync(path.join(ROOT, 'dist', 'themes')).filter((f) => f.endsWith('-min.css')).map((f) => read(`dist/themes/${f}`));
+const PALETTES = () => fs.readdirSync(path.join(ROOT, 'dist', 'palettes-min')).filter((f) => f.endsWith('-min.css')).map((f) => read(`dist/palettes-min/${f}`));
 
 /** One preview page as Marp for VS Code assembles it: its style, then the slides; the harness only sizes each slide. */
 function previewPage(deck, themes, href, MarpClass = Marp) {
@@ -72,7 +73,9 @@ function previewPage(deck, themes, href, MarpClass = Marp) {
 const inPalette = (deck, palette) => deck.replace(/^theme: \S+$/m, `theme: ${palette}`);
 
 const SAMPLE = () => read('kit/Sample-Deck.md');
-const GALLERY = () => `${read('test/integration/baseline-decks/gallery.md')}\n\n<!-- markdownlint-disable MD033 -->\n${TAGS}`;
+// The gallery is a Lattice deck (`palette: mustard`); Marp reads it as a hand-off writes it, through the bridge, which gives
+// Marp its `theme: mustard` (lib/export/bundle-front-matter.js).
+const GALLERY = () => `${withBundleFrontMatter(read('test/integration/baseline-decks/gallery.md'))}\n\n<!-- markdownlint-disable MD033 -->\n${TAGS}`;
 // A deck that overrides the engine from its own CSS, both ways Marp takes it: a global `<style>` and the `style:` directive. Marp
 // puts those after the theme, so at equal specificity the author wins; the linked stylesheet must leave it that way.
 const AUTHORED = () => SAMPLE()

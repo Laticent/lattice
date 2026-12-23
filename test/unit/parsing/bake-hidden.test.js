@@ -14,7 +14,7 @@ const slidesOf = (deck) => deck.replace(/^---\n[\s\S]*?\n---\n/, '').split(/\n--
 const hiddenIn = (deck) => slidesOf(deck).map((s) => ([...s.matchAll(/^<!-- _hide: (true|false) -->$/gm)].pop() || [])[1] === 'true');
 
 test('every spelling of an on hide becomes `<!-- _hide: true -->`; an off hide becomes `<!-- _hide: false -->`', () => {
-  const deck = '---\ntheme: indaco\n---\n\n<!-- hide -->\n# A\n\n---\n\n<!-- _hide -->\n# B\n\n---\n\n<!-- hide: yes -->\n# C\n\n---\n\n<!-- _hide: false -->\n# D\n';
+  const deck = '---\npalette: indaco\n---\n\n<!-- hide -->\n# A\n\n---\n\n<!-- _hide -->\n# B\n\n---\n\n<!-- hide: yes -->\n# C\n\n---\n\n<!-- _hide: false -->\n# D\n';
   const out = bakeHidden(deck);
   assert.deepEqual(hiddenIn(out), [true, true, true, false]);
   assert.doesNotMatch(out, /<!-- (hide|_hide: yes|_hide) -->/);
@@ -22,27 +22,27 @@ test('every spelling of an on hide becomes `<!-- _hide: true -->`; an off hide b
 });
 
 test('`_hide: false` after a hide keeps the slide shown in Marp, as in Lattice', () => {
-  const deck = '---\ntheme: indaco\n---\n\n# A\n\n---\n\n<!-- hide -->\n# B\n\n<!-- _hide: false -->\n';
+  const deck = '---\npalette: indaco\n---\n\n# A\n\n---\n\n<!-- hide -->\n# B\n\n<!-- _hide: false -->\n';
   assert.deepEqual(hiddenIn(bakeHidden(deck)), [false, false]);
 });
 
 test('a hide with no on/off value is a note, left as written', () => {
-  const deck = '---\ntheme: indaco\n---\n\n# A\n\n<!-- hide: if short on time -->\n';
+  const deck = '---\npalette: indaco\n---\n\n# A\n\n<!-- hide: if short on time -->\n';
   assert.equal(bakeHidden(deck), deck);
 });
 
 test('a hide in code, or inside a line, is left as written', () => {
-  const deck = '---\ntheme: indaco\n---\n\n# A\n\n```md\n<!-- hide -->\n```\n\nSay `<!-- hide -->` to hide. Text <!-- hide --> here.\n';
+  const deck = '---\npalette: indaco\n---\n\n# A\n\n```md\n<!-- hide -->\n```\n\nSay `<!-- hide -->` to hide. Text <!-- hide --> here.\n';
   assert.equal(bakeHidden(deck), deck);
 });
 
 test('a deck with no hide comes back byte for byte', () => {
-  const deck = '---\ntheme: indaco\n---\n\n# A\n\n<!-- a note -->\n\n---\n\n# B\n';
+  const deck = '---\npalette: indaco\n---\n\n# A\n\n<!-- a note -->\n\n---\n\n# B\n';
   assert.equal(bakeHidden(deck), deck);
 });
 
 test('split: headings — every baked part takes its block\'s state, and the result matches the engine', () => {
-  const deck = '---\ntheme: indaco\nsplit: headings\n---\n\n## A\n\n---\n\n<!-- hide -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\nd\n\n<!-- hide -->\n## D2\n\n---\n\n<!-- hide -->\n## B1\n\n<!-- _hide: false -->\n## B2\n\n---\n\n## E\n';
+  const deck = '---\npalette: indaco\nsplit: headings\n---\n\n## A\n\n---\n\n<!-- hide -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\nd\n\n<!-- hide -->\n## D2\n\n---\n\n<!-- hide -->\n## B1\n\n<!-- _hide: false -->\n## B2\n\n---\n\n## E\n';
   const out = bakeHidden(bakeSplits(deck));
   assert.deepEqual(hiddenIn(out), [false, true, true, true, true, false, false, false]);
   // The baked deck, rendered by Lattice, hides the same slides the original does.
@@ -61,7 +61,7 @@ test('the title a hidden first slide would have supplied comes from the first sh
 
 test('every hidden: everySlideHidden says so; a deck with one shown slide does not', async () => {
   const { everySlideHidden } = await import('../../../lib/diagnostics/slice-equivalence-core.mjs');
-  assert.equal(everySlideHidden('---\ntheme: indaco\n---\n\n<!-- @meta{hide} -->\n# A\n\n---\n\n<!-- @meta{hide=true} -->\n# B\n'), true);
+  assert.equal(everySlideHidden('---\npalette: indaco\n---\n\n<!-- @meta{hide} -->\n# A\n\n---\n\n<!-- @meta{hide=true} -->\n# B\n'), true);
   assert.equal(everySlideHidden('<!-- @meta{hide} -->\n# A\n\n---\n\n# B\n'), false);
   assert.equal(everySlideHidden(''), false);
   // An empty slide is a shown slide, as the engine renders one.

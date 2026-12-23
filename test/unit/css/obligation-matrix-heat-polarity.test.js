@@ -7,7 +7,7 @@
  * coverage and reads green, with it a filled mark is regulatory burden and reads alarm red. The
  * slide says so in its own body copy — "Red = applies (exposure)".
  *
- * Until this component was enrolled for auto-split, it had exactly one surface: a `<table>`, and
+ * Until this layout was enrolled for auto-split, it had exactly one surface: a `<table>`, and
  * base scopes the inversion to `section.heat td .state.pass`. Splitting gave it a SECOND: at
  * portrait the `cover-cards` strategy re-authors the table as one card per regime, and the marks
  * land in `<dd>`, which no `td` selector reaches. Measured on the shipped `heat` gallery slide at
@@ -41,7 +41,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 // the unresolved `var()` for both, which compares equal and certifies nothing.
 const CSS = path.join(ROOT, 'dist/lattice-default.css');
 
-// The TABLE surface is what the component renders unsplit; the CARD surface is what
+// The TABLE surface is what the layout renders unsplit; the CARD surface is what
 // `cover-cards` emits at portrait (`.lat-split-cards` + the shared `.ct-card` field list).
 const SURFACES = {
   table: (cls) => `<section class="obligation-matrix ${cls} form"><table><tbody><tr>`

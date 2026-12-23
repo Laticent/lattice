@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const engine = require('../../../lib/engine/index.js') as { render: (md: string) => Promise<string | { html: string }> };
 
 async function rendered(slide: string): Promise<{ text: string; tags: string }> {
-	const r = await engine.render(`---\ntheme: indaco\n---\n\n${slide}\n`);
+	const r = await engine.render(`---\npalette: indaco\n---\n\n${slide}\n`);
 	const html = typeof r === 'string' ? r : r.html;
 	// The slide's content only, without the escape markers the engine wraps around an escaped character.
 	const stage = (/<div class="cell-stage">([\s\S]*?)<\/div><div class="cell-footer">/.exec(html)?.[1] ?? html).replace(/<span data-esc>([\s\S]*?)<\/span>/g, '$1');

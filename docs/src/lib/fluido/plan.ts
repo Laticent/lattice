@@ -13,7 +13,7 @@ export const MAX_PAGES = 64;
 /**
  * Whether a run the host BUILT may ship. The host counts the pages it actually made, cover and
  * closing included when it made them, so the cap holds however the run was built: a plain cut,
- * a component's recipe, or a budget rescue. Past the cap the slide stays one page and rings.
+ * a layout's recipe, or a budget rescue. Past the cap the slide stays one page and rings.
  * (A first version estimated the count up front, assumed every run had a cover and a closing
  * page, and missed recipe-built runs entirely; an independent check caught both.)
  */

@@ -27,9 +27,9 @@ fs.copyFileSync(path.join(ROOT, 'examples', 'media', 'studio-craft.png'), path.j
 const slide = (callout) =>
   ['<!-- @meta{image, class=gallery} -->', '', '## The Studio', '', '![The Lattice Studio](studio.png)', '', callout ? `\`${callout}\`` : '', ''].join('\n');
 // A control on the picture's top edge: its leader leaves up through the mat and runs round to the lane.
-const WITH = ['---', 'theme: indaco', '---', '', slide('@callout{[{Present, x=79-87, y=0.3-5.7}], mark=box}')].join('\n');
-const WITHOUT = ['---', 'theme: indaco', '---', '', slide(null)].join('\n');
-const PROBE = ['---', 'theme: indaco', '---', '', '## Probe', '',
+const WITH = ['---', 'palette: indaco', '---', '', slide('@callout{[{Present, x=79-87, y=0.3-5.7}], mark=box}')].join('\n');
+const WITHOUT = ['---', 'palette: indaco', '---', '', slide(null)].join('\n');
+const PROBE = ['---', 'palette: indaco', '---', '', '## Probe', '',
   '<div style="position:relative;height:130px">',
   '<div style="height:80px;border:6px solid #333"></div>',
   '<svg width="200" height="40" style="position:absolute;left:0;top:70px;z-index:-1"><rect x="0" y="0" width="200" height="40" fill="#c33"/></svg>',

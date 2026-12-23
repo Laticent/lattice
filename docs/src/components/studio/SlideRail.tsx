@@ -8,7 +8,7 @@
 //
 // IT RE-RENDERS FOR TWO REASONS ONLY: the deck text changed, or the focused slide did. Before
 // Fuoco the rail lived inside the Studio shell and re-rendered with it on every caret line
-// change, and each render re-derived every pill's component class through a markdown parse
+// change, and each render re-derived every pill's layout class through a markdown parse
 // memoized six entries deep — 120 slides through 6 slots, a 100% miss rate, about 9 ms per
 // render on the gallery deck (engineering/decisions/2026-10-15-fuoco-focus-sync.md §4).
 // Labels are cached here by text, so a keystroke re-derives only the slide it touched.
@@ -54,7 +54,7 @@ export interface SlideRailProps {
 	index: DeckIndex;
 	/** The chunk indices on show, in order: every chunk, or a reader lens's set. */
 	view: readonly number[];
-	/** The Read stop labels pills by title; the others by component class. */
+	/** The Read stop labels pills by title; the others by layout class. */
 	readLabels: boolean;
 	/** People on each chunk (full-deck index), for the Live presence dots. */
 	liveBySlide: ReadonlyMap<number, readonly RailPerson[]>;
