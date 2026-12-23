@@ -62,5 +62,5 @@ the human approved **is** a reason to ask again, with the comparison.
 
 ## Pressure never lowers the bar
 
-A deadline, a usage limit or a long session is a reason to stop and hand off cleanly, never a reason
+A deadline, the account's usage limit itself or a long session is a reason to stop and hand off cleanly, never a reason
 to skip evidence, ship a lower card, or bend a design to fit the budget.

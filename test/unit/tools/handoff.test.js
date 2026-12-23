@@ -227,6 +227,19 @@ test('freshness: a work commit after the handoff fails with the one-line fix, an
   assert.match(r.git('log', '-1', '--format=%B'), /chore\(handoff\): checkpoint[\s\S]*Relay-Actor: James Tiberius Kirk[\s\S]*Claude-Session: .*session_test/);
 });
 
+test('a usage checkpoint at 90 or 97% saves and keeps the state working', (t) => {
+  for (const pct of ['90', '97']) {
+    const r = branchRepo(t);
+    r.commit('a.txt', 'work\n', 'feat: work');
+    const code = h.run(['checkpoint', pct, '--local'], { cwd: r.dir, env: { ...r.env, LATTICE_ACTOR: 'kirk', LATTICE_SESSION: 'session_test' }, out: () => {}, err: () => {} });
+    assert.equal(code, 0);
+    const { meta } = h.parseHandoff(r.git('show', 'HEAD:handoffs.d/feat-x/HANDOFF.md'));
+    assert.equal(meta.checkpoint, `${pct}% (kirk)`);
+    assert.equal(meta.state, 'working');
+    assert.deepEqual(r.check().errors, []);
+  }
+});
+
 test('freshness: a plain build prints the stale notice and passes', (t) => {
   const r = branchRepo(t);
   r.commit('a.txt', 'work\n', 'feat: work');

@@ -36,6 +36,29 @@ After the command center's red-team and inversion reviews, the owner answered in
   fixed at the root before merge, and the cross-account behavior proven as far as a simulation honestly
   can, with the remaining gaps stated.
 
+## Decisions, amended 2026-12-23: a usage level is a checkpoint, never a stop
+
+This replaces every 75% or 90% pause, stop or release in this note: D1 and U3′ above, and U1, U2, R6 and
+§Checkpoint rules and the usage watch below. **At every level (25, 50, 75, 90 and 97%) a session checkpoints, keeps the baton and keeps working.**
+Only the account's limit itself ends a session's turns; `npm run handoff -- usage` is for that moment.
+
+The owner's words, each read at its source with `get_event`:
+
+- 2026-12-02, typed in the command center (`session_01DPMMjJGtpsTwocwzBwapvt`, event
+  `049bf4cc-8ae3-4315-bb17-3ebb7bd37d9a`): "we will be crossing 90% soon. we need to get everything pending
+  merged and done! any 90% rules should be suspended. 97% should be the final gate we need to respect. be
+  efficient and be smart."
+- 2026-12-03, same session (event `c045e605-0b9d-4ad1-b5cf-428958226f30`): "don't stop at 97, just
+  checkpoint". This replaced the 97% gate of the day before.
+- 2026-12-23, in the command center (`session_01DPMMjHboqSrg81guj7AHeg`, event
+  `964be644-f406-4eee-a0c8-715ec307f819`): asked which rule holds, with "Stop at 90%" and "Stop at 97%" as the
+  other options, the owner picked **"Keep working (Recommended)"**: "sessions save progress at 90% and keep
+  going; no stop at 97 either."
+
+**Why an amendment:** the December words reached the usage watch's prompt but not `workflow/relay.md`, so on
+2026-12-23 a session stopped at 90% on the written rule. **Unchanged:** the spend caps past 75% (U4), which
+limit what a session starts.
+
 ## The owner's words (2026-11-22)
 
 > "I need a workflow optimization desk now that we have more than one person working on lattice. we
@@ -356,7 +379,7 @@ or checkpoint; don't start subagents or long work."
   session's own rule, not another session's order, so D4's second ask is moot and #31 needs no exception.
   Critical work for a keep list is still release-gate work (meta, Segno), red-on-main fixes (#33), and
   work needed to reach a merge the owner already asked for.
-- **U2 At 90%, for a session kept past 75%:** checkpoint, then `npm run baton -- release`, so a session on
+- **U2 (replaced 2026-12-23, see the amendment above) At 90%, for a session kept past 75%:** checkpoint, then `npm run baton -- release`, so a session on
   the other person's account (a separate weekly limit) can take the branch at once. Mandatory.
 - **U4 Spend past 75%.** The raise loop is capped at 1 round; no new multi-agent fan-outs; only the
   mandated card checker runs. Work that needs the adversarial trio is **not started** past 75%: it waits

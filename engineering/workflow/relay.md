@@ -107,16 +107,17 @@ handoff (7 or more that day). The baton keeps one pusher and one line of work pe
    it was typed (session and event, or PR comment); a quote the next session cannot check, such as one from
    the other person's account, is asked again. When the work is red or the hooks would outlast the window
    (the pre-commit unit suite takes 6 to 10 minutes), the checkpoint is the comment edit alone.
-7. **Every stop hands off** (owner, 2026-11-24; reworded 2026-12-12): done, parked, a usage level, a context
-   limit or a handoff, the last act is `npm run handoff -- <usage|gate|rotate|done|person>`: a checkpoint, then
+7. **Every stop hands off** (owner, 2026-11-24; reworded 2026-12-12): done, parked, the account's usage
+   limit itself (never a level such as 90 or 97% alone, §Usage checkpoints), a context limit or a handoff, the
+   last act is `npm run handoff -- <usage|gate|rotate|done|person>`: a checkpoint, then
    `npm run baton -- release` with that reason (`usage` adds `--pause`, `gate` adds `--gate`), and the record says
    `state: handed off: <reason>`. `person` is the one a colleague's `npm run handoff -- restore` picks up.
    Before the merge ask, `npm run handoff -- close` removes the folder in the last commit; `queue:precheck`
    refuses while it is there. It
    writes `baton: released` and pins the tip; if the comment still names an earlier holder, it names you
-   and says `next:` is still theirs. Only a session waiting on an owner's answer keeps the baton, never at
-   the 90% stop. An unreleased stop holds the branch until archived or freed (#2988 stopped at 87% without
-   releasing, 2026-11-23, and cost the owner a step). **Claims go with the baton**: the handoff's `CLAIMS`
+   and says `next:` is still theirs. Only a session waiting on an owner's answer keeps the baton. An unreleased
+   stop holds the branch until archived or freed (#2988 stopped at 87% without releasing, 2026-11-23, and
+   cost the owner a step). **Claims go with the baton**: the handoff's `CLAIMS`
    lists the session's `claim:` tags; the taker adds them (`set_session_tags`) in the same step as `take`,
    the releaser removes them, and a released session's claim is free at any age (`fleet.md` §Desks rule 5).
    **A taker on a ready or queued PR parks it first** (`npm run pr:park -- <N>`) so checkpoint pushes neither
@@ -260,7 +261,10 @@ someone else on another session's word. **Each person sets it once** on their ow
 (settings → variable `LATTICE_ACTOR` = roster key), then starts a new session, since a variable reaches only
 sessions started after it. Check with `npm run relay -- sign`.
 
-### Usage checkpoints — 25, 50, 75, 90% of the weekly limit
+### Usage checkpoints — 25, 50, 75, 90, 97% of the weekly limit
+
+**A usage level is a checkpoint, never a stop** (owner, 2026-12-23: "Keep working"). At every level a session
+checkpoints and keeps working.
 
 Each account has its own weekly meter, and **each session reads it itself** at every checkpoint: the
 newest `rate_limit_event` in its own transcript (`list_events`, `kinds: ["rate_limit_event"]`), field
@@ -268,28 +272,33 @@ newest `rate_limit_event` in its own transcript (`list_events`, `kinds: ["rate_l
 `unifiedWindows`, since a shorter one can refuse first. The field is undocumented: if unreadable, the level
 is unknown; say so at each checkpoint and carry on (`get_session` shows only `allowed_warning`, which flips
 near 25%). A command-center `usage N` broadcast only prompts a read and never stops a session by itself
-(#31); a session whose level is unknown and hears 90% checkpoints, releases and asks the owner in its own
-chat whether to stop. Decision: `2026-11-22-two-person-relay.md` §Usage checkpoints.
+(#31); a session whose level is unknown checkpoints when it hears one, then keeps working. Decision:
+`2026-11-22-two-person-relay.md` §Usage checkpoints, amended 2026-12-23.
 
 | Level | Every session |
 |---|---|
 | 25, 50% | checkpoint now (`npm run checkpoint -- 25` or `-- 50`), then continue |
 | **75%** | checkpoint and make the work easy to take over (next step and traps current), then **keep working**. Release-gate work never pauses |
-| **90% (mandatory)** | **stop** with `npm run handoff -- usage` (a checkpoint, then `baton release --pause`: `pause: usage stop at <time>`, so nobody mistakes it for finished), so the other person's session, on its own limit, can take the branch at once |
+| **90, 97%** | the same: checkpoint (`npm run checkpoint -- 90` or `-- 97`), then **keep working**. Keep the baton |
 
 The owner replaced a 75% pause on 2026-11-23 ("Checkpoint, keep working"): it wasted the second account and
-could leave nothing running in release week. A stopped session resumes after its reset, with
-`npm run baton -- take`, unless the other person took the branch first.
+could leave nothing running in release week. On 2026-12-23 they replaced the 90% stop too.
 
-**Spend past 75%:** the raise loop runs at most 1 round, no new fan-out starts, and only the mandated card
-checker runs. Trio work waits for the reset, and work whose trio stage falls past 75% stops at a checkpoint
-before it; the trio is never skipped. The card's `raised` row names the cap (`1 round: HIGH (stopped: usage
-past 75%)`) and that card waits for the reset, not a merge ask (§Checkpoint rules). Work that cannot fit
-one round waits uncarded (`npm run card` refuses `0 rounds` below VERY HIGH). At the limit the CLI injects
-"Usage limit reached — grace window active. Wrap up: finish or checkpoint; don't start subagents or long
-work."
+**Only the account's limit itself ends a session's turns.** When the CLI says "Usage limit reached — grace
+window active. Wrap up: finish or checkpoint; don't start subagents or long work.", run
+`npm run handoff -- usage` (a checkpoint, then `baton release --pause`: `pause: usage stop at <time>`, so
+nobody mistakes it for finished), so the other person's session, on its own limit, can take the branch. The
+session resumes after its reset with `npm run baton -- take`, unless the other person took it first.
 
-### Checkpoint rules — what "checkpoint now" means at 25, 50, 75 and 90%
+**Spend past 75%** (a cap on what a session starts, not a stop): the raise loop runs at most 1 round, no new
+fan-out starts, and only the mandated card checker runs. Trio work waits for the reset, and work whose trio stage falls past
+75% stops at a checkpoint before it; the trio is never skipped. That step waits, not the session: it takes
+the next work on its line. With none left, the line is parked on the reset, and the session hands off with
+`npm run handoff -- usage`. The card's `raised` row names the cap (`1 round: HIGH (stopped: usage past
+75%)`) and that card waits for the reset, not a merge ask (§Checkpoint rules). Work that cannot fit
+one round waits uncarded (`npm run card` refuses `0 rounds` below VERY HIGH).
+
+### Checkpoint rules — what "checkpoint now" means at every level
 
 Owner, 2026-11-23, command center: "write the checkpoint rules". The same act as rule 6's 30-minute floor,
 done now and carefully:
@@ -302,17 +311,16 @@ done now and carefully:
 5. **Update the handoff in place**: `npm run checkpoint -- <pct>` rewrites `handoffs.d/<slug>/HANDOFF.md` and
    regenerates the living record, never a copy.
 
-**A red test met at a stop is a claim, not a follow-up** (#33): write it into `CLAIMS` with the test, the
-run link and what you tried, and send the command center a 🧱 line (`fleet.md` §Desks); the next holder
+**A red test met at a checkpoint or a stop is a claim, not a follow-up** (#33): write it into `CLAIMS`
+with the test, the run link and what you tried, and send the command center a 🧱 line (`fleet.md` §Desks); the next holder
 inherits it. It never becomes a `followups.d/` note. **Before a big fan-out** (more than about 5 agents, or
-any workflow) do steps 2, 3 and 5: a fan-out can cross 90% between watch ticks (`orchestration.md` §Cost
+any workflow) do steps 2, 3 and 5: a fan-out can reach the limit between watch ticks (`orchestration.md` §Cost
 controls). **A PR parked at the gate with no new work** skips steps 2 to 4 (a push or draft would void the
 card, rule 8); step 5 is `card --living` at the parked head, keeping `baton: released` and the gate line.
-After the five steps: at 75%, keep working; at 90%, stop and `release --pause` (`--gate` if the card is
-posted).
+After the five steps, keep working, at every level.
 
-**A checkpoint never lowers the bar** (owner, 2026-11-24: "add the rule"). Usage and deadlines are reasons
-to stop, never to finish with less. No session, the command center included:
+**A checkpoint never lowers the bar** (owner, 2026-11-24: "add the rule"). A usage level is a checkpoint and
+a deadline is a reason to stop; neither is ever a reason to finish with less. No session, the command center included:
 - skips evidence a test or card owes (#34's failing arm, repeat and load runs; a surface #23 requires);
 - asks to merge below VERY HIGH because time or usage is short. A card stopped at the usage cap is posted as
   the handoff and waits for the reset; it enters a merge ask only if the owner asks. Below VERY HIGH is fine
@@ -321,9 +329,9 @@ to stop, never to finish with less. No session, the command center included:
 - makes a design choice only to fit a budget (a byte limit such as the lint-core route ceiling, a CI minute)
   without putting it to the owner.
 
-If the bar can't be met first, stop and hand off. Born 2026-11-23: six merge asks went out as HIGH
-exceptions, an evidence run was skipped "to save usage", and a rename turned `fonts:` from a warning into
-an error to fit the route-budget ceiling.
+If the bar can't be met before a deadline or the account's limit, stop and hand off. Born
+2026-11-23: six merge asks went out as HIGH exceptions, an evidence run was skipped "to save usage", and a
+rename turned `fonts:` from a warning into an error to fit the route-budget ceiling.
 
 ### The usage watch — the backstop for idle sessions
 
@@ -332,10 +340,11 @@ this needs to be cannon and durable"). It is a recurring **scheduled task** on t
 CI), every 2 hours: it reads the command center's own newest `rate_limit_event` and, once per crossed level
 per week, sends every live session on that account `usage N: …` with the checkpoint rules, then tells the
 owner. It remembers levels from its own conversation; a re-created watch may announce the current level
-once more (one extra turn per session). Today's is "Usage watch: checkpoint at 75% and 90%"
-(`7 */2 * * *`, 2026-11-23); find it by the prefix "Usage watch". Every new command center checks it on its
-first `/fleet` (`list_triggers`) and re-creates it if missing (`.claude/skills/fleet/SKILL.md`). If the
-field vanishes, the watch tells the owner once and the owner calls `usage N` by hand. A watch line only
+once more (one extra turn per session). Its line is `usage N: checkpoint now, then keep
+working`, at 25, 50, 75, 90 and 97%; at 90% it also asks each finished session to reply `done`
+(`fleet.md`, the 90% sweep). It runs at `7 */2 * * *`; find it by the prefix "Usage watch". Every
+new command center checks it on its first `/fleet` (`list_triggers`) and re-creates it if missing
+(`.claude/skills/fleet/SKILL.md`). If the field vanishes, the watch tells the owner once and the owner calls `usage N` by hand. A watch line only
 prompts a session's own read, never stops it (#31), and reaches only its own account's sessions.
 
 ### The owner's word, relayed from the command center

@@ -92,7 +92,7 @@ do:
       successor reads back, run the self-check again; when it says archive, release again if you pushed,
       tell the command center you are done and archive yourself.
   - id: stop
-    when: you stop for any reason (done, parked, a usage level, a context limit, a handoff)
+    when: you stop for any reason (done, parked, the account's usage limit itself, a context limit, a handoff)
     do: "Hand off: checkpoint, then release the branch with the reason."
   - id: merged
     when: your change merges
