@@ -9,7 +9,7 @@ summary: >
 
 # Studio nightly: legs at the 45-minute step on slow runners (2026-12-23)
 
-**Status:** the owner picked 16 legs (2026-12-23, command center event 274fa175: "16 groups (Recommended)"); built in #4502 with the weights re-blessed from the scheduled runs of 12-20 to 12-23 (16 legs planned at 26.3 min each, max/mean 1.00; the bless script prints a plan for the input runs' leg count, 12, so the 16-leg figure comes from `planShards` over the committed weights with N = 16).
+**Status:** the owner picked 16 legs (2026-12-23, command center event 274fa175: "16 groups (Recommended)"); built in #4502 with the weights re-blessed from the scheduled runs of 12-20 to 12-23 (16 legs planned at 26.3 min each, max/mean 1.00; the bless script prints a plan for the input runs' leg count, 12, so the 16-leg figure comes from `planLegs` (`docs/e2e/shard-plan.mjs`) over the committed weights with N = 16).
 
 ## Why
 
