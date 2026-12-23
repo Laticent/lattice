@@ -6,6 +6,23 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-23 — raise the engineJsGz ceilings: studio, playground, home and components by 1,024 B (713,990 → 715,014), by hand, for PR 4437, at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event 70a32931-2b10-4567-b33a-807664652817): "Raise engine cap 1 KB in #4437 (Recommended)", to "#4437 glow bake +1.3 KB engine; #4352 needs ~1.4 KB of the same room; how to make room?" Chosen over trimming the glow bake's always-loaded first-paint pass (Present would then show each slide's grain only on a second visit). Confirmed by the owner directly in PR 4437's session on 2026-12-23: "i approve the raise".
+
+Why: PR 4437 (finish glow bake) keeps its first-paint pass always loaded, so a slide is born with its smooth glow and never swaps in view; CI measured the studio family at 696.6 KB against `main`'s 695.3 KB (+1.3 KB). PR 4352 (deck links, open) needs about 1.4 KB of the 1.9 KB the previous raise left, so without this the second of the two to merge fails.
+
+Measured by CI on PR 4437 head b1c7ed4 (merge ref): studio-family engineJsGz 696.6 KB against 697.3 KB; getting-started 351.7 KB against 353.4 KB, so it does not move. The raise leaves about 1.6 KB for the studio family, about 0.2 KB after PR 4352's projected 1.4 KB (the two have not been built together).
+
+Written by hand, as the earlier raises were, so only the ceilings move; the soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | engineJsGz | 648151 | 648151 | +0 | 715014 |
+| playground | engineJsGz | 648151 | 648151 | +0 | 715014 |
+| home | engineJsGz | 648151 | 648151 | +0 | 715014 |
+| components | engineJsGz | 648151 | 648151 | +0 | 715014 |
+
 ### 2026-12-22 — raise the engineJsGz ceilings: studio, playground, home and components by 1,024 B (712,966 → 713,990) and getting-started by 1,536 B (360,341 → 361,877), by hand, for PR 4352, at the owner's direction
 
 Owner OK 2026-12-22, relayed by the command center (event 7bc08fae-e033-422c-a99a-590ff6e8d3b2): "+1,024 B / +1,536 B (Recommended)", to "Deck links PR #4352 is over a second size cap, the ENGINE code limit (the slide-rendering code, separate from the Studio startup cap raised this morning): 566 bytes over on the Studio/playground/home pages and 1,225 bytes over on Getting Started. About 780 bytes is the press-and-hold link-address bubble you asked for; the rest came from today's merges (#4468 put Getting Started right at its limit). It can't trim 1.2 KB from its own code. How much should the engine caps go up?" Chosen over +768 B / +1,280 B and over trimming instead.
