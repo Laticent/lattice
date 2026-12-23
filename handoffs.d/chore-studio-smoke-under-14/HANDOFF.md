@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: ci-speed
 state: working
-updated: 2026-12-23T11:51:28Z
+updated: 2026-12-23T12:04:16Z
 budget: 0 agent runs (Opus)
 goal: studio-smoke ≤14 min, cap held at 20
 waits_on: CI on
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Owner picked two runners (event 23a6b14c). Built: studio-smoke is a 2-leg matrix, `--shard=K/2`, cap 20, artifact per leg. Partition proven locally: 110 + 109 = 219, no overlap, union equals the full list. Plan reviewed by checker a6f953af04bd88358.
+Owner picked two runners (event 23a6b14c). Built and green on 47d9786a: legs 110 + 109 passed, 9.4 and 9.5 min (run 51325757928). Code review by checker a844a73a4534c8c0f: no blocking; doc gap and number nits fixed in the next commit.
 
 ## Open questions
 None.
