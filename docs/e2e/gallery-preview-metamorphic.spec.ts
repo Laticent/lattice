@@ -605,9 +605,11 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 		// for the centered dialog (ui/dialog.tsx). Named classes, not layout utilities: this used to
 		// read `top-[50%]`, which #4421 replaced with a visual-viewport transform, so every run read
 		// "sheet" (20 of 20 on main). A missing box reads `none`, so neither poll can pass on nothing.
+		// The gallery's box, found by its search field (docked on the phone, in the header on the
+		// dialog): other persistent surfaces (Share, the phone's layout menu) keep a box of their own.
 		const dressedAs = () =>
 			page.evaluate(() => {
-				const box = document.querySelector('[data-slot="persistent-surface-box"]');
+				const box = [...document.querySelectorAll('[data-slot="persistent-surface-box"]')].find((b) => b.querySelector('input[aria-label="Search slides"]'));
 				return box?.classList.contains('lx-sheet') ? 'sheet' : box?.classList.contains('lx-dialog-motion') ? 'dialog' : 'none';
 			});
 		expect(await dressedAs(), 'the gallery was not dressed as the dialog before the crossing').toBe('dialog');
