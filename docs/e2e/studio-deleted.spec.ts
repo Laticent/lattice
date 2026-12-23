@@ -31,6 +31,11 @@ function newDeckInVault(page: Page): Promise<boolean> {
  *  runner (1.3x local, then 1.64x). The move to the Trash keeps the 30 s it had. */
 const PHOTO_TEST_BUDGET = 90_000;
 const STEP_DEADLINE = 45_000;
+/** How far ahead `stopClock` pauses. Playwright's fake clock keeps running in each frame until the pause reaches it, and
+ *  a pause at a moment that frame has already passed throws "Cannot fast-forward to the past". At 1 s, a Studio main
+ *  thread busy for over a second (two tabs at 4 workers) lost that race. The pause jumps the page this far, before the
+ *  delete it stops for, so no test's Undo window is touched by it. */
+const PAUSE_LEAD = 5000;
 /** The two-tab Restore test boots two Studios, then waits for a new deck's move into the vault. On main it took 41 to
  *  50 s of the default 60 s on webkit-phone at 4 workers (CI) and timed out at whatever step it had reached (F4). It no
  *  longer boots the first tab twice, and runs as named steps (`step`). Locally on webkit-phone at 4 workers no step
@@ -79,11 +84,8 @@ async function decksInVault(page: Page) {
  *  `page.clock.resume()` lets time run again. */
 async function stopClock(page: Page) {
 	await page.clock.install();
-	// One second ahead of the PAGE's clock, read after the install. The runner's own Date.now() + 1 s was already past on
-	// the page when the install took longer than a second (two tabs under load): "Cannot fast-forward to the past" (F4).
-	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await page.clock.pauseAt(Date.now() + PAUSE_LEAD);
 }
-
 /** The decks inside their delete's Undo window (studio-store `stageDeckDelete`), by id. */
 /** Open the Studio, delete the built-in Q3 Board Review from the switcher with the page's clock stopped, and close the menu. */
 async function deleteQ3WithClockStopped(page: Page) {
