@@ -1,11 +1,11 @@
 /**
  * The repo's Markdown corpus for differential tests: every `.md` under the demo decks, the baseline decks, the
- * component roots (the plugins' chart kinds included) and design/. A reader rewritten for speed is held to its old
+ * layout roots (the plugins' chart kinds included) and design/. A reader rewritten for speed is held to its old
  * form over these files (test/unit/authoring/class-comment-strip.test.js, test/unit/core/prose-words.test.js).
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '../..');
 
@@ -24,7 +24,7 @@ function markdownFiles(dir, out = []) {
 const corpusFiles = () => [
   ...markdownFiles(path.join(ROOT, 'examples')),
   ...markdownFiles(path.join(ROOT, 'test/integration/baseline-decks')),
-  ...componentCorpusRoots(path.join(ROOT, 'lib/components')).flatMap((r) => markdownFiles(r)),
+  ...layoutCorpusRoots(path.join(ROOT, 'lib/layouts')).flatMap((r) => markdownFiles(r)),
   ...markdownFiles(path.join(ROOT, 'design')),
 ];
 

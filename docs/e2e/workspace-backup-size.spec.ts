@@ -189,7 +189,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 			const tx = db.transaction('assets', op === 'seed' ? 'readwrite' : 'readonly');
 			const store = tx.objectStore('assets');
 			if (op === 'seed') {
-				store.put({ id: 'theme-victim', kind: 'theme', name: 'victim', label: 'Victim', essentials: {}, css: "/* @theme victim */\n@import 'lattice';", addedAt: 1 });
+				store.put({ id: 'theme-victim', kind: 'palette', name: 'victim', label: 'Victim', essentials: {}, css: "/* @theme victim */\n@import 'lattice';", addedAt: 1 });
 				await new Promise((res) => {
 					tx.oncomplete = res;
 				});
@@ -201,7 +201,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 				r.onsuccess = () => res(r.result);
 			});
 			db.close();
-			return all.filter((a) => a.kind === 'theme' || a.kind === 'scene').map((a) => ({ id: a.id, kind: a.kind, name: a.name }));
+			return all.filter((a) => a.kind === 'palette' || a.kind === 'scene').map((a) => ({ id: a.id, kind: a.kind, name: a.name }));
 		}, op);
 	await idb('seed');
 
@@ -210,7 +210,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 	expect(said.find((t) => t.includes('Workspace restored'))).toMatch(/1 deck/);
 
 	const shelf = await idb('read');
-	expect(shelf).toContainEqual({ id: 'theme-victim', kind: 'theme', name: 'victim' });
+	expect(shelf).toContainEqual({ id: 'theme-victim', kind: 'palette', name: 'victim' });
 	const scene = shelf.find((a) => a.kind === 'scene' && a.name === 'old-scene');
 	expect(scene?.id).toBeTruthy();
 	expect(scene?.id).not.toBe('theme-victim');

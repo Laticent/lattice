@@ -40,7 +40,7 @@ async function exportSlideTwo(page: Page): Promise<string> {
 }
 
 // Save a Foundry finish named `name` wearing the Grid texture, optionally with the Spotlight
-// backdrop mask on, and return to Compose.
+// finish layer mask on, and return to Compose.
 async function saveGridFinish(page: Page, name: string, { spotlight = false } = {}): Promise<void> {
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
 	await page.getByRole('menuitem', { name: 'Foundry' }).click();

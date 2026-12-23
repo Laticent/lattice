@@ -17,7 +17,7 @@ where     — The audit's groups, each a page in the Guides or Reference group (
             4. Guides → Presenting, notes & narration: speaker notes and `--notes`/`--strip-notes`, captions and `--captions`, Present mode (overview, Stage, notes, clock, voice), lexicon/acronyms/pace (docs/src/components/studio/PresentOverlay.tsx:1787-2065, design/skills/speaker-notes.md).
             5. Guides → When a slide is too full: auto-split and the "Content clipped" marker (lib/core/auto-split.js:1-15).
             6. Guides → Checking a deck: `lint:deck` flags `--strict`/`--json`/`--no-review`/`--all` and the suggestion tier (tools/lint-deck.js:8-19).
-            7. Themes guide: the five `a11y-*` color-vision themes, "every" palette has a dark pair (not "most"), palette precedence.
+            7. Palettes guide: the five `a11y-*` color-vision palettes, "every" palette has a dark pair (not "most"), palette precedence.
             8. features.astro: drop "the full capability catalog" or make it one; its treatment counts are stale (10 tint families, not 12).
             A Studio user guide (editing, Coach, Present, Share) is a separate PR after this one.
 done when — Items 1-8 are on the site, each lab or example rendered on the dev server at 390/820/1440, and each page linked from the page that should lead to it.

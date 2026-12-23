@@ -1,7 +1,7 @@
 ---
 // Lattice playground — a standalone Astro route (like the landing) that runs
 // the owned Lattice engine client-side via docs/public/playground/
-// lattice-playground.js. Type Lattice markdown, pick a component template, see
+// lattice-playground.js. Type Lattice markdown, pick a layout template, see
 // it render live in the chosen palette.
 //
 // Phase 3 of the shadcn migration: the surface is a React + shadcn island
@@ -35,7 +35,7 @@ import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS } from 
 // React or the island into this page's module graph — the same reason `pg-split.ts`
 // exists (#1495). Closes the drift risk the 2026-08-10 boot-state note recorded as a
 // known gap: a renamed key used to fail SILENTLY here, seeding the wrong first paint.
-import { COMPONENT_KEY, HANDOFF_KEY, INSERTED_HASH_KEY, SOURCE_KEY, VIEW_KEY, resolveComponent } from '../lib/playground-controller';
+import { LAYOUT_KEY, HANDOFF_KEY, INSERTED_HASH_KEY, SOURCE_KEY, VIEW_KEY, resolveLayout } from '../lib/playground-controller';
 import { joinBase } from '../lib/base-url.mjs';
 import { isPreviewDeploy } from '../lib/deploy-env.mjs';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
@@ -44,7 +44,7 @@ import { loadGalleries, GALLERY_GROUPS } from '../playground/galleries.mjs';
 const docsRoot = process.cwd();
 const repoRoot = join(docsRoot, '..');
 const require = createRequire(import.meta.url);
-const { loadAll, manifestBucket } = require(join(repoRoot, 'lib/components', 'index.js'));
+const { loadAll, manifestBucket } = require(join(repoRoot, 'lib/layouts', 'index.js'));
 const { FINISH_NAMES } = require(join(repoRoot, 'lib/core', 'resolve-finish.js'));
 const manifests = loadAll();
 
@@ -65,11 +65,11 @@ const previewDeploy = isPreviewDeploy({
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 
-// Template catalog for the picker. Each component carries its documented
+// Template catalog for the picker. Each layout carries its documented
 // variants (modifiers) so the Variant dropdown can load any of them into the
-// editor. The `components` array (the Function·Form·Substance / family / tags
+// editor. The `components` array (the Purpose·Frame·Content / family / tags
 // fields) feeds the searchable, groupable popover picker — reusing the same
-// buildCatalog + the shared search-core the component reference browses with.
+// buildCatalog + the shared search-core the layout reference browses with.
 const catalog = {};
 for (const m of manifests) {
 	const variantDocs = m.variantDocs || {};
@@ -111,7 +111,7 @@ const lintVocab = {
 	sizes: _vocab.sizes || {},
 };
 
-// Starter deck = the hero component's sample (verdict-grid).
+// Starter deck = the hero layout's sample (verdict-grid).
 const heroComp = manifests.find((m) => m.showcase && m.showcase.hero);
 const starter = (heroComp && heroComp.sample) || '<!-- @meta{title, class=silent} -->\n\n# Lattice\n';
 
@@ -133,14 +133,14 @@ const galleryGroups = GALLERY_GROUPS.map((grp) => ({
 // gallery ends with two), but as a serialized prop — not an inline <script> —
 // Astro escapes it safely, so the old `<` hand-escape is no longer needed.
 // The NEWCOMER'S FIRST PREVIEW DOCUMENT (scripts/bake-newcomer-frame.mjs bakes it after the
-// build): the first component's walk, in the default palette, one file per mode. The page loads
+// build): the first layout's walk, in the default palette, one file per mode. The page loads
 // it into the preview frame during parse when the boot will show exactly that deck, and the app
 // adopts it on its first render instead of writing a new document (playground/newcomer-bake.ts).
 // Decision: engineering/decisions/2026-09-28-playground-virtual-filmstrip.md §2. The comments
 // live HERE because comments in an inline script ship to every visitor.
 //
 // THE HEAD SEED decides, from the boot it has just resolved: Explore without a handoff, the baked
-// component (from ?c, the remembered one, or the catalog's first), no ?s step, the default palette.
+// layout (from ?c, the remembered one, or the catalog's first), no ?s step, the default palette.
 // NOT ON A CONSTRAINED LINK: the bake is ~560KB before its first slide (the document, the runtime,
 // the faces) and races the app's own JS for the same pipe — measured over HTTP/2, 8655 → 9601ms to
 // the first slide on slow 4G at 1x — so Save-Data or an effective connection of 3G or worse skips it.
@@ -163,11 +163,11 @@ const galleryGroups = GALLERY_GROUPS.map((grp) => ({
 // at the top otherwise) while the frame is still hidden. `data-pg-bake` then holds the frame visible
 // until the app goes live; it only moves loading → shown, and the app removes it the moment it takes
 // over, or before it writes a document of its own.
-const bakeName = resolveComponent(catalog, null).name;
+const bakeName = resolveLayout(catalog, null).name;
 // The newcomer's first Walk caption, read from the SAME `galleryPlan` that stages plans/<name>.json, so it is the text the plan fetch
 // delivers a second later. Server-rendered into the Walk bar: without it the bar's caption is empty until hydration and the plan
 // land, and Lighthouse then picks that late <p> as the page's largest paint (simulated LCP 10 s, followup 2868-p1).
-const { galleryPlan } = require(join(repoRoot, 'tools', 'build-component-docs.js'));
+const { galleryPlan } = require(join(repoRoot, 'tools', 'build-layout-docs.js'));
 const bakeManifest = manifests.find((m) => m.name === bakeName);
 const bakeCaption = (bakeManifest && galleryPlan(bakeManifest)[0]?.caption) || '';
 const bake = { component: bakeName, palette: 'cuoio', base: url(pg + 'newcomer/'), runtime: url(pg + 'lattice-runtime.js') };
@@ -178,7 +178,7 @@ const pgData = {
 	components: packCatalog(components),
 	lenses,
 	galleryGroups,
-	themeBase: url(pg + 'themes/'),
+	themeBase: url(pg + 'palettes/'),
 	runtimeUrl: url(pg + 'lattice-runtime.js'),
 	engineUrl: url(engineAsset()),
 	// Self-hosted Mermaid + KaTeX (staged by sync-playground-assets), so a
@@ -211,7 +211,7 @@ const pgData = {
 		<ResourceHints />
 		{/* The runtime prefetch that <RuntimeWarm> issues elsewhere is issued by the boot seed
 		    below on this page: it must NOT run beside the newcomer bake (see there). */}
-		<PageMeta title="Lattice playground — try it in the browser" description="Write Lattice Markdown and watch it render to boardroom slides live in your browser. Start from any component template." />
+		<PageMeta title="Lattice playground — try it in the browser" description="Write Lattice Markdown and watch it render to boardroom slides live in your browser. Start from any layout template." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<script
 			is:inline
@@ -230,7 +230,7 @@ const pgData = {
 				// that branch either.
 				exploreAvailable: !!pgData.plansBase,
 				bake,
-				COMPONENT_KEY,
+				LAYOUT_KEY,
 			}}
 		>
 			(function () {
@@ -383,7 +383,7 @@ const pgData = {
 					// The newcomer bake and the runtime prefetch: see `bake` in the frontmatter.
 					try {
 						var bq = new URLSearchParams(location.search || '');
-						var bcomp = bq.get('c') || localStorage.getItem(COMPONENT_KEY) || bake.component;
+						var bcomp = bq.get('c') || localStorage.getItem(LAYOUT_KEY) || bake.component;
 						var bconn = navigator.connection || {};
 						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
 						if (!bslow && view === 'read' && !hasHandoff && !bq.get('s') && bcomp === bake.component && (r.getAttribute('data-palette') || 'cuoio') === bake.palette) {
@@ -498,7 +498,7 @@ const pgData = {
 					var snap = JSON.parse(raw);
 					// WHAT IS ABOUT TO RENDER, hashed — and it is NOT always `fp(src)` (#1553).
 					// `pg-source` holds the visitor's DRAFT, and it only exists once they have typed
-					// into the editor. A visitor who only ever picks components never writes one, so
+					// into the editor. A visitor who only ever picks layouts never writes one, so
 					// `src` is '' and `fp(src)` is the hash of the empty string — which never equals
 					// the hash the capture stamped from the source it actually rendered. That single
 					// clause switched this whole instant shell off for everyone who had not hand-

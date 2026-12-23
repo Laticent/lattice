@@ -48,7 +48,7 @@ function findResets(css) {
 }
 
 test('no shipped CSS resets border-image in a form lightningcss empties', () => {
-  const files = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'themes'))];
+  const files = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'palettes'))];
   assert.ok(files.length > 50, `expected the engine and theme CSS, found ${files.length} files`);
   const hits = files.flatMap((file) => findResets(blankComments(fs.readFileSync(file, 'utf8'))).map((line) => `${path.relative(ROOT, file)}:${line}`));
   assert.deepEqual(hits, [], `reset with \`border-image-source: none\` alone (lightningcss empties these):\n${hits.join('\n')}`);

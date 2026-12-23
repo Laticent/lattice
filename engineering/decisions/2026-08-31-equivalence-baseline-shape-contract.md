@@ -89,7 +89,7 @@ two ways, and the larger half was not a measurement artifact at all:
 first slide, and `applyDeckLogoToHtml` decided firstness from the document in
 front of it. That is right for a whole-deck render and wrong for every slice: a
 sliced slide *is* its own document's first section, so the Studio preview painted
-the deck logo on every non-title slide of `examples/finish-backdrops.md` — a mark
+the deck logo on every non-title slide of `examples/finish-showcase.md` — a mark
 the export does not carry. The fix follows the pattern the same function's
 neighbour already used: the engine passes `page.offset` down, exactly as it does
 to `svgA11yNames.applyToHtml`, and a supplied offset greater than zero says the
@@ -212,7 +212,7 @@ Stated because a gate's blind spots are the part nobody writes down:
   **Still true, and still worth fixing:** nothing in the e2e suite covers the slide overview
   (`grep -rln "Slide overview" docs/e2e` is empty), so CI would not catch a regression there. What is verified is the engine behavior, the headless sweep's 25
   residuals, the route analysis above, and that whole-deck exported bytes are unchanged
-  (byte-identical render of `examples/finish-backdrops.md` across the commit).
+  (byte-identical render of `examples/finish-showcase.md` across the commit).
 - **The repair reaches exactly as far as the position does.** A deck the fail-closed guard
   declines gets no offset, so `logo-on: title` still paints on its slices. Those decks are the
   tracked `refusals`, so the gap is counted rather than silent — but closing it needs a caller

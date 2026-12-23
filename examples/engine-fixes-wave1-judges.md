@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Northwind Freight · FY2026 board review"
 footer: "Confidential · prepared for the board"
@@ -8,7 +8,7 @@ footer: "Confidential · prepared for the board"
 
 <!-- @meta{layout=title} -->
 
-# Two fixes the preset judges asked for
+# Two fixes the theme judges asked for
 
 `Lattice · Fix · flowchart nodes and the split-panel masthead`
 

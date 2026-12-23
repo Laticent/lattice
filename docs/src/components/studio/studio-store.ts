@@ -274,7 +274,7 @@ export function pagesLabel(pages: number): string {
 // under the `fnv` fingerprint of the text a render drew: a whole deck (an export, `deckRendered`) or one slide with its
 // deck's front matter (the preview, `slideRendered`). The built-in decks' counts ship measured by the PDF's render
 // (builtin-pages.json, tools/build-builtin-pages.mjs). A count is kept for its exact text and front matter. What lives
-// outside both (a saved finish, a custom theme's CSS, the palette picker) can change a split: the count then stands until
+// outside both (a saved finish, a custom palette's CSS, the palette picker) can change a split: the count then stands until
 // the preview draws that slide again.
 const PAGES_LS = 'lattice-studio-pages';
 const PAGES_MAX = 400;
@@ -413,7 +413,7 @@ export function loadSource(id: string): string | null {
 	// A deck's stored bytes are author text arriving from outside the running app: written by
 	// an older build, by a hand-edited `localStorage`, or by any import path that reached the
 	// store without passing the file-open door. A leading U+FEFF there defeats the `^---`
-	// front-matter anchor, so the block renders AS the first slide with `theme:`/`size:`/
+	// front-matter anchor, so the block renders AS the first slide with `palette:`/`size:`/
 	// `paginate:` ignored — measured on the built Studio.
 	//
 	// IT HAS TO BE HERE rather than in the editor, and that is worth stating because the fix

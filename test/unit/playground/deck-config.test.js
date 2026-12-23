@@ -47,8 +47,8 @@ describe('readFrontMatter', () => {
 
   test('parses theme, and theme alone does not count as "configured"', async () => {
     const { readFrontMatter } = await import(MOD);
-    const fm = readFrontMatter('---\nmarp: true\ntheme: cuoio\n---\n\n# Deck\n');
-    assert.equal(fm.theme, 'cuoio');
+    const fm = readFrontMatter('---\nmarp: true\npalette: cuoio\n---\n\n# Deck\n');
+    assert.equal(fm.palette, 'cuoio');
     assert.equal(fm.configured, false, 'theme is ubiquitous under full sync — not a bespoke-setup signal');
   });
 
@@ -228,13 +228,13 @@ describe('writeFrontMatter', () => {
     assert.equal(readFrontMatter(writeFrontMatter(withMath, 'pagination', false)).configured, true);
   });
 
-  test('finish (backdrop): atrium is written; none + empty are the baseline and omitted', async () => {
+  test('finish: atrium is written; none + empty are the baseline and omitted', async () => {
     const { writeFrontMatter, readFrontMatter } = await import(MOD);
     assert.ok(writeFrontMatter(CLEAN, 'finish', 'atrium').includes('finish: atrium'));
     assert.ok(writeFrontMatter(CLEAN, 'finish', 'gallery').includes('finish: gallery'));
     assert.equal(writeFrontMatter(CLEAN, 'finish', 'none'), CLEAN, 'none is the baseline → no key');
     assert.equal(writeFrontMatter(CLEAN, 'finish', ''), CLEAN);
-    // round-trips, and selecting none over an existing backdrop clears it.
+    // round-trips, and selecting none over an existing finish layer clears it.
     const atrium = writeFrontMatter(CLEAN, 'finish', 'atrium');
     assert.equal(readFrontMatter(atrium).finish, 'atrium');
     assert.equal(writeFrontMatter(atrium, 'finish', 'none'), CLEAN);
@@ -286,25 +286,25 @@ describe('writeFrontMatter', () => {
 
   test('a nested block (finish-override:) round-trips VERBATIM through an unrelated flat write', async () => {
     const { writeFrontMatter } = await import(MOD);
-    // backdrop is a baked finish layer now; the deck author tunes it (and any layer) under
+    // restraint is a baked finish layer now; the deck author tunes it (and any layer) under
     // `finish-override:`. Deck-setup never manages that block — but a flat edit here must
     // PRESERVE it verbatim, never flatten its two-level nesting into stray scalars.
-    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  backdrop:\n    strength: 0.4\n    clearance: off\n---\n\n# D\n';
+    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  restraint:\n    strength: 0.4\n    clearance: off\n---\n\n# D\n';
     const out = writeFrontMatter(src, 'pagination', false);
-    assert.match(out, /\nfinish-override:\n {2}backdrop:\n {4}strength: 0\.4\n {4}clearance: off\n/);
+    assert.match(out, /\nfinish-override:\n {2}restraint:\n {4}strength: 0\.4\n {4}clearance: off\n/);
     assert.match(out, /\npagination: false\n/);
     // no stray flattened scalars leaked out of the block
     assert.doesNotMatch(out, /^strength:/m);
-    assert.doesNotMatch(out, /^backdrop:/m);
+    assert.doesNotMatch(out, /^restraint:/m);
   });
 
   test('a finish-override: block with a BLANK line between layers is not shredded on write', async () => {
     const { writeFrontMatter } = await import(MOD);
     // An author may space layers apart for readability; the scanner must not stop at the
     // blank and tear the later layer out to a top-level scalar (matches front-matter.ts).
-    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  backdrop:\n    strength: 0.4\n\n  texture:\n    intensity: 4\n---\n\n# D\n';
+    const src = '---\nmarp: true\nfinish: finish-recede\nfinish-override:\n  restraint:\n    strength: 0.4\n\n  texture:\n    intensity: 4\n---\n\n# D\n';
     const out = writeFrontMatter(src, 'pagination', false);
-    assert.match(out, /\n {2}backdrop:\n {4}strength: 0\.4\n/);
+    assert.match(out, /\n {2}restraint:\n {4}strength: 0\.4\n/);
     assert.match(out, /\n {2}texture:\n {4}intensity: 4\n/); // the later layer survives
     assert.doesNotMatch(out, /^texture:/m); // NOT torn out to top level
     assert.doesNotMatch(out, /^intensity:/m);
@@ -345,21 +345,21 @@ describe('writeFrontMatter', () => {
 
   test('theme writes right after marp, and updates in place (no duplicate)', async () => {
     const { writeFrontMatter } = await import(MOD);
-    let src = writeFrontMatter(CLEAN, 'theme', 'indaco');
-    assert.ok(/^---\nmarp: true\ntheme: indaco\n---\n/.test(src), 'theme leads the block after marp');
+    let src = writeFrontMatter(CLEAN, 'palette', 'indaco');
+    assert.ok(/^---\nmarp: true\npalette: indaco\n---\n/.test(src), 'theme leads the block after marp');
     src = writeFrontMatter(src, 'pagination', false);
-    src = writeFrontMatter(src, 'theme', 'cuoio'); // switch palette
-    assert.equal((src.match(/theme:/g) || []).length, 1, 'no duplicate theme key');
-    assert.ok(src.includes('theme: cuoio'));
+    src = writeFrontMatter(src, 'palette', 'cuoio'); // switch palette
+    assert.equal((src.match(/palette:/g) || []).length, 1, 'no duplicate palette key');
+    assert.ok(src.includes('palette: cuoio'));
     assert.ok(src.includes('pagination: false'));
   });
 
   test('clearing theme ("") drops just the theme key', async () => {
     const { writeFrontMatter } = await import(MOD);
-    let src = writeFrontMatter(CLEAN, 'theme', 'indaco');
+    let src = writeFrontMatter(CLEAN, 'palette', 'indaco');
     src = writeFrontMatter(src, 'pagination', false);
-    src = writeFrontMatter(src, 'theme', '');
-    assert.ok(!src.includes('theme:'));
+    src = writeFrontMatter(src, 'palette', '');
+    assert.ok(!src.includes('palette:'));
     assert.ok(src.includes('pagination: false'));
   });
 
@@ -367,69 +367,69 @@ describe('writeFrontMatter', () => {
     // Validity is enforced at PROPAGATION (the controller), not here — a typo
     // stays in the deck so the author can fix it; it just isn't applied live.
     const { writeFrontMatter } = await import(MOD);
-    const src = writeFrontMatter(CLEAN, 'theme', 'totally-made-up');
-    assert.ok(src.includes('theme: totally-made-up'));
+    const src = writeFrontMatter(CLEAN, 'palette', 'totally-made-up');
+    assert.ok(src.includes('palette: totally-made-up'));
   });
 });
 
-describe('PRESET_OPTIONS (the preset picker rows)', () => {
-  test('one row per engine preset, in its order, each naming the finish it sets', async () => {
-    const { PRESET_OPTIONS } = await import(MOD);
+describe('THEME_OPTIONS (the theme picker rows)', () => {
+  test('one row per engine theme, in its order, each naming the finish it sets', async () => {
+    const { THEME_OPTIONS } = await import(MOD);
     const fmk = require('../../../lib/core/front-matter-key.js');
-    assert.deepEqual(PRESET_OPTIONS.map((p) => p.name), [...fmk.PRESET_NAMES]);
-    for (const p of PRESET_OPTIONS) {
-      assert.equal(p.label, fmk.PRESETS[p.name].label);
-      assert.equal(p.finish, fmk.presetEffective(p.name, 'finish') || 'none');
+    assert.deepEqual(THEME_OPTIONS.map((p) => p.name), [...fmk.THEME_NAMES]);
+    for (const p of THEME_OPTIONS) {
+      assert.equal(p.label, fmk.DECK_THEMES[p.name].label);
+      assert.equal(p.finish, fmk.themeEffective(p.name, 'finish') || 'none');
     }
-    // Editorial sets a backdrop (the preset tests below lean on `ledger`), so its chip has one.
-    assert.equal(PRESET_OPTIONS.find((p) => p.name === 'editorial').finish, 'ledger');
+    // Editorial sets a finish layer (the theme tests below lean on `ledger`), so its chip has one.
+    assert.equal(THEME_OPTIONS.find((p) => p.name === 'editorial').finish, 'ledger');
   });
 });
 
-describe('a deck preset (preset:) sets the baseline for finish and lift', () => {
-  const ED = '---\nmarp: true\ntheme: indaco\npreset: editorial\n---\n\n# Hi\n';
-  const PLAIN = '---\nmarp: true\ntheme: indaco\n---\n\n# Hi\n';
+describe('a deck theme (theme:) sets the baseline for finish and lift', () => {
+  const ED = '---\nmarp: true\npalette: indaco\ntheme: editorial\n---\n\n# Hi\n';
+  const PLAIN = '---\nmarp: true\npalette: indaco\n---\n\n# Hi\n';
 
-  test('the sheet shows the backdrop and lift the preset gives', async () => {
+  test('the sheet shows the finish and lift the theme gives', async () => {
     const { readFrontMatter } = await import(MOD);
     assert.equal(readFrontMatter(ED).finish, 'ledger');
     assert.equal(readFrontMatter(ED)['card-lift'], true);
-    // Control: without a preset the baselines are none / off, as before.
+    // Control: without a theme the baselines are none / off, as before.
     assert.equal(readFrontMatter(PLAIN).finish, '');
     assert.equal(readFrontMatter(PLAIN)['card-lift'], false);
   });
 
-  test('None and off under the preset are written as overrides; the preset value clears the key', async () => {
+  test('None and off under the theme are written as overrides; the theme value clears the key', async () => {
     const { writeFrontMatter, readFrontMatter } = await import(MOD);
     const none = writeFrontMatter(ED, 'finish', 'none');
     assert.match(none, /\nfinish: none\n/);
     assert.equal(readFrontMatter(none).finish, 'none');
     assert.doesNotMatch(writeFrontMatter(none, 'finish', 'ledger'), /finish:/);
     assert.match(writeFrontMatter(ED, 'card-lift', false), /\ncard-lift: off\n/);
-    // Control: without a preset, none / off are the omitted defaults, exactly as before.
+    // Control: without a theme, none / off are the omitted defaults, exactly as before.
     assert.doesNotMatch(writeFrontMatter(PLAIN, 'finish', 'none'), /finish:/);
     assert.doesNotMatch(writeFrontMatter(PLAIN, 'card-lift', false), /lift:/);
   });
 });
 
-describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:, slide-corners:, venue:)', () => {
-  const PLAIN = '---\nmarp: true\ntheme: indaco\n---\n\n# Hi\n';
-  const ED = '---\nmarp: true\ntheme: indaco\npreset: editorial\n---\n\n# Hi\n';
+describe('the look registers (theme:, headline-align:, heading-rule:, eyebrow:, slide-corners:, venue:)', () => {
+  const PLAIN = '---\nmarp: true\npalette: indaco\n---\n\n# Hi\n';
+  const ED = '---\nmarp: true\npalette: indaco\ntheme: editorial\n---\n\n# Hi\n';
 
-  test('each row reads what the deck resolves to — its own value, else its preset’s', async () => {
+  test('each row reads what the deck resolves to — its own value, else its theme’s', async () => {
     const { readFrontMatter } = await import(MOD);
     const p = readFrontMatter(PLAIN);
     // `venue` reads empty when unset: the default depends on the deck's shape (laptop on 16:9, phone on a social one).
-    assert.deepEqual([p.preset, p['headline-align'], p['heading-rule'], p.eyebrow, p['slide-corners'], p.venue], ['', 'auto', 'auto', 'plain', 'square', '']);
+    assert.deepEqual([p.theme, p['headline-align'], p['heading-rule'], p.eyebrow, p['slide-corners'], p.venue], ['', 'auto', 'auto', 'plain', 'square', '']);
     const e = readFrontMatter(ED);
-    assert.deepEqual([e.preset, e['headline-align'], e['heading-rule'], e.eyebrow, e['slide-corners']], ['editorial', 'left', 'short', 'stroke', 'square']);
+    assert.deepEqual([e.theme, e['headline-align'], e['heading-rule'], e.eyebrow, e['slide-corners']], ['editorial', 'left', 'short', 'stroke', 'square']);
   });
 
-  test('a value is written only when it differs from the preset; the default clears it', async () => {
+  test('a value is written only when it differs from the theme; the default clears it', async () => {
     const { writeFrontMatter } = await import(MOD);
     assert.match(writeFrontMatter(PLAIN, 'headline-align', 'center'), /\nheadline-align: center\n/);
     assert.doesNotMatch(writeFrontMatter(PLAIN, 'headline-align', 'auto'), /headline-align:/);
-    // Under editorial, `left` IS the preset's value — no key; `auto` is the override.
+    // Under editorial, `left` IS the theme's value — no key; `auto` is the override.
     assert.doesNotMatch(writeFrontMatter(ED, 'headline-align', 'left'), /headline-align:/);
     assert.match(writeFrontMatter(ED, 'headline-align', 'auto'), /\nheadline-align: auto\n/);
     assert.match(writeFrontMatter(PLAIN, 'slide-corners', 'rounded'), /\nslide-corners: rounded\n/);
@@ -438,7 +438,7 @@ describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:,
     // like any other and is written; only an empty value clears the key (fit-everywhere-model.md §18).
     assert.match(writeFrontMatter(PLAIN, 'venue', 'laptop'), /\nvenue: laptop\n/);
     assert.doesNotMatch(writeFrontMatter(PLAIN, 'venue', ''), /venue:/);
-    assert.doesNotMatch(writeFrontMatter(ED, 'preset', 'classic'), /preset:/);
+    assert.doesNotMatch(writeFrontMatter(ED, 'theme', 'classic'), /theme:/);
   });
 
   test('the keys land in a stable order after theme', async () => {
@@ -446,21 +446,40 @@ describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:,
     let src = writeFrontMatter(PLAIN, 'venue', 'hall');
     src = writeFrontMatter(src, 'heading-rule', 'none');
     src = writeFrontMatter(src, 'eyebrow', 'dot');
-    assert.match(src, /theme: indaco\nheading-rule: none\neyebrow: dot\nvenue: hall\n/);
+    assert.match(src, /palette: indaco\nheading-rule: none\neyebrow: dot\nvenue: hall\n/);
     // Minimal's own rule is `none`, so under it the line is redundant and goes; the rest stay.
-    src = writeFrontMatter(src, 'preset', 'minimal');
-    assert.match(src, /theme: indaco\npreset: minimal\neyebrow: dot\nvenue: hall\n/);
+    src = writeFrontMatter(src, 'theme', 'minimal');
+    assert.match(src, /palette: indaco\ntheme: minimal\neyebrow: dot\nvenue: hall\n/);
     assert.equal((await import(MOD)).readFrontMatter(src)['heading-rule'], 'none');
   });
 });
 
-describe('switching preset keeps the author’s own look values', () => {
-  test('an explicit headline that matched the OLD preset survives a switch to one that differs', async () => {
+describe('switching theme keeps the author’s own look values', () => {
+  test('an explicit headline that matched the OLD theme survives a switch to one that differs', async () => {
     const { writeFrontMatter, readFrontMatter } = await import(MOD);
-    const src = '---\nmarp: true\npreset: editorial\nheadline-align: left\n---\n\n# Hi\n';
-    const out = writeFrontMatter(src, 'preset', 'brand');
-    assert.match(out, /\npreset: brand\n/);
+    const src = '---\nmarp: true\ntheme: editorial\nheadline-align: left\n---\n\n# Hi\n';
+    const out = writeFrontMatter(src, 'theme', 'brand');
+    assert.match(out, /\ntheme: brand\n/);
     assert.match(out, /\nheadline-align: left\n/);
     assert.equal(readFrontMatter(out)['headline-align'], 'left');
+  });
+});
+
+describe('the finish line reads as the engine reads it', () => {
+  const { parseFinish } = require('../../../lib/core/resolve-finish.js');
+  // Every shape the engine's split takes: a flow list, a trailing comment, quotes, a `%`, upper case.
+  const VALUES = ['[atrium, 40]', 'halo 60 # quiet', '"nimbus clear"', 'atrium 40%,spot-tr', 'LEDGER Open'];
+  test('the Finish row names what the engine names, and a write keeps the engine\'s strength and mask', async () => {
+    // Failing arm: split on spaces and commas only (the hand split this replaced) and `[atrium,` is the name,
+    // `# quiet` a word, and the flow list loses its strength.
+    const { readFrontMatter, writeFrontMatter } = await import(MOD);
+    for (const v of VALUES) {
+      const engine = parseFinish(v.replace(/\s#.*$/, '').replace(/^"|"$/g, ''));
+      const src = `---\nmarp: true\nfinish: ${v}\n---\n\n# D\n`;
+      assert.equal(readFrontMatter(src).finish, engine.name, v);
+      const out = writeFrontMatter(src, 'finish', 'gallery');
+      const line = out.match(/^finish: (.*)$/m)?.[1] ?? '';
+      assert.deepEqual(parseFinish(line.replace(/^"|"$/g, '')), { ...engine, name: 'gallery' }, `${v} → ${line}`);
+    }
   });
 });

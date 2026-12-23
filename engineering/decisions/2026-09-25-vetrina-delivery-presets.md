@@ -160,7 +160,7 @@ Three rules keep the family honest:
   with the shape rule, they replace ink under presets that want no cursor.
 - **State, not paint.** A content gesture toggles the existing `.lat-focus` /
   `.lat-recede` classes plus one attribute. Every color comes from focus tokens
-  (HARD RULE #3), every shape from a mask token (HARD RULE #29), so each theme's
+  (HARD RULE #3), every shape from a mask token (HARD RULE #29), so each palette's
   look is automatic and nothing new is typed into CSS.
 - **Always reversible.** The class leaves when the narration leaves the target.
   A slide seeked to, paused or printed shows its plain self, the same guarantee
@@ -262,7 +262,7 @@ Two things the renders taught, both recorded in the CSS:
 - A mark whose fill **carries** something (text laid over it, as a heatmap value or a state
   node's name; or a translucent area, as radar's) keeps its fill and takes a heading-ink edge.
   The Guide decides at spark time from the rendered geometry and the computed fill, rather than
-  from a list of components.
+  from a list of layouts.
 - **SVG paint does not animate.** Chromium interpolating a chart's own token paint (a
   `color-mix()` over `light-dark()`) toward the spark painted that line `oklab(1 255 255)`, pure
   yellow, in the dark Studio. The paint switches in one step and the glow carries the arrival.
@@ -276,7 +276,7 @@ ink over a gray wash, 22–33 from restrained on all four.
 
 **Second owner round (2026-09-26), after playing a 10-slide test deck:**
 
-- **No color animates.** In the Studio's Chromium, animating a theme's own text color toward the
+- **No color animates.** In the Studio's Chromium, animating a palette's own text color toward the
   spark produced `oklab(1 200 229)` (pure yellow) on a title slide, and the line chart's stroke
   went to `oklab(1 255 255)`. A newer Chromium interpolated the same values correctly, so the bug
   is version-dependent, and a sent deck plays in whatever browser the recipient has. The spark

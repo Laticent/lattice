@@ -26,7 +26,7 @@ const F = String.fromCharCode(96, 96, 96);
 const B = String.fromCharCode(96);
 // A diagram (Mermaid, fetched by the runtime) and code (the theme's monospace face, a web font).
 const DECK = [
-	'---', 'theme: indaco', '---', '',
+	'---', 'palette: indaco', '---', '',
 	'# Offline export', '',
 	`The runtime draws ${B}npm run build${B} in the theme's code face.`, '',
 	'---', '', '<!-- @meta{layout=diagram} -->', '', '## The flow', '',

@@ -177,7 +177,7 @@ required; a bare `flaky-ok` still counts.
   the walk's land) and `data-vt-scroll-seats` (Vetrina's re-seat count).
 
 **The virtual clock found a live loop** (2026-11-11). When `runtime-cards-align.test.js` moved from a 250 ms sleep to
-`bootRuntime`, its boot over every governed component never went idle: `settle()` gave up after 2,000 callbacks. The
+`bootRuntime`, its boot over every governed layout never went idle: `settle()` gave up after 2,000 callbacks. The
 `wifi`, `contact` and `gift-card` adapters assigned `innerHTML` on every pass even when `renderCard` handed back the
 same string (a slide with no card fields yet), and that write scheduled the next pass. In Chromium one such slide ran
 21 passes in 3 s, against 2 for a `content` slide; it now runs 2. The sleep had read mid-loop and passed. The three

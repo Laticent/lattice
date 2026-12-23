@@ -1019,7 +1019,7 @@ test('a multi-line speaker note is never painted in the Stage caption crawl', as
 	await setEditorContent(
 		page,
 		[
-			'---', 'theme: indaco', '---', '',
+			'---', 'palette: indaco', '---', '',
 			'# Cover', '', 'Opening body text for the cover slide.', '',
 			'---', '<!-- @meta{layout=funnel} -->', '# Signup funnel', '',
 			// MULTI-LINE, as an `@note` the author typed across lines.

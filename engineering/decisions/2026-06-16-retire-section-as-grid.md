@@ -22,7 +22,7 @@ section-as-grid items in `2026-06-11-islands.md` §6 (Phase 4) / §8.8,
 
 Do **not** convert `section` to a named-area grid, and do **not** introduce the
 `.cell-stage` wrapper element it required. Keep authoring/layout exactly as today:
-component bodies stay **direct children of `section`**, so the ~373 `section.X > …`
+layout bodies stay **direct children of `section`**, so the ~373 `section.X > …`
 direct-child selectors are correct **by design**, not a constraint being tolerated.
 
 ## 2. Why — section-as-grid loses more than it wins
@@ -46,7 +46,7 @@ must be re-declared per breakpoint and resist variable content. Section-as-grid
 trades a fluid model for a brittle one.
 
 ### 2.3 It costs feasibility for a marginal payoff
-The migration is ~373 `section.X > …` selectors across every component, each gated by
+The migration is ~373 `section.X > …` selectors across every layout, each gated by
 light+dark pixel-parity — a large, high-risk sweep. The only wins over B were a
 "principled" grid and a soft exact-edge clip (vs today's hard `overflow:hidden`). B
 already delivers deterministic, bounded Cells. The risk/value ratio is upside-down.
@@ -55,7 +55,7 @@ already delivers deterministic, bounded Cells. The risk/value ratio is upside-do
 
 - **The 373-selector debt is dissolved, not paid.** There is no wrapper to insert,
   so `section.X > Y` staying a direct-child selector is the intended, permanent shape.
-  Component authors keep assuming "flex child of `section`."
+  Layout authors keep assuming "flex child of `section`."
 - **The stage's hard clip is canonical.** The "soft exact-edge fade needs the
   A-later stage wrapper" caveat (`stage.css`, `2026-06-15` §4/§8) is resolved by
   *removing the goal*: the section's `overflow:hidden` hard clip is the accepted,

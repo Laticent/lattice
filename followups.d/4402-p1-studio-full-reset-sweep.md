@@ -32,14 +32,14 @@ every Settings section (#4402's census comment). Settings does not move: its own
 Those are the default states only. A static count finds 314 `p`, `h4`–`h6`, `figure`,
 `blockquote`, `dl`, `dd`, `hr`, `fieldset` and `legend` elements in 84 files under `docs/src`
 whose classes do not set both vertical margins (list below). Some sit inside Settings and do not
-move; the component reference pages render Markdown prose inside `.lx-ui` and were not measured.
+move; the layout reference pages render Markdown prose inside `.lx-ui` and were not measured.
 
 ## Plan, ready to run
 
 1. **Census, every state.** Extend #4402's census script (production build, `npm run build:e2e`
    then `preview:e2e`) to open every rail panel, every Settings section, the Coach with findings,
    a Mastro reply with lists, Live connected, the Library with items, the export and share
-   dialogs, the component reference pages and the landing islands, at 1440, 820 and 390. Run it
+   dialogs, the layout reference pages and the landing islands, at 1440, 820 and 390. Run it
    with and without `tokens.css` imported after `tailwind.css`; the diff is the work list.
 2. **Make each spacing explicit, one surface per commit.** For each moved element, write the
    spacing it had as gap on its parent (preferred) or padding on itself, so it no longer depends on

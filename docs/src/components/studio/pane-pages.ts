@@ -15,15 +15,15 @@
 // time, the page that holds the caret (single-slide-render.ts), with the ‹ › verbs stepping through
 // it (StudioShell).
 //
-// The split rule is `paneSplitLine` (lib/authoring/pane-split.mjs), the linter's reading of the SAME `arrangePanes`
+// The split rule is `paneSplitLine` (lib/core/pane-split.mjs), the linter's reading of the SAME `arrangePanes`
 // call the engine makes (lib/core/pane-spec.js), so the map, `lint:deck` and the render cannot disagree about where a
 // slide ends. The lint core re-exports it; this module imports it directly, so a panes deck no longer loads the 256 KB
 // lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). This module loads
 // lazily (StudioShell and PresentOverlay `import()` it).
 
 import { caretProbe } from '@/lib/caret-probe';
-import { paneSplitLine, paneStarts } from '../../../../lib/authoring/pane-split.mjs';
 import { parsePaneMarker } from '../../../../lib/core/meta-door.mjs';
+import { paneSplitLine, paneStarts } from '../../../../lib/core/pane-split.mjs';
 import { PANE_PROBE } from './pane-probe';
 
 
@@ -31,7 +31,7 @@ import { PANE_PROBE } from './pane-probe';
  *  lib/core/meta-door.mjs `parsePaneMarker`, and only a record (`<!-- @meta{pane="…"} -->`) or the engine's internal
  *  comment counts: since the cut the door blanks an old `_pane:` / `pane:` comment, so it puts nothing in a pane
  *  (record note §15). The component is the value's first word unless it is `no-title`. */
-function markerComponent(line: string): string | null {
+function markerLayout(line: string): string | null {
 	const read = parsePaneMarker(line);
 	const pane = read?.spelling === 'record' || read?.spelling === 'internal' ? read.pane : null;
 	if (!pane) return null;
@@ -88,13 +88,13 @@ export function panePageOfCaret(chunk: string, deck: string, caretText: string):
 	return pages.size === 1 ? [...pages][0] : undefined;
 }
 
-/** The components a deck puts in a pane (`<!-- _pane: X -->`, `<!-- {pane="X"} -->`), unique, in order. A saved component
+/** The components a deck puts in a pane (`<!-- _pane: X -->`, `<!-- {pane="X"} -->`), unique, in order. A saved layout
  *  used ONLY in a pane is still used: its CSS has to reach the preview and the export, or the
- *  pane renders unstyled (lib/layout/bridge.js `referencedComponents` reads the same markers). */
-export function paneMarkerComponents(src: string): string[] {
+ *  pane renders unstyled (lib/layout/bridge.js `referencedLayouts` reads the same markers). */
+export function paneMarkerLayouts(src: string): string[] {
 	const out = new Set<string>();
 	for (const line of String(src ?? '').split('\n')) {
-		const cls = markerComponent(line);
+		const cls = markerLayout(line);
 		if (cls) out.add(cls);
 	}
 	return [...out];

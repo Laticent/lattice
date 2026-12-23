@@ -1,8 +1,8 @@
 /**
- * Unit: the flowchart component's server half and the shape of its browser pass.
+ * Unit: the flowchart layout's server half and the shape of its browser pass.
  *
  * The grammar has its own suite (test/unit/core/flowchart-grammar.test.js) and the
- * router its own (graph-layout.test.js). This one holds what the component adds on top:
+ * router its own (graph-layout.test.js). This one holds what the layout adds on top:
  * the figure it emits through the real engine, the escaping of author text, the key
  * span it consumes, and a browser pass that can be serialized at all.
  */

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 venue: hall
 header: "Lattice · Venue is a fixed size"

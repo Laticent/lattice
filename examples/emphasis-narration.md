@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: hd
 pagination: true
 header: "Lattice · emphasis narration"

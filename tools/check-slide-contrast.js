@@ -5,7 +5,7 @@
  *
  * Complements tools/contrast-audit.js rather than duplicating it (HARD RULE #15).
  * That tool checks each theme's own token matrix — the pairs a palette DECLARES.
- * It structurally cannot see a pairing a COMPONENT invents: `--text-secondary`
+ * It structurally cannot see a pairing a LAYOUT invents: `--text-secondary`
  * set on a `--cat-N-pale` panel, `--cat-N-edge` used as a card label, an ink
  * chosen against `--bg-alt` instead of `--bg`. Those only exist once a slide
  * renders. This walks the real DOM of a rendered deck, resolves every text run's
@@ -29,7 +29,7 @@
  * card — markup the CSS allows but no shipped deck writes, so it was measured on a
  * probe deck built to reach it; the DEFAULT variant every deck does render measured
  * 4.95:1 with the washes and 6.34:1 without. `resolveStack` below now walks the ink
- * and the backdrop through the SAME group stack, which is the only way the two can
+ * and the background through the SAME group stack, which is the only way the two can
  * be composited consistently. Validated against sampled pixels: within 0.01 on the
  * nested-wash runs (3.20 vs 3.21, 2.74 vs 2.75) and within 0.07 across the wider
  * set (4.98 / 5.15 / 3.85 / 6.99 modeled against 4.95 / 5.13 / 3.90 / 6.92). `tools/composed-contrast.js` models the same stack
@@ -41,7 +41,7 @@
  * painted in white on the dark rail and is perfectly legible. The four 1.00:1 rows it
  * was excusing were real output from a real bug — in THIS FILE, not in the engine:
  * `underlays()` approximated paint order by DOM order, so it discarded the rail (a
- * later, in-flow sibling) as a backdrop for out-of-flow chrome emitted before it. That
+ * later, in-flow sibling) as a background for out-of-flow chrome emitted before it. That
  * is fixed below, and those four rows are gone.
  *
  * The correction is worth more than the fix. The false claim was adopted as evidence by
@@ -54,9 +54,9 @@
  * not on screen at all. Such a run is neither a pass nor a failure, and no threshold
  * describes it; detecting it needs per-glyph hit-testing this deliberately does not do.
  * Treat a reported failure on text you cannot find in the render as a layering or
- * backdrop-sampling bug to chase, not a contrast one.
+ * background-sampling bug to chase, not a contrast one.
  *
- * KNOWN LIMITATION — RASTER BACKDROPS. Backgrounds are read from `backgroundColor`, so
+ * KNOWN LIMITATION — RASTER BACKGROUND. Backgrounds are read from `backgroundColor`, so
  * text over a photograph or gradient IMAGE resolves to whatever paint sits behind the
  * picture, usually the section canvas. Those rows are noise in both directions and are
  * why `image`-backed slides carry allowlist entries in the invariants gate rather than
@@ -407,7 +407,7 @@ const PROBE = () => {
     // Accumulated coverage must COMPOUND — `a + c.a * (1 - a)` — not snap to 1 on the
     // second layer. Stamping `a: 1` there truncates the stack at two paints and never
     // reaches the opaque base, so two stacked 20%-black washes on white resolved to a
-    // near-white backdrop and a 2.52:1 run was scored as a pass. Reproduced against
+    // near-white background and a 2.52:1 run was scored as a pass. Reproduced against
     // real Chromium: the painted pixel is rgb(163,163,163). The bug predates the
     // sibling-underlay seeding above, which is what made it reachable — `underlays()`
     // deliberately returns MULTIPLE translucent layers.
@@ -440,9 +440,9 @@ const PROBE = () => {
    * after every enclosing `opacity` group has scaled it.
    *
    * `resolveStack` composites the ink all the way down to an opaque triple against the
-   * MODELED backdrop, which is the right answer for this file and the wrong one for a
-   * caller that sampled the backdrop from the rendered pixels instead. A translucent ink
-   * composited over one backdrop and then scored against another is a number describing no
+   * MODELED background, which is the right answer for this file and the wrong one for a
+   * caller that sampled the background from the rendered pixels instead. A translucent ink
+   * composited over one background and then scored against another is a number describing no
    * pixel anywhere — and translucent ink is not an edge case here: the whole
    * `--on-*-secondary` / `-ghost` / `-watermark` ramp is `color-mix(… N%, transparent)`.
    * Ancestor BACKGROUNDS are deliberately not folded in: a pixel sample already contains
@@ -499,11 +499,11 @@ const PROBE = () => {
   // NOT "strictly additive", though an earlier draft of this comment said so and that
   // was wrong. A node that PRECEDES the run but sits in a HIGHER layer was accepted by
   // the old DOM-order rule and is rejected now — correctly, because a `z-index: 1` rail
-  // really does paint OVER in-flow text that follows it, and calling it a backdrop was
+  // really does paint OVER in-flow text that follows it, and calling it a background was
   // the old rule's mistake. A review built the counterexample and rendered it: an
   // absolutely-positioned z-1 panel before an in-flow `<p>` scored 7.17:1 under the old
   // filter and 1.58:1 under this one. Direction defensible, guarantee overstated.
-  // Measured on the three gated galleries: 16 rows GAIN a backdrop and 34 LOSE one.
+  // Measured on the three gated galleries: 16 rows GAIN a background and 34 LOSE one.
   // (An earlier draft of this line said "0 rows lose", which was wrong — the same shape
   // of unverified measurement the paragraph above apologizes for.) All 34 losses are
   // p91 `state-chart lr` SVG runs dropping `OL.state-nodes`/`LI.state-node` from their
@@ -529,7 +529,7 @@ const PROBE = () => {
   // STILL APPROXIMATE, in two named ways. It does not build real stacking contexts
   // (an `opacity`/`transform`/`filter` ancestor makes one, and z-index is scoped to
   // it), and it does not hit-test glyphs, so a box that CONTAINS the run's center but
-  // paints only around it still counts. Both fail toward a backdrop closer to the
+  // paints only around it still counts. Both fail toward a background closer to the
   // truth than the section canvas.
   // `z-index` applies to a positioned box AND to a flex/grid ITEM, which may be
   // `position: static` — a census of the gated galleries found 248 / 248 / 134 such
@@ -627,11 +627,11 @@ const PROBE = () => {
   /**
    * Does a paint this tool CANNOT SAMPLE lie under the run — a raster
    * `background-image`, or a gradient form `gradientPaintsAt` does not evaluate? Every other
-   * backdrop is read off `backgroundColor` and the gradient layers evaluated above, so when the answer is yes the reported ratio is not merely
+   * background is read off `backgroundColor` and the gradient layers evaluated above, so when the answer is yes the reported ratio is not merely
    * approximate, it is measuring the wrong thing: the climb sails past the picture
    * and lands on whatever opaque color sits behind it, usually the section canvas.
    *
-   * Live case: `image statement` builds its backdrop as `div.lattice-bg` (a
+   * Live case: `image statement` builds its background as `div.lattice-bg` (a
    * `background-image: url(…)`) with a `div.image-scrim` gradient over it, and paints
    * white display text on top. Both divs have a fully transparent `backgroundColor`,
    * so the run scored 1.00:1 white-on-white against the section while rendering as
@@ -820,7 +820,7 @@ const PROBE = () => {
       // `visibility:hidden`, because either would take the text back out of the
       // accessibility tree, which is the whole point of the idiom. So they walk
       // straight past the two guards above and get scored against whatever
-      // backdrop the ancestor chain resolves to — the same false-positive class
+      // background the ancestor chain resolves to — the same false-positive class
       // the SVG `<desc>`/`<style>` exclusion below exists for, and the same fix:
       // text the renderer never draws is not a contrast finding.
       //
@@ -872,7 +872,7 @@ const PROBE = () => {
       // `underlays`. Cheap, and exact where the element box is not.
       const tr = document.createRange();
       tr.selectNodeContents(n);
-      // #1704's resolveStack (ink and backdrop through the SAME opacity-group
+      // #1704's resolveStack (ink and background through the SAME opacity-group
       // stack) with the run's own rect hoisted, so `rasterUnder` below tests the
       // glyphs' box rather than the element's.
       const trect = tr.getBoundingClientRect();
@@ -887,9 +887,9 @@ const PROBE = () => {
         fg: fgc.map(Math.round), bg: bg.map(Math.round),
         r: +ratio(fgc, bg).toFixed(2), need: AA,
         exempt: exemptInks.has(fgc.map(Math.round).join(',')),
-        imgBackdrop: rasterUnder(el, trect),
+        imgBackground: rasterUnder(el, trect),
         // The glyphs' own box in viewport coordinates, carried so a caller that samples
-        // the backdrop from RENDERED PIXELS rather than from the ancestor chain knows
+        // the background from RENDERED PIXELS rather than from the ancestor chain knows
         // where to look (tools/check-player-contrast.js). Costs nothing here.
         rect: { x: trect.x, y: trect.y, w: trect.width, h: trect.height },
         ink: inkAsPainted(el, fg),
@@ -938,10 +938,10 @@ const PROBE = () => {
           fg: fgc.map(Math.round), bg: bg.map(Math.round),
           r: +ratio(fgc, bg).toFixed(2), need: AA,
           exempt: exemptInks.has(fgc.map(Math.round).join(',')),
-          imgBackdrop: rasterUnder(el),
+          imgBackground: rasterUnder(el),
           // The OWNER's box, not the pseudo's — CSS exposes no rect for a pseudo-element.
           // Flagged as such so a pixel-sampling caller knows this one box is an
-          // approximation and can keep the modeled backdrop instead of trusting a sample
+          // approximation and can keep the modeled background instead of trusting a sample
           // that may land beside the pseudo rather than under it.
           rect: (() => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })(),
           rectIsOwner: true,
@@ -985,7 +985,7 @@ async function main() {
       console.log(
         `  p${String(b.page).padStart(2)} ${b.cls.padEnd(30).slice(0, 30)} ${b.tag.padEnd(14)}` +
         ` ${String(b.fs).padStart(5)}px/${String(b.w).padEnd(3)} ${b.r.toFixed(2)}:1 (need ${b.need})` +
-        `  fg rgb(${b.fg}) on rgb(${b.bg})${b.imgBackdrop ? '  [image backdrop — ratio not measurable]' : ''}\n      "${b.text}"`
+        `  fg rgb(${b.fg}) on rgb(${b.bg})${b.imgBackground ? '  [image background — ratio not measurable]' : ''}\n      "${b.text}"`
       );
     }
     // font-size report for the matrix axis labels specifically

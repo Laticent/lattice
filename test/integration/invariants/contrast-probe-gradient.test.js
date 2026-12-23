@@ -20,7 +20,7 @@ const page = (inner) => `<!doctype html><html><body style="margin:0;font:32px sa
 <section data-lattice-slide="1" class="probe" style="position:relative;width:1280px;height:720px;overflow:hidden;background-color:${NAVY}">${inner}</section></body></html>`;
 const at = (top, left, color, text) => `<div style="position:absolute;top:${top}px;left:${left}px;color:${color}">${text}</div>`;
 
-describe('contrast probe: gradient backdrops', () => {
+describe('contrast probe: gradient backgrounds', () => {
   let browser;
   before(async () => { browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] }); });
   after(async () => { if (browser) await browser.close(); });
@@ -81,7 +81,7 @@ describe('contrast probe: gradient backdrops', () => {
   // ── The evaluator against the REAL pixel ─────────────────────────────────────────────────
   // A claim that the evaluator handles a gradient form is a claim about Chromium's pixels, so each
   // form below is compared with the pixel the browser actually paints: the same page is rendered
-  // twice, once with the text (the probe reads its backdrop) and once with the text hidden (a 1x1
+  // twice, once with the text (the probe reads its background) and once with the text hidden (a 1x1
   // screenshot at the text's center reads the paint behind it).
   const BOX = 'position:absolute;left:100px;top:100px;width:400px;height:100px;background-color:#ffffff;';
   const pixelCase = async (boxCss, x, y) => {
@@ -120,6 +120,6 @@ describe('contrast probe: gradient backdrops', () => {
 
   test('real pixel: the evaluator is not a no-op (the same cases differ from the bare background-color)', async () => {
     const withG = await pixelCase('background-image:linear-gradient(to top right,#000,#fff)', 400, 180);
-    assert.ok(withG.got.some((v) => v !== 255), `a gradient must change the backdrop from the white color: ${withG.got}`);
+    assert.ok(withG.got.some((v) => v !== 255), `a gradient must change the background from the white color: ${withG.got}`);
   });
 });

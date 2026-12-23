@@ -558,7 +558,7 @@ describe('scatter kernel', () => {
         '.scatter-label inherits its size from .cart-series — the kernel must wrap to the same number');
     });
 
-    test('FS.size matches the .scatter-size-value size this component paints', () => {
+    test('FS.size matches the .scatter-size-value size this layout paints', () => {
       const css = fs.readFileSync(path.join(ROOT, 'scatter/scatter.styles.css'), 'utf8');
       const rule = css.match(/\.scatter-size-value \{[^}]*\}/)[0];
       assert.equal(FS.size, Number(rule.match(/font-size:\s*([\d.]+)px/)[1]));

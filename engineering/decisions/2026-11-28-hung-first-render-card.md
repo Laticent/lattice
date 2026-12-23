@@ -56,7 +56,7 @@ settles. The owner accepted that cost: "On a very slow machine the card may flas
 
 Retry starts a fresh render. The lazy loaders cache their promise, and the browser's module map shares one fetch per
 URL, so a request that NEVER answers holds the fresh render too: only the network answering, or a reload, ends it.
-Retry recovers once the stalled step has answered or failed: a failed theme fetch is dropped from the theme fetcher's
+Retry recovers once the stalled step has answered or failed: a failed palette fetch is dropped from the palette fetcher's
 cache, so Retry fetches it again (`docs/e2e/preview-hung-render.spec.ts`).
 
 ## Evidence
@@ -64,6 +64,6 @@ cache, so Retry fetches it again (`docs/e2e/preview-hung-render.spec.ts`).
 `DeckPreview.test.tsx` (fake time): no card at 29,999 ms, the card at 30,000 ms, the bar over a revealed slide, the
 card clears on settle, Retry renders again, and a stale clock raises nothing. `docs/e2e/preview-hung-render.spec.ts`
 (Playwright's page clock; desktop, webkit-tablet, webkit-phone, gecko): a held lazy chunk shows the card at 30 s and
-clears when the chunk answers; a held theme shows the card, fails, and Retry renders. Every positive arm fails on the code
+clears when the chunk answers; a held palette shows the card, fails, and Retry renders. Every positive arm fails on the code
 before this change; the negative arms (a stale clock, a non-loader host) fail when their guard is removed, and the
 oldest-render and newest-only arms fail on the first cut.

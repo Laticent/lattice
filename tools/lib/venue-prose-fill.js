@@ -1,5 +1,5 @@
 /**
- * venue-prose-fill — write N words into a one-block prose component's primary slot.
+ * venue-prose-fill — write N words into a one-block prose layout's primary slot.
  *
  * The inverse of `lib/authoring/venue-prose.js`, which COUNTS the words in that slot: that reader
  * and this writer name the same five slots, so a slide filled to N words reads back as N. Shared by
@@ -14,7 +14,7 @@ const NESTED = /^([ \t]{2,}[-*+][ \t]+)(.+)$/m;
 // A prose line: not a directive, code span, image, list item, quote, table, heading or tag.
 const PLAIN = /^(?![ \t]*(?:<|`|!\[|[-*+][ \t]|\d+\.[ \t]|>|\||#))\S.*$/m;
 
-/** The slide markdown with `comp`'s primary slot holding `n` words, or null for a component with no slot reader. */
+/** The slide markdown with `comp`'s primary slot holding `n` words, or null for a layout with no slot reader. */
 function fillSlot(comp, md, n) {
   const src = String(md);
   switch (comp) {

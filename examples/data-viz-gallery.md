@@ -2,9 +2,9 @@
 
 # Data visualization
 
-`28 components`
+`28 layouts`
 
-Every chart component in one deck — the full charting surface.
+Every chart layout in one deck — the full charting surface.
 
 
 ---

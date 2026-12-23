@@ -1,12 +1,12 @@
 ---
 status: shipped
 summary: >
-  Theme identity got one owner (the manifest) in #1668; the theme GRAPH did not. A palette's
+  Palette identity got one owner (the manifest) in #1668; the palette GRAPH did not. A palette's
   parent was declared twice — `extends` in the manifest, `@import 'x'` in the CSS — and three
   distinct regexes re-derived it from the CSS. They had drifted (the emulator's missed a
   minified `@import"indaco"` the other two handled), latently rather than live. The emulator
   also flattened imports itself and inlined its own stylesheet, which is why nobody noticed
-  that the engine's `render().css` was WRONG on the CLI path for every `-dark` theme — ~2 KB
+  that the engine's `render().css` was WRONG on the CLI path for every `-dark` palette — ~2 KB
   of scaffold against ~768 KB. This note makes the manifest the contract for DISCOVERY: one
   `themeChain(name)` from `extends`, baked into one generated edge map, used by the CLI, the
   browser and the Marp bundler alike. It does NOT make the CSS directive decorative — the
@@ -17,7 +17,7 @@ summary: >
   a regression.
 ---
 
-# The manifest is the theme contract; the CSS directives are Marp's copy
+# The manifest is the palette contract; the CSS directives are Marp's copy
 
 **Date:** 2026-08-16
 **Status:** shipped
@@ -58,7 +58,7 @@ wrapper to scaffold-only CSS"* — and the emulator's copy never received the fi
 fixed in one of the places it existed.
 
 **Be precise about the severity: that divergence was LATENT, not live.** The emulator only
-ever reads `themes/*.css`, which are all source-form with the space; the minified form is
+ever reads `palettes/*.css`, which are all source-form with the space; the minified form is
 served only to the browser, where the docs resolver handled it. So no shipped render was
 wrong. What the divergence demonstrates is that a fix applied to one copy does not reach
 the others — the standing cost of duplicated derivation, not a fire.
@@ -69,7 +69,7 @@ that regex `@import` for their own purposes: `tools/build-docs-portal.js`,
 `tools/derive-cat-ink.js`, `tools/derive-chart-cat-ink.js`, `tools/contrast-audit.js`,
 `tools/cvd-audit.js`, `checkThemeRoles`, and six palette tests — several still carrying the
 `\s+` form. They are a knowing scope boundary, not a claim of completeness: they read
-source-form themes off disk, where the whitespace divergence cannot bite. Converting them
+source-form palettes off disk, where the whitespace divergence cannot bite. Converting them
 is worth a follow-up; this note does not.
 
 **FOLLOW-UP LANDED (2026-08-17): the five `tools/` flatteners are converted.** All five now
@@ -104,7 +104,7 @@ count was low and two of them are not palette tests.
 
 ## 2. The latent defect this hides
 
-The emulator does not use the engine's theme resolution at all. It flattens imports itself
+The emulator does not use the engine's palette resolution at all. It flattens imports itself
 (`loadPaletteWithImports`, `lattice-emulator.js:696`), builds `paletteCSS + layoutCSS` by
 hand (`:728`), and takes only `rendered.html` from the engine — `rendered.css` is discarded.
 
@@ -117,7 +117,7 @@ engine .css with indaco also registered:     767,712 bytes
 ```
 
 The CLI registers exactly one palette. Anyone calling `engine.render().css` from a
-CLI-shaped setup gets an unstyled deck for any `-dark` theme, and no gate would catch it —
+CLI-shaped setup gets an unstyled deck for any `-dark` palette, and no gate would catch it —
 nor would the corpus harness this note originally cited as evidence (§8).
 
 ## 3. The distinction #1668 missed
@@ -126,7 +126,7 @@ nor would the corpus harness this note originally cited as evidence (§8).
 Marp needs it." Correct, and beside the point. The better question is **"who DISCOVERS the
 graph?"**
 
-- **The manifest is the contract for DISCOVERY** — which themes exist, what each extends,
+- **The manifest is the contract for DISCOVERY** — which palettes exist, what each extends,
   which files to load. No first-party path re-derives that from a stylesheet any more.
 - **`@theme` and `@import` stay in the CSS**, gated against the manifest so they cannot lie.
 
@@ -148,7 +148,7 @@ decorative.
 **CORRECTED 2026-08-17 — that follow-up was investigated and rejected.** Composition is
 content-addressed **by design**, not by omission: the store serves `addThemes([{name, css}])`
 callers who have no manifest and never will, so a manifest-driven path could only sit in FRONT
-of the content scan, making two derivations of one fact inside the component that was correct
+of the content scan, making two derivations of one fact inside the layout that was correct
 all along. It also costs nothing worth reclaiming — about a fifth of a percent of an uncached
 compose (quote the order, not the digits: the compose swings 26-31 ms run to run). What the investigation did find is that the two SURVIVING content scanners had already
 drifted apart (the bare `@import x;` form resolved in `flattenCssImports` and was invisible to
@@ -163,11 +163,11 @@ source file is itself a published export.
 
 **One pure resolver, two bindings** (the `lint-core` / `lint.js` shape, HARD RULE #7):
 
-- `lib/theme/chain.mjs` — PURE, fs-free, browser-safe. `themeChain(name, edges)` walks a
+- `lib/palette/chain.mjs` — PURE, fs-free, browser-safe. `themeChain(name, edges)` walks a
   `{ name → extends }` map and returns the ordered chain **parent-first**, so a child's
   `:root` overrides its parent at equal specificity (the order `loadPaletteWithImports`
   produces today). Cycles and unknown names terminate rather than throw.
-- `lib/theme/edges.generated.mjs` — the `{ name → extends }` map, baked from every manifest
+- `lib/palette/edges.generated.mjs` — the `{ name → extends }` map, baked from every manifest
   by `tools/build-theme-catalog.js`. Every runtime imports this ONE file: the CLI, the unit
   suite, and the browser bundle. It deliberately does not live in the docs catalog — that
   home is unreachable from Node, which is exactly how a second copy would start. (The
@@ -188,7 +188,7 @@ source file is itself a published export.
 
 `ThemeStore.resolveThemeImports` stays. It inlines `@import 'x'` against whatever is
 registered, and it must, because the store serves callers who never touched a manifest —
-the Studio's user-authored themes, a shared deck payload, an external `./engine` consumer.
+the Studio's user-authored palettes, a shared deck payload, an external `./engine` consumer.
 The store is the last line, working from content alone.
 
 The difference after this change is that **every first-party caller registers the whole
@@ -199,13 +199,13 @@ note claimed the opposite; see §3.
 
 ## 6. Cost, and who pays
 
-- **On-disk themes need a manifest.** All 32 have one, the schema already requires `name`,
-  and the CLI only ever loads from `PKG_ROOT/themes/`, so out-of-tree CLI themes are not a
+- **On-disk palettes need a manifest.** All 32 have one, the schema already requires `name`,
+  and the CLI only ever loads from `PKG_ROOT/themes/`, so out-of-tree CLI palettes are not a
   thing today.
-- **Studio-authored themes are unaffected** — they register via `addThemes([{name, css}])`
-  with no file and no manifest. The manifest drives *discovery of on-disk themes*, not
+- **Studio-authored palettes are unaffected** — they register via `addThemes([{name, css}])`
+  with no file and no manifest. The manifest drives *discovery of on-disk palettes*, not
   registration in general.
-- **The published `themes/*.css` Marp export is unaffected** — the directives stay.
+- **The published `palettes/*.css` Marp export is unaffected** — the directives stay.
 - **Chain depth is 2 at most.** 18 of 32 declare `extends`; the deepest are the four
   `a11y-*` palettes (`a11y-deuteranopia` → `a11y-base` → `onyx`). This is a walk, not a
   graph problem.
@@ -214,7 +214,7 @@ note claimed the opposite; see §3.
 
 The first cut of this change added `checkThemeGraph`. It was **deleted before merge**:
 `checkThemeRoles` (G2) has compared `extends` against the CSS `@import` since before this
-work, and side-by-side over ten mutated theme directories the two had an *identical* firing
+work, and side-by-side over ten mutated palette directories the two had an *identical* firing
 set and identical blind spots. Worse, they used different regexes and disagreed on day one —
 on the minified `@import"indaco";` form the dist build actually ships, G2 errored and the new
 gate passed.
@@ -233,7 +233,7 @@ and CSS agreeing on a bad target) passes G2. `test/unit/theme/chain.test.js` is 
 
 Rewritten after the adversarial trio. **The first version of this section was vacuous** and
 that is worth recording: it cited "4224 renders unchanged" from a harness that registers
-every theme up front and touches only `lib/engine` — which this change does not modify. The
+every palette up front and touches only `lib/engine` — which this change does not modify. The
 inputs were byte-identical across both commits, so the fingerprints matched *by
 construction*. It could not have caught a regression.
 
@@ -259,7 +259,7 @@ The 2376 is the positive control: exactly the set §2's fix targets, and nothing
   **767,712** chain-registered, measured on a `# x` deck against `dist/lattice.css`. (Figures
   move with the deck — an earlier draft quoted them without their conditions.)
 - **Suites:** root 6167 pass / 0 fail; integration 720 pass / 0 fail / 7 skipped (run ALONE —
-  it races the unit tier on `lib/components/`); docs 3074 pass, typecheck clean, build 88
+  it races the unit tier on `lib/layouts/`); docs 3074 pass, typecheck clean, build 88
   pages; `lint` clean; `build:check` OK.
 - **Staleness of `edges.generated.mjs` is gated** in all three directions (new manifest,
   deleted manifest, changed `extends`) via `theme-catalog --check`, wired into `build:check`.
@@ -275,7 +275,7 @@ pattern held a fifth time — the gate fix closed four holes and opened three:
   `return` at all. That entry registers nothing and returns a `false` nobody checks —
   the exact silent no-op the gate exists to abolish, reachable through the gate.
 - **`async`.** `…map(async x => ({…}))` produces an array of PROMISES, carrying
-  neither name nor css. Zero themes registered, gate silent.
+  neither name nor css. Zero palettes registered, gate silent.
 - **A false positive on correct code.** A `return` inside an object method, a getter
   or a class body inside the callback was attributed to the callback, so legitimate
   call sites were reported — which is how an allowlist stops meaning anything.
@@ -302,7 +302,7 @@ the live enforcement — including the docstring of the module this whole note i
 - **The live Playground and the Studio's Export-to-Marp zip.** `deck-export.js` changed how
   bundle members are chosen, and its own failure mode is "renders stripped on the recipient's
   machine, where we never see it." `THEME_EDGES` is confirmed present in the shipped browser
-  chunk and the closure was proven equivalent over all 32 themes against the real minified
+  chunk and the closure was proven equivalent over all 32 palettes against the real minified
   served bytes — but nobody clicked Export and opened the zip. **UNVERIFIED.**
 - ~~A real marp-cli render~~ — **DONE, 2026-08-16.** marp-cli 4.5.0 (marp-core 4.4.0) was
   installed and run against the real `dist/marp-kit`. Results, all confirming the kit works:
@@ -331,5 +331,5 @@ Replacing the emulator's layout-CSS read with a plain `readFileOrDie` dropped th
 an imported sheet's tokens vanished from the render. The justification in the code ("the
 layout sheet never carries a theme-name import") was true of the default `dist/lattice.css`
 and false of the input the flag exists to accept. Fixed with `flattenCssImports` in
-`lib/theme/chain.mjs` — one named helper, `\s*` so it handles the minified form, for the one
+`lib/palette/chain.mjs` — one named helper, `\s*` so it handles the minified form, for the one
 input that has no manifest and never will.

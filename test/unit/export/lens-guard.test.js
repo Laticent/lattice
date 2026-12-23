@@ -1,4 +1,4 @@
-'use strict';
+
 // The #2053 check pairs each kept slide with its slide in the full render (lib/export/lens-guard.js). The classes the
 // engine stamps for positional rules follow a slide's place, so they must not stop a kept slide from pairing: an
 // unpaired slide is never compared, and a hidden sentence would ship in the lens's file.
@@ -22,4 +22,27 @@ test('a slide whose only classes are positional pairs with the same slide that e
 
 test('an author class that is not positional still keeps two slides apart', () => {
   assert.notEqual(sectionKey(slide(1, 'hushed content')), sectionKey(slide(1, 'content')));
+});
+
+test('a kept slide pairs although the cut rewrote the stylesheet it holds', () => {
+  // The cut writes the rules that pick a slide by its place to the places its slides take (lib/core/lente-cut.mjs).
+  const full = ['<section id="1"><style>section:nth-of-type(4) p{display:none}</style><h1>One</h1></section>'];
+  const cut = ['<section id="1"><style>section:is(:nth-of-type(2)) p{display:none}</style><h1>One</h1></section>'];
+  assert.deepEqual(pairSections(full, cut), [0]);
+  assert.notEqual(sectionKey('<section><style>x</style><h1>One</h1></section>'), sectionKey('<section><style>x</style><h1>Two</h1></section>'));
+});
+
+test('the sheet is emptied on the text itself: a letter that grows when lower-cased does not shift the cut', () => {
+  // 'İ' lower-cases to two code units; offsets from a lower-cased copy would cut into the sheet or the slide after it.
+  const before = 'İ'.repeat(40);
+  const full = [`<section id="4"><p>${before}</p><style>section:nth-of-type(4) p{display:none}</style><p>after</p></section>`];
+  const cut = [`<section id="2"><p>${before}</p><style>section:is(:nth-of-type(2)) p{display:none}</style><p>after</p></section>`];
+  assert.deepEqual(pairSections(full, cut), [0]);
+  assert.match(sectionKey(cut[0]), /<style><\/style><p>after<\/p>/);
+});
+
+test('an unclosed sheet runs to the end of the section, as the browser reads it, so its slide still pairs', () => {
+  const full = ['<section id="4"><h1>One</h1><style>section:nth-of-type(4) p{display:none}</section>'];
+  const cut = ['<section id="2"><h1>One</h1><style>section:is(:nth-of-type(2)) p{display:none}</section>'];
+  assert.deepEqual(pairSections(full, cut), [0]);
 });

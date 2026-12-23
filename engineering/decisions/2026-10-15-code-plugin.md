@@ -44,9 +44,9 @@ contract), `2026-10-14-plugin-inline-door.md` (the `@kind{…}` inline form this
   ````
 
   The fence keeps the language. A deck sets defaults once in front matter (`code: numbers, format`).
-- **Themes stop knowing highlight.js exists.** The twelve `--hljs-*` tokens become role tokens
-  (`--syntax-keyword`, `--syntax-string`, …). Every committed theme declares them; `derive.js` computes
-  them for a theme the Studio derives from a palette. The map from highlight.js classes to roles lives in
+- **Palettes stop knowing highlight.js exists.** The twelve `--hljs-*` tokens become role tokens
+  (`--syntax-keyword`, `--syntax-string`, …). Every committed palette declares them; `derive.js` computes
+  them for a palette the Studio derives from a palette. The map from highlight.js classes to roles lives in
   one stylesheet inside the plugin (`code.styles.css`). (Correction after review: a few other places
   still name highlight.js classes — the Mermaid plugin's source styles, the Studio's Compose preview,
   the shell grammar — so a different highlighter would touch those too.)
@@ -72,7 +72,7 @@ Four read-only agents mapped the current wiring; the numbers below were re-measu
   lets the recipient's marp-core highlight it, without Lattice's shell grammar
   (`lib/core/marp-fidelity.js:194-204`).
 
-**The code components add no highlighting.** `code` is CSS and a manifest. `compare-code` splits columns on
+**The code layouts add no highlighting.** `code` is CSS and a manifest. `compare-code` splits columns on
 `<p><code>` labels with regexes (`compare-code.transform.js:29-71`). Focus and build stepping wrap lines in
 `<span class="ln">` through `splitCodeLines` (`lib/core/collections.js:241`). There are no line numbers,
 no file title, and no diff marks beyond highlight.js's `diff` grammar.
@@ -86,8 +86,8 @@ note keeps it.
 **Tokens.** Fourteen tokens color code: `--code-bg`, `--code-text` and twelve `--hljs-*`. Every one of the
 18 base themes hand-sets all twelve; the `-dark` variants inherit them. Two gates police them:
 `checkHljsContrast` (4.5:1 against `--code-bg`) and `checkHljsSeparation` (distinguishable under simulated
-color blindness). `derive.js:688-707` already computes ten of the twelve from the palette for Studio themes;
-`--hljs-params` and `--hljs-tag` are not derived. No theme CSS uses an `.hljs-*` selector; the coupling is in
+color blindness). `derive.js:688-707` already computes ten of the twelve from the palette for Studio palettes;
+`--hljs-params` and `--hljs-tag` are not derived. No palette CSS uses an `.hljs-*` selector; the coupling is in
 the token *names*, which name a library rather than a role (HARD RULE #11).
 
 **Formatting does not exist.** No formatter is in `package.json` or `docs/package.json`, and no render path
@@ -171,7 +171,7 @@ become two more writers of the same per-line state.
 
 **Every fence gets the panel.** A code block is an object on the slide, so it carries `--code-bg`, the
 padding and the radius on a plain slide exactly as on a `code` slide. One syntax palette then has one
-background to be measured against, and the contrast gates measure what ships. The `code` component keeps
+background to be measured against, and the contrast gates measure what ships. The `code` layout keeps
 what it adds on top: the full-height composition and the column layout of `compare-code`.
 
 **Role tokens replace library tokens.** Proposed set (12 today become 14; names are roles, HARD RULE #11):
@@ -193,11 +193,11 @@ what it adds on top: the full-height composition and the column layout of `compa
 | `--syntax-inserted` | (none; borrowed variable) | addition, plus a tinted line background |
 | `--syntax-deleted` | (none; borrowed literal) | deletion, plus a tinted line background |
 
-- `derive.js` computes the roles for a theme the Studio derives from a palette, with the existing
-  `ensureContrast` floor; every committed theme declares its own (the shipped table above is what
+- `derive.js` computes the roles for a palette the Studio derives from a palette, with the existing
+  `ensureContrast` floor; every committed palette declares its own (the shipped table above is what
   `code.styles.css` maps).
 - `lib/tokens/crosswalk.js` records each `--hljs-*` → `--syntax-*` rename, so `checkRetiredTokenNames`
-  catches an old name in a theme. An external theme that sets `--hljs-*` falls back to the engine's
+  catches an old name in a palette. An external palette that sets `--hljs-*` falls back to the engine's
   default syntax colors until it renames: a changelog **Breaking:** line.
 - `checkHljsContrast` and `checkHljsSeparation` are renamed and read the role tokens. They gain the two
   diff roles and keep their thresholds.
@@ -314,7 +314,7 @@ One branch, one PR, one commit per slice; each slice builds and tests on its own
    change to `lib/plugins/README.md`, `plugin.schema.json` and `resolve.js`.
 3. **Studio loading**: drop the esbuild swap; core + per-language payload. Route-budget numbers
    before and after.
-4. **Panel on every fence + role tokens**: crosswalk, derive, both gates, print mode, the 18 themes,
+4. **Panel on every fence + role tokens**: crosswalk, derive, both gates, print mode, the 18 palettes,
    docs (defects 1, 6, 10).
 5. **`@code{…}` record**: title, numbers, focus, mark, diff, wrap; deck defaults; lint for bad line
    references.
@@ -324,10 +324,10 @@ One branch, one PR, one commit per slice; each slice builds and tests on its own
 Proof:
 
 - **Demo deck** `examples/code-plugin.md` (HARD RULE #9): a plain-slide fence, the `code` and
-  `compare-code` components, title/numbers/focus/mark/diff, a formatted TypeScript, Python and SQL block,
+  `compare-code` layouts, title/numbers/focus/mark/diff, a formatted TypeScript, Python and SQL block,
   a formatter failure, and a mermaid fence beside a highlighted one.
-- **Visual review** across all 18 themes, dark and light, with `tools/pixel-check.js`; reviewer agents
-  fan out per theme group (QUALITY BAR).
+- **Visual review** across all 18 palettes, dark and light, with `tools/pixel-check.js`; reviewer agents
+  fan out per palette group (QUALITY BAR).
 - **Export sign-off.** Formatting changes the bytes of exported decks, so the demo renders to PDF in
   dark and light and stops for your sign-off before merge (QUALITY BAR, export exception).
 - **Performance** (HARD RULE #19): `npm run bench` before and after, with a scenario for a deck with no
@@ -339,8 +339,8 @@ Proof:
 
 1. **Config is the `@code{…}` span above the fence.** The fence info string is not a second grammar.
 2. **Every fence gets the panel**, on a plain slide as on a `code` slide. There is one syntax palette.
-3. **`--hljs-*` is renamed to the role tokens `--syntax-*`**, derived for every theme. A theme may override
-   any of them. This is a breaking change for external themes, recorded in the changelog and the crosswalk.
+3. **`--hljs-*` is renamed to the role tokens `--syntax-*`**, derived for every palette. A palette may override
+   any of them. This is a breaking change for external palettes, recorded in the changelog and the crosswalk.
 4. **Formatting uses Prettier first, with two exceptions where Prettier is absent or bloated:** ruff for
    Python and sql-formatter for SQL. Everything is self-hosted and loaded per language. Go and the other
    languages stay unformatted, with a lint warning. The owner asked for no bloat; per-language loading means
@@ -360,7 +360,7 @@ Proof:
 7. **Copy buttons on a code block, off by default** — see the slice 9 entry in §11. `@code{copy}` turns them on for one
    block and `code: copy` in the front matter for every block. Two small on-brand icon buttons, top right of
    the panel, each with a tooltip: copy as code (plain source) and copy as HTML (the highlighted block with
-   the theme's colors resolved inline, so it pastes colored into a document or an email). Only on surfaces
+   the palette's colors resolved inline, so it pastes colored into a document or an email). Only on surfaces
    a person reads in a browser (the Studio, the Playground, the HTML player); never in a PDF, a PPTX or an
    image, whose capture runs in a browser too.
 
@@ -376,7 +376,7 @@ Proof:
 - 2026-10-15: audit, bake-off and owner decisions recorded. Building slice 1.
 - 2026-10-15: slices 1-3 shipped (line model, the plugin and lazy grammars, per-deck grammars in the Studio).
 - 2026-10-15: slice 4 — the panel on every fence and the `--syntax-*` roles. Three things the plan did not foresee:
-  the theme spec named the tokens (the owner chose to amend the unsigned 1.0 draft); half the dark variants paint
+  the palette spec named the tokens (the owner chose to amend the unsigned 1.0 draft); half the dark variants paint
   `--code-bg` the same as the slide, so the panel gained an inner edge (`--code-edge`); and the four optional roles
   stay out of `REQUIRED_TOKENS` (the engine defaults them) but are derived and serialized as known names
   (`OPTIONAL_TOKENS`). Defect 4 is re-stated, not withdrawn: Mermaid's own CSS flattens its source colors on a diagram

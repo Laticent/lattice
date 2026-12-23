@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: portrait
 pagination: true
 header: "Lattice · inventory split pages"
@@ -76,5 +76,5 @@ A portrait page takes one row at a time. The insight closes the run once, and ev
 
 `Related`
 
-- `inventory-insight-fit.md` — the same component at landscape
+- `inventory-insight-fit.md` — the same layout at landscape
 - `inventory.gallery.md` — every look with the gallery's copy

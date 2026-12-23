@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "progress",
   "adapt": {
     "mode": "reflow",
@@ -10,10 +10,10 @@
       "eyebrow"
     ]
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "canvas",
-  "substance": "series",
+  "frame": "canvas",
+  "content": "series",
   "render": "html",
   "renderNote": "Each bar is an HTML box whose width is its percentage. One number per row needs no shared coordinate system, and keeping the label as prose lets it wrap and stay selectable — an SVG bar would buy nothing but a text-wrapping problem.",
   "kernel": {
@@ -47,7 +47,6 @@
   ],
   "searchTerms": ["progress", "goal", "completion", "fundraising", "percent done", "target"],
   "description": "Horizontal progress bars — one row per item, percentage filled.",
-  "purpose": "Use for status-tracking across multiple parallel items (project readiness, OKR progress, capacity utilization). Status colors via the chart-status vocabulary (on-track / done / live, at-risk / warn, blocked / fail, deferred).",
   "excludes": [
     "claim-bleed"
   ],
@@ -86,6 +85,9 @@
     "sample": "<!-- @meta{progress} -->\n\n## Stress test — eight workstreams, full status range, one honest pill.\n\n- Signal Intake `92%` `on-track`\n- Scoring policy `68%` `at-risk`\n- Decision Log `81%` `on-track`\n- Per-team calibration `34%` `deferred`\n- Adoption `12%` `blocked`\n- Decision-log audit trail `100%` `done`\n- Recalibration playbook `45%` `deferred`\n- Auditor export rollout `73%` `on-track`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for status-tracking across multiple parallel items (project readiness, OKR progress, capacity utilization). Status colors via the chart-status vocabulary (on-track / done / live, at-risk / warn, blocked / fail, deferred)."
+    },
     {
       "title": "Parallel workstreams at a glance",
       "body": "When the audience needs to scan five to eight workstreams and immediately spot the ones in trouble. The bar length carries the magnitude; the status pill carries the verdict."

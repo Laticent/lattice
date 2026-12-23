@@ -1,4 +1,4 @@
-// Measure the component intent ranker against its alternatives — the harness behind
+// Measure the layout intent ranker against its alternatives — the harness behind
 // engineering/decisions/2026-08-09-on-device-intent-routing.md (#1440).
 //
 // It measures WHAT SHIPS: `docs/src/lib/intent-search.ts` is bundled with esbuild and
@@ -23,17 +23,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const DEV = process.argv.includes('--dev');
 
-const catalogRaw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const catalogRaw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 const CATALOG = catalogRaw.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function || '',
-	form: c.form || '',
-	substance: c.substance || '',
+	purpose: c.purpose || '',
+	frame: c.frame || '',
+	content: c.content || '',
 	family: '',
 	familyLabel: '',
 	description: c.description || '',
-	purpose: c.purpose || '',
+	lead: c.lead || '',
 	tags: Array.isArray(c.tags) ? c.tags : [],
 	searchTerms: Array.isArray(c.searchTerms) ? c.searchTerms : [],
 }));
@@ -83,7 +83,7 @@ try {
 	console.error('The "before this change" row needs Fuse: run `npm --prefix tools/search-bakeoff/libs install` first.');
 	throw err;
 }
-const hay = (c) => `${c.name} ${c.tags.join(' ')} ${c.bucket} ${c.function} ${c.substance} ${c.description}`.toLowerCase();
+const hay = (c) => `${c.name} ${c.tags.join(' ')} ${c.bucket} ${c.purpose} ${c.content} ${c.description}`.toLowerCase();
 const fuse = new Fuse(CATALOG, {
 	keys: [
 		{ name: 'name', weight: 0.55 },
@@ -110,11 +110,11 @@ const RANKERS = {
 const FIELDS = (c) => ({
 	name: c.name.replace(/-/g, ' '),
 	tags: c.tags.join(' ').replace(/-/g, ' '),
-	facets: `${c.function} ${c.bucket} ${c.form} ${c.substance}`,
+	facets: `${c.purpose} ${c.bucket} ${c.frame} ${c.content}`,
 	description: c.description,
-	purpose: c.purpose,
+	lead: c.lead,
 });
-const WEIGHTS = { name: 3, tags: 2.2, facets: 1, description: 1.4, purpose: 1 };
+const WEIGHTS = { name: 3, tags: 2.2, facets: 1, description: 1.4, lead: 1 };
 try {
 	const [{ default: winkNLP }, { default: model }, { default: bayes }, { default: winkBm25 }] = await Promise.all([
 		import('wink-nlp'),
@@ -136,7 +136,7 @@ try {
 	nb.defineConfig({ considerOnlyPresence: true, smoothingFactor: 0.5 });
 	for (const c of CATALOG) {
 		const f = FIELDS(c);
-		nb.learn(`${f.name} ${f.name} ${f.name} ${f.tags} ${f.tags} ${f.facets} ${f.description} ${f.purpose}`, c.name);
+		nb.learn(`${f.name} ${f.name} ${f.name} ${f.tags} ${f.tags} ${f.facets} ${f.description} ${f.lead}`, c.name);
 	}
 	nb.consolidate();
 	RANKERS['wink naive Bayes'] = (q) => {
@@ -168,7 +168,7 @@ const corpus = buildCorpus(ROOT, NAMES);
 const split = DEV ? 'dev' : 'test';
 const authored = (f) => JSON.parse(readFileSync(join(HERE, f), 'utf8'));
 const pick = (key) => corpus.filter((p) => p.split === split && p[key] && !p.file.includes('test/fixtures')).map((p) => [p[key], [p.component]]);
-// Every single-character deletion of every component name. This corpus exists because its
+// Every single-character deletion of every layout name. This corpus exists because its
 // ABSENCE hid a real regression: all four original corpora phrase their typos inside
 // multi-word sentences, so none of them could see that putting the intent pass ahead of
 // Fuse took lone-token name lookup from 96.0% to 82.1%. A harness that cannot observe the
@@ -210,7 +210,7 @@ function evaluate(rank, cases) {
 }
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`.padStart(6);
-console.log(`corpus: ${corpus.length} harvested pairs · ${CATALOG.length} candidate components · ${split} split\n`);
+console.log(`corpus: ${corpus.length} harvested pairs · ${CATALOG.length} candidate layouts · ${split} split\n`);
 for (const [name, cases] of Object.entries(CORPORA)) {
 	console.log(`━━ ${name}  (${cases.length} queries)`);
 	console.log(`${'ranker'.padEnd(26)}  top1    top3    top5     MRR   ms/query`);

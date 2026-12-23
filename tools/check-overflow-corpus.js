@@ -36,7 +36,7 @@
  *
  * THE BASELINE RECORDS ITS OWN DENOMINATOR (`decksSwept`). Only CLIPPING decks are
  * listed, so a deck missing from the map is indistinguishable from a deck nobody
- * swept — and that is not hypothetical: seven component galleries authored after the
+ * swept — and that is not hypothetical: seven layout galleries authored after the
  * last full bless were read as clean for a week, because the file had last been
  * hand-edited to add one deck rather than re-blessed. A count could say THAT, never
  * WHICH, so (#2060) the baseline also lists the decks by name (`swept`), and a deck
@@ -68,7 +68,7 @@ const WORK = path.join(ROOT, '.scratch', 'overflow-corpus', `run-${process.pid}`
 /**
  * The shipped corpus — everything a reader can open.
  *
- * The first cut of this globbed only top-level `examples/*.md`, the component
+ * The first cut of this globbed only top-level `examples/*.md`, the layout
  * galleries and the baseline deck, which quietly excluded `exemplars/**` (45
  * worked boardroom decks that ship committed PDFs AND are bundled into the docs
  * Playground), `design/*.gallery.md`, and every `examples/` SUBDIRECTORY. A gate
@@ -95,7 +95,7 @@ function corpus() {
   return [...new Set([
     // Worked examples, including subdirectories (token-contrast/, …).
     ...g((f) => rel(f).startsWith('examples/') && isDeck(f)),
-    // Every component's specimen gallery, the design-system galleries, and the
+    // Every layout's specimen gallery, the design-system galleries, and the
     // hand-authored ones under lib/base — `lib/base/_logo/logo.gallery.md` ships two
     // committed PDFs and this glob could not see the deck, so a page that genuinely
     // clips had never entered the ratchet (#1279).

@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 pagination: true
 size: portrait
 progress-track: on

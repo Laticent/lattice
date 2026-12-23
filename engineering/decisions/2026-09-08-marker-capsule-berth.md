@@ -52,7 +52,7 @@ The corner has four claimants and the engine owns the geometry of three. Every f
 answered *"how far must the marker drop to clear whatever is above it?"*, and that question
 has been answered wrong four times, each time silently:
 
-1. the reader pill was moved into the corner on a survey of `lib/components/**` that could
+1. the reader pill was moved into the corner on a survey of `lib/layouts/**` that could
    not see a base modifier — `stamp-notch` then swallowed it whole, a SILENT CLIP, the one
    outcome the register exists to prevent;
 2. the first de-collision pushed all 21 stamp CLASS NAMES by a fixed row, measured wrong on
@@ -117,7 +117,7 @@ populations:
 `.illegible-tab` and `.fixme-tab` are author-only (`policy.authorTags`), so at `reader`
 there is nothing to stack. **The stacking problem that makes the top band awkward does not
 exist for the pill** — which is why the pill can take a berth the author tags could not:
-the strip below the running footer, which is frame margin no component writes into.
+the strip below the running footer, which is frame margin no layout writes into.
 
 That also confines §5's header collision to an authoring surface. Nothing a recipient
 receives goes near the running header or the footer.
@@ -240,7 +240,7 @@ top-center berth had, and still clear by a wide margin.
 **The structural argument is symmetric, which is why the tighter number is not a worry.**
 `section` pads `6.875cqi` at BOTH block edges (`base.elements.css`), so no in-flow content can
 paint below y ≈ 632 at hd any more than it can paint above y ≈ 88; the capsule occupies
-697 → 720. What would change it is a component that draws interactive marks into the bottom
+697 → 720. What would change it is a layout that draws interactive marks into the bottom
 chrome band — the running footer's neighborhood — which nothing in the catalog does today.
 Re-derive with `.scratch/probe/mark-probe.mjs` (kept in the PR body, not the tree).
 

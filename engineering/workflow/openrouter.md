@@ -85,7 +85,7 @@ direction that matters.
   (`modulepreload-coverage`). One measured-green night proves it cleared: the thread closes.
 - **Baseline-scored**: compared against a COMMITTED baseline a bless script rewrites:
   `test/oracle/family-*.json`, `player-contrast.json` and the golden PDFs (`integration-nightly`); the
-  per-deck clip counts the overflow tool calls a ratchet (`overflow-nightly`); the per-component clip,
+  per-deck clip counts the overflow tool calls a ratchet (`overflow-nightly`); the per-layout clip,
   unreadable and lost counts in `test/fit/baseline.json` (`fit-nightly`); the `toHaveScreenshot`
   snapshots under `docs/e2e/visual.spec.ts-snapshots` (`studio-e2e`). A bless greens it with nothing
   fixed, and **the run cannot tell the two apart**: green means "matches the baseline", not "fixed".

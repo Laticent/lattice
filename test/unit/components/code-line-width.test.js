@@ -29,7 +29,7 @@ const vocab = {
 };
 
 const deck = (body, size) =>
-  `---\nmarp: true\ntheme: indaco\n${size ? `size: ${size}\n` : ''}---\n\n${body}`;
+  `---\nmarp: true\npalette: indaco\n${size ? `size: ${size}\n` : ''}---\n\n${body}`;
 const codeSlide = (token, lines, size) =>
   deck(`<!-- @meta{class=${token}} -->\n\n\`\`\`js\n${lines.join('\n')}\n\`\`\`\n`, size);
 const clipFinding = (src) => core.lintTextWith(src, vocab).find((f) => f.rule === 'code-line-clipped');
@@ -170,7 +170,7 @@ describe('code-line-clipped — the box decides', () => {
 // "content wraps", which stopped being true when every fence got the panel (measured, Tier 2).
 describe('code-line-clipped — a plain slide, and the record', () => {
   const PLAIN = cols('pane');
-  const plain = (body, fm = '') => `---\nmarp: true\ntheme: indaco\n${fm}---\n\n# Title\n\n${body}`;
+  const plain = (body, fm = '') => `---\nmarp: true\npalette: indaco\n${fm}---\n\n# Title\n\n${body}`;
   const fence = (lines, lang = 'js') => `\`\`\`${lang}\n${lines.join('\n')}\n\`\`\`\n`;
 
   test('a slide with no _class is judged against the content pane, and quotes the line', () => {
@@ -300,7 +300,7 @@ describe('code-line-clipped — every class that moves the pane is measured, not
   });
 
   test('a venue or a spot scale narrows a plain pane, and the finding names the size', () => {
-    const plain = (fm, body) => `---\nmarp: true\ntheme: indaco\n${fm}---\n\n# T\n\n\`\`\`js\n${body}\n\`\`\`\n`;
+    const plain = (fm, body) => `---\nmarp: true\npalette: indaco\n${fm}---\n\n# T\n\n\`\`\`js\n${body}\n\`\`\`\n`;
     const conf = cols('pane', ['venue-conference']);
     assert.ok(conf < cols('pane'));
     assert.equal(clipFinding(plain('venue: conference\n', 'x'.repeat(conf))), undefined);
@@ -320,7 +320,7 @@ describe('code-line-clipped — every class that moves the pane is measured, not
     // so more fits. Dividing by the venue's factors would call a line that renders whole cut off.
     const both = cols('pane', ['venue-conference', 'scale-l']);
     assert.ok(both > cols('pane', ['venue-conference']));
-    const src = `---\nmarp: true\ntheme: indaco\nvenue: conference\n---\n\n<!-- @meta{class=scale-l} -->\n\n# T\n\n\`\`\`js\n${'x'.repeat(both)}\n\`\`\`\n`;
+    const src = `---\nmarp: true\npalette: indaco\nvenue: conference\n---\n\n<!-- @meta{class=scale-l} -->\n\n# T\n\n\`\`\`js\n${'x'.repeat(both)}\n\`\`\`\n`;
     assert.equal(clipFinding(src), undefined);
   });
 

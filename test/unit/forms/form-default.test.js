@@ -72,10 +72,10 @@ describe('applyFormDefaultToDom — the runtime Form default', () => {
     // gate would see it.
     //
     // Math left its sovereign frame in 2026-09, one variant per commit behind a
-    // temporary lever. The lever is gone; the variant list comes from the COMPONENT
+    // temporary lever. The lever is gone; the variant list comes from the LAYOUT
     // MANIFEST, which is where it actually lives, so a ninth variant is covered the
     // day it is declared rather than the day someone remembers this file.
-    const MANIFEST = require('../../../lib/components/math/math/math.manifest.json');
+    const MANIFEST = require('../../../lib/layouts/math/math/math.manifest.json');
     const plugins = require('../../../lib/integrations/markdown-it/plugins');
     for (const variant of MANIFEST.variants) {
       // `decompose` is authored as the compound `math matrix decompose`.

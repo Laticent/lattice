@@ -299,7 +299,7 @@ and asserts narrated text in a real `.vtt` (32/32).
 **The independent check widened the parity sweep well past those nine decks.** It ran the
 jsdom kernel call and the shipped bundle — in a real Chromium page, which this file's
 tier cannot — over **31 rendered documents**, the 116-section
-`test/integration/baseline-decks/gallery.md` plus 30 component galleries, roughly 460
+`test/integration/baseline-decks/gallery.md` plus 30 layout galleries, roughly 460
 sections spanning code, Mermaid diagrams, team-profile, compare-table, quadrant,
 split-panel, list-tabular, kpi, waterfall and quote. Every script array was identical. It
 also measured the inert-document claim rather than assuming it: the shipped bundle run

@@ -83,10 +83,10 @@ describe('transform-dsl — safety envelope (§6)', () => {
     assert.throws(() => applyRulesToDom(section, valid, { component: 'x', budget: 5 }), /budget exceeded/);
   });
 
-  test('MED-5 the scope key is validated — a selector-injecting component is rejected', () => {
+  test('MED-5 the scope key is validated — a selector-injecting layout is rejected', () => {
     const valid = validateTransform(rule([{ wrap: { target: 'rest', into: { element: 'div', class: 'r' } } }])).rules;
     const section = new JSDOM('<section class="x"><p>p</p></section>').window.document.querySelector('section');
-    assert.throws(() => applyRulesToDom(section, valid, { component: 'a, section.b' }), /invalid component scope/);
-    assert.throws(() => applyRulesToDom(section, valid, { component: 'X bad' }), /invalid component scope/);
+    assert.throws(() => applyRulesToDom(section, valid, { component: 'a, section.b' }), /invalid layout scope/);
+    assert.throws(() => applyRulesToDom(section, valid, { component: 'X bad' }), /invalid layout scope/);
   });
 });

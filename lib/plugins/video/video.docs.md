@@ -7,7 +7,7 @@ A video as a static, PDF-safe poster that links to the clip, written in inline c
 ```
 
 The line draws a poster with a play badge and the provider's name, and the poster is a link to the clip. It is never a live
-iframe. It draws on any slide. The `video` slide class (`lib/components/imagery/video/video.docs.md`) seats the clip beside its
+iframe. It draws on any slide. The `video` slide class (`lib/layouts/imagery/video/video.docs.md`) seats the clip beside its
 words: the default, `companion`, `gallery` and the `qr` variant. Design: `engineering/decisions/2026-10-16-media-plugins.md`.
 
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`). It is on by default, and a deck pays nothing for it

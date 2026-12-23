@@ -7,7 +7,7 @@ summary: >
   FOURTEEN strays — the status trio and its dependents — carrying light arms tuned for an
   off-white canvas the palette never presented, which is why `--fail` read 2.34:1 and twelve
   `carbone|light|*` entries sat in KNOWN_SUB_THRESHOLD. Carbone is curated a real light face
-  and takes the house two-file shape, so `theme: carbone` now resolves LIGHT (breaking) and
+  and takes the house two-file shape, so `palette: carbone` now resolves LIGHT (breaking) and
   `carbone-dark` carries the byte-identical graphite values. The electric lime is 1.47:1 on
   an off-white canvas and cannot carry text, so `--accent`'s light arm holds the SAME hue at
   95% of the chroma and 60% of the lightness (#037829, 5.24:1); the bright value stays the
@@ -166,7 +166,7 @@ was never rendered is the one that moves.
 - **`portal-color-scheme`** used carbone as its always-dark example. It is a normal
   flipping palette now; the a11y set still covers the edge the test is named for.
 - **`bless-palette-baselines`** pins the table sizes. `CVD_FROZEN` is 792, up from 768:
-  33 themes × 2 modes × 3 pairs × 4 conditions.
+  33 palettes × 2 modes × 3 pairs × 4 conditions.
 
 ## 6b · Three things the gates never caught
 
@@ -218,7 +218,7 @@ wrong; the deck simply stops communicating state.
 ## 7 · What the independent checker found
 
 One tier-1 checker reviewed the diff (HARD RULE #25 — a whole-palette rewrite plus changes
-to gates shared by all 33 themes is squarely maker-checker). It confirmed the load-bearing
+to gates shared by all 33 palettes is squarely maker-checker). It confirmed the load-bearing
 claims and found real defects. Worth recording both halves.
 
 **Confirmed:** the dark face is byte-identical (all 304 tokens resolved and diffed; the only
@@ -245,7 +245,7 @@ arm anywhere in `--c1..12`, `--diagram-*`, hljs or the chart family.
   measurement; 11 of 12 dark rows now agree with `carbone`'s. The twelfth is pre-existing
   drift on `main`, off-path under #18.
 - **`SANCTIONED_FLAT_OVERRIDES` could rot on the THEME half of its key** — a key naming an
-  untested, renamed or typo'd theme sanctioned nothing and was never reported. A third
+  untested, renamed or typo'd palette sanctioned nothing and was never reported. A third
   assertion closes it, mutation-proved with the checker's own defeating input.
 - **`--spectrum` leaked unresolved `light-dark()` into a generated artifact.**
   `build-docs-portal.js` matched `light-dark()` whole-value-only, so a per-stop gradient
@@ -272,7 +272,7 @@ token diff into a measurement. The two that differ are the deck's two
 `<!-- _class: divider light -->` slides, and they differ because the modifier now WORKS --
 see the changelog fragment, which called this out before the render confirmed it.
 
-Goldens and example PDFs that resolve `theme: carbone` will re-render LIGHT after this
+Goldens and example PDFs that resolve `palette: carbone` will re-render LIGHT after this
 change. They are re-blessed as part of the same change; any that are not are a defect.
 
 ## 9 · The mark-vs-ink trap, and the over-scoped fix that made it worse
@@ -300,13 +300,13 @@ and an independent checker refuted it.** Grepping every text-color declaration i
 `lib/**/*.css`, exactly one engine rule paints a `--chart-state-*` ink as text — the kanban
 "Done" column header (`kanban.styles.css:88`, plus its `.tinted` variant at `:436`) — and
 both are `pass`. (`state-chart`'s `--state-node-ink` / `--state-index-ink` are that
-component's own tokens, resolving to `--bg-alt` / `--text-heading` / `--text-muted`; the
+layout's own tokens, resolving to `--bg-alt` / `--text-heading` / `--text-muted`; the
 name collides, the token does not.) The other four inks are only ever a border, an SVG
 stroke, a disc ring or a shape fill — 3:1 surfaces the mark values already cleared.
 
 Moving all five cost something real. Lightness was carrying the group's separation under a
 red-blind simulation, and pushing every arm down by a similar amount removed it. Measured
-with `lib/theme/cvd.js`:
+with `lib/palette/cvd.js`:
 
 | protanopia | `pass` | `warn` | ΔEok |
 |---|---|---|---|
@@ -367,7 +367,7 @@ Neither is a live defect today; both are traps for the next change.
 never as ink itself — `grep "ink: '--state"` returns nothing. Compare the categorical family,
 which has a derived `--chart-catN-ink` tier with an AA gate in `build:check` ("all 240 inks
 clear AA on --bg and --bg-alt"). The status family has no equivalent. Measured today, on each
-theme's own light `--bg`, if these arms *were* spent as text:
+palette's own light `--bg`, if these arms *were* spent as text:
 
 | palette | sub-AA as ink |
 |---|---|

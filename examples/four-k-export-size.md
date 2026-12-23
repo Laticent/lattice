@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Export canvas · a 4K deck stays 4K"
 terms:

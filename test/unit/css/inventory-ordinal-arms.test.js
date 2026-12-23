@@ -27,7 +27,7 @@ const path = require('node:path');
 
 const STYLES = path.resolve(
   __dirname,
-  '../../../lib/components/inventory/inventory/inventory.styles.css',
+  '../../../lib/layouts/inventory/inventory/inventory.styles.css',
 );
 // The ledger is the default look, scoped away from the three variant structures.
 const LEDGER = 'section.inventory:not(.cards):not(.timeline):not(.magazine)';

@@ -12,8 +12,8 @@ source: https://github.com/Laticent/lattice/pull/3389
 # scatter's point labels sit on its gridlines
 
 On the preset corpus's scatter slide (slide 20), the gridlines run through the point labels
-("Rotterdam to Ruhr", "Barcelona to Toulouse") in every preset and both modes. Judge A of the
-first §8 round named it the worst slide of the PDF row in three of four presets. The labels stay
+("Rotterdam to Ruhr", "Barcelona to Toulouse") in every theme and both modes. Judge A of the
+first §8 round named it the worst slide of the PDF row in three of four themes. The labels stay
 above 4.5:1; the line through them is the defect.
 
 done when — no gridline crosses a point label on the corpus scatter slide in classic, light and

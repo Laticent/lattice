@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The SECOND #1527 prerequisite — a palette's curated value being worse, on a surface a COMPONENT composes, than the base default it overrides. #1681 closed the flat-over-pair class and logged this one as unfixed; no gate could see it, because `contrast-audit.js` scores an ink against `--bg` and never against the `-bg` mix a component paints it on. Measured with the new gate, `origin/main` carries 42 such regressions and 200 composed pairs below their bar; this change takes both to 0 and 147. The dominant cause was not the curated hues but TWO `opacity` washes in `redline` — `del` at .85 and `.stacked`'s OLD card at .78. A CSS opacity composites the subtree buffer, ink AND band together, so it drags the ink toward the backdrop while the 12%-of-itself band under it barely moves; removing both cleared 82 composed pairs before a single palette value changed, and roughly halved the moves the rest needed. Thirteen arms across eight palettes then move. TWO WRONG TURNS ON THE WAY, both found by a delta review of the rework that followed the adversarial trio (the trio judged an earlier draft; ~40% of the gate code was written after it). FIRST, the arms were solved one token at a time along the OKLab lightness axis, plus a -14deg rotation on magnolia's dark --fail: measured against an origin/main worktree that closed on --warn under TRITANOPIA, 0.1209 -> 0.0473, with 48 pairs losing separation and 21 ending below the 0.15 floor. Nothing gated it INCLUDING THE GATE THIS CHANGE ADDED FOR IT, which froze the binary SET of pairs above the floor — verbatim the hole the same change keyed its contrast baseline to close. It freezes DISTANCES now, floor-relative. Lightness is the only channel a deficiency preserves, so a --fail-only search over lightness, hue and chroma has NO solution on magnolia; the joint search finds one at once. SECOND, and the root cause: two catalog surfaces (`redline/ins-on-new-card`, `redline/del-on-old-card`) model markup NO deck in the repo writes, and they were forcing real brand hues — 7 of the original 13 arms were over-fitted to them and are reverted, a11y-tritanopia entirely. Proactive surfaces are now scored and frozen but never gate. A first pass nearly made that a third error by calling `kpi/hero-pass-pill` proactive too: it is not, because kpi sets the pass pill in CSS on every default tile rather than in markup. Result: 0 CVD floor crossings, 10 pairs newly distinct, one 0.0008 erosion on a pair unreadable either way; on the render 0 of 2496 runs regress and 204 newly clear on the export path, 53 more under the flip, with the only 8 flip regressions the same proactive pairing. Logged, NOT fixed: the canvas-blind sequential ramp (#1697) and the status trios on their own-hue tints (#1698), both failing identically before and after the flip.
+summary: The SECOND #1527 prerequisite — a palette's curated value being worse, on a surface a LAYOUT composes, than the base default it overrides. #1681 closed the flat-over-pair class and logged this one as unfixed; no gate could see it, because `contrast-audit.js` scores an ink against `--bg` and never against the `-bg` mix a layout paints it on. Measured with the new gate, `origin/main` carries 42 such regressions and 200 composed pairs below their bar; this change takes both to 0 and 147. The dominant cause was not the curated hues but TWO `opacity` washes in `redline` — `del` at .85 and `.stacked`'s OLD card at .78. A CSS opacity composites the subtree buffer, ink AND band together, so it drags the ink toward the backdrop while the 12%-of-itself band under it barely moves; removing both cleared 82 composed pairs before a single palette value changed, and roughly halved the moves the rest needed. Thirteen arms across eight palettes then move. TWO WRONG TURNS ON THE WAY, both found by a delta review of the rework that followed the adversarial trio (the trio judged an earlier draft; ~40% of the gate code was written after it). FIRST, the arms were solved one token at a time along the OKLab lightness axis, plus a -14deg rotation on magnolia's dark --fail: measured against an origin/main worktree that closed on --warn under TRITANOPIA, 0.1209 -> 0.0473, with 48 pairs losing separation and 21 ending below the 0.15 floor. Nothing gated it INCLUDING THE GATE THIS CHANGE ADDED FOR IT, which froze the binary SET of pairs above the floor — verbatim the hole the same change keyed its contrast baseline to close. It freezes DISTANCES now, floor-relative. Lightness is the only channel a deficiency preserves, so a --fail-only search over lightness, hue and chroma has NO solution on magnolia; the joint search finds one at once. SECOND, and the root cause: two catalog surfaces (`redline/ins-on-new-card`, `redline/del-on-old-card`) model markup NO deck in the repo writes, and they were forcing real brand hues — 7 of the original 13 arms were over-fitted to them and are reverted, a11y-tritanopia entirely. Proactive surfaces are now scored and frozen but never gate. A first pass nearly made that a third error by calling `kpi/hero-pass-pill` proactive too: it is not, because kpi sets the pass pill in CSS on every default tile rather than in markup. Result: 0 CVD floor crossings, 10 pairs newly distinct, one 0.0008 erosion on a pair unreadable either way; on the render 0 of 2496 runs regress and 204 newly clear on the export path, 53 more under the flip, with the only 8 flip regressions the same proactive pairing. Logged, NOT fixed: the canvas-blind sequential ramp (#1697) and the status trios on their own-hue tints (#1698), both failing identically before and after the flip.
 ---
 
 # The composed surface, and the gate that could see it
@@ -8,7 +8,7 @@ summary: The SECOND #1527 prerequisite — a palette's curated value being worse
 **2026-08-17 · branch `claude/palette-contrast-gate-fmjyfd` · #1640 items 1–2 follow-up**
 
 **Area:** `tools/composed-contrast.js`, `tools/check-slide-contrast.js`,
-`lib/components/comparison/redline/redline.styles.css`, `themes/*.css`,
+`lib/layouts/comparison/redline/redline.styles.css`, `palettes/*.css`,
 `lib/base/base.tokens.css`
 
 ## Why this exists
@@ -63,7 +63,7 @@ reusable:
 1. **It measured two components' default variants.** The `.stacked` / `.split`
    cards put the same ink two own-hue layers deep, which is a different number on
    the same token; `checklist`, `kpi` and `policy-recommendation` build the same
-   shape out of the same tokens on three more components.
+   shape out of the same tokens on three more layouts.
 2. **Its numbers for `<del>` came from `check-slide-contrast.js`, which could not
    see `opacity`.** #1681 knew and said so; what it could not know without
    sampling pixels is how much that hid. The tool's ranking of *which* palettes
@@ -119,7 +119,7 @@ only one describes something a reader will see.
 a quieter label here, spend size or weight, not alpha."** A struck clause in a legal
 diff is carried by the line-through, the `--fail` hue, the tinted band, the colored
 left border and an "OLD — prior text" label; the fifth channel was costing
-legibility for nothing. This is the one component change here, and it is on the path
+legibility for nothing. This is the one layout change here, and it is on the path
 rather than beside it: the wash is a *term in the equation* every value below was
 solved through.
 
@@ -146,7 +146,7 @@ declares them as the same literal (carta, carbone).
 
 The first cut moved each arm alone, along the OKLab lightness axis, by the
 smallest step that cleared its band. Measured afterwards through the repo's own
-`lib/theme/cvd.js` against an `origin/main` worktree, that broke something
+`lib/palette/cvd.js` against an `origin/main` worktree, that broke something
 distant: **48 pairs lost deficiency separation and 21 ended below the 0.15
 collapse floor.** The worst was magnolia's, caused by a −14° hue rotation added to
 clear the band without closing on `--warn` in normal vision:
@@ -198,7 +198,7 @@ The check that stopped this becoming a third error: `kpi/hero-pass-pill` binds m
 of what remains, and a first pass mistook it for proactive too — no deck marks a
 tile `pass`. It is not. `kpi.styles.css:295` sets `--pill-fg: var(--pass)` on
 *every* tile of the default variant, so the plain `kpi` gallery slide renders it on
-the `--accent-soft` hero. **A component can set state in CSS rather than markup**,
+the `--accent-soft` hero. **A layout can set state in CSS rather than markup**,
 so "no deck writes it" has to be checked against the stylesheet, not just the
 decks.
 
@@ -220,7 +220,7 @@ neither carries CVD risk.
 
 A sibling of `contrast-audit.js`, not an extension of it (HARD RULE #15 — one gate
 per invariant): that tool owns the pairs a PALETTE declares, this one owns the
-surfaces a COMPONENT composes.
+surfaces a LAYOUT composes.
 
 **What it models.** 24 surfaces across `redline`, `word-cloud`, `checklist`, `kpi`
 and `policy-recommendation`, each an ink inside a stack of nested element groups
@@ -230,7 +230,7 @@ first, then the group alpha, ink and background together.
 
 **What it resolves.** `dist/lattice.css`'s `:root` defaults with the palette chain's
 `:root` on top, evaluated by `lib/core/resolve-token-expr` and chained by
-`lib/theme/chain.mjs` + the generated manifest edges — the canonical theme graph,
+`lib/palette/chain.mjs` + the generated manifest edges — the canonical palette graph,
 not a fourth `@import` regex (`2026-08-16-manifest-is-the-theme-contract.md` is
 explicit that no stylesheet is parsed to discover it). `:root` blocks are matched by
 whole compound, so `dist/lattice.css`'s `:root[data-lattice-view="fluid"] body { … }`
@@ -255,7 +255,7 @@ contains no `opacity`" pattern — a decoy selector, an ancestor, a sibling rule
 the check is now "no fractional `opacity` in `redline.styles.css` at all". All four
 attack shapes are caught. An unresolvable token is a failure, not a skip.
 
-**Validated by reverting the fix.** With `themes/` and `redline.styles.css` reset to
+**Validated by reverting the fix.** With `palettes/` and `redline.styles.css` reset to
 `origin/main` and the gate left in place, it reports the measured set — the cascade
 regressions, the sub-bar pairs, **and** a catalog-evidence error naming the re-added
 opacity, i.e. it flags both the values and the fact that its own model no longer
@@ -353,7 +353,7 @@ can neither grow nor degrade.
    one measured lead worth trying first: dropping the band recipe from 12% to 8%
    cuts the population by roughly half without touching a single hue.
 
-Three de-emphasis `opacity` washes on other components are the same shape as the two
+Three de-emphasis `opacity` washes on other layouts are the same shape as the two
 removed here and are **not** touched: `agenda`'s dimmed rows (0.45, 2.8–3.4:1),
 `kanban`'s done cards (0.52, ~2.8:1) and `compare-prose`'s rejected card (0.72).
 Recorded on **#1698** rather than pulled into this diff.
@@ -364,7 +364,7 @@ Recorded on **#1698** rather than pulled into this diff.
   clean. The branch adds 12 tests: 7 composed-surface, 5 CVD floor.
 - `node tools/composed-contrast.js` — 0 cascade regressions · 0 unlisted · 0
   degraded · 0 stale · 0 unresolved · 147 of 1536 pairs below their bar
-- `node tools/contrast-audit.js` — 0 failures, 736 pairs across 32 themes
+- `node tools/contrast-audit.js` — 0 failures, 736 pairs across 32 palettes
 - `node --test test/unit/palette/*.test.js` — 614 pass
 - CVD vs an `origin/main` worktree: 0 floor crossings, 10 newly distinct, one
   0.0008 erosion on a pair unreadable either way — across every palette, both

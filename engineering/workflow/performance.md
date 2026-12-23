@@ -102,7 +102,7 @@ one until 2026-08-03, too costly for anything scheduled):
 | *(none)* | render — markdown → HTML+CSS | ~10s | `datasets` |
 | *(none)* | edit — warm re-render per keystroke, 1 char and 12-char burst | ~2s | `editDatasets` |
 | *(none)* | flowchart layout — the demo deck's `layout()` calls, with and without the kernel cache | ~5s | `flowchartDatasets` |
-| *(none)* | theme — `deriveTheme` on a light and a dark essential set, every ramp strategy; gates on conversions and tokens out | ~15s | `themeDatasets` |
+| *(none)* | palette — `deriveTheme` on a light and a dark essential set, every ramp strategy; gates on conversions and tokens out | ~15s | `themeDatasets` |
 | *(none)* | inline span — inline-code dispatch per span, paired with the retired pre-Segno kernel | ~5s | `inlineDatasets` |
 | *(none)* | meta-memo — slide-metadata reads per keystroke on a deck of phone photos (gates on characters copied and chunk cuts) | ~1s | `memoDatasets` |
 | *(none)* | boot — `lib/playground/index.js` loaded in a fresh process, 5 times (gates on modules loaded and Intl formatters built at import) | ~2s | `bootDatasets` |

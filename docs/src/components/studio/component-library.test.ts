@@ -22,7 +22,7 @@ describe('component-library', () => {
 		await expect(listStudioComponents()).resolves.toEqual([]);
 	});
 
-	it('rejects an invalid component name (the record shape enforces a slug)', async () => {
+	it('rejects an invalid layout name (the record shape enforces a slug)', async () => {
 		await expect(saveStudioComponent({ name: 'Bad Name', css: 'section.x{}', skeleton: '' })).rejects.toBeTruthy();
 	});
 
@@ -32,13 +32,13 @@ describe('component-library', () => {
 			name: 'verdict-board',
 			css: 'section.verdict-board{}',
 			skeleton: '<!-- @meta{class=verdict-board} -->',
-			meta: { function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.', adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } },
+			meta: { purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.', adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } },
 		});
 		const asset = putSpy.mock.calls.at(-1)?.[0] as { manifest: Record<string, unknown> };
-		// The whole contract is captured — so the saved component stays classifiable,
+		// The whole contract is captured — so the saved layout stays classifiable,
 		// dedups against future requests, and graduates without a re-author.
 		expect(asset.manifest).toMatchObject({
-			name: 'verdict-board', function: 'inventory', form: 'grid', substance: 'structure',
+			name: 'verdict-board', purpose: 'inventory', frame: 'grid', content: 'structure',
 			bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 },
 		});
@@ -51,7 +51,7 @@ describe('component-library', () => {
 		// REOPENED for editing: the faculty would seed from the component's own saved
 		// record and lose the author's whole contract.
 		const manifest = {
-			name: 'verdict-grid', function: 'inventory', form: 'grid', substance: 'structure',
+			name: 'verdict-grid', purpose: 'inventory', frame: 'grid', content: 'structure',
 			bucket: 'inventory', tags: ['cards', 'verdict'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 5 },
 		};
@@ -60,7 +60,7 @@ describe('component-library', () => {
 		] as never);
 		const [comp] = await listStudioComponents();
 		expect(comp.meta).toMatchObject({
-			function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory',
+			purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory',
 			tags: ['cards', 'verdict'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 5 },
 		});
@@ -77,7 +77,7 @@ describe('component-library', () => {
 
 // A shipped name is reserved (2026-09-23-portable-packages.md §3.7). Before this, a
 // component saved as `kpi` restyled every shipped `kpi` slide in any deck that also
-// used it, because the Studio injects a saved component's CSS by name.
+// used it, because the Studio injects a saved layout's CSS by name.
 describe('component-library — a shipped name saves as <name>-custom', () => {
 	it('renames the record, its selectors and its skeleton together', async () => {
 		putSpy.mockClear();

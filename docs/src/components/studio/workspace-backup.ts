@@ -8,7 +8,7 @@
 //     workspace.json    the Studio store snapshot (decks/checkpoints/chats/settings)
 //     decks/<slug>.md   a readable copy of every deck — the backup stays useful
 //                       even opened by hand, with no Lattice at all
-//     library.zip       the saved themes/components/finishes, as a NESTED
+//     library.zip       the saved palettes/components/finishes, as a NESTED
 //                       library bundle (package folders since 2026-09) — restore feeds it straight back
 //                       through unpackBundle, zero new parsing code
 //     refdocs.json      the Library's reference docs (kind:'refdoc' records —
@@ -260,7 +260,7 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 	if (report) report.stateBytes = (report.stateBytes ?? 0) + utf8Length(manifestJson);
 	zip.file(
 		'README.md',
-		`# Lattice workspace backup\n\nExported ${manifest.exportedAt}. ${manifest.counts.decks} deck(s), ${manifest.counts.themes} theme(s), ${manifest.counts.components} component(s), ${manifest.counts.finishes} finish(es), ${scenes.length} scene(s), ${refdocs.length} reference doc(s), ${media.rows} photo(s).\n\n- \`decks/*.md\` — your decks, readable anywhere.\n- \`media/\` + \`media.json\` — your Library photos (a deck names one as \`asset:<name>\`).\n- \`workspace.json\` + \`library.zip\` + \`refdocs.json\` + \`refdoc-decks/\` — the full workspace; restore via Studio → Settings → Storage and backup → Restore backup.\n${unreadableScenes.length ? `- \`library-unreadable-scenes.json\` — ${unreadableScenes.length} saved scene(s) this version could not read. They are kept here exactly as stored, and a restore puts them back untouched. Nothing was discarded.\n` : ''}${scenesUnavailable ? `\n**Scenes are not in this backup.** The scene shelf could not be read when this file was written, so this backup makes no claim about your saved scenes — it does not mean you have none. Take another backup once the Studio opens normally.\n` : ''}\nYour OpenRouter connection is deliberately NOT in this file — reconnect with one click after a restore.\n`,
+		`# Lattice workspace backup\n\nExported ${manifest.exportedAt}. ${manifest.counts.decks} deck(s), ${manifest.counts.themes} palette(s), ${manifest.counts.components} layout(s), ${manifest.counts.finishes} finish(es), ${scenes.length} scene(s), ${refdocs.length} reference doc(s), ${media.rows} photo(s).\n\n- \`decks/*.md\` — your decks, readable anywhere.\n- \`media/\` + \`media.json\` — your Library photos (a deck names one as \`asset:<name>\`).\n- \`workspace.json\` + \`library.zip\` + \`refdocs.json\` + \`refdoc-decks/\` — the full workspace; restore via Studio → Settings → Storage and backup → Restore backup.\n${unreadableScenes.length ? `- \`library-unreadable-scenes.json\` — ${unreadableScenes.length} saved scene(s) this version could not read. They are kept here exactly as stored, and a restore puts them back untouched. Nothing was discarded.\n` : ''}${scenesUnavailable ? `\n**Scenes are not in this backup.** The scene shelf could not be read when this file was written, so this backup makes no claim about your saved scenes — it does not mean you have none. Take another backup once the Studio opens normally.\n` : ''}\nYour OpenRouter connection is deliberately NOT in this file — reconnect with one click after a restore.\n`,
 	);
 	return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
@@ -395,7 +395,7 @@ export function backupRestoreGaps(report: PackReport): string[] {
 	const limit = (n: number) => `${Math.floor(n / 1_048_576)} MB`;
 	const gaps: string[] = [];
 	if ((report.libraryBytes ?? 0) > MAX_ZIP_BYTES || (report.libraryEntries ?? 0) > MAX_ZIP_ENTRIES || (report.libraryInflatedBytes ?? 0) > MAX_INFLATED_BYTES) {
-		gaps.push(`your saved themes, components and finishes (${mb(report.libraryBytes ?? 0)} packed, ${mb(report.libraryInflatedBytes ?? 0)} unpacked, ${report.libraryEntries ?? 0} files) are over what a restore reads (${limit(MAX_ZIP_BYTES)} packed, ${limit(MAX_INFLATED_BYTES)} unpacked, ${MAX_ZIP_ENTRIES.toLocaleString('en-US')} files), so this backup will not restore at all`);
+		gaps.push(`your saved palettes, layouts and finishes (${mb(report.libraryBytes ?? 0)} packed, ${mb(report.libraryInflatedBytes ?? 0)} unpacked, ${report.libraryEntries ?? 0} files) are over what a restore reads (${limit(MAX_ZIP_BYTES)} packed, ${limit(MAX_INFLATED_BYTES)} unpacked, ${MAX_ZIP_ENTRIES.toLocaleString('en-US')} files), so this backup will not restore at all`);
 	}
 	if ((report.stateBytes ?? 0) > MAX_INFLATED_BYTES) gaps.push(`your decks, chats and settings (${mb(report.stateBytes ?? 0)}) are over the ${limit(MAX_INFLATED_BYTES)} a restore reads, so this backup will not restore at all`);
 	if (report.refdocsBytes > MAX_REFDOCS_BYTES) gaps.push(`your reference docs (${mb(report.refdocsBytes)}) are over the ${limit(MAX_REFDOCS_BYTES)} a restore reads, so they will not come back from it`);
@@ -529,7 +529,7 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 	}
 
 	// A backup made before shipped names were reserved can hold a saved `indaco`. The save
-	// below stores it as `indaco-custom`, so the backed-up decks that said `theme: indaco`
+	// below stores it as `indaco-custom`, so the backed-up decks that said `palette: indaco`
 	// are pointed at that name before they are restored — or they would quietly render the
 	// shipped theme instead of the one they were made with.
 	// Only the items that passed the gate: a refused `indaco` is not saved as `indaco-custom`,

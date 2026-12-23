@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/2988
 # The nightly bless holds goldens whose page count the measured split moved
 
 why now   — #2988 makes the measured split the default for every square, portrait and story deck, so a golden's
-            page count follows measured heights: font metrics, the Chrome build, a theme's spacing. The nightly
+            page count follows measured heights: font metrics, the Chrome build, a palette's spacing. The nightly
             bless holds any golden whose page change its slide change does not explain
             (tools/lib/golden-bless-verdict.mjs `slidesExplainPages`), and a held golden turns the night red. The
             first night after the merge will hold many of the ~60 non-16:9 example goldens (expected; the owner

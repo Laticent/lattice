@@ -274,7 +274,7 @@ describe('studio-store — per-deck source', () => {
 	// bytes are author text from outside the running app: an older build, a hand-edited
 	// `localStorage`, an import path that never passed the file-open door. A leading U+FEFF
 	// there defeats the `^---` front-matter anchor, so the block renders AS the first slide
-	// with `theme:`/`size:`/`paginate:` ignored.
+	// with `palette:`/`size:`/`paginate:` ignored.
 	//
 	// PINNED HERE, not end to end, and the reason is measured. The editor canonicalizes its own
 	// document at construction, so an e2e oracle sees clean text in the pane either way — while
@@ -282,10 +282,10 @@ describe('studio-store — per-deck source', () => {
 	// the author happened to type something. This is the seam where that is decidable.
 	it('canonicalizes a deck whose STORED bytes carry a BOM or CRLF', () => {
 		const id = DECKS[0].id;
-		saveSource(id, '\uFEFF---\r\ntheme: indaco\r\n---\r\n\r\n# One\r\n');
+		saveSource(id, '\uFEFF---\r\npalette: indaco\r\n---\r\n\r\n# One\r\n');
 		const out = loadSource(id);
 		expect(out?.startsWith('\uFEFF'), 'a stored BOM reached the app').toBe(false);
-		expect(out).toBe('---\ntheme: indaco\n---\n\n# One\n');
+		expect(out).toBe('---\npalette: indaco\n---\n\n# One\n');
 		// …and the front matter is front matter again, which is the whole point of the byte.
 		expect(metaFor(out ?? '')).toBe('1 page');
 	});
@@ -299,7 +299,7 @@ describe('studio-store — per-deck source', () => {
 		expect(metaFor('only one')).toBe('1 page');
 		// An empty deck says so; front matter alone is still empty (isBlankDeck).
 		expect(metaFor('')).toBe('No pages');
-		expect(metaFor('---\ntheme: cuoio\n---\n\n')).toBe('No pages');
+		expect(metaFor('---\npalette: cuoio\n---\n\n')).toBe('No pages');
 		expect(pagesLabel(0)).toBe('No pages');
 		// Tight + trailing separators count the same as the live rail (splitSlides),
 		// not the old per-variant regex (which over/under-counted these).
@@ -364,7 +364,7 @@ describe('studio-store — titleFromSource / retitleSource (the deck\'s name IS 
 	});
 
 	it('skips front matter and FENCED CODE — a `# comment` in a bash block is not the title', () => {
-		expect(titleFromSource('---\ntheme: indaco\n---\n\n# Real Title\n')).toBe('Real Title');
+		expect(titleFromSource('---\npalette: indaco\n---\n\n# Real Title\n')).toBe('Real Title');
 		expect(titleFromSource('```bash\n# npm install\n```\n\n## Real Title\n')).toBe('Real Title');
 	});
 
@@ -478,7 +478,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 				'---',
 				'# author note about this deck',
 				'title: Old',
-				'theme: indaco',
+				'palette: indaco',
 				'_class: lead', // leading underscore: the ENGINE accepts it, parseFm's grammar does not
 				'style: |',
 				'  section { color: red; }',
@@ -497,7 +497,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 		});
 
 		it('preserves a nested block and does not reorder around it', () => {
-			const src = '---\ntitle: Old\nfinish-override:\n  backdrop:\n    strength: 0.4\nsize: wide\n---\n\n# Q4\n';
+			const src = '---\ntitle: Old\nfinish-override:\n  restraint:\n    strength: 0.4\nsize: wide\n---\n\n# Q4\n';
 			expect(rename(src)).toBe(src.replace('title: Old', 'title: "New Name"'));
 		});
 
@@ -527,16 +527,16 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 			// trimmed line so the writer must follow the reader. The red team showed where that
 			// leads: the continuation of a folded scalar becomes both the deck's name AND Rename's
 			// write target. A real top-level directive sits at column 0; both halves now require it.
-			const src = '---\ntheme: indaco\n  title: sneaky\n---\n\n# Cover\n';
+			const src = '---\npalette: indaco\n  title: sneaky\n---\n\n# Cover\n';
 			expect(resolveTitle(src)).toEqual({ text: 'Cover', from: 'heading' });
-			expect(rename(src)).toBe('---\ntheme: indaco\n  title: sneaky\n---\n\n# New Name\n');
+			expect(rename(src)).toBe('---\npalette: indaco\n  title: sneaky\n---\n\n# New Name\n');
 		});
 
 		it('writeFrontMatterLine CREATES the key losslessly — the path Rename never takes', () => {
 			// The trio's blocker: Rename never creates `title:`, so the FIRST write to it is always
 			// the Deck-name control. Routing that through `setFrontMatter` shredded the block, which
 			// meant the splice only ever protected decks already damaged once.
-			const rich = ['---', '# author note — keep me', 'theme: indaco', '_class: lead', 'style: |', '  section { color: red; }', 'tags: [alpha, beta]', '---', '', '# Q4', ''].join('\n');
+			const rich = ['---', '# author note — keep me', 'palette: indaco', '_class: lead', 'style: |', '  section { color: red; }', 'tags: [alpha, beta]', '---', '', '# Q4', ''].join('\n');
 			const out = writeFrontMatterLine(rich, 'title', 'Board pack');
 			expect(out).toContain('# author note — keep me');
 			expect(out).toContain('_class: lead');
@@ -557,13 +557,13 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 		});
 
 		it('CLEARING the name removes the line, keeps the block, and drops an empty block', () => {
-			const src = '---\n# keep me\ntitle: Board pack\ntheme: indaco\n---\n\n# Q4\n';
+			const src = '---\n# keep me\ntitle: Board pack\npalette: indaco\n---\n\n# Q4\n';
 			const cleared = writeFrontMatterLine(src, 'title', null);
-			expect(cleared).toBe('---\n# keep me\ntheme: indaco\n---\n\n# Q4\n');
+			expect(cleared).toBe('---\n# keep me\npalette: indaco\n---\n\n# Q4\n');
 			// …and when the key was the only content, the block goes with it.
 			expect(writeFrontMatterLine('---\ntitle: Solo\n---\n\n# Q4\n', 'title', null)).toBe('# Q4\n');
 			// CRLF survives a create+clear round-trip.
-			const crlf = '---\r\ntheme: indaco\r\n---\r\n\r\n# Q4\r\n';
+			const crlf = '---\r\npalette: indaco\r\n---\r\n\r\n# Q4\r\n';
 			expect(writeFrontMatterLine(writeFrontMatterLine(crlf, 'title', 'X'), 'title', null)).toBe(crlf);
 		});
 
@@ -572,9 +572,9 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 			// made a continuation line both the deck's name and Rename's write target, rewriting the
 			// author's `header:` value. The heading path has always refused to write into content it
 			// doesn't own; the front-matter path now holds the same line (top-level only).
-			const src = '---\nheader: >\n  title: folded\ntheme: x\n---\n\n# Real Cover\n';
+			const src = '---\nheader: >\n  title: folded\npalette: x\n---\n\n# Real Cover\n';
 			expect(resolveTitle(src)).toEqual({ text: 'Real Cover', from: 'heading' });
-			expect(retitleSource(src, 'ZZ')).toBe('---\nheader: >\n  title: folded\ntheme: x\n---\n\n# ZZ\n');
+			expect(retitleSource(src, 'ZZ')).toBe('---\nheader: >\n  title: folded\npalette: x\n---\n\n# ZZ\n');
 		});
 
 		it('the 60-char display cap lands on a CODE POINT boundary — no lone surrogate', () => {
@@ -590,8 +590,8 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 			const shapes = [
 				'---\ntitle: A\n---\n\n# H\n',
 				'---\r\ntitle: A\r\nsize: wide\r\n---\r\n\r\n# H\r\n',
-				'---\n# note\ntitle: A\ntheme: indaco\n---\n\n# H\n',
-				'---\nfinish-override:\n  backdrop:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
+				'---\n# note\ntitle: A\npalette: indaco\n---\n\n# H\n',
+				'---\nfinish-override:\n  restraint:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
 				'---\ntitle: A\nterms:\n  "α": alpha\n---\n\n# H\n',
 			];
 			for (const shape of shapes) {
@@ -1346,10 +1346,10 @@ describe('studio-store — the deck title reads Lente\'s one rule (lib/core/deck
 	it('Rename keeps the heading level and style: an ATX run, a setext underline', () => {
 		expect(retitleSource('## Old name ##\n\nbody', 'New name')).toBe('## New name ##\n\nbody');
 		expect(retitleSource('Old\nname\n===\n\nbody', 'New name')).toBe('New name\n===\n\nbody');
-		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '# New')).toBe('---\ntheme: a\n---\n\nNew\n---\n\nbody');
+		expect(retitleSource('---\npalette: a\n---\n\nOld\n---\n\nbody', '# New')).toBe('---\npalette: a\n---\n\nNew\n---\n\nbody');
 		// A title that would not read as paragraph text over the underline becomes an ATX heading of the same level:
 		// `1. Intro` over `---` would be a list and a slide break.
-		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '1. Intro')).toBe('---\ntheme: a\n---\n\n## 1. Intro\n\nbody');
+		expect(retitleSource('---\npalette: a\n---\n\nOld\n---\n\nbody', '1. Intro')).toBe('---\npalette: a\n---\n\n## 1. Intro\n\nbody');
 		expect(retitleSource('Old\n===\n\nbody', '- Plan')).toBe('# - Plan\n\nbody');
 		expect(retitleSource('Title <!-- keep -->\n===\n\nbody', 'New')).toBe('New <!-- keep -->\n===\n\nbody');
 	});

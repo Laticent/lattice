@@ -4,7 +4,7 @@ Density and accent modifiers that compose with most layouts but aren't
 foundational enough to live in `lib/base/`. The "semi" in the historical
 name "semi-universal" captured the scope ("not on every layout") but not
 the role; "shared" names the role: patterns shared among several
-components, opt-in via class.
+layouts, opt-in via class.
 
 **Files in this folder:**
 
@@ -57,7 +57,7 @@ a solid accent stripe so the visual signal still reads.
 
 ## Opting out
 
-Components that don't want one of these modifiers list it in their
+Layouts that don't want one of these modifiers list it in their
 manifest's `excludes` field. The validator enforces that `excludes`
 entries are a subset of the semi-universal set.
 
@@ -75,11 +75,11 @@ entries are a subset of the semi-universal set.
 | | `lib/base/` | `lib/shared/` |
 |---|---|---|
 | Composition | Auto-detected or always-on | Opt-in via class |
-| Audience | Every component | Most components (opt-out per manifest) |
+| Audience | Every layout | Most layouts (opt-out per manifest) |
 | Examples | Eyebrow detection, key-insight panel, `dark` variant, treatments (`tint-*` / `mark-*`) | `compact`, `loose`, `accent` |
 
-If a feature applies to every component without exception, it belongs
-in `lib/base/`. If it applies broadly but some components legitimately
+If a feature applies to every layout without exception, it belongs
+in `lib/base/`. If it applies broadly but some layouts legitimately
 opt out, it belongs here.
 
 ---

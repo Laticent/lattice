@@ -78,7 +78,7 @@ export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false, insta
 // A tree ready to RENDER another commit: its own workspaces (ownWorkspaces) and its render builds
 // made and then checked. buildBaseTree's general build swallows a failed step, and a render bundle
 // missing from one side would make that side's cells crash and hide the other side's failures.
-// The after-merge component matrix renders a merge's parent with it
+// The after-merge layout matrix renders a merge's parent with it
 // (.github/workflows/matrix-merge.yml, through tools/matrix-scope.js --tree). The regression
 // gate's `--control` runs the same check as treeWithRenderBuilds in tools/regression-gate.mjs,
 // which is fenced, so it keeps its own copy. With `install` the tree installs its own lockfile

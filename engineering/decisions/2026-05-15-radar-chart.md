@@ -68,7 +68,7 @@ don't spend a variant slot.
 | `target` | "Are we hitting goal?" | A `Target`/`Goal`/`Plan` series becomes a dashed reference polygon; per-axis gap segments ride the spokes, rose under / green over. Mermaid makes you eyeball it. |
 | `delta` | "What moved, which way?" | Exactly two series, before → after; the change rides each spoke green-up / rose-down. QBR staple. |
 | `benchmark` | "Are we inside the pack?" | Series 1 is the hero line; the rest collapse into a single min–max envelope band instead of N tangled polygons. |
-| `quadrant` | "Where are we strong, by theme?" | Axes grouped into tinted sectors with rim labels + a dashed per-group mean arc. Boards think in themes. |
+| `quadrant` | "Where are we strong, by theme?" | Axes grouped into tinted sectors with rim labels + a dashed per-group mean arc. Boards think in palettes. |
 | `small-multiples` | "Scan the portfolio." | One mini radar per series on a shared scale — the honest read when an overlay would be mush. |
 
 **Deliberately cut:** `spotlight` (it's `target` minus the target — not
@@ -99,7 +99,7 @@ While styling the chart, `var(--fg)` was used for grid/label colours —
 copied from the journey CSS, which uses it heavily
 (`--journey-timeline`, `--journey-plumb`, `--journey-axis`, …).
 **`--fg` is not defined anywhere in the repo** — not in `lattice.css`,
-not in any theme. The consequence: SVG `fill: var(--fg)` falls back to
+not in any palette. The consequence: SVG `fill: var(--fg)` falls back to
 the initial `fill` (solid black), and `stroke: var(--fg)`-derived tokens
 fall back to inherited `stroke` (effectively `none`). The radar band
 rendered as a solid black blob until the tokens were swapped to the real

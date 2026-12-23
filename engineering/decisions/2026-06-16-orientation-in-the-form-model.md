@@ -9,17 +9,17 @@ builds-on: 2026-06-16-social-mobile-portrait-sizes.md, 2026-06-16-form-manifest-
 # Orientation in the Form model
 
 Where does portrait/landscape live in the Form model (Frame · Cell · Tile ·
-Component), and how is "this layout supports portrait" *declared* vs *made true*?
+Layout), and how is "this layout supports portrait" *declared* vs *made true*?
 
 A four-figure walkthrough of the model these terms refer to is published on the
 docs site: `/model/form-model/` (source: `docs/src/content/docs/model/form-model.mdx`;
-figures are the live component `docs/src/components/model/FormDiagram.astro`). The canonical model is `design/forms.md`.
+figures are the live layout `docs/src/components/model/FormDiagram.astro`). The canonical model is `design/forms.md`.
 
 ## Context
 
 The social/mobile work (`2026-06-16-social-mobile-portrait-sizes.md`) added
 portrait `@size` presets and made the engine orientation-aware via a deck-wide
-`data-orientation` stamp + the `--canvas-scale` lever + per-component reflow CSS
+`data-orientation` stamp + the `--canvas-scale` lever + per-layout reflow CSS
 (PR #407). That works, but it raised the architectural question: *shouldn't the
 Form model own orientation, so layouts are wired for both out of the box?*
 
@@ -32,11 +32,11 @@ Two facts constrain the answer:
    masthead/stage/footer Cell *CSS* positions the bands. The manifest never runs
    during a render.
 2. **`section-as-grid` is retired** (`2026-06-16-retire-section-as-grid.md`).
-   Component bodies stay **direct children of `section`**; there is no named-area
+   Layout bodies stay **direct children of `section`**; there is no named-area
    grid wireframe the engine reshapes. The content's internal layout (kpi's
-   metric grid) lives in **component CSS inside the stage**, not in Cells.
+   metric grid) lives in **layout CSS inside the stage**, not in Cells.
 
-Together these mean: a Component's portrait behaviour is a **Component** concern
+Together these mean: a Layout's portrait behaviour is a **Layout** concern
 (its CSS), and the Form manifest cannot, by itself, *make* a layout responsive —
 it can only *describe* whether it is.
 
@@ -56,9 +56,9 @@ placement at the light rung:
   does **not** revive `section-as-grid` (no fixed grid tracks; the bands stay
   in-flow, content-height). *(Not yet built; the chrome reshapes acceptably under
   `--canvas-scale` today.)*
-- **Component-level** (content): a Component reflows its own internal layout via
+- **Layout-level** (content): a Layout reflows its own internal layout via
   CSS keyed on `data-orientation` — the kpi/comparison/split reflow shipped in
-  PR #407. This stays a Component concern by design (retired-grid decision).
+  PR #407. This stays a Layout concern by design (retired-grid decision).
 
 We explicitly do **not** make the manifest *generate* the reflow (the "Medium/
 Heavy" coupling rung). That remains deferred to its own ADR and a second
@@ -68,9 +68,9 @@ renderer, per the manifest-contract decision.
 
 Because adaptation is hand-written, the orientations a layout is *designed for*
 are a **fact to declare**, not derive — and the contract is **bidirectional**
-(a component can be landscape-only, portrait-only, or both). Add an
-**`orientation` support array** to each component manifest, surfaced into
-`dist/docs/components.json`:
+(a layout can be landscape-only, portrait-only, or both). Add an
+**`orientation` support array** to each layout manifest, surfaced into
+`dist/docs/layouts.json`:
 
 ```jsonc
 "orientation": ["landscape", "portrait"]   // both — the default
@@ -89,7 +89,7 @@ are a **fact to declare**, not derive — and the contract is **bidirectional**
   meant for a 16:9 deck. None ship today, but the model must allow a
   social-native chart; the array makes that first-class.
 
-Verified by a **portrait audit** (render each component's gallery at 9:16,
+Verified by a **portrait audit** (render each layout's gallery at 9:16,
 classify with real renders — a full-catalog maker-checker sweep), and enforced
 **both ways** by `lint:deck`: a portrait/mobile deck that uses a landscape-only
 layout warns, and a landscape deck that uses a portrait-only layout warns.
@@ -106,11 +106,11 @@ layout warns, and a landscape deck that uses a portrait-only layout warns.
 
 ## Scope / sequencing
 
-1. **PR #407 (in review)** — the reflow mechanism (A, component-level) + the
+1. **PR #407 (in review)** — the reflow mechanism (A, layout-level) + the
    `--canvas-scale` lever. Ships now as the working implementation.
 2. **This ADR's increment (next PR)** — add the `orientation` field + schema,
    run the full-catalog portrait audit to populate it honestly, surface it in
-   `components.json`, and add the `lint:deck` warning. (Chosen scope:
+   `layouts.json`, and add the `lint:deck` warning. (Chosen scope:
    full-catalog audit + lint enforcement.)
 3. **Deferred** — Cell-level orientation reshape (chrome wireframe) as a discrete
    follow-up if/when the chrome needs more than `--canvas-scale` gives it; and the
@@ -121,21 +121,21 @@ layout warns, and a landscape deck that uses a portrait-only layout warns.
 
 - Not reviving `section-as-grid` — the bands stay in-flow and content-height.
 - Not making the manifest generate layout (no Medium/Heavy coupling here).
-- Not decomposing components into Cells — the content layout stays component CSS.
+- Not decomposing layouts into Cells — the content layout stays layout CSS.
 
 ## Audit result (2026-06-16)
 
-Full-catalog portrait audit: every component's gallery rendered at `size: story`
+Full-catalog portrait audit: every layout's gallery rendered at `size: story`
 (9:16) and judged on real output (parallel maker-checker review for the
 wide/horizontal candidates). **8 of 54 are landscape-only**; the rest are `both`
 (work in portrait, natively via `--canvas-scale` or via the PR #407 reflow).
-No component is portrait-only today (the model allows it for a future
+No layout is portrait-only today (the model allows it for a future
 social-native chart).
 
 **`orientation: ["landscape"]`** — horizontal-axis or side-by-side layouts whose
 content clips/squishes in portrait (verified by render):
 
-| component | bucket | why landscape-only |
+| layout | bucket | why landscape-only |
 |---|---|---|
 | `gantt` | chart | time axis squishes; bar labels truncate |
 | `journey` | chart | horizontal stage axis; stage chips bleed off the right |
@@ -151,4 +151,4 @@ and kept in step with the manifests by `test/unit/authoring/orientation-sync.tes
 `lint:deck` warns (`orientation-mismatch`) when a portrait/mobile deck uses one.
 Notes: a few `both` layouts have a single landscape-favoured *variant*
 (`redline.split`, `state-chart` default vs `inline`, `q-and-a.spine`) — classified
-by their primary/default behaviour, since the contract is per-component.
+by their primary/default behaviour, since the contract is per-layout.

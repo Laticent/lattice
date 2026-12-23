@@ -26,7 +26,7 @@ was no, which prompted *"do the code-specific type step. also let's make sure th
 universal below note, key insight and annotation are supported."*
 
 Contrast was measured and left alone: all twelve `--hljs-*` tokens already clear AA
-on every theme's `--code-bg` (`checkHljsContrast`, no exemptions), and the two the
+on every palette's `--code-bg` (`checkHljsContrast`, no exemptions), and the two the
 shell grammar leans on hardest measure 10.71:1 and 10.53:1 on indaco. Nothing to fix.
 
 ---
@@ -141,7 +141,7 @@ Their goldens are re-blessed in this change.
 | Move | Verdict | Reason |
 |---|---|---|
 | A new `--fs-code` token | ❌ | HARD RULE #4's system is closed; `checkTypographyTokens` fails the build. The role that fits already exists. |
-| A component-local size (`--code-size: calc(…)`) | ❌ | Sidesteps the gate on a naming technicality — a t-shirt size wearing a different prefix. |
+| A layout-local size (`--code-size: calc(…)`) | ❌ | Sidesteps the gate on a naming technicality — a t-shirt size wearing a different prefix. |
 | Stepping `compare-code` too | ❌ | Measured: two shipped gallery slides would newly clip in its half-width panes. |
 | Keeping the `em` caption and fixing its selector | ❌ | No shipped deck uses it, and it would keep costing `code` the below-note to serve a register nobody writes. The working caption idiom is the inline-code paragraph the galleries actually use. |
 

@@ -86,7 +86,7 @@ The deciding row is the drawing style. Lattice already draws 21 shapes as mask t
 them are line drawings. Tabler matches that, so an icon next to a spark or a status mark reads as
 one family, and its line weight can become a token that follows the finish (§ 6). Carbon covers the
 most architecture, but its solid 32-grid shapes are a different idiom from our marks, and a solid
-shape has no line weight to theme. Lucide is the docs site's UI set (`lucide-react`), but it lacks
+shape has no line weight to palette. Lucide is the docs site's UI set (`lucide-react`), but it lacks
 8 of the 44, API gateway and Kubernetes among them, which is too thin for architecture slides.
 
 **Checked by eye (2026-10-04).** The name match above is a proxy for "has a usable icon", so every
@@ -239,7 +239,7 @@ applies. The same holds for an icon inside a pill.
 ## 6a. Icons are a plugin
 
 The plugin system (`2026-09-27-plugin-system.md` § 1) defines a plugin as "a capability that works on
-any slide" and a component as a layout. Icons are the first kind: they render in a sentence, a table
+any slide" and a layout as a layout. Icons are the first kind: they render in a sentence, a table
 cell, a pill or a chart node, on any slide. So they ship the way math and Mermaid do, as a package:
 
 ```
@@ -259,11 +259,11 @@ lib/plugins/icons/
 
 **What already fits, unchanged:**
 
-- **Charts depend on it the way components already do.** `diagram` requires `mermaid`; `math`
+- **Charts depend on it the way layouts already do.** `diagram` requires `mermaid`; `math`
   requires `math` and optionally `function-plot`. Flowchart, state-chart and hub-spoke declare
   `"plugins": { "optional": ["icons"] }`. With the plugin off, a node shows its text and the render
   reports `plugin/component-needs-plugin`, as § 4.1 of the plugin note already specifies. A plugin
-  never names a component (plugin note, decision 5).
+  never names a layout (plugin note, decision 5).
 - **Payload when used** (plugin note § 4.8). The icon data loads only for a deck that uses an icon, so
   the ~70 KB in § 7 stops being a cost every deck pays. The probe is the plugin's `detect(source)`: a
   `^{` or an `icon=` in an inline-code span, a superset of what the dispatcher accepts.
@@ -285,7 +285,7 @@ whose plugin needs it, as additive schema changes" (§ 4.3). Icons need three:
    § 5.1 asks Segno phase 2 for: Segno owns the parse, the table owns the meaning.
 2. **`services` gets its first callers.** The point is in the plugin note's list with no consumer
    (§ 4.3, § 6). Icons offer `icons.draw(name, opts) → fields`. The callers are the pill (core, for
-   `icon=`) and the chart kernels of components that declare the plugin. A caller never imports the
+   `icon=`) and the chart kernels of layouts that declare the plugin. A caller never imports the
    plugin: it asks the host, and with the plugin off it gets `null` and renders the text alone.
 3. **`registers` — a front-matter register declared as data.** Every register (`spark:`, `tag:`,
    `finish:`) is host code today. The icons manifest declares `{ "prefix": "icon", "axes": … }`, and
@@ -461,7 +461,7 @@ draw: `flowchart-unknown-icon` (the plugin's own `whyUnknown`, so `icon=lambda` 
 refusal: the node would have no name.
 
 **How the drawing reaches the picture.** Both charts lay out in the browser from a measuring
-harness (Trama). `lib/components/chart/_chart-family/graph-icons.js` asks the host for `drawHtml`
+harness (Trama). `lib/layouts/chart/_chart-family/graph-icons.js` asks the host for `drawHtml`
 and puts the `<svg>` in the node's harness tile, before the name. The harness CSS places it (a row,
 or a column under `data-*-dir="tb"`), so the measured box holds both and the layout reserves the
 room. The adapters read each icon's box and the name's box relative to the tile's center, as the
@@ -524,7 +524,7 @@ spelling decision, which is recorded in `followups.d/`. (Done the same day: § 1
 **The spelling.** A hub-spoke row already writes its value, its status and its group as separate
 pills (`` - Billing `$4M` `at-risk` `Retail` ``), each told apart by what it looks like. The icon
 is one more: a Segno record, `{icon=invoice}` or `{icon=invoice, icon-only}`, read by the
-component's own `style` slot (`hub-spoke.manifest.json`), which takes `icon=` and `icon-only` and
+layout's own `style` slot (`hub-spoke.manifest.json`), which takes `icon=` and `icon-only` and
 nothing else. Folding the status or the value into the record, as the state chart does, would
 give one row two ways to say `at-risk`; a record holding anything else is coached
 (`hub-spoke-bad-record`) and dropped. The two alternatives the followup named were weighed: a bare

@@ -11,12 +11,12 @@ Owned chart-family CSS (the Lattice-rendered SVG/HTML charts) and third-party
 **Mermaid** CSS must not share **selectors/rules**. They may share **tokens**
 (`--cat-*`, `--chart-cat-*`, `--diagram-stroke`, `--cat-on-fill`) — that is the
 design-system palette contract, not contamination. All Mermaid CSS lives in
-`lib/integrations/mermaid/mermaid.css`; component stylesheets carry zero Mermaid
+`lib/integrations/mermaid/mermaid.css`; layout stylesheets carry zero Mermaid
 selectors.
 
-## What the audit found (render-verified, all 13 chart components)
+## What the audit found (render-verified, all 13 chart layouts)
 
-**Every shipped chart component is OWNED** — funnel, gantt, journey, kanban,
+**Every shipped chart layout is OWNED** — funnel, gantt, journey, kanban,
 map, piechart, progress, quadrant, radar, roadmap, state-chart, timeline-list,
 word-cloud all render Lattice's own SVG/HTML via the chart-family kernel (e.g.
 `.chart-body`, `.kanban-board`, `.radar-figure`). None render via Mermaid.
@@ -27,7 +27,7 @@ bars, not a Mermaid gantt SVG. So owned charts and Mermaid shared **zero rules**
 
 The only contamination was **Mermaid CSS mis-filed into owned/integration
 stylesheets** — leftovers from a pre-owned-DOM era (when kanban/gantt *were*
-Mermaid) that never moved when those components were rewritten as owned SVG:
+Mermaid) that never moved when those layouts were rewritten as owned SVG:
 
 | Was in | Rule | Disposition |
 |---|---|---|
@@ -68,7 +68,7 @@ with Mermaid's `.journey-section` (`<rect>`/`<text>`). No rule double-styled
 both (distinct elements), but the shared *name* was a latent hazard.
 
 **Rule applied (the operator's directive):** Mermaid CSS lives in `mermaid.css`;
-component CSS lives with the component; **when both use the same name, split it.**
+layout CSS lives with the layout; **when both use the same name, split it.**
 Mermaid's name is fixed (third-party), so the owned class was renamed:
 `journey-section` → `journey-stage` (a clean substring swap preserving every
 suffix: `journey-sections`→`journey-stages`, `journey-section-name`→

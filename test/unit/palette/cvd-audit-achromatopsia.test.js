@@ -1,7 +1,7 @@
 /**
  * Unit: tools/cvd-audit.js — the ACHROMATOPSIA arm (#1715 §9).
  *
- * `lib/theme/cvd.js` has been able to simulate a monochromacy since #1715, and
+ * `lib/palette/cvd.js` has been able to simulate a monochromacy since #1715, and
  * `checkSyntaxSeparation` used it — but the CLI a human runs could not reach it. The
  * defect shape is the one that change logged twice: the measurement primitive exists,
  * a build-time gate already uses it, and the surface a person reads does not.
@@ -23,7 +23,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 
-const { CVD_TYPES, SIMULATED_TYPES, ACHROMATOPSIA } = require('../../../lib/theme/cvd.js');
+const { CVD_TYPES, SIMULATED_TYPES, ACHROMATOPSIA } = require('../../../lib/palette/cvd.js');
 
 const AUDIT = path.join(__dirname, '../../../tools/cvd-audit.js');
 

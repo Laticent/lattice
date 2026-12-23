@@ -228,7 +228,7 @@ investigation found nothing: **it was the wrong engine on the wrong OS.** A
 `gecko` Playwright project now runs the fullscreen specs on Chromium AND Firefox
 at the same viewport (deliberately not `grepInvert`ed out of `desktop` — the value
 is in the two engines disagreeing), and the nightly provisions Firefox alongside
-WebKit. The WKWebView case is covered at the unit and component level by
+WebKit. The WKWebView case is covered at the unit and layout level by
 simulating the three silent shapes, since no runner here embeds a WKWebView.
 
 **Still UNVERIFIED: a real iPad.** The mechanism is documented by Apple and the

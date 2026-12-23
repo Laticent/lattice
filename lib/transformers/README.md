@@ -3,7 +3,7 @@
 `registry.js` holds the ordered transformer list plus `applyAllToHtml`
 (engine/emulator, string) and `applyAllToDom` (runtime, live DOM). Every
 other file here is a thin registry-shaped adapter around a kernel that
-lives elsewhere (`lib/core/` or a component folder) — the adapter wires; 
+lives elsewhere (`lib/core/` or a layout folder) — the adapter wires; 
 the kernel does the work.
 
 Rationale: `engineering/decisions/2026-05-17-shared-transformer-registry.md`

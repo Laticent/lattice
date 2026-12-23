@@ -15,7 +15,7 @@ import { controlReady, expect, test } from './studio-fixture';
 test.describe.configure({ timeout: 300_000 });
 
 const DECK = `---
-theme: lattice
+palette: lattice
 palette: indaco
 ---
 

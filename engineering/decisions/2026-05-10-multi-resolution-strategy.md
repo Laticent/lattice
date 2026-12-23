@@ -14,7 +14,7 @@ summary: Multi-resolution support via native Marp @size, px-to-cqi refactor, and
 
 Lattice will support multiple output resolutions via Marp's native `@size`
 directive. Authors opt in with the front-matter `size:` key. No separate
-CSS files, no theme changes, no new CLI flags.
+CSS files, no palette changes, no new CLI flags.
 
 ## Sizes in scope
 
@@ -35,10 +35,10 @@ An earlier sketch proposed `lattice-4k.css` alongside `lattice.css`. This
 was rejected because:
 
 - Marp's `@size` directive already solves multi-resolution within one file.
-- A separate file would need to shadow every theme's `@theme` import,
-  creating 25+ `-4K` theme variants for no functional gain.
-- All 25 themes are palette-only; none touch sizing. Keeping sizing
-  centralised in `lattice.css` means zero theme changes for any new size.
+- A separate file would need to shadow every palette's `@theme` import,
+  creating 25+ `-4K` palette variants for no functional gain.
+- All 25 palettes are palette-only; none touch sizing. Keeping sizing
+  centralised in `lattice.css` means zero palette changes for any new size.
 
 ## Scaling mechanism
 
@@ -103,7 +103,7 @@ For 4K output:
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 size: 4K
 ---
 ```
@@ -115,10 +115,10 @@ the container query.
 
 | Area | Impact |
 | --- | --- |
-| Themes (all 25) | None — palette-only files, no sizing |
+| Palettes (all 25) | None — palette-only files, no sizing |
 | lattice.css tokens | Mechanical px to cqi rewrite (one-time) |
 | lattice.css layout | `calc(1280px - ...)` to `calc(100cqi - ...)` (x4 occurrences) |
-| Component details | ~30-50 hardcoded px sites individually audited |
+| Layout details | ~30-50 hardcoded px sites individually audited |
 | lattice-emulator.js | No change (emitter output is HTML/CSS, not px-aware) |
 | marp.config.js / lib | No change |
 | lattice-runtime.js | No change |
@@ -132,7 +132,7 @@ the container query.
    positions, and `calc(1280px - …)` patterns. No visual change at HD,
    verifiable by diffing rendered output against the committed baseline PDF.
 2. Add `@size 4K` and `@size standard` declarations to `lattice.css`.
-3. Audit and convert component-level hardcoded px sites (pill padding,
+3. Audit and convert layout-level hardcoded px sites (pill padding,
    card gaps, chart grid dimensions, etc.).
 4. Wire up a one-slide 4K smoke-test in the gallery or fixtures.
 5. If `standard` is confirmed as shipping, run a visual check and document

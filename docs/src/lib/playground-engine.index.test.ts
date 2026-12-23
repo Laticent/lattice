@@ -31,7 +31,7 @@ describe('the bridge rendered index', () => {
 
 	it('does no work until a map asks, then joins the stamps to the outline', async () => {
 		const { splitForPreview } = setup(['1', '2', '3']);
-		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		const bridge = createEngineBridge('/palettes/', '/rt.js', undefined, []);
 		const frame = document.createElement('iframe');
 		const out = await bridge.renderInto(frame, '# A\n\n---\n\n# B\n\n---\n\n# C\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
 		if (out.status !== 'rendered') throw new Error(out.status);
@@ -46,7 +46,7 @@ describe('the bridge rendered index', () => {
 
 	it('asks the engine how many slides each part makes only when the counts differ', async () => {
 		setup(['1', '2', '3']);
-		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		const bridge = createEngineBridge('/palettes/', '/rt.js', undefined, []);
 		const frame = document.createElement('iframe');
 		const out = await bridge.renderInto(frame, '# A\n\n---\n\n# B\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
 		if (out.status !== 'rendered') throw new Error(out.status);

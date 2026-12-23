@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, ladderRungs, suggestMembership, validateLadder } from '@/lib/lente';
+import { applyTag, catalogFromLayouts, type LensDef, type LensRegistry, ladderRungs, suggestMembership, validateLadder } from '@/lib/lente';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { ARCHETYPES } from './lens-archetypes';
 
@@ -13,7 +13,7 @@ import { ARCHETYPES } from './lens-archetypes';
 // That note claims the shipped reader views are two different kinds of thing — `brief ⊂ evidence ⊂
 // full` is a containment chain (RUNGS, the only ones a "go deeper" affordance could honestly climb),
 // while `story` and `ask` are CUTS that contain nothing and are contained by nothing. The claim was
-// originally derived by READING suggest.ts against dist/docs/components.json, which is a proxy: it
+// originally derived by READING suggest.ts against dist/docs/layouts.json, which is a proxy: it
 // was true when read and nothing kept it true.
 //
 // This is the artifact. It reads the same two sources the claim is about — the real rule table and
@@ -23,13 +23,13 @@ import { ARCHETYPES } from './lens-archetypes';
 // It deliberately lives Studio-side, not in lente/: the library is repo-agnostic and
 // catalog-injection-only (its import boundary is gated), while this claim is ABOUT this repo's
 // catalog. Reading the built manifest follows the docs/src/lib/intent-search.test.ts precedent.
-type CatalogRow = { name: string; bucket: string; function?: string; form?: string };
-const manifest = require(join(process.cwd(), '..', 'dist/docs/components.json')) as { components: CatalogRow[] };
+type CatalogRow = { name: string; bucket: string; purpose?: string; frame?: string };
+const manifest = require(join(process.cwd(), '..', 'dist/docs/layouts.json')) as { layouts: CatalogRow[] };
 
-const components = (manifest.components ?? []).filter((c) => c?.name);
-const catalog = catalogFromComponents(components.map((c) => ({ name: c.name, bucket: c.bucket, function: c.function ?? '', form: c.form ?? '' })));
+const components = (manifest.layouts ?? []).filter((c) => c?.name);
+const catalog = catalogFromLayouts(components.map((c) => ({ name: c.name, bucket: c.bucket, purpose: c.purpose ?? '', frame: c.frame ?? '' })));
 
-// One slide per catalog component — the widest deck the suggester can be asked about, so the
+// One slide per catalog layout — the widest deck the suggester can be asked about, so the
 // relations below are checked over the whole component space rather than a hand-picked sample.
 const slides = components.map((c) => `<!-- @meta{layout=${c.name}} -->\n\n# ${c.name}`);
 

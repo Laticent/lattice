@@ -181,11 +181,11 @@ fix, so it is fixed here rather than logged.
 ## Logged, not fixed (HARD RULE #18 — found, not caused)
 
 - `stage.ts` builds the layer with `layer.style.cssText +=` immediately after writing the
-  JS theme tokens with `setProperty`. The 2026-07-05 decision doc asserts tokens are
+  JS palette tokens with `setProperty`. The 2026-07-05 decision doc asserts tokens are
   *"applied via `setProperty`, never concatenated into `cssText`"*. Source and doc disagree;
   on engines that omit custom properties from the `cssText` getter this would silently drop
-  a JS theme. Off the path of this change and not observed failing.
-- `tour-kit.ts` already records two root-scoping gaps (the mobile theme picker and slide
+  a JS palette. Off the path of this change and not observed failing.
+- `tour-kit.ts` already records two root-scoping gaps (the mobile palette picker and slide
   settings resolve to nothing, because Radix portals them to `<body>` outside the tour's
   `root`). Unchanged here; the `RectSource` thunk is now one more way to fix them when
   someone takes that on.

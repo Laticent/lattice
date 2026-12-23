@@ -95,7 +95,7 @@ are Chromium-only); a real phone.
 | Deck text | localStorage `lattice-studio-src-<id>`, JSON string; absent means "unedited" | Whole text | **Every deck's** (§1 #2); the open deck's also by the pre-paint shell |
 | Versions | IndexedDB `lattice-studio-versions` / `checkpoints` | `{deckId, id, ts, label, source}`, full text each | **Every deck's, every version** (§1 #1) |
 | Undo history | IndexedDB `lattice-filo` | Patches per deck, 50 MB budget | Open deck only |
-| Photos, videos, themes, reference PDFs | IndexedDB `lattice-workbench` / `assets` | Record with a Blob | By kind, when needed |
+| Photos, videos, palettes, reference PDFs | IndexedDB `lattice-workbench` / `assets` | Record with a Blob | By kind, when needed |
 | Chats, drafts, comments, settings | localStorage | JSON per deck or setting | Settings |
 | Narration audio | IndexedDB (`narration-store.js`) | Blob + metadata | No |
 

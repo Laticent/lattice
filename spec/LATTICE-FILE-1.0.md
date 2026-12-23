@@ -96,9 +96,10 @@ writer MUST keep byte for byte (§2).
 
 ## 4. Packages
 
-A deck can use saved packages: a theme, a component, a finish. A writer MUST copy each one the deck
+A deck can use saved packages: a palette, a layout, a finish. A writer MUST copy each one the deck
 uses into `packages/<type>/<name>/`, with the package's own files beneath it, so the deck renders on a
-machine that does not have them. A theme package's CSS is a theme file under `spec/THEME-1.0.md`.
+machine that does not have them. A palette package goes in `packages/palette/<name>/`, and its CSS is a palette
+file under `spec/PALETTE-1.0.md`.
 
 A saved motion scene is not one of these. Inserting a scene copies its content into the slide, and
 the deck never names the scene it came from, so the slide already carries everything it renders. A

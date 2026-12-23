@@ -9,9 +9,9 @@ const CASES = [
 	' ',
 	'\n\n',
 	'﻿',
-	'---\ntheme: cuoio\n---\n',
-	'---\ntheme: cuoio\n---',
-	'---\r\ntheme: cuoio\r\n---\r\n\r\n',
+	'---\npalette: cuoio\n---\n',
+	'---\npalette: cuoio\n---',
+	'---\r\npalette: cuoio\r\n---\r\n\r\n',
 	'﻿---\nsize: 4:3\n---\n  \n',
 	'---\n---\n',
 	'---\na: 1\n---\n---\n',
@@ -35,7 +35,7 @@ describe('boot pane', () => {
 
 	it('opens an empty deck in Compose and a deck with slides in Preview', () => {
 		expect(bootPhonePane('')).toBe('edit');
-		expect(bootPhonePane('---\ntheme: cuoio\n---\n')).toBe('edit');
+		expect(bootPhonePane('---\npalette: cuoio\n---\n')).toBe('edit');
 		expect(bootPhonePane('# One\n\n---\n\n# Two')).toBe('preview');
 	});
 

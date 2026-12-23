@@ -50,7 +50,7 @@ describe('a light cover\'s inks clear AA on the light canvas', () => {
   for (const theme of THEMES) {
     test(`${theme}: heading, eyebrow, subtitle, list, chip and footer`, async () => {
       const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-      const css = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+      const css = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
       // A plain content slide is the reference light canvas (concrete's is a mid gray, so no
       // fixed threshold names "light").
       const body = '<section class="content" data-ref="1"><p>ref</p></section>' + MODES.map((m) => TITLE(m) + CLOSING(m)).join('');

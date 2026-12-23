@@ -55,7 +55,7 @@ Now / Next / Later. Three vertical phase cards.
 | -- | -------------------------------------------------------------------------------------- | ------- |
 | A  | Three equal-height cards: eyebrow + big phase number + workstream:item rows           | **pick** — clean, scannable, no gimmicks |
 | B  | Cards with a progress-dot indicator at top                                             | adds visual noise; the eyebrow already conveys position |
-| C  | Cards in escalating dimness (NOW bright → LATER muted)                                 | hard to read on dim cards; fights theme contrast |
+| C  | Cards in escalating dimness (NOW bright → LATER muted)                                 | hard to read on dim cards; fights palette contrast |
 | D  | Cards connected by chevrons                                                            | gimmicky; cards already imply sequence |
 | E  | Cards with a workstream-icon column inside                                              | requires icons; doesn't fit text-only contract |
 

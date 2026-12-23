@@ -12,7 +12,7 @@
 // surfaces the guard can't reach from CI (real touch, real iOS).
 
 export type VizFinding = {
-	/** The slide component (nearest section's non-lattice class), e.g. "map". */
+	/** The slide layout (nearest section's non-lattice class), e.g. "map". */
 	component: string;
 	/** The element's tag.class, e.g. "path.map-region". */
 	selector: string;

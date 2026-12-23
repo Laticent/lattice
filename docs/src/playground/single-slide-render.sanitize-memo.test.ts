@@ -32,7 +32,7 @@ import { renderMarkdown } from '../lib/render-engine';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const passes = () => (sanitizeSlideHtml as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
 
 /** A plain deck: no deck-derived fact, so every slide takes the slice route. */

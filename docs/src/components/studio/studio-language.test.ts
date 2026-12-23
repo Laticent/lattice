@@ -91,6 +91,6 @@ describe('studio-language — deckOutputLang (document vs AI-output split)', () 
 	});
 	it('returns empty when neither is set (caller applies the workspace default)', () => {
 		expect(deckOutputLang('# Hi, no front matter')).toBe('');
-		expect(deckOutputLang('---\ntheme: indaco\n---\n\n# Hi')).toBe('');
+		expect(deckOutputLang('---\npalette: indaco\n---\n\n# Hi')).toBe('');
 	});
 });

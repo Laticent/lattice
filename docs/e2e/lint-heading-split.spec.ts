@@ -9,7 +9,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // This drives the real editor at both widths the Studio lays out differently.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'## Pipeline review',

@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/gate.js — the deterministic gate for hand-edited theme CSS.
+ * Unit: lib/palette/gate.js — the deterministic gate for hand-edited theme CSS.
  *
  * This is the rung that stands between an author's typing and a SAME-ORIGIN,
  * un-sandboxed preview frame holding the user's BYOK OpenRouter key (HARD RULE
@@ -9,7 +9,7 @@
  * findings".
  *
  * THE CORPUS SWEEP IS THE OTHER HALF, and it is what makes the gate honest rather
- * than merely strict. `gateCss` — the component gate — rejects all 33 shipped
+ * than merely strict. `gateCss` — the layout gate — rejects all 33 shipped
  * themes, so the cheap move (reuse it) would have produced a gate that was red on
  * every palette in the catalog before the author touched anything. Every shipped
  * theme passing, and the generated template passing on the FAIL-CLOSED default
@@ -17,21 +17,21 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/theme/gate.js');
+const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/palette/gate.js');
 const { findCssImports } = require('../../../lib/core/css-scan.js');
 const { THEME_NAME_IMPORT_RE } = require('../../../lib/engine/themes.js');
-const { parseTheme, themeRecordView } = require('../../../lib/theme/parse.js');
-const { deriveTheme, requiredTokenList, REQUIRED_TOKENS } = require('../../../lib/theme/derive.js');
-const { serializeTheme } = require('../../../lib/theme/serialize.js');
-const { STARTERS, getStarter } = require('../../../lib/theme/starters.js');
+const { parseTheme, themeRecordView } = require('../../../lib/palette/parse.js');
+const { deriveTheme, requiredTokenList, REQUIRED_TOKENS } = require('../../../lib/palette/derive.js');
+const { serializeTheme } = require('../../../lib/palette/serialize.js');
+const { STARTERS, getStarter } = require('../../../lib/palette/starters.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const THEME_FILES = themeEntries(THEMES_DIR).filter(f => f.endsWith('.css')).sort();
 const readTheme = f => fs.readFileSync(themePath(THEMES_DIR, f), 'utf8');
 /** The live registry a Studio host would pass: every shipped palette + the base. */
@@ -50,7 +50,7 @@ const rules = r => errors(r).map(f => f.rule);
 
 /**
  * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
- * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
+ * rules (spec/PALETTE-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
  * gray pale color or ramp step, a black text tier on the page, and a light "no data" fill each ramp's gray steps and
  * the page stand off. The diverging ramp's two ends are hues, at the gray's lightness, so the probe is an ordinary
  * two-hue theme and owes no diverging marks (§4.1); a gray ramp's cases build their own.
@@ -103,7 +103,7 @@ describe('theme gate — the shipped corpus', () => {
   });
 
   test('a composing theme is never indicted for the tokens it INHERITS', () => {
-    // themes/ardesia-dark/ardesia-dark.css is, in its entirety, `@import 'ardesia';` plus a
+    // palettes/ardesia-dark/ardesia-dark.css is, in its entirety, `@import 'ardesia';` plus a
     // `color-scheme: dark` root block. It declares 0 of the 107 contract tokens and
     // is completely correct; a conformance rung that ran over it would report ~107
     // phantom errors against a shipped file.
@@ -156,7 +156,7 @@ describe('theme gate — the generated template', () => {
 describe('theme gate — the @import allowlist, reject case by reject case', () => {
   const gate = (imp, opts) => gateThemeCss(fullTheme().replace("@import 'lattice';", imp), opts);
   // Asserts on the theme-import rung specifically: a `url()` target also trips
-  // `css-url-remote` (the component gate's own remote-fetch scan, which this gate
+  // `css-url-remote` (the layout gate's own remote-fetch scan, which this gate
   // keeps), and a target that leaves the CSS unparseable — an unterminated string —
   // costs the conformance rung its root block. Both are correct; neither is what
   // these cases are pinning.
@@ -177,7 +177,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
   test('a quoted target that is not a bare theme name', () => {
     rejects("@import 'https://evil.example/x.css';", 'quoted absolute URL');
     rejects("@import './sibling.css';", 'quoted relative path');
-    rejects("@import 'themes/ardesia/ardesia.css';", 'quoted path that contains a real theme name');
+    rejects("@import 'palettes/ardesia/ardesia.css';", 'quoted path that contains a real theme name');
     rejects("@import '';", 'empty target');
   });
 
@@ -268,7 +268,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
   });
 });
 
-describe('theme gate — the safety rung the component gate contributes', () => {
+describe('theme gate — the safety rung the layout gate contributes', () => {
   const gate = extra => gateThemeCss(fullTheme(extra), { knownThemes: REGISTRY });
 
   test('a remote url() beacon is blocked', () => {
@@ -397,7 +397,7 @@ describe('theme gate — the pinned constants', () => {
 });
 
 /**
- * spec/THEME-1.0.md §4.3, pair by pair. The pairs are written here from REQUIRED_TOKENS (every category solid, pale
+ * spec/PALETTE-1.0.md §4.3, pair by pair. The pairs are written here from REQUIRED_TOKENS (every category solid, pale
  * color and ramp step the contract requires), not read back from CORE_CONTRAST_RULES, so a rule list that drops a slot
  * or a ramp fails: the dropped pair's break goes uncaught.
  */
@@ -498,7 +498,7 @@ describe('theme gate — a composing theme is measured against what it inherits'
   });
 });
 
-describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rule 2)', () => {
+describe('theme gate — the diverging marks (spec/PALETTE-1.0.md §4.1, §4.3 Rule 2)', () => {
   // The probe's ramp steps are #808080; a mark ink is measured only where the theme names one.
   const marks = (ink) => [1, 2, 3, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: ${ink};`).join('\n');
   // A gray diverging ramp: both ends the probe's gray.

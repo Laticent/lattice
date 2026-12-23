@@ -22,7 +22,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
 | Signal | Before |
 |---|---|
 | `sitemap-index.xml` | Present (Starlight adds `@astrojs/sitemap`), 202 URLs, **19 of them pages that say `noindex`**: the 14 library demo shells, `/gift/`, two of the four `/proto/` routes, the two Vetrina fixtures. A sitemap that lists a noindex page sends a crawler two opposite instructions. The other two `/proto/` routes are throwaway prototypes that said nothing; this change marks them noindex too, so 21 URLs leave the sitemap. |
-| `<link rel="canonical">` | Only on Starlight docs pages. **Missing on every standalone route**: the landing page, `/features/`, `/comparison/`, `/studio/`, `/playground/`, all 80 component pages, every `/plugins/` and `/libraries/` page. `ComponentsLayout`, `CatalogLayout` and `/comparison/` already computed the URL, but only for `og:url`. |
+| `<link rel="canonical">` | Only on Starlight docs pages. **Missing on every standalone route**: the landing page, `/features/`, `/comparison/`, `/studio/`, `/playground/`, all 80 layout pages, every `/plugins/` and `/libraries/` page. `ComponentsLayout`, `CatalogLayout` and `/comparison/` already computed the URL, but only for `og:url`. |
 | Open Graph | Missing entirely on the landing page, `/features/`, `/studio/`, `/playground/`. |
 | `robots.txt` | None. |
 | `llms.txt` | None. `2026-09-05-agent-kit-by-destination.md` §4 deferred it until the kit could be served from the domain, "as a router of ~2 KB, not an index". The domain now serves it. |
@@ -53,7 +53,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   only Cloudflare reads. `robots.txt` still answers `Disallow: /` for a build `deploy-env.mjs` calls a
   preview, which covers a future Cloudflare-built preview.
 - **`/llms.txt`** is an 11-link router (1,629 bytes) to the pages an agent needs to write a deck, plus the
-  agent kit on the `dist-kits` branch. It points at `/components.md`, the whole component reference as plain
+  agent kit on the `dist-kits` branch. It points at `/layouts.md`, the whole layout reference as plain
   Markdown, which the site already built.
 - **Two prototypes and the offline page now say `noindex`.** `/proto/anima/` and `/proto/css3d-pie/` were
   the only `/proto/` routes without it; `/offline/` is the service worker's fallback.
@@ -65,10 +65,10 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
 
 - **`lastmod` from git history** (owner call, 2026-11-17). Each sitemap URL carries the date of
   the last commit to the page's main-content source (`docs/src/lib/lastmod.mjs`): a docs page's
-  `.md`/`.mdx` file, a component page's component folder, a catalog page's `content/catalog`
+  `.md`/`.mdx` file, a layout page's layout folder, a catalog page's `content/catalog`
   file, a standalone route's own `.astro` file. Shared chrome (a layout, the header, a
   stylesheet) moves no date, which is what Google asks lastmod to track. Review found two
-  corrections, both in: machine renders never move a date (27 of 52 component folders had last
+  corrections, both in: machine renders never move a date (27 of 52 layout folders had last
   been touched by the nightly golden bless, which re-commits their PDFs), and `/components/` is
   dated by the whole catalog it renders, not by its page file. A standalone route is dated by
   its own page file, so a `<head>` edit moves it too: there, the page and its content are one
@@ -251,14 +251,14 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     messages.
 
 - **A Markdown copy ("twin") of every content page** (`docs/scripts/md-twins.mjs`, 177 pages):
-  every page that declares itself an article (docs pages, component pages, catalog pages,
+  every page that declares itself an article (docs pages, layout pages, catalog pages,
   `/comparison/`) gets `<path>.md`, linked from its `<head>` as `<link rel="alternate"
   type="text/markdown">`, and `llms.txt` links the copies. App shells get none: a copy of the
   Studio would be a list of button labels.
-  - A component page's copy is its `<name>.docs.md`, verbatim: the canonical agent doc
+  - A layout page's copy is its `<name>.docs.md`, verbatim: the canonical agent doc
     (HARD RULE #6).
   - Every other copy is made from the BUILT page, not the source. 32 of the 58 docs pages are
-    MDX, whose components (the front-matter table, the form diagrams, 38 live CraftLabs) are
+    MDX, whose layouts (the front-matter table, the form diagrams, 38 live CraftLabs) are
     calls, not text; the built page is what a reader sees. The converter keeps `<main>`, drops
     interface (navigation, buttons, the contents list, hidden and screen-reader-only text,
     React's `<!-- -->` separators), keeps each code block's language, writes a definition list
@@ -266,15 +266,15 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     whose props Astro serializes onto it, into the CSS and Markdown it would show.
   - `md-twins.mjs --check` fails a missing copy, a copy with no heading, or HTML comments or
     interface markup in its prose (code is exempt: a deck sample is full of `<!-- _class -->`).
-    A sweep of all 91 non-component copies found no "Section titled", "Copy", pagination or
+    A sweep of all 91 non-layout copies found no "Section titled", "Copy", pagination or
     contents-list text.
   - Review found two defects in the first version, both fixed and both now tested: a rule that
     spaces side-by-side items (so a row of tags does not read as one word) also ran inside code,
     where the items are one line's highlight tokens, and turned `"name":` into `" name " :` in 38
-    copies; and the component copies kept 472 repo-relative links that 404 on the site.
-    `rebaseLinks` now resolves each against its source file (another component's doc becomes its
+    copies; and the layout copies kept 472 repo-relative links that 404 on the site.
+    `rebaseLinks` now resolves each against its source file (another layout's doc becomes its
     `.md` copy; anything else becomes the file on GitHub), and `--check` fails a relative link
-    left in prose. The same fix went into `sync-portal.mjs`: the long-served `/components.md` had
+    left in prose. The same fix went into `sync-portal.mjs`: the long-served `/layouts.md` had
     about 160 dead links of the same kind.
 
 - **A social card** (`docs/public/og/lattice.png`, 1200×630 PNG, 93 KB), drawn by
@@ -302,8 +302,8 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   comment, `<template>`, `<noscript>` or script string. It parses only each page's `<head>` for
   the site-wide tag (the whole page cost the build 2.4 s; the head costs about 0.27 s).
 - **Added 2026-12-06 (#3848): no published page goes missing.** Search Console's 2026-11-29 export
-  counted 14 URLs returning 404. They were pages the site once served: retired layouts' component
-  pages (15 redirects), the old one-page component reference, and since #3806 the `ltt` and `markup` library pages.
+  counted 14 URLs returning 404. They were pages the site once served: retired layouts'
+  pages (15 redirects), the old one-page layout reference, and since #3806 the `ltt` and `markup` library pages.
   Google keeps asking for them, partly through the old `laticent.github.io/lattice/` URLs that GitHub
   forwards here. `MOVED_ROUTES` in `discovery.mjs` is now the one old → new map, and
   `astro.config.mjs` passes it to Astro as `redirects`. `src/lib/published-routes.txt` lists every

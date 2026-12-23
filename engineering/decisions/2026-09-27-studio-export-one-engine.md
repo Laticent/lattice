@@ -54,7 +54,7 @@ runs is starting Chrome.
 
 ### A. One engine, run on a server
 
-The Studio sends the deck (Markdown, theme, and the images it uses) to a Lattice export
+The Studio sends the deck (Markdown, palette, and the images it uses) to a Lattice export
 service. The service runs the CLI export and returns the PDF.
 
 - **One spine, literally.** Every export button runs the same code, so the Studio's PDF is
@@ -85,7 +85,7 @@ text with embedded fonts, charts as vector shapes, boxes, borders and shadows.
   shared, but the drawing would be two implementations. Every construct is a place the
   Studio's PDF can drift from the CLI's, which is the same kind of fix-it-twice problem this
   work set out to end.
-- **Build size:** large, and it never finishes, because every new component owes a second
+- **Build size:** large, and it never finishes, because every new layout owes a second
   drawer. Option C is B with that flaw removed: the same drawer serves the CLI too.
 
 ### C. One PDF writer that runs inside the page, for both (the owner's idea)

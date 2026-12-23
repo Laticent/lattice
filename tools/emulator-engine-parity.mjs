@@ -36,7 +36,7 @@ const palette = pi >= 0 ? args[pi + 1] : 'indaco';
 
 let decks = args.filter((a) => a.endsWith('.md')).map((a) => (a.startsWith('/') ? a : join(process.cwd(), a)));
 if (args.includes('--galleries')) {
-  decks = [...globSync('lib/components/**/*.gallery.md', { cwd: ROOT }), ...globSync('lib/plugins/*/kinds/**/*.gallery.md', { cwd: ROOT })].map((p) => join(ROOT, p)).sort();
+  decks = [...globSync('lib/layouts/**/*.gallery.md', { cwd: ROOT }), ...globSync('lib/plugins/*/kinds/**/*.gallery.md', { cwd: ROOT })].map((p) => join(ROOT, p)).sort();
 }
 if (!decks.length) {
   console.error('No decks. Pass <deck>.md paths or --galleries.');
@@ -46,7 +46,7 @@ if (!decks.length) {
 const eng = latticeEngine.createEngine();
 eng.addThemes([
   { name: 'lattice', css: readFileSync(join(ROOT, 'dist/lattice.css'), 'utf8') },
-  { name: palette, css: readFileSync(join(ROOT, `themes/${palette}/${palette}.css`), 'utf8') },
+  { name: palette, css: readFileSync(join(ROOT, `palettes/${palette}/${palette}.css`), 'utf8') },
 ]);
 
 // Top-level slide sections — sections not nested inside another section. jsdom so

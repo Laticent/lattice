@@ -158,7 +158,7 @@ switch and lint-core goes, land together. Step 3 is safe alone because it change
    (directives, notes, containers); the Lattice entry (`lintDeck`, `fixDeck`); the reference diff tool, on lint-core itself.
 3. The front-matter island, and `fm-key` in `lattice-deck`.
 4. Rule families, one commit each, each with its reference diff at 0 or explained: front-matter registers; directives
-   and notes; class tokens and components; cards and lists; inline spans (pills, sparks, legends, callouts); charts;
+   and notes; class tokens and layouts; cards and lists; inline spans (pills, sparks, legends, callouts); charts;
    capacity and fit; panes; glyphs; plugins (their `lint` role moves to Squadra rules); the rest.
 5. Consumers: the Studio (editor, Coach, Fix all, thin-card fix, photo verdict, architect), the Playground, `lint:deck`
    and the CLI, conformance kinds, the score tools.
@@ -511,7 +511,7 @@ warning, the same on a fresh dev server of main `af00ca3`.
   `withoutBlockScalarBodies`). Step 4 moves each rule onto `fm-key`, and step 6 deletes lint-core; converting them first
   is throwaway work, and the reference diff compares against `main`'s lint-core either way.
 - **Fences that disagree with the engine at the door**: they accept a BOM or `---   ` as the OPENER, which the engine
-  renders as a slide. About 15 files in lib/ (some on the render path: `resolve-preset`, `resolve-pace`,
+  renders as a slide. About 15 files in lib/ (some on the render path: `resolve-theme`, `resolve-pace`,
   `settings-block-fold`, `deck-front-matter`; the Marp export), and about 30 in docs/src and tools/. Each move is a
   behavior change of its own. followups.d/3042-p3-front-matter-fence-copies.md lists them.
 

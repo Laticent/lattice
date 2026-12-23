@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · hub-spoke"
 ---
@@ -237,7 +237,7 @@ Hub and spoke — one center, its satellites, and what flows between them.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `bar` — the claim is a ranking — lengths compare better than areas
 - `stacked-bar` — the claim is how one total splits into shares

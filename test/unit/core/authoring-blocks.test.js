@@ -19,7 +19,7 @@ const CATALOG = require('../../../lib/forms/cell/coda/coda-catalog.generated.js'
 // the contract cannot disagree with the render, because there is only one answer.
 //
 // What still needs gating is the OTHER direction — that nobody quietly re-introduces
-// a per-component exclusion in CSS, and that the declared answer is what a real
+// a per-layout exclusion in CSS, and that the declared answer is what a real
 // harvest actually produces. Both are asserted below against the live kernel, not
 // against a mirror of it.
 
@@ -45,8 +45,8 @@ test('the key-insight panel is addressed through the coda cell, not a DOM positi
     );
     assert.ok(
       !/:not\(\.[a-z0-9-]+\)/.test(arm),
-      `KEY INSIGHT arm carries a per-component :not() exclusion: ${arm.trim()}\n` +
-      'Exclusions are DECLARED (`coda.claims` in the component manifest), never written into ' +
+      `KEY INSIGHT arm carries a per-layout :not() exclusion: ${arm.trim()}\n` +
+      'Exclusions are DECLARED (`coda.claims` in the layout manifest), never written into ' +
       'this selector — a CSS chain is what drifted away from the render for 8 of 61 layouts.',
     );
   }
@@ -113,7 +113,7 @@ test('the generated per-layout skeletons are excluded by PATTERN, not by name', 
   assert.deepEqual(codaFor('layout-anything').claims, ['blockquote', 'trailing-paragraph']);
 });
 
-test('an unknown component takes both — opt-out means a new layout works untouched', () => {
+test('an unknown layout takes both — opt-out means a new layout works untouched', () => {
   assert.deepEqual(blocksFor('some-third-party-layout'), ['key-insight', 'below-note']);
 });
 

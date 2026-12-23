@@ -1,21 +1,21 @@
 /**
  * A pill, a check or a bold span inside a list item's label never splits the label.
  *
- * The defect (engineering/decisions/2026-10-20-inline-objects-audit.md): a component that lays its list
+ * The defect (engineering/decisions/2026-10-20-inline-objects-audit.md): a layout that lays its list
  * items out with `display:flex` or `grid` makes every child of the item its own flex item, and wraps
  * each run of text in an anonymous one. So `- Pilot in the EU `{LIVE}` and collect feedback` rendered as
  * three stacked blocks with the pill stretched across the full width. Measured on the gallery source
- * with a pill injected mid-text into every list item: 69 flex or grid hosts split, across 16 components.
+ * with a pill injected mid-text into every list item: 69 flex or grid hosts split, across 16 layouts.
  * `lib/core/inline-run.js` fixes it by wrapping the label's leading run in one element, for the
- * components whose manifests declare `inlineRun`.
+ * layouts whose manifests declare `inlineRun`.
  *
- * WHAT THIS GUARDS, AND WHY IT IS NOT A LIST OF COMPONENTS. The test injects a pill into every list
+ * WHAT THIS GUARDS, AND WHY IT IS NOT A LIST OF LAYOUTS. The test injects a pill into every list
  * item of the real baseline gallery, renders it through the real CLI, and asks Chromium which flex or
  * grid hosts still hold bare text next to an inline element. It reads each section's declared slots
- * from the generated catalog, on top of the two every component has, and applies just those two to a
- * component that declares nothing. A NEW component that makes its items flex containers and forgets to declare `inlineRun`
+ * from the generated catalog, on top of the two every layout has, and applies just those two to a
+ * layout that declares nothing. A NEW layout that makes its items flex containers and forgets to declare `inlineRun`
  * therefore fails here with its name, which is the regression this exists to catch. No list in this
- * file names a component.
+ * file names a layout.
  *
  * THE FALSIFIABILITY ARM. The same measurement runs against a render with the transformer switched
  * off, and it must find splits. A probe that quietly stops finding them (a selector drift, a display
@@ -58,17 +58,17 @@ function injectPills(markdown) {
   }).join('\n');
 }
 
-/** Declared slots per component, read from the same catalog the transformer reads. */
+/** Declared slots per layout, read from the same catalog the transformer reads. */
 const SLOTS = Object.fromEntries(Object.entries(CATALOG).map(([name, row]) => [name, [...DEFAULT_SLOTS, ...(row.slots || [])]]));
 
 /** Runs in the page: every flex or grid host whose label would split, as `component | host | html`. */
-function findSplitHosts(slotsByComponent, defaults) {
+function findSplitHosts(slotsByLayout, defaults) {
   const BLOCKS = /^(UL|OL|P|DIV|TABLE|BLOCKQUOTE|PRE|FIGURE|HR|DL|SECTION|H[1-6])$/;
   const out = [];
   for (const sec of document.querySelectorAll('section')) {
     const tokens = (sec.getAttribute('class') || '').split(/\s+/);
-    const component = Object.keys(slotsByComponent).find((n) => tokens.includes(n));
-    const slots = component ? slotsByComponent[component] : defaults;
+    const component = Object.keys(slotsByLayout).find((n) => tokens.includes(n));
+    const slots = component ? slotsByLayout[component] : defaults;
     const isSlot = (n) => n.nodeType === 1 && slots.some((s) => n.matches(s));
     for (const el of sec.querySelectorAll('*')) {
       if (el.closest('svg,pre,code,[data-lattice-berth],[aria-hidden="true"],script,style')) continue;
@@ -100,13 +100,13 @@ function findSplitHosts(slotsByComponent, defaults) {
  * pill included, would leave one run per item and report no split. It is the agenda-column regression
  * (a trailing `code` pulled into the label, collapsing the layout), and only a real render shows it.
  */
-function findSwallowedSlots(slotsByComponent, defaults) {
+function findSwallowedSlots(slotsByLayout, defaults) {
   const out = [];
   for (const run of document.querySelectorAll('.lat-run')) {
     const sec = run.closest('section');
     const tokens = (sec?.getAttribute('class') || '').split(/\s+/);
-    const component = Object.keys(slotsByComponent).find((n) => tokens.includes(n));
-    const slots = component ? slotsByComponent[component] : defaults;
+    const component = Object.keys(slotsByLayout).find((n) => tokens.includes(n));
+    const slots = component ? slotsByLayout[component] : defaults;
     const isSlot = (n) => n.nodeType === 1 && slots.some((s) => n.matches(s));
     const kids = [...run.childNodes].filter((n) => !(n.nodeType === 3 && !n.nodeValue.trim()) && n.nodeType !== 8);
     const first = kids[0];
@@ -174,7 +174,7 @@ describe('inline objects never split a list item\'s label', { skip: skipWithoutC
 
   test('with the transformer: no flex or grid host holds a label next to an inline object', { timeout: TIMEOUT }, async () => {
     const found = await splitsIn(render('with', { withoutTransformer: false }));
-    assert.deepEqual(found.slice(0, 8), [], `${found.length} flex or grid host(s) split a label; a component that makes its list items flex or grid containers must declare \`inlineRun\` in its manifest (lib/components/manifest.schema.json)`);
+    assert.deepEqual(found.slice(0, 8), [], `${found.length} flex or grid host(s) split a label; a layout that makes its list items flex or grid containers must declare \`inlineRun\` in its manifest (lib/layouts/manifest.schema.json)`);
   });
 
   test('with the transformer: no run swallowed a slot, and the transformer did wrap something', { timeout: TIMEOUT }, async () => {

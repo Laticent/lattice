@@ -1,0 +1,14 @@
+{
+  "$schema": "../theme.schema.json",
+  "name": "a11y-base",
+  "type": "palette",
+  "format": 1,
+  "role": "derived-variant",
+  "extends": "onyx",
+  "family": "a11y",
+  "modes": [
+    "light",
+    "dark"
+  ],
+  "note": "Not listed in the palette picker: it is the shared machinery (grayscale categorical ramp, texture wiring, status glyphs) the four CVD palettes extend, not a palette to pick."
+}

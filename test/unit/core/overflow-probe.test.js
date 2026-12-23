@@ -1160,7 +1160,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('#1299 — the same shear in a box NOT on the allowlist is caught by discovery', () => {
     // The general defect behind #1299: the allowlist is silent by default, so the next
-    // component to center a clipping box inherits the same silence. Discovery means the
+    // layout to center a clipping box inherits the same silence. Discovery means the
     // box does not have to be remembered.
     const html = '<section><div class="qr-card"><p id="head">One scan connects the room</p></div></section>';
     const rects = {
@@ -1223,7 +1223,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     // the discovered-box loop read 2886px of geometric spill and the section came back
     // `over: true` with `vOver: false` and `overCells: []`.
     //
-    // Measured on `lib/components/statement/split-panel/split-panel.gallery.md` at
+    // Measured on `lib/layouts/statement/split-panel/split-panel.gallery.md` at
     // `size: portrait`, where the `_footer:` values are generated from the manifest's
     // variant summaries and carry `` `proof` `` in backticks: 30 of 71 pages read
     // `over`, 28 of them for this reason alone.
@@ -1727,7 +1727,7 @@ describe('overflow-probe: probeLabelOverprint — a painted label printed across
   const fig = (texts, marks) => ({
     ...el(box(0, 0, 400, 300)),
     // The probe asks for DATA marks by role; the fake answers that query with `marks`, and pins
-    // that the query names bar, point and sector and never a backdrop `region`.
+    // that the query names bar, point and sector and never a background `region`.
     querySelectorAll: (sel) => {
       if (sel === 'text') return texts;
       assert.match(sel, /data-anima-role="bar"/);

@@ -3,7 +3,7 @@
  *
  * Decodes: baseline and extended sequential (SOF0, SOF1) and progressive (SOF2) frames, 8-bit, Huffman
  * coded; spectral selection and successive approximation; restart intervals; one, three or four
- * components; any integer chroma sampling (4:4:4, 4:2:2, 4:2:0, 4:4:0, 4:1:1, ...) at any size; the
+ * layouts; any integer chroma sampling (4:4:4, 4:2:2, 4:2:0, 4:4:0, 4:1:1, ...) at any size; the
  * Adobe APP14 transform (RGB, YCbCr, CMYK, YCCK); the Annex K tables when a sequential frame names
  * table 0 or 1 without defining it (Motion-JPEG frames), as libjpeg-turbo's Huffman decoder does. The primary image only: an MPF second picture or an Ultra
  * HDR gain map after the first EOI is not read. The embedded ICC profile comes back as bytes, unapplied.
@@ -17,10 +17,10 @@
  * Where it departs from libjpeg, on purpose:
  * - bounded work. At most MAX_SCANS scans per frame (libjpeg-turbo's own fuzzer sets its scan limit to the
  *   same 500) and at most COEF_WORK_PER_BLOCK coefficients decoded over all scans per block of the frame,
- *   shared by its components (a block costs at least 8 a scan; COEF_WORK_FLOOR for small images); past
+ *   shared by its layouts (a block costs at least 8 a scan; COEF_WORK_FLOOR for small images); past
  *   either, `too-large`. libjpeg has neither limit by default. End-of-band runs over blocks with nothing to
  *   do are skipped in a tight loop.
- * - a component in two sequential scans is refused (`corrupt`); libjpeg errors on it in a single-scan
+ * - a layout in two sequential scans is refused (`corrupt`); libjpeg errors on it in a single-scan
  *   file and overwrites in place in a multi-scan one.
  * - a file cut short decodes only when it ends in scan data or between segments after at least one scan
  *   was read whole, so every pixel has data from a whole scan; it is `truncated` when it ends inside a
@@ -30,7 +30,7 @@
  *   progressive pass.
  *
  * Refuses, with a `LastraError`: `unsupported` (arithmetic, lossless, hierarchical, 12- or 16-bit, a height
- * set by DNL, two or more than four components, a fractional sampling ratio); `truncated` (above);
+ * set by DNL, two or more than four layouts, a fractional sampling ratio); `truncated` (above);
  * `bad-marker` (no SOI, a segment length under 2 or past its contents, an unknown marker, a scan before its
  * frame, a second frame); `corrupt` (an impossible frame, table or scan header, a Huffman table a scan
  * names that is over-full or was never defined, EOI before any scan, a DC sum past 32 bits in a
@@ -83,13 +83,13 @@ export const MAX_SCANS = 500;
  * nothing to refine inside a refinement's run, are skipped and cost nothing. Images under 2^16 blocks get
  * the floor COEF_WORK_FLOOR instead, so small replayed files are not refused for being small.
  *
- * The cap is per block of the frame divided by its component count: the work of a frame, summed over its
- * components, may not pass 1024 times its blocks over the components. For one component that is 1024 a
- * block; for four, four components times 125 one-coefficient scans each (red team R4-1) would otherwise
- * stay under a per-block cap while doing four times the work of the one-component worst case. The
- * components share the budget: libjpeg's default progression costs 208 a luma block and 142 a chroma
+ * The cap is per block of the frame divided by its layout count: the work of a frame, summed over its
+ * layouts, may not pass 1024 times its blocks over the layouts. For one layout that is 1024 a
+ * block; for four, four layouts times 125 one-coefficient scans each (red team R4-1) would otherwise
+ * stay under a per-block cap while doing four times the work of the one-layout worst case. The
+ * layouts share the budget: libjpeg's default progression costs 208 a luma block and 142 a chroma
  * block, 48% of it at 4:4:4 and 54% at 4:2:0; the 97-scan `jpegtran` 4:4:4 fixture costs about 75%. A
- * legal multi-component file that sends many narrow bands and refines most of them is refused.
+ * legal multi-layout file that sends many narrow bands and refines most of them is refused.
  */
 export const COEF_WORK_PER_BLOCK = 1024;
 const COEF_WORK_MIN_BAND = 8;
@@ -228,7 +228,7 @@ function* jpegSteps(bytes: Uint8Array, opts: DecodeOptions | undefined): Generat
     // libjpeg reads a scan or frame header's count before it checks the file has the bytes, so a length
     // that cannot fit its count is refused even when the file also ends early.
     if (start < len && ((marker === 0xda && length !== 6 + 2 * bytes[start]) || ((marker === 0xc0 || marker === 0xc1 || marker === 0xc2) && start + 5 < len && length !== 8 + 3 * bytes[start + 5]))) {
-      throw new LastraError('bad-marker', `the 0x${marker.toString(16)} header length ${length} does not fit its component count`);
+      throw new LastraError('bad-marker', `the 0x${marker.toString(16)} header length ${length} does not fit its layout count`);
     }
     if (end > len) throw new LastraError('truncated', `the file ends inside the 0x${marker.toString(16)} segment`);
     pos = end;
@@ -478,7 +478,7 @@ function* readJpegScan(b: Uint8Array, at: number, end: number, s: State, f: Fram
   const meter = limits.meter;
   if (++f.scans > MAX_SCANS) throw new LastraError('too-large', `more than ${MAX_SCANS} scans in one frame`);
   const ns = b[at];
-  if (ns < 1 || ns > 4 || end - at !== 4 + 2 * ns) throw new LastraError('bad-marker', `a scan header for ${ns} components has the wrong length`);
+  if (ns < 1 || ns > 4 || end - at !== 4 + 2 * ns) throw new LastraError('bad-marker', `a scan header for ${ns} layouts has the wrong length`);
   const comps: Component[] = [];
   const tables: [number, number][] = [];
   let blocksPerMcu = 0;
@@ -487,8 +487,8 @@ function* readJpegScan(b: Uint8Array, at: number, end: number, s: State, f: Fram
     const td = b[at + 2 + 2 * i] >> 4;
     const ta = b[at + 2 + 2 * i] & 15;
     const c = f.comps.find((x) => x.id === id);
-    if (!c) throw new LastraError('corrupt', `a scan names component ${id}, not in the frame`);
-    if (comps.includes(c)) throw new LastraError('corrupt', `a scan names component ${id} twice`);
+    if (!c) throw new LastraError('corrupt', `a scan names layout ${id}, not in the frame`);
+    if (comps.includes(c)) throw new LastraError('corrupt', `a scan names layout ${id} twice`);
     if (td > 3 || ta > 3) throw new LastraError('corrupt', `a scan names Huffman tables ${td} and ${ta}`);
     comps.push(c);
     tables.push([td, ta]);
@@ -602,7 +602,7 @@ function* readJpegScan(b: Uint8Array, at: number, end: number, s: State, f: Fram
       }
     }
     f.work += mcuWork;
-    if (f.work > cap) throw new LastraError('too-large', `more than ${COEF_WORK_PER_BLOCK} coefficients decoded per block of the frame, shared by its ${f.comps.length} component(s)`);
+    if (f.work > cap) throw new LastraError('too-large', `more than ${COEF_WORK_PER_BLOCK} coefficients decoded per block of the frame, shared by its ${f.comps.length} layout(s)`);
     meter.steps += mcuSteps;
     if (meter.steps > stepLimit) tickWork(meter, 0); // throws the work-limit refusal
     if (single) {
@@ -640,7 +640,7 @@ function* readJpegScan(b: Uint8Array, at: number, end: number, s: State, f: Fram
   return r.pos;
 }
 
-/** IDCT every component (with smoothing where libjpeg would), upsample, convert to RGBA. */
+/** IDCT every layout (with smoothing where libjpeg would), upsample, convert to RGBA. */
 function* assembleJpeg(f: Frame, s: State, meter: WorkMeter): Generator<void, DecodedImage & { colorSpace: JpegImage['colorSpace'] }> {
   const { width, height } = f;
   const latches = smoothingLatches(f.comps, f.progressive, f.scans);

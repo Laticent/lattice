@@ -17,7 +17,7 @@ source: https://github.com/Laticent/lattice/pull/2887
                    of every mark on the deck, so a slide never shows two looks. Today a chart's status pill is
                    a pale wash under etch and tone while a checklist disc, a kpi pill or a roadmap disc on the
                    same slide stays solid.
-       where     — the status components outside the chart family (checklist and verdict discs, kpi pills,
+       where     — the status layouts outside the chart family (checklist and verdict discs, kpi pills,
                    roadmap discs) and lib/core/deck-settings.js (`preset:`); tools/build-chart-finish-css.js owns the
                    --finish-* values they would read.
        done when — a disc, pill or roadmap mark outside the chart family takes its level, edge and border from
@@ -31,4 +31,4 @@ source: https://github.com/Laticent/lattice/pull/2887
 Design first (CLAUDE.md, design-before-code): which non-chart marks join, and whether a status disc under
 etch is a wash inside an ink edge like the chart pill, are visual decisions for the owner. The values to read
 are already on the section (`--finish-status`, `--finish-edge`, `--finish-border`); the question is which
-component stylesheets read them.
+layout stylesheets read them.

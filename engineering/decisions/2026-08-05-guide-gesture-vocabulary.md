@@ -78,7 +78,7 @@ Lattice token is.
 numerically identical (`0.9 - 0.05 === 0.85` exactly). Two things about every tour DO change:
 the ring node now carries a `data-vt-cue="circle"` attribute — inert to render, visible to a
 host's `MutationObserver` — and `createStage` assigns the layer's layout `cssText` BEFORE
-setting the theme tokens instead of `+=`-ing it after, which removes a read-back that could
+setting the palette tokens instead of `+=`-ing it after, which removes a read-back that could
 drop custom properties on an engine that omits them from `cssText`. Both are deliberate; neither
 was disclosed in the first draft of this section, and the checker was right to say so.
 

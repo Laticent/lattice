@@ -36,7 +36,7 @@ not onboarding for a committed user — it doesn't conflict with those decisions
 ## Architecture — cursor is theater, setters are substance
 
 StudioShell has **no external seam**: no `forwardRef`, no imperative handle, no context;
-every state setter lives in the component closure. So the demo is **born inside**
+every state setter lives in the layout closure. So the demo is **born inside**
 StudioShell, via a hook (`use-studio-demo.ts`) that closes over the real setters. Three
 framework-free pieces do the work:
 
@@ -82,7 +82,7 @@ canvas. Two properties follow, both framed like a unit-test fixture:
    away with "My First Deck" fully built — that's the payoff of the first-time arc. What
    *does* get restored on every exit (completion, Exit, take-over, Escape) is the demo's
    purely-cosmetic global changes: it reskins to Cuoio and flips light/dark for show, so
-   `stop()` snapshots the palette *name* (from state, so a saved theme restores correctly —
+   `stop()` snapshots the palette *name* (from state, so a saved palette restores correctly —
    not just `data-palette`) and mode, and puts both back. It also closes any stage the demo
    left open (Present / Share / the settings drawer).
 
@@ -243,7 +243,7 @@ The beat grammar that follows:
 **Selectors — mostly already there.** The pane toggle exposes `aria-label="Edit"` /
 `"Preview"`; the deck switcher (`data-demo="deck-switcher"`) and New-deck item
 (`data-demo="new-deck"`) are not mobile-gated; Present / Share / Toggle Architect / Slide
-settings all carry aria-labels on the mobile pane bar; the theme picker
+settings all carry aria-labels on the mobile pane bar; the palette picker
 (`aria-label="Choose theme"`) renders inside the Inspector **sheet** and is reachable because
 the stage resolves against the whole document. The reskin / mode / Coach / Present / Share
 beats therefore reuse the same setters as desktop — only the pane-swap beats and the deck are

@@ -330,7 +330,7 @@ export function useSheetTapHold(active: boolean): void {
 /**
  * REFCOUNTED, because there are three callers now and the note above predicted exactly
  * what that costs: "if a third caller appears … this has to become refcounted rather than
- * last-writer-wins." The Playground's component picker is the third (it opens a searchable
+ * last-writer-wins." The Playground's layout picker is the third (it opens a searchable
  * dropdown over a focused field on a phone — the same shape as the palette), and it can be
  * open at the same time as either Studio caller in a browser with two tabs' worth of state
  * restored, or simply during a width change that mounts one before the other unmounts.

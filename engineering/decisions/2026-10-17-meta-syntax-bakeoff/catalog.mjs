@@ -1,7 +1,7 @@
 /**
  * Splits a class string into typed fields, and rebuilds it. The bake-off needs both: the
  * canonical record is typed, and the control (comments) must carry typed fields in a `_class`.
- * Sources: dist/docs/components.json (layouts, variants, universals, modifiers) and the register
+ * Sources: dist/docs/layouts.json (layouts, variants, universals, modifiers) and the register
  * tables in lib/base/base.registers.docs.md (`finish: ledger` <-> `finish-ledger`).
  */
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const require = createRequire(import.meta.url);
-const cat = require(path.join(ROOT, 'dist/docs/components.json'));
+const cat = require(path.join(ROOT, 'dist/docs/layouts.json'));
 const V = cat.vocabularies;
 const COMPONENTS = new Map(cat.components.map((c) => [c.name, c]));
 

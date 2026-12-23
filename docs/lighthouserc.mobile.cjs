@@ -3,7 +3,7 @@
 // `lhci collect` to MEASURE the docs site on a throttled mobile profile; the
 // VERDICT lives in the nightly relative-regression watch, not here.
 //
-// History: the shadcn migration regressed mobile (4× CPU throttle): components
+// History: the shadcn migration regressed mobile (4× CPU throttle): layouts
 // 95→73 (LCP 2.4→5.0s), workbench LCP 2.7→13s — all from the ~554KB-gz engine
 // bundle loading EAGERLY in <head>. The on-demand engine loader
 // (src/lib/load-engine.ts) + deferred island hydration fixed it. This file used
@@ -32,7 +32,7 @@ module.exports = {
 			startServerReadyPattern: 'localhost:4399',
 			url: [
 				'http://localhost:4399/',
-				'http://localhost:4399/components/',
+				'http://localhost:4399/layouts/',
 				'http://localhost:4399/playground/',
 				'http://localhost:4399/getting-started/',
 				'http://localhost:4399/studio/',

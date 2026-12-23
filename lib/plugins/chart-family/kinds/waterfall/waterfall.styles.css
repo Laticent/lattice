@@ -18,7 +18,7 @@
  * climbs or falls from the connector), in the sign printed on the label, and in
  * which side of the bar that label sits on. An achromatopsia palette flattens
  * `--pass` and `--fail` to two near-identical grays
- * (themes/a11y-achromatopsia.css) and the chart still reads.
+ * (palettes/a11y-achromatopsia.css) and the chart still reads.
  *
  * Unlayered like every other component file (@layer is inert in this bundle and
  * a layered rule silently loses to an unlayered base rule — cascade.md), and

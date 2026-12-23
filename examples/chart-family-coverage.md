@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: cuoio
+palette: cuoio
 pagination: true
 header: "Lattice · Chart family coverage"
 ---
@@ -82,7 +82,7 @@ A chart-family member is any layout the engine wraps in `.chart-frame`. That net
 <!-- @meta{layout=word-cloud, class=gradient, footer="word-cloud gradient — heat ramp by weight · chart family"} -->
 
 
-## Retro themes, ramped hottest-first.
+## Retro palettes, ramped hottest-first.
 
 - velocity `5`
 - ownership `4`

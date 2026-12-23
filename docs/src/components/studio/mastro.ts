@@ -1,4 +1,4 @@
-// Theme Studio kernel (lib/theme/*, bundled): the model PROPOSES an essential set
+// Theme Studio kernel (lib/palette/*, bundled): the model PROPOSES an essential set
 // + a ramp strategy via askMessages; deriveTheme fans it into the full ~80-token
 // contract (AA-repaired both modes); auditBoth confirms. The model never authors
 // the derived tokens — so the delivered palette is always AA-clean.
@@ -99,7 +99,7 @@ function loadedAuthoring(): AuthoringDoor {
 }
 // The canon's size in tokens, for the readout before the lint core lands (measured 2026-11-27 with
 // estTokens: DECK_CANON 1024, DECK_CANON_SHORT 283; mastro.test.ts holds these to the real text).
-export const CANON_TOKENS_EST = { cloud: 1024, short: 283 };
+export const CANON_TOKENS_EST = { cloud: 1022, short: 281 };
 
 export function deckSystem(generation: string): string {
 	const { deckCanon } = loadedAuthoring();
@@ -274,7 +274,7 @@ export type MastroModel = {
 	openRouterGenerationCost?: (id: string) => Promise<number | null>;
 	// bge-small sentence embeddings (CDN, on-device) — null on Safari/mobile/no-CDN/model-off.
 	// `allowLoad:false` returns null unless the embedder is ALREADY warm, so a hot path
-	// never triggers the ~30MB main-thread cold load (see dedupComponents).
+	// never triggers the ~30MB main-thread cold load (see dedupLayouts).
 	embed?: (texts: string | string[], opts?: { allowLoad?: boolean }) => Promise<number[][] | null>;
 	availability: () => ModelAvailability;
 	refreshAvailability?: () => Promise<unknown>;
@@ -585,7 +585,7 @@ export async function generateDescription(slideSource: string, deckLang?: string
 }
 
 // ── Theme Studio: "Describe a look" ────────────────────────────────────────
-// The shape auditBoth returns (lib/theme/contrast.js): an overall verdict plus a
+// The shape auditBoth returns (lib/palette/contrast.js): an overall verdict plus a
 // per-canvas breakdown the inspector renders.
 export type ThemeAudit = {
 	ok: boolean;
@@ -632,7 +632,7 @@ export type ThemeGenOutcome =
  * still AA-clean.
  */
 export async function generateTheme(current: ThemeEssentials, prompt: string, docs?: ReferenceDoc[]): Promise<ThemeGenOutcome> {
-	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a look to generate a theme.' };
+	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a look to generate a palette.' };
 	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
@@ -696,11 +696,11 @@ const vocab = (a: readonly string[]) => a.join('|');
 // The TEACHING exemplars — the shipped finishes and their layer recipes, sourced from
 // finish-catalog.ts (the same blurbs the picker shows), so the model is grounded in
 // combinations that ACTUALLY read well on a boardroom deck and the list can't drift from
-// what ships. `none` is the baseline (no backdrop), so it is excluded from the exemplars.
+// what ships. `none` is the baseline (no finish), so it is excluded from the exemplars.
 const FINISH_EXEMPLARS = FINISHES.filter((f) => f.group === 'finish').map((f) => `  • ${f.label} — ${f.blurb.replace(/\.$/, '')}`);
 
 export const FINISH_SYSTEM = [
-	'You design a SLIDE FINISH — a subtle, palette-blind backdrop composed of four stacked layers, painted BEHIND boardroom content.',
+	'You design a SLIDE FINISH — a subtle, palette-blind finish composed of four stacked layers, painted BEHIND boardroom content.',
 	'The four layers, bottom to top: WASH (an ambient color field), TEXTURE (a fine repeating pattern), MARK (a single placed emblem), EDGE (a vignette or frame).',
 	'Return ONLY a JSON object (no prose, no CSS) with this exact shape and ONLY values from these closed vocabularies:',
 	'{',
@@ -906,16 +906,16 @@ export function parseFinishReply(reply: string | Record<string, unknown>): { rec
 // deterministic-code-disposes shape (engineering/decisions/2026-06-29-ai-
 // component-generation.md): dedup-first → model proposes {manifest, css,
 // skeleton} grounded in the knowledge file → coerce + safe-fix → the gate
-// disposes. The gate is the SAME one the Component tab runs live, so a draft the
+// disposes. The gate is the SAME one the Layout tab runs live, so a draft the
 // bridge returns and the editor re-checks always agree.
-export type ComponentSimilar = { name: string; bucket: string; description: string; score: number };
-export type ComponentFinding = { level: string; rule: string; line?: number; message: string };
-export type ComponentDraft = {
+export type LayoutSimilar = { name: string; bucket: string; description: string; score: number };
+export type LayoutFinding = { level: string; rule: string; line?: number; message: string };
+export type LayoutDraft = {
 	name: string;
 	description: string;
-	function: string;
-	form: string;
-	substance: string;
+	purpose: string;
+	frame: string;
+	content: string;
 	bucket: string;
 	tags: string[];
 	adapt: { mode: string };
@@ -924,14 +924,14 @@ export type ComponentDraft = {
 	css: string;
 	skeleton: string;
 };
-export type ComponentGenOutcome =
+export type LayoutGenOutcome =
 	/** The model request itself failed; `note` names the cause (a 401, 402, 429, no network). */
 	| { status: 'failed'; note: string }
 	// `refined` = SILENT gate-repair passes that cleared errors; `improved` = design
 	// self-refine rounds that raised the quality score (the effort dial). Both 0 when the
 	// first draft was already clean / effort is low. The UI surfaces "auto-fixed / refined".
-	| { status: 'ok'; draft: ComponentDraft; findings: ComponentFinding[]; fixes: string[]; similar: ComponentSimilar[]; refined: number; improved: number }
-	| { status: 'declined'; reason: string; route: string; suggestion: string; similar: ComponentSimilar[] }
+	| { status: 'ok'; draft: LayoutDraft; findings: LayoutFinding[]; fixes: string[]; similar: LayoutSimilar[]; refined: number; improved: number }
+	| { status: 'declined'; reason: string; route: string; suggestion: string; similar: LayoutSimilar[] }
 	| { status: 'offline' }
 	| { status: 'blocked'; note: string }
 	| { status: 'nochange'; note: string };
@@ -940,36 +940,36 @@ export type ComponentGenOutcome =
 // It maps to how many DESIGN self-refine rounds run after generation — each round
 // critiques the current best against the boardroom rubric and returns an improved,
 // self-rated version; the caller keeps the highest-rated. `low` = today's behavior.
-export type ComponentEffort = 'low' | 'medium' | 'high' | 'maximum';
-export const EFFORT_ROUNDS: Record<ComponentEffort, number> = { low: 0, medium: 1, high: 2, maximum: 3 };
-export const COMPONENT_EFFORTS: ComponentEffort[] = ['low', 'medium', 'high', 'maximum'];
+export type LayoutEffort = 'low' | 'medium' | 'high' | 'maximum';
+export const EFFORT_ROUNDS: Record<LayoutEffort, number> = { low: 0, medium: 1, high: 2, maximum: 3 };
+export const LAYOUT_EFFORTS: LayoutEffort[] = ['low', 'medium', 'high', 'maximum'];
 
 // Progress from a generation, so the UI can show a live status: "Refining — fixing N
 // issues…" (gate-repair) or "Improving the design — round X/N…" (the effort dial),
 // before the draft ever reaches the user.
-export type ComponentGenStatus =
+export type LayoutGenStatus =
 	| { phase: 'generating' }
 	| { phase: 'refining'; pass: number; passes: number; issues: number }
 	| { phase: 'improving'; round: number; rounds: number };
 
-type DedupCatalog = { name: string; bucket?: string; description?: string; purpose?: string; tags?: string[] }[];
+type DedupCatalog = { name: string; bucket?: string; description?: string; lead?: string; tags?: string[] }[];
 // One docstring per component for the dedup signal — the TOP-LEVEL fields only
 // (`name` recurs on slots; using it would skew the vector). §5.
-const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description || ''} ${c.purpose || ''} ${(Array.isArray(c.tags) ? c.tags : []).join(' ')}`.trim();
+const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description || ''} ${c.lead || ''} ${(Array.isArray(c.tags) ? c.tags : []).join(' ')}`.trim();
 
 /** Words too common to say anything about a layout (the dedup fallback drops them). */
 const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
 
 /**
  * Dedup ranking (§5), best signal first: (1) bge-small EMBEDDINGS — embed the
- * request + each component's docstring and cosine-rank (the real semantic signal);
+ * request + each layout's docstring and cosine-rank (the real semantic signal);
  * (2) the shipped MiniSearch lexical path when the embedder is unavailable
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
-async function dedupComponents(prompt: string, catalog: DedupCatalog, model: MastroModel, limit = 3): Promise<ComponentSimilar[]> {
+async function dedupLayouts(prompt: string, catalog: DedupCatalog, model: MastroModel, limit = 3): Promise<LayoutSimilar[]> {
 	if (!prompt.trim() || !catalog.length) return [];
-	const toSimilar = (c: DedupCatalog[number], score: number): ComponentSimilar => ({ name: c.name, bucket: c.bucket || '', description: c.description || '', score });
+	const toSimilar = (c: DedupCatalog[number], score: number): LayoutSimilar => ({ name: c.name, bucket: c.bucket || '', description: c.description || '', score });
 	// 1. Embeddings — the primary signal, but ONLY if the embedder is already warm.
 	// `allowLoad:false` keeps this dedup "reuse nudge" from cold-loading the ~30MB
 	// bge-small model on the main thread inside the generate hot path — that inline
@@ -1005,14 +1005,14 @@ async function dedupComponents(prompt: string, catalog: DedupCatalog, model: Mas
 		/* fall through to the pure floor */
 	}
 	// 3. Pure token-overlap floor (also the unit-tested path).
-	return (await loadLayoutCore()).rankSimilar(prompt, catalog, { limit }) as ComponentSimilar[];
+	return (await loadLayoutCore()).rankSimilar(prompt, catalog, { limit }) as LayoutSimilar[];
 }
 
-// The shape coerceComponent returns (a decline, or a coerced draft to gate).
-type CoercedComponent = {
+// The shape coerceLayout returns (a decline, or a coerced draft to gate).
+type CoercedLayout = {
 	ok: boolean;
 	decline: { reason: string; route: string; suggestion: string } | null;
-	manifest: Omit<ComponentDraft, 'css' | 'skeleton'> | null;
+	manifest: Omit<LayoutDraft, 'css' | 'skeleton'> | null;
 	css: string;
 	skeleton: string;
 	fixes: string[];
@@ -1022,7 +1022,7 @@ type CoercedComponent = {
 // (2026-07-19-component-gate-autofix.md). A constant so it's trivially tunable.
 const MAX_REPAIR_PASSES = 2;
 
-type GatedDraft = { draft: ComponentDraft; findings: ComponentFinding[]; errorCount: number };
+type GatedDraft = { draft: LayoutDraft; findings: LayoutFinding[]; errorCount: number };
 
 // Silent gate-repair: feed a failing draft + its exact findings back to the model to
 // fix, re-gate, up to MAX_REPAIR_PASSES, accepting a pass ONLY if it reduces errors
@@ -1056,7 +1056,7 @@ async function repairToClean(
 		} catch {
 			break; // a failed repair call → keep the best draft so far
 		}
-		const rc = (await loadLayoutCore()).coerceComponent(fix) as CoercedComponent;
+		const rc = (await loadLayoutCore()).coerceLayout(fix) as CoercedLayout;
 		if (rc.decline || !rc.ok || !rc.manifest) break; // unusable repair → keep best
 		const next = await gateDraft(rc);
 		if (next.errorCount >= errorCount) break; // no improvement → stop, keep best
@@ -1079,7 +1079,7 @@ async function improveDesign(
 	generation: string,
 	rounds: number,
 	onImproving?: (round: number, rounds: number) => void,
-): Promise<{ draft: ComponentDraft; findings: ComponentFinding[]; improved: number; refined: number }> {
+): Promise<{ draft: LayoutDraft; findings: LayoutFinding[]; improved: number; refined: number }> {
 	let best = start;
 	// The gate-repair passes on the CURRENT best. The start draft was repaired by the
 	// caller (its count is the caller's own `repaired.refined`); once a DESIGN round wins,
@@ -1112,7 +1112,7 @@ async function improveDesign(
 		} catch {
 			break; // a failed refine call → keep the best so far
 		}
-		const rc = (await loadLayoutCore()).coerceRefinement(reply) as CoercedComponent & { rating: number; baselineRating: number | null };
+		const rc = (await loadLayoutCore()).coerceRefinement(reply) as CoercedLayout & { rating: number; baselineRating: number | null };
 		// Adopt the model's rating of the ORIGINAL as the bar to beat, once — a later round
 		// re-rates the already-improved best, so only the first baseline reflects the input.
 		if (bestRating < 0 && rc.baselineRating != null) bestRating = rc.baselineRating;
@@ -1136,26 +1136,26 @@ async function improveDesign(
 // design audit — on a coerced draft, returning the draft, its normalized findings, and
 // the ERROR count. The single source of truth for "is this draft clean", so the first
 // pass and every repair pass judge it identically.
-async function gateDraft(coerced: CoercedComponent): Promise<{ draft: ComponentDraft; findings: ComponentFinding[]; errorCount: number }> {
+async function gateDraft(coerced: CoercedLayout): Promise<{ draft: LayoutDraft; findings: LayoutFinding[]; errorCount: number }> {
 	const lc = await loadLayoutCore();
-	const m = coerced.manifest as Omit<ComponentDraft, 'css' | 'skeleton'>;
-	const gate = lc.gateComponent({ css: coerced.css, manifest: { ...m, skeleton: coerced.skeleton } }) as { ok: boolean; errors: ComponentFinding[] };
+	const m = coerced.manifest as Omit<LayoutDraft, 'css' | 'skeleton'>;
+	const gate = lc.gateLayout({ css: coerced.css, manifest: { ...m, skeleton: coerced.skeleton } }) as { ok: boolean; errors: LayoutFinding[] };
 	// The native-ness design audit (§6) — adapt/capacity coherence + the data: URI size
 	// cap — beyond the structural gate. Advisory + hard findings, both shown.
-	const design = lc.auditComponentDesign(m, coerced.css) as ComponentFinding[];
+	const design = lc.auditLayoutDesign(m, coerced.css) as LayoutFinding[];
 	const findings = [...(gate.errors ?? []), ...design];
-	const draft: ComponentDraft = {
-		name: m.name, description: m.description, function: m.function, form: m.form,
-		substance: m.substance, bucket: m.bucket, tags: m.tags, adapt: m.adapt, capacity: m.capacity, density: m.density,
+	const draft: LayoutDraft = {
+		name: m.name, description: m.description, purpose: m.purpose, frame: m.frame,
+		content: m.content, bucket: m.bucket, tags: m.tags, adapt: m.adapt, capacity: m.capacity, density: m.density,
 		css: coerced.css, skeleton: coerced.skeleton,
 	};
 	return { draft, findings, errorCount: findings.filter((f) => f.level === 'error').length };
 }
 
 /**
- * Generate a local component from a "describe a component" prompt. The model
+ * Generate a local layout from a "describe a component" prompt. The model
  * PROPOSES a manifest + scoped CSS + skeleton grounded in the knowledge file; the
- * deterministic gate disposes. `catalog` (the shipped + local component set) feeds
+ * deterministic gate disposes. `catalog` (the shipped + local layout set) feeds
  * the dedup pass — near neighbors are surfaced so the user reuses rather than
  * duplicates, and threaded to the model as reuse hints. Honest like the deck
  * bridges: `offline` with no model, `blocked` at the budget cap, `declined` when
@@ -1168,13 +1168,13 @@ async function gateDraft(coerced: CoercedComponent): Promise<{ draft: ComponentD
  * if it reduces errors). `opts.onStatus` reports "refining" so the UI can show it.
  * Any `findings` that survive the passes are still SHOWN, never papered over.
  */
-export async function generateComponent(
+export async function generateLayout(
 	prompt: string,
-	catalog: { name: string; bucket?: string; description?: string; purpose?: string; tags?: string[] }[] = [],
+	catalog: { name: string; bucket?: string; description?: string; lead?: string; tags?: string[] }[] = [],
 	docs?: ReferenceDoc[],
-	opts?: { onStatus?: (s: ComponentGenStatus) => void; effort?: ComponentEffort },
-): Promise<ComponentGenOutcome> {
-	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a component to generate one.' };
+	opts?: { onStatus?: (s: LayoutGenStatus) => void; effort?: LayoutEffort },
+): Promise<LayoutGenOutcome> {
+	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a layout to generate one.' };
 	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
@@ -1186,10 +1186,10 @@ export async function generateComponent(
 	// Dedup-first (§5/§8): unless the author turned it off, rank the request against
 	// the catalog (embeddings → MiniSearch → lexical), surface near neighbors, and hand
 	// them to the model as reuse hints.
-	const similar = readDedupEnabled() ? await dedupComponents(prompt, catalog, model) : [];
+	const similar = readDedupEnabled() ? await dedupLayouts(prompt, catalog, model) : [];
 	// Ground in the user's reference doc (#640) — prepended to the user turn as
 	// untrusted DATA; a PDF rides as an inlined file-part + the parser plugin.
-	const ground = groundMessages((await loadLayoutCore()).askComponentMessages(prompt, { similar }), docs, generation === 'openrouter');
+	const ground = groundMessages((await loadLayoutCore()).askLayoutMessages(prompt, { similar }), docs, generation === 'openrouter');
 	opts?.onStatus?.({ phase: 'generating' });
 	let reply = '';
 	try {
@@ -1204,12 +1204,12 @@ export async function generateComponent(
 	} catch (e) {
 		return { status: 'failed', note: await failedNote(e) };
 	}
-	const coerced = (await loadLayoutCore()).coerceComponent(reply) as CoercedComponent;
+	const coerced = (await loadLayoutCore()).coerceLayout(reply) as CoercedLayout;
 	if (coerced.decline) {
 		return { status: 'declined', reason: coerced.decline.reason, route: coerced.decline.route, suggestion: coerced.decline.suggestion, similar };
 	}
 	if (!coerced.ok || !coerced.manifest) {
-		return { status: 'nochange', note: 'The model returned no usable component.' };
+		return { status: 'nochange', note: 'The model returned no usable layout.' };
 	}
 	// Gate the first draft, then SILENTLY repair any gate ERRORS (compliance) before the
 	// user sees it — the "Refining — fixing N issues…" cue rides on the top-level pass.
@@ -1240,20 +1240,20 @@ export async function generateComponent(
 	return { status: 'ok', draft, findings, fixes: coerced.fixes, similar, refined, improved };
 }
 
-// Do two drafts carry the same authored content + manifest? Used by refineComponent's
+// Do two drafts carry the same authored content + manifest? Used by refineLayout's
 // no-op guard: the model can echo the input unchanged (applied nothing), and calling that
 // a "refine" is dishonest — mirror refineSelection's `next === text` check. Compares the
 // authored strings (css/skeleton) and every manifest field; the sub-objects go through a
 // stable stringify since both drafts are built field-by-field in the same order.
-function sameComponentDraft(a: ComponentDraft, b: ComponentDraft): boolean {
+function sameLayoutDraft(a: LayoutDraft, b: LayoutDraft): boolean {
 	return (
 		a.css === b.css &&
 		a.skeleton === b.skeleton &&
 		a.name === b.name &&
 		a.description === b.description &&
-		a.function === b.function &&
-		a.form === b.form &&
-		a.substance === b.substance &&
+		a.purpose === b.purpose &&
+		a.frame === b.frame &&
+		a.content === b.content &&
 		a.bucket === b.bucket &&
 		JSON.stringify(a.tags ?? []) === JSON.stringify(b.tags ?? []) &&
 		JSON.stringify(a.adapt ?? null) === JSON.stringify(b.adapt ?? null) &&
@@ -1269,15 +1269,15 @@ function sameComponentDraft(a: ComponentDraft, b: ComponentDraft): boolean {
  * component; the SAME gate-repair brings it to compliance before it reaches the
  * editor, so a nudge can never smuggle a violation past the gate. Distinct from the
  * effort dial's self-refine (which the model self-directs). Honest like
- * generateComponent: `offline` / `blocked` / `nochange`, and any surviving findings
+ * generateLayout: `offline` / `blocked` / `nochange`, and any surviving findings
  * are SHOWN. No dedup (we're editing an existing draft), no effort loop (the nudge
  * IS the direction). `improved` is always 0; `similar` is [].
  */
-export async function refineComponent(
+export async function refineLayout(
 	instruction: string,
-	current: ComponentDraft,
-	opts?: { onStatus?: (s: ComponentGenStatus) => void },
-): Promise<ComponentGenOutcome> {
+	current: LayoutDraft,
+	opts?: { onStatus?: (s: LayoutGenStatus) => void },
+): Promise<LayoutGenOutcome> {
 	if (!instruction.trim()) return { status: 'nochange', note: 'Describe a change to refine.' };
 	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
@@ -1291,7 +1291,7 @@ export async function refineComponent(
 	let reply = '';
 	try {
 		reply = await model.complete({
-			messages: (await loadLayoutCore()).askComponentRefineMessages(current, instruction),
+			messages: (await loadLayoutCore()).askLayoutRefineMessages(current, instruction),
 			json: true,
 			fallback: '',
 			surfaceErrors: true,
@@ -1300,7 +1300,7 @@ export async function refineComponent(
 	} catch (e) {
 		return { status: 'failed', note: await failedNote(e) };
 	}
-	const coerced = (await loadLayoutCore()).coerceComponent(reply) as CoercedComponent;
+	const coerced = (await loadLayoutCore()).coerceLayout(reply) as CoercedLayout;
 	// A refine shouldn't decline (it's editing, not creating), but honor one if it comes.
 	if (coerced.decline) {
 		return { status: 'declined', reason: coerced.decline.reason, route: coerced.decline.route, suggestion: coerced.decline.suggestion, similar: [] };
@@ -1314,7 +1314,7 @@ export async function refineComponent(
 	);
 	// No-op guard: the model echoed the draft back unchanged (applied nothing) — don't claim
 	// a refine that didn't happen; the author's draft already stands. Mirror refineSelection.
-	if (sameComponentDraft(repaired.draft, current)) {
+	if (sameLayoutDraft(repaired.draft, current)) {
 		return { status: 'nochange', note: 'That refinement changed nothing — your draft stands.' };
 	}
 	return { status: 'ok', draft: repaired.draft, findings: repaired.findings, fixes: coerced.fixes, similar: [], refined: repaired.refined, improved: 0 };
@@ -1427,7 +1427,7 @@ export type ChatGrounding = {
 	focus?: () => ChatFocus | null;
 	/** Lint + review + the plugins' checks over ANY source — the chat agent's `check_deck` tool runs it
 	 *  over its draft, so an edit is checked before the author sees it. The host supplies it
-	 *  because only the host holds the lint vocabulary and the author's local components. */
+	 *  because only the host holds the lint vocabulary and the author's local layouts. */
 	check?: (source: string) => Promise<DeckCheck>;
 	/** What a real render of a draft needs — the agent's fit check (draft-fit.ts). Plain data,
 	 *  not a callback: the render path is imported by the LAZY chat agent, never by the shell,

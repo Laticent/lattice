@@ -7,7 +7,7 @@ tokenization/
 # Marp / build outputs
 # (note: the four allow-listed locations below are intentionally
 # tracked: examples/ ship-with-the-package demos, per-component +
-# per-bucket galleries under lib/components/, per-integration
+# per-bucket galleries under lib/layouts/, per-integration
 # galleries under lib/integrations/, and the CI baseline regression
 # decks under test/integration/baseline-decks/. See
 # engineering/workflow.md and CLAUDE.md. The rule below catches
@@ -21,7 +21,7 @@ tokenization/
 # design-system demo decks, rendered and committed by the nightly bless.
 !design/*.gallery.pdf
 !exemplars/**/*.pdf
-!lib/components/**/*.pdf
+!lib/layouts/**/*.pdf
 !lib/base/**/*.pdf
 !lib/integrations/**/*.pdf
 # A plugin's kinds are component packages too (the chart family's 28, lib/plugins/<plugin>/kinds/<kind>/), with the same
@@ -34,7 +34,7 @@ tokenization/
 !kit/*.pdf
 !test/integration/baseline-decks/*.pdf
 !docs/*.pdf
-!themes/*.pdf
+!palettes/*.pdf
 
 # esbuild check tempfiles — produced next to the bundles by
 # `npm run runtime:check` / `cli:check`. The scripts clean up on
@@ -46,7 +46,7 @@ dist/lattice.js.check.tmp
 # Bucket-gallery build tempfiles — tools/build-bucket-galleries.js writes
 # <bucket>.gallery.<theme>.tmp.md next to the source during render and
 # normally deletes it; this catches the killed-mid-build case, and a `git add -A`
-# while a render runs. `lib/**`, not `lib/components/**`: the logo gallery is in lib/base/_logo.
+# while a render runs. `lib/**`, not `lib/layouts/**`: the logo gallery is in lib/base/_logo.
 lib/**/*.gallery.*.tmp.md
 
 # LibreOffice lock files
@@ -64,7 +64,7 @@ examples/**/*.html
 examples/*.notes.txt
 design/**/*.html
 exemplars/**/*.html
-lib/components/**/*.html
+lib/layouts/**/*.html
 lib/base/**/*.html
 lib/plugins/*/kinds/**/*.html
 kit/*.html
@@ -72,15 +72,15 @@ test/integration/**/*.html
 !examples/*.pdf
 !examples/**/*.pdf
 !exemplars/**/*.pdf
-!lib/components/**/*.pdf
+!lib/layouts/**/*.pdf
 !lib/base/**/*.pdf
 
 # Regression-gate fresh-render tempfiles — tools/regression-gate.mjs renders
 # each candidate into the gallery's OWN dir (so relative assets resolve) as a
 # `.regr-*` dotfile and normally deletes it. This MUST sit after the
-# `!lib/components/**/*.pdf` negations above, or that negation would force-track
+# `!lib/layouts/**/*.pdf` negations above, or that negation would force-track
 # a `.regr-*.pdf` left behind by a killed-mid-run. Re-ignore the whole family.
-lib/components/**/.regr-*
+lib/layouts/**/.regr-*
 lib/base/**/.regr-*
 # The plugin kinds' goldens are excepted above too (`!lib/plugins/*/kinds/**/*.pdf`), and the gate renders there.
 lib/plugins/**/.regr-*
@@ -90,11 +90,11 @@ lib/plugins/**/.regr-*
 examples/**/.regr-*
 exemplars/**/.regr-*
 design/.regr-*
-themes/.regr-*
+palettes/.regr-*
 test/integration/baseline-decks/.regr-*
 
 # emulator render sidecars next to the palette-audit deck
-themes/*.html
+palettes/*.html
 
 # Agent isolation worktrees (transient; auto-cleaned)
 .claude/worktrees/
@@ -183,13 +183,13 @@ platform-suite-artifacts/
 /test-results/
 
 # The engine's publish folder: only its manifest is source. `tools/stage-engine-package.js` stages
-# lattice.js, lib/, dist/, themes/ and the shipped docs here for `npm pack`, and removes them after.
+# lattice.js, lib/, dist/, palettes/ and the shipped docs here for `npm pack`, and removes them after.
 # Listed one by one, not `/packages/lattice/*`: a blanket ignore hides the folder from Biome too
 # (the lint-coverage probe). test/unit/tools/stage-engine-package.test.js keeps this list in step.
 /packages/lattice/lattice.js
 /packages/lattice/dist/
 /packages/lattice/lib/
-/packages/lattice/themes/
+/packages/lattice/palettes/
 /packages/lattice/design/
 /packages/lattice/README.md
 /packages/lattice/LICENSE

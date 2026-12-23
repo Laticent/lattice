@@ -316,7 +316,7 @@ describe('the guide-named shapes: offset-geometry, clock-resume, tree-write', ()
     assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'lib', 'x.tmp.md'), 'x');`), { 'tree-write': 1 });
     assert.deepEqual(flakyTestHits(`${ROOTED}fs.${WRITE}(path.join(ROOT, 'examples/probe.md'), 'x');`), { 'tree-write': 1 });
     // Through a const, a cwd-relative literal, the destination of a copy, and process.cwd().
-    assert.deepEqual(flakyTestHits(`${ROOTED}const p = path.join(ROOT, 'lib', 'components', 'probe.tmp.md');\nfs.${WRITE}(p, 'x');\nfs.rmSync(p);`), { 'tree-write': 2 });
+    assert.deepEqual(flakyTestHits(`${ROOTED}const p = path.join(ROOT, 'lib', 'layouts', 'probe.tmp.md');\nfs.${WRITE}(p, 'x');\nfs.rmSync(p);`), { 'tree-write': 2 });
     assert.deepEqual(flakyTestHits(`fs.${WRITE}('examples/probe.md', 'x');`), { 'tree-write': 1 });
     assert.deepEqual(flakyTestHits(`fs.${COPY}(src, path.join(process.cwd(), 'lib', 'a.js'));`), { 'tree-write': 1 });
     // A ROOT imported from a helper (unresolvable in the file) is the root by name.

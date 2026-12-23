@@ -68,7 +68,7 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 ];
 
 const OPTION_LABEL: Record<string, string> = {
-	color: "Component's color",
+	color: "Layout's color",
 	accent: 'Accent',
 	neutral: 'Neutral',
 	bare: 'Bare text',

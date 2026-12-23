@@ -9,7 +9,7 @@ const { createEngine } = require('../../../lib/engine');
 
 const RESERVED = /data-(?:split|fluid)-/i;
 const engine = createEngine();
-const render = (body) => engine.render(`---\ntheme: indaco\n---\n\n${body}\n`, 'indaco', { preview: true }).html;
+const render = (body) => engine.render(`---\npalette: indaco\n---\n\n${body}\n`, 'indaco', { preview: true }).html;
 // The engine's own section stamps are not author HTML; look only inside the slide bodies.
 const authored = (html) => html.replace(/<section\b[^>]*>/g, '<section>');
 
@@ -80,7 +80,7 @@ test('data-lattice-slide is renamed in any case; other data-lattice- names autho
 // comes off a `--strip-notes` export whatever its words (engineering/decisions/2026-11-20-four-notes.md).
 test('a speaker note that names a reserved attribute is still stripped from the source', () => {
   const notes = require('../../../lib/authoring/notes-core.js');
-  const src = '---\ntheme: indaco\n---\n\n# One\n\nBody\n\n<!-- @note{Secret: check the data-lattice-slide index and data-split-role} -->\n';
+  const src = '---\npalette: indaco\n---\n\n# One\n\nBody\n\n<!-- @note{Secret: check the data-lattice-slide index and data-split-role} -->\n';
   const html = engine.render(src, 'indaco', { preview: true }).html;
   assert.match(notes.extractSlideNotes([html])[0], /^Secret: /, 'the note renders as a note');
   assert.doesNotMatch(notes.stripNotesFromSource(src), /Secret/);
@@ -132,7 +132,7 @@ test('the control: without raw section tags the deck renders its two slides', ()
 // and the strip reads the source, where the tag was never renamed.
 test('a speaker note, an alt text and a say line that mention <section> read as written', () => {
   const notes = require('../../../lib/authoring/notes-core.js');
-  const src = '---\ntheme: indaco\n---\n\n# One\n\n<!-- @note{Explain why a <section> tag is a slide, and </section> too} -->\n\n<!-- @alt{A <section> diagram} -->\n\n<!-- @say{Every <section> is a slide} -->\n';
+  const src = '---\npalette: indaco\n---\n\n# One\n\n<!-- @note{Explain why a <section> tag is a slide, and </section> too} -->\n\n<!-- @alt{A <section> diagram} -->\n\n<!-- @say{Every <section> is a slide} -->\n';
   const html = engine.render(src, 'indaco', { preview: true }).html;
   assert.deepEqual(notes.extractSlideNotes([html]), ['Explain why a <section> tag is a slide, and </section> too']);
   assert.deepEqual(notes.extractSlideDescriptions([html]), ['A <section> diagram']);

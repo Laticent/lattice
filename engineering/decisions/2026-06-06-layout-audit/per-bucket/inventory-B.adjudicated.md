@@ -1,5 +1,5 @@
 # Inventory bucket, part B — adjudicated report
-**Components:** glossary · list · list-tabular · principles · tldr
+**Layouts:** glossary · list · list-tabular · principles · tldr
 **Auditor:** CHECKER agent
 **Date:** 2026-06-06
 **Input:** maker/inventory-B.md + independent rasterization of all gallery pages
@@ -108,7 +108,7 @@ Pages viewed: light p1-p7; detail crop of p6 center
 
 MISSED: There is no `ol` / numbered variant gallery slide. The numbered variant
 (with the mono `counter()` column) is a meaningful authoring affordance (the only
-way to get an explicitly ordered list in this component) but has no gallery
+way to get an explicitly ordered list in this layout) but has no gallery
 representation. A first-time author looking at the gallery would not know it
 exists. The maker mentioned adding it as a fix recommendation — this is the right
 priority.
@@ -162,7 +162,7 @@ Pages viewed: light p01-p15 (+dark p11); right-edge region crops of p05 and p09
   with large display counter and editorial name is the standout.
 - Readability: CONFIRM. Clean variants readable; buggy variants have corrupted
   rightmost text rendering them unreadable at the key content column.
-- Doc-align: REVISE. Maker notes `compact` is listed in the component-specific
+- Doc-align: REVISE. Maker notes `compact` is listed in the layout-specific
   `variants` array and calls it a minor issue. This IS a DS violation per the rules
   (universal modifiers must not be re-listed in layout-specific variants). Confirmed
   in `list-tabular.manifest.json` — `compact` appears in `variants`. Not a visual
@@ -171,7 +171,7 @@ Pages viewed: light p01-p15 (+dark p11); right-edge region crops of p05 and p09
   var(--on-accent, #fff)` in `metric.solid`) is confirmed. This is the same
   inconsistency pattern flagged across the engine in `static-findings.md` — the
   fallback should be a token. Visual impact: none (the `--on-accent` token is set
-  in all shipped themes), but the raw rule is non-compliant.
+  in all shipped palettes), but the raw rule is non-compliant.
 - Consistency: CONFIRM. Non-buggy variants consistent with bucket siblings.
 - Redundancy: CONFIRM KEEP.
 - Grouping: CONFIRM correct.
@@ -201,9 +201,9 @@ Top fixes:
      grid-column:3 must be bounded; add `white-space:nowrap; overflow:hidden;
      text-overflow:ellipsis` or allow wrap with `word-break:break-all` for long paths.
   3. `list-tabular.styles.css` L213: Replace `color:var(--on-accent, #fff)` with
-     `color:var(--on-accent, var(--bg-canvas))` (or add `--on-accent` to the theme
+     `color:var(--on-accent, var(--bg-canvas))` (or add `--on-accent` to the palette
      token requirement list). Matches the standardization recommended in
-     `static-findings.md` for all card/accent components.
+     `static-findings.md` for all card/accent layouts.
   4. `list-tabular.manifest.json` (variants array): Remove `"compact"` from the
      layout-specific `variants` list — universal modifiers must not be enumerated
      here per DS rules.
@@ -252,8 +252,8 @@ Pages viewed: light p01-p11 (+dark p07); detail crop of p06 bullet variant
   These two drifts together affect agents/tools that read the manifest and any
   author who reads the description before looking at the gallery. Severity is higher
   than the maker rated (scored doc-align 6 → checker agrees 6 is accurate).
-- DS: CONFIRM. `numbered` is listed as a component-specific `variant` but it is
-  effectively the component's default counter behavior (decimal-leading-zero is the
+- DS: CONFIRM. `numbered` is listed as a layout-specific `variant` but it is
+  effectively the layout's default counter behavior (decimal-leading-zero is the
   CSS default for the counter). Calling out `numbered` implies an alternative exists
   but there's no "unnumbered" base — all counter variants ARE numbered in some form.
   The `lettered`, `roman`, `bullet` variants are the genuine choices. Minor naming
@@ -265,13 +265,13 @@ Pages viewed: light p01-p11 (+dark p07); detail crop of p06 bullet variant
 REASON FOR DOWNGRADE (8→7): Two doc-align drifts that directly misdirect both
 agents and human authors (skeleton generates wrong authoring pattern; description
 promises a justification slot that doesn't exist). These are authoring-contract
-failures, not cosmetic issues. A component shipping with a skeleton that generates
+failures, not cosmetic issues. A layout shipping with a skeleton that generates
 broken slides deserves a 7, not an 8.
 
 MISSED: The title slide (p01) shows "Declared statements — short stated principles,
 each with a one-line justification." as the subtitle — this exact text is from
 `manifest.description` (confirmed: `principles.manifest.json` L8). A first-time
-author seeing the component title slide in the gallery will read "one-line
+author seeing the layout title slide in the gallery will read "one-line
 justification" and expect to author two-part items. The mismatch surfaces
 immediately. This strengthens the doc-align finding.
 
@@ -333,7 +333,7 @@ Pages viewed: light p1-p8 (+dark p4); top-region crop of p3
 - DS: CONFIRM. `--fs-h2` for the numbered counter is from the heading scale —
   consistent with `principles` which uses `--fs-h1` at max. No hex literals.
   `compact` is listed in the universal modifiers section correctly (not in the
-  component-specific `variants` array). DS-compliant.
+  layout-specific `variants` array). DS-compliant.
 - Consistency: CONFIRM. Default is visually consistent with `principles` default —
   both use separator rules. `--fs-body` vs `clamp(--fs-body, 11cqh, --fs-h2)` is
   the right differentiation.
@@ -357,9 +357,9 @@ Top fixes:
      inline rendering of code spans within the numbered grid cell. One-line fix,
      directly resolves the ship-blocker.
   2. `tldr.manifest.json` L78 (variantDocs.numbered sample) AND `tldr.docs.md`
-     L70 (numbered variant example): Replace `1. Components stay short —
+     L70 (numbered variant example): Replace `1. Layouts stay short —
      \`cards-grid\` not \`inventory.grid.cards\`.` with a plain-text item that
-     doesn't trigger the bug, e.g. `1. Components stay short — use cards-grid, not
+     doesn't trigger the bug, e.g. `1. Layouts stay short — use cards-grid, not
      the full dot-path.` — until the CSS fix lands; after the fix, restore the
      inline code sample to demonstrate the fixed behavior.
   3. `tldr.docs.md` (anatomy block, lines 50-53): Remove the `—` em-dash prefix
@@ -411,7 +411,7 @@ Top fixes:
 7. **list p06 raw HTML angle brackets in anti-pattern chip** — gallery authoring
    artifact (Marp processes bold inside backticks). Fix the gallery source. LOW.
 
-8. **list-tabular `compact` in component-specific variants** — DS catalog violation
+8. **list-tabular `compact` in layout-specific variants** — DS catalog violation
    (universal modifiers must not be re-listed). Fix: remove from manifest variants
    array. LOW.
 
@@ -422,7 +422,7 @@ Top fixes:
 
 ### Ship-blocker verdict
 
-| Component | Ship-blocking bug? | Status |
+| Layout | Ship-blocking bug? | Status |
 |---|---|---|
 | list-tabular | YES — spec and spec+stacked overflow/glyph-corruption | REWORK |
 | tldr | YES — numbered variant inline-code grid break (and broken docs sample) | REWORK |
@@ -440,7 +440,7 @@ All three KEEP. The maker's boundary analysis is confirmed:
 The glossary↔list-tabular boundary is the thinnest (both show label+definition
 column patterns) but is justified by: (a) glossary's runtime-derived range pill,
 (b) alphabetical vs. numbered structure, (c) `white-space:nowrap` term column vs.
-display-serif wrapping name. Documentation in each component's `related` field
+display-serif wrapping name. Documentation in each layout's `related` field
 handles the boundary. No merges recommended.
 
 ### Ranked worst→best (checker scores)

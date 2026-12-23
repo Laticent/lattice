@@ -13,7 +13,7 @@ test.before(async () => {
 // pin where the value comes from, which is the whole change.
 
 test('frontMatterPace reads a declared pace from the leading block', () => {
-	assert.equal(frontMatterPace('---\ntheme: cuoio\npace: deliberate\n---\n\n# Q4'), 'deliberate');
+	assert.equal(frontMatterPace('---\npalette: cuoio\npace: deliberate\n---\n\n# Q4'), 'deliberate');
 	assert.equal(frontMatterPace('---\npace: brisk\n---\n'), 'brisk');
 	assert.equal(frontMatterPace('---\npace: "natural"\n---\n'), 'natural');
 	assert.equal(frontMatterPace('---\nPACE:  Deliberate  \n---\n'), null, 'the key itself is case-sensitive, like every other register');
@@ -21,7 +21,7 @@ test('frontMatterPace reads a declared pace from the leading block', () => {
 });
 
 test('an absent, unknown or unfenced pace reads as null', () => {
-	assert.equal(frontMatterPace('---\ntheme: cuoio\n---\n'), null);
+	assert.equal(frontMatterPace('---\npalette: cuoio\n---\n'), null);
 	assert.equal(frontMatterPace('---\npace: slowly\n---\n'), null, 'a typo must not silently coerce to the default');
 	assert.equal(frontMatterPace(''), null);
 	assert.equal(frontMatterPace(null), null);

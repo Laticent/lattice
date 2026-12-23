@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco-dark
+palette: indaco-dark
 logo: ./acme-logo.svg
 ---
 

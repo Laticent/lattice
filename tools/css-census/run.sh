@@ -2,7 +2,7 @@
 # css-census — which rules in dist/lattice.css never match any deck, and what could produce the ones that don't.
 #
 # The census behind engineering/decisions/2026-12-05-css-architecture.md §2.7. It renders every deck in the repo
-# (examples, exemplars, the 120-slide gallery, every component gallery and fixture, the test decks) through the
+# (examples, exemplars, the 120-slide gallery, every layout gallery and fixture, the test decks) through the
 # engine, in 8 variants each (as authored; square, portrait, story, mobile, standard and card shapes; dark), and
 # tests every selector arm of the reading copy against each rendered document in jsdom. Then it classifies each arm
 # that never matched by what could produce its missing classes: code (a literal or a template), the runtime, a

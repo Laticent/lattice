@@ -10,7 +10,7 @@
  * The regression this file exists for is #1340: deck-wide dark never reached a
  * diagram on a slide that named its own `_class:`. The emulator asked "did this
  * slide name ANY `_class:`?" instead of "did it name a COLOR-MODE token?", so
- * `_class: diagram` — the way essentially every component is selected — forced
+ * `_class: diagram` — the way essentially every layout is selected — forced
  * light on a `color-mode: dark` deck. See the `#1340` describe block: it is the
  * non-vacuous one. Reverting the fix (swapping `slideNamesScheme` back for a
  * bare "any tokens at all" test) turns every case in it red.
@@ -23,7 +23,7 @@ const { deckPrintBand: printBandFromColorMode } = require('../../../lib/core/res
 const { COLOR_MODE_TOKENS } = require('../../../lib/core/color-mode');
 
 /** Build a front-matter block from `key: value` lines. */
-const fmOf = (...lines) => `---\n${['marp: true', 'theme: indaco', ...lines].join('\n')}\n---`;
+const fmOf = (...lines) => `---\n${['marp: true', 'palette: indaco', ...lines].join('\n')}\n---`;
 
 /** The deck-wide dark color mode. A `class: dark` word is pre-1.0 and bakes nothing (below). */
 const DECK_DARK_SPELLINGS = [
@@ -39,7 +39,7 @@ describe('resolveDiagramBand', () => {
       ['(no _class:)', '', 'dark'],
       ['diagram', 'diagram', 'dark'],
       ['piechart', 'piechart', 'dark'],
-      // Multi-token component selections are the common real-world shape.
+      // Multi-token layout selections are the common real-world shape.
       ['diagram wide', 'diagram wide', 'dark'],
       // …and a slide MAY still pin its own scheme; rule 2 is not weakened.
       ['light', 'light', 'light'],
@@ -97,7 +97,7 @@ describe('resolveDiagramBand', () => {
         ['color-mode: dark # deck-wide pin', 'dark'],
         // `\bdark\b` matches inside a hyphenated token that is not `dark`.
         ['class: dark-mode', 'light'],
-        // A raw `color-scheme` sniff fires on CSS scoped to one component.
+        // A raw `color-scheme` sniff fires on CSS scoped to one layout.
         ['style: "section.title { color-scheme: dark }"', 'light'],
         // …while the key resolves, and a pre-1.0 class word bakes nothing.
         ['color-mode: dark', 'dark'],

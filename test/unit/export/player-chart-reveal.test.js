@@ -16,7 +16,7 @@ const funnel = `<figure class="funnel-chart"><svg class="funnel-svg" role="img" 
 const page = (slide1) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>D</title></head><body>
 <section data-lattice-slide="1" id="1" class="funnel">${slide1}</section>
 <section data-lattice-slide="2" id="2"><h2>B</h2></section></body></html>`;
-const build = async (slide1) => (await buildPlayerHtml({ docHtml: page(slide1), source: '---\ntheme: indaco\n---\n\n# A\n', now: 0 })).html;
+const build = async (slide1) => (await buildPlayerHtml({ docHtml: page(slide1), source: '---\npalette: indaco\n---\n\n# A\n', now: 0 })).html;
 
 test('a deck with a chart detail ships the reveal: its script, its card skin and its mount', async () => {
   const html = await build(funnel);

@@ -35,7 +35,7 @@ beforeAll(() => {
 // note (`@note`) is the one channel that must reach the reference text, and the directive, `@say` and `@alt` must not
 // pass as one.
 const SRC = [
-	'---\ntheme: indaco\n---\n\n# Halcyon quarterly',
+	'---\npalette: indaco\n---\n\n# Halcyon quarterly',
 	'<!-- @meta{layout=content} -->\n\n## Retention held\n\n- 94% of accounts renewed.\n\n<!-- @note{Open with the retention number.} -->\n\n<!-- @say{Retention held at ninety-four percent.} -->\n\n<!-- @alt{A bullet list.} -->',
 ].join('\n\n---\n\n');
 
@@ -126,7 +126,7 @@ describe('deckReferenceText — the words on each slide, then its speaker note',
 	it('keeps slide text and the note, and drops directives, say and describe lines', async () => {
 		const text = await deckReferenceText(SRC, 'Halcyon quarterly');
 		expect(text).toBe(['Deck: Halcyon quarterly', 'Slide 1\n# Halcyon quarterly', 'Slide 2\n## Retention held\n\n- 94% of accounts renewed.\nSpeaker notes: Open with the retention number.'].join('\n\n'));
-		expect(text).not.toContain('theme:');
+		expect(text).not.toContain('palette:');
 		expect(text).not.toContain('_class');
 		expect(text).not.toContain('ninety-four');
 		expect(text).not.toContain('A bullet list');
@@ -239,7 +239,7 @@ describe('readLibraryReference — a reference file stays one, and gains "Open a
 		const long = await readLibraryReference(file(longSrc, 'long.md', 'text/markdown'));
 		expect(long.sourceExact).toBeUndefined();
 		expect(await (long.deck as Blob).text()).toBe(longSrc);
-		const fmSrc = `---\ntheme: cuoio\n---\n\n# One slide\n\n${'x'.repeat(41_000)}`;
+		const fmSrc = `---\npalette: cuoio\n---\n\n# One slide\n\n${'x'.repeat(41_000)}`;
 		expect(await ((await readLibraryReference(file(fmSrc, 'fm.md', 'text/markdown'))).deck as Blob).text()).toBe(fmSrc);
 		const notes = await readLibraryReference(file(`# Notes\n\n${'x'.repeat(41_000)}`, 'notes.md', 'text/markdown'));
 		expect(notes.doc.kind).toBe('text');

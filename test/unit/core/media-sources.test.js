@@ -111,7 +111,7 @@ describe('media-sources — a web base is not confined (the Studio and playgroun
   const site = 'https://host/lattice/_astro/abc/samples/';
   test('root-absolute and parent references resolve as the URL parser says', () => {
     assert.equal(ms.resolveRelative('/images/x.jpg', site), 'https://host/images/x.jpg');
-    assert.equal(ms.resolveRelative('../themes/indaco/logo.svg', site), 'https://host/lattice/_astro/abc/themes/indaco/logo.svg');
+    assert.equal(ms.resolveRelative('../palettes/indaco/logo.svg', site), 'https://host/lattice/_astro/abc/palettes/indaco/logo.svg');
   });
   test('resolveAssetUrl keeps the Studio case: no placeholder on a web base, placeholder on a file base', () => {
     const bg = require('../../../lib/core/bg-image');

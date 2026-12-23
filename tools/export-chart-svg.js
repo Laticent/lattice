@@ -67,7 +67,7 @@ function parseArgs(argv) {
   return a;
 }
 
-/** The deck's palette, or null — the shared reader, so a preset's recommended `theme:` exports too. */
+/** The deck's palette, or null — the shared reader, so a preset's recommended `palette:` exports too. */
 function frontmatterTheme(src) {
   return require('../lib/core/resolve-palette').readFrontMatterTheme(src);
 }
@@ -81,7 +81,7 @@ async function main() {
   const deckPath = path.resolve(a.deck);
   // LINE ENDINGS: LF, no leading BOM — this is an INGEST of author markdown, the same shape
   // as #1349 and #1388, at the TENTH reader. `frontmatterTheme` above anchors on `^---`, so
-  // a BOM'd or Windows-saved deck declaring `theme: cuoio` fell through to the
+  // a BOM'd or Windows-saved deck declaring `palette: cuoio` fell through to the
   // default and exported every chart SVG in the wrong palette, silently. Found by arm 6 of
   // `checkLineEndingBoundaries` — the arm written because the other five can only inspect a
   // fold that already exists, and this reader had none. Listed in SANCTIONED_EOL_BOUNDARIES.
@@ -98,8 +98,8 @@ async function main() {
   // --text-body) + the `.chart-key-*` rules live here; without them the detached
   // chart computes black/serif.
   const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-  const themePath = path.join(ROOT, 'themes', theme, `${theme}.css`);
-  if (!fs.existsSync(themePath)) { console.error(`unknown theme '${theme}' (no themes/${theme}/${theme}.css)`); process.exit(2); }
+  const themePath = path.join(ROOT, 'palettes', theme, `${theme}.css`);
+  if (!fs.existsSync(themePath)) { console.error(`unknown theme '${theme}' (no palettes/${theme}/${theme}.css)`); process.exit(2); }
   const themeCss = fs.readFileSync(themePath, 'utf8');
 
   // slideBox: pin each section to its intrinsic @size box so container-type:size

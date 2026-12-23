@@ -11,7 +11,7 @@ import { CHROME, gotoStudio, livePreview, setEditorContent, waitForStudioPaint }
 // a figure that scrolls. The small diagram is the control: it never reaches the floor, so it
 // must not scroll. Long form: engineering/mermaid.md § "How big the re-hosted diagram is".
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # How an order moves

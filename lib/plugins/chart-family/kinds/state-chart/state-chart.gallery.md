@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · state-chart"
 ---
@@ -267,7 +267,7 @@ How a draft moves from author to publication.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `diagram` — the machine has hierarchical states, parallel regions, or guards that need Mermaid's full state-diagram grammar
 - `journey` — the sequence is a user's path through tasks with mood / affect, not a system's discrete states

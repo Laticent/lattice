@@ -38,9 +38,9 @@ plain Markdown viewer, it does not belong in LFM.
 In everyday authoring there are really only three conventions to meet. None
 of them require memorizing the spec.
 
-### 1. Choosing a component
+### 1. Choosing a layout
 
-A slide picks its Lattice component with a one-line comment:
+A slide picks its Lattice layout with a one-line comment:
 
 ```markdown
 <!-- @meta{layout=split-compare} -->
@@ -48,12 +48,12 @@ A slide picks its Lattice component with a one-line comment:
 
 Because it is an HTML comment, it is **invisible everywhere else** — GitHub
 simply doesn't show it. To Lattice, it says "lay this slide out as a
-side-by-side comparison." You browse the available components in the
-[component reference](/components/); the comment is how you pick one.
+side-by-side comparison." You browse the available layouts in the
+[layout reference](/layouts/); the comment is how you pick one.
 
 ### 2. The card shape
 
-Many components arrange content into cards — a title with a line or two beneath
+Many layouts arrange content into cards — a title with a line or two beneath
 it. You write that as a nested list, which reads as a perfectly ordinary
 outline anywhere else:
 
@@ -92,9 +92,9 @@ terms they answer "how much of LFM does this tool understand?"
 
 - **Level 0 — it's just Markdown.** Any Markdown viewer, with no idea Lattice
   exists, shows your file readably. *Every LFM document is at least this.*
-- **Level 1 — it builds the slides.** The tool understands the component
+- **Level 1 — it builds the slides.** The tool understands the layout
   comments, the card shape, and the status markers, and produces real Lattice
-  components. This is what the Lattice engine does.
+  layouts. This is what the Lattice engine does.
 - **Level 2 — it coaches you.** On top of that, the tool checks your document
   and tells you when something is valid Markdown but won't render the way you
   meant — with a clear message and, often, a one-click fix. That contract is

@@ -24,7 +24,7 @@ async function withRuntimeDeckPage(deck, diagrams, fn) {
 
   const out = engine.render(deck, 'indaco', { preview: true });
   const css = composeCss({
-    themeCss: fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8'),
+    themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
     baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
     sizeName: out.sizeName,
   });

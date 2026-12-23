@@ -6,12 +6,12 @@ const path = require('node:path');
 const engine = require('../../../lib/engine');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const { readCellNote, readDescription } = require('../../../lib/core/cell-note.js');
 const { CELL_DESCRIPTION_CHARTS } = require('../../../lib/core/chart-rows.js');
 
-const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
+const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/layouts')));
 const slide = (cls, body) => `<!-- @meta{class=${cls}} -->\n\n## T\n\n${body}\n`;
 const deck = (cls, body) => `---\nmarp: true\n---\n\n${slide(cls, body)}`;
 const html = (src) => { const o = engine.render(src, {}); return typeof o === 'string' ? o : o.html; };

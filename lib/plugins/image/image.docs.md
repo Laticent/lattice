@@ -102,7 +102,7 @@ finished page, and every picture, a plugin's own included, still waits for the r
 ## Words over a full-bleed photo
 
 A `bleed` slide reads the band of its photo under the heading, cropped as the slide crops it, and gives its words the ink
-that reads better there: the theme's `dark` mode (white words, a scrim darkening the top) over a dark photo, its light mode,
+that reads better there: the palette's `dark` mode (white words, a scrim darkening the top) over a dark photo, its light mode,
 written `color-light` (dark words, a veil lightening the top), over a light one. A layout that centers its words (`divider`,
 `title`, `closing`, `quote`, `big-number`) reads the middle of the photo instead. Name `dark`, `light` or
 `color-light` in the slide's own class (or a carried `class:`) to choose for yourself; a deck-wide color mode does not count as
@@ -110,7 +110,7 @@ a choice about one photo, and a `print` deck keeps print's ink. Every export mak
 the file before its page renders, the Studio and the Playground read it in the preview, and an Export-to-Marp bundle carries
 it in the slide's class. A bundle carries the ink only, not the scrim or the veil: Marp draws the photo as its own
 background, outside the slide's panel they sit on, so over a busy bright photo a bundle's small type reads fainter than the
-PDF's. A web picture the export cannot read keeps the theme's ink. `examples/bleed-auto-ink.md` shows each
+PDF's. A web picture the export cannot read keeps the palette's ink. `examples/bleed-auto-ink.md` shows each
 case.
 
 ## What stays literal

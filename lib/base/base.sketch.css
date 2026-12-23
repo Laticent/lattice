@@ -7,7 +7,7 @@
  * color. Every value goes through a palette token (`var(--…)`), so the
  * finish is palette-blind: pair it with ANY theme and that theme colors
  * it. The curated `carta` paper/ink palette is the blessed pairing
- * (`theme: carta` + `class: sketch`), but `theme: indaco class: sketch`
+ * (`palette: carta` + `class: sketch`), but `palette: indaco class: sketch`
  * works identically in blue.
  *
  * Three parts make the look, all PDF-safe vector. "PDF-safe" here means one

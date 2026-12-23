@@ -41,11 +41,11 @@ describe('the generated registries on a multi-plugin tree', () => {
   let root;
   before(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-tree-'));
-    // What the build's component walk loads, and the host whose order the test compares against.
+    // What the build's layout walk loads, and the host whose order the test compares against.
     fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
-    fs.cpSync(path.join(ROOT, 'lib/theme'), path.join(root, 'lib/theme'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'lib/components'), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, 'lib/components/manifest.schema.json'), path.join(root, 'lib/components/manifest.schema.json'));
+    fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'lib/layouts'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'lib/layouts/manifest.schema.json'), path.join(root, 'lib/layouts/manifest.schema.json'));
     fs.mkdirSync(path.join(root, 'lib/plugins'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'lib/plugins/host-grammar.mjs'), path.join(root, 'lib/plugins/host-grammar.mjs'));
     // The state facade every installer wraps a plugin's syntax rule in (host-grammar.mjs, blocks.generated.mjs).
@@ -136,9 +136,9 @@ describe('the build refuses a fence a code language owns', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-reserved-'));
     try {
       fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
-      fs.cpSync(path.join(ROOT, 'lib/theme'), path.join(root, 'lib/theme'), { recursive: true });
-      fs.mkdirSync(path.join(root, 'lib/components'), { recursive: true });
-      fs.copyFileSync(path.join(ROOT, 'lib/components/manifest.schema.json'), path.join(root, 'lib/components/manifest.schema.json'));
+      fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'lib/layouts'), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, 'lib/layouts/manifest.schema.json'), path.join(root, 'lib/layouts/manifest.schema.json'));
       const dir = path.join(root, 'lib/plugins/jsonish');
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'jsonish.manifest.json'), JSON.stringify({

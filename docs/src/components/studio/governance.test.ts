@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // of mocking the asset-store boundary rather than reaching for a polyfill.
 vi.mock('@/components/studio/library/asset-store.js', () => ({
 	listAssets: vi.fn(async () => [
-		{ id: 't1', kind: 'theme', name: 'a' },
+		{ id: 't1', kind: 'palette', name: 'a' },
 		{ id: 'c1', kind: 'component', name: 'b' },
 	]),
 	deleteAsset: vi.fn(async () => {}),

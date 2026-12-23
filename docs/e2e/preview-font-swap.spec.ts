@@ -11,7 +11,7 @@ import { routeHolds } from './route-hold';
 // The slide box is pinned to its `@size`, so no box overflows, no fit channel
 // fires, no probe rings: the text simply moves, once, while the reader is already
 // looking at it. #2095 removed this for matrix-grid's columns alone by pinning
-// `table-layout: fixed` at wide; this guards the CAUSE, for every component.
+// `table-layout: fixed` at wide; this guards the CAUSE, for every layout.
 //
 // THE ORACLE is the one `playground-first-paint.spec.ts` established, pointed
 // inside the frame: not "does it end up right" — every other assertion on this
@@ -34,12 +34,12 @@ import { routeHolds } from './route-hold';
 //      too narrow to sample. The run MODELS a link rather than pretending
 //      localhost is one — the same argument `scripts/fouc-bench.mjs` makes about
 //      its own measurement.
-//   4. A component whose fallback and webfont solves happen to agree would make a
+//   4. A layout whose fallback and webfont solves happen to agree would make a
 //      clean run VACUOUS. The last test is the falsifiability half: the two solves
 //      must genuinely differ, or this spec is measuring nothing.
 //
 // NOT a matrix-grid deck, deliberately. `list` and `cards-grid` are the proof that
-// this is the root cause and not one component's quirk.
+// this is the root cause and not one layout's quirk.
 //
 // See lib/core/preview-font-gate.mjs and engineering/jank.md.
 
@@ -48,7 +48,7 @@ test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=list} -->

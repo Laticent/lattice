@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: story
 pagination: true
 header: "Lattice · tone rail on story split pages"

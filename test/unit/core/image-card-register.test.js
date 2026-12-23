@@ -21,7 +21,7 @@ const { TOKENS: IMAGE_CARD_TOKENS, parse: parseImageCard, read: readImageCard, t
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const IMAGE = (cls = '') => `<!-- @meta{class=image full-bleed ${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
-const deck = (fm, slides) => ['---', 'theme: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
+const deck = (fm, slides) => ['---', 'palette: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -40,7 +40,7 @@ test('kernel: the backing is a 0–100% level — four names, and every other 5%
   assert.deepEqual(imageCardClasses('bottom band 5%'), ['image-card-bottom', 'image-card-5', 'image-card-band']);
   assert.equal(parseImageCard('65 soft').unknown[0], '65', 'a bare number is not a word; the percent sign is');
   assert.equal(parseImageCard('55%').unknown[0], '55%', '55 and 80 are the names `sheer` and `soft`');
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.styles.css'), 'utf8');
   const levels = IMAGE_CARD_REGISTER.AXES.find((a) => a.axis === 'backing').tokens.filter((t) => /^image-card-\d+$/.test(t));
   assert.equal(levels.length, 17, 'every 5% step from 5 to 95 except the two a name already holds');
   // The translucent-card rules name every level outright: an attribute prefix (`[class^="image-card-"]`)
@@ -67,12 +67,12 @@ test('kernel: a deck `regular` stamps nothing; unknown and doubled words are rep
   assert.deepEqual(p.duplicate, ['top', 'solid']);
   assert.deepEqual(p.unknown, ['huge']);
   assert.deepEqual(imageCardClasses(''), []);
-  assert.equal(readImageCard('theme: indaco\nimage: https://example.test/og.png'), null, 'Marp `image:` is not this key');
+  assert.equal(readImageCard('palette: indaco\nimage: https://example.test/og.png'), null, 'Marp `image:` is not this key');
   assert.equal(readImageCard('image-card: top-right'), 'top-right');
 });
 
 test('kernel: every class sits on exactly one axis, and every class is a declared image variant', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.manifest.json'), 'utf8'));
   for (const t of IMAGE_CARD_TOKENS) {
     assert.ok(imageCardTokenAxis(t), t);
     // `image-card-5` … `image-card-95` are declared by VARIANT_DECL_IGNORE, not one by one (see check-ownership.js).

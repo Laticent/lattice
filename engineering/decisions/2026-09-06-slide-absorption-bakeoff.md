@@ -136,13 +136,13 @@ Three separate dwell models exist, none connected to the narration clock:
 |---|---|---|
 | `readMs` | `docs/src/lib/cadenza/cadence.ts` | spoken word count, clamped 1–6 s |
 | `readMs` | `docs/src/lib/vetrina/storyboard.ts` (the Teaching Beat) | caption words, clamped 1.2–4.5 s |
-| `ROLE_MULT × (0.6 + words/45)` | `docs/src/components/studio/present/rehearsal.js:47` | component role + density |
+| `ROLE_MULT × (0.6 + words/45)` | `docs/src/components/studio/present/rehearsal.js:47` | layout role + density |
 
 Plus two catalogs of authored content weight nobody times anything from:
 
 - **All 61 manifests carry `adapt.priority`** — a ranked slot salience (`["number","caption","eyebrow"]`).
 - **29 carry `density: {axis, soft, hard}`**, generated into `lib/runtime/axis-dom-catalog.generated.js` —
-  a per-component crowding budget with a DOM selector, already bundled to the runtime.
+  a per-layout crowding budget with a DOM selector, already bundled to the runtime.
 
 `rehearsal.js`'s `ROLE_MULT` is the repo's existing content-weight model. It coaches a human
 ("Let the number land — stop talking for a beat") and never reaches the clock. This work lifts it
@@ -151,7 +151,7 @@ onto the clock rather than deriving a second one; `slide-absorption.test.js` pin
 ## 3. Where the signal dies
 
 `projectDeckToSpeech(sections)` (`lib/transformers/prose-projection.mjs:797`) renders the
-**component-aware** DOM, reads `data-class`, knows which slot every phrase came from — and returns
+**layout-aware** DOM, reads `data-class`, knows which slot every phrase came from — and returns
 **one flat string per slide**. Cadenza then re-segments it blind. The entire channel from "this is
 the headline metric" to "hold longer here" is punctuation and blank lines.
 
@@ -196,9 +196,9 @@ what the voice IS about to tell you, so pre-reading silence buys nothing there. 
 reads the **look channel only**; a prose slide's arrival beat is the floor and no more.
 
 **Narration is credited PER CHANNEL.** The voice reads the slide's prose, so it pays the read channel
-down in full — on every component, media or not. It does not describe the picture, so it barely
+down in full — on every layout, media or not. It does not describe the picture, so it barely
 touches the look channel. Blending the two and discounting the whole thing to 25% on a media
-component is what made a diagram's cost track its CODA rather than its diagram, and is the same flaw
+layout is what made a diagram's cost track its CODA rather than its diagram, and is the same flaw
 that gave a `math` slide 18 s of silence around narration that was its own prose.
 
 Two safety properties, both pinned by test *and by mutation*:
@@ -218,7 +218,7 @@ travels with the deck.
 | | Model | Cost function |
 |---|---|---|
 | A | text time | silent reading time of the slide's prose |
-| B | density fill | rendered items against the component's calibrated `soft` budget |
+| B | density fill | rendered items against the layout's calibrated `soft` budget |
 | C | role-weighted | `rehearsal.js`'s ROLE_MULT lifted onto the clock, unchanged |
 | D | visual cost | what is painted: marks, diagram nodes, diagram edges, images |
 | E | hybrid | `max(read, look) × role` |
@@ -272,7 +272,7 @@ carry no signal at all:
 
 **The population is `isVisual`, not `isMedia`.** `MEDIA_COMPONENTS` answers "whose narration skips
 the visual" — a projection question, and the reason a media slide earns little look-channel credit.
-Seven components (`gantt`, `kanban`, `matrix-grid`, `progress`, `roadmap`, `timeline-list`, `scene`)
+Seven layouts (`gantt`, `kanban`, `matrix-grid`, `progress`, `roadmap`, `timeline-list`, `scene`)
 are things a viewer looks at while sitting outside that list, so the first run scored them in the
 column it told the reader to ignore. Reusing the list looked like reuse (HARD RULE #15) and was not:
 same set, different question.

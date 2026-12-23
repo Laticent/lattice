@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 venue: hall
 header: "Lattice · the design voice at a hall"

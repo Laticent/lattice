@@ -79,15 +79,15 @@ describe("the previews' draw host: any plugin", () => {
 				face('data:text/html;base64,AAAA', 'Bad Type'),
 				face('data:font/woff2;base64,AA AA', 'Bad Chars'),
 				face(woff2(800_000), 'Too Big'),
-				face(`${BASE}themes/fonts/outfit-400.woff2`, 'Outfit'),
+				face(`${BASE}palettes/fonts/outfit-400.woff2`, 'Outfit'),
 				face('https://evil.example/f.woff2', 'Remote'),
-				face(`${BASE}themes/fonts/../x.woff2`, 'Dots'),
+				face(`${BASE}palettes/fonts/../x.woff2`, 'Dots'),
 			],
 		});
 		const fonts = sent[0].fonts as Array<Record<string, string>>;
 		expect(fonts.map((f) => f.family).sort()).toEqual(['Brand Sans', 'Outfit']);
 		expect(fonts.find((f) => f.family === 'Brand Sans')?.data).toBe(woff2(2000));
-		expect(fonts.find((f) => f.family === 'Outfit')?.url).toBe(`${BASE}themes/fonts/outfit-400.woff2`);
+		expect(fonts.find((f) => f.family === 'Outfit')?.url).toBe(`${BASE}palettes/fonts/outfit-400.woff2`);
 	});
 
 	it('caps how many embedded faces and how many characters one job may carry', async () => {

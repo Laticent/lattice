@@ -152,7 +152,7 @@ describe('calco red-team fixtures', () => {
   });
 
   test('decorative: generated text on the slide\'s decorative layer is background, not live text', async () => {
-    const res = await read(page('.backdrop{position:absolute;inset:0;z-index:-1}.backdrop::before{content:"MONOGRAM_AB";position:absolute;right:40px;bottom:40px;font-size:200px;color:rgba(0,0,0,.08)}', '<div class="backdrop"></div><p>real text</p>'));
+    const res = await read(page('.finish-layer{position:absolute;inset:0;z-index:-1}.finish-layer::before{content:"MONOGRAM_AB";position:absolute;right:40px;bottom:40px;font-size:200px;color:rgba(0,0,0,.08)}', '<div class="finish-layer"></div><p>real text</p>'));
     assert.ok(!words(res).includes('MONOGRAM_AB'), words(res));
     assert.ok(words(res).includes('real'));
   });
@@ -180,7 +180,7 @@ describe('calco red-team fixtures', () => {
     assert.equal(res.shapes.filter((sh) => sh.kind === 'picture').length, 0, 'the hidden text must not become a picture');
   });
 
-  test('host: a slide that reads its backdrop is one whole picture, without shooting its layers, when the host asks', async () => {
+  test('host: a slide that reads the paint behind it is one whole picture, without shooting its layers, when the host asks', async () => {
     await load(
       page(
         '.blend{position:absolute;left:100px;top:100px;width:300px;height:200px;background:#c00;mix-blend-mode:multiply}',
@@ -198,7 +198,7 @@ describe('calco red-team fixtures', () => {
           return new Uint8Array(await handles[i].screenshot({ type: 'png', omitBackground: kind === 'foreground' }));
         },
       };
-      const out = await captureOfficeSlides(host, 2, { backdrop: mode });
+      const out = await captureOfficeSlides(host, 2, { paintBehind: mode });
       return { shots, out };
     };
     const whole = await run('whole');
@@ -231,8 +231,8 @@ describe('calco red-team fixtures', () => {
   test('a chip over the decorative layer is a native highlight too, in a color close to the page behind it', async () => {
     const res = await read(
       page(
-        '.backdrop{position:absolute;left:0;top:0;width:640px;height:720px;z-index:-1;background:repeating-linear-gradient(90deg,#fff,#fff 10px,#ddd 10px,#ddd 11px)}code{background:rgba(0,100,150,.1);padding:0 4px;font-family:monospace}p{position:absolute;margin:0;font-size:22px}',
-        '<div class="backdrop"></div><p style="left:100px;top:100px"><code>OVER_GRID</code></p><p style="left:800px;top:100px"><code>ON_WHITE</code></p>',
+        '.finish-layer{position:absolute;left:0;top:0;width:640px;height:720px;z-index:-1;background:repeating-linear-gradient(90deg,#fff,#fff 10px,#ddd 10px,#ddd 11px)}code{background:rgba(0,100,150,.1);padding:0 4px;font-family:monospace}p{position:absolute;margin:0;font-size:22px}',
+        '<div class="finish-layer"></div><p style="left:100px;top:100px"><code>OVER_GRID</code></p><p style="left:800px;top:100px"><code>ON_WHITE</code></p>',
       ),
     );
     const runs = res.frames.flatMap((f) => f.lines.flat());

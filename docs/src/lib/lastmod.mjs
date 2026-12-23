@@ -3,12 +3,12 @@
 //
 // "Main content" is deliberate. Google uses lastmod only when it is consistently accurate,
 // and asks that it track changes to the page's content, not to shared chrome (the header,
-// a layout, a stylesheet). So a docs page's date is its own .md/.mdx file, a component page's
-// is its component folder, the component index's is the whole catalog, and a shared layout
+// a layout, a stylesheet). So a docs page's date is its own .md/.mdx file, a layout page's
+// is its layout folder, the layout index's is the whole catalog, and a shared layout
 // edit moves no date. A standalone route (the landing, /features/) is dated by its own page
 // file, so an edit to that file's <head> moves it too: the page and its content are one file.
 //
-// MACHINE RENDERS NEVER MOVE A DATE. A component folder holds its golden PDFs, which the
+// MACHINE RENDERS NEVER MOVE A DATE. A layout folder holds its golden PDFs, which the
 // nightly bless re-commits; 27 of 52 folders were last touched by a bless, not by a person
 // (found by review). Rendered files (PDF and image) are ignored.
 //
@@ -67,13 +67,13 @@ export function contentSources(pathname, repoRoot) {
 	const first = (...ps) => ps.find(exists) ?? null;
 	const parts = pathname.split('/').filter(Boolean);
 
-	// The component index renders the whole catalog, so its content is every component.
-	if (parts[0] === 'components' && parts.length === 1) {
-		return ['docs/src/pages/components/index.astro', 'lib/components', 'lib/plugins/chart-family/kinds'];
+	// The layout index renders the whole catalog, so its content is every layout.
+	if (parts[0] === 'layouts' && parts.length === 1) {
+		return ['docs/src/pages/layouts/index.astro', 'lib/layouts', 'lib/plugins/chart-family/kinds'];
 	}
-	if (parts[0] === 'components' && parts.length === 3) {
+	if (parts[0] === 'layouts' && parts.length === 3) {
 		const [, bucket, name] = parts;
-		const dir = first(`lib/components/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`);
+		const dir = first(`lib/layouts/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`);
 		// null, not []: an empty list is truthy, and the gate would read a missing folder as mapped.
 		return dir ? [dir] : null;
 	}

@@ -35,7 +35,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /**
  * Every markdown file that is a DECK we ship — the ones a reader sees and the ones we
  * hold to our own bar. Deliberately not every `*.md`: a `*.docs.md` is prose ABOUT a
- * component and is never projected, and `engineering/` is a written record, so a
+ * layout and is never projected, and `engineering/` is a written record, so a
  * `{LABEL}` in either renders nowhere.
  */
 function shippedDecks() {

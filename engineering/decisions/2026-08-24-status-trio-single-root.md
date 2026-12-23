@@ -27,10 +27,10 @@ builds-on: 2026-08-23-status-trio-export-cascade.md, 2026-08-24-palette-cascade-
 
 **2026-08-24 · #1797 · #1807 · branch `claude/palette-contrast-sweep-osvq2v`**
 
-**Area:** `themes/*.css` (18), `lib/components/chart/_chart-family/chart-family.css`,
+**Area:** `palettes/*.css` (18), `lib/layouts/chart/_chart-family/chart-family.css`,
 `tools/check-ownership.js`, `tools/composed-contrast.js`,
 `test/unit/cli/check-ownership.test.js`,
-`test/integration/export/palette-cascade-order.test.js`, `design/skills/theme.md`
+`test/integration/export/palette-cascade-order.test.js`, `design/skills/palette.md`
 
 ---
 
@@ -153,7 +153,7 @@ the tree." An independent checker attacked that sentence and it does not survive
 
 **The pin was defeated on exactly the paths this note is about.** Every frame built by
 `docs/src/lib/single-slide-render.ts` injects a raw, UNPACKED `:root{color-scheme:MODE}` — the
-component reference pages (Specimen), the Studio, the landing previews — and the theme's pin is
+layout reference pages (Specimen), the Studio, the landing previews — and the palette's pin is
 packed to
 `article.lattice > :where(section):not([\20 root]):root` — a selector that can never match.
 Measured in real Chromium on the packed composition, `a11y-deuteranopia` with the dark toggle
@@ -166,15 +166,15 @@ applied:
 | **both** — as shipped here | **light ✓** | **light ✓** |
 
 So all four `a11y-*` palettes followed that injected dark scheme and painted black where a
-fixed, mode-invariant CVD-safe canvas should be white. Driven on a real component reference
+fixed, mode-invariant CVD-safe canvas should be white. Driven on a real layout reference
 page at site-dark: **before rgb(0,0,0), after rgb(255,255,255)**.
 
 **AND THE SURFACE NAME WAS WRONG, in four shipped places, until a second checker drove the real
-site.** This note, the gate docblock, the unit test and the theme comment all said "the
+site.** This note, the gate docblock, the unit test and the palette comment all said "the
 Playground". They should not have. `docs/src/playground/deck-preview.js` CAN inject that rule,
 but its `colorScheme` option defaults to `null` and no production caller passes it — so the
 Playground frame resolves `color-scheme: normal` in both site modes and painted white before
-this change and after it. Its dark mode works by swapping to a `-dark` theme FILE, which the
+this change and after it. Its dark mode works by swapping to a `-dark` palette FILE, which the
 a11y palettes do not have. The defect and the fix are real; they live on the
 `single-slide-render.ts` surfaces, not that one.
 
@@ -202,7 +202,7 @@ per-slide `_class: dark`, and the status-marker pseudo `base.variants.css` pins 
 The arithmetic looks bad: the packed pin is `article.lattice > :where(section):not([\20 root])`
 at (0,2,1) and `section.dark` is (0,1,1), same element.
 
-It holds, because `composeCss` inlines the base bundle INTO the theme and packs the whole thing,
+It holds, because `composeCss` inlines the base bundle INTO the palette and packs the whole thing,
 so `section.dark` takes the same `article.lattice >` prefix and keeps its class advantage.
 Measured on the packed composition, before and after:
 
@@ -340,7 +340,7 @@ cannot adjudicate on its own.
 
 **One process note, recorded because it wasted a cycle and the swimlane's own brief warns about
 it.** The first "after" render was byte-identical to the "before" one. `dist/` is untracked, the
-emulator reads `dist/lattice.css`, and the component CSS had been edited without a rebuild — so
+emulator reads `dist/lattice.css`, and the layout CSS had been edited without a rebuild — so
 the analytic gate (which reads source) saw the change and the render did not. The pixels are what
 caught it; comparing the two computed gradients showed them identical when they had to differ.
 
@@ -350,7 +350,7 @@ caught it; comparing the two computed gradients showed them identical when they 
 |---|---|---|
 | palettes declaring the trio twice | 18 | **0** |
 | lines of duplicated declaration + docblock removed | — | **~500** |
-| `:root:root` custom-property BLOCKS in `themes/` | 22 | **0** |
+| `:root:root` custom-property BLOCKS in `palettes/` | 22 | **0** |
 | — remaining `:root:root` uses | — | **1**, `a11y-base`'s `color-scheme` pin (which gains its plain-`:root` twin here — §3a) |
 | `composed-contrast` — cascade regressions | 0 *(vacuous for the trio)* | **0** *(and load-bearing again)* |
 | `composed-contrast` — pairs below bar | 85 of 2304 | **66 of 2624** |
@@ -364,7 +364,7 @@ Stated precisely, because getting this wrong once already cost a correction.
 
 - **Measured on the packed composition** built through `composeCss` in real Chromium — a
   faithful reconstruction of what a preview frame loads, but a reconstruction.
-- **Driven on the real running site**: a component reference page served by `npm run dev`,
+- **Driven on the real running site**: a layout reference page served by `npm run dev`,
   with the site's own palette and mode controls, at site-dark. Before `rgb(0,0,0)`, after
   `rgb(255,255,255)`, for all four `a11y-*` palettes. This is the artifact the claim rests on.
 - **DRIVEN ON THE DEPLOYED BUILD AND THE STUDIO PROPER — by the owner, not by this session.**
@@ -413,7 +413,7 @@ Stated precisely, because getting this wrong once already cost a correction.
   omitting the light 0% stop while arguing two paragraphs earlier that omitting exactly that
   stop is how #1807 stayed hidden. Corrected.) That is a larger population than this change
   fixed.
-  **Pre-existing and off the path** of both #1797 and #1807 (a different component, needing its
+  **Pre-existing and off the path** of both #1797 and #1807 (a different layout, needing its
   own surfaces and its own visual pass), so it is logged rather than pulled in, per HARD RULE
   #18. It is the natural next slice, and the fix is already known — the same stops.
   What this change DID owe there and pays: two comments in that file claimed the badge "shares

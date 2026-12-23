@@ -122,7 +122,7 @@ labeled mark: it reaches the accessibility tree; Cadenza says it; and a sentence
 Charts whose reading is by design not one sentence per mark (a quadrant read a region at a time,
 a heatmap a row at a time) sit in `NOT_PER_MARK` with the reason, and a row that stops matching
 fails. It went red when the progress narrator was unregistered and when the heatmap table was
-removed. The rules for a new chart are in `lib/components/chart/_chart-family/chart-family.docs.md`
+removed. The rules for a new chart are in `lib/layouts/chart/_chart-family/chart-family.docs.md`
 § Accessibility.
 
 ## Round two — what a listener heard

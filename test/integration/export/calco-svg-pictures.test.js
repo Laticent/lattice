@@ -30,14 +30,14 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 // editable office file an icon's <svg> becomes a native outline shape (icon-font-exports.test.js); one whose stroke a shape
 // cannot reproduce (here a translucent stroke, set by the deck's CSS on `^{lock, bare}`, drawn in its color) stays the SVG picture this
 // test is about.
-const DECK = ['---', 'theme: indaco', 'icon: svg', 'style: "section .lat-icon-svg path { stroke-opacity: 0.5 }"', '---', '',
+const DECK = ['---', 'palette: indaco', 'icon: svg', 'style: "section .lat-icon-svg path { stroke-opacity: 0.5 }"', '---', '',
 	'## Icons', '', 'Storage `{S3, icon=bucket, c4}` and `{Primary, icon=database, tag}`, locked `^{lock, bare}`.', '',
 	'---', '', '## Avatars', '', 'Our sponsor `!{Ada Okafor}` with `!{Ben Liu, lg}` and `!{Cy Diaz, rounded}`.', '',
 	'---', '', '## Sparks', '', 'Revenue `~{0.8 0.9 1.1 1.2 1.4 1.5 1.7 1.9, end}` against `~{1.9/1.6, bullet}`.', ''].join('\n');
 
 // A deck author's own inline SVG, at the edges svgOf must get right or refuse (the checker's findings on 42c46b9): a fade
 // set on an ancestor, a shape in a hidden group, geometry set in CSS, a share of the viewport, a character XML forbids.
-const EDGES = ['---', 'theme: indaco', '---', '', '## Raw', '',
+const EDGES = ['---', 'palette: indaco', '---', '', '## Raw', '',
 	'<span style="opacity:0.4;display:inline-block"><svg width="40" height="40" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="red"/></svg></span>', '',
 	'<svg width="40" height="40" viewBox="0 0 10 10"><rect x="1" y="1" width="4" height="4" fill="blue"/><g style="display:none"><rect x="5" y="5" width="4" height="4" fill="#ff00ff"/></g></svg>', '',
 	'<svg width="40" height="40" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" style="r:2" fill="blue"/></svg>', '',

@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  The owner's definition: a DYNAMIC component is anything the engine fills in from other facts in the deck. Two kinds:
+  The owner's definition: a DYNAMIC layout is anything the engine fills in from other facts in the deck. Two kinds:
   dynamic CONTENT (agenda, glossary, topic; the author places the slide and anything the author writes wins) and dynamic
   MARKS (page numbers, the section rail, the divider's count and numeral, the topic eyebrow, the proof color, the
   agenda's page references; stamped, switched on or off, never authored; they must agree). Measured on 561 committed
@@ -11,17 +11,17 @@ summary: >
   glossary moves to the fill model and must be the deck's last slide or slides; a citation syntax is designed next.
 ---
 
-# Dynamic components: what the deck fills in for you
+# Dynamic layouts: what the deck fills in for you
 
 **Date:** 2026-11-08, revised 2026-11-09 after the adversarial trio and a measurement · **Asked by:** the owner, on
-PR #3089 ("it seems to me agenda and glossary are special kinds of components … I call these dynamic components"; then
+PR #3089 ("it seems to me agenda and glossary are special kinds of layouts … I call these dynamic components"; then
 "anything that gets filled in based on other facts from the deck is a dynamic component"; then "we need to prove it
 rather than assume") · **Status:** proposed, no code · **Follows:** `2026-11-08-agenda-styles-and-autofill.md` ·
 **Resolves:** `followups.d/3089-p1-dynamic-components-design-note.md`
 
 ## The definition
 
-**A dynamic component is anything the engine fills in from other facts in the deck**, so the author never types it.
+**A dynamic layout is anything the engine fills in from other facts in the deck**, so the author never types it.
 
 The oldest one is the page number. Nobody types "7" on slide seven; the engine counts. The section rail is the same idea
 one level up: it counts sections instead of slides. Each item below answers a question about the rest of the deck:
@@ -44,7 +44,7 @@ defined.
 
 ### Dynamic content
 
-| Component | Reads | Writes | Built as |
+| Layout | Reads | Writes | Built as |
 |---|---|---|---|
 | **agenda** (#3089) | the shown `divider` headings | the list and `progress-k` | source fill at the engine door, `lib/core/agenda-autofill.js` |
 | **glossary** (`glossary: auto`) | the `definition` fields of `acronyms:` | one or more slides appended at the end, paged by venue | source transform, `lib/core/glossary-auto.mjs` `appendAutoGlossary`; its table on the live page, `lib/core/glossary-slide.js` |
@@ -85,7 +85,7 @@ was judging, and missed the focus-step case through a malformed fixture. This se
 The script itself is posted on PR #3096, since a scratch file does not outlive the session.
 
 **What it rendered.** Every committed deck under `examples/`, `exemplars/`, `test/fixtures/`, the baseline decks,
-`lib/**/*.gallery.md` (component galleries and chart kinds) and the design galleries: 561 decks, 0 render errors. Plus 13
+`lib/**/*.gallery.md` (layout galleries and chart kinds) and the design galleries: 561 decks, 0 render errors. Plus 13
 fixtures for the hard cases: a divider with real focus steps (`_focusSteps: item 1 | item 2`), a hidden divider, a hidden
 divider inside a run of slides, a hidden proof slide, `split: headings`, a reordered agenda list, `paginate: false`, a
 twelve-section deck, an authored `progress-N`, an agenda inside a section, `glossary: auto` with an agenda, and an
@@ -189,7 +189,7 @@ correct.
 The owner's word for `_focusSteps` (2026-11-09): "an advanced dynamic behavior capability". It is dynamic, but not in
 the sense above.
 
-- **Dynamic components** fill in from FACTS IN THE DECK (the dividers, slide order, the acronyms). They are settled once
+- **Dynamic layouts** fill in from FACTS IN THE DECK (the dividers, slide order, the acronyms). They are settled once
   per render, and every surface shows the same answer.
 - **Dynamic behaviors** change OVER TIME WHILE PRESENTING: `_focusSteps` moves a spotlight, `_build` reveals items one
   by one. They depend on where the presenter is, which is state, not a fact about the deck.
@@ -245,7 +245,7 @@ verified on its real surface (#23), not by unit test alone.
 ## A manifest field
 
 `"dynamic": { "kind": "content" | "mark", "reads": "dividers" | "acronyms" | "topics" | "pages" | "order" }` in a
-component's manifest, so the component docs ("fills itself from …") and the authoring skills find dynamic components
+layout's manifest, so the layout docs ("fills itself from …") and the authoring skills find dynamic layouts
 without a hand-kept list. **Not decided:** the owner has not been asked about it, and with the preview's one rule
 dropped, its main consumer is gone. It stays a proposal until the docs or the skills need it.
 

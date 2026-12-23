@@ -150,7 +150,7 @@ export function proportionMisses(runs: { size: string; marks: Mark[] }[]): strin
 export const GUIDE_DECK = [
 	'---',
 	'marp: true',
-	'theme: indaco',
+	'palette: indaco',
 	'delivery: expressive',
 	'---',
 	'',

@@ -27,10 +27,10 @@ what changed is that it now has artifacts from the surfaces it is about
 ## 1. What was open
 
 #1560 split six canvas-bearing `background:` shorthands into
-`background-color` + `background-image` longhands, so a theme missing a token
+`background-color` + `background-image` longhands, so a palette missing a token
 loses the decoration rather than the whole canvas. It verified that inert on the
 **PDF/PNG raster path**: 26 byte-identical renders, an independent sweep of
-7 themes x 88 section-class combinations x 9 background longhands, and the whole
+7 palettes x 88 section-class combinations x 9 background longhands, and the whole
 committed gallery.
 
 **PPTX and the exported HTML player were never exercised.** Both consume the
@@ -196,10 +196,10 @@ await b.close();
 
 ## 5. What this does not cover
 
-- **One theme.** Everything above is `indaco`. #1560's raster sweep already
+- **One palette.** Everything above is `indaco`. #1560's raster sweep already
   covered four palettes plus a 7-theme computed sweep on the PDF path, and the
   mechanism under test is theme-independent (it is about layer arity, not token
-  values), so this did not re-run 32 themes on two more surfaces.
+  values), so this did not re-run 32 palettes on two more surfaces.
 - **The player's chrome, not just its slides.** The screenshots are of the slide
   elements. The transport bar, caption band and notes drawer are painted by rules
   this diff never touched, and were not separately captured.

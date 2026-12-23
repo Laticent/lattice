@@ -15,7 +15,7 @@
  * - `too-large`: the input or the image is over a caller's limit (`maxBytes`, `maxPixels`), checked before
  *   the pixels are allocated.
  * - `unsupported`: a valid file in a variant lastra does not decode (arithmetic-coded, lossless,
- *   hierarchical or 12-bit JPEG, a DNL-sized frame, two-component JPEG, an unknown critical PNG chunk).
+ *   hierarchical or 12-bit JPEG, a DNL-sized frame, two-layout JPEG, an unknown critical PNG chunk).
  * - `crc`: a critical PNG chunk's CRC-32 does not match its bytes.
  * - `corrupt`: the structure parses but its content is impossible (an over-full Huffman table, a bad
  *   filter byte, a zlib stream that does not inflate, a progressive scan out of sequence).

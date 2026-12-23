@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 cover-layout: light
 pagination: true
 footer: "Lattice · cover register"
@@ -44,7 +44,7 @@ A slide that names `cover-inverse` keeps the inverse panel.
 
 `cover-layout: light · with finish atrium`
 
-The backdrop and its clearance mask read the surface the cover paints.
+The finish layer and its clearance mask read the surface the cover paints.
 
 ---
 

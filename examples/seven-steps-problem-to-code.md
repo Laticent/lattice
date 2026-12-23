@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: cuoio
+palette: cuoio
 color-mode: dark
 pagination: true
 profile: teaching

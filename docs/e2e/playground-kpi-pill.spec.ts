@@ -4,7 +4,7 @@ import { expect, test } from './studio-fixture';
 // The kpi status pill, on the REAL Playground.
 //
 // The pill is a status MARK (engineering/decisions/2026-10-24-status-is-one-system.md §kpi, and the THE STATUS PILL
-// note in lib/components/evidence/kpi/kpi.styles.css): the deck's opaque status solid (`--state-X-hue`), its label and
+// note in lib/layouts/evidence/kpi/kpi.styles.css): the deck's opaque status solid (`--state-X-hue`), its label and
 // its drawn mark in the one ink `--on-mark`, a 1px border that carries the role (its own fill on pass, so it reads as
 // no border; `--warn-signal` on warn), and a 1px outer rim in the status ink, which is the chip's edge against
 // the slide. The row's POSITION picks all of it; the engine never reads the label.
@@ -26,7 +26,7 @@ const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const deck = (theme: string, mode: string) => `---
 marp: true
-theme: ${theme}
+palette: ${theme}
 color-mode: ${mode}
 ---
 

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 delivery: restrained
 footer: "Laticent · the Guide focuses what it names"

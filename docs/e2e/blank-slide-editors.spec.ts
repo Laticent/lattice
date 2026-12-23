@@ -12,7 +12,7 @@ import { expect, gotoStudio, railButtons, setEditorContent, test } from './studi
  */
 
 const COMPOSE = 'Compose — rich editor';
-const BLANK = ['---', 'theme: indaco', '---', '', '# One', '', 'First body.', '', '---', '', '---', '', '# Three', '', 'Third body.', ''].join('\n');
+const BLANK = ['---', 'palette: indaco', '---', '', '# One', '', 'First body.', '', '---', '', '---', '', '# Three', '', 'Third body.', ''].join('\n');
 
 /** The active deck's persisted source (JSON in localStorage, as compose-stress.spec.ts reads it). */
 function activeSource(page: Page): Promise<string> {

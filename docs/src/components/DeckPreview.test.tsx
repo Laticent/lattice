@@ -627,7 +627,7 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 	});
 
 	it('a host that is NOT reload-safe never offers Reload: it keeps Retry and says to save first', async () => {
-		// The theme editor and the component lab hold unsaved work in React state alone, so a reload there would lose it
+		// The theme editor and the layout lab hold unsaved work in React state alone, so a reload there would lose it
 		// (the checker on PR #3385). Only the Studio's deck preview, saved on pagehide, sets `reloadSafe`.
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const reload = vi.fn();

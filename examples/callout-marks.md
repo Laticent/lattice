@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · callout marks"
 ---
@@ -11,7 +11,7 @@ header: "Lattice · callout marks"
 
 `image · callout marks`
 
-A callout on a picture now picks its mark: a frame, a ring, corners, an underline or a dot. It can fade, take any of the theme's categorical colors, draw finer or bolder, and set its label three ways.
+A callout on a picture now picks its mark: a frame, a ring, corners, an underline or a dot. It can fade, take any of the palette's categorical colors, draw finer or bolder, and set its label three ways.
 
 ---
 
@@ -111,7 +111,7 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ---
 
-<!-- @meta{image, class=gallery, footer="color=: the theme's primary by default, or cat-1 to cat-12"} -->
+<!-- @meta{image, class=gallery, footer="color=: the palette's primary by default, or cat-1 to cat-12"} -->
 
 `color=`
 

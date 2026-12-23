@@ -894,7 +894,7 @@ class Analysis {
 
   /**
    * The rules grouped by which reach each other through references (Tarjan's strongly connected
-   * components), dependencies first, with each rule's references. Iterative, so a long chain
+   * layouts), dependencies first, with each rule's references. Iterative, so a long chain
    * cannot overflow the stack. Computed once and shared by `excludedSets()` and `recursiveRules()`.
    */
   private groupsMemo: { refsOf: Map<string, string[]>; groups: string[][] } | null = null;

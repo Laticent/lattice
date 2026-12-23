@@ -1,7 +1,7 @@
 import { ArrowUp, Check, ChevronDown, ChevronRight, Cloud, Download, Film, Info, LayoutGrid, Loader2, Moon, Palette, RotateCcw, Search, Sparkles, Sun, Text, TriangleAlert, X } from 'lucide-react';
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
-import { readComponentEffort, writeComponentEffort } from '@/components/studio/ai/spend.js';
+import { readLayoutEffort, writeLayoutEffort } from '@/components/studio/ai/spend.js';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -12,30 +12,30 @@ import { notify } from '@/lib/notify';
 import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 // The REAL layout gate — the deterministic core the engine uses for components
-// (lib/layout/*, bundled). The Component tab's Name/Save/Export now live in this
+// (lib/layout/*, bundled). The Layout tab's Name/Save/Export now live in this
 // shared header, so Foundry owns the gate run that the body renders.
-import { BUCKETS, CSS_ONLY_SUBSTANCES, FORMS, FUNCTIONS, gateCss, NAME_RE, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
+import { BUCKETS, CSS_ONLY_CONTENTS, FRAMES, gateCss, NAME_RE, PURPOSES, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The REAL theme engine — same maths as the Node tooling + the WCAG gate
-// (lib/theme/*, bundled browser-safe). deriveTheme → the full no-safe-default
+// (lib/palette/*, bundled browser-safe). deriveTheme → the full no-safe-default
 // contract (~100 tokens, contrast-repaired — the exact count is
 // `requiredTokenList().length`, deliberately not restated here), auditBoth →
-// live WCAG report, serializeTheme → a real themes/*.css.
+// live WCAG report, serializeTheme → a real palettes/*.css.
 import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, renameThemeDirective, resolveVars, STARTERS, serializeTheme, themeTokenMap, validateEssentials } from '@/playground/theme-core.generated.js';
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
-import { type ComponentMeta, type StudioComponent, saveStudioComponent } from './component-library';
+import { type LayoutMeta, type StudioComponent, saveStudioComponent } from './component-library';
 import { useDisarmAfter } from './delete-btn';
 import { downloadText, saveReportsItself } from './download';
 import { FinishStudio } from './FinishStudio';
 import type { StudioFinish } from './finish-library';
 import { type Finding, LayoutStudio, STARTER_CSS, STARTER_DESCRIPTION, STARTER_META, STARTER_NAME, STARTER_SKELETON } from './LayoutStudio';
 import { REFUSAL_PREFIX } from './library/asset-store.js';
-import { unreservedComponentName } from './library/reserved-classes';
-import { RESERVED_THEME_NAMES, unreservedName } from './library/reserved-names';
+import { unreservedLayoutName } from './library/reserved-classes';
+import { RESERVED_PALETTE_NAMES, unreservedName } from './library/reserved-names';
 import { findNameClash } from './library/save-guard.js';
 import { manifestJsonCompletion } from './manifest-complete';
-import { COMPONENT_EFFORTS, type ComponentEffort, type ComponentSimilar, connectOpenRouter, generateComponent, generateTheme, refineComponent, useMastroStatus } from './mastro';
+import { connectOpenRouter, generateLayout, generateTheme, LAYOUT_EFFORTS, type LayoutEffort, type LayoutSimilar, refineLayout, useMastroStatus } from './mastro';
 import { MotionStudio } from './motion/MotionStudio';
 import { useReferenceDoc } from './reference-doc-ui';
 import type { StudioScene } from './scene-library';
@@ -58,7 +58,7 @@ const ESSENTIALS: { key: EssKey; label: string; group: string }[] = [
 	{ key: 'warn', label: 'Warning', group: 'Signals' },
 	{ key: 'fail', label: 'Error', group: 'Signals' },
 ];
-const SPECIMEN = '<!-- @meta{kpi} -->\n\n`Theme · live specimen`\n\n## Your theme, derived & audited\n\n1. 100\n   - Tokens derived\n2. AA\n   - Contrast floor\n3. 10\n   - Colors you picked';
+const SPECIMEN = '<!-- @meta{kpi} -->\n\n`Palette · live specimen`\n\n## Your palette, derived & audited\n\n1. 100\n   - Tokens derived\n2. AA\n   - Contrast floor\n3. 10\n   - Colors you picked';
 
 // Component refine chips — SEMANTIC nudges that re-prompt the model with the CURRENT
 // draft (the Motion faculty's refine, ported). Each applies ONE directed change and
@@ -249,7 +249,7 @@ export type FoundrySeed =
 	| { kind: 'finish'; record: StudioFinish }
 	| { kind: 'motion'; record: StudioScene };
 
-export function Foundry({ options, catalog = [], seed, savedThemes = [], savedComponents = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FoundrySeed | null; savedThemes?: { id: string; name: string }[]; savedComponents?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
+export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLayouts = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FoundrySeed | null; savedThemes?: { id: string; name: string }[]; savedLayouts?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
 	const [tab, setTab] = React.useState<'theme' | 'layout' | 'finish' | 'motion'>('theme');
 	// All ten essentials in state, seeded from the first curated starter.
 	const [core, setCore] = React.useState<Record<EssKey, string>>(() => ({ ...(STARTERS[0].essentials as Record<EssKey, string>) }));
@@ -257,10 +257,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// slug the author owns (the AI seeds it, you can edit it) — no buried label +
 	// slugify magic. `*Desc` is the one-line caption shown in the disclosure under
 	// the name; it is captured in the saved model and stamped into the export
-	// (theme CSS header / README, component manifest `description`).
+	// (theme CSS header / README, layout manifest `description`).
 	const [themeName, setThemeName] = React.useState('');
 	const [themeDesc, setThemeDesc] = React.useState('');
-	// The Component tab is a CONTROLLED body now — its name / description / css /
+	// The Layout tab is a CONTROLLED body now — its name / description / css /
 	// skeleton live here so the shared header drives the same Save + Export UX.
 	const [compName, setCompName] = React.useState(STARTER_NAME);
 	const [compDesc, setCompDesc] = React.useState(STARTER_DESCRIPTION);
@@ -270,12 +270,12 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// generates it, the gate validates it, and it's persisted on Save + stamped into
 	// the export. Editable in the Manifest panel so the author can correct the
 	// classification (#610 manifest-visibility).
-	const [compMeta, setCompMeta] = React.useState<ComponentMeta>(() => ({ ...STARTER_META }));
+	const [compMeta, setCompMeta] = React.useState<LayoutMeta>(() => ({ ...STARTER_META }));
 	const [metaOpen, setMetaOpen] = React.useState(false);
 	// A parse error from the raw-JSON manifest view — surfaced as a gate finding so a
 	// broken edit can't silently save.
 	const [compJsonError, setCompJsonError] = React.useState('');
-	// Component-tab AI: "Describe a component" — the mirror of the Theme tab's
+	// Component-tab AI: "Describe a layout" — the mirror of the Theme tab's
 	// "Describe a look". The model proposes a manifest + scoped CSS + skeleton
 	// grounded in the knowledge file; the SAME live gate below disposes. `compSimilar`
 	// holds the dedup near-neighbors (reuse nudge).
@@ -287,15 +287,15 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	const [compStatus, setCompStatus] = React.useState('');
 	// The effort dial (low/medium/high/maximum) — how many design self-refine rounds run.
 	// Persisted per browser; the lever is effort, not spend.
-	const [compEffort, setCompEffort] = React.useState<ComponentEffort>(() => readComponentEffort() as ComponentEffort);
+	const [compEffort, setCompEffort] = React.useState<LayoutEffort>(() => readLayoutEffort() as LayoutEffort);
 	// The freeform manual-refine nudge ("make the cards bigger") — the Motion-style refine.
 	const [compRefine, setCompRefine] = React.useState('');
-	const [compSimilar, setCompSimilar] = React.useState<ComponentSimilar[]>([]);
+	const [compSimilar, setCompSimilar] = React.useState<LayoutSimilar[]>([]);
 	// The pre-overwrite snapshot for one-click Undo — generate/refine REPLACES the whole
 	// component (name/desc/css/skeleton/meta), so a hand-tuned draft can be lost to one
 	// prompt. We stash the outgoing draft the instant before it's overwritten; the Undo
 	// control restores it. Cleared on Undo (single level — the last overwrite, not a stack).
-	const [compUndo, setCompUndo] = React.useState<null | { name: string; description: string; css: string; skeleton: string; meta: ComponentMeta }>(null);
+	const [compUndo, setCompUndo] = React.useState<null | { name: string; description: string; css: string; skeleton: string; meta: LayoutMeta }>(null);
 
 	// Reference-doc grounding (#640) — one per surface: a brand guide grounds the
 	// theme, an existing component/deck grounds the component. Fed to generate*,
@@ -376,9 +376,9 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// The saved record this session is EDITING, so Save updates it instead of
 	// creating a second theme. `theme-library.ts` keys on the id for exactly this
 	// reason: without it a rename is a create, and every deck saying
-	// `theme: <old name>` keeps pointing at the untouched original.
+	// `palette: <old name>` keeps pointing at the untouched original.
 	const [editingId, setEditingId] = React.useState<string | null>(null);
-	// The component tab's twin of `editingId`. It did not exist until components became
+	// The layout tab's twin of `editingId`. It did not exist until components became
 	// reopenable, and its absence was a live defect rather than a missing feature: the
 	// component save passed `historyLabel: 'Before edit'` with NO id, so `putAsset` fell
 	// back to `(kind, name)` dedupe and every "edit" that changed the name silently
@@ -392,7 +392,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// is a Set rather than a "last saved id" because renaming BACK to a name used earlier
 	// in the same session is legitimate, and a single id cannot answer that.
 	const [ownedThemes, setOwnedThemes] = React.useState<ReadonlySet<string>>(() => new Set());
-	const [ownedComponents, setOwnedComponents] = React.useState<ReadonlySet<string>>(() => new Set());
+	const [ownedLayouts, setOwnedLayouts] = React.useState<ReadonlySet<string>>(() => new Set());
 	const own = (setter: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>, id: string) => setter((prev) => new Set(prev).add(id));
 
 	// Derive the full token map from the ten picked essentials, then layer any
@@ -431,14 +431,14 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			const map = applyOverrides(deriveTheme(essentials, { rampStrategy }), overrides);
 			const audit = auditBoth(map, { level: 'full' });
 			const name = `fab-${hash(JSON.stringify({ essentials, overrides, rampStrategy }))}`;
-			const css = serializeTheme(map, { name, label: themeName ? titleize(themeName) : 'Untitled theme', description: themeDesc });
+			const css = serializeTheme(map, { name, label: themeName ? titleize(themeName) : 'Untitled palette', description: themeDesc });
 			return { map, audit, name, css, error: null as string | null };
 		} catch (e) {
 			return { map: {} as Record<string, unknown>, audit: { light: { results: [] }, dark: { results: [] }, ok: false }, name: 'indaco', css: '', error: String((e as Error)?.message || e) };
 		}
 	}, [handCss, core, overrides, themeName, themeDesc, rampStrategy]);
 
-	// The theme CSS gate (lib/theme/gate.js), live beside the editor. It is NOT
+	// The theme CSS gate (lib/palette/gate.js), live beside the editor. It is NOT
 	// `gateCss` — that one rejects all 32 shipped palettes, because a palette IS hex
 	// literals at `:root` and is unscoped on purpose.
 	//
@@ -458,7 +458,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	const themeBlocked = themeFindings.some((f) => (f as { blocking?: boolean }).blocking);
 	const previewCss = themeBlocked ? '' : derived.css;
 
-	// The Component tab's live gate — the SAME bundled gate the body used to run
+	// The Layout tab's live gate — the SAME bundled gate the body used to run
 	// internally, lifted here so the shared header's Save button and the body's
 	// findings panel agree. Name → CSS (no-hex + scope) → skeleton-invokes → the
 	// MANIFEST contract (axes/tags/capacity), so an under-specified component can't
@@ -484,9 +484,9 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		};
 	}, [compSkeleton]);
 	const compFindings = React.useMemo<Finding[]>(() => {
-		if (!compNameOk) return [{ level: 'error', rule: 'name', message: 'Component name must be a lowercase slug — a–z, 0–9, hyphen, starting with a letter.' }];
+		if (!compNameOk) return [{ level: 'error', rule: 'name', message: 'Layout name must be a lowercase slug — a–z, 0–9, hyphen, starting with a letter.' }];
 		const out: Finding[] = [];
-		if (compGalleryRemote) out.push({ level: 'warning', rule: 'skeleton-remote', message: `The skeleton loads ${compGalleryRemote.slice(0, 80)} from the network, so anyone you send this component to will have it refused on import. Use a relative path or a data: URI.` });
+		if (compGalleryRemote) out.push({ level: 'warning', rule: 'skeleton-remote', message: `The skeleton loads ${compGalleryRemote.slice(0, 80)} from the network, so anyone you send this layout to will have it refused on import. Use a relative path or a data: URI.` });
 		for (const f of gateCss(compCss, compName).findings as Finding[]) out.push(f);
 		if (!skeletonInvokes(compSkeleton, compName)) out.push({ level: 'error', rule: 'skeleton', message: `Skeleton must invoke <!-- @meta{layout=${compName}} --> so the preview applies your styles.` });
 		if (compJsonError) out.push({ level: 'error', rule: 'manifest:json', message: compJsonError });
@@ -545,22 +545,22 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				notify(out.note || 'No change proposed.');
 			}
 		} catch {
-			notify('Theme generation failed — please try again.', { tone: 'error' });
+			notify('Palette generation failed — please try again.', { tone: 'error' });
 		} finally {
 			setGen('idle');
 		}
 	}
 
-	// "Describe a component" → the model proposes a manifest + scoped CSS + skeleton
+	// "Describe a layout" → the model proposes a manifest + scoped CSS + skeleton
 	// grounded in the knowledge file; dedup surfaces near neighbors; the draft loads
 	// into the editor where the SAME live gate re-checks it. Honest degradation: a
 	// clear note for no-model / budget-blocked / out-of-scope (declined) — never a fake.
 	// One handler for BOTH the fresh "describe" and the author-directed "refine" (the
-	// Motion faculty's shape): `refine` swaps the model call to refineComponent, which
+	// Motion faculty's shape): `refine` swaps the model call to refineLayout, which
 	// nudges the CURRENT editor draft instead of generating anew. On success both load
 	// the result into the editors where the live gate re-checks it. Honest degradation:
 	// a clear note for no-model / budget-blocked / out-of-scope (declined) — never a fake.
-	async function runDescribeComponent(text: string, refine = false) {
+	async function runDescribeLayout(text: string, refine = false) {
 		const p = text.trim();
 		if (!p || compGen === 'working') return;
 		setCompGen('working');
@@ -577,8 +577,8 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 							: '',
 				);
 			const out = refine
-				? await refineComponent(p, { name: compName, description: compDesc, function: compMeta.function ?? '', form: compMeta.form ?? '', substance: compMeta.substance ?? '', bucket: compMeta.bucket ?? '', tags: compMeta.tags ?? [], adapt: compMeta.adapt ?? { mode: 'native' }, capacity: compMeta.capacity ?? null, density: compMeta.density ?? null, css: compCss, skeleton: compSkeleton }, { onStatus })
-				: await generateComponent(p, catalog, compDoc.docs, { effort: compEffort, onStatus });
+				? await refineLayout(p, { name: compName, description: compDesc, purpose: compMeta.purpose ?? '', frame: compMeta.frame ?? '', content: compMeta.content ?? '', bucket: compMeta.bucket ?? '', tags: compMeta.tags ?? [], adapt: compMeta.adapt ?? { mode: 'native' }, capacity: compMeta.capacity ?? null, density: compMeta.density ?? null, css: compCss, skeleton: compSkeleton }, { onStatus })
+				: await generateLayout(p, catalog, compDoc.docs, { effort: compEffort, onStatus });
 			if (out.status === 'ok') {
 				// Snapshot the OUTGOING draft before this result overwrites it, so one click
 				// restores it (a prompt shouldn't be able to silently eat a hand-tuned draft).
@@ -606,7 +606,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				setCompCss(out.draft.css);
 				setCompSkeleton(out.draft.skeleton);
 				// Capture the FULL manifest the model proposed — not just name/css/skeleton.
-				setCompMeta({ function: out.draft.function, form: out.draft.form, substance: out.draft.substance, bucket: out.draft.bucket, tags: out.draft.tags, adapt: out.draft.adapt, capacity: out.draft.capacity ?? undefined, density: out.draft.density ?? undefined });
+				setCompMeta({ purpose: out.draft.purpose, frame: out.draft.frame, content: out.draft.content, bucket: out.draft.bucket, tags: out.draft.tags, adapt: out.draft.adapt, capacity: out.draft.capacity ?? undefined, density: out.draft.density ?? undefined });
 				if (!refine) setCompSimilar(out.similar);
 				if (refine) setCompRefine('');
 				else setCompPrompt('');
@@ -626,10 +626,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
-				notify(out.note || 'No component proposed.');
+				notify(out.note || 'No layout proposed.');
 			}
 		} catch {
-			notify('Component generation failed — please try again.', { tone: 'error' });
+			notify('Layout generation failed — please try again.', { tone: 'error' });
 		} finally {
 			setCompGen('idle');
 			setCompStatus('');
@@ -638,7 +638,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 
 	// Restore the draft that the last generate/refine overwrote. Single level — the last
 	// overwrite only; clears the snapshot so the button hides until the next overwrite.
-	function undoComponent() {
+	function undoLayout() {
 		if (!compUndo) return;
 		setCompName(compUndo.name);
 		setCompDesc(compUndo.description);
@@ -663,11 +663,11 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	const setDesc = tab === 'theme' ? setThemeDesc : setCompDesc;
 	const namePlaceholder = tab === 'theme' ? 'name-your-theme' : 'name-your-component';
 	const descPlaceholder = tab === 'theme'
-		? 'Describe this theme — one line, stamped into the export header & README.'
-		: 'Describe this component — one line, saved to its manifest.';
+		? 'Describe this palette — one line, stamped into the export header & README.'
+		: 'Describe this layout — one line, saved to its manifest.';
 
-	// Export: a theme → one real `themes/<slug>.css`; a component → the three
-	// engine files a graduation PR drops into `lib/components/…` (same shape the
+	// Export: a theme → one real `palettes/<slug>.css`; a component → the three
+	// engine files a graduation PR drops into `lib/layouts/…` (same shape the
 	// engine uses), so both tabs "hand off real, drop-in files".
 	const canExport = tab === 'theme' ? !!derived.css : compNameOk;
 	function exportArtifact() {
@@ -675,14 +675,14 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			// Same rule as Save: a hand-edited theme exports the author's own bytes.
 			// Re-serializing from the map would hand back a reformatted file with every
 			// comment and every non-contract token dropped — which is exactly the
-			// data loss `lib/theme/parse.js` exists to prevent, reintroduced at the
+			// data loss `lib/palette/parse.js` exists to prevent, reintroduced at the
 			// download button.
 			const css = handEdited
 				? renameThemeDirective(derived.css, themeSlug)
 				: serializeTheme(derived.map, { name: themeSlug, label: titleize(themeSlug), description: themeDesc });
 			downloadText(`${themeSlug}.css`, css || '/* theme */', 'text/css');
 			// Where a sheet or dialog stands between the click and the file, it reports the outcome (download.js).
-			if (!saveReportsItself()) notify(`Exported ${themeSlug}.css — a real theme token set.`);
+			if (!saveReportsItself()) notify(`Exported ${themeSlug}.css — a real palette token set.`);
 			return;
 		}
 		const manifest = { name: compName, ...compMeta, ...(compDesc.trim() ? { description: compDesc.trim() } : {}) };
@@ -703,10 +703,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// Checked under the name the store will ACTUALLY use. A shipped name saves as
 	// `<name>-custom` (library/reserved-names.ts), so checking the typed `indaco` found no
 	// clash, and a second "indaco" silently overwrote the first `indaco-custom`.
-	const themeSaveName = unreservedName(RESERVED_THEME_NAMES, themeName);
-	const compSaveName = unreservedComponentName(compName);
+	const themeSaveName = unreservedName(RESERVED_PALETTE_NAMES, themeName);
+	const compSaveName = unreservedLayoutName(compName);
 	const nameTakenBy = findNameClash(savedThemes, themeSaveName, editingId, ownedThemes);
-	const compNameTakenBy = findNameClash(savedComponents, compSaveName, compEditingId, ownedComponents);
+	const compNameTakenBy = findNameClash(savedLayouts, compSaveName, compEditingId, ownedLayouts);
 	const canSave = !saving && (tab === 'theme' ? themeNameOk && !!derived.css && !nameTakenBy : compOk && compNameOk && !compNameTakenBy);
 	/**
 	 * WHY SAVE IS DEAD ON A REOPENED IMPORT, said on the button rather than left to be
@@ -714,7 +714,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	 *
 	 * A `.zip` bundle carries only `name`/`bucket`/`css`/`skeleton` (`asset-bundle.ts`'s
 	 * `ComponentItem`), and workspace restore carries no meta at all — so a component that
-	 * arrived either way has no `function`/`form`/`substance`/`description`, and
+	 * arrived either way has no `purpose`/`frame`/`content`/`description`, and
 	 * `validateManifest` fails all four. The record is fine to APPLY and to share; it just
 	 * cannot be re-saved until those are filled in.
 	 *
@@ -751,7 +751,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				const essentials = handEdited ? essentialsFromMap(derived.map as Record<string, string>, core) : core;
 				// `id` is what makes this an UPDATE. Without it the store keys on the
 				// name, so editing-then-renaming creates a second theme and leaves every
-				// deck that says `theme: <old name>` pointing at the untouched original.
+				// deck that says `palette: <old name>` pointing at the untouched original.
 				// `overrides` / `rampStrategy` ride along for the first time here: they
 				// are what a re-derivation would need, and no production caller had ever
 				// persisted them.
@@ -780,7 +780,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				// A shipped name is reserved (library/reserved-names.ts), so the store may have
 				// saved under `<name>-custom`. Say so: the deck needs the name that was stored.
 				notify(t.name === themeName
-					? `Saved “${t.label}” to your theme library.`
+					? `Saved “${t.label}” to your palette library.`
 					: `“${themeName}” is a shipped name, so this saved as “${t.name}”.`);
 			} else {
 				// `id` is what makes this an UPDATE — same reason as the theme branch above.
@@ -806,10 +806,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				// someone making variants expects and what this faculty did before the pin.
 				//
 				// Owned, not pinned — see the theme branch above for why those differ.
-				own(setOwnedComponents, c.id);
+				own(setOwnedLayouts, c.id);
 				notify(c.name === compName
-					? `Saved “.${c.name}” to your component library.`
-					: `“.${compName}” is a shipped component, so this saved as “.${c.name}”.`);
+					? `Saved “.${c.name}” to your layout library.`
+					: `“.${compName}” is a shipped layout, so this saved as “.${c.name}”.`);
 			}
 			onSaved?.();
 		} catch (e) {
@@ -870,7 +870,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			setCompDesc(c.meta?.description ?? '');
 			setCompCss(c.css);
 			setCompSkeleton(c.skeleton);
-			setCompMeta({ ...(c.meta as ComponentMeta) });
+			setCompMeta({ ...(c.meta as LayoutMeta) });
 			// Draft-local scratch that belongs to the PREVIOUS component, not this one.
 			// Leaving `compUndo` standing would let one click restore a foreign draft
 			// over the record just opened.
@@ -960,7 +960,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		</div>
 	);
 	const isContractToken = (id: string) => CONTRACT.some((c) => c.token === id);
-	// The Component tab's Manifest panel — the right column at desktop, a collapsible
+	// The Layout tab's Manifest panel — the right column at desktop, a collapsible
 	// above the editors below it. One element, placed by breakpoint.
 	const compManifestPanel = (
 		<ComponentManifestPanel name={compName} description={compDesc} meta={compMeta} onName={setCompName} onDescription={setCompDesc} onMeta={setCompMeta} jsonError={compJsonError} onJsonError={setCompJsonError} />
@@ -974,8 +974,8 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	);
 	const facultyToggle = (
 		<div className="ml-1 inline-flex shrink-0 rounded-[10px] border border-border bg-background p-[3px] sm:ml-2">
-			{facTab('theme', 'Theme', Palette)}
-			{facTab('layout', 'Component', LayoutGrid)}
+			{facTab('theme', 'Palette', Palette)}
+			{facTab('layout', 'Layout', LayoutGrid)}
 			{facTab('finish', 'Finish', Sparkles)}
 			{facTab('motion', 'Motion', Film)}
 		</div>
@@ -1024,7 +1024,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				<span className="size-2 shrink-0 rounded-full" style={{ background: accent }} />
 				<div className={cn('flex min-w-0 max-w-[200px] flex-shrink items-center rounded-md border bg-transparent px-1.5 py-0.5 focus-within:border-[var(--accent)]', name && !nameOk ? 'border-[color-mix(in_srgb,var(--fail)_55%,var(--border))]' : 'border-transparent hover:border-border')}>
 					{tab === 'layout' && <span className="shrink-0 font-mono text-[13px] text-muted-foreground">.</span>}
-					<input value={name} onChange={(e) => setName(e.target.value)} aria-label={tab === 'theme' ? 'Theme name' : 'Component name'} placeholder={namePlaceholder} spellCheck={false} className={cn('min-w-0 flex-1 bg-transparent text-sm font-semibold text-[var(--text-heading)] outline-none placeholder:font-normal placeholder:text-muted-foreground', tab === 'layout' && 'font-mono text-[13px]')} />
+					<input value={name} onChange={(e) => setName(e.target.value)} aria-label={tab === 'theme' ? 'Palette name' : 'Layout name'} placeholder={namePlaceholder} spellCheck={false} className={cn('min-w-0 flex-1 bg-transparent text-sm font-semibold text-[var(--text-heading)] outline-none placeholder:font-normal placeholder:text-muted-foreground', tab === 'layout' && 'font-mono text-[13px]')} />
 				</div>
 				<Tip label="Description — used in the export header / README"><button type="button" onClick={() => setDescOpen((v) => !v)} aria-expanded={descOpen} aria-label="Description" className={cn('inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-1 hover:text-foreground', desc.trim() ? 'text-[var(--accent)]' : 'text-muted-foreground')}>
 					<Text className="size-3.5" /><ChevronDown className={cn('size-3 transition-transform', descOpen && 'rotate-180')} />
@@ -1033,7 +1033,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				{previewTag}
 				<div className="flex-1" />
 				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact} aria-label="Export"><Download className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Export</span></Button>
-				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
+				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved palette — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved layout — pick another name.` : importedGap.length ? `This layout was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
 					<span className="inline-flex shrink-0"><Button size="sm" disabled={!canSave} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={saveToLibrary}><Check className="size-4" /><span className="hidden sm:inline">{saving ? 'Saving…' : 'Save'}</span></Button></span>
 				</Tip>
 			</div>
@@ -1042,7 +1042,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			{descOpen && (
 				<div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 py-2">
 					<Text className="size-3.5 shrink-0 text-muted-foreground" />
-					<input value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={tab === 'theme' ? 'Theme description' : 'Component description'} placeholder={descPlaceholder} spellCheck className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground" />
+					<input value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={tab === 'theme' ? 'Palette description' : 'Layout description'} placeholder={descPlaceholder} spellCheck className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground" />
 				</div>
 			)}
 
@@ -1065,7 +1065,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						/>
 						{themeDoc.attachButton}
 						{modelReady ? (
-							<button type="button" onClick={() => runDescribe(prompt)} disabled={gen === 'working' || !prompt.trim() || handDirty} aria-label="Generate theme" className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--accent)] text-[var(--on-accent,#fff)] disabled:opacity-40">
+							<button type="button" onClick={() => runDescribe(prompt)} disabled={gen === 'working' || !prompt.trim() || handDirty} aria-label="Generate palette" className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--accent)] text-[var(--on-accent,#fff)] disabled:opacity-40">
 								{gen === 'working' ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
 							</button>
 						) : (
@@ -1127,7 +1127,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						<div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
 							<p className="px-1 text-[11px] leading-snug text-muted-foreground">
 								{handDirty
-									? 'This stylesheet is the theme now — the pickers no longer feed it. Going back to Fields re-derives and discards these edits.'
+									? 'This stylesheet is the palette now — the pickers no longer feed it. Going back to Fields re-derives and discards these edits.'
 									: 'Edit the stylesheet directly. The first change makes it the model: the specimen, the audit and Save all read this text, not the pickers.'}
 							</p>
 							<CodeField
@@ -1137,7 +1137,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 								// waiting to eat the next one.
 								onChange={(next) => { setHandCss(next); setHandDirty(true); setDiscardArmed(false); setCloseArmed(false); }}
 								language="css"
-								ariaLabel="Theme CSS"
+								ariaLabel="Palette CSS"
 								className="min-h-[320px] flex-1"
 							/>
 							{/* THE PARSE ERROR, which was computed and rendered nowhere. If the
@@ -1226,7 +1226,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						<div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
 							<div className="flex min-w-0 flex-col gap-1.5 xl:col-span-2">
 								<span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground/80">Slide</span>
-								<DeckPreview options={options} sample={SPECIMEN} drawn={false} paletteOverride={derived.name} extraTheme={previewCss ? { name: derived.name, css: previewCss } : undefined} modeOverride={specimenMode} coalesce frame="tile" className="relative aspect-video w-full overflow-hidden" aria-label="Theme specimen" />
+								<DeckPreview options={options} sample={SPECIMEN} drawn={false} paletteOverride={derived.name} extraTheme={previewCss ? { name: derived.name, css: previewCss } : undefined} modeOverride={specimenMode} coalesce frame="tile" className="relative aspect-video w-full overflow-hidden" aria-label="Palette specimen" />
 							</div>
 							{[
 								{ label: 'Chart', sample: CHART_SPECIMEN, drawn: false, aria: 'Chart specimen' },
@@ -1255,7 +1255,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			</div>
 			) : (
 			<div className="flex min-h-0 flex-1 flex-col">
-				{/* AI front door — "Describe a component". The mirror of the Theme tab's
+				{/* AI front door — "Describe a layout". The mirror of the Theme tab's
 				    "Describe a look": the model proposes a manifest + scoped CSS + skeleton
 				    grounded in the knowledge file; the live gate below disposes. Dedup
 				    surfaces near-neighbor components as a reuse nudge. */}
@@ -1265,15 +1265,15 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						<input
 							value={compPrompt}
 							onChange={(e) => setCompPrompt(e.target.value)}
-							onKeyDown={(e) => { if (e.key === 'Enter') runDescribeComponent(compPrompt); }}
+							onKeyDown={(e) => { if (e.key === 'Enter') runDescribeLayout(compPrompt); }}
 							disabled={compGen === 'working' || !modelReady}
-							placeholder="Describe a component — e.g. “a 2-up grid of capability cards, each a title and a one-line note”"
-							aria-label="Describe a component"
+							placeholder="Describe a layout — e.g. “a 2-up grid of capability cards, each a title and a one-line note”"
+							aria-label="Describe a layout"
 							className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground disabled:opacity-60"
 						/>
 						{compDoc.attachButton}
 						{modelReady ? (
-							<button type="button" onClick={() => runDescribeComponent(compPrompt)} disabled={compGen === 'working' || !compPrompt.trim()} aria-label="Generate component" className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--accent)] text-[var(--on-accent,#fff)] disabled:opacity-40">
+							<button type="button" onClick={() => runDescribeLayout(compPrompt)} disabled={compGen === 'working' || !compPrompt.trim()} aria-label="Generate layout" className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--accent)] text-[var(--on-accent,#fff)] disabled:opacity-40">
 								{compGen === 'working' ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
 							</button>
 						) : (
@@ -1295,8 +1295,8 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						<div className="flex items-center gap-2">
 							<span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" title="How hard the model works on the design — more rounds = better design, more time">Effort</span>
 							<div className="inline-flex rounded-lg border border-border bg-background p-[2px]">
-								{COMPONENT_EFFORTS.map((lvl) => (
-									<button key={lvl} type="button" onClick={() => { setCompEffort(lvl); writeComponentEffort(lvl); }} aria-pressed={compEffort === lvl} aria-label={`Effort ${lvl}`} disabled={compGen === 'working'} className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold capitalize disabled:opacity-50', compEffort === lvl ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-muted-foreground hover:text-foreground')}>
+								{LAYOUT_EFFORTS.map((lvl) => (
+									<button key={lvl} type="button" onClick={() => { setCompEffort(lvl); writeLayoutEffort(lvl); }} aria-pressed={compEffort === lvl} aria-label={`Effort ${lvl}`} disabled={compGen === 'working'} className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold capitalize disabled:opacity-50', compEffort === lvl ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-muted-foreground hover:text-foreground')}>
 										{lvl}
 									</button>
 								))}
@@ -1306,7 +1306,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						    there's a snapshot, so a prompt can't silently eat a hand-tuned draft. */}
 						{compUndo && (
 							<div className="flex items-center">
-								<button type="button" onClick={undoComponent} disabled={compGen === 'working'} aria-label="Undo — restore the previous draft" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40"><RotateCcw className="size-3.5" />Undo</button>
+								<button type="button" onClick={undoLayout} disabled={compGen === 'working'} aria-label="Undo — restore the previous draft" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40"><RotateCcw className="size-3.5" />Undo</button>
 							</div>
 						)}
 						{/* Refine — quick chips + a freeform nudge, both re-prompt with the CURRENT
@@ -1315,11 +1315,11 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 							<div className="flex flex-wrap items-center gap-1.5">
 								<span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" title="Nudge the current draft — applies one change, then gate-repairs it">Refine</span>
 								{COMP_REFINE_CHIPS.map((c) => (
-									<button key={c.label} type="button" disabled={compGen === 'working'} onClick={() => runDescribeComponent(c.nudge, true)} className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40">{c.label}</button>
+									<button key={c.label} type="button" disabled={compGen === 'working'} onClick={() => runDescribeLayout(c.nudge, true)} className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40">{c.label}</button>
 								))}
 								<div className="flex min-w-0 flex-1 items-center gap-1.5">
-									<input value={compRefine} onChange={(e) => setCompRefine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && compRefine.trim()) runDescribeComponent(compRefine, true); }} disabled={compGen === 'working'} placeholder="or nudge it — e.g. “make the cards bigger”" aria-label="Refine the component" className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-[11.5px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground focus:border-[var(--accent)] disabled:opacity-50" />
-									<button type="button" disabled={compGen === 'working' || !compRefine.trim()} onClick={() => runDescribeComponent(compRefine, true)} aria-label="Apply" className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:text-[var(--accent)] disabled:opacity-40"><ArrowUp className="size-3.5" /></button>
+									<input value={compRefine} onChange={(e) => setCompRefine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && compRefine.trim()) runDescribeLayout(compRefine, true); }} disabled={compGen === 'working'} placeholder="or nudge it — e.g. “make the cards bigger”" aria-label="Refine the layout" className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-[11.5px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground focus:border-[var(--accent)] disabled:opacity-50" />
+									<button type="button" disabled={compGen === 'working' || !compRefine.trim()} onClick={() => runDescribeLayout(compRefine, true)} aria-label="Apply" className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:text-[var(--accent)] disabled:opacity-40"><ArrowUp className="size-3.5" /></button>
 								</div>
 							</div>
 						)}
@@ -1330,7 +1330,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 							</div>
 						) : compSimilar.length > 0 ? (
 						<div className="flex flex-wrap items-center gap-1.5">
-							<span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" title="Existing components close to your request — reuse one where it fits">Similar</span>
+							<span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" title="Existing layouts close to your request — reuse one where it fits">Similar</span>
 							{compSimilar.map((s) => (
 								<span key={s.name} title={s.description || s.name} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground">
 									<span className="font-semibold text-[var(--text-heading)]">.{s.name}</span>
@@ -1340,7 +1340,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 							<span className="text-[10px] text-muted-foreground/60">reuse where it fits</span>
 						</div>
 					) : (
-						!modelReady && <p className="text-[11px] leading-snug text-muted-foreground">Connect a model to generate a native-feeling component from a description — or author one by hand below.</p>
+						!modelReady && <p className="text-[11px] leading-snug text-muted-foreground">Connect a model to generate a native-feeling layout from a description — or author one by hand below.</p>
 					)}
 				</div>
 				{/* Below desktop the Manifest is a collapsible above the editors (no
@@ -1350,7 +1350,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						<button type="button" onClick={() => setMetaOpen((v) => !v)} aria-expanded={metaOpen} className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-[color-mix(in_srgb,var(--accent)_5%,transparent)]">
 							<ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform', metaOpen && 'rotate-90')} />
 							<span className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Manifest</span>
-							<span className="truncate text-[11px] text-muted-foreground/70">{compMeta.bucket} · {compMeta.form} · {(compMeta.tags || []).join(', ')}</span>
+							<span className="truncate text-[11px] text-muted-foreground/70">{compMeta.bucket} · {compMeta.frame} · {(compMeta.tags || []).join(', ')}</span>
 						</button>
 						{metaOpen && compManifestPanel}
 					</div>
@@ -1366,10 +1366,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 // the author isn't guessing what an axis means — shown as a hover hint on the label.
 const MANIFEST_HINTS: Record<string, string> = {
 	description: 'One sentence — what it shows and when to use it. Stamped into the export + the dedup signal.',
-	bucket: 'Which of the 12 component families it belongs to — drives the gallery folder and dedup ranking.',
-	function: 'The slide’s communicative job: anchor, statement, inventory, comparison, progression, evidence, imagery.',
-	form: 'The visual arrangement of the content — grid, ledger, panel, stack, matrix, and so on.',
-	substance: 'What fills it: prose or structured lists. A transform-free component stays prose/structure.',
+	bucket: 'Which of the 12 layout families it belongs to — drives the gallery folder and dedup ranking.',
+	purpose: 'The slide’s communicative job: anchor, statement, inventory, comparison, progression, evidence, imagery.',
+	frame: 'The visual arrangement of the content — grid, ledger, panel, stack, matrix, and so on.',
+	content: 'What fills it: prose or structured lists. A transform-free layout stays prose/structure.',
 	tags: '3–5 lowercase keywords for search + dedup. Reuse existing tags where they fit.',
 	adapt: 'How it reflows on a portrait/tall frame — native (universal cqi + @container) or reflow (ships per-family layouts).',
 	capacity: 'Legible card/row counts before it crowds — sweet (comfortable), soft (stretched), hard (the cap).',
@@ -1394,17 +1394,17 @@ function HintLabel({ field, children }: { field: string; children: React.ReactNo
 function ComponentManifestPanel({ name, description, meta, onName, onDescription, onMeta, jsonError, onJsonError }: {
 	name: string;
 	description: string;
-	meta: ComponentMeta;
+	meta: LayoutMeta;
 	onName: (v: string) => void;
 	onDescription: (v: string) => void;
-	onMeta: (m: ComponentMeta) => void;
+	onMeta: (m: LayoutMeta) => void;
 	jsonError: string;
 	onJsonError: (e: string) => void;
 }) {
 	const [view, setView] = React.useState<'fields' | 'json'>('fields');
 	const [jsonDraft, setJsonDraft] = React.useState('');
 	// The manifest.json as the engine writes it (name first), serialized for the editor.
-	const toJson = React.useCallback(() => JSON.stringify({ name, function: meta.function, form: meta.form, substance: meta.substance, bucket: meta.bucket, tags: meta.tags ?? [], description, adapt: meta.adapt ?? { mode: 'native' }, ...(meta.capacity ? { capacity: meta.capacity } : {}), ...(meta.density ? { density: meta.density } : {}) }, null, 2), [name, description, meta]);
+	const toJson = React.useCallback(() => JSON.stringify({ name, purpose: meta.purpose, frame: meta.frame, content: meta.content, bucket: meta.bucket, tags: meta.tags ?? [], description, adapt: meta.adapt ?? { mode: 'native' }, ...(meta.capacity ? { capacity: meta.capacity } : {}), ...(meta.density ? { density: meta.density } : {}) }, null, 2), [name, description, meta]);
 	// Entering the JSON view re-seeds the draft from the live model (the source of truth).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-seed only on view switch, not on every keystroke.
 	React.useEffect(() => { if (view === 'json') { setJsonDraft(toJson()); onJsonError(''); } }, [view]);
@@ -1426,14 +1426,14 @@ function ComponentManifestPanel({ name, description, meta, onName, onDescription
 		if (typeof o.name === 'string') onName(o.name);
 		if (typeof o.description === 'string') onDescription(o.description);
 		onMeta({
-			function: typeof o.function === 'string' ? o.function : undefined,
-			form: typeof o.form === 'string' ? o.form : undefined,
-			substance: typeof o.substance === 'string' ? o.substance : undefined,
+			purpose: typeof o.purpose === 'string' ? o.purpose : undefined,
+			frame: typeof o.frame === 'string' ? o.frame : undefined,
+			content: typeof o.content === 'string' ? o.content : undefined,
 			bucket: typeof o.bucket === 'string' ? o.bucket : undefined,
 			tags: Array.isArray(o.tags) ? o.tags.map(String) : [],
 			adapt: o.adapt && typeof o.adapt === 'object' ? { mode: String((o.adapt as { mode?: unknown }).mode || 'native') } : { mode: 'native' },
-			capacity: o.capacity && typeof o.capacity === 'object' ? (o.capacity as ComponentMeta['capacity']) : undefined,
-			density: o.density && typeof o.density === 'object' ? (o.density as ComponentMeta['density']) : undefined,
+			capacity: o.capacity && typeof o.capacity === 'object' ? (o.capacity as LayoutMeta['capacity']) : undefined,
+			density: o.density && typeof o.density === 'object' ? (o.density as LayoutMeta['density']) : undefined,
 		});
 	}
 
@@ -1473,12 +1473,12 @@ function ComponentManifestPanel({ name, description, meta, onName, onDescription
 				<div className="grid grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3.5">
 					<label className="col-span-2 flex flex-col gap-1">
 						<HintLabel field="description">Description</HintLabel>
-						<input value={description} onChange={(e) => onDescription(e.target.value)} aria-label="Component description" className="rounded-md border border-border bg-background px-2 py-1 text-[12.5px] text-[var(--text-heading)] outline-none focus:border-[var(--accent)]" />
+						<input value={description} onChange={(e) => onDescription(e.target.value)} aria-label="Layout description" className="rounded-md border border-border bg-background px-2 py-1 text-[12.5px] text-[var(--text-heading)] outline-none focus:border-[var(--accent)]" />
 					</label>
 					{sel('bucket', 'Bucket', meta.bucket, BUCKETS as string[], (v) => onMeta({ ...meta, bucket: v }))}
-					{sel('function', 'Function', meta.function, FUNCTIONS as string[], (v) => onMeta({ ...meta, function: v }))}
-					{sel('form', 'Form', meta.form, FORMS as string[], (v) => onMeta({ ...meta, form: v }))}
-					{sel('substance', 'Substance', meta.substance, CSS_ONLY_SUBSTANCES as string[], (v) => onMeta({ ...meta, substance: v }))}
+					{sel('purpose', 'Purpose', meta.purpose, PURPOSES as string[], (v) => onMeta({ ...meta, purpose: v }))}
+					{sel('frame', 'Frame', meta.frame, FRAMES as string[], (v) => onMeta({ ...meta, frame: v }))}
+					{sel('content', 'Content', meta.content, CSS_ONLY_CONTENTS as string[], (v) => onMeta({ ...meta, content: v }))}
 					<label className="col-span-2 flex flex-col gap-1">
 						<HintLabel field="tags">Tags <span className="normal-case text-muted-foreground/70">— 3–5, comma-separated</span></HintLabel>
 						<input value={(meta.tags || []).join(', ')} onChange={(e) => onMeta({ ...meta, tags: e.target.value.split(',').map((t) => t.trim().toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(Boolean) })} aria-label="Tags" spellCheck={false} className="rounded-md border border-border bg-background px-2 py-1 font-mono text-[12px] text-[var(--text-heading)] outline-none focus:border-[var(--accent)]" />
@@ -1713,7 +1713,7 @@ function PairRow({ icon, label, ratio }: { icon: React.ReactNode; label: string;
 // distance between two INKS — `--text-muted` / `--text-secondary` against `--text-body`
 // — and it has no ratio and no WCAG tier, so it renders its dE and an OK/FAIL grade
 // rather than a fabricated `4.5 : 1` and an `AA` badge that would be claiming a
-// conformance level for a measurement WCAG does not define. See lib/theme/contrast.js.
+// conformance level for a measurement WCAG does not define. See lib/palette/contrast.js.
 //
 // THE HEADING MOVED FOR THE SAME REASON. It read "WCAG audit / AA verified", and `ok`
 // now folds in the separation rows — so a palette whose contrast is entirely clean and
@@ -1731,7 +1731,7 @@ function PairRow({ icon, label, ratio }: { icon: React.ReactNode; label: string;
 /**
  * The theme gate's findings, beside the CSS editor.
  *
- * THE BLOCKED BANNER IS THE LOAD-BEARING PART. `lib/theme/gate.js` separates `ok`
+ * THE BLOCKED BANNER IS THE LOAD-BEARING PART. `lib/palette/gate.js` separates `ok`
  * from `blocked` on purpose: a theme missing a contract token is wrong and still
  * renders, so it stays in the preview while the author fixes it, but a finding on
  * the SAFETY rung — a remote `url()`, an `@import` the engine cannot resolve —

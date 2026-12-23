@@ -75,7 +75,7 @@ It went to `NarrationExportOptions`, and the choice had two reasons:
   setup *that a deck overrides from its Inspector* — so a deck-specific warning does not belong
   in it. The export panel already has the deck's `source` as a prop, so `frontMatterLang(source)`
   needs nothing threaded; the Workspace path would need the value carried through two
-  components.
+  layouts.
 - **It matters more there.** A rehearsal voice is one listen the author can correct. This voice
   is baked into every copy the recipient opens.
 
@@ -92,7 +92,7 @@ backticks in JSX. It is plain prose now.
 ## What is NOT verified
 
 **The warning has not been seen rendered on the real Studio — UNVERIFIED, and here is exactly
-where the path stops.** It is asserted on the real component under jsdom, which HARD RULE #23
+where the path stops.** It is asserted on the real React component under jsdom, which HARD RULE #23
 explicitly does not count. So the real Studio WAS built, served and driven in real Chromium
 (puppeteer, with `--proxy-server=$HTTPS_PROXY` and a loopback bypass — the gotcha that a browser
 here does not use the egress proxy by default): a `lang: es` deck seeded into the store,
@@ -107,7 +107,7 @@ offer). The voice block — picker, bill, and this warning with it — is gated 
 nothing mounts. That gating is correct; it also means this surface cannot be photographed from
 this sandbox without a paid key.
 
-What that leaves: the computation is verified on the real component with real front matter, and
+What that leaves: the computation is verified on the real layout with real front matter, and
 the RENDERED warning is unverified. Somebody with a key, or a machine that can hold the
 on-device model, should open Share → Webpage on a `lang: es` deck and look.
 

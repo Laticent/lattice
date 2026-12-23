@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/serialize.js — derived token map → themes/<name>/<name>.css text.
+ * Unit: lib/palette/serialize.js — derived token map → palettes/<name>/<name>.css text.
  *
  * Proves the emitted CSS (1) names a valid @theme directive, (2) imports the
  * engine, (3) parses back through the SAME parser the contrast gate uses, and
@@ -10,10 +10,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { deriveTheme, requiredTokenList } = require('../../../lib/theme/derive.js');
-const { serializeTheme, themeAsset } = require('../../../lib/theme/serialize.js');
-const { auditVars } = require('../../../lib/theme/contrast.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+const { deriveTheme, requiredTokenList } = require('../../../lib/palette/derive.js');
+const { serializeTheme, themeAsset } = require('../../../lib/palette/serialize.js');
+const { auditVars } = require('../../../lib/palette/contrast.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
 // Same parser shape as test/unit/palette/contrast.test.js (light-dark aware),
 // widened to accept `_` in token names (hljs-built_in).
@@ -193,11 +193,11 @@ describe('theme-serialize', () => {
   });
 
   describe('themeAsset', () => {
-    test('shapes a library-scoped kind:theme record carrying css + essentials', () => {
+    test('shapes a library-scoped kind:palette record carrying css + essentials', () => {
       const essentials = STARTERS[0].essentials;
       const css = serializeTheme(deriveTheme(essentials), { name: 'dusk' });
       const a = themeAsset({ name: 'dusk', label: 'Dusk', essentials, css });
-      assert.equal(a.kind, 'theme');
+      assert.equal(a.kind, 'palette');
       assert.equal(a.name, 'dusk');
       assert.equal(a.label, 'Dusk');
       assert.equal(a.deckId, null);

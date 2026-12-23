@@ -4,7 +4,7 @@ import { expect, test } from './studio-fixture';
 /**
  * NO AUTHORING ALARM ON A READER-FACING DOCS PAGE.
  *
- * The docs site's live component previews are built by the one shared builder
+ * The docs site's live layout previews are built by the one shared builder
  * (`src/playground/single-slide-render.ts`), which injects `lattice-runtime.js` into each srcdoc frame.
  * The runtime's overflow watcher self-boots there in AUTHOR mode, so both engine alarms can paint
  * on a page someone is merely browsing:
@@ -13,7 +13,7 @@ import { expect, test } from './studio-fixture';
  *
  * Author mode is the right default for the surfaces where the reader can ACT — the Specimen has an
  * Edit face, the Studio is an editor — so this is deliberately NOT a behavior change. It is a
- * regression check on an exposure that was previously unmonitored: a component sample drifting
+ * regression check on an exposure that was previously unmonitored: a layout sample drifting
  * dense enough to ring would put a QA badge on a marketing page, and the first to know would be a
  * prospective user. Nothing in the shipped previews trips either alarm today, verified against a
  * local build of the deployed bundle (including `radar` and `diagram`, whose galleries DO ring at

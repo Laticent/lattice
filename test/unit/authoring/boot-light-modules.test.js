@@ -1,6 +1,6 @@
 /**
  * THE STUDIO'S BOOT READS THREE SMALL MODULES, NEVER THE LINT CORE (engineering/decisions/2026-12-19-studio-lighthouse.md,
- * task 4). The pane map reads lib/authoring/pane-split.mjs, the title field lib/authoring/title-guess.mjs, and the pill
+ * task 4). The pane map reads lib/core/pane-split.mjs, the title field lib/authoring/title-guess.mjs, and the pill
  * editor's kernels (esm/inline-editors.js) lib/authoring/pill-fit.js. Each is still the lint core's own code: lint-core.js
  * re-exports the same function objects, so `lattice lint`, the map and the field cannot drift (HARD RULES #1, #7). And
  * none of them may reach lint-core.js, or the 256 KB the split took off the main thread comes back.
@@ -13,7 +13,7 @@ const esbuild = require('esbuild');
 const ROOT = path.join(__dirname, '../../..');
 const core = require('../../../lib/authoring/lint-core.js');
 const slideTitles = require('../../../lib/authoring/slide-titles.js');
-const paneSplit = require('../../../lib/authoring/pane-split.mjs');
+const paneSplit = require('../../../lib/core/pane-split.mjs');
 const titleGuess = require('../../../lib/authoring/title-guess.mjs');
 const pillFit = require('../../../lib/authoring/pill-fit.js');
 const { assertLintParserIsolated } = require('../../../tools/build-playground.js');
@@ -32,7 +32,7 @@ test('lint-core re-exports the split modules\' own functions: one source', () =>
 test('the pane split still splits: a story deck splits a columns slide at its second pane, a 16:9 deck keeps two that fit', () => {
   const slide = '<!-- @meta{columns} -->\n\n## Two panes\n\n<!-- @meta{pane=list} -->\n\n- One\n- Two\n\n<!-- @meta{pane=list} -->\n\n- Three\n- Four';
   assert.equal(paneSplit.paneSplitLine(slide, '---\nsize: story\n---\n'), 9);
-  assert.equal(paneSplit.paneSplitLine(slide, '---\ntheme: indaco\n---\n'), -1);
+  assert.equal(paneSplit.paneSplitLine(slide, '---\npalette: indaco\n---\n'), -1);
   assert.deepEqual(paneSplit.paneStarts(slide), [4, 9]);
   assert.equal(paneSplit.deckFamily('---\nsize: story\n---\n'), 'tall');
 });
@@ -42,7 +42,7 @@ test('the title guess still guesses: an attribution, then the last step', () => 
   assert.equal(titleGuess.titleGuess('', { layout: 'big-number', fallback: titleGuess.titleFallback('big-number', 3) }), 'Big number · slide 3');
 });
 
-for (const rel of ['lib/authoring/pane-split.mjs', 'lib/authoring/title-guess.mjs', 'lib/authoring/pill-fit.js', 'lib/authoring/inline-editors.js']) {
+for (const rel of ['lib/core/pane-split.mjs', 'lib/authoring/title-guess.mjs', 'lib/authoring/pill-fit.js', 'lib/authoring/inline-editors.js']) {
   test(`${rel} does not reach lint-core.js`, async () => {
     const r = await esbuild.build({ entryPoints: [path.join(ROOT, rel)], bundle: true, write: false, metafile: true, platform: 'node', format: 'esm', logLevel: 'silent', external: ['markdown-it', '@laticent/*'] });
     const reached = Object.keys(r.metafile.inputs).filter((k) => k.endsWith('lib/authoring/lint-core.js'));

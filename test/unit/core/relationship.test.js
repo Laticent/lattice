@@ -213,7 +213,7 @@ describe('core: relationship — refusals and reading', () => {
 
   test('a NAMED member declines rather than clipping — every path, not just the flat run', () => {
     // Was: the `<strong>` path clipped to 41 chars + `…`. `<strong>` was read as "the author
-    // named this, so it is short", but a component TRANSFORM can wrap a member's whole text in
+    // named this, so it is short", but a layout TRANSFORM can wrap a member's whole text in
     // it — `list-criteria` does — so the named path clipped full sentences. The committed
     // `examples/split-structure.pdf` carried "A heading that says which run it belongs…"
     // and "A way back to the whole — the k-of-N rail…", which is character-for-character
@@ -342,7 +342,7 @@ describe('core: relationship — through the real emission path (post-convergenc
   test('the cover\'s swapped `content` class does not hijack the contract', () => {
     // roleOpenTag rewrites the cover's class to `content lat-split-cover form`, and `content`
     // carries a capacity contract of its own — resolving the run's relationship from the run's
-    // FIRST member therefore found the wrong component (relationship null) and silently emitted
+    // FIRST member therefore found the wrong layout (relationship null) and silently emitted
     // nothing at all. Caught on a real render, not by a unit test.
     const withContent = { ...CAP, content: { axis: 'item', relationship: null } };
     const out = applyRelationshipSignals(deck([['Draft'], ['Publish']]), withContent);
@@ -373,7 +373,7 @@ describe('core: relationship — through the real emission path (post-convergenc
 
   test('a layout that declares NO relationship still gets one — sequence is the default', () => {
     // The carousel is universal as of 2026-09-01. This test asserted the opposite until then:
-    // the signal required `capacity.relationship`, which four of sixty-one components declare,
+    // the signal required `capacity.relationship`, which four of sixty-one layouts declare,
     // so every other split run's pages ended with nothing joining them. `sequence` is the
     // default because it is the relationship a split run HAS — the pages were one slide.
     const out = applyRelationshipSignals(deck([['Draft'], ['Publish']]), { 'list-steps': { axis: 'item' } });
@@ -507,11 +507,11 @@ describe('core: relationship — degenerate inputs say nothing rather than lie',
 
 describe('core: the signal resolves its axis from the PAGE, not the manifest (§8 rule 1)', () => {
   // The cut is made on the DERIVED axis. If the signal resolves its own axis from the manifest
-  // instead, the two disagree exactly where rule 1 says they can — a component that authors one
+  // instead, the two disagree exactly where rule 1 says they can — a layout that authors one
   // shape and renders another — and `membersIn` then searches for a collection that is not on the
   // page: the three narrative kinds go silent and `comparison` prints a count of zero.
   //
-  // SYNTHETIC on purpose, and worth stating plainly: all four components that declare
+  // SYNTHETIC on purpose, and worth stating plainly: all four layouts that declare
   // `capacity.relationship` today author `item` AND render `<ul>`/`<ol>`, so no shipped deck can
   // exercise this. Without a fixture the guard is unpinned — reverting it to `cap.split?.axis ||
   // cap.axis` passed all 4363 tests.
@@ -522,7 +522,7 @@ describe('core: the signal resolves its axis from the PAGE, not the manifest (§
     `data-lattice-slide="${n + 1}" class="${n === 0 ? 'content lat-split-cover form' : 'pivot-grid form lat-split-native'}">` +
     `<h2>T</h2><table><tbody>${rows.map(row).join('')}</tbody></table></section>`;
 
-  test('an `item`-declaring component that RENDERS a table still counts its rows', () => {
+  test('an `item`-declaring layout that RENDERS a table still counts its rows', () => {
     const deck = [page(0, ['x']), page(1, ['Build']), page(2, ['Buy']), page(3, ['Delay'])].join('');
     const out = applyRelationshipSignals(deck, CAP);
     assert.match(out, /Option 1 of 3/, 'the members are the rendered rows, not the authored items');

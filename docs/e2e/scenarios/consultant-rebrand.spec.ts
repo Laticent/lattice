@@ -39,7 +39,7 @@ function settledOverflowFlags(page: import('@playwright/test').Page): Promise<nu
 test('switching the palette re-themes every slide with no overflow', async ({ page }) => {
 	await gotoStudio(page);
 	const total = await slideCount(page);
-	expect(total).toBeGreaterThan(3); // the seeded deck is a real multi-component deck
+	expect(total).toBeGreaterThan(3); // the seeded deck is a real multi-layout deck
 
 	// The accent token under the CURRENT palette — the re-theme must change it.
 	// Polled, not read once: the boot's second render patches the slide in place moments after the first paint

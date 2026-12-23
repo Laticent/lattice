@@ -30,7 +30,7 @@ test('the vocabulary is report | heal | trim | pack, and heal and pack carry no 
 
 test('fitClassFromFrontMatter reads fit:, annotated or not, and nothing else', () => {
   assert.equal(fitClassFromFrontMatter('fit: report'), 'fit-report');
-  assert.equal(fitClassFromFrontMatter('theme: cuoio\nfit:   TRIM  \npagination: true'), 'fit-trim');
+  assert.equal(fitClassFromFrontMatter('palette: cuoio\nfit:   TRIM  \npagination: true'), 'fit-trim');
   assert.equal(fitClassFromFrontMatter('fit: report  # for the rehearsal'), 'fit-report', 'an annotated value still resolves');
   assert.equal(fitClassFromFrontMatter('title: x'), '');
   assert.equal(fitClassFromFrontMatter(''), '');

@@ -602,7 +602,7 @@ describe('unspokenTokens', () => {
   // the shipped decks. A coach that reports them is one an author learns to ignore.
   it('does NOT report markup, image targets, LaTeX or a compound adjective', () => {
     expect(unspokenTokens('<svg viewBox="0 0 240 150" stroke-width="9"/><polygon points="120,50"')).toEqual([]);
-    expect(unspokenTokens('![Acme](../lib/components/inventory/logo-wall/acme.svg)')).toEqual([]);
+    expect(unspokenTokens('![Acme](../lib/layouts/inventory/logo-wall/acme.svg)')).toEqual([]);
     expect(unspokenTokens('\\hat\\beta = (X^\\top X)^{-1}')).toEqual([]);
     // Compound adjectives read correctly in any TTS front end; the identifier prefix is
     // uppercase precisely so these do not match.

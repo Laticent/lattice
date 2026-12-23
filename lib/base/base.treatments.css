@@ -30,7 +30,7 @@
  * they compose freely with any tint. mark-seeds paints 12 stacked radial
  * gradients on a full-slide ::before (no mask, so the PDFKit mask gotcha
  * does not apply). It used to write --_bg-radial, but a dark slide's
- * `section.dark` background-image and a finish's backdrop both hid it. Slides
+ * `section.dark` background-image and a finish layer both hid it. Slides
  * that already own `section::before` (state stamps, title/closing spectrum)
  * keep the slot path. Two other marks paint without a mask or a slot:
  *   - mark-ticks / mark-pills → no slot, but paint via ::before +
@@ -442,7 +442,7 @@ section.mark-slashes::before {
  *
  * Why not the --_bg-radial slot (its home until 2026-10-11): a dark slide's
  * `section.dark` rule (0,1,1) overwrites the slot's background-image, and a
- * finish's backdrop covers the section background, so seeds painted nothing
+ * finish layer covers the section background, so seeds painted nothing
  * on dark slides or under a finish. On ::before it now composes with every
  * tint, but it shares the singleton ::before with the other marks, and it
  * yields to the slides that already own ::before (the rule further down).

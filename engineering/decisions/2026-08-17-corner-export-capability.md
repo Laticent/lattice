@@ -80,7 +80,7 @@ claimed the raster "matches the vector PDF"; it did not — that claim is correc
 
 **PPTX looks capable and is not.** The slide image is a PNG and can hold alpha, but
 neither exporter writes a `<p:bg>` (verified in `ppt/slides/slide1.xml` on both), so the
-corner shows the theme background of whoever opens the file. That makes the corner
+corner shows the palette background of whoever opens the file. That makes the corner
 colour a property of the reader's software. Baking white would at least be predictable;
 both are wrong, so PPTX squares.
 

@@ -44,7 +44,7 @@
  * What axe surfaces on contrast is tracked in the ADR's gap register (G13/G15/G16), not
  * discarded — but READ THE SCOPE ON THE NUMBER. The running header/footer muted ink
  * measures 4.20:1 (light) / 4.07:1 (dark), below the 4.5:1 normal-text threshold, **on
- * the exported PLAYER's chrome** — the player composites that ink over its own backdrop,
+ * the exported PLAYER's chrome** — the player composites that ink over its own background,
  * which is not the slide's. It is not a statement about every shell, and an earlier
  * version of this comment said "on every shell" (it was written before #1715 retuned
  * `--text-muted`). Measured on the real EXPORT shell, 2026-08-25:
@@ -54,7 +54,7 @@
  *   → 1541 text runs, 5 below AA — none of them the running header or footer.
  *
  * The five are two decorative split-panel watermark glyphs (1.31:1), a pullquote glyph
- * (1.34:1), and two image-backdrop statements the tool itself marks "ratio not
+ * (1.34:1), and two image-background statements the tool itself marks "ratio not
  * measurable". The token pair behind the chrome is gated now too: `tools/contrast-audit.js`
  * scores `--text-muted` on `--bg` and `--bg-alt` for all 32 themes (14 declare it, the
  * rest resolve it through the @import chain) at the 4.5 floor, and the worst pair is
@@ -72,7 +72,7 @@
  * scoreboard rather than a gate.
  *
  * WHAT THIS DOES NOT COVER, stated so the green is not read as more than it is:
- *   · ONE deck (`gallery.md`) — a component catalog, which the ADR itself calls
+ *   · ONE deck (`gallery.md`) — a layout catalog, which the ADR itself calls
  *     unrepresentative of a real boardroom deck;
  *   · ONE viewport (1280×720), so nothing responsive, and never the fluid view;
  *   · the player's DEFAULT PRESENT VIEW ONLY. Read·Article and Read·Slides are never

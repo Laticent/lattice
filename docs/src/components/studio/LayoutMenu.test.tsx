@@ -9,7 +9,7 @@ import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ComposeHandle } from './ComposeView';
 import { LayoutMenuHost } from './LayoutMenu';
-import type { ComponentEntry } from './SlidePicker';
+import type { LayoutEntry } from './SlidePicker';
 
 // The previews are frames; this test is about the menu's state, so they draw nothing.
 vi.mock('./preview-pool', () => ({
@@ -19,9 +19,9 @@ vi.mock('./preview-pool', () => ({
 
 const STATS = '<!-- @meta{layout=stats} -->\n\n## By the numbers.\n\n1. 80\n   - components\n';
 const components = [
-	{ name: 'stats', bucket: 'evidence', purpose: 'A row of figures.', variants: [], related: [{ name: 'chart-bar', when: 'bars for one series' }], skeleton: STATS },
-	{ name: 'chart-bar', bucket: 'chart', purpose: 'Bars.', variants: [], skeleton: '<!-- @meta{class=chart-bar} -->\n\n## Bars\n' },
-] as unknown as ComponentEntry[];
+	{ name: 'stats', bucket: 'evidence', lead: 'A row of figures.', variants: [], related: [{ name: 'chart-bar', when: 'bars for one series' }], skeleton: STATS },
+	{ name: 'chart-bar', bucket: 'chart', lead: 'Bars.', variants: [], skeleton: '<!-- @meta{class=chart-bar} -->\n\n## Bars\n' },
+] as unknown as LayoutEntry[];
 
 function setup() {
 	let readable = true;

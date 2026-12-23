@@ -46,7 +46,7 @@ type Props = {
 // The sheet below names no plugin: its rules select on generic markup (`svg[aria-roledescription]`, `.lp-diagram`, a
 // settled `[data-lattice-hydrate]` source). The long forms its comments cite are, today, Mermaid's: the re-hosted
 // figure in lib/plugins/mermaid/mermaid.styles.css, the sizing note in engineering/mermaid.md, and the diagram
-// component's hidden-source rule under lib/components/diagram/.
+// component's hidden-source rule under lib/layouts/diagram/.
 export const READ_ARTICLE_CSS = `
 /* BREAKOUT GRID, the same shape the player's Read view uses and for the same reason:
    prose holds one readable measure in a centered track while a figure (chart, diagram,
@@ -166,11 +166,11 @@ export const READ_ARTICLE_CSS = `
    so removing it would unstyle the very diagram the bake exists to ship — and the engine
    hides it with this same rule. That rule travels with the deck stylesheet, which the player
    ships and this pane does not, so before the bake existed there was nothing to hide and
-   after it there was: a fence on a slide whose component is not one of the MEDIA_COMPONENTS
+   after it there was: a fence on a slide whose component is not one of the MEDIA_LAYOUTS
    (a plain content slide, say) projects through the generic walk, which emits the <pre> AND
    the figure. The reader got a wall of diagram source immediately followed by the drawing —
    the bug this view set out to remove, now shipped beside its own fix. Kept in step with the
-   diagram component's own rule by intent, not by a gate. */
+   diagram layout's own rule by intent, not by a gate. */
 .st-read-article pre:where([data-lattice-hydrate])[data-lattice-settle]:not([data-lattice-settle="error"]):not([data-lattice-settle="unavailable"]){display:none}
 /* Un-trim, exactly as the player's Read view does: a slide's fit: trim clamp rides
    in on the cloned DOM, and this column scrolls, so the clamp is pure content loss for a

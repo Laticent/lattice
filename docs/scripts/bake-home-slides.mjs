@@ -16,10 +16,10 @@
 //      keep the capture's palette. Every color that differs between the captures is written back as the
 //      token that matches it in all of them (`var(--t)`, or a `color-mix` for a see-through one). A color
 //      no token explains fails the build; a tie that matters is broken by one more capture.
-//   3. PRUNE. The base sheet (`themes/lattice.css`, palette-free: it sets no color token) is cut to the
+//   3. PRUNE. The base sheet (`palettes/lattice.css`, palette-free: it sets no color token) is cut to the
 //      rules the documents use, by the export's own kernel (lib/export/player-prune.js:
 //      `probeUsedSelectors` in the real DOM, then `prunePlayerCss`).
-//   4. PALETTES. Each palette's `themes/<name>.css` is its tokens on `:root` plus an `@import` of the
+//   4. PALETTES. Each palette's `palettes/<name>.css` is its tokens on `:root` plus an `@import` of the
 //      palette it extends; the bake writes each with the chain inlined and `lattice` dropped, so the
 //      page loads only the reader's palette, about 8 KB.
 //   5. GATE. The computed style of every element must match the full sheet's exactly (`probeGate`, the
@@ -513,7 +513,7 @@ async function main() {
 	const exe = chromePath();
 	if (!exe) fail('no Chrome found: set CHROME_PATH or install Playwright Chromium');
 	const { urlBase, dir } = playgroundDir();
-	const themes = path.join(dir, 'themes');
+	const themes = path.join(dir, 'palettes');
 	const server = serveDist(DIST, PORT);
 	const browser = await puppeteer.launch({ executablePath: exe, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 	const origin = `http://127.0.0.1:${PORT}`;
@@ -527,11 +527,11 @@ async function main() {
 		// The palette-free half of the live sheet: the engine's own composition (lib/engine/css.js
 		// `composeCss`: the scaffold, the base sheet scoped to the slide, the geometry) of a theme that is
 		// nothing but the base. Each palette's half is its block run through the same pack (`packTheme`).
-		// The fonts are staged beside the themes (`themes/fonts/`) and the base sheet names them relative to
+		// The fonts are staged beside the themes (`palettes/fonts/`) and the base sheet names them relative to
 		// itself; the live host makes them absolute, and so does the bake (from the site root on the site;
 		// from this server while the gates run, so they measure with the real faces loaded).
 		const composed = composeCss({ themeCss: '@import "lattice";', baseLatticeCss: fs.readFileSync(path.join(themes, 'lattice.css'), 'utf8') });
-		const fontsAt = (prefix) => (css) => css.replace(/url\((["']?)fonts\//g, `url($1${prefix}${urlBase}themes/fonts/`);
+		const fontsAt = (prefix) => (css) => css.replace(/url\((["']?)fonts\//g, `url($1${prefix}${urlBase}palettes/fonts/`);
 		const baseCss = fontsAt(origin)(composed);
 		const blocks = new Map(palettes(themes).map((p) => [p, packTheme(paletteBlock(themes, p))]));
 

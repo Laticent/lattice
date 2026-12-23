@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · per-slide finishes"
 ---
@@ -19,7 +19,7 @@ Write one class. The finish paints on that slide alone.
 
 ## One class activates the whole finish.
 
-`class=finish-atrium` — no deck-wide `finish:`, no second `finish` token. The backdrop paints on this slide alone.
+`class=finish-atrium` — no deck-wide `finish:`, no second `finish` token. The finish layer paints on this slide alone.
 
 ---
 
@@ -27,7 +27,7 @@ Write one class. The finish paints on that slide alone.
 
 ## The compositor is implied.
 
-A `finish-<name>` class carries the whole finish: the engine adds the `finish` layer for you, so the backdrop paints on this slide only.
+A `finish-<name>` class carries the whole finish: the engine adds the `finish` layer for you, so the finish layer paints on this slide only.
 
 ---
 
@@ -51,4 +51,4 @@ Each slide can wear a different finish — atrium, halo, gallery, meridian — b
 
 # Independent by slide
 
-`built-in presets AND your saved finishes`
+`built-in AND saved finishes`

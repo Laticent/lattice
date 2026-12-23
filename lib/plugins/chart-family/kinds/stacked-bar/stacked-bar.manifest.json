@@ -1,12 +1,12 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "stacked-bar",
   "focusAxes": [
     "mark"
   ],
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "Plot, stack and key are one `<svg>` in one viewBox. A stack is a cumulative geometry — every segment's position depends on the ones below it and on the value axis both bars share — so it has to be drawn in one coordinate system rather than assembled from boxes that happen to line up, and the key has to scale with the plot it names.",
   "kernel": {
@@ -51,7 +51,6 @@
   ],
   "searchTerms": ["breakdown", "composition", "share", "chart", "data", "budget", "survey"],
   "description": "Bars split into parts, so one chart carries both the total for each category and the mix inside it.",
-  "purpose": "Use when the claim is that a total DECOMPOSES — revenue by product line across quarters, cost by function across years, headcount by team across sites. The bar length is the total, each segment is a part, and the segments hold the same order in every bar so a part can be tracked across categories. `share` normalizes every bar to 100 % when only the mix matters; `row` runs horizontally for long category names.",
   "variants": [
     "share",
     "row"
@@ -104,6 +103,9 @@
     "sample": "<!-- @meta{stacked-bar, class=share} -->\n\n## Six parts, six periods, one sliver that should have been folded in.\n\n- Q1 FY24\n  - Enterprise `41`\n  - Mid-market `24`\n  - SMB `16`\n  - Channel `11`\n  - Marketplace `6`\n  - Other `2`\n- Q2 FY24\n  - Enterprise `39`\n  - Mid-market `25`\n  - SMB `17`\n  - Channel `12`\n  - Marketplace `5`\n  - Other `2`\n- Q3 FY24\n  - Enterprise `37`\n  - Mid-market `26`\n  - SMB `18`\n  - Channel `12`\n  - Marketplace `5`\n  - Other `2`\n- Q4 FY24\n  - Enterprise `35`\n  - Mid-market `26`\n  - SMB `19`\n  - Channel `13`\n  - Marketplace `5`\n  - Other `2`\n- Q1 FY25\n  - Enterprise `33`\n  - Mid-market `27`\n  - SMB `20`\n  - Channel `13`\n  - Marketplace `5`\n  - Other `2`\n- Q2 FY25\n  - Enterprise `31`\n  - Mid-market `28`\n  - SMB `21`\n  - Channel `14`\n  - Marketplace `4`\n  - Other `2`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the claim is that a total DECOMPOSES — revenue by product line across quarters, cost by function across years, headcount by team across sites. The bar length is the total, each segment is a part, and the segments hold the same order in every bar so a part can be tracked across categories. `share` normalizes every bar to 100 % when only the mix matters; `row` runs horizontally for long category names."
+    },
     {
       "title": "The total AND the mix are both the story",
       "body": "A stacked bar is the only chart in the family that answers ‘how big’ and ‘made of what’ in one mark. If only the total matters, use `bar`; if only the mix matters and there is a single total, use `piechart`."

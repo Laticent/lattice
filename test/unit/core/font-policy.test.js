@@ -39,7 +39,7 @@ test('lint: a leftover `fonts:` line is flagged as renamed, and the fix renames 
   const { lintText, buildVocab } = require('../../../lib/authoring/lint');
   const { applyAllFixes } = require('../../../lib/authoring/lint-core');
   const vocab = buildVocab();
-  const deck = (fm) => `---\ntheme: indaco\n${fm}\n---\n\n## A\n\nText.\n`;
+  const deck = (fm) => `---\npalette: indaco\n${fm}\n---\n\n## A\n\nText.\n`;
   const found = (fm) => lintText(deck(fm), { vocab }).filter((f) => f.rule === 'key-renamed' || (f.rule === 'unknown-key' && f.classToken === 'fonts'));
   const [f] = found('fonts: used exact-emoji');
   assert.equal(found('fonts: used exact-emoji').length, 1, 'one finding, and no unknown-key beside it');

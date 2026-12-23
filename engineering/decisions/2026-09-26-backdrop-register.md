@@ -19,7 +19,7 @@ slide, has no way to say so unless all of these hold:
 
 | Condition | Why it is required today |
 |---|---|
-| The finish is a **fabricated** one | `backdropSlots` (`docs/src/components/studio/finish-generate.ts:582`) is the only code that writes `--fin-backdrop-*`. Built-in presets (atrium, halo, …) have no recipe, so `finish-override:` has nothing to merge into. |
+| The finish is a **fabricated** one | `backdropSlots` (`docs/src/components/studio/finish-generate.ts:582`) is the only code that writes `--fin-*`. Built-in finishes (atrium, halo, …) have no recipe, so `finish-override:` has nothing to merge into. |
 | The change is **deck-wide** | `finish-override:` is a front-matter map. No class sets strength or a mask on one slide; the 07-01 note left "per-slide strength" as an open question (§10) and nobody answered it. |
 | The deck renders **in the Studio** | `StudioShell.tsx:2011` regenerates the finish CSS from the merged recipe. The CLI renders whatever finish CSS is already embedded, so a hand-edited `finish-override:` does nothing there. |
 
@@ -38,14 +38,14 @@ under the same preset. Content is decided per deck and per slide, not per finish
 
 `lib/base/base.finish.css` never mentions a preset in the restraint path:
 
-- `section.finish > .backdrop { opacity: var(--fin-backdrop-strength, 1) }` (line 147)
-- `section.finish > .backdrop > .backdrop-mask { background: var(--fin-backdrop-mask, none) }` (line 254)
-- the clearance shape `--backdrop-clear-mask` and its hard `-opaque` export mirror live on
+- `section.finish > .finish-layer { opacity: var(--fin-strength, 1) }` (line 147)
+- `section.finish > .finish-layer > .finish-layer-mask { background: var(--fin-mask, none) }` (line 254)
+- the clearance shape `--finish-clear-mask` and its hard `-opaque` export mirror live on
   `section.finish`, and both export flips (`@media print`, `.lattice-exporting`) swap the mask
   to its `-opaque` mirror.
 
-Every finish slide gets the same `.backdrop` wrapper on all three render paths
-(`lib/core/backdrop.js`, the runtime's `injectBackdrops`, and the splitter). So the new work is
+Every finish slide gets the same `.finish-layer` wrapper on all three render paths
+(`lib/core/finish-layer.js`, the runtime's `injectFinishLayers`, and the splitter). So the new work is
 a **second source** for those two values, not a new compositor.
 
 ## 4. The proposal
@@ -54,12 +54,12 @@ a **second source** for those two values, not a new compositor.
 
 | Tier | Written as | Reaches |
 |---|---|---|
-| Slide | `<!-- _class: backdrop-40 backdrop-clear -->` | one slide |
+| Slide | `<!-- _class: finish-40 finish-clear -->` | one slide |
 | Deck | front matter `backdrop: 40 clear` | every finish slide |
-| Finish | Fabricate's baked `--fin-backdrop-*` | every slide wearing that finish |
+| Finish | Fabricate's baked `--fin-*` | every slide wearing that finish |
 
 The deck value uses the slide vocabulary without the prefix: `backdrop: 40 clear` stamps
-`backdrop-40 backdrop-clear` on every section, the way `lift: on` stamps `lifted`. A slide that
+`finish-40 finish-clear` on every section, the way `lift: on` stamps `lifted`. A slide that
 carries any `backdrop-*` token of an axis drops the deck's token for that axis, the same
 slide-over-deck rule `lift:` uses (`plugins.js:416`). Strength and mask are separate axes, so a
 slide can take the deck's strength and override only its mask.
@@ -68,10 +68,10 @@ slide can take the deck's strength and override only its mask.
 
 | Axis | Tokens | Meaning |
 |---|---|---|
-| Strength | `backdrop-20` `backdrop-40` `backdrop-60` `backdrop-80` `backdrop-full` | opacity 0.2 … 0.8; `full` restores 1 and discards a baked dim |
-| Mask | `backdrop-clear` | the existing clearance ellipse |
+| Strength | `finish-20` `finish-40` `finish-60` `finish-80` `finish-full` | opacity 0.2 … 0.8; `full` restores 1 and discards a baked dim |
+| Mask | `finish-clear` | the existing clearance ellipse |
 | Mask | `backdrop-spot-<pos>`, `<pos>` ∈ `tl t tr l c r bl b br` | a fixed-radius spotlight window at one of nine anchors |
-| Mask | `backdrop-open` | no mask; discards a baked clearance or spotlight |
+| Mask | `finish-open` | no mask; discards a baked clearance or spotlight |
 
 Why discrete steps rather than any number: a class cannot carry a free value without an inline
 style, and inline style from author text is a sanitizer surface (HARD RULE #22). Four steps of
@@ -80,7 +80,7 @@ exact value still bakes it in Fabricate.
 
 Two names are already taken and stay out of the vocabulary: `backdrop-none` (the back-compat
 alias for `finish-none`) and `backdrop-mask` (the overlay element inside the wrapper, never a
-section class). Hence `backdrop-open` and `backdrop-full` rather than a `-none` spelling.
+section class). Hence `finish-open` and `finish-full` rather than a `-none` spelling.
 
 `finish-none` stays the per-slide *off switch*. `backdrop-*` only restrains a finish that is
 present, and is inert on a slide without one.
@@ -91,31 +91,31 @@ A separate token namespace, read first, so no specificity contest with a fabrica
 `section.finish.finish-<slug>` (0,3,1) rule:
 
 ```css
-section.finish > .backdrop {
-  opacity: var(--backdrop-opacity, var(--fin-backdrop-strength, 1));
+section.finish > .finish-layer {
+  opacity: var(--finish-opacity, var(--fin-strength, 1));
 }
-section.finish > .backdrop > .backdrop-mask {
-  background-image: var(--backdrop-scrim, var(--fin-backdrop-mask, none)),
-                    var(--backdrop-dim-scrim, none);
+section.finish > .finish-layer > .finish-layer-mask {
+  background-image: var(--finish-scrim, var(--fin-mask, none)),
+                    var(--finish-dim-scrim, none);
 }
-section.backdrop-40 {
-  --backdrop-opacity: 1;   /* cancel a baked dim so the step replaces it */
-  --backdrop-dim-scrim: linear-gradient(color-mix(in srgb, var(--fin-canvas) 60%, transparent) 0 0);
+section.finish-40 {
+  --finish-opacity: 1;   /* cancel a baked dim so the step replaces it */
+  --finish-dim-scrim: linear-gradient(color-mix(in srgb, var(--fin-canvas) 60%, transparent) 0 0);
 }
-section.backdrop-clear {
-  --backdrop-scrim: var(--backdrop-clear-mask);
-  --backdrop-scrim-opaque: var(--backdrop-clear-mask-opaque);
+section.finish-clear {
+  --finish-scrim: var(--finish-clear-mask);
+  --finish-scrim-opaque: var(--finish-clear-mask-opaque);
 }
-section.backdrop-open { --backdrop-scrim: none; --backdrop-scrim-opaque: none; }
+section.finish-open { --finish-scrim: none; --finish-scrim-opaque: none; }
 /* both export flips gain one line: */
-@media print { section.finish { --backdrop-scrim: var(--backdrop-scrim-opaque); } }
+@media print { section.finish { --finish-scrim: var(--finish-scrim-opaque); } }
 ```
 
-When no `backdrop-*` class is present, `--backdrop-scrim-opaque` is undefined, so the print flip
-makes `--backdrop-scrim` invalid and the `var()` fallback reaches the baked value. A deck with no
+When no `backdrop-*` class is present, `--finish-scrim-opaque` is undefined, so the print flip
+makes `--finish-scrim` invalid and the `var()` fallback reaches the baked value. A deck with no
 new token renders **byte-identical**. That is the acceptance test for the no-opt-in path.
 
-**Strength is a veil, not an opacity.** The first cut set `opacity` on `.backdrop`, as the
+**Strength is a veil, not an opacity.** The first cut set `opacity` on `.finish-layer`, as the
 baked strength does. The demo PDF then showed a large dark wedge across every slide that
 combined a step below 100% with `clear`, in poppler (pdftoppm, and so Evince and Okular). A
 minimal page isolated it: a hard-edged mask nested inside a group with `opacity < 1` draws the
@@ -126,9 +126,9 @@ in poppler and PDFium. The token names end in `-scrim` / `-opacity` because the 
 requires a role suffix on any token in a `var()` fallback chain (HARD RULE #11).
 
 **The same wedge through a finish's BAKED dim.** A fabricated finish can bake
-`--fin-backdrop-strength < 1`, which is still a group opacity. Put any register mask on it and
+`--fin-strength < 1`, which is still a group opacity. Put any register mask on it and
 the wedge returns, which the maker-checker pass found and pinned in poppler. So every mask class
-also converts the baked dim into the veil: `--backdrop-opacity: 1` plus a veil of
+also converts the baked dim into the veil: `--finish-opacity: 1` plus a veil of
 `calc(100% − strength × 100%)` (verified in Chromium 141: a baked 0.5 resolves to a 50% veil, no
 baked value to a transparent one). A strength class, later in source, overrides both.
 
@@ -140,7 +140,7 @@ included) is also pre-existing; PDFium draws none.
 **Two more checker findings, fixed.** `finish-none` / `backdrop-none` now reset the register's
 variables: a deck-wide `backdrop: clear` still stamps its tokens on an opted-out slide, and the
 mask used to paint an ellipse hairline on every `finish-none` bookend. And the veil covered the
-overflow QA ring (an inset shadow on the section, under `.backdrop`), fading it to pink, so the
+overflow QA ring (an inset shadow on the section, under `.finish-layer`), fading it to pink, so the
 mask layer steps in by the ring's 4px wherever the ring is drawn.
 
 ### 4.4 Anchor slides
@@ -169,15 +169,15 @@ the text is. That was the gap in the evidence, not only in the code.
 and for Fabricate's baked clearance alike; soft edge on screen, hard edge in exports. (§4.7 made
 the export edge soft as well.)
 
-**Mechanism:** the section's padding IS the frame margin, and `.backdrop` covers the section's
-padding box, so `.backdrop` and `.backdrop-mask` inherit that padding and the mask's `::before`
+**Mechanism:** the section's padding IS the frame margin, and `.finish-layer` covers the section's
+padding box, so `.finish-layer` and `.finish-layer-mask` inherit that padding and the mask's `::before`
 inherits it again: its content box is the section's content box on every layout, with no
-geometry restated. A solid `--backdrop-clear-fill` layer is painted there, extended by
-`--backdrop-clear-bleed` (5cqi) and blurred by `--backdrop-clear-blur` (2.5cqi) on screen, so
+geometry restated. A solid `--finish-clear-fill` layer is painted there, extended by
+`--finish-clear-bleed` (5cqi) and blurred by `--finish-clear-blur` (2.5cqi) on screen, so
 the fade runs across the whole margin and the content box stays canvas (≥97.7% at its very edge).
 A first cut used 1.5cqi / 0.6cqi: a ~20px fade that the owner, reviewing the Studio on an iPhone,
 read as a panel with a defined edge. The wide fade removes the edge. Both export guards zero
-the bleed and set `--backdrop-clear-filter: none`. A 0px blur is not enough: Chromium still
+the bleed and set `--finish-clear-filter: none`. A 0px blur is not enough: Chromium still
 treats `blur(0px)` as a filter when it prints, rasterizes the whole page (the demo PDF grew
 from 251 KB to 466 KB with four full-page images) and poppler outlines the content box in gray.
 A tone slide's 8px rail inset is offset back. `open`, the spotlights and `finish-none` switch the
@@ -196,10 +196,10 @@ wedge (or the finish at full strength). Without a mask it only seams: faint gray
 texture's tile boundaries at thumbnail zoom (≈40–72 dpi). A flat veil survives a mask and seams
 at 100 dpi instead. No drawing is seam-free in poppler, and PDFium and Ghostscript draw neither,
 so the wedge decides:
-- `--backdrop-veil-weight` is 1 for every register step. A deck's `backdrop: 40` can sit over a
+- `--finish-veil-weight` is 1 for every register step. A deck's `backdrop: 40` can sit over a
   finish saved before this PR with a baked mask the CSS cannot see, and opacity there is the wedge.
 - It is also 1 for a register mask class, and for a mask Fabricate bakes (the generator emits
-  `--fin-backdrop-veil-weight: 1`).
+  `--fin-veil-weight: 1`).
 - Only a finish's own baked strength with no mask keeps opacity, exactly as on main, so a deck that
   never names the register exports the same bytes.
 
@@ -207,15 +207,15 @@ Two cuts on the way here each failed a checker. Veiling every finish slide added
 object to every built-in finish page. Opacity for register steps put opacity around legacy baked
 masks (the wedge). Both checkers measured seams at a single zoom, which hid that both drawings
 seam. Measured on the final rule against the build before the content-box change:
-- `accent-finishes`, `finish-split-covers`, `finish-backdrops`, `finish-override`,
+- `accent-finishes`, `finish-split-covers`, `finish-showcase`, `finish-override`,
   `finish-per-slide`, a baked-strength deck and a `backdrop: 40` deck export at the same byte count.
 - A register step over a legacy baked-mask finish no longer wedges. A legacy finish that bakes
   both a strength and a mask still does, as on main (followup `2388-p3-legacy-saved-finish-wedge`).
 - The seams are followup `2388-p3-veil-tile-seams`.
 
-**Fabricate:** a newly saved clearance emits `--fin-backdrop-clear-scrim: var(--backdrop-clear-fill)`
+**Fabricate:** a newly saved clearance emits `--fin-clear-scrim: var(--finish-clear-fill)`
 instead of the ellipse. Finishes saved before this change keep their generated CSS, which names
-the legacy `--backdrop-clear-mask` ellipse; it stays defined for them until they are re-saved.
+the legacy `--finish-clear-mask` ellipse; it stays defined for them until they are re-saved.
 
 **Verified at the real content box:** 9 built-in finishes × {prose, four-card grid, title
 bookend, tone slide} × light/dark, all `60 clear`, measured inside the content box and inside
@@ -231,7 +231,7 @@ Studio but a hard-edged panel in the exported PDF, in both Adobe Acrobat and Saf
 **Why §4.6 chose a hard edge:** a blurred layer is not vector. Chromium embeds a CSS `filter` as an
 image when it prints, and the note wanted a fully vector page.
 
-**Candidates, measured on `examples/backdrop-register.md` (10 pages, 8 cleared):**
+**Candidates, measured on `examples/finish-register.md` (10 pages, 8 cleared):**
 
 | Candidate | PDF size | Result |
 |---|---|---|
@@ -242,8 +242,8 @@ image when it prints, and the note wanted a fully vector page.
 | Nested solid rectangles, one alpha step each | ~vector | Visible banding and square corners |
 
 **Decision (owner):** keep the blur in every face. Both export guards stop zeroing
-`--backdrop-clear-bleed` and `--backdrop-clear-filter`. A slide without the clear layer carries
-no filter work in the PDF: `finish-backdrops`, `accent-finishes` and `finish-per-slide` export at
+`--finish-clear-bleed` and `--finish-clear-filter`. A slide without the clear layer carries
+no filter work in the PDF: `finish-showcase`, `accent-finishes` and `finish-per-slide` export at
 the same byte count before and after. The `blur(0px)` warning in §4.6 still holds: a 0px blur
 rasterizes the page for nothing and poppler outlines the box in gray.
 
@@ -257,8 +257,8 @@ first hard-edged PDF came from here. Measured through html-to-image on the owner
   face's `color-mix(…, transparent)` washes as solid color blobs, as `deck-export.js` warns.
 - **The spotlight** printed a solid arc: the switch swapped in the hard-edged mirror meant for
   the vector PDF. Its feathered scrim is a transparent-to-canvas radial with no color-mix, and
-  html-to-image draws it cleanly, so the Studio switch no longer flips `--backdrop-scrim` or a
-  baked `--fin-backdrop-mask`.
+  html-to-image draws it cleanly, so the Studio switch no longer flips `--finish-scrim` or a
+  baked `--fin-mask`.
 - **The clear edge.** Keeping the blur (§4.7) made it soft, but over a dot texture (strata)
   html-to-image drew the blurred layer as vertical stripes. The Studio switch draws the same
   falloff with a two-axis gradient MASK instead. §4.7 rejected a mask for the vector PDF because
@@ -270,7 +270,7 @@ light and dark, against the live Studio: `clear`, `open`, `spot-c`, `40`, `40 sp
 gallery (whose looks are spotlights) with `clear`, a Fabricate finish with a baked clearance and
 one with a baked spotlight, and a finish saved with the legacy ellipse. All draw soft. The
 Fabricate spotlight needed its own fix: `generateFinishCss` writes the finish's Studio export
-rule itself and flipped `--fin-backdrop-mask` to the hard mirror there too; it now flips it for
+rule itself and flipped `--fin-mask` to the hard mirror there too; it now flips it for
 print only. **A Fabricate spotlight finish saved before this change keeps the old generated rule,
 and so its hard-edged Studio download, until it is re-saved.**
 
@@ -285,7 +285,7 @@ engine stylesheet under `article.lattice >`, so the engine's export flip
 (`--fin-texture: var(--fin-texture-opaque, none)`, and the wash, mark and edge siblings) is
 `article.lattice > section.finish.lattice-exporting`, specificity (0,3,2). The saved finish's own
 export rule is `section.finish.finish-<slug>.lattice-exporting`, (0,3,1), so the flip won. A
-built-in preset survives it because it declares `--fin-*-opaque` mirrors; a generated finish
+built-in finish survives it because it declares `--fin-*-opaque` mirrors; a generated finish
 declared none, so every layer fell to `none`. The CLI was not affected, because its stylesheet is
 not scoped.
 
@@ -345,7 +345,7 @@ and PowerPoint. It had been missing since the frame existed; gallery's export wa
 before #2387.
 
 **Cause:** the frame was an inset `box-shadow` on the section (`--fin-frame`). The section is a
-stacking context (`isolation: isolate`) and `.backdrop` sits inside it at `z-index: -2`, so every
+stacking context (`isolation: isolate`) and `.finish-layer` sits inside it at `z-index: -2`, so every
 finish layer paints over the section's own shadow. On screen those layers are mostly transparent
 and the line shows through; an export face's wash ends on solid canvas and covers it. Fabricate
 labels the frame "EDGE z4", the top of the stack, but it was drawn at the bottom.
@@ -383,7 +383,7 @@ inset the frame encloses the header, the footer (to 696px) and the page number. 
 gallery frame outward on screen too.
 
 **Measured:** decks without a frame export byte-identical (`accent-finishes`, both writers). In
-`finish-per-slide` and `finish-backdrops` the only pages that change are the gallery ones (page 4
+`finish-per-slide` and `finish-showcase` the only pages that change are the gallery ones (page 4
 of 6, page 10 of 15), in both writers. On the real Studio, the saved Fabricate frame and gallery
 both carry the frame in Images, PDF and PowerPoint, including a tone slide.
 `docs/e2e/saved-finish-export.spec.ts` samples the keyline in an exported gallery slide and fails
@@ -410,7 +410,7 @@ slides is tagged.
 
 **Problem (followup `2400-p2`, closed by this change):** two writers each restated which finish
 slots flip to their `-opaque` mirror in an export, and for which target. The engine's flip in
-`base.finish.css` covers the built-in presets; a saved finish's `generateFinishCss` wrote its own,
+`base.finish.css` covers the built-in finishes; a saved finish's `generateFinishCss` wrote its own,
 because its selector `section.finish.finish-<slug>` (0,2,1) out-specifies the engine's
 `section.finish` (0,1,1). The hard clear edge and the hard spotlight arc were each fixed twice
 (#2400, #2404).
@@ -441,8 +441,8 @@ race, but it breaks every finish written as CSS (a deck `<style>`, a saved recor
 recipe). Both are export-face changes for a problem that is only duplication.
 
 **Verified: no PDF or image export changes a byte.** Five finish decks through the CLI
-(`backdrop-register`, `finish-override`, `finish-split-covers`, `finish-canvas-print-face`,
-`finish-backdrops`) produce byte-identical PDFs before and after. The ten PNGs
+(`finish-register`, `finish-override`, `finish-split-covers`, `finish-canvas-print-face`,
+`finish-showcase`) produce byte-identical PDFs before and after. The ten PNGs
 `saved-finish-export.spec.ts` exports on the real Studio (a saved finish, a `finish-override:`,
 a spotlight, Print and their `finish: none` controls) are byte-identical too. The Webpage export
 embeds the CSS text, so its bytes change: the flip's comments moved, and a saved finish's export
@@ -451,7 +451,7 @@ values are the same.
 
 ## 5. Surfaces
 
-- **Engine:** `lib/core/resolve-backdrop.js` (the name the retired resolver used, reborn as a
+- **Engine:** `lib/core/resolve-finish.js` (the name the retired resolver used, reborn as a
   scalar register like `resolve-lift.js`), wired into the three paths that already read `lift:`.
 - **CSS:** `lib/base/base.finish.css`, the rules in §4.3.
 - **Lint:** `lib/authoring/lint-core.js` — `unknown-backdrop` (an unknown word, or a second word
@@ -464,16 +464,16 @@ values are the same.
 
 ## 6. Verification
 
-- Unit (`test/unit/core/backdrop-register.test.js`): the resolver, slide-over-deck per axis on
+- Unit (`test/unit/core/finish-axes.test.js`): the resolver, slide-over-deck per axis on
   the engine AND the real runtime bundle, the CSS contracts (read order, export-flip order,
   opt-out reset, mask-converts-baked-dim, ring inset) and the lint rules. A deck without the key
   gets no backdrop class; that is what the unit arm proves. It does NOT diff rendered bytes: the
   compositor's CSS changed for every finish slide, and the claim that its computed values are
   unchanged without a register token rests on the checker's real-Chromium probe (`none` scrim,
   baked mask and opacity preserved, both media), not on a committed test.
-- Studio (`docs/e2e/backdrop-register.spec.ts`): the deck and slide rows write the source the
+- Studio (`docs/e2e/finish-register.spec.ts`): the deck and slide rows write the source the
   engine reads, with screenshots at 1440, 820 and 390px.
-- Demo deck `examples/backdrop-register.md` (HARD RULE #9): a built-in finish (atrium) and a
+- Demo deck `examples/finish-register.md` (HARD RULE #9): a built-in finish (atrium) and a
   fabricated one that bakes a 60% dim and a clearance, each at deck level and overridden per
   slide, plus title, closing and a `finish-none` divider bookend. Rendered in light and dark and
   rasterized in poppler and PDFium.
@@ -487,7 +487,7 @@ values are the same.
   mean 2.1 (light) / 1.4 (dark) out of 255 outside the text.
 - **A Studio export defect the matrix surfaced, fixed here.** The Images export repaints the
   spectrum ribbon as a background strip (html-to-image mis-renders a gradient `border-image`),
-  and the strip sat in the padding box, under `.backdrop`. Most finishes' own wash already hid it
+  and the strip sat in the padding box, under `.finish-layer`. Most finishes' own wash already hid it
   (pre-existing), and a register mask erased it where the clearance reached the top edge. The
   strip is now anchored to the border box (`deck-export.js` `withCaptureFixups`), pinned by
   `capture-ribbon.test.ts`, and the bar measures 100% intact across all 36 light content slides.
@@ -516,11 +516,11 @@ which is the pattern's whole point.
 
 **Shape: two new mask words, not a wider `clear`.** Widening `clear` would change the render of
 every deck that already says it; new words keep those decks byte-identical. Both sit on the mask
-axis, so a slide's `backdrop-open` or spot still evicts them, and they take a strength as `clear`
+axis, so a slide's `finish-open` or spot still evicts them, and they take a strength as `clear`
 does (`backdrop: 40 clear-hero`).
 
 **Mechanism: the same clear layer, moved.** Both words reuse §4.6's blurred `::before` on
-`.backdrop-mask`, with the same fill, bleed and blur, and the same Studio-raster mask. Only the
+`.finish-layer-mask`, with the same fill, bleed and blur, and the same Studio-raster mask. Only the
 layer's box changes. Its content box is the footer band: the footer Cell's row
 (`--chrome-fs * 1.6`, `stage.css`) above `--frame-inset-b`, between the chrome insets, down to
 the slide edge. The box reaches two bleeds past the slide on three sides, so the only soft edge
@@ -532,9 +532,9 @@ big-number's `.cell-stage > ul`, on the atmosphere plane. It looked right, and i
 number and its caption out of the PDF's text layer: the writer (`read-slide.mjs` `pseudoOver`)
 treats a host's positioned pseudo as painting over its text, so 15 words went into the photo,
 taken at 2x (135 KB against 42 KB for that page). Teaching the writer about negative z-index is
-an export change, so the hero clear stays in `.backdrop` instead, at the cost of clearing the
+an export change, so the hero clear stays in `.finish-layer` instead, at the cost of clearing the
 whole content box on that slide rather than a halo around the number. The integration test
-(`test/integration/invariants/backdrop-keepouts.test.js`) pins that no word is covered.
+(`test/integration/invariants/finish-keepouts.test.js`) pins that no word is covered.
 
 **What the checker found, and the fixes.** One independent checker reviewed the first build and
 reproduced two defects, both fixed in the same PR and pinned in the integration test:
@@ -551,9 +551,9 @@ reproduced two defects, both fixed in the same PR and pinned in the integration 
 - *Tone rail.* The band reached past the mask's 8px tone inset and washed the tone rail. A
   `clip-path` now cuts the layer back to the mask's box after the blur.
 
-**PDF cost, measured** on the 7-slide demo deck (`examples/backdrop-keepouts.md`, `strata`,
+**PDF cost, measured** on the 7-slide demo deck (`examples/finish-keepouts.md`, `strata`,
 light), CLI PDF, the whole deck under one deck-level mask: `open` 170 KB, `clear-hero` 172 KB,
 `clear-footer` 177 KB, `clear` 220 KB. Every page keeps one 1280×720 background photo at 96 ppi
 (`pdfimages -list`), the same count as `open`, and none is taken at 2x. **Existing decks do not
-move:** `examples/backdrop-register.md` and `examples/finish-backdrops.md` rendered on `main` and
+move:** `examples/finish-register.md` and `examples/finish-showcase.md` rendered on `main` and
 on this branch rasterize to identical pages (25 of 25 at 72 dpi).

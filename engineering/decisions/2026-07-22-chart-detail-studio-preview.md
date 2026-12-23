@@ -90,7 +90,7 @@ the human, seeing both, chose readable-first. The `scale` payload field + the `z
 removed; this section is the record of why (it's a UX judgment, not a technical constraint).
 
 The hit-surface CSS (`chart-interact.css`, which sets `pointer-events:auto` on the surface) now ships
-WITH the shared component, so every mounting surface gets it — it was previously imported only by the
+WITH the shared component, so every mounting surface gets it — it was previously imported only by the <!-- rename-vocabulary: keep (a React component) -->
 Playground / Drawing-Board pages, so the Studio's surface had no pointer-events and swallowed the hover.
 
 ## Verification

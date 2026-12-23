@@ -13,7 +13,7 @@ superseded-by: 2026-09-06-cartesian-chart-expansion.md
 > superseded rather than simply marked shipped. **The names are shorter** —
 > `bar`, `line`, `scatter`, `slope`, `waterfall`, `bullet`, with `stacked-bar`
 > added as a seventh. **The axis kernel was not extracted from `quadrant`**; it
-> is a new shared substrate, `lib/components/chart/_chart-family/cartesian.js`,
+> is a new shared substrate, `lib/layouts/chart/_chart-family/cartesian.js`,
 > and the expansion note §3 records why landing it FIRST was the load-bearing
 > call. And `xychart` shipped as `scatter`, with `bubble` and `trend` variants
 > this note does not anticipate. Read the sections below as the rationale of
@@ -43,7 +43,7 @@ trailing inline-code pills**. The data list already comes in two shapes:
 | **Nested** | `- Series` → `  - Category \`value\`` | `radar`, `quadrant` | many series over shared categories |
 
 And a real cartesian scale engine already lives in
-`lib/components/chart/quadrant/quadrant.transform.js`: eyebrow-declared per-axis
+`lib/layouts/chart/quadrant/quadrant.transform.js`: eyebrow-declared per-axis
 ranges (`Effort 0–10 → Reach 0–100`), `niceCeil` auto-fit when a range is
 omitted, `viewBox` plotting via `plotPoint`, and √-scaled `bubble` sizing from a
 third value. Multi-series colour comes from the 8-slot `--chart-cat-1..8`
@@ -136,7 +136,7 @@ x-axis (months, quarters, steps). Natural home for time series.
 
 ### 3. `xychart` — two numeric axes (scatter / bubble)
 
-New component, but its kernel is **quadrant's scale/plot core** — reused, not
+New layout, but its kernel is **quadrant's scale/plot core** — reused, not
 re-implemented (HARD RULE #1). `xychart` is quadrant *without* the 2×2 fill and
 corner labels: bare axes, gridlines, dots. The clean split from `linechart`:
 **`linechart` has a categorical x; `xychart` has a numeric x** (both axes
@@ -233,7 +233,7 @@ qualitative background bands. One row per KPI (stacks like `progress`).
 
 To keep one source of truth (HARD RULE #1), the reusable primitives move out of
 `quadrant.transform.js` into a shared module,
-`lib/components/chart/_chart-family/cartesian.js`:
+`lib/layouts/chart/_chart-family/cartesian.js`:
 
 - `parseAxes(eyebrow)` — the `<X> min–max → <Y> min–max` grammar.
 - `buildScale(data, axes)` — `niceCeil` auto-fit, per-axis min/max, zero-baseline.

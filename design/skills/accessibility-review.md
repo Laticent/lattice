@@ -28,7 +28,7 @@ and the fix, and then the fixed deck.
   background) speaks its name too, and the slide's `@alt` covers the rest.
 - **Nothing depends on color alone.** Status reads by shape, categories by texture or
   label, change by underline and strike-through.
-- **No author-made contrast failure.** The theme holds WCAG AA; the review checks the
+- **No author-made contrast failure.** The palette holds WCAG AA; the review checks the
   places an author can break it.
 - **Text is big enough for the room.** `venue:` names the room; nothing was shrunk to
   fit.
@@ -51,10 +51,10 @@ an author can supply.
 
 | The engine guarantees | The author supplies |
 |---|---|
-| Theme text tokens clear WCAG AA (4.5:1) in light and dark | Colors added by hand (inline HTML, a `style:` block, TeX `\color`, a Mermaid hex) |
+| Palette text tokens clear WCAG AA (4.5:1) in light and dark | Colors added by hand (inline HTML, a `style:` block, TeX `\color`, a Mermaid hex) |
 | State marks (`` `[x]` ``, `` `[!]` ``…) carry a spoken name (`aria-label`) | Using marks rather than bare colored text |
 | `<ins>` / `<del>` are underlined and struck, not just colored | Writing them as elements, not "deleted:" prose |
-| `a11y-*` themes add textures, status shapes and line styles | Choosing that theme when the audience needs it |
+| `a11y-*` palettes add textures, status shapes and line styles | Choosing that palette when the audience needs it |
 | Every PDF shows a build's finished slide; `chart-anima` and diagram motion show the finished still under reduced motion | Not hiding meaning inside a build |
 | `@alt` lands as PPTX alt text and HTML `aria-describedby` | Writing the `@alt` text |
 | Type scales by `venue:` | Naming the venue, and splitting slides instead of shrinking |
@@ -76,10 +76,10 @@ reading the deck alone. An accessibility review mostly checks `@alt` and uses `@
 - **Contrast of a rendered deck:** `node tools/check-slide-contrast.js deck.html`,
   run on an HTML render. On demand, not a gate.
 <!-- /repo-only -->
-- **CVD themes:** `theme: a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
+- **CVD themes:** `palette: a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`.
 <!-- repo-only -->
-- **CVD shared base:** `themes/a11y-base/a11y-base.css`.
+- **CVD shared base:** `palettes/a11y-base/a11y-base.css`.
 <!-- /repo-only -->
 - **Texture channel:** the `--cat-N-texture` tokens.
 <!-- repo-only -->
@@ -90,7 +90,7 @@ reading the deck alone. An accessibility review mostly checks `@alt` and uses `@
   `--raster` (image-only PDF, no selectable text), `--no-player-motion`.
 <!-- repo-only -->
 - **Demo decks:** `examples/accessible-descriptions.md` (`@alt` on every slide),
-  `examples/a11y.md` (a CVD theme), `examples/build.md` (builds).
+  `examples/a11y.md` (a CVD palette), `examples/build.md` (builds).
 <!-- /repo-only -->
 
 ---
@@ -109,7 +109,7 @@ Review in this order: the cheap machine pass first, then the human passes it can
 3. **Color as the only signal.** Look for meaning carried by hue: red and green text,
    colored table cells, "the blue line". Replace with state marks, labels, patterns or
    words. If the audience includes color-blind readers, or the deck will print in
-   grayscale, switch to an `a11y-*` theme or `color-mode: print` and look again.
+   grayscale, switch to an `a11y-*` palette or `color-mode: print` and look again.
 4. **Contrast an author can break.** Search the source for `style=`, a `style:` front
    matter block, `\color`, `classDef`, `style ` lines in Mermaid fences, and text laid
    over a placed photo.
@@ -184,12 +184,12 @@ The second lane opens when the floor resurfacing finishes in October.
 
 ```yaml
 ---
-theme: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
+palette: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
 venue: conference          # laptop (default) | huddle | conference | hall
 ---
 ```
 
-The `a11y-*` themes ignore the light/dark toggle, so every viewer reads the same
+The `a11y-*` palettes ignore the light/dark toggle, so every viewer reads the same
 palette, and they pair CVD-tuned status colors with textures on chart and diagram
 fills, shapes on status pills, and dash patterns on multi-series lines.
 
@@ -266,7 +266,7 @@ works visually. Those are this skill's human passes.
    without a name or `@alt` it does not exist for a screen reader.
 2. **Writing `@alt` as a speaker note.** It is public: it survives
    `--strip-notes` and reaches the recipient. Describe what is shown, not what you say.
-3. **Assuming the theme fixes everything.** It fixes its own tokens. It cannot fix a
+3. **Assuming the palette fixes everything.** It fixes its own tokens. It cannot fix a
    hex you typed, or text you put over a photo.
 4. **Adding "deleted:" words to `<del>`.** Screen readers already announce the
    element; the extra words are heard twice.
@@ -284,11 +284,11 @@ works visually. Those are this skill's human passes.
 
 ## Canonical sources
 
-- `lattice layouts docs base` — §"Accessibility — color-vision-deficiency themes
+- `lattice layouts docs base` — §"Accessibility — color-vision-deficiency palettes
   (`a11y-*`)", §"Accessibility — tracked changes (`<ins>` / `<del>`)", §"Inline state
   marks", and the `scale-*` modifiers.
 - The `speaker-notes` skill — the four asides: `@note`, `@say`, `@alt`, `@handout`.
-- The `theme` skill — the AA contract every theme holds.
+- The `palette` skill — the AA contract every palette holds.
 - The `cli` skill — `--read`, `--captions`, `--strip-notes`, `--raster`.
 <!-- repo-only -->
 - `engineering/textures.md` — the texture channel and the `--cat-N-texture` tokens.

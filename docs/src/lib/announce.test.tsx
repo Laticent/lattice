@@ -43,7 +43,7 @@ describe('Announce', () => {
 	});
 });
 
-// A CALLER-SIDE hazard, pinned here because the component cannot defend against it:
+// A CALLER-SIDE hazard, pinned here because the layout cannot defend against it:
 // mounting `<Announce>` inside the branch that the message arrives with re-creates
 // the region, which is the silent-insert failure. The Foundry theme gate was
 // written that way first — its region lived inside the `findings.length` branch, and

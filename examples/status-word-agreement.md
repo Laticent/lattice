@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · status word agreement"
 ---
@@ -132,4 +132,4 @@ A status word colors the same way wherever the engine accepts it.
 
 # Same word, same color.
 
-Six components, one rule: case folds, and the pill keeps your spelling.
+Six layouts, one rule: case folds, and the pill keeps your spelling.

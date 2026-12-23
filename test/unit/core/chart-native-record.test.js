@@ -14,10 +14,10 @@ const engine = require('../../../lib/engine');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
-const vocab = buildVocab(loadAll(path.join(ROOT, 'lib', 'components')));
+const vocab = buildVocab(loadAll(path.join(ROOT, 'lib', 'layouts')));
 const slide = (cls, body) => `<!-- @meta{class=${cls}} -->\n\n## KPIs\n\n${body}\n`;
 const deck = (cls, body) => `---\nmarp: true\n---\n\n${slide(cls, body)}`;
 const render = (src) => engine.render(src, {}).html;

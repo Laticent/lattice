@@ -3,7 +3,7 @@
  * Generate dist/README.md — the index for the distribution folder.
  *
  * dist/ holds the shipped, committed build artifacts: the CSS bundles, the
- * runtime bundle, the bundled emulator CLI, and the canonical component
+ * runtime bundle, the bundled emulator CLI, and the canonical layout
  * reference. This README is itself one of those artifacts — a map of what
  * the folder contains and how each file is consumed — generated so it can
  * never drift from reality.
@@ -74,7 +74,7 @@ const GROUPS = [
       + 'variant carries its base), for a bundler or your own UI, since a bundler cannot resolve the Marp '
       + 'theme file\'s `@import \'lattice\'`; it is not a slide renderer. `<name>.slides.css` is the same '
       + 'tokens scoped to each slide, the second half of the packed slide form (with `slides.css`).',
-    consume: '`import \'@laticent/lattice/themes/<name>.css\';` · `import \'@laticent/lattice/themes/<name>.slides.css\';`',
+    consume: '`import \'@laticent/lattice/palettes/<name>.css\';` · `import \'@laticent/lattice/palettes/<name>.slides.css\';`',
   },
   {
     prefix: 'engineering/',
@@ -92,8 +92,8 @@ const GROUPS = [
     purpose:
       'The LLM agent kit, organized by task — `authoring/` (the deck canon, the '
       + 'cross-cutting rules, the modifier catalog and the Studio\'s own primer), '
-      + '`components/` (one file per component, plus an index to choose from), '
-      + '`skills/` (creating a theme, component, finish or lens from blank), '
+      + '`layouts/` (one file per layout, plus an index to choose from), '
+      + '`skills/` (creating a palette, layout, finish or lens from blank), '
       + '`review/` (a runnable self-contained deck checker and its rubric) and '
       + '`reference/` (the machine catalogs). For a model or coding agent that has '
       + 'to author a deck; every folder has its own README.',
@@ -156,17 +156,17 @@ const DESCRIPTIONS = {
     purpose: 'Minified `lattice.js` — the same CLI bundle compressed, shebang + executable bit preserved. Leaner install footprint; the bin stays the unminified file. Not exported: run it directly.',
     consume: '`node dist/lattice-min.js`',
   },
-  'docs/components.json': {
-    purpose: 'Machine-readable component catalog (axes, tags, slots, skeletons, when/anti/related) — the JSON an agent or tool loads to pick a component. A new field keeps `schemaVersion`; removing or renaming a field, or changing what one means, bumps it (design/design-system.md §7).',
-    consume: 'load as JSON / `@laticent/lattice/components.json`',
+  'docs/layouts.json': {
+    purpose: 'Machine-readable layout catalog (axes, tags, slots, skeletons, when/anti/related) — the JSON an agent or tool loads to pick a layout. A new field keeps `schemaVersion`; removing or renaming a field, or changing what one means, bumps it (design/design-system.md §7).',
+    consume: 'load as JSON / `@laticent/lattice/layouts.json`',
   },
-  'docs/components.pick.md': {
+  'docs/layouts.pick.md': {
     purpose:
-      'The component PICK list — one line per component (bucket, axes, capacity + escalation target, tags, neighbors, purpose). Skim or grep it to CHOOSE a component; components.json is the full machine record, and the component\'s own docs.md is for authoring inside it.',
+      'The layout PICK list — one line per layout (bucket, axes, capacity + escalation target, tags, neighbors, lead line). Skim or grep it to CHOOSE a layout; layouts.json is the full machine record, and the layout\'s own docs.md is for authoring inside it.',
     consume: 'read directly / grep',
   },
-  'docs/components.md': {
-    purpose: 'Canonical single-file component reference (plain Markdown): every component\'s slots, variants, when/why, anti-patterns. The browsable edition — live previews + an in-browser editor — is the docs-site component pages.',
+  'docs/layouts.md': {
+    purpose: 'Canonical single-file layout reference (plain Markdown): every layout\'s slots, variants, when/why, anti-patterns. The browsable edition — live previews + an in-browser editor — is the docs-site layout pages.',
     consume: 'read directly / link from docs',
   },
 };

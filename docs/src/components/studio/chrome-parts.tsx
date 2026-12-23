@@ -215,7 +215,7 @@ export function PostureDial({ posture, quietened, revealCraft, onChange }: { pos
 					<Tip key={s.id} label={lit && transient ? `${s.hint} · showing now — click to make it your saved home` : s.hint}>
 						{/* COLOR, both arms, deliberately (2026-08-16 toolbar placement review):
 						    · UNSELECTED was `text-muted-foreground` → `--text-muted`, which every theme
-						      documents as "decorative / de-emphasized … WCAG-exempt" (themes/cuoio/cuoio.css:108).
+						      documents as "decorative / de-emphasized … WCAG-exempt" (palettes/cuoio/cuoio.css:108).
 						      On 12px semibold that is a 1.4.3 AA FAILURE — measured 2.64:1 in cuoio light,
 						      and below 4.5:1 in 21 of 36 palette×mode combos. These are load-bearing labels:
 						      the two stops you are NOT on are exactly the ones you must read to decide where
@@ -441,7 +441,7 @@ export function ActivityRail({
 			<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment &amp; fixes" caption="Coach" active={state.assistant === 'coach'} recent={state.recent === 'coach'} onClick={() => onAssistant('coach')}><Gauge className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" active={state.assistant === 'chat'} recent={state.recent === 'chat'} onClick={() => onAssistant('chat')}><ChatIcon className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Live" hint="Live — edit together: invite, people, session chat" caption="Live" active={state.assistant === 'live'} recent={state.recent === 'live'} onClick={() => onAssistant('live')}><UsersRound className="size-[18px]" /></BarIcon>
-			<BarIcon label="Open Library" hint="Library — saved themes, components &amp; finishes" caption="Library" active={state.assistant === 'library'} recent={state.recent === 'library'} onClick={() => onAssistant('library')}><FileBox className="size-[18px]" /></BarIcon>
+			<BarIcon label="Open Library" hint="Library — saved palettes, layouts &amp; finishes" caption="Library" active={state.assistant === 'library'} recent={state.recent === 'library'} onClick={() => onAssistant('library')}><FileBox className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Reader views" hint="Reader views — a subset of the deck for one kind of reader" caption="Views" active={state.assistant === 'lenses'} recent={state.recent === 'lenses'} onClick={() => onAssistant('lenses')}><LensIcon className="size-[18px]" /></BarIcon>
 			<Separator className="my-1 w-6" />
 			<span className="font-mono text-[8px] font-bold uppercase tracking-widest text-muted-foreground/70">Set</span>

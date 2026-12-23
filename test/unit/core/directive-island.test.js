@@ -129,11 +129,11 @@ describe('the red team\'s shapes', () => {
     for (const s of ['> <!--\n    > _class: kpi\n> -->\n', '> <!--\n\t> _class: kpi\n> -->\n']) assert.deepEqual(scanned(s), engine(s), JSON.stringify(s));
   });
   test('a BOM after the front matter is text, so the comment under it is a paragraph, not a directive', () => {
-    assert.deepEqual(classes('---\ntheme: indaco\n---\n\uFEFF<!-- _class: kpi -->\n# A\n'), [null, null, null]);
+    assert.deepEqual(classes('---\npalette: indaco\n---\n\uFEFF<!-- _class: kpi -->\n# A\n'), [null, null, null]);
   });
   test('two BOMs: one normalization, so the slides line up with chunkBoundaryLines', () => {
     const { chunkBoundaryLines } = require('../../../lib/core/slide-boundaries.mjs');
-    const src = '\uFEFF\uFEFF---\ntheme: indaco\n---\n<!-- _class: kpi -->\n# A\n---\n# B\n';
+    const src = '\uFEFF\uFEFF---\npalette: indaco\n---\n<!-- _class: kpi -->\n# A\n---\n# B\n';
     assert.equal(scanMetaSource(src).slides.length, chunkBoundaryLines(src).length + 1);
   });
   test('a front-matter closer with text after it: lines stay the document\'s, and a comment on it is the first slide\'s', () => {

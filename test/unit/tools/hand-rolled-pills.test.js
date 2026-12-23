@@ -13,7 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const own = require('../../../tools/check-ownership.js');
 
-const KPI = 'lib/components/evidence/kpi/kpi.styles.css';
+const KPI = 'lib/layouts/evidence/kpi/kpi.styles.css';
 const sanctions = [{ file: KPI, count: 2, why: 'trailing code painted by hand' }];
 
 test('the real tree passes, every sanction consumed', () => {
@@ -23,7 +23,7 @@ test('the real tree passes, every sanction consumed', () => {
 });
 
 test('a stylesheet with no sanction that reads a pill token fails, naming the fix', () => {
-  const [e, ...rest] = own.handRolledPillFindings([{ file: 'lib/components/x/x.styles.css', n: 1 }], sanctions.slice(1));
+  const [e, ...rest] = own.handRolledPillFindings([{ file: 'lib/layouts/x/x.styles.css', n: 1 }], sanctions.slice(1));
   assert.equal(rest.length, 0);
   assert.match(e, /x\.styles\.css reads a `--pill-\*` token 1 time\(s\), none sanctioned/);
   assert.match(e, /SANCTIONED_PILL_READS/);

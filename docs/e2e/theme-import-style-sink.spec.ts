@@ -94,10 +94,10 @@ test('an imported theme cannot break out of the preview `<style>` (#1458, #1718)
 	await page.keyboard.press('Escape');
 
 	// Now PIN it to the deck, which is what resolves `activeTheme` and passes the imported
-	// CSS down as `extraTheme` to the preview. (A saved theme is not activated by a `theme:`
+	// CSS down as `extraTheme` to the preview. (A saved theme is not activated by a `palette:`
 	// front-matter key — it is chosen in the Inspector's deck Theme picker.)
 	await openInspector(page);
-	const themePicker = page.getByRole('combobox', { name: 'Choose deck theme' });
+	const themePicker = page.getByRole('combobox', { name: 'Choose deck palette' });
 	await themePicker.click();
 	await page.getByRole('option', { name: 'Hostile' }).click();
 	// The pick TOOK — separated from the assertions below so a flaky menu interaction reads as
@@ -174,7 +174,7 @@ test('an imported theme cannot break out of the preview `<style>` (#1458, #1718)
 // it is stored. This one proves the more basic thing: CSS that reaches OFF THE DEVICE
 // should not be stored at all.
 //
-// `lib/theme/gate.js` already ran live in Foundry, but only to pause the CSS out of
+// `lib/palette/gate.js` already ran live in Foundry, but only to pause the CSS out of
 // the preview and tell the author why — `canSave` never consulted it. So the blocking
 // rung guarded a preview and not the library, and the `.zip` path — the one place in
 // HARD RULE #22's threat model where the author and the victim are different people —

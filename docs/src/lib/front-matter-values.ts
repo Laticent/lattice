@@ -9,10 +9,10 @@ import { OFFERED_SETTINGS } from './front-matter-keys';
 // The front-matter keys whose VALUE vocabulary the engine publishes in the lint vocab
 // (lib/authoring/lint.js `buildVocab`) — key → vocab field, read off the engine's table
 // (lib/core/deck-settings.js `vocab`). Reading the engine's own list means the editor can
-// never offer a value the linter then flags, or miss one it accepts. `theme:` is completed
+// never offer a value the linter then flags, or miss one it accepts. `palette:` is completed
 // from the deck's palettes (built-in AND saved, 1c below), `pace:` from its own catalog (1e),
 // `finish:` from the built-in and saved finishes (3).
-const OWN_VALUE_SOURCES = new Set(['theme', 'pace', 'finish']);
+const OWN_VALUE_SOURCES = new Set(['palette', 'pace', 'finish']);
 export const VOCAB_VALUE_FIELDS: Record<string, string> = Object.fromEntries(
 	OFFERED_SETTINGS.filter((r) => r.vocab && !OWN_VALUE_SOURCES.has(r.key)).map((r) => [r.key, r.vocab as string]),
 );

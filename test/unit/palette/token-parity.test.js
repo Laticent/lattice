@@ -14,7 +14,7 @@
  * derive by opacity from a seam (--on-accent / --text-body) the theme owns.
  *
  * If this fails: the named theme is missing a curated token. Define it in
- * themes/<name>/<name>.css with the palette's own value — do not rely on the fallback.
+ * palettes/<name>/<name>.css with the palette's own value — do not rely on the fallback.
  */
 
 const { test, describe } = require('node:test');
@@ -23,12 +23,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { baseThemeNames } = require('../../helpers/palette');
 
-const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
+const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
 
 // SCOPE COMES FROM THE MANIFESTS, not a hardcoded list. The hardcoded array this
 // replaces named 13 themes and omitted `carta` — a shipped base palette — so this
 // suite silently never tested it, and a hardcoded list cannot report what is missing
-// from it. `themes/<name>/<name>.manifest.json` declares `role: "base"`, and
+// from it. `palettes/<name>/<name>.manifest.json` declares `role: "base"`, and
 // `checkThemeRoles` (tools/check-ownership.js) proves that declaration against the
 // file's own imports. See engineering/decisions/2026-08-09-theme-token-contract.md.
 const THEMES = baseThemeNames();
@@ -45,7 +45,7 @@ const CONTRACT = [
   'on-cat-pale', 'on-cat-edge',
   // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
   // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
-  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so only the palette can
+  // The ramps and the text tiers (spec/PALETTE-1.0.md §4.1): the engine declares none of them, so only the palette can
   // own them. test/unit/palette/ramps.test.js holds their properties.
   ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
   'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',

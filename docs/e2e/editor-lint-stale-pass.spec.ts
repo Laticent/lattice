@@ -4,7 +4,7 @@ import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection,
 
 // A LINT PASS THAT OUTLIVES ITS CONFIGURATION NEVER LANDS (Editor.tsx `lintGenRef`, PR #3040).
 //
-// The deck editor keeps one CodeMirror view when the component list arrives or inline validation is
+// The deck editor keeps one CodeMirror view when the layout list arrives or inline validation is
 // switched, and reconfigures its linter in place. A pass started before the switch can still be waiting
 // on the lint core, 256 KB that loads on first use. Before the generation guard, that pass resumed after
 // validation went off and put back an underline and a lit "Fix all" that did nothing. jsdom pins the guard

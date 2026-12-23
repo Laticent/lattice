@@ -7,7 +7,7 @@
  * a label and up to 4x narrow on a glyph (`·`): the kernel wrapped too late and set names over each other. The sketch
  * finish paints it in the hand, about 17% wider, and a pie's key set a name under its value. The phone dispatch now
  * sets the slide's body face and the table carries Inter. Since #3666 S5 the face is the design voice's
- * (lib/theme/voice.js `bodyFamilyOf`, the family `--font-body` resolves to), and the table's row is keyed by that
+ * (lib/palette/voice.js `bodyFamilyOf`, the family `--font-body` resolves to), and the table's row is keyed by that
  * family (shared/chart-form-state.js `rowOfFamily`), not by a hand list of class names.
  */
 const { describe, test } = require('node:test');
@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const { TYPOGRAPHY_SETS } = require('../../../lib/core/resolve-typography.js');
 const { textWidth, wrapWords } = require('../../../lib/plugins/chart-family/shared/text-measure.js');
 const { withBodyFace, bodyFace, rowOfFamily, ROW_OF_FAMILY } = require('../../../lib/plugins/chart-family/shared/chart-form-state.js');
-const { bodyFamilyOf } = require('../../../lib/theme/voice.js');
+const { bodyFamilyOf } = require('../../../lib/palette/voice.js');
 
 const bodyFaceOf = (tokens) => rowOfFamily(bodyFamilyOf(tokens));
 const INTER_SETS = Object.values(TYPOGRAPHY_SETS).filter((s) => s.body === 'Inter').map((s) => s.cls);

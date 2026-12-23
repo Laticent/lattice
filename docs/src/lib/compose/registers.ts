@@ -106,7 +106,7 @@ export function activeRegister(state: EditorState): Reg | null {
 // anchors: `['h1']` for the title family, `['h2']` for body classes, `['h1','h2']` for a class whose
 // heading slot lists both (e.g. `journey`), and an EMPTY `[]` for a KNOWN class the grammar gives no
 // heading slot at all (e.g. big-number, whose hero is a list item, not a heading). Built at the
-// docs-site build from every component manifest's heading/title slot (`dist/docs/grammar.json`), so
+// docs-site build from every layout manifest's heading/title slot (`dist/docs/grammar.json`), so
 // Compose offers the SAME heading the engine renders — one source of truth (HARD RULE #1). A class
 // ABSENT from the map (an unrecognized `_class`) falls back to permissive (both).
 export type SlideHeadings = Record<string, ('h1' | 'h2')[]>;
@@ -118,7 +118,7 @@ export type SlideHeadings = Record<string, ('h1' | 'h2')[]>;
 // shape (and the same one-source-of-truth reasoning) as `SlideHeadings` above.
 export type SlideBlocks = Record<string, string[]>;
 
-// Components whose grammar has no place for a table — the door Compose withholds.
+// Layouts whose grammar has no place for a table — the door Compose withholds.
 //
 // THE CRITERION: does this layout render a PRIMARY FIGURE or a FIXED ANATOMY that owns the
 // stage? If it does, a table is not a second block, it is a competitor for the canvas — and
@@ -143,9 +143,9 @@ export type SlideBlocks = Record<string, string[]>;
 // that a table is the wrong KIND of content there, so they keep the door.
 //
 // CURATED, NOT DERIVED, and two failed derivations are why. A regex over manifest slots
-// answers "does this component DECLARE a table?" — a different question, and it hid the
+// answers "does this layout DECLARE a table?" — a different question, and it hid the
 // control on 57 of 61 including `content`. A DOM census for `svg/pre/img/canvas` misses every
-// component that builds its figure from divs and CSS (kanban, cycle, progress, matrix-2x2,
+// layout that builds its figure from divs and CSS (kanban, cycle, progress, matrix-2x2,
 // verdict-grid, kpi, big-number all read as 0% and are not). Both instruments have blind
 // spots; the list is judged, with the measurements as evidence.
 //
@@ -231,7 +231,7 @@ const TABLE_UNSUITED = new Set([
  * Does Compose offer the Insert menu's Table item on the caret's slide?
  *
  * PERMISSIVE BY DEFAULT, on the same guards `rendersBlock` carries: an unclassed slide and
- * an unrecognized `_class` both say yes, so a new or custom component is never silently
+ * an unrecognized `_class` both say yes, so a new or custom layout is never silently
  * stripped of the control. Only a name on the curated list above withholds it. The LAST
  * `_class` token that matches wins, matching the engine's directive semantics, and the
  * lookup is a `Set` so a slide naming `constructor` cannot reach up a prototype chain.
@@ -239,7 +239,7 @@ const TABLE_UNSUITED = new Set([
  * What KEEPS the door, and why it is the shorter list: `content` (the catch-all body
  * layout), the open list-flow layouts a table can legitimately join (list, list-tabular,
  * list-steps, agenda, actors, checklist, inventory, q-and-a,
- * policy-recommendation, regulatory-update), and the four components whose table IS the
+ * policy-recommendation, regulatory-update), and the four layouts whose table IS the
  * content (table, matrix-grid, obligation-matrix, roadmap).
  */
 export function slideTakesTable(directives: string[]): boolean {
@@ -255,7 +255,7 @@ export function slideTakesTable(directives: string[]): boolean {
 }
 
 /** The curated set, exported for the census test that keeps it from rotting when a
- *  component is renamed or retired. Not for runtime use — call `slideTakesTable`. */
+ *  layout is renamed or retired. Not for runtime use — call `slideTakesTable`. */
 export const TABLE_UNSUITED_NAMES: readonly string[] = [...TABLE_UNSUITED];
 
 // The WHOLE `_class:` payload — every token, not just the leading one `classNameOf` takes — is
@@ -298,15 +298,15 @@ function rendersBlock(directives: string[], block: 'key-insight' | 'below-note',
 	// Read EVERY token of the directive, not just the first.
 	//
 	// `classNameOf` takes one token, which is all the heading gate needs — but a class
-	// payload is a token LIST and the component name is not required to lead it.
+	// payload is a token LIST and the layout name is not required to lead it.
 	// `<!-- _class: dark quote -->` is ordinary, legal authoring, and matching the first
 	// token alone resolved it to `dark`, found no entry, and fell through to permissive.
 	// That is not a cosmetic miss: the register the gate then offered was `insight`, and
 	// applying it to a quote's blockquote UNWRAPS it — the quotation becomes a plain
 	// paragraph and the slide's whole content is gone. Found by the red-team pass.
 	//
-	// Scan for the token the map actually knows. The map is keyed by component name and
-	// modifiers are never keys, so the first hit is the component; `Object.hasOwn` keeps
+	// Scan for the token the map actually knows. The map is keyed by layout name and
+	// modifiers are never keys, so the first hit is the layout; `Object.hasOwn` keeps
 	// a slide naming `constructor` off the prototype chain.
 	let declared: string[] | undefined;
 	for (const d of directives) {

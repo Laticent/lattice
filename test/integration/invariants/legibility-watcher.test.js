@@ -135,7 +135,7 @@ describe('type-floor watcher — the live runtime, on the real bundle', () => {
     // A fixture that is below the floor ON PURPOSE. This used to be the state-chart gallery,
     // which stopped tripping the floor when that chart learned to wrap (2026-09-24) — and the
     // test then failed on "the author still gets the stderr report", a fixture going legible
-    // rather than the watcher breaking. An accident of one component's density is not a
+    // rather than the watcher breaking. An accident of one layout's density is not a
     // fixture; `type-floor-dense.md` says what it is for.
     const deck = path.join(ROOT, 'test', 'fixtures', 'type-floor-dense.md');
     const out = path.join(dir, 'fluid.pdf');

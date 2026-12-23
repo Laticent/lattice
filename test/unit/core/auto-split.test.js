@@ -8,7 +8,7 @@
  *
  * What these tests pin, and why each one is here rather than being obvious:
  *
- *   · the CUT is one member per page — not a packed chunk, at any count, for any component;
+ *   · the CUT is one member per page — not a packed chunk, at any count, for any layout;
  *   · the ENVELOPE is cover → bodies → closing, and the closing page carries the trailing
  *     material (note AND key insight) that used to be split between a body page and a page
  *     of its own;
@@ -58,7 +58,7 @@ describe('core: the cut is ONE structural element per page', () => {
 
   test('the count does not change the pacing — 3 members and 30 members both atomize', () => {
     // The retired policy packed by `sweet ?? soft ?? hard`, so the cut moved with the
-    // component's authoring budget. It no longer reads those numbers at all.
+    // layout's authoring budget. It no longer reads those numbers at all.
     assert.equal(sections(split(docify(sec('cards', `<h2>T</h2>${list(3)}`))).html), 4);
     assert.equal(sections(split(docify(sec('cards', `<h2>T</h2>${list(30)}`))).html), 31);
   });
@@ -166,8 +166,8 @@ describe('core: the carousel points at what is next — on EVERY run', () => {
   const sigsOf = (html) => [...html.matchAll(/<div class="lat-split-rel"[^>]*>([\s\S]*?)<\/div>/g)]
     .map((m) => textOf(m[1]));
 
-  test('a component declaring NO relationship still gets a forward pointer', () => {
-    // The signal used to require `capacity.relationship`, which four of sixty-one components
+  test('a layout declaring NO relationship still gets a forward pointer', () => {
+    // The signal used to require `capacity.relationship`, which four of sixty-one layouts
     // declare — so the ordinary bulleted slide split into pages with nothing joining them.
     const out = applyRelationshipSignals(split(docify(sec('cards', `<h2>T</h2>${steps}`))).html, cap);
     assert.deepEqual(sigsOf(out), ['Circulate', 'Sign off']);
@@ -202,9 +202,9 @@ describe('core: the carousel points at what is next — on EVERY run', () => {
 
 // ── A RECIPE THAT DECLINES FALLS THROUGH TO THE DERIVED AXIS ────────────────────────────
 //
-// `splitDoc` used to `return whole` the moment a component's declared carousel strategy handed
+// `splitDoc` used to `return whole` the moment a layout's declared carousel strategy handed
 // back null, so a VARIANT whose rendered DOM was not the shape that one strategy reads never
-// split at all — however plain its seam. Measured on the component galleries at portrait:
+// split at all — however plain its seam. Measured on the layout galleries at portrait:
 // `compare-prose axis` renders numeral-led facet cards instead of two panes (`readSubjects`
 // found no sides), `split-panel pullquote` leads with the quote and carries no `<h2>`
 // (`readFeature` found no feature). Both hold a top-level list of independent members, both

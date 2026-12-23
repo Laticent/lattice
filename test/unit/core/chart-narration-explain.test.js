@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { narrateBullet, narrateWordCloud, narrateStateChart, narrateChart } = require('../../../lib/core/chart-narration.js');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE EXPLAIN LAYER. These three components were read rather than explained: the
+// THE EXPLAIN LAYER. These three layouts were read rather than explained: the
 // numbers reached the voice and what they MEANT did not. Each test below pins one
 // thing the narration now says that it did not before, or one thing it must still
 // refuse to say. Every one was mutation-checked against the implementation.
@@ -192,7 +192,7 @@ test('word-cloud — names the encoding, then reads RANK rather than reciting co
 test('word-cloud — past the cap it NAMES the remainder instead of reading a wall', () => {
   // The gallery's stress slide is twenty terms. It used to read twenty numbers
   // aloud; the docs call eight to twenty the working range, so this is the NORMAL
-  // case for this component rather than an edge one.
+  // case for this layout rather than an edge one.
   const twenty = ['## Stress.', ''].concat(
     ['component 512', 'variant 327', 'manifest 261', 'gallery 204', 'function 168', 'form 139',
       'substance 116', 'transform 94', 'selector 77', 'palette 63', 'cascade 51', 'bundle 42',
@@ -561,9 +561,9 @@ test('CHECKER 2 — a real chain is still called one', () => {
 });
 
 test('CHECKER 8 — a missing frame is never spoken as the word "null"', () => {
-  // `frameFor` returns null for an unframed component. Today's roster gate catches a
-  // missing frame, but only for a component inside PICTURE_DATA_LAYOUTS — a future
-  // pilot on a `flow` component sits outside that filter, so the guard has to be at
+  // `frameFor` returns null for an unframed layout. Today's roster gate catches a
+  // missing frame, but only for a layout inside PICTURE_DATA_LAYOUTS — a future
+  // pilot on a `flow` layout sits outside that filter, so the guard has to be at
   // the interpolation.
   const CN = require('../../../lib/core/chart-narration.js');
   const { PROJECTION } = require('../../../lib/core/projection-catalog.generated.mjs');

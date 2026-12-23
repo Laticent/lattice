@@ -45,7 +45,7 @@ by AI deck roulette — reads the headline and files it with the tools that
 burned them. Meanwhile the site's strongest material (the comparison page's
 receipts, the determinism argument, the agent-era split of "the AI writes, the
 engine renders") sits two clicks deep. And a product whose entire pitch is
-*consistency* publishes three different component counts across five surfaces —
+*consistency* publishes three different layout counts across five surfaces —
 none of them the engine's actual 55.
 Fix the aim, surface the receipts, make the numbers agree, and give the
 non-terminal majority something to do besides leave.
@@ -115,7 +115,7 @@ Each item below is followed by where the current site stands.
    with inconsistent numbers: landing says "Fifty-two layouts" (twice), the
    introduction and features page say 53, and the README manages all three
    published counts by itself — "20+ more" (line 13), "Fifty-two components"
-   (line 26), and "53 components." (line 109). The engine actually ships
+   (line 26), and "53 layouts." (line 109). The engine actually ships
    **55** (`loadAll()` count; `contact` and `wifi` are in no marketing
    count), across **13** buckets — the features page still says 12 in three
    places. It even prints "Counts are live against the engine" over
@@ -123,8 +123,8 @@ Each item below is followed by where the current site stands.
 3. **Mix dialects mid-card.** One Why card is titled "Brand colors live in
    one file" and its body says "never name a colour." British spellings on
    the landing also violate HARD RULE #21. ← Present (landing, features).
-4. **Speak internal jargon to first-time visitors.** "Function · Form ·
-   Substance · Finish," "the authoring contract," "the owned engine" — team
+4. **Speak internal jargon to first-time visitors.** "Function · Form · <!-- rename-vocabulary: keep (quotes the old site copy) -->
+   Substance · Finish," "the authoring contract," "the owned engine" — team <!-- rename-vocabulary: keep (quotes the old site copy) -->
    vocabulary leaking into first-touch surfaces. ← Present (landing card 5,
    next-steps card, getting-started).
 5. **Make the very first documented command fail.** Getting-started's two
@@ -289,20 +289,20 @@ on-ramp; math still gets its card.
   is exactly the drift the section says Lattice prevents.
 
 **Card 5**
-- From: title `Fifty-two layouts, one vocabulary.`, body `Function · Form ·
-  Substance · Finish organizes the catalog, so "which layout do I want?" has
+- From: title `Fifty-two layouts, one vocabulary.`, body `Function · Form · <!-- rename-vocabulary: keep (quotes the old site copy) -->
+  Substance · Finish organizes the catalog, so "which layout do I want?" has <!-- rename-vocabulary: keep (quotes the old site copy) -->
   an answer that isn't *scroll the gallery*.`
 - To: title `Layouts you ask for by name.`, body `You ask for a verdict grid,
   a derivation, a statute stack — the name says what the slide does. "Which
   layout do I want?" has an answer that isn't *scroll the gallery*.`
-- Why: Function·Form·Substance·Finish is team vocabulary; it earns its place
+- Why: Function·Form·Substance·Finish is team vocabulary; it earns its place <!-- rename-vocabulary: keep (quotes the old site copy) -->
   on the story page and in docs, not in a first-touch card. The three named
   layouts do the same job in words a visitor already owns.
 
 ### 5.4 Landing restyle section (`index.astro`)
 
 - From (lead): `Watch a single slide move through every palette — in light or
-  dark. Brand colours live in one file and the components never name a
+  dark. Brand colours live in one file and the layouts never name a
   colour, so a whole deck restyles by editing one theme: line.`
 - To: `Watch a single slide move through every palette — in light or dark.
   Brand colors live in one file and the layouts never name a color, so a
@@ -387,7 +387,7 @@ for GA" from the one audience that can adopt today. Instead:
 - From (title): `Lattice — boardroom-quality slide decks from Markdown`
 - To: `Lattice — Markdown to boardroom-ready slide decks (PDF, PPTX)`
 - From (description): `Lattice turns a plain Markdown file into a
-  boardroom-quality slide deck. Pick a named component per slide; the engine
+  boardroom-quality slide deck. Pick a named layout per slide; the engine
   assembles every deck against one palette.`
 - To: `Write plain Markdown, pick a layout per slide, and Lattice renders a
   polished PDF, PPTX, or HTML deck with one palette and zero design work.
@@ -414,7 +414,7 @@ for GA" from the one audience that can adopt today. Instead:
 - To (until the galleries are restored under `examples/`):
   `node lattice-emulator.js test/integration/baseline-decks/gallery.md gallery.pdf`
   — and drop the `gallery-mermaid` line entirely (no such deck exists; the
-  Mermaid story is told by the diagram components in the main gallery).
+  Mermaid story is told by the diagram layouts in the main gallery).
 - Also fix the follow-up sentence `Open examples/gallery.pdf — that is the
   fastest answer…` to match, the same command at README line 232, and the
   introduction's GitHub link to `examples/gallery.pdf` (currently a 404).
@@ -446,14 +446,14 @@ for GA" from the one audience that can adopt today. Instead:
 
 ### 5.9 README
 
-- From: `…every slide is a deliberate component — title, diagram,
+- From: `…every slide is a deliberate layout — title, diagram,
   compare-prose, split-panel, verdict-grid, and 20+ more —`
-- To: `…every slide is a deliberate component — title, diagram,
+- To: `…every slide is a deliberate layout — title, diagram,
   verdict-grid, and dozens more —` (also trims the five-item em-dash pile
   the prose round flagged as too much for one breath)
-- From: `Fifty-two components, one syntax you already know`
-- To: `More than fifty components, one syntax you already know`
-- Also fix line 109's `**53 components.**` to the same "more than fifty"
+- From: `Fifty-two layouts, one syntax you already know`
+- To: `More than fifty layouts, one syntax you already know`
+- Also fix line 109's `**53 layouts.**` to the same "more than fifty"
   form — the README alone currently carries three different counts ("20+
   more", "Fifty-two", "53"), the doc's single best exhibit for §4 item 2.
 - Why: "20+ more" undersells by 30; every fixed number rots (§7.3 — and note
@@ -467,11 +467,11 @@ for GA" from the one audience that can adopt today. Instead:
 
 ### 5.10 Introduction (`introduction.md`) and comparison (`comparison.astro`)
 
-- From (intro): `Fifty-three components in all — and you reach every one of
+- From (intro): `Fifty-three layouts in all — and you reach every one of
   them with the same Markdown…`
-- To: `More than fifty components in all — and you reach every one of them
+- To: `More than fifty layouts in all — and you reach every one of them
   with the same Markdown…`
-- From (comparison, weaknesses card): `Markdown, a CLI, 53 components, and an
+- From (comparison, weaknesses card): `Markdown, a CLI, 53 layouts, and an
   authoring contract with rules.`
 - To: `Markdown, a CLI, more than fifty layouts, and an authoring contract
   with rules.` (the "authoring contract" phrase is fine *here* — this card is
@@ -505,7 +505,7 @@ for GA" from the one audience that can adopt today. Instead:
   this page's honesty bar is its whole personality.
 - From: `Every palette ships a dark variant. Switch the whole deck in one
   line.` To: `Nearly every palette pairs a dark variant — carbone is
-  dark-native. Switch the whole deck in one line.` Why: `themes/` has no
+  dark-native. Switch the whole deck in one line.` Why: `palettes/` has no
   `carbone-dark.css`; the README already hedges this correctly ("most with a
   paired dark-canvas variant") and the features page shouldn't overclaim
   what the README doesn't (checker catch).
@@ -544,8 +544,8 @@ for GA" from the one audience that can adopt today. Instead:
 If the H1 changes on positioning grounds (§3), the same auto-generation
 language has to leave its other first-touch homes, or the collision just
 moves:
-- `introduction.md` ("Authors… write the words, pick a component, and the
-  deck assembles itself.") → `…write the words, pick a component, and the
+- `introduction.md` ("Authors… write the words, pick a layout, and the
+  deck assembles itself.") → `…write the words, pick a layout, and the
   engine does the rest.`
 - `docs/src/playground/theme-studio.js` sample slide headline
   (`# The deck builds itself.`) → `# The deck is already designed.` — the
@@ -589,14 +589,14 @@ while the features-page footer includes both — one footer nav, shared.
 2. **One word for the thing: "layout" on marketing surfaces, "component" in
    reference docs**, glossed on first use in docs ("components — the named
    slide layouts"). Today the hero says layout, the intro and features page
-   say component, and the landing itself carries both (checker correction:
+   say layout, and the landing itself carries both (checker correction:
    an earlier draft claimed the features page "says both" — it doesn't; grep
    finds only "component" there). Pick per-surface and hold it — including
    within the landing: the next-steps card titled "Component reference"
    becomes "Browse the layouts" (the `/components/` URL can stay). The
    README sits on the *reference* side and keeps "component" — it's the
    front door for people about to read code. Two execution caveats:
-   - From `design/concepts.md`: internally, **component** is the canonical
+   - From `design/concepts.md`: internally, **layout** is the canonical
      term of art, and "layout" already names something else — the Form/Frame
      axis (how a slide is composed). "Layout" is strictly a visitor-facing
      simplification; reference docs, manifests, and anything the concept map
@@ -654,7 +654,7 @@ while the features-page footer includes both — one footer nav, shared.
    trigger `client:visible`.
 5. **Off-path tooling finding, logged per HARD RULE #18:** the US-English
    scan in `tools/check-ownership.js` counts gitignored generated artifacts
-   when they exist on disk (`docs/public/components.md`,
+   when they exist on disk (`docs/public/layouts.md`,
    `docs/public/playground/v/<hash>/…` — written by the docs dev/build).
    A clean checkout passes; a tree that has run the docs site fails
    `build:check` and the pre-push hook at 1529 > 1364 through no change of
@@ -670,7 +670,7 @@ while the features-page footer includes both — one footer nav, shared.
    very PR's commit (running the docs dev server for the screenshot pass
    regenerated the artifacts, 1351 → 1517), which put it on the path per
    HARD RULE #18 — the scan now skips `docs/public/playground/v/` and
-   exempts the staged `docs/public/components.md`, verified green with the
+   exempts the staged `docs/public/layouts.md`, verified green with the
    artifacts present on disk.
 
 ## 9. Independent checks run on this review
@@ -746,7 +746,7 @@ couplet arithmetic was wrong (said three, is four) → fixed above; §9
 recorded verifying `pricing`, a name the copy no longer uses (the current
 name-drops — `big-number`, `gantt`, `verdict-grid`, `statute-stack` — are
 all real manifests; "a derivation" in card 5 is deliberate shorthand for
-the math component's derivation chains); the "cut" X-not-Y record clarified
+the math layout's derivation chains); the "cut" X-not-Y record clarified
 (above); §7.3's palette-count coverage was missing from §5.11 → added;
 §7.2 didn't assign the README a side → assigned (reference side);
 list-indentation normalized. Clean: all §N / inversion-#N
@@ -840,7 +840,7 @@ deviates from the doc, the deviation and its reason:
    `examples/gallery.pdf`.** The gallery's source of truth stays the
    baseline fixture (HARD RULE #8); `docs/scripts/sync-portal.mjs` stages
    the committed PDF into `docs/public/` at build (gitignored, like
-   `components.md`). The hero and introduction link the served URL — the
+   `layouts.md`). The hero and introduction link the served URL — the
    §5.1 veto (never link the test path from the hero) is honored.
 3. **`marp: true` stays in the getting-started example.** §8.2's flag is a
    product/engine change (front-matter contract), out of scope for a copy
@@ -857,11 +857,11 @@ deviates from the doc, the deviation and its reason:
    instead of `node lattice-emulator.js …` — verified by running it against
    the real gallery fixture (87 slides rendered). The emulator filename
    itself (§8.1) is unchanged; npm publish stays pending.
-6. **Comparison's "53 components across 12 buckets" summary** became "more
-   than fifty components across thirteen buckets" (hand-written prose on a
+6. **Comparison's "53 layouts across 12 buckets" summary** became "more
+   than fifty layouts across thirteen buckets" (hand-written prose on a
    page with no manifest load; §7.3's vague-where-not-generated rule). The
    features page, which already pays the build cost, generates its counts
-   and per-bucket name lists from the manifests and theme tokens.
+   and per-bucket name lists from the manifests and palette tokens.
 
 ### §12b — inversion round on the implementation (third check round)
 
@@ -877,15 +877,15 @@ inspected). Its two HIGH findings were fixed before the PR opened:
    rasterized and verified clean.
 2. **"Every layout" was false.** Getting-started said the gallery
    "exercises every layout" and the introduction said it "shows every
-   component the engine knows" — 24 of 55 components (the whole legal
+   layout the engine knows" — 24 of 55 layouts (the whole legal
    bucket among them) are not in the deck. The copy was corrected to "an
    87-slide tour of the system," and "every component" pointed only at
    `/components/`. **Closed by the follow-up `feat/gallery-full-coverage`
-   PR**: the gallery now exercises all 55 components (115 slides), every
+   PR**: the gallery now exercises all 55 layouts (115 slides), every
    new page was visually reviewed by two independent agents, the two
    legal slides ship as `dark` variants (their tier labels ghost on the
    mustard light canvas — a theme-pairing defect the dark canvas
-   sidesteps), and the pre-existing component render defects the new
+   sidesteps), and the pre-existing layout render defects the new
    coverage exposed (quadrant sizing + five polish items) are tracked in
    issue #680. The "every layout" claims are restored, now true.
 

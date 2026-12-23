@@ -7,7 +7,7 @@
  * pointing at jsdelivr, and four places read `options.x || <that constant>`. A host
  * that simply did not pass a URL got the CDN, silently, and it worked — so nothing
  * ever failed to reveal it. The landing page was live on that path: `index.astro`
- * gates its `diagram` field card on ```mermaid (via CARD_COMPONENTS) and passed no `mermaidUrl`, so
+ * gates its `diagram` field card on ```mermaid (via CARD_LAYOUTS) and passed no `mermaidUrl`, so
  * the most-visited page on the site executed `mermaid@11` — a FLOATING major, so
  * whatever 11.x jsdelivr was serving that day — with no `integrity` attribute,
  * inside the preview frame, on the surface that holds the user's OpenRouter key.

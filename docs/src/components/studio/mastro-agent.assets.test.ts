@@ -9,8 +9,8 @@ beforeAll(async () => {
 	initChatAgent(chatAgentDeps());
 });
 
-const LIB: AgentLibrary = { componentDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
-const DECK = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title} -->\n# Hi';
+const LIB: AgentLibrary = { layoutDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
+const DECK = '---\npalette: indaco\n---\n\n<!-- @meta{layout=title} -->\n# Hi';
 
 const info = (name: string, over: Partial<AssetInfo> = {}): AssetInfo => ({ name, kind: 'image', width: 3000, height: 2000, bytes: 1000, scope: 'library', ...over });
 

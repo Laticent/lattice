@@ -80,10 +80,10 @@ test('a change rebuilds unless every path is one no build reads', () => {
   const none = { install: false, docsInstall: false, build: false, docs: false };
   const both = { install: false, docsInstall: false, build: true, docs: true };
   assert.deepEqual(rebuildFor(['docs/scripts/ios-safari/studio-probe.js', 'followups.d/x.md', 'changelog.d/y.fixed.md']), none);
-  // These all feed a build: build:e2e runs docs/scripts/*.mjs, .md feeds the site and component docs, decks feed the portal.
+  // These all feed a build: build:e2e runs docs/scripts/*.mjs, .md feeds the site and layout docs, decks feed the portal.
   assert.deepEqual(rebuildFor(['docs/scripts/csp.mjs']), both);
   assert.deepEqual(rebuildFor(['docs/src/content/guide.md']), both);
-  assert.deepEqual(rebuildFor(['lib/components/statement/quote/quote.docs.md']), both);
+  assert.deepEqual(rebuildFor(['lib/layouts/statement/quote/quote.docs.md']), both);
   assert.deepEqual(rebuildFor(['test/integration/baseline-decks/gallery.md']), both);
   assert.deepEqual(rebuildFor(['lib/core/pane-css.js']), both);
   assert.deepEqual(rebuildFor(['docs/package-lock.json']), { ...both, docsInstall: true });

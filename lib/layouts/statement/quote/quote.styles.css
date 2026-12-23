@@ -1,0 +1,63 @@
+/* quote — statement.canvas.quote
+ *
+ * Authoring DOM:
+ *   section > blockquote > p   the quotation
+ *   blockquote + p             the attribution: the ONE paragraph right after the quote.
+ *                              A later paragraph is body text, not a second credit.
+ *
+ * See lib/layouts/quote/quote.manifest.json for the component contract.
+ */
+
+
+
+section.quote > .cell-stage { display:flex; flex-direction:column; justify-content:safe center; align-items:center; }
+section.quote blockquote {
+  position:relative;
+  background:var(--bg-alt); border:1px solid var(--border);
+  border-radius:1.40625cqi;
+  box-shadow:var(--elevation-card); /* Struck: zero-blur, PDF-safe, flips light↔dark (base.tokens.css) */
+  padding:var(--sp-lg) var(--sp-xl);
+  max-width:64.0625cqi; width:100%;
+}
+section.quote blockquote::before { content:'\201C'; font-family:var(--font-display); font-size:var(--fs-h1); color:var(--text-muted); line-height:0.8; display:block; padding-bottom:var(--sp-xs); }
+section.quote blockquote::after  { content:'\201D'; font-family:var(--font-display); font-size:var(--fs-h1); color:var(--text-muted); line-height:0.8; display:block; text-align:right; padding-top:var(--sp-xs); }
+section.quote blockquote p { font-family:var(--font-display); font-size:var(--fs-message); font-style:italic; color:var(--text-heading); line-height:var(--lh-snug); margin:0; text-align:center; }
+/* The credit in tracked capitals: in the body sans at meta size it matched the chart labels
+ * and the footer's case, and capitals are the axis that sets it apart (type-hierarchy-study §8, §10). */
+section.quote > .cell-stage > blockquote + p { padding-top:var(--sp-xl); font-size:var(--fs-meta); line-height:var(--lh-snug); letter-spacing:0.1em; text-transform:uppercase; color:var(--text-secondary); text-align:center; }
+/* The coda's note and source line sit under a centered composition, so they center too, as stats' do. */
+section.quote > .cell-coda > .below-note { text-align:center; }
+
+/* ── bare — no card, no quotation-mark glyphs: a plain display-scale
+ * statement (a hook / cold-open line), not a sourced quotation. Keeps the
+ * same italic serif voice as the default quote — only the chrome and the
+ * scale change. */
+section.quote.bare blockquote {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  max-width: 84.375cqi;
+}
+section.quote.bare blockquote::before,
+section.quote.bare blockquote::after { content: none; }
+section.quote.bare blockquote p {
+  font-size: var(--fs-emphasis);
+  line-height: var(--lh-snug);
+}
+section.quote.bare > .cell-stage > blockquote + p {
+  padding-top: var(--sp-xl);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  /* The attribution is the quote's only other content — it names whose words
+   * these are — so it reads at --text-secondary (6.85:1 on --bg), a step above the
+   * quietest text tier. The 4.10:1 this comment used to attribute to --text-muted is
+   * now --muted-mark's number: #1715 split the tier, and --text-muted carries the 4.5
+   * floor rather than an exemption from it. --text-secondary is still right here. */
+  color: var(--text-secondary);
+}
+section.quote.bare > .cell-stage > blockquote + p em { font-style: normal; }
+
+

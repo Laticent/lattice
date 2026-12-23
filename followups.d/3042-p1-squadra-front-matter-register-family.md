@@ -16,8 +16,8 @@ why now   — §12 landed the family's shape (one table of rows over `fm-key`, l
             more than one line, so each needs its own reading, and several need a structured vocabulary the bridge
             does not carry yet (`marksAxes`, `cardTagAxes`, the plugin and logo axes, `typographyNames`).
 where     — lint-core.js, each still to move to lib/authoring/rules/front-matter/:
-            `findUnknownMarks` + `findMarksRenamed` (`marks:`, `chart-finish:`), `findRetiredBackdrop` +
-            `findUnknownBackdrop`, `findUnknownCardTag` (`tag:`), `findUnknownAxisRegister` (the plugin registers,
+            `findUnknownMarks` + `findMarksRenamed` (`marks:`, `chart-finish:`), `findRetiredFinishLayer` +
+            `findUnknownFinishLayer`, `findUnknownCardTag` (`tag:`), `findUnknownAxisRegister` (the plugin registers,
             `image-card`, `logo`, `progress-rail`, `agenda`), `findRetiredLogoKeys`, `findFitRegister`
             (`fit:` and `guards:`), `findRefusedDeckClass` + `findRetiredDeckSwitch` (the deck `class:`),
             `findBookendIssues` (`greeting:`, `closing:`, `lang:`), `findBadRenderTargetValues` +

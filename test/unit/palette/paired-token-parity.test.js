@@ -28,7 +28,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -36,7 +36,7 @@ const path = require('path');
 const { splitLightDark, themeActualModes, listThemeManifests } = require('../../../tools/check-ownership.js');
 
 const ROOT = path.join(__dirname, '../../..');
-const THEMES = path.join(ROOT, 'themes');
+const THEMES = path.join(ROOT, 'palettes');
 const BASE_TOKENS = path.join(ROOT, 'lib/base/base.tokens.css');
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');

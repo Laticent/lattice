@@ -31,7 +31,7 @@ const { splitSections } = require('@laticent/ordito');
 
 // A rendered `form` slide: the masthead band masthead-lift builds, a `.cell-stage`
 // content cell, and the `.cell-footer` chrome cell. The shape every autosplit-eligible
-// component actually reaches the splitter in.
+// layout actually reaches the splitter in.
 const band = ({ eyebrow = '', title = 'Launch readiness', subtitle = '' } = {}) =>
   '<div class="cell-masthead"><div class="masthead-lede">' +
   (eyebrow ? `<p><code>${eyebrow}</code></p>` : '') +
@@ -383,7 +383,7 @@ describe('core: splitEnvelope — readers', () => {
     assert.equal(inner.slice(r.coll.start, r.coll.end).startsWith('<ul>'), true);
   });
 
-  // The `premise` defect (#1234 group C): a component whose transform groups the title
+  // The `premise` defect (#1234 group C): a layout whose transform groups the title
   // and its lede into ONE wrapper. `readMasthead` finds the `<h2>` by regex at any
   // depth, but the lede scan only looked at depth 0 — so the cover got a heading with
   // no lede, and the lede stayed in the body and `partitionAxis` repeated it on EVERY
@@ -441,9 +441,9 @@ describe('core: splitEnvelope — readers', () => {
     assert.match(body, /<div class="premise-claim"><h2>T<\/h2>\s*<\/div>/);
   });
 
-  test('ledeSpansIn: descends exactly ONE level — deeper is component structure, not a masthead', () => {
+  test('ledeSpansIn: descends exactly ONE level — deeper is layout structure, not a masthead', () => {
     // A title buried two levels down is not a "title + lede" group; treating it as one
-    // would let the envelope reach into a component's own DOM and lift a paragraph that
+    // would let the envelope reach into a layout's own DOM and lift a paragraph that
     // belongs to it. Nothing is hoisted, so nothing is lost — it just repeats, which is
     // the pre-existing behavior for a shape the envelope does not understand.
     const deep = `<div class="outer"><div class="inner"><h2>T</h2><p>Not a lede.</p></div></div>${items(3)}`;
@@ -783,7 +783,7 @@ describe('core: split-envelope — footerCell / stripChrome', () => {
   test('stripChrome removes the EXACT chrome strings, and nothing that merely looks like them', () => {
     const slice = `${chrome.header}<div class="chart-header"><h2>T</h2></div>${chrome.footer}`;
     assert.equal(stripChrome(slice, chrome), '<div class="chart-header"><h2>T</h2></div>');
-    // A component's own nested <nav> is not the slide rail and must survive.
+    // A layout's own nested <nav> is not the slide rail and must survive.
     const nested = `${chrome.header}<div><nav class="pager">1</nav></div>`;
     assert.equal(stripChrome(nested, chrome), '<div><nav class="pager">1</nav></div>');
     // Tolerates a slice that begins mid-nesting (kanban's board closes).
@@ -810,7 +810,7 @@ describe('core: deriveAxis — the DOM is the authority, within the manifest\'s 
     // An author's table above an `inventory` slide's record bullets used to derive `row`: the
     // splitter cut between table rows and repeated all six records on all three pages.
     assert.equal(deriveAxis(`<h2>T</h2>${table}${ul}`, ['item']), 'item');
-    // …and symmetrically, a component that really is row-shaped still gets `row`.
+    // …and symmetrically, a layout that really is row-shaped still gets `row`.
     assert.equal(deriveAxis(`<h2>T</h2>${table}${ul}`, ['row']), 'row');
   });
 
@@ -1038,16 +1038,16 @@ describe('core: the CLOSING page carries a two-beat coda without losing or break
 // ── THE AUTHORED MODIFIERS SURVIVE A ROLE SWAP, AS DATA ────────────────────────────────
 //
 // `roleOpenTag` REPLACES the class attribute (a cover is a `content` field, not a `split-panel`)
-// and keeps only the canvas axis. So a component's own variant selectors — declared
+// and keeps only the canvas axis. So a layout's own variant selectors — declared
 // `section.split-panel.cat-3` — could never match a split page, and all eight `cat-N` variants
 // rendered identically once split: the plain `--accent` field, the one thing they exist to say
 // gone. Nothing failed; the pages were the wrong color.
 //
 // They reach the page as `data-split-mods` rather than as classes, which is what makes opting in
-// safe: an attribute cannot collide with any selector already in the bundle, so a component adds
+// safe: an attribute cannot collide with any selector already in the bundle, so a layout adds
 // `[data-split-mods~="cat-3"]` to its own stylesheet and nothing else in the tree moves.
 // The card-row stamp was resolved from the AUTHORED class, which the swap replaces: an `inventory`
-// slide's `data-align="middle"` rode onto a `content` cover no card-row component governs. The live
+// slide's `data-align="middle"` rode onto a `content` cover no card-row layout governs. The live
 // runtime drops it (`stampCardsAlign`), so the Studio's export (which runs the runtime) and the CLI's
 // (which does not) disagreed on every split cover (decisions/2026-10-16-player-as-library-audit.md
 // §11.9). A page the swap leaves governed keeps the engine's stamp, author's choice and all.
@@ -1059,7 +1059,7 @@ describe('core: roleOpenTag drops a card-row stamp the swapped class no longer e
     assert.doesNotMatch(out, /\sdata-align(-coda)?=/);
   });
 
-  test('a page still governed by the component keeps the engine stamp untouched', () => {
+  test('a page still governed by the layout keeps the engine stamp untouched', () => {
     const out = roleOpenTag('<section class="inventory align-spread form" data-family="tall" data-align="spread">', 'inventory form lat-split-native', false, 'body', 'inventory');
     assert.match(out, /\sdata-align="spread"/);
   });

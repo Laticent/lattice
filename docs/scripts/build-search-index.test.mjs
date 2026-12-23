@@ -40,7 +40,7 @@ describe('pageSearchDoc', () => {
 describe('the docs index and the menu', () => {
 	const docs = [
 		pageSearchDoc(FRONT, '/reference/front-matter/'),
-		pageSearchDoc(page('<main data-pagefind-body><h1>Waterfall</h1><h2>Bridge a total</h2><p>Steps from a start to an end.</p></main>', { description: 'A bridge chart.' }), '/components/chart/waterfall/'),
+		pageSearchDoc(page('<main data-pagefind-body><h1>Waterfall</h1><h2>Bridge a total</h2><p>Steps from a start to an end.</p></main>', { description: 'A bridge chart.' }), '/layouts/chart/waterfall/'),
 	];
 	const saved = buildSearchIndex(docs);
 	const fetcher = async () => new Response(JSON.stringify(saved));
@@ -51,12 +51,12 @@ describe('the docs index and the menu', () => {
 
 	it('finds a page by its title, a joined hyphenated word and a typo, with the matched heading as its line', async () => {
 		const search = await loadDocsSearch('/search/docs-index.json', fetcher);
-		expect(search.search('waterfall')[0]).toMatchObject({ url: '/components/chart/waterfall/', title: 'Waterfall', line: 'A bridge chart.' });
+		expect(search.search('waterfall')[0]).toMatchObject({ url: '/layouts/chart/waterfall/', title: 'Waterfall', line: 'A bridge chart.' });
 		expect(search.search('frontmatter')[0]?.url).toBe('/reference/front-matter/');
-		expect(search.search('watrefall')[0]?.url).toBe('/components/chart/waterfall/');
-		expect(search.search('bridge total')[0]).toMatchObject({ url: '/components/chart/waterfall/', line: 'Bridge a total' });
+		expect(search.search('watrefall')[0]?.url).toBe('/layouts/chart/waterfall/');
+		expect(search.search('bridge total')[0]).toMatchObject({ url: '/layouts/chart/waterfall/', line: 'Bridge a total' });
 		expect(search.search('w')).toEqual([]);
-		expect(search.search('wa')[0]?.url, 'the word being typed is a prefix from two letters').toBe('/components/chart/waterfall/');
+		expect(search.search('wa')[0]?.url, 'the word being typed is a prefix from two letters').toBe('/layouts/chart/waterfall/');
 	});
 
 	it('refuses an index from another version, or one that is missing', async () => {

@@ -74,7 +74,7 @@ const COMMENT_SHAPE = /^<!--(?!>|->)(?:(?!--!?>)[\s\S])*-->$/;
 const DIRECTIVE_SHAPED = /^<!--\s*(?:_[A-Za-z]|\{|@meta\{)/i;
 /** A pane marker in its admitted shapes, `_pane:` or the record `@meta{pane=…}` (what Compose writes, record note §15) /
  *  the bare `{pane=…}`: lowercase words only (lib/core/pane-spec.js), so none can carry a value such as a URL. The empty
- *  marker `@meta{pane=""}` is the pane break with no component. */
+ *  marker `@meta{pane=""}` is the pane break with no layout. */
 const PANE_MARKER_SHAPE = /^<!--[ \t]*(?:_pane:(?:[ \t]+[a-z][a-z0-9-]*){0,8}|(?:@meta)?\{pane=(?:""|("?)[a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*){0,8}\1)\})[ \t]*-->$/;
 
 /** Whether a string is exactly one inert HTML comment (see COMMENT_SHAPE). */
@@ -100,8 +100,8 @@ export function isWellFormedComment(text: string): boolean {
  *     so a directive-shaped comment arriving here is already anomalous; refusing it keeps the
  *     invariant "a comment node never carries a directive" true by construction. ONE carve-out: a
  *     `_pane` marker is not hoisted (deck-source.ts) and sets no attribute, only where a pane starts
- *     and which component it renders — so a pane cut and pasted inside Compose keeps its marker. It
- *     is admitted in one strict shape (`PANE_MARKER_SHAPE`: a component word and modifiers, nothing
+ *     and which layout it renders — so a pane cut and pasted inside Compose keeps its marker. It
+ *     is admitted in one strict shape (`PANE_MARKER_SHAPE`: a layout word and modifiers, nothing
  *     else), so the carve-out cannot carry a value the way `_backgroundImage: url(…)` did.
  *  3. SHAPE — exactly one inert comment (COMMENT_SHAPE).
  *

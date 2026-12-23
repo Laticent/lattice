@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · avatars"
 terms:
@@ -186,4 +186,4 @@ Our sponsor `!{Ada Okafor}` Ada clears blockers above the program, and `!{Marcus
 
 - `!{Sam Lee, lg}` `!{Sam Lee, lg, gender=woman}` `!{Sam Lee, lg, gender=man}` — one name, three presets: the hair, beard and brows change, nothing else.
 - `!{Sam Lee, lg, gender=man, hair=long}` `!{Sam Lee, lg, gender=woman, hair=buzz}` — a trait you write always wins over the preset.
-- Skin, hair, eyes and clothes keep their colors in every theme, the way a photograph does.
+- Skin, hair, eyes and clothes keep their colors in every palette, the way a photograph does.

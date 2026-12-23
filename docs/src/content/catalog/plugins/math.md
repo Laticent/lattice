@@ -19,7 +19,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/math/math.fixtures.md
     note: Exactly what each input renders to — the tests every surface passes.
   - label: The math slide
-    href: /components/math/math/
+    href: /layouts/math/math/
     note: The slide layout built around an equation, with all its variants.
   - label: KaTeX's supported functions
     href: https://katex.org/docs/supported.html
@@ -74,7 +74,7 @@ examples:
       $$
   - key: typo
     label: A typo
-    caption: A broken formula shows its source in the theme's warning color. The rest of the deck still renders.
+    caption: A broken formula shows its source in the palette's warning color. The rest of the deck still renders.
     sample: |
       ## A typo quotes itself; the deck survives.
 
@@ -95,7 +95,7 @@ You write TeX, the notation mathematicians, scientists and engineers already use
 - **Double dollars for display math.** A `$$ … $$` block gets its own centered line. A ` ```math ` fence means the same thing — it's the spelling GitHub and GitLab use, so math from a README or a notebook pastes in unchanged.
 - **Money stays money.** An opening `$` can't be followed by a space, and a closing `$` can't come after a space or right before a digit. So "Revenue hit $400M, ahead by $18M" stays plain text, and `\$5` is always a literal dollar.
 - **It draws as the deck renders.** There's no waiting for a browser script: every surface — the PDF, the HTML export, the Studio, the Playground — typesets the same equation from the same call.
-- **The color is the slide's.** Equations take the slide's text color, so they recolor with the theme, light or dark.
+- **The color is the slide's.** Equations take the slide's text color, so they recolor with the palette, light or dark.
 
 ## How to use it
 
@@ -131,7 +131,7 @@ $$
 
 The `math` slide also has variants for a derivation, a theorem, two equations compared, a matrix, and an equation beside its plot (with the [Function plots](/plugins/function-plot/learn/) plugin).
 
-If you get a formula wrong, you'll see it: KaTeX shows the source in the theme's warning color, and the rest of the deck renders normally.
+If you get a formula wrong, you'll see it: KaTeX shows the source in the palette's warning color, and the rest of the deck renders normally.
 
 ## Where else it fits
 

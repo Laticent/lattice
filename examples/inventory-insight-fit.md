@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · inventory insight fit"
 ---
@@ -121,5 +121,5 @@ Four rows plus the trailing takeaway now fit every look, with the pull-quote mar
 
 `Related`
 
-- `inventory.docs.md` — the component contract and its four looks
+- `inventory.docs.md` — the layout contract and its four looks
 - `inventory.gallery.md` — every look with the gallery's copy

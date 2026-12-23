@@ -1,0 +1,375 @@
+/* @theme ardesia
+ *
+ * Lattice · Ardesia palette — achromatic neutral slate
+ * ────────────────────────────────────────────────────────────────────────
+ * Conservative business, finance, law. Maximum readability, minimum
+ * chroma. The deck reads as ink-on-paper without taking a brand stance.
+ *
+ * Design contract
+ * ───────────────
+ *   1. Single text-heading color on every light surface (#0A0A0A near-
+ *      black). Dark mode flips to #FFFFFF on deep-graphite canvas. Every
+ *      contrast clears AAA on this palette — chroma is gone, only luminance
+ *      separates surfaces.
+ *
+ *   2. Two lightness bands for fills:
+ *        Pale band (L≈92) — primary mermaid surfaces, accent-soft, card
+ *                           fills. Dark text reads at AAA.
+ *        Dark band        — accent, text-label, near-black (#1F1F1F light,
+ *                           #E0E0DE dark — high-contrast monochrome).
+ *
+ *   3. Saturation reserved for one purpose only: alarm signals
+ *      (--fail #991B1B) and pass (--pass #2D6A3F). The deck has no
+ *      brand hue.
+ *
+ *   4. Every text-bearing token clears WCAG AAA (7:1) against the surface
+ *      it appears on, in both light and dark mode.
+ *
+ * Mechanism (mirrors indaco)
+ * ──────────────────────────
+ *   • Surfaces, ink, accent, and on-accent tokens use light-dark() so a
+ *     single `color-scheme: dark` declaration flips every descendant
+ *     lookup automatically.
+ *   • Default scheme is light at zero specificity; author overrides via
+ *     `style:` directive, `<!-- _class: dark -->`, or the ardesia-dark
+ *     variant theme always win the cascade.
+ *   • Semantic signals (--pass/--fail/--warn) are self-curated as
+ *     light-dark() pairs (the variable contract), AA on both canvases;
+ *     -bg tints derive from them.
+ */
+
+@import 'lattice';
+
+:where(:root) { color-scheme: light; }
+
+:root {
+  /* ── Ardesia brand axis (achromatic — only luminance) ─────────────── */
+  --brand-accent:    #1F1F1F;  /* deep slate accent                   */
+
+  /* ── Surfaces ──────────────────────────────────────────────────────── */
+  --bg:       light-dark(#FAFAF9, #0F0F0F);
+  --bg-alt:   light-dark(#ECECEB, #2A2A2A);
+  --bg-inverse:  #1A1A1A;
+  --border:   light-dark(#878786, #737373);
+
+  /* ── Ink ramp ──────────────────────────────────────────────────────── */
+  --text-display: #FFFFFF;
+  --text-heading: light-dark(#0A0A0A, #FFFFFF); /* L:18.96:1 / D:19.17:1 AAA */
+  --text-body:    light-dark(#2A2A2A, #C8C8C5);                    /* L:13.74:1 / D:11.43:1 AAA */
+  --text-label:   light-dark(var(--brand-accent), #B5B5B3);    /* L:15.78:1 / D:9.33:1 AAA  */
+  --text-secondary: light-dark(#565656, #9B9B99); /* secondary prose / subtitle / caption — AA both sides */
+  --text-muted:   light-dark(#696967, #93938F);      /* de-emphasized TEXT — AA on --bg and --bg-alt (#1715) */
+  --muted-mark:   light-dark(#757572, #757572);   /* de-emphasized DECORATION — rules, hairlines, empty/skipped marks, glyph washes. 3:1 graphical, no text floor (#1715) */
+
+  /* ── Brand accent ──────────────────────────────────────────────────── */
+  --accent:      light-dark(var(--brand-accent), #E0E0DE); /* L:15.78:1 / D:14.50:1 on bg AAA */
+  --accent-soft: light-dark(#E8E8E7, #303030); /* accent reads L:13.44:1 / D:9.98:1; dark lifted off --bg, which it equaled, so its panels vanished */
+  /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
+   * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
+  --code-inline: var(--accent); /* deep slate accent — chip AAA (L:12.96/11.56 · D:11.74/8.34 on chip) */
+  --link:         light-dark(#266488, #90cdf0); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: 1.1° / -2.6°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.25 · D 7.65 */
+  --link-visited: light-dark(#274968, #80a4c2); /* visited, deeper and quieter on the same hue (offsets likewise: 11° / 7.1°); AA likewise (L 7.65 · D 5.03); lightness differs from --link by 0.086 */
+  --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));    /* L:16.48:1 / D:14.50:1 */
+
+  /* ── Semantic signals — derived backgrounds only ───────────────────
+   * --pass/--warn/--fail are defined as light-dark() pairs in
+   * lattice.css :root (universal status palette). Each theme self-curates its own trio (above), per the
+   * variable contract — AA on both canvases. The -bg soft tints stay theme-local so
+   * each palette can pick its own alpha. */
+  /* Self-curated semantic trio — cool green/amber/red, AA>=4.5 on
+   * both canvases (light value vs --bg, dark value vs the dark --bg).
+   * The light --pass is solved against the COMPOSED surface, not the canvas:
+   * `redline` inks `<ins>` on --pass-bg, a 12% tint OF --pass, so the background
+   * moves with the value and the bar is met at a lower lightness than a
+   * canvas-only reading suggests (#1640, tools/composed-contrast.js). */
+  /* The LIGHT arms are re-solved JOINTLY (#1698). `kpi`'s status pill and
+   * `policy-recommendation`'s stance badge ink the trio on a 10-12% tint OF THE
+   * SAME token, so the band moves with the value and a canvas-only reading
+   * overstates it. Solved along the OKLab lightness axis, hue kept, all three
+   * arms at once: moving --warn alone closes its deficiency separation from
+   * --pass and --fail, and lightness is the only channel a deficiency preserves
+   * (tools/composed-contrast.js, test/unit/palette/cvd-trio-floor.test.js). */
+  /* RESPACED FOR THE MONOCHROMACY FLOOR. Under achromatopsia only lightness
+   * survives, so three signals need three distinct WEIGHTS against the canvas —
+   * and WCAG contrast is a function of the same luminance, which is why moving
+   * these apart moved most of this palette's composed readings UP. The trio is
+   * mutually >= 0.11 in OKLab under the condition now: 0.1183 light /
+   * 0.1194 dark, from 0.0730 / 0.0032. Hue is held; chroma yields
+   * only where the sRGB gamut clips. ANY ratio or dE quoted above this line was
+   * measured before that move and is kept as the reason a value was once chosen,
+   * not as a current reading — `npm run palette:bless` holds the live numbers.
+   * engineering/decisions/2026-08-24-status-trio-monochromacy-respacing.md */
+  --pass: light-dark(#00472b, #b4ffd1);
+  --warn: light-dark(#805401, #f4bf63);
+  --fail: light-dark(#47000f, #f07f92);
+  /* THE STATUS FILLS (base.tokens.css § STATUS, IN TWO JOBS). One solid per status. On the light face a deep fill that
+   * clears 4.5:1 against every surface it sits on, so it reads at the back of a lit hall (`npm run check:glance`). On
+   * the dark face a chart solid like the categories beside it (lib/palette/chart-solids.js): white at 4.6:1 on it, 3:1
+   * off the slide, done deepest and at risk lightest. `color-intensity: muted|vivid` picks the intensity. The hues are
+   * this theme's own brand and chart colors (held inside the status bands on dark); the trio keeps at least half of
+   * its recorded colorblind separation (test/fixtures/status-fill-cvd-baseline.json); the a11y palettes carry the
+   * full floors. The two exceptions also wear a SIGNAL ring. Solved by tools/curate-status-triplets.js. */
+  --pass-mark: light-dark(#415A45, #4D6752);
+  --warn-mark: light-dark(#8A5600, #9D6A3C);
+  --fail-mark: light-dark(#90272D, #B24548);
+  --pass-mark-vivid: light-dark(#395C41, #2E6D3F);
+  --warn-mark-vivid: light-dark(#8A5600, #A9651B);
+  --fail-mark-vivid: light-dark(#9D0020, #BC3B41);
+  --warn-signal: light-dark(#F4AD4A, #DCA045);
+  --fail-signal: light-dark(#F08074, #E67F7D);
+  --info-mark: light-dark(#00697F, #427D8F);
+  --info-mark-vivid: light-dark(#00677D, #0C7F99);
+  --mute-mark: light-dark(#5C6568, #6E6E6E);
+  /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the text and mark ON each status
+   * fill, and its border. Light: the slide's own paper, and the fill itself (it clears 4.5:1 against every surface).
+   * Dark: the one ink, and the status ink `--X` (a rim that stands the mid-tone fill off a tinted row or a card).
+   * Solved by tools/curate-status-triplets.js. */
+  --on-pass-mark: light-dark(#FAFAF9, #FFFFFF);
+  --on-warn-mark: light-dark(#FAFAF9, #FFFFFF);
+  --on-fail-mark: light-dark(#FAFAF9, #FFFFFF);
+  --on-info-mark: light-dark(#FAFAF9, #FFFFFF);
+  --on-mute-mark: light-dark(#FAFAF9, #FFFFFF);
+  --pass-edge: light-dark(#415A45, var(--pass));
+  --warn-edge: light-dark(#8A5600, var(--warn));
+  --fail-edge: light-dark(#90272D, var(--fail));
+  --info-edge: light-dark(#00697F, var(--info));
+  --mute-edge: light-dark(#5C6568, var(--mute));
+  --pass-vivid-edge: light-dark(#395C41, var(--pass));
+  --warn-vivid-edge: light-dark(#8A5600, var(--warn));
+  --fail-vivid-edge: light-dark(#9D0020, var(--fail));
+  --info-vivid-edge: light-dark(#00677D, var(--info));
+  /* What a mark ON a status solid steps toward: away from the status ink, which is light on both faces, so black
+   * (risk-matrix's critical band, a state-chart status row's chip). */
+  --status-shade-mark: light-dark(#000000, #000000);
+  /* The shade under the ONE ink (category and neutral tiles): white text, so it steps toward black. */
+  --on-mark-shade: #000000;
+  --pass-bg: color-mix(in srgb, var(--pass) 12%, transparent);
+  --fail-bg: color-mix(in srgb, var(--fail) 12%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+
+  /* Tag uses --chart-2 (warm gold) — the only chromatic break ardesia
+   * permits, mirroring Boardroom's Graphite gold-tag move. */
+
+  /* ── Dark-panel ramp ───────────────────────────────────────────────── */
+  --code-text:     #C8C8C5;
+
+  /* ── Spectrum — black → graphite → silver ──────────────────────────── */
+  --spectrum: linear-gradient(90deg, #0A0A0A 0%, #555555 55%, #B5B5B3 100%);
+  --spectrum-vertical: linear-gradient(180deg, #0A0A0A 0%, #555555 55%, #B5B5B3 100%);
+  --spectrum-end: #B5B5B3; /* the curated spectrum endpoint — the theme's distinctive hue, for spectrum: duo */
+}
+
+/* ── highlight.js syntax tokens ────────────────────────────────────────── */
+:root {
+  --syntax-comment:     #708596;  /* slate mist — muted cool gray               */
+  --syntax-keyword:     #7EA8C8;  /* steel blue — control flow, italic          */
+  --syntax-builtin:     #6ABCB0;  /* sage teal — functions, italic              */
+  --syntax-number:      #C4A882;  /* warm sand — numeric literals               */
+  --syntax-constant:    #A89EC8;  /* muted lavender — booleans/null             */
+  --syntax-string:      #9EC89A;  /* muted sage — strings                       */
+  --syntax-entity:      #8EC0DC;  /* sky blue — function names, italic          */
+  --syntax-type:        #C4B882;  /* warm gold — types/annotations              */
+  --syntax-variable:    #8CBCB8;  /* teal — variables                           */
+  --syntax-parameter:   #B8AC90;  /* warm taupe — parameters                    */
+  --syntax-markup:      #C49090;  /* muted rose — HTML tags                     */
+  --syntax-punctuation: #7890A0;  /* slate — operators, punctuation             */
+  --syntax-inserted:    #8ddb9c;  /* diff: added lines (green by convention; AA on this panel) */
+  --syntax-deleted:     #ff9b9b;  /* diff: removed lines */
+}
+
+:root {
+  --cat-1-pale:  light-dark(#A3CDE8, #006591);
+  --cat-1-edge:  light-dark(#00577D, #B6D1E2);
+  --cat-2-pale:  light-dark(#FFD2D2, #774243);
+  --cat-2-edge:  light-dark(#A15A5B, #F3D4D3);
+  --cat-3-pale:  light-dark(#9ED3B0, #00693B);
+  --cat-3-edge:  light-dark(#00532D, #B3D5BE);
+  --cat-4-pale:  light-dark(#DCDCFF, #4E4592);
+  --cat-4-edge:  light-dark(#6C5FC8, #DADAFC);
+  --cat-5-pale:  light-dark(#89C9DD, #004C5D);
+  --cat-5-edge:  light-dark(#003D4C, #A6CEDB);
+  --cat-6-pale:  light-dark(#F0CEBF, #8A431F);
+  --cat-6-edge:  light-dark(#985130, #E8D1C8);
+  --cat-7-pale:  light-dark(#E7CFFF, #68368F);
+  --cat-7-edge:  light-dark(#8D4BC1, #E3D0F7);
+  --cat-8-pale:  light-dark(#EAB8D1, #9B2D70);
+  --cat-8-edge:  light-dark(#921c57, #e4c3d4);
+  --cat-9-pale:  light-dark(#DDCC89, #736000);
+  --cat-9-edge:  light-dark(#6D5B00, #DBD0A5);
+  --cat-10-pale:  light-dark(#B4F5F1, #006562);
+  --cat-10-edge:  light-dark(#00827F, #C1EBE9);
+  --cat-11-pale:  light-dark(#B8EAD1, #006446);
+  --cat-11-edge:  light-dark(#01874d, #c3e4d4);
+  --cat-12-pale:  light-dark(#C6D5B7, #426500);
+  --cat-12-edge:  light-dark(#42610E, #CCD6C2);
+
+  /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
+   * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
+   * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
+   * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
+  --cat-1-text:   light-dark(#00577D, #B6D1E2);
+  --cat-2-text:   light-dark(#9B5456, #F3D4D3);
+  --cat-3-text:   light-dark(#00532D, #B3D5BE);
+  --cat-4-text:   light-dark(#675AC2, #DADAFC);
+  --cat-5-text:   light-dark(#003D4C, #A6CEDB);
+  --cat-6-text:   light-dark(#985130, #E8D1C8);
+  --cat-7-text:   light-dark(#8B49BF, #E3D0F7);
+  --cat-8-text:   light-dark(#921C57, #E4C3D4);
+  --cat-9-text:   light-dark(#6D5B00, #DBD0A5);
+  --cat-10-text:  light-dark(#007573, #C1EBE9);
+  --cat-11-text:  light-dark(#007944, #C3E4D4);
+  --cat-12-text:  light-dark(#42610E, #CCD6C2);
+  /* ── end categorical on-canvas ink ── */
+
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge:  light-dark(#FFFFFF, #0A0A0A);
+
+}
+
+/* ── Chart-family palette ───────────────────────────────────────────────
+ * Ardesia's curation of the chart-family's two color spectrums (defined in
+ * lib/plugins/chart-family/chart-family.styles.css). The engine ships a
+ * canvas-aware Apple-hue default; untuned themes inherit it. Ardesia overrides
+ * both spectrums with its audited Brand-triad pigments — slate, terracotta,
+ * olive, blue, teal, brown, violet, and rose — each low-chroma, so charts read
+ * native to the "ink-on-paper" identity rather than borrowing the cool system
+ * palette.
+ *
+ * Each hook is the `light-dark(lightCanvasVivid, darkCanvasVivid)` shape the
+ * chart-family expects: on the light canvas the value is the audited pigment
+ * (drives the wedge/bar border at full strength and a 24% tint for the fill);
+ * on the dark canvas it lifts via color-mix(in oklab, pigment, white 30%) so
+ * the hue stays true and vivid on graphite. See design/theming.md (chart
+ * palette) and chart-family.styles.css for the full token contract. */
+:root {
+  /* Categorical spectrum — ardesia's audited Brand-triad pigments, low-chroma
+   * slate/muted hues ordered most-distinct-first by hue and value. These are
+   * ardesia's own --cN pigment cousins so charts share the theme's visual
+   * language. Light side = audited pigment; dark side = same hue lifted 30%
+   * toward white in OKLab so it stays legible on graphite canvas. */
+  --cat-1: light-dark(#3B5B6F, #58798E);  /* slate-blue    */
+  --cat-2: light-dark(#6B4A4A, #8F6C6C);  /* terracotta    */
+  --cat-3: light-dark(#3C4940, #66796C);  /* olive         */
+  --cat-4: light-dark(#4D4C6A, #727292);  /* periwinkle    */
+  --cat-5: light-dark(#1D5463, #477C8C);  /* slate-teal    */
+  --cat-6: light-dark(#715143, #8F6D5E);  /* warm-brown    */
+  --cat-7: light-dark(#5C4F69, #7D708B);  /* muted-violet  */
+  --cat-8: light-dark(#694F5C, #896D7B);  /* dusty-rose    */
+  --cat-9: light-dark(#5D5536, #7D7555);
+  --cat-10: light-dark(#335E5C, #517C7A);
+  --cat-11: light-dark(#3B5E4E, #587C6B);
+  --cat-12: light-dark(#4D5B3E, #6B7A5C);
+
+  /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
+   * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
+   * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
+   * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
+   * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
+  --chart-cat1-ink: light-dark(#3B5B6F, #799BB1);
+  --chart-cat2-ink: light-dark(#6B4A4A, #B59090);
+  --chart-cat3-ink: light-dark(#3C4940, #869A8C);
+  --chart-cat4-ink: light-dark(#4D4C6A, #9292B3);
+  --chart-cat5-ink: light-dark(#1D5463, #659BAB);
+  --chart-cat6-ink: light-dark(#715143, #B08D7D);
+  --chart-cat7-ink: light-dark(#5C4F69, #9F92AE);
+  --chart-cat8-ink: light-dark(#694F5C, #AC8F9D);
+  --chart-cat9-ink: light-dark(#5D5536, #9E9675);
+  --chart-cat10-ink: light-dark(#335E5C, #6F9B98);
+  --chart-cat11-ink: light-dark(#3B5E4E, #769B89);
+  --chart-cat12-ink: light-dark(#4D5B3E, #8B9B7B);
+  /* ── end chart categorical ink ── */
+
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by
+   * lib/palette/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the
+   * two ends (--cat-1 and --cat-6), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.
+   * --seq-text-N: the ramp hue as words on the page.
+   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */
+  --seq-1: light-dark(#C4CCD2, #30373B);
+  --on-seq-1: light-dark(#0A0A0A, #FFFFFF);
+  --seq-2: light-dark(#ACBCC7, #3B4952);
+  --on-seq-2: light-dark(#0A0A0A, #FFFFFF);
+  --seq-3: light-dark(#95ACBB, #475C6A);
+  --on-seq-3: light-dark(#0A0A0A, #FFFFFF);
+  --seq-4: light-dark(#7F9BAE, #557081);
+  --on-seq-4: light-dark(#00050D, #FFFFFF);
+  --seq-5: light-dark(#6C8B9F, #648498);
+  --on-seq-5: light-dark(#000000, #000000);
+  --seq-6: light-dark(#5A7B90, #7698AE);
+  --on-seq-6: light-dark(#000000, #000000);
+  --seq-7: light-dark(#4B6B7F, #8AACC2);
+  --on-seq-7: light-dark(#FFFFFF, #0A0A0A);
+  --seq-8: light-dark(#3D5B6D, #A0C1D6);
+  --on-seq-8: light-dark(#FFFFFF, #0A0A0A);
+  --seq-9: light-dark(#324B5B, #B9D6E9);
+  --on-seq-9: light-dark(#FFFFFF, #0A0A0A);
+  --div-1: light-dark(#2A4C61, #B1D7F0);
+  --on-div-1: light-dark(#FFFFFF, #0A0A0A);
+  --div-2: light-dark(#406C87, #81AECB);
+  --on-div-2: light-dark(#FFFFFF, #0A0A0A);
+  --div-3: light-dark(#638DA7, #5C86A0);
+  --on-div-3: light-dark(#000000, #000000);
+  --div-4: light-dark(#8FADC1, #435F70);
+  --on-div-4: light-dark(#0A0A0A, #FFFFFF);
+  --div-5: light-dark(#CBCBC9, #383838);
+  --on-div-5: light-dark(#0A0A0A, #FFFFFF);
+  --div-6: light-dark(#C1A092, #705346);
+  --on-div-6: light-dark(#0A0A0A, #FFFFFF);
+  --div-7: light-dark(#A67B68, #A07562);
+  --on-div-7: light-dark(#000000, #000000);
+  --div-8: light-dark(#865A47, #CB9B86);
+  --on-div-8: light-dark(#FFFFFF, #0A0A0A);
+  --div-9: light-dark(#603E30, #F0C7B5);
+  --on-div-9: light-dark(#FFFFFF, #0A0A0A);
+  --seq-empty: light-dark(#E4E4E2, #1D1D1D);
+  --div-empty: light-dark(#E4E4E2, #1F1F1F);
+  --seq-text-1: light-dark(#536D7E, #7B96A7);
+  --seq-text-2: light-dark(#3D5666, #93AEC1);
+  --seq-text-3: light-dark(#284150, #ACC8DA);
+  --seq-text-4: light-dark(#142C3A, #C5E2F5);
+  /* ── end ramps ── */
+
+  /* Semantic spectrum — charts that encode meaning (gantt bars, progress,
+   * status pills, state-chart, timeline). pass/warn/fail reuse ardesia's own
+   * inherited status trio so a gantt at-risk bar matches a --warn chip; info
+   * takes a deeper, more saturated slate-blue clearly distinct from cat1
+   * (#4B5C6C); mute derives from --text-muted's warm neutral. */
+  --info: light-dark(#125498, #7DB9F7); /* deep slate-blue  */
+  --mute: light-dark(#5E5243, #C0B29C); /* warm taupe       */
+  --on-mark: #FFFFFF;
+  --on-cat: #FFFFFF;
+  --cat-neutral: light-dark(#565653, #757572);
+}
+
+/* ── Panel edge mark ─────────────────────────────────────────────────────────
+ * `--panel-edge-mark` colors the top-edge rule the split frames paint over their
+ * featured panel. Its engine default is `--accent`, which on THIS palette is the
+ * panel fill itself (`--bg-inverse`): measured 1.00:1 on onyx — the panel half
+ * ships with no visible top edge at all. The curated spectrum endpoint is this
+ * palette's own distinctive hue and clears the floor.
+ *
+ * PAIRED, not flat: only the LIGHT arm is broken. On the dark arm `--accent` flips to
+ * a bright value against the same panel (onyx measures 21:1 there), so forcing the
+ * endpoint on both arms would replace a correct color with a worse one — the flat-
+ * override defect paired-token-parity.test.js exists to catch.
+ *
+ * Plain `:root`, and the specificity bump it used to carry is gone. This was
+ * `:root:root` (0,2,0) because the export path concatenated base.tokens.css AFTER the
+ * palette, so a plain `:root` override lost on source order in the rendered PDF. That
+ * bought the export path and cost the PACKED ones: Marpit's rewrite leaves the second
+ * `:root` literally on the <section>, where it can never match, so the Studio, the
+ * docs Playground and export-to-Marp all fell back to base's `var(--accent)` — on this
+ * palette the panel fill itself, the 1.00:1 edge this block exists to fix (#1797).
+ * #1527 flipped the concat (2026-08-24-palette-cascade-flip.md): the engine sheet loads
+ * FIRST now, so plain `:root` wins on source order in the export AND packs onto the
+ * slide everywhere else. One declaration, all four paths. Gated: composed-contrast
+ * surface `split-panel/edge-mark` (floor 1.5:1), and `checkPackedRootReach` refuses a
+ * theme token declared ONLY above plain `:root`.
+ * engineering/decisions/2026-08-18-split-frame-edge-ownership.md */
+:root { --panel-edge-mark: light-dark(var(--spectrum-end), var(--accent)); }
+
+/* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip
+ * retired the `:root:root` duplicate that used to reach the CLI export.
+ * engineering/decisions/2026-08-24-status-trio-single-root.md */

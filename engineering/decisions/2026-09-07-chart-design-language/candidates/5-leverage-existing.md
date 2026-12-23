@@ -25,7 +25,7 @@ paint the tree already ships.
    BACKDROP.** That is the quadrant test, stated as a token relation instead of a
    taste, and the token math satisfies it on both canvases by construction.
 3. **Text never sits on a MARK unless it brings its own plate.** Measured:
-   `--text-heading` on the MARK level falls below AA in **117 of 224** theme x
+   `--text-heading` on the MARK level falls below AA in **117 of 224** palette x
    mode x slot combinations (worst 2.27:1); on the BACKDROP level it fails in **0
    of 224**. Three separate comments in the tree already state this rule; nobody
    had the number.
@@ -35,7 +35,7 @@ paint the tree already ships.
 
 The reference implementation already ships: **`bullet` paints all three
 registers on one chart** — a band wash (BACKDROP), a solid measure (MARK), a
-target tick and ink edge (INK). `themes/a11y-base.css` says why in its own words:
+target tick and ink edge (INK). `palettes/a11y-base.css` says why in its own words:
 *"Its three layers are separated by VALUE, not hue — a light band wash, a solid
 measure bar, a dark target tick — and value is exactly what survives grayscale."*
 The language is bullet, generalized.
@@ -92,7 +92,7 @@ implementation the way bullet is the three registers'.**
 
 **Rule R1 — MARK out-ranks BACKDROP.** On both canvases the MARK level is a
 higher proportion of the hue than either BACKDROP level (82% vs 24-38% light,
-82% vs 40-64% dark), so the ordering holds without per-theme tuning. On **onyx**,
+82% vs 40-64% dark), so the ordering holds without per-palette tuning. On **onyx**,
 where categories differ by value rather than hue, that ordering *is* the
 categorical channel's headroom — which is exactly what the radial dome was
 spending (below).
@@ -168,7 +168,7 @@ quadrant   SWAMPED   nearest 0.097   self-range 0.286
 A wedge's magnitude is its *angle*; the dome runs along the *radius*. It does not
 confound the measured axis — it does something worse, which is cover 2.9x more
 perceptual ground inside one category than the gap to the next one. On **onyx**,
-the theme whose entire identity is that categories differ by value, the dome is
+the palette whose entire identity is that categories differ by value, the dome is
 the thing that spends the value budget the palette depends on. The quadrant is
 worse still: its dome is on the **BACKDROP**, and its brightest end sits at the
 plot corners where the dots are sparsest, so the loudest ink on the slide carries
@@ -519,7 +519,7 @@ even though no chart pixel moves.
 ## Q7 — The non-color channel: the mechanism is settled; coverage and WIDTH are the gaps
 
 The channel exists (`--cat-N-texture`, `2026-07-16-universal-texture-channel.md`)
-and `themes/a11y-base.css` and `lib/base/base.print-textures.css` agree with each
+and `palettes/a11y-base.css` and `lib/base/base.print-textures.css` agree with each
 other. Two gaps, and the second is the one the brief generalized into a rule.
 
 **Rule N1 — coverage: the family's emitter contract.** Every categorical mark
@@ -538,7 +538,7 @@ reader decides from, not on its rows.
 **Rule N3 — WIDTH: every non-color channel is as wide as the categorical cycle,
 and that is the gated part.** The categorical palette is **8** wide
 (`--chart-cat1..8`); the engine emits **8** chart textures
-(`latt-a11y-chart-tex-1..8`); the a11y themes wire only **6**, via
+(`latt-a11y-chart-tex-1..8`); the a11y palettes wire only **6**, via
 `nth-of-type(6n+…)` and `data-cat="0..5"`. So categories 7 and 8 silently wear the
 textures of 1 and 2 — **a redundant channel narrower than the channel it backs up
 is not redundancy, it is a silent merge.** N1 alone does not fix this: the pie
@@ -606,12 +606,12 @@ have already drifted on two axes:
   swatch, the dome's rim stop) vs **88%** (`.bullet-measure`);
 - **base**: `var(--bg)` (funnel, map, and the piechart, quadrant and radar legend
   swatches) vs `var(--chart-cat-base)` (stacked-bar, the domes). On light these
-  are identical; on **dark** `--bg` is the theme canvas and `--chart-cat-base` is
+  are identical; on **dark** `--bg` is the palette canvas and `--chart-cat-base` is
   black, so the same "82% solid" renders two different colors today. The token
   pins the base to `--chart-cat-base`, the documented canvas-aware target the
   canonical fill already uses.
 
-**`--chart-fill-solid` is also a theme hook** — a theme whose identity needs a
+**`--chart-fill-solid` is also a palette hook** — a palette whose identity needs a
 different solid (onyx, which separates by value) can re-point one percentage and
 move every categorical mark in the family.
 
@@ -692,7 +692,7 @@ claim to leave the family untouched.**
 
 ---
 
-## Survival: four themes, two canvases, two media
+## Survival: four palettes, two canvases, two media
 
 - **cuoio / indaco (hue-separated).** Unchanged behavior; the dome's removal
   raises pie separation from 9.4x-swamped to flat (cuoio piechart today: 0.255

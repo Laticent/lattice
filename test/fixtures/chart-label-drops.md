@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @note{Fixture, not a shipped deck. Two charts authored PAST what their geometry can

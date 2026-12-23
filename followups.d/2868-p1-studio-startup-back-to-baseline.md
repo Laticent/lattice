@@ -24,7 +24,7 @@ where     — docs/src/components/studio/StudioShell.tsx and studio-warm.ts (wha
             loader (Lighthouse's largest-contentful-paint element on /studio/).
 progress  — 2026-10-23, PR #2877 (engineering/decisions/2026-10-23-studio-boot-order.md and -startup-bake-off.md): target (1) is MET on
             the harness: phone first slide over HTTP/2 3.29 s against 3.86 s for the 09-22 build and 3.97 s for the PR's base, 15 loads each, same
-            machine, interleaved (editor built after the slide on a phone; engine, theme and runtime started from the island's first
+            machine, interleaved (editor built after the slide on a phone; engine, palette and runtime started from the island's first
             module). The icon chunk was dropped (HTTP/1.1 artifact). Lighthouse (2) is NOT met: the loader no longer counts as the largest paint (LCP 13.7 s to
             4.5-5.3 s, score 51-55 to 59-67) but FCP (3.3-3.6 s simulated) and TBT (~400 ms) remain; the cheap levers were measured and
             do not get there (E7). What is left is the script work itself: React ~800 ms, the runtime's chart builders (0.2 s ceiling,

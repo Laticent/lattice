@@ -58,7 +58,7 @@ function measure(stroke) {
   const base = rootVars(fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'));
   const rows = [];
   for (const theme of baseThemeNames()) {
-    const vars = { ...base, ...rootVars(fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8')) };
+    const vars = { ...base, ...rootVars(fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')) };
     for (const dark of [false, true]) {
       const bg = resolveTokenExpr('var(--bg)', vars, dark);
       const hatch = over(resolveTokenExpr(stroke, vars, dark), bg);

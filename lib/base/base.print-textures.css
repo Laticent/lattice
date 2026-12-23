@@ -2,7 +2,7 @@
  *
  * Print is B&W-safe: category distinction rides on stepped gray + border for
  * ≤~5 slots, but past that, gray alone collapses. So — exactly like the
- * a11y-achromatopsia theme (themes/a11y-base.css) — print overlays each
+ * a11y-achromatopsia theme (palettes/a11y-base.css) — print overlays each
  * categorical fill with a hatch/dot/cross TEXTURE. The `<pattern>` <defs> these
  * `url(#latt-a11y-tex-N)` refs point at are emitted by the engine on EVERY
  * render (lib/core/accessibility-textures.js, injected at lattice.js
@@ -21,7 +21,7 @@
 /* Status GLYPHS — the RAG/lifecycle disc keeps its meaning by shape, not just
  * the (now-gray) fill: ✓ done · ! at-risk · ✗ blocked · ◆ decision · – deferred. */
 /* ` / ""` is the ALT TEXT, and it is what keeps the decorative glyph out of the
- * accessibility tree — see the long note on the same rules in themes/a11y-base.css
+ * accessibility tree — see the long note on the same rules in palettes/a11y-base.css
  * for the measurement and for why each glyph is declared TWICE. Short version:
  * these carried `speak: never`, which Chromium drops as an invalid value, and
  * `speak: none` (the spelling it does parse) would not have helped either,

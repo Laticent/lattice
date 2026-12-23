@@ -39,7 +39,7 @@ Mapped from every `lib/plugins/*/*.manifest.json` against the host code that cal
 | **Data provider**: tables the host reads, no plugin code at render | `data`, `providers`, `registers`, `meta` | nothing; the host reads the table | data | build time, or a lazy read on first use (`lib/core/plugin-data.js:27-51`) | avatars, icons, video, callout, sparks, meta |
 | **Service**: a function another plugin calls | `services` | the owning plugin's `ctx`, bound by the host | a value, or null when the plugin is off | when called, synchronous | avatars, checks, icons, mermaid, pills |
 | **Check**: findings about a deck | `lint`, `diagnostics` | the deck (lint) or the render (diagnostics) | findings; an undeclared diagnostic id throws (`host.js:110-119`), an undeclared lint export is never installed (`tools/build-plugin-registry.js:129`) | lint, or render; synchronous and pure | video, function-plot, meta |
-| **Slot**: fill a slot a component declares | `extensionPoints` | the section's HTML and a frozen `ctx` | `html \| {html, cls} \| null` | engine section transform, synchronous | chart-family |
+| **Slot**: fill a slot a layout declares | `extensionPoints` | the section's HTML and a frozen `ctx` | `html \| {html, cls} \| null` | engine section transform, synchronous | chart-family |
 | **Figure**: draw a picture from an author's text | `fences` (the placeholder), `hydrate`, `draw`, `bake`, `render.surfaces` | the figure's source and its slide context | immediate: HTML/SVG from the render; deferred: §3 | §3 | math, chart-family (immediate); function-plot, mermaid (deferred) |
 
 `styles` is not a pattern of its own: it is the token-only CSS every pattern may ship (12 plugins), merged at build
@@ -301,7 +301,7 @@ without a word (HARD RULE #25 inversion lens). No committed deck but the demo ho
 
 **`bake` is not retired.** Mermaid still inserts its pictures into the source before the engine renders. Retiring it
 means drawing after the engine, in the capture page, and the capture page does not run the runtime's Mermaid pass that
-themes each diagram for its slide's band: that is a redesign of the export's diagram path, recorded with its reason
+palettes each diagram for its slide's band: that is a redesign of the export's diagram path, recorded with its reason
 (followups.d/3052-p2-retire-mermaid-bake.md). Owner decision 2 stands; Mermaid has not left `bake` yet.
 
 ## 10. Retiring `bake`: what it supplies, and the slices left (2026-11-06, branch `claude/plugin-patterns-d2-ghtybq`)
@@ -353,7 +353,7 @@ Node (the image-set look); and `--html`'s bytes, which today exist before any pa
    same marker; `check-diagram-labels.js` moves with them.
 3. **`--html` and `--fluid` write the drawn page**, serialized after the settle barrier, instead of `cleanDocHtml`
    written before any page loads; `--fluid` decides whether its runtime ships drawn figures or draws live.
-4. **The image-set look re-draws through the same host**: Node builds the look's theme with `buildDiagramTheme` and sends
+4. **The image-set look re-draws through the same host**: Node builds the look's palette with `buildDiagramTheme` and sends
    one job per figure to the locked page; `REBAKES` goes.
 5. **Delete `bake`** (`mermaid.bake.js`, `host-bake.js`, `BAKE_SERVICES`, the schema's `bake`, `render.exec.bake`),
    with the 43-deck PDF differential run on `main` and the branch in one sandbox, the speech/glossary maps checked for

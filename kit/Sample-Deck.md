@@ -24,7 +24,7 @@ Read it in your editor and in the render side by side — they are the same thin
 
 ## This deck documents itself.
 
-Every slide shows a component **and** the Markdown that made it.
+Every slide shows a layout **and** the Markdown that made it.
 
 1. One file
    - The whole deck. Nothing else to set up.

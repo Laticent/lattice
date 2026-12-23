@@ -43,7 +43,7 @@ const mark = (name: string) => {
 // (a deck's or a theme's `@font-face` that carries its font), checked here for its type, its characters and its size. The host sends
 // each face to a frame once (docs/src/lib/code-packages/draw-host.ts).
 // The themes' faces and every plugin's own font folder (the math plugin's), as the plugin table stages them.
-const FONT_FOLDERS = ['themes/fonts/', ...STUDIO_ASSETS.flatMap((a) => (a.fonts ? [a.fonts] : []))];
+const FONT_FOLDERS = ['palettes/fonts/', ...STUDIO_ASSETS.flatMap((a) => (a.fonts ? [a.fonts] : []))];
 const FONT_FILE = /^[A-Za-z0-9_.-]+\.woff2?$/;
 const DATA_FONT = /^data:font\/(?:woff2|woff|ttf|otf);base64,[A-Za-z0-9+/=]+$/;
 /** The most characters one embedded face may be (about 525 KB of font), how many a job may carry, and the most they may total. */

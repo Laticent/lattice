@@ -35,7 +35,7 @@ test('a freshly blessed baseline compares clean against the sweep that produced 
 test('diffBaseline reports a NEW finding, and a WORSE one only outside the jitter band', () => {
 	const base = { [findingKey(row({}))]: 4.0 };
 	assert.equal(diffBaseline([row({ r: 4.0 })], base).worse.length, 0, 'unchanged is not news');
-	// The backdrop is sampled from rendered pixels, so a sub-pixel shift moves a ratio in the
+	// The background is sampled from rendered pixels, so a sub-pixel shift moves a ratio in the
 	// third decimal with nothing having changed. The band is for that, not slack.
 	assert.equal(diffBaseline([row({ r: 3.97 })], base).worse.length, 0, 'inside the band');
 	assert.equal(diffBaseline([row({ r: 3.5 })], base).worse.length, 1, 'outside the band');
@@ -47,8 +47,8 @@ test('diffBaseline reports a NEW finding, and a WORSE one only outside the jitte
 	assert.deepEqual(diffBaseline([], base).fixed, Object.keys(base));
 });
 
-test('the ink is composited over the pixel it sits on, not over a modeled backdrop', () => {
-	// A translucent ink composited over backdrop A and then scored against backdrop B
+test('the ink is composited over the pixel it sits on, not over a modeled background', () => {
+	// A translucent ink composited over background A and then scored against background B
 	// describes no pixel on screen — and the whole --on-*-secondary / -ghost / -watermark ramp
 	// is color-mix(… N%, transparent).
 	assert.deepEqual(over([255, 255, 255], [0, 0, 0], 0.5), [128, 128, 128]);

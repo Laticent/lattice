@@ -83,7 +83,7 @@ check('live-but-empty: does NOT blame the network for a real answer', !/Couldn't
 // The regression was that the 6s bound handed this panel `[]` and its `if (models) return`
 // guard made that final, so a catalog arriving at 7s never reached the voice roster.
 // At 393px. Settings opens with ⌘, (Ctrl+,) at every width; the ☰ menu's Settings row is the same
-// component and code path.
+// layout and code path.
 const ctx = await browser.newContext({ viewport: { width: 393, height: 851 } });
 await ctx.addInitScript((k) => { try { localStorage.setItem('lattice-db-or-key', k); } catch {} }, KEY);
 await ctx.route(CATALOG, async (route) => {

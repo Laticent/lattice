@@ -42,7 +42,7 @@ const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const { ownClassOf } = require('../../helpers/slide-class.js');
 
 const CHART_DIR = path.join(__dirname, '..', '..', '..', 'lib', 'plugins', 'chart-family', 'kinds');
-const COMPONENTS = fs
+const LAYOUTS = fs
 	.readdirSync(CHART_DIR)
 	.filter((d) => !d.startsWith('_') && fs.existsSync(path.join(CHART_DIR, d, `${d}.manifest.json`)))
 	.sort();
@@ -135,7 +135,7 @@ function spoken(slide) {
 const labelsOf = (root) => [...root.querySelectorAll('[data-label]')].filter((el) => !el.closest('template'));
 const parts = (label) => label.split('·').map(loose).filter(Boolean);
 
-for (const component of COMPONENTS) {
+for (const component of LAYOUTS) {
 	const slides = gallerySlides(component);
 
 	test(`${component}: the gallery has chart slides to check`, () => {
@@ -201,9 +201,9 @@ for (const component of COMPONENTS) {
 	});
 }
 
-test('NOT_PER_MARK carries no stale row — each names a component and skips a mark it draws', () => {
+test('NOT_PER_MARK carries no stale row — each names a layout and skips a mark it draws', () => {
 	for (const [component, rule] of Object.entries(NOT_PER_MARK)) {
-		assert.ok(COMPONENTS.includes(component), `NOT_PER_MARK.${component}: no such chart`);
+		assert.ok(LAYOUTS.includes(component), `NOT_PER_MARK.${component}: no such chart`);
 		const hits = gallerySlides(component).reduce((n, s) => n + labelsOf(s.doc).filter((el) => el.matches(rule.skip)).length, 0);
 		assert.ok(hits > 0, `NOT_PER_MARK.${component} skips "${rule.skip}", which matches no labeled mark — delete the row`);
 	}

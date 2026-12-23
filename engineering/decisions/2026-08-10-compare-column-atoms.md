@@ -190,9 +190,9 @@ build 2215) on the same document.
   the sandbox was Chromium-only, which is what stopped an earlier investigation of
   this exact report; that note is corrected in this change.
 - #1554 notes the `webkit-tablet` tier only runs what is tagged, and no `@webkit-*`
-  spec covered this component — which is why a shipping layout could be broken on
+  spec covered this layout — which is why a shipping layout could be broken on
   an iPad with every gate green. This adds the first one for `math`; which other
-  components warrant a standing WebKit raster pass is left open.
+  layouts warrant a standing WebKit raster pass is left open.
 - `engineering/decisions/2026-06-28-experience-gating-playwright.md` § the
   `webkit-tablet` project — the tier that exists because WebKit diverges from
   Chromium in layout (#1227). This is a second instance of that class.

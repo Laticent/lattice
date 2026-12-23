@@ -1,38 +1,38 @@
 ---
 status: proposed
 summary: >
-  Eleven components lose content at a split size with no split available to save them, and the
+  Eleven layouts lose content at a split size with no split available to save them, and the
   reason is not a broken splitter — none of the eleven is enrolled. Eight are barred by the
   NEVER_SPLIT treatment gate, three were classified splittable and never wired. The owner ruled
-  that every component splits on structure except the container-responsive figures, and that the
-  splitter which knows a component's seam belongs WITH that component. Against
+  that every layout splits on structure except the container-responsive figures, and that the
+  splitter which knows a layout's seam belongs WITH that layout. Against
   `2026-07-22-structure-derived-split-patterns.md` that is PART continuation and PART reversal,
   and an independent checker was needed to separate them. Continuation: that note's §5 retains
   ~14 sovereign builders a generic slot walk provably cannot drive, and it never says WHERE one
-  lives — so moving a sovereign builder into the component's folder is genuinely new and
+  lives — so moving a sovereign builder into the layout's folder is genuinely new and
   genuinely uncontradicted. Correction: §5 is a stated LIMIT (~14 sovereign against ~45 flow
-  layouts), not a sanction for per-component splitters as the default, and substantial mechanism
+  layouts), not a sanction for per-layout splitters as the default, and substantial mechanism
   DID ship — a whole P-envelope phase, nine §8 rules, and rule 6's content-conservation gate,
   which is built and green. What did not ship is the generic slot re-author, so carousel.js still
-  hand-parses nine components in 966 lines. Reversal, and it is the owner's call because it
+  hand-parses nine layouts in 966 lines. Reversal, and it is the owner's call because it
   overturns a built ruling: §8 rule 8 already measured state-chart below the legibility floor and
   ruled ring-never-split ("a figure has no seam"), so giving it a seam reverses rule 8 rather
   than extending it. The exception test itself — container-responsive AND above the floor, a
   measurement rather than the word "mermaid" — stands. The kernel/engine line follows the owner's
-  earlier envelope ruling: the component declares the SEAM and the extras it must carry, the
+  earlier envelope ruling: the layout declares the SEAM and the extras it must carry, the
   engine builds every PAGE. And the first enrollment argues for the narrow reading: `pricing`
-  shipped needing NO component-owned kernel at all — a manifest block naming the existing central
+  shipped needing NO layout-owned kernel at all — a manifest block naming the existing central
   cover-paginate strategy, no new module and no CSS.
 builds-on: 2026-07-22-structure-derived-split-patterns.md, 2026-09-01-autosplit-splits-on-structure.md, 2026-09-01-manifest-driven-chart-dispatch.md, 2026-09-05-auto-split-catalog-audit/README.md
 ---
 
-# The component owns its seam; the engine owns the page
+# The layout owns its seam; the engine owns the page
 
 **2026-09-06 · owner ruling, following the auto-split catalog audit**
 
 ## What prompted it
 
-The audit rendered all 61 components at portrait and square and found eleven that
+The audit rendered all 61 layouts at portrait and square and found eleven that
 lose content — a Wi-Fi password cut to `quarte / reviev`, two of three pricing
 tiers gone, `split-compare`'s recommendation dropped, code truncated
 mid-identifier. Four of the eleven lose it with **no warning of any kind**.
@@ -41,9 +41,9 @@ None of the eleven is a split that went wrong. Not one is enrolled
 (`test/oracle/split-oracle.json`: `enrolled: false` on all eleven). They never
 reached the splitter.
 
-The owner's ruling: **every component splits on structure, except the few that
-genuinely do not need to.** And the splitter that knows a given component's seam
-belongs with that component, not in a central file.
+The owner's ruling: **every layout splits on structure, except the few that
+genuinely do not need to.** And the splitter that knows a given layout's seam
+belongs with that layout, not in a central file.
 
 ## This finishes a ratified decision rather than reversing one
 
@@ -61,11 +61,11 @@ Its §5 already concedes the other half:
 > (`h3:nth-of-type(2) + pre`) and no collection slot. These ~14 sovereign builders
 > are retained behind an allowlist."*
 
-A generic walk cannot tell those apart; only the component can.
+A generic walk cannot tell those apart; only the layout can.
 
 **But read that bullet's own label before leaning on it: "Slot insufficiency
 (sovereign tail stays)", closing "— matching, not contradicting, the §9 plan."**
-§5 is a stated LIMIT on a generic collapse, not a sanction for per-component
+§5 is a stated LIMIT on a generic collapse, not a sanction for per-layout
 splitters as the default. §0 sizes the tail at ~14 sovereign builders against
 ~45 flow layouts — about a quarter of the catalog. So the ruling is not simply
 what §5 already accepted; it widens an exception into an architecture, and that
@@ -81,14 +81,14 @@ gate is BUILT and green** — `test/unit/core/carousel.test.js` § "no strategy 
 content", a word-multiset containment check over every strategy, with
 `SANCTIONED_SPLIT_DROPS` empty. What did not ship is the generic slot-driven
 RE-AUTHOR that would retire the hand-parsers: `lib/core/carousel.js` is still 966
-lines and still hand-parses **nine** components (`feature-cover`, `cover-rows`,
+lines and still hand-parses **nine** layouts (`feature-cover`, `cover-rows`,
 `cover-sides`, `cover-decision`, `cover-code`, `redline-blocks`, `kanban-lanes`,
 `roadmap-horizons`, `journey-stages`; `cover-cards` and `cover-paginate` delegate
 to `split-envelope.js`). The note's own "9 carousel DOM-parsers" is a 2026-07
 count of a table that now holds eleven strategies.
 
 So what is new here is narrower than "finishing" suggests: **where a sovereign
-builder lives** — `lib/core/carousel.js` today, the component's own folder from
+builder lives** — `lib/core/carousel.js` today, the layout's own folder from
 here. That half is genuinely uncontradicted; the source note says sovereign
 builders are retained and never says where they live.
 
@@ -100,7 +100,7 @@ rendering: a manifest `kernel` block, a build-time-frozen registry
 `<name>.transform.js` with entrypoint `transformSection`. *"A chart is a
 folder-drop and no central file names it."*
 
-`lib/components/index.js:669` fences it deliberately —
+`lib/layouts/index.js:669` fences it deliberately —
 `KERNEL_BUCKETS = ['chart']`, with the note that widening it *"is a Phase-2
 decision … not a silent one."*
 
@@ -119,13 +119,13 @@ bucket fence is not free to move.
 ## Where the line falls, and what fixes it there
 
 The owner's earlier envelope ruling governs: refine the shared envelope, reuse
-the component's own styling, one envelope for every component. Component-owned
+the layout's own styling, one envelope for every layout. Layout-owned
 pre-processors could drift into 61 different-looking splits, which is the thing
 that ruling rejects. They do not, if the kernel's job stops at the seam:
 
 | | decides | owner |
 |---|---|---|
-| **Seam** | what the members are, in what order, which material is cover, which is closing, and the extras that must ride along | the component |
+| **Seam** | what the members are, in what order, which material is cover, which is closing, and the extras that must ride along | the layout |
 | **Page** | cover / body / closing construction, role stamps, the k-of-N rail, page numbering, the relationship signal | the engine |
 
 `split-compare` is the clean case. Its kernel says *"the title is cover, the two
@@ -140,7 +140,7 @@ names the extras it must carry, and the **content-conservation gate is the
 referee** — a builder migrates only once the emitted pages' text nodes are proved
 a superset of the source section's. That gate already exists and is green
 (`test/unit/core/carousel.test.js` § "no strategy drops content",
-`SANCTIONED_SPLIT_DROPS` empty), so a component-owned kernel inherits it rather
+`SANCTIONED_SPLIT_DROPS` empty), so a layout-owned kernel inherits it rather
 than waiting on it. What it does not yet do is cover a kernel that lives outside
 `lib/core/carousel.js`; extending its case table is the first thing any migration
 owes.
@@ -153,9 +153,9 @@ scale. `lib/core/split-facts.js:46` already states it that way.
 
 Scaling is only a valid exception while the result stays readable, so the test is
 **container-responsive AND above the legibility floor**. Rendering all nine
-`graphic`-treatment components at both split sizes:
+`graphic`-treatment layouts at both split sizes:
 
-| Component | portrait | square |
+| Layout | portrait | square |
 |---|---|---|
 | `diagram` `funnel` `map` `piechart` `quadrant` `radar` `scene` | clean | clean |
 | `word-cloud` | clean | 10.6px against a 10.8px floor |
@@ -189,31 +189,31 @@ ringing and this note claims nothing more.
 ## What this costs the NEVER_SPLIT gate
 
 `NEVER_SPLIT = ['anchor', 'graphic', 'asset', 'atomic']`
-(`lib/core/split-facts.js:188`) fails the build when a component with one of those
+(`lib/core/split-facts.js:188`) fails the build when a layout with one of those
 treatments declares a split axis. It was added after `matrix-2x2` was shredded
 into 2-of-4 quadrants, and that protection is real.
 
 It does not survive this ruling unchanged, because the ruling enrolls members of
 three of its four treatments. What replaces it is the conservation gate plus the
-floor test: a component may split when its kernel proves it loses nothing, and a
+floor test: a layout may split when its kernel proves it loses nothing, and a
 figure may decline to split when it proves it stays legible. Both are
 measurements. `NEVER_SPLIT`'s blocklist was an opinion, and the audit is the
 evidence that the opinion was placed on the wrong question — every treatment in
-that table was decided by asking whether splitting would destroy the component's
+that table was decided by asking whether splitting would destroy the layout's
 meaning, and none by asking whether the slide survives a portrait box. `wifi` is
 `atomic` because a password has no second page, which is true and says nothing
 about whether the one page it has fits.
 
 ## Order of work
 
-Owner's call, taken 2026-09-06: **three components first, the generic mechanism
+Owner's call, taken 2026-09-06: **three layouts first, the generic mechanism
 after.** Enroll `pricing` (a plain top-level `<ul>`, the cheap case),
 `split-compare` (overturns a recorded refusal — see below) and `code` (the hard
 case), then generalize with three real migrations to test the interface against
 rather than hypothetical ones. The cost accepted is that the interface may shift
 once and the three get revised.
 
-**`pricing` shipped first and it needed NO component-owned kernel, which is a
+**`pricing` shipped first and it needed NO layout-owned kernel, which is a
 result worth reading rather than an exception to explain away.** Its enrollment is
 a manifest `capacity` + `split` block naming the existing central
 `cover-paginate` strategy, plus a treatment move to `read-across`. No new module,
@@ -251,7 +251,7 @@ at the top of the next page. Line numbering rides the same stack.
   overturns §8 rule 8, which is built and says a figure is never handed to the
   splitter. `state-chart` is the case that forces it. Until then it rings.
 - **Whether "the splitter lives with the component" is the rule or the tail.**
-  `pricing` enrolled with no component-owned kernel at all. If `split-compare` and
+  `pricing` enrolled with no layout-owned kernel at all. If `split-compare` and
   `code` split the same way, this note describes a residual tail (§5's ~14) rather
   than an architecture, and its title overstates it. That is decided by building
   the other two, not by argument.

@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
 const engine = require('../../../lib/engine');
 
 const chart = (fit, cls = 'bar', insight = true) => `---
-theme: indaco
+palette: indaco
 size: portrait
 ${fit ? `fit: ${fit}\n` : ''}---
 

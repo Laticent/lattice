@@ -219,7 +219,7 @@ describe('shape-glyphs — stripFencedCode', () => {
 
 describe('shape-glyphs — no inline span is exempt', () => {
   // `quadrant`'s arrow eyebrow was the one carve-out (`isQuadrantAxisEyebrow`),
-  // because the arrow was that component's axis delimiter. The axis moved onto
+  // because the arrow was that layout's axis delimiter. The axis moved onto
   // the bracketed list (engineering/decisions/2026-09-22-chart-axis-grammar.md),
   // so the exemption is gone rather than merely unused: an arrow in a quadrant
   // eyebrow is a typed glyph like any other.
@@ -283,7 +283,7 @@ describe('shape-glyphs — engine JS render sites stay drawn', () => {
       // `up` is the flat row title's arrow on a 9:16 box (data-row-up), kept in the same map so the axis glyphs stay one site.
       "const AXIS_ARROW = { col: '\u25b6', row: '\u25bc', up: '\u25b2' };",
       // NOT a violation — this one STRIPS an author's typed arrow before the
-      // component appends its own, so the glyphs are on the removal side. It is
+      // layout appends its own, so the glyphs are on the removal side. It is
       // recorded here because the scan cannot tell the two apart, and leaving it
       // unlisted would mean silencing the file.
       'const AUTHORED_ARROW_RE = /\\s*[\u2192\u2190\u2191\u2193\u25b6\u25c0\u25b2\u25bc\u2794\u27a4]\\s*$/;',

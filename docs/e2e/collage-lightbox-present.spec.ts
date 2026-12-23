@@ -16,14 +16,14 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // the lightbox from inside Present: arm 3 asserts exactly that. The collision is therefore
 // reachable only where the lightbox is already open when digits arrive, and the closest real
 // reproduction is a Present slide that carries BOTH a chart and collage tiles. No shipped
-// component draws both on one slide, so arms 1 and 2 add the tiles to a live chart slide and open
+// layout draws both on one slide, so arms 1 and 2 add the tiles to a live chart slide and open
 // them through `window.__collageOpen`, the function the frame's own click guard calls. That
 // stand-in covers the OPENER only: the lightbox, the keyboard routing and the chart-detail layer
 // are the real ones, and the chart assertions read the real popover.
 
 const FUNNEL = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=funnel} -->

@@ -50,7 +50,7 @@ const jobs = Math.max(1, Number(opt('--jobs', '3')));
 const engineName = opt('--engine', 'chromium');
 const base = opt('--base', 'http://localhost:4321').replace(/\/$/, '');
 const SOURCE_KEY = 'lattice-docs-pg-source';
-const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|themes\/lattice\.css)/;
+const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/lattice\.css)/;
 
 /** One cold Playground session on `md`; returns the sheet its frame built and what the styles cost. */
 async function session(browser, md, mode) {

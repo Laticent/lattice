@@ -3,7 +3,7 @@
  * Theme Studio core (built by tools/build-theme-core.js, consumed by the
  * Workbench page). Guards that the bundle (1) loads as valid ESM, (2) exposes
  * the API the Workbench imports, and (3) stays in PARITY with the source
- * lib/theme/* — i.e. it isn't stale. The byte-level freshness gate is
+ * lib/palette/* — i.e. it isn't stale. The byte-level freshness gate is
  * `npm run build:check` (build-theme-core --check); this is the behavioral one.
  */
 
@@ -15,9 +15,9 @@ const { pathToFileURL } = require('node:url');
 const BUNDLE = path.join(__dirname, '..', '..', '..', 'docs', 'src', 'playground', 'theme-core.generated.js');
 
 // Source modules the bundle packages.
-const srcDerive = require('../../../lib/theme/derive.js');
-const srcContrast = require('../../../lib/theme/contrast.js');
-const srcStarters = require('../../../lib/theme/starters.js');
+const srcDerive = require('../../../lib/palette/derive.js');
+const srcContrast = require('../../../lib/palette/contrast.js');
+const srcStarters = require('../../../lib/palette/starters.js');
 
 describe('theme-core-bundle', () => {
   test('loads as ESM and exposes the Workbench API', async () => {

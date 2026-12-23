@@ -2,7 +2,7 @@
 
 > A measure plotted across an ordered axis, so the movement is the read — one line or several, optionally filled, stacked, or stepped.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The plot, the grid, the axis, every label and every series is one `<svg>`. A line is a claim about SHAPE — the reader compares the slope of one series against another and against the gridline behind both — so the marks and the scale they are read against have to live in one coordinate system, not in boxes that happen to line up.
 
@@ -97,7 +97,7 @@ Use when the claim is that something MOVED: revenue by quarter, headcount throug
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `area` — area
 
@@ -162,9 +162,9 @@ A value that HOLDS and then JUMPS — a headcount, a price tier, a rate — draw
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`bar`](../bar/bar.docs.md) — the categories are unordered and the claim is magnitude, not movement
 - [`slope`](../slope/slope.docs.md) — there are exactly two points and the story is which entities changed rank

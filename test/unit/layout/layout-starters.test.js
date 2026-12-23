@@ -1,14 +1,14 @@
 /**
  * Unit: lib/layout/starters.js — every starter must be a gate-clean draft, so a
  * malformed starter can't ship (the Form-layer parallel of the theme starters
- * test). Runs each through the SAME gateComponent() the studio uses.
+ * test). Runs each through the SAME gateLayout() the studio uses.
  */
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { STARTERS, getStarter } = require('../../../lib/layout/starters.js');
-const { gateComponent } = require('../../../lib/layout/gate.js');
+const { gateLayout } = require('../../../lib/layout/gate.js');
 const { scaffoldFiles } = require('../../../lib/layout/scaffold.js');
 
 describe('layout starters', () => {
@@ -18,7 +18,7 @@ describe('layout starters', () => {
 
   for (const s of STARTERS) {
     test(`starter "${s.name}" passes every gate`, () => {
-      const r = gateComponent({ css: s.css, manifest: s, skeleton: s.skeleton });
+      const r = gateLayout({ css: s.css, manifest: s, skeleton: s.skeleton });
       assert.equal(r.ok, true, `gate errors: ${JSON.stringify(r.errors)}`);
     });
     test(`starter "${s.name}" scaffolds without throwing`, () => {

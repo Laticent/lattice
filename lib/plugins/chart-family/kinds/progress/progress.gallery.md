@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · progress"
 ---
@@ -117,7 +117,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `kpi` — value + target + status tiles, not a single percent
 - `stats` — independent headline metrics, no completion scale

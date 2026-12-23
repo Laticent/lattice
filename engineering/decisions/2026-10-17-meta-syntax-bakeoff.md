@@ -76,7 +76,7 @@ The 12-slide set is chosen by rule, not by eye. For each category in this list, 
 12. a `stress-slide` pragma
 
 The canonical record for a slide is read from its comments by `readDirectiveComment` and the note extractor, then split
-into typed fields using the component catalog (`dist/docs/components.json`) and the register tables. A class word the
+into typed fields using the layout catalog (`dist/docs/layouts.json`) and the register tables. A class word the
 catalog cannot place is recorded as `unplaced` and reported; it is not guessed.
 
 ## 5. The adversarial suite

@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const lintCore = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const { isValuePill, parseValue, signedValue } = require('../../../lib/core/chart-values.js');
 const { spokenValue } = require('../../../lib/core/chart-values-speech.js');
 
-const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
+const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/layouts')));
 const slide = (cls, body) => `<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`;
 const deck = (...slides) => `---\nmarp: true\n---\n\n${slides.join('\n---\n\n')}`;
 const findings = (src) => lintCore.lintTextWith(src, vocab).filter((f) => f.rule === 'chart-value-malformed');

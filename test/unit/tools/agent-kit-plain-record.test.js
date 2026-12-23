@@ -58,7 +58,7 @@ test('withPlainRecord places the line by shape and leaves a file that already na
 	assert.match(withPlainRecord(`---\nname: deck\n---\n# Skill\n${fenced}`), /^---\nname: deck\n---\n# Skill\n\nEach slide opens/);
 	assert.match(withPlainRecord(`---\nname: deck\n---\n${fenced}`), /^---\nname: deck\n---\n\nEach slide opens/);
 	// A deck takes a YAML comment, which no slide renders, and a CRLF fence is still a fence (#1349).
-	assert.match(withPlainRecord('---\r\ntheme: indaco\r\n---\r\n<!-- @meta{layout=title} -->\r\n# Hi\r\n'), /^---\r\n# Each slide opens with its record, @meta\{NAME\}, written inside an HTML comment\.\ntheme: indaco/);
+	assert.match(withPlainRecord('---\r\npalette: indaco\r\n---\r\n<!-- @meta{layout=title} -->\r\n# Hi\r\n'), /^---\r\n# Each slide opens with its record, @meta\{NAME\}, written inside an HTML comment\.\npalette: indaco/);
 	assert.match(withPlainRecord(`You author decks.\n\n${fenced}`), /^You author decks\.\n\nEach slide opens/);
 	const named = `# x\n\nWrite \`@meta{NAME}\`.\n${fenced}`;
 	assert.equal(withPlainRecord(named), named);

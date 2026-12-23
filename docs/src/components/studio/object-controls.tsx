@@ -49,7 +49,7 @@ export function Field({ label, id, children, inline }: { label: string; id: stri
  * swatch is named by its number and carries no meaning of its own (the pill editor says so too).
  * `value` is the written word (`c4`) or null.
  */
-export function ColorRow({ labeledBy, value, slotColors, slots, onPick, none = 'Default', noneLabel = 'Color: theme default' }: { labeledBy: string; value: string | null; slotColors: (string | null)[]; slots: readonly string[]; onPick: (color: string | null) => void; none?: string; noneLabel?: string }) {
+export function ColorRow({ labeledBy, value, slotColors, slots, onPick, none = 'Default', noneLabel = 'Color: palette default' }: { labeledBy: string; value: string | null; slotColors: (string | null)[]; slots: readonly string[]; onPick: (color: string | null) => void; none?: string; noneLabel?: string }) {
 	return (
 		<ToggleGroup type="single" value={value ?? 'default'} onValueChange={(v) => v && onPick(v === 'default' ? null : v)} aria-labelledby={labeledBy} className="flex flex-wrap gap-1.5">
 			{/* 28px on a phone, the floor every Compose control keeps under a finger; 24px with a pointer. */}

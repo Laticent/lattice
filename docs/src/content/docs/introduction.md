@@ -31,8 +31,8 @@ from a terminal.
 For a finished deck, open the [board update](/examples/board-update.pdf):
 twelve pages a board would read. For every layout the engine knows,
 open the gallery at [/gallery.pdf](/gallery.pdf). Together they answer
-"what does this actually produce?" For an interactive tour of every component —
-themable in any palette — see the [component reference](/components/).
+"what does this actually produce?" For an interactive tour of every layout —
+themable in any palette — see the [layout reference](/layouts/).
 
 ## What you get
 
@@ -54,7 +54,7 @@ themable in any palette — see the [component reference](/components/).
 
 ## A native vocabulary for every field
 
-The components aren't generic boxes. You write a list, a table, a block
+The layouts aren't generic boxes. You write a list, a table, a block
 of code or an inline equation, and Lattice renders it in the notation
 your discipline already uses:
 
@@ -67,11 +67,11 @@ your discipline already uses:
 - **Engineers and architects** — all 25 Mermaid diagram types, themed to
   the deck, plus state charts and side-by-side code diffs.
 - **Lawyers and compliance teams** — statute stacks, authority chains,
-  obligation matrices, citation cards, and regulatory-update components.
+  obligation matrices, citation cards, and regulatory-update layouts.
 - **Analysts** — radar, quadrant, KPI, stats, progress, pie, and
-  word-cloud components that turn numbers into an argument.
+  word-cloud layouts that turn numbers into an argument.
 
-More than seventy components in all — and you reach every one of them
+More than seventy layouts in all — and you reach every one of them
 from the same layout menu, never a new tool to learn.
 
 ## What changes for…
@@ -81,7 +81,7 @@ them — whether the author sat in finance, engineering, or legal. The
 argument lands without formatting drift competing for attention.
 
 **Authors** stop fiddling with text boxes. They write the words, pick
-a component, and the engine does the rest.
+a layout, and the engine does the rest.
 
 **Brand and design** set the visual system once, in one file, and
 stop policing every deck individually.
@@ -135,5 +135,5 @@ anything that gets emailed and stands on its own.
   the command line for builds and CI.
 - [Author decks](/guides/authoring/) — how slides, layouts and deck
   settings work, and the Markdown underneath.
-- [Browse components](/components/) — every component,
+- [Browse layouts](/layouts/) — every layout,
   themable in any palette.

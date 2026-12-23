@@ -1,5 +1,5 @@
 # Chart bucket — Part B: Adjudicated checker report
-## Components: quadrant · radar · state-chart · timeline-list · word-cloud
+## Layouts: quadrant · radar · state-chart · timeline-list · word-cloud
 
 Verification method: static source reads (manifest + CSS line-by-line), independent
 rasterisation of all gallery pages (light + dark spot-checks), detail crops via
@@ -19,7 +19,7 @@ Pages viewed: light p1–p14 (+dark p10, detail crop p9-center)
   capped while the container grows. CONFIRM.
 - Aesthetics: REVISE. The maker describes this as "LR layout on p2 has dead zone at
   bottom" — but the LR claim is wrong (p2 is the DEFAULT variant, not LR; the LR
-  variant is not in the quadrant component, which is 2D scatter). The dead-zone below
+  variant is not in the quadrant layout, which is 2D scatter). The dead-zone below
   the chart is a real issue on the default, bubble (p3), and cohort (p5) variants.
   The header section is large (~38% of slide height) due to the two-line title. Correct
   finding, wrong variant label.
@@ -83,9 +83,9 @@ Pages viewed: light p1–p15 (+dark p11, detail crop p2-center)
 - Doc-align: CONFIRM. Anatomy block matches the render; all 7 variants documented;
   no slot drift.
 - DS: CONFIRM SVG font-size bypass — same pattern as quadrant. `9px`/`6.5px` hardcoded.
-  No hex literals. Function/Form/Substance correct.
+  No hex literals. Purpose/Frame/Content correct.
 - Consistency: CONFIRM. Chart-frame header chrome, categorical colour routing, and
-  legend style all match sibling components.
+  legend style all match sibling layouts.
 - Redundancy: CONFIRM KEEP. No overlap — only multi-criteria spider chart in the
   library.
 - Grouping: Evidence/chart/scatter — correct.
@@ -100,7 +100,7 @@ Top fixes:
      `--radar-tick-size: 6.5px` with a comment that these are SVG-unit values below
      the pt scale by deliberate necessity (15px ≈ 11.25pt is too large for rim labels
      on a 300-unit viewBox). Currently hardcoded — making them custom properties lets
-     themes tune them.
+     palettes tune them.
   2. Apply the same `font-weight: 600` lift from the cover variant override (line 341)
      to the standard `.radar-tick` rule — purely visual, no layout effect, improves
      legibility of faint 6.5px labels.
@@ -150,7 +150,7 @@ Pages viewed: light p1–p11 (+dark p7, detail crop p2-right, p5-bottom)
   bypasses (9px/11px at lines `state-chart.styles.css`) follow the same pattern as
   quadrant/radar.
 - Consistency: CONFIRM the state-node gradient fill matches chart-family visual
-  language. CONFIRM eyebrow renders consistently. The component sits awkwardly in the
+  language. CONFIRM eyebrow renders consistently. The layout sits awkwardly in the
   chart bucket.
 - Redundancy: CONFIRM JUSTIFIED DISTINCT vs Mermaid stateDiagram-v2 — native theming
   grammar, simpler authoring, inline variant has no Mermaid equivalent. The clip bugs
@@ -158,7 +158,7 @@ Pages viewed: light p1–p11 (+dark p7, detail crop p2-right, p5-bottom)
 - Grouping: REVISE the maker's recommendation. The maker suggests moving to the
   `diagram` bucket, which is correct for substance alignment. However, given that
   `state-chart` shares the chart-family CSS infrastructure (chart-frame, status pills,
-  chart-body) with the other chart components, a bucket move without a CSS refactor
+  chart-body) with the other chart layouts, a bucket move without a CSS refactor
   could break those shared styling dependencies. The minimum fix is to correct
   `function` from "progression" to "evidence" and document the substance anomaly.
   A full bucket move to `diagram` is the right long-term call but requires scoped
@@ -190,7 +190,7 @@ Maker overall: 8 → Checker overall: 8/10 — POLISH
 Pages viewed: light p1–p8 (+dark p4, checked anatomy in docs.md)
 
 - Styling: CONFIRM. Horizontal spine with coloured dots, date pills, title/status/body
-  renders cleanly on p2. Stress-test (p3, six items) is tight but within the component's
+  renders cleanly on p2. Stress-test (p3, six items) is tight but within the layout's
   stated 4–7 item advisory range.
 - Aesthetics: CONFIRM default (p2) is boardroom-ready. Dark variant (p4) is solid —
   categorical dot colours remain distinguishable.
@@ -207,7 +207,7 @@ Pages viewed: light p1–p8 (+dark p4, checked anatomy in docs.md)
   body below that — a completely different spatial arrangement. The anatomy describes an
   entirely different form. CONFIRM as significant doc drift; will mislead authors on
   the authoring contract.
-- DS: CONFIRM palette-blind, typography on-scale, Function/Form/Substance correct
+- DS: CONFIRM palette-blind, typography on-scale, Purpose/Frame/Content correct
   (evidence/timeline/series). No universal-variant re-declarations.
 - Consistency: CONFIRM. Chart-family header chrome, categorical dot cycling, status
   pill vocabulary all match siblings.
@@ -272,7 +272,7 @@ Pages viewed: light p1–p12 (+dark p8, detail of p2, p5, p6)
 
 **Is word-cloud boardroom-appropriate?** REVISE verdict from maker. The maker called it
 "conditionally yes." The rogue glyph on the default AND focal variants means TWO of
-the four variants are broken as shipped. The component cannot be called boardroom-ready
+the four variants are broken as shipped. The layout cannot be called boardroom-ready
 in its current state. Fix the glyph first; then the conditional-boardroom verdict for
 spectrum and clean-focal becomes defensible.
 
@@ -308,7 +308,7 @@ Top fixes:
    the focal variant (p6) only. It is confirmed on p2 (default) and p8 (dark-default)
    above the dominant word "time-to-value." This is a more widespread rendering defect
    that affects the primary use case.
-3. **OVERSTATED: quadrant "LR variant" dead zone** — The quadrant component has no LR
+3. **OVERSTATED: quadrant "LR variant" dead zone** — The quadrant layout has no LR
    variant; the maker attributed the dead zone to "LR layout on p2" when p2 is the
    DEFAULT scatter variant. The dead zone is real; the variant attribution is wrong.
 4. **UNDER-SCOPED: word-cloud score too generous** — 7/10 is too high when the default
@@ -339,7 +339,7 @@ Top fixes:
 8. **word-cloud dead lower canvas** — Aesthetic issue across all variants; lower-third
    of slide is dead space.
 9. **state-chart function/substance/form mismatch** — progression/timeline/graph
-   triple is internally inconsistent; the component is a directed graph with back-edges,
+   triple is internally inconsistent; the layout is a directed graph with back-edges,
    not a forward-moving sequence.
 
 ### Redundancy clusters (independent verdict)
@@ -349,10 +349,10 @@ Top fixes:
   all draw a clear boundary. Static-findings' overlap signal is expected given both
   do "2×2" conceptually; the render resolves the ambiguity unambiguously.
 - **timeline-list vs timeline (progression)**: JUSTIFIED DISTINCT — confirmed. The
-  four-layer separation (Function, Form, Substance, data shape) is clean: evidence
+  four-way separation (Purpose, Frame, Content, data shape) is clean: evidence
   with calendar dates and status annotations vs progression with stage labels and no
   dates. The naming direction is slightly confusing (the simpler word for the simpler
-  component would be `milestone-history`, not `timeline-list`) but renaming breaks
+  layout would be `milestone-history`, not `timeline-list`) but renaming breaks
   existing decks and the distinction is clearly documented.
 - **state-chart vs diagram (Mermaid stateDiagram-v2)**: JUSTIFIED DISTINCT — confirmed
   but currently undermined by the LR clip bug. The native authoring grammar and
@@ -368,12 +368,12 @@ Top fixes:
 3. **quadrant** — 7/10 — POLISH: dead lower canvas on most variants, SVG tick labels
    off-scale and undocumented, stress-test label overlap.
 4. **radar** — 8/10 — POLISH: 6.5px ticks are genuinely illegible at desk distance,
-   9px axis labels marginal; these are real readability defects even if the component
+   9px axis labels marginal; these are real readability defects even if the layout
    looks clean at screen resolution.
 5. **timeline-list** — 8/10 — POLISH: anatomy wrong (horizontal vs vertical), missing
    cross-reference to `timeline` sibling — both are fast fixes.
 
-### Components to cut or merge
+### Layouts to cut or merge
 
 None. All five earn their place. State-chart and word-cloud need fixes before they are
 boardroom-grade as shipped; the other three are polish-level adjustments. The bucket

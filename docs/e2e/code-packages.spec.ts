@@ -7,7 +7,7 @@ import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test }
 
 // ── A code package runs in the Studio only after consent, and reaches nothing (contract note §9) ──
 //
-// A third-party code package (a component whose `transform.js` someone else wrote) is imported
+// A third-party code package (a layout whose `transform.js` someone else wrote) is imported
 // through the REAL Library, used by a deck, and approved from the notice above the preview. It is
 // hostile: at load and on every slide its code tries fetch, a WebSocket, `importScripts`, a dynamic
 // `import()`, an EventSource, a font load (`FontFace` and `self.fonts`), `fetch` taken from the
@@ -114,7 +114,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 			await gotoStudio(page);
 			await openLibrary(page);
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'tally.zip', mimeType: 'application/zip', buffer: await tallyZip(tallyCode(origin, udpPort)) });
-			await expectNotice(page, '1 component(s)');
+			await expectNotice(page, '1 layout(s)');
 			await page.keyboard.press('Escape');
 
 			const deck = '<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n<!-- the author note -->\n';
@@ -124,7 +124,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 
 			// 1. UNAPPROVED.
 			await expect(notice).toHaveAttribute('data-state', 'unapproved', { timeout: 30_000 });
-			await expect(notice).toContainText('This deck uses code from the component “tally”, which has not run.');
+			await expect(notice).toContainText('This deck uses code from the layout “tally”, which has not run.');
 			await notice.getByRole('button', { name: 'What it is' }).click();
 			await expect(page.locator('[data-slot="code-packages-detail"]')).toContainText(/tally\.transform\.js, [\d,]+ bytes, sha256 [0-9a-f]{64}/);
 			await expect(preview.locator('[data-package-error="tally"]')).toContainText('its code has not been approved in this browser');
@@ -288,7 +288,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			zip.file('dateline/dateline.gallery.md', '<!-- @meta{class=dateline} -->\n\n## Plan\n\n- 2026-01-10 Kickoff\n');
 			zip.file('dateline/dateline.transform.js', datelineCode(origin));
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'dateline.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
-			await expectNotice(page, '1 component(s)');
+			await expectNotice(page, '1 layout(s)');
 			await page.keyboard.press('Escape');
 			await setEditorContent(page, '<!-- @meta{class=dateline} -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n');
 			const notice = page.locator('[data-slot="code-packages"]');

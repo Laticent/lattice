@@ -87,14 +87,14 @@ async function loadFirstGallery(page) {
 	return label;
 }
 
-// Pick a component from the toolbar while in Edit. Like a gallery load, a pick must
+// Pick a layout from the toolbar while in Edit. Like a gallery load, a pick must
 // SWITCH to Preview (applyDeck's `toPreview`) so the deck renders into a laid-out
 // (non-zero-width) pane and the FIT gate can reveal it. The bug this guards: picks
 // did NOT auto-switch, so on the mobile single-pane layout the deck rendered into
 // the still-hidden Edit pane (zero-width) and stayed blank — the shared assertion
 // below (body[data-pane] reads "preview" and the frame is laid out, deck painted + scaled)
 // fails when the pick leaves you stranded in Edit.
-async function pickComponent(page) {
+async function pickLayout(page) {
 	await page.waitForSelector('#pg-template-trigger', { timeout: 20000 });
 	await page.click('#pg-template-trigger');
 	await page.waitForSelector('input[placeholder*="Search components"]', { timeout: 5000 });
@@ -106,8 +106,8 @@ async function pickComponent(page) {
 		t?.click();
 		return t ? (t.textContent || '').trim() : null;
 	});
-	if (!picked) throw new Error('no component item found in the picker');
-	return `${picked} component pick`;
+	if (!picked) throw new Error('no layout item found in the picker');
+	return `${picked} layout pick`;
 }
 
 // What deck is in the preview right now: its first slide's opening text. A gallery
@@ -175,7 +175,7 @@ function reproSteps(bp, w, h, scenario = 'gallery') {
 	const action =
 		scenario === 'pick'
 			? [
-					'3. Pick a **component** (top-bar Component picker), then tap **Preview**.',
+					'3. Pick a **layout** (top-bar Layout picker), then tap **Preview**.',
 					'4. **Expected:** the deck renders (slides visible).',
 					'5. **Actual (bug):** the tab reads "Preview" but the pane is blank — the deck was rendered into the hidden (zero-width) pane and never revealed.',
 				]
@@ -207,12 +207,12 @@ async function main() {
 	const results = [];
 
 	// Two ways a deck reaches the preview from Edit view. The gallery load runs on
-	// both viewports; the component pick (which does NOT auto-switch panes) is the
+	// both viewports; the layout pick (which does NOT auto-switch panes) is the
 	// mobile-only regression — on desktop both panes are always visible, so there is
 	// no hidden-pane render to guard.
 	const SCENARIOS = [
 		{ key: 'gallery', label: 'gallery load', load: loadFirstGallery, viewports: ['mobile', 'desktop'] },
-		{ key: 'pick', label: 'component pick', load: pickComponent, viewports: ['mobile'] },
+		{ key: 'pick', label: 'component pick', load: pickLayout, viewports: ['mobile'] },
 	];
 
 	for (const [bp, w, h] of VIEWPORTS) {
@@ -302,7 +302,7 @@ async function main() {
 		process.exit(1);
 	}
 
-	console.log(`\n✓ playground preview renders — ${results.length} case(s) reach Preview from Edit (gallery load + component pick) and paint the deck.`);
+	console.log(`\n✓ playground preview renders — ${results.length} case(s) reach Preview from Edit (gallery load + layout pick) and paint the deck.`);
 }
 
 main().catch((e) => {

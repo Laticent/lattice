@@ -41,11 +41,11 @@ last-status-update: 2026-08-09
 ## The problem
 
 Color mode is authored today through an **overloaded, indirect** channel: the `class: dark` /
-`class: light` deck-wide token axis (+ `-dark` theme names + a hand-written
+`class: light` deck-wide token axis (+ `-dark` palette names + a hand-written
 `style: ":root{color-scheme:dark}"` escape hatch). Three deficiencies:
 
 1. **No first-class key.** `class:` is a general token bag (it also carries `finish`, arbitrary
-   component classes). Color mode riding inside it is undiscoverable and un-typo-checkable —
+   layout classes). Color mode riding inside it is undiscoverable and un-typo-checkable —
    `class: darrk` is silently ignored.
 2. **No `system` and no `inherited`.** The axis has exactly two values. An author can't say "defer
    to the receiver's OS" or "adopt whatever the host surface is showing."
@@ -70,8 +70,8 @@ deck** — the host chrome when embedded, and (having nothing above it) the OS w
 diverge only *inside* a host, which is exactly where `inherited` earns its keep: a deck dropped into
 the docs site takes the site's mode instead of imposing its own.
 
-**Unset (`color-mode:` absent) = the theme's own default** — a plain light theme opens light, a
-`-dark` theme opens dark. This preserves the "respect the sender, no surprise-dark" rule from #897.
+**Unset (`color-mode:` absent) = the palette's own default** — a plain light palette opens light, a
+`-dark` palette opens dark. This preserves the "respect the sender, no surprise-dark" rule from #897.
 `inherited` is an *explicit opt-in* to follow the host, never the silent default. (In a preview a
 deck with no pin still tracks the site toggle as it does today — that's the preview surface's own
 natural default, a dev affordance, not a deck-authored value.)
@@ -92,7 +92,7 @@ Per value, the CSS emitted:
 - **light / dark** → a per-section `color-scheme` token. `dark` reuses the existing `section.dark`
   (which also carries the dark-canvas background treatment). `light` maps to a NEW, collision-free
   `section.color-light { color-scheme: light }` — deliberately NOT the bare `section.light`, because
-  `section.<x>.light` is a pre-existing LAYOUT component (the bright centered `divider.light`
+  `section.<x>.light` is a pre-existing layout (the bright centered `divider.light`
   "subtopic" variant), so a deck-wide `light` stamp would silently re-lay-out every divider. Robust:
   a direct declaration on the section beats inheritance — the fix #897 relied on when it found an
   older engine repaints `:root` but doesn't re-propagate to deep sections. (The per-slide
@@ -103,7 +103,7 @@ Per value, the CSS emitted:
 - **inherited** → `section.color-inherited { color-scheme: inherit }`, stamped per-section like the
   others. The section inherits its `color-scheme` from the **deck root**, and each surface already
   controls that root: the preview injects `:root{color-scheme:<site mode>}`, the player sets it via
-  its `data-lp-scheme` JS, and a static export leaves the theme default (light). So one section rule
+  its `data-lp-scheme` JS, and a static export leaves the palette default (light). So one section rule
   covers all three intents without any root-level override. Spike (`inherited-spike2.html`,
   verified in Chromium): a `section.color-inherited` resolved `--bg` to the dark literal when the
   root was dark, the light literal when the root was light, and the light literal when no root scheme
@@ -144,7 +144,7 @@ it. Surfaces that sit *outside* that kernel get explicit, enumerated edits:
    (system → `light dark`; inherited → baked as system for the player); the `inherited` root rule is
    injected for the non-player renders.
 4. **`docs/src/lib/deck-theme.ts` `resolveDeckTheme`** — read `color-mode:` as the pin source (today it
-   reads only `class:` tokens + `-dark` theme), so the Studio preview + Share mode + the Playground
+   reads only `class:` tokens + `-dark` palette), so the Studio preview + Share mode + the Playground
    preview all agree.
 5. **Playground preview** — wire `drawing-board-render.js` through `resolveDeckTheme` so it honors the
    deck pin (today it follows only the site `data-mode`).
@@ -170,4 +170,4 @@ kernels + two UIs) → an independent checker on the diff before merge (HARD RUL
 - No per-slide `color-mode:` (front matter is deck-wide; per-slide stays `_class: dark|light`).
 - Not retiring `class:` — only its *color* axis migrates; `class:` keeps carrying finish/component
   tokens. The `dark`/`light` tokens themselves stay valid (the alias + per-slide use them).
-- No change to the theme files' `light-dark()` authoring or the `-dark` theme variants.
+- No change to the palette files' `light-dark()` authoring or the `-dark` palette variants.

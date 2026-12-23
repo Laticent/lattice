@@ -71,7 +71,7 @@ points here).
 ## Three confirmed decisions
 
 1. **Box-local selection, via `@container` — as the target architecture.** A
-   component placed in a narrow cell should eventually reflow to *that cell*, not
+   layout placed in a narrow cell should eventually reflow to *that cell*, not
    the whole slide. See "§11 reality" + Phase 2 below for why the live Phase-1
    selector is the `data-orientation` stamp, not `@container`, and when that
    changes.
@@ -150,7 +150,7 @@ font-sizes; legitimately decorative or shape-fitted ones carry a `cqi-ok:` marke
 > real blocker. See `2026-07-27-family-stamp-replaces-container-queries.md`.
 
 `CATEGORY_QUERY` in the manifest is the `@container` form of the same boundaries
-(canonical `lib/adaptive/families.js` thresholds), reserved for when a component
+(canonical `lib/adaptive/families.js` thresholds), reserved for when a layout
 shadows `container-name: lattice` on a cell. Doing it correctly needs a per-box
 cqi stamp (a `--_box-1cqi` analogue of `--_sec-1cqi`) so a nested cell's
 descendants resolve their `cqi` against the *cell*, not the section — otherwise

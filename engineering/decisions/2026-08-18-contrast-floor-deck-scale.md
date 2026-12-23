@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The contrast prober applied WCAG's 18pt large-text line to RAW CANVAS PIXELS, but every `--fs-*` token is authored in `cqi`, so one design resolves to a different pixel count per deck size — `--fs-body` is 21.4px on `hd` and 64.1px on `4k`. Read raw, ordinary body copy graded as "large text" and got the lenient 3:1, and both gated galleries are 4k; rendering `gallery.md` at both sizes flips 1024 of 1534 runs and 317 pass/fail verdicts on the `size:` line alone. The obvious repair — divide the deck's canvas scale out — was BUILT, MEASURED AND DELETED: it needs one reference canvas, and `lib/typography/scale.js` curates three scales against TWO reference widths, so normalizing every deck against 1280 inflates portrait and square and re-creates the identical defect on ~20 committed decks no gated surface measures (verified on a rendered `size: story` deck). Nor is 1080 the repair, since that file anchors portrait type on the DEVICE. So the 3:1 allowance is dropped rather than normalized: one flat 4.5:1, stricter than WCAG and never more lenient, costing zero runs measured and invariant under every future size-registry change. That re-graded the de-emphasis backlog (#1717), which turned out to be one mechanism in three components: `agenda`, `kanban` and `compare-prose` all de-emphasized with a CSS `opacity`, which composites ink AND backdrop and so weakens each ink in proportion to the headroom it had — on `agenda` it took an 18.13:1 title to 2.97:1 and the 5.47:1 accent counter beside it to 2.00:1, making the bigger, bolder element the illegible one. All three now de-emphasize with a role ink; both backlog entries are DELETED. `redline`'s 4.25:1 survives as the one new entry, because it carries no wash and is a `--fail`/`--fail-bg` palette question.
+summary: The contrast prober applied WCAG's 18pt large-text line to RAW CANVAS PIXELS, but every `--fs-*` token is authored in `cqi`, so one design resolves to a different pixel count per deck size — `--fs-body` is 21.4px on `hd` and 64.1px on `4k`. Read raw, ordinary body copy graded as "large text" and got the lenient 3:1, and both gated galleries are 4k; rendering `gallery.md` at both sizes flips 1024 of 1534 runs and 317 pass/fail verdicts on the `size:` line alone. The obvious repair — divide the deck's canvas scale out — was BUILT, MEASURED AND DELETED: it needs one reference canvas, and `lib/typography/scale.js` curates three scales against TWO reference widths, so normalizing every deck against 1280 inflates portrait and square and re-creates the identical defect on ~20 committed decks no gated surface measures (verified on a rendered `size: story` deck). Nor is 1080 the repair, since that file anchors portrait type on the DEVICE. So the 3:1 allowance is dropped rather than normalized: one flat 4.5:1, stricter than WCAG and never more lenient, costing zero runs measured and invariant under every future size-registry change. That re-graded the de-emphasis backlog (#1717), which turned out to be one mechanism in three layouts: `agenda`, `kanban` and `compare-prose` all de-emphasized with a CSS `opacity`, which composites ink AND backdrop and so weakens each ink in proportion to the headroom it had — on `agenda` it took an 18.13:1 title to 2.97:1 and the 5.47:1 accent counter beside it to 2.00:1, making the bigger, bolder element the illegible one. All three now de-emphasize with a role ink; both backlog entries are DELETED. `redline`'s 4.25:1 survives as the one new entry, because it carries no wash and is a `--fail`/`--fail-bg` palette question.
 builds-on: 2026-08-17-journey-stage-ink-and-contrast-gate.md, 2026-08-17-composed-surface-contrast.md, 2026-07-03-semantic-html-accessibility.md
 ---
 
@@ -117,12 +117,12 @@ record with exact counts, rather than waved through by a size heuristic that let
 ### What the decision does NOT touch
 
 `EXEMPT_TIER_FLOOR.floor` stays at **3**. That is WCAG 1.4.11's graphical minimum,
-which has no size component at all, so none of the above reaches it. Its recorded
+which has no size layout at all, so none of the above reaches it. Its recorded
 counts are unchanged at 14/14/12.
 
 ## Part 2 — the de-emphasis backlog (#1717)
 
-### It was one mechanism, not two components
+### It was one mechanism, not two layouts
 
 `agenda progress-*` dimmed non-current rows with `opacity: 0.45`, and `kanban`
 dimmed its "Done" column's cards with `opacity: 0.52`. A CSS `opacity` renders
@@ -185,7 +185,7 @@ not alpha."*
 
 ### Both entries are deleted, not lowered
 
-All three components now contribute **zero** sub-threshold runs on all three
+All three layouts now contribute **zero** sub-threshold runs on all three
 gated surfaces, in both schemes. `PREEXISTING_CONTRAST_BACKLOG` therefore loses
 both of its entries outright, which is what the ledger's staleness check exists
 to force.
@@ -276,7 +276,7 @@ swallowed the message.
 - Every ledger number was re-derived from clean renders; the strict floor was
   simulated across all three surfaces before it was implemented, and the recorded
   counts came out unchanged.
-- Visual before/after crops of all three components in both schemes were rendered
+- Visual before/after crops of all three layouts in both schemes were rendered
   from the real pipeline (`HEAD~1` CSS, rebuilt) and looked at, not inferred.
 - `npm run lint`, `npm test` (6639), `npm run build:check` and the invariants gate all
   green, run before pushing.
@@ -298,10 +298,10 @@ swallowed the message.
 - **G13 is narrowed, not closed.** The size half is settled — by declining to grade
   on size at all — but the register entry's separate claim about the running-header
   chrome tier (`--text-muted` at 4.20:1 / 4.07:1) is a palette question untouched here.
-- **Nothing gates the "de-emphasize with ink, not opacity" rule.** Three components
+- **Nothing gates the "de-emphasize with ink, not opacity" rule.** Three layouts
   were fixed; roughly a dozen `opacity` declarations on text survive elsewhere (the
   `.split-feat-eye` / `.split-feat-lede` pair alone is copy-pasted across four
-  components at 0.85–0.92). They pass today because the alpha is mild. The pattern is
+  layouts at 0.85–0.92). They pass today because the alpha is mild. The pattern is
   what recurs, and only a rendered gate on a gated surface would catch the next one.
 - **Portrait and square decks remain ungated for contrast**, as they were before. The
   strict floor means they are no longer graded WRONG — nothing normalizes anything —

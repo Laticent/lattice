@@ -1021,8 +1021,8 @@ describe('PreviewPool — a tile of another shape', () => {
 		expect(slotRoom(HARD_MAX_SLOTS, true)).toBe(HARD_MAX_SLOTS);
 	});
 
-	it('keeps a local component frame through a filter round trip, the gallery saying its CSS is per tile', () => {
-		// The same round trip with a local component's own CSS as the second shape. Inferring "deck-wide CSS" from the
+	it('keeps a local layout frame through a filter round trip, the gallery saying its CSS is per tile', () => {
+		// The same round trip with a local layout's own CSS as the second shape. Inferring "deck-wide CSS" from the
 		// registered tiles turned true once the filter hid the local tile (every tile left carried none), which made its
 		// frame stale and trimmed it: slots 4,5,4,5, three frames made and destroyed in three round trips (card grader).
 		const LOCAL = '# local';

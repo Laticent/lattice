@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Implementation design for the `.viz-frame` merge — the owner-approved (2026-07-13 §2.2 go-ahead, satisfied 2026-07-15) unification of the chart group's `.chart-header/.chart-body/.chart-caption` skeleton and diagram's `section.diagram` skeleton into ONE Frame/Cell structure (cell-masthead[masthead-lede] / cell-stage / cell-footer). Charts stop being special: chart-family.js emits eyebrow/h2/subtitle as TOP-LEVEL section chrome (drops the `.chart-header` wrapper), `chart-frame` joins the `wrapsStageBody` set, and the standard masthead transform hoists the chrome into `masthead-lede` and wraps the figure + caption into `.cell-stage` — the SAME path diagram uses. The caption (visible `.chart-caption` AND the popover `<template class="chart-detail">`) stays component-owned in the stage cell; it is NOT hoisted. `claim-hero`/`claim-bleed` are NOT a special case — their bleed title treatment (keyed on `.chart-header h2` + `::after`) is fallout of the uniform hoist, reworked or retired at export sign-off, not exempted. One restructure PR across all 13 chart-frame layouts (byte-moved → dark+light export sign-off), then `conformance:strict` flips per-chart as cheap follow-ons. Protected overflow machinery (§5 of the model-driven doc) proven per chart family; verified by the full adversarial trio (HARD RULE #25). No color token touched (the 2026-07-13 palette decision stands: do NOT migrate the palette).
+summary: Implementation design for the `.viz-frame` merge — the owner-approved (2026-07-13 §2.2 go-ahead, satisfied 2026-07-15) unification of the chart group's `.chart-header/.chart-body/.chart-caption` skeleton and diagram's `section.diagram` skeleton into ONE Frame/Cell structure (cell-masthead[masthead-lede] / cell-stage / cell-footer). Charts stop being special: chart-family.js emits eyebrow/h2/subtitle as TOP-LEVEL section chrome (drops the `.chart-header` wrapper), `chart-frame` joins the `wrapsStageBody` set, and the standard masthead transform hoists the chrome into `masthead-lede` and wraps the figure + caption into `.cell-stage` — the SAME path diagram uses. The caption (visible `.chart-caption` AND the popover `<template class="chart-detail">`) stays layout-owned in the stage cell; it is NOT hoisted. `claim-hero`/`claim-bleed` are NOT a special case — their bleed title treatment (keyed on `.chart-header h2` + `::after`) is fallout of the uniform hoist, reworked or retired at export sign-off, not exempted. One restructure PR across all 13 chart-frame layouts (byte-moved → dark+light export sign-off), then `conformance:strict` flips per-chart as cheap follow-ons. Protected overflow machinery (§5 of the model-driven doc) proven per chart family; verified by the full adversarial trio (HARD RULE #25). No color token touched (the 2026-07-13 palette decision stands: do NOT migrate the palette).
 ---
 
 # `.viz-frame` merge — one Frame/Cell skeleton for the chart + diagram groups
@@ -43,12 +43,12 @@ renders:
 comes to hoisting. There is nothing special about them beyond the actual chart along
 with its label. Its header, eyebrow, subtitle are all standard."* So the eyebrow, the
 title (h2), and the subtitle are ordinary masthead chrome and **hoist into
-`masthead-lede`** exactly like every other component's. Only the chart figure and its
+`masthead-lede`** exactly like every other layout's. Only the chart figure and its
 caption stay in the stage.
 
 ## 2. Mechanism (single source of truth, both render paths)
 
-The chart DOM is built in ONE kernel — `lib/components/chart/_chart-family/chart-family.js`
+The chart DOM is built in ONE kernel — `lib/layouts/chart/_chart-family/chart-family.js`
 (`transformChartSection` / `applyToRenderedHtml`), which both the emulator/engine
 string path and the runtime DOM path route through (`lib/transformers/chart-family.js`).
 HARD RULE #1 stays intact: change the kernel, both paths follow.
@@ -84,13 +84,13 @@ Three edits, in dependency order:
    size their canvas via `100cqi − padding`, which still resolves against the section —
    verify per the 2026-07-13 §2.2 caveat).
 
-## 3. The caption — component-owned in the stage (NOT hoisted)
+## 3. The caption — layout-owned in the stage (NOT hoisted)
 
 Two distinct "caption" things; neither hoists:
 
 - **Visible bottom caption** (`<p class="chart-caption">`, `chart-family.js:981`): a
   trailing paragraph after the figure. Per the ratified §3 caption rule
-  (`2026-07-15-model-driven-frame-render.md` §3: *"caption — component-owned inside its
+  (`2026-07-15-model-driven-frame-render.md` §3: *"caption — layout-owned inside its
   stage cell; not hoisted, not a new cell"*), it lives **inside `.cell-stage`** with the
   figure — exactly like diagram's Key-Insight blockquote. Not footer (§3 reserves the
   footer cell for footer + progress + pagination).
@@ -139,7 +139,7 @@ visible consequence so it is not mistaken for a regression.
   sign-off** on a representative deck per chart family is required before merge (QUALITY
   BAR; the 2026-07-13 §2.2 caveat). NOT yet `conformance:strict` — the flag flips
   per-chart as cheap follow-ons once the DOM matches the model.
-- **Full adversarial trio (HARD RULE #25)** — 13 components + both render paths + export
+- **Full adversarial trio (HARD RULE #25)** — 13 layouts + both render paths + export
   bytes is critical/high-blast-radius. Red team + Munger inversion + independent checker
   on the shipping diff, hardest on the overflow-probe preservation and the self-scaling
   classification per chart family.
