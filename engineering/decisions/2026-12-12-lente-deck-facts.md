@@ -787,7 +787,9 @@ of the open deck, never at first paint. Plan and measurements: PR #4491's plan c
   (`esm/deck-facts.js`), the way the lint core loads from `esm/lint.js`. A static import is not possible:
   deck-facts reads CommonJS lib/core modules with their own requires, which the docs dev server cannot serve
   (`vite-cjs-lib-dev.test.ts`). The record still reads the editor's own Doc, split under the deck's plugin admission;
-  deck-facts' readers run over its slides, so there is no second parse. The store also installs `DECK_FACTS_RULES` into
+  deck-facts' readers run over its slides, so there is no second parse. Those readers parse each slide's classes with
+  the build's own boundary parser, so before each flush the store sets that parser to the deck's admission too
+  (`setFactsPluginsOff`): under a host that leaves math out, a class comment after `$$` counts, as the engine reads it. The store also installs `DECK_FACTS_RULES` into
   the page's lente-host, so that copy's `doc.facts()` answers. The `pages.*` folds are not used: they call the build's
   own Lente functions, whose memos are not the page's. Until the load finishes, nothing is written and every deck reads
   unknown; decks saved meanwhile flush once it is in. The load is about 29 KB gzip, plus a 35 KB chunk shared with
