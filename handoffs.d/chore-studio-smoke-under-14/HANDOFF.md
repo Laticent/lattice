@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: ci-speed
 state: working
-updated: 2026-12-23T11:43:26Z
+updated: 2026-12-23T11:45:10Z
 budget: 0 agent runs (Opus)
-goal: studio-smoke's normal run under ~14 min with the 20-minute cap unchanged and no test weakened
-waits_on: owner's pick on the ❓ card (#4497), default two runners at 15:40 UTC
+goal: studio-smoke ≤14 min, cap held at 20
+waits_on: owner pick on
 unblocks: none
 ---
 
@@ -22,7 +22,7 @@ Measured (decision note `engineering/decisions/2026-12-23-studio-smoke-time.md`)
 None.
 
 ## Next steps, in order
-1. **P1 · build the picked option (default: 2-way matrix shard of studio-smoke)**
+1. **P1 · build the picked option**
    - why: slow runner hit the cap on #4494
    - where: ci.yml job studio-smoke
    - done when: both legs green, each ≤14 min
