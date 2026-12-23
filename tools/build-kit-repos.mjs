@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { demoNames } from './build-ui-kit-demos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -344,11 +345,10 @@ export function kitsRepo() {
  * ship pages whose demos never load.
  */
 export function requireDemos(ui) {
-  const demos = fs.existsSync(DEMO_SRC) ? fs.readdirSync(DEMO_SRC).filter((f) => f.endsWith('.demo.tsx')).map((f) => f.slice(0, -'.demo.tsx'.length)) : [];
+  const demos = demoNames(); // one per page; a page's further examples ship inside its bundle
   const missing = demos.filter((n) => !fs.existsSync(path.join(ui, 'site/demos', `${n}.js`)) || !fs.existsSync(path.join(ui, 'site/demos', `${n}.css`)));
   if (missing.length) throw new Error(`dist/ui-kit/site has no live demo for ${missing.join(', ')}: install the docs site's packages (cd docs && npm ci), then \`npm run build\``);
 }
-const DEMO_SRC = path.join(ROOT, 'docs/src/components/ui-kit-demos');
 
 function writeRepo(dir, { text, copy }) {
   fs.rmSync(dir, { recursive: true, force: true });

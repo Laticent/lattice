@@ -207,6 +207,11 @@ publish them from CI after #3779 merged, not by hand, and push with an org-owned
   `dist/ui-kit/site/` (owner, 2026-12-19: the kits repo gets its own Pages site, which the owner turns on).
   Each UI component page runs that UI component live, with its code beside it (owner, 2026-12-23: "Live demos
   on each page"), so the build needs the docs site's packages: the publish runs `npm ci --prefix docs`.
+  Every page carries one grouped list of the parts (`GROUPS` in the builder, which refuses an unlisted
+  component) and previous and next links, and each UI component page shows its kinds, sizes and states
+  (owner, 2026-12-23: "smooth navigation between components and showcasing different variations of
+  components"). An example is one `<name>.<id>.demo.tsx` file plus its line in `examples.json`;
+  `test/unit/ui-kit/demos.test.js` fails when a value a manifest lists has none.
 - **Assembled by** `tools/build-kit-repos.mjs` from `dist/` after `npm run build`: it copies, renames
   folders and writes manifests and READMEs, and never edits a kit file. Plugin descriptions never say
   they are generated (owner, 2026-12-03).

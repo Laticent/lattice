@@ -21,7 +21,7 @@ export default function SettingsWindowDemo() {
   const section = GROUPS.flatMap((g) => g.sections).find((s) => s.id === open)
   return (
     <div className="h-80 w-full max-w-xl overflow-hidden rounded-lg border bg-background">
-      <SettingsWindow groups={GROUPS} value={open} onValueChange={setOpen} phone={phone}>
+      <SettingsWindow className="h-full" groups={GROUPS} value={open} onValueChange={setOpen} phone={phone}>
         {section ? (
           <>
             <SettingsSectionTitle>{section.label}</SettingsSectionTitle>

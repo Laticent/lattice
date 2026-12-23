@@ -10,9 +10,9 @@ export default function SeparatorDemo() {
       <Separator className="my-4" />
       <div className="flex h-5 items-center gap-4 text-sm">
         <span>18 slides</span>
-        <Separator orientation="vertical" />
+        <Separator orientation="vertical" className="h-5" />
         <span>Cuoio palette</span>
-        <Separator orientation="vertical" />
+        <Separator orientation="vertical" className="h-5" />
         <span>PDF</span>
       </div>
     </div>

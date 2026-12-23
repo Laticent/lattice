@@ -4,7 +4,11 @@
  *
  *   docs/src/components/ui-kit-demos/<name>.demo.tsx   one demo per UI component (`export default function …`). Its source
  *                                                     is what the page shows: the code that runs is the code you copy.
- *   docs/src/components/ui-kit-demos/mount.tsx         mounts a demo and wires the page's light/dark switch and copy button.
+ *   docs/src/components/ui-kit-demos/<name>.<id>.demo.tsx   one more example of it: a size, a state, another use
+ *   docs/src/components/ui-kit-demos/examples.json     those examples, by UI component, in page order: { id, title, note }
+ *   docs/src/components/ui-kit-demos/mount.tsx         mounts every example on its page, each in its own stage
+ *   docs/src/components/ui-kit-demos/site.js           the site's own script, on every page: the light/dark switch, the
+ *                                                     list's filter and scroll place, the copy buttons
  *
  * Output, in the site folder:
  *   demos/<name>.js     the page's entry, an ES module; it imports the shared chunks it needs, nothing else
@@ -28,19 +32,29 @@ export const DOCS = path.join(ROOT, 'docs');
 export const DEMO_SRC = path.join(DOCS, 'src/components/ui-kit-demos');
 const MOUNT = path.join(DEMO_SRC, 'mount.tsx');
 
-/** The UI components with a demo, by name, sorted. */
+/** The UI components with a demo, by name, sorted. `<name>.<id>.demo.tsx` is an example of `<name>`, not a name. */
 export function demoNames(dir = DEMO_SRC) {
 	if (!fs.existsSync(dir)) return [];
 	return fs
 		.readdirSync(dir)
-		.filter((f) => f.endsWith('.demo.tsx'))
+		.filter((f) => /^[^.]+\.demo\.tsx$/.test(f))
 		.map((f) => f.slice(0, -'.demo.tsx'.length))
 		.sort();
 }
 
-/** The code a page shows beside its demo: the demo file, verbatim. A repo file, so already LF (.gitattributes). */
-export function demoCode(name, dir = DEMO_SRC) {
-	return fs.readFileSync(path.join(dir, `${name}.demo.tsx`), 'utf8').trimEnd();
+/** A UI component's further examples, in page order: `{ id, title, note }` each, from examples.json. */
+export function examplesOf(name, dir = DEMO_SRC) {
+	return JSON.parse(fs.readFileSync(path.join(dir, 'examples.json'), 'utf8'))[name] ?? [];
+}
+
+/** The file keys a page runs: the demo itself, then `<name>.<id>` for each example. */
+export function demoKeys(name, dir = DEMO_SRC) {
+	return [name, ...examplesOf(name, dir).map((e) => `${name}.${e.id}`)];
+}
+
+/** The code a page shows with a demo (`key` from demoKeys): the file, verbatim. A repo file, so already LF. */
+export function demoCode(key, dir = DEMO_SRC) {
+	return fs.readFileSync(path.join(dir, `${key}.demo.tsx`), 'utf8').trimEnd();
 }
 
 /** Whether the docs site's packages are installed, so the demos can be bundled. */
@@ -104,13 +118,17 @@ export async function buildDemos(outDir, tokensCss, names = demoNames()) {
 	fs.rmSync(outDir, { recursive: true, force: true });
 	fs.mkdirSync(outDir, { recursive: true });
 
-	// One virtual entry per demo: import the demo and mount it.
+	// One virtual entry per page: import its demo and every example, and mount each in the stage that carries its key.
 	const entry = {
 		name: 'demo-entries',
 		setup(build) {
 			build.onResolve({ filter: /^demo-entry:/ }, (a) => ({ path: a.path.slice('demo-entry:'.length), namespace: 'demo-entry' }));
 			build.onLoad({ filter: /.*/, namespace: 'demo-entry' }, (a) => ({
-				contents: `import Demo from ${JSON.stringify(path.join(DEMO_SRC, `${a.path}.demo.tsx`))};\nimport { mount } from ${JSON.stringify(MOUNT)};\nmount(Demo);\n`,
+				contents: [
+					...demoKeys(a.path).map((k, i) => `import D${i} from ${JSON.stringify(path.join(DEMO_SRC, `${k}.demo.tsx`))};`),
+					`import { mount } from ${JSON.stringify(MOUNT)};`,
+					`mount([${demoKeys(a.path).map((k, i) => `[${JSON.stringify(k)}, D${i}]`).join(', ')}]);`,
+				].join('\n'),
 				loader: 'tsx',
 				resolveDir: DEMO_SRC,
 			}));

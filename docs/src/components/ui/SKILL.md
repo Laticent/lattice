@@ -37,7 +37,8 @@ checked against the code; the rest is written by hand.
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
    reset scoped to `.lx-ui`. The reset stands in for Tailwind's Preflight: inside `.lx-ui`, headings,
    paragraphs, lists, `figure`, `blockquote`, `dl`, `dd`, `hr`, `fieldset` and `legend` have no margin
-   or padding, and controls inherit the page font. Your layouts look the same with or without Preflight.
+   or padding, controls inherit the page font, and a link takes the color of the text around it with no
+   underline (give a link in running text `text-primary underline`). Your layouts look the same with or without Preflight.
    It also retunes Tailwind for the kit: the spacing unit is the control layer's (`--ctl-space`), so
    `p-4` and `gap-2` follow it, and `text-sm` and `text-xs` are the control sizes. It does not paint
    the page: give `html, body` the background, text color and font yourself

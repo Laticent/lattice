@@ -16,7 +16,7 @@ export default function PopoverDemo() {
       <PopoverTrigger asChild>
         <Button variant="outline">Slide size</Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72">
+      <PopoverContent className="w-72" aria-label="Slide size">
         <PopoverHeader>
           <PopoverTitle>Slide size</PopoverTitle>
           <PopoverDescription>In pixels, at 1x.</PopoverDescription>
