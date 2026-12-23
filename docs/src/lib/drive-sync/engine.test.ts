@@ -51,6 +51,14 @@ async function edit(d: Dev, id: string, fn: (t: string) => string) {
 	await d.decks.save(id, base, fn(base));
 }
 
+/** Both devices past the promotion window, every pending edit promoted, then three sync rounds: they converge. */
+async function converge(clock: ReturnType<typeof manualClock>, a: Dev, b: Dev) {
+	await clock.advance(61_000);
+	await a.decks.promoteAll();
+	await b.decks.promoteAll();
+	for (let i = 0; i < 3; i++) await run(clock, a, b);
+}
+
 const lines = (...l: string[]) => `${l.join('\n')}\n`;
 async function sha(text: string): Promise<string> {
 	const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -125,10 +133,7 @@ describe('sync engine: two devices on the fake Drive', () => {
 		drive.web().update(md?.id as string, 'alpha\r\nbeta\r\ngamma (typed in Drive)\r\n');
 		// Both devices poll before either's adoption reaches the other.
 		await run(clock, a, b);
-		await clock.advance(61_000);
-		await a.decks.promoteAll();
-		await b.decks.promoteAll();
-		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		await converge(clock, a, b);
 		const want = lines('alpha', 'beta', 'gamma (typed in Drive)');
 		expect(await a.decks.readDeck('d')).toBe(want);
 		expect(await b.decks.readDeck('d')).toBe(want);
@@ -346,10 +351,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		// Before either device has re-stamped deck.md (the adoption waits in a pending file), a second edit.
 		drive.web().update(id, lines('alpha', 'beta', 'gamma', 'delta'));
 		await run(clock, a, b);
-		await clock.advance(61_000);
-		await a.decks.promoteAll();
-		await b.decks.promoteAll();
-		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		await converge(clock, a, b);
 		const want = lines('alpha', 'beta', 'gamma', 'delta');
 		expect(await a.decks.readDeck('d')).toBe(want);
 		expect(await b.decks.readDeck('d')).toBe(want);
@@ -383,10 +385,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		// And the new text waits: its edit is still only in a pending file, so deck.md goes up once the update file can.
 		expect(new TextDecoder().decode(md?.bytes ?? new Uint8Array())).not.toContain('three');
 		await run(clock, b);
-		await clock.advance(61_000);
-		await a.decks.promoteAll();
-		await b.decks.promoteAll();
-		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		await converge(clock, a, b);
 		const want = lines('one', 'two', 'three');
 		expect(await b.decks.fullText('d')).toBe(want);
 		expect(await a.decks.fullText('d')).toBe(want);
