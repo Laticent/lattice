@@ -13,16 +13,17 @@ tags:
 line: lente-s4
 state: working
 updated: 2026-12-23T06:33:23Z
-budget: 0 agent runs (Opus)
+budget: 3 agent runs (Opus)
 goal: the Studio shows a deck as the CLI exports it
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-Baton taken (4c8ab5d); main merged in. The S4 code is written and unit-tested in the working tree, not committed yet:
-PG.deckStyleCss (lib/playground/index.js) → renderInto authorCss (single-slide-render.ts) and buildDeckRender
-(deck-render.ts); lens places load on demand (docs/src/lib/lens-places.ts, the stub). Followups 2388-p2 and 2852-p3 retired.
+S4 built and committed: 4fa885b (the feature), 7d63de4 (main merged, for #4488's budgets), 632aacb (the trio's
+findings: scopeAuthorCss, the memo, lens boot weight, load retries, Present's fence read, untrusted slices, Read ·
+Article containment, route bytes declared). Studio e2e green on desktop, gecko and webkit-tablet; regression e2e green;
+dark and light Studio PDFs rendered for sign-off. Next: push, PR body, checker grade, CI, card.
 
 ## Open questions
 None.

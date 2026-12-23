@@ -140,7 +140,7 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   and the fenced re-host drops `@view-transition`, `@position-try`, `@font-palette-values`, `@function` and
   `@custom-media` with the other document-wide at-rules.
 - **Memoized.** `deckStyleCss` keeps its last eight answers, keyed on the front matter, the html, the mode and whether
-  the positional rewrite has loaded: a 40 KB `style:` took ~18 ms a call, asked on every frame.
+  the positional rewrite has loaded: a 40 KB `style:` took 6.6 ms a call and 0.02 ms from memory (Node, 2026-12-23), asked on every frame.
 - **Retired:** followups.d/2388-p2 (in-slide `<style>` stays unapplied, the owner's call) and 2852-p3.
 
 ## 4. Cost (HARD RULE #19)
