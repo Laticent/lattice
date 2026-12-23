@@ -22,6 +22,22 @@ function newDeckInVault(page: Page): Promise<boolean> {
 	});
 }
 
+/** The photo tests are the longest here: the Studio's boot, the Library's first open and a photo's add, on a phone's
+ *  WebKit. On main they took 41 to 56 s of the default 60 s on webkit-phone at 4 workers (CI), and a runner 1.05 to
+ *  1.64x slower timed one out at its last step (F4). Now each step has its own deadline, so a hang fails AT that step,
+ *  by name. The Undo window is ended with the page's clock, not waited out (7 s saved). Sizes, for the slowest runner:
+ *  the longest step is the boot, 7 s locally and 41 s under an 8x CPU throttle; the whole test, 34 to 38 s locally on
+ *  webkit-phone, about 80 s on CI's slowest measured runner (1.3x local, then 1.64x). */
+const PHOTO_TEST_BUDGET = 90_000;
+const STEP_DEADLINE = 45_000;
+/** A photo's delete purges ACTION_DURATION + 1 s after it (Library.tsx `deleteFromShelf`): one second past that. */
+const UNDO_WINDOW_PAST = 8000;
+
+/** One named step with its own hang deadline (F4): a step that stalls fails here, by name, not at the test's total. */
+function step(title: string, body: () => Promise<void>): Promise<void> {
+	return test.step(title, body, { timeout: STEP_DEADLINE });
+}
+
 const deletedRow = (page: Page, name: string) => page.getByRole('list', { name: 'Deleted items' }).getByRole('listitem').filter({ hasText: name });
 
 async function openDeletedFromSwitcher(page: Page) {
@@ -215,54 +231,74 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
-		await gotoStudio(page);
-		await openLibraryImages(page);
+		test.setTimeout(PHOTO_TEST_BUDGET);
+		await step('open the Studio', () => gotoStudio(page));
+		await step('open the Library', () => openLibraryImages(page));
+		// The page's clock runs as usual from here; the delete's Undo window is ended on purpose below, not waited out.
+		await page.clock.install();
 		// Two photos, so the row a restore removes has a neighbor to hand the keyboard to.
 		for (const name of ['trash-test-photo', 'trash-other-photo']) {
-			await addPhoto(page, name, { noise: true });
-			const card = page.locator(`[data-media-card="${name}"]`);
-			await expect(card).toHaveCount(1);
-			await card.getByRole('button', { name: `Delete ${name}` }).click();
-			await expect(card).toHaveCount(0);
+			await step(`add and delete ${name}`, async () => {
+				await addPhoto(page, name, { noise: true });
+				const card = page.locator(`[data-media-card="${name}"]`);
+				await expect(card).toHaveCount(1);
+				await card.getByRole('button', { name: `Delete ${name}` }).click();
+				await expect(card).toHaveCount(0);
+			});
 		}
-		await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length), { timeout: 30_000 }).toBe(2);
+		await step('end the Undo windows: both photos reach the Trash', async () => {
+			await page.clock.runFor(UNDO_WINDOW_PAST);
+			await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length)).toBe(2);
+		});
 
-		await page.getByRole('button', { name: 'Deleted', exact: true }).filter({ visible: true }).first().click();
-		await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveAttribute('aria-selected', 'true');
 		const row = deletedRow(page, 'trash-test-photo');
-		await expect(row).toContainText('Photo · Deleted');
-		await row.getByRole('button', { name: 'Restore “trash-test-photo”' }).click();
-		await expectNotice(page, 'Restored “trash-test-photo”');
-		await expect(row).toHaveCount(0);
-		// The keyboard moves to the next row, not to the page.
-		await expect(deletedRow(page, 'trash-other-photo').getByRole('button', { name: 'Restore “trash-other-photo”' })).toBeFocused();
-		await closeSheet(page);
-		await closeLibrary(page);
-		await openLibraryImages(page);
-		await expect(page.locator('[data-media-card="trash-test-photo"]')).toHaveCount(1);
+		await step('open Deleted and restore one photo', async () => {
+			await page.getByRole('button', { name: 'Deleted', exact: true }).filter({ visible: true }).first().click();
+			await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveAttribute('aria-selected', 'true');
+			await expect(row).toContainText('Photo · Deleted');
+			await row.getByRole('button', { name: 'Restore “trash-test-photo”' }).click();
+			await expectNotice(page, 'Restored “trash-test-photo”');
+			await expect(row).toHaveCount(0);
+			// The keyboard moves to the next row, not to the page.
+			await expect(deletedRow(page, 'trash-other-photo').getByRole('button', { name: 'Restore “trash-other-photo”' })).toBeFocused();
+		});
+		await step('the restored photo is back in the Library', async () => {
+			await closeSheet(page);
+			await closeLibrary(page);
+			await openLibraryImages(page);
+			await expect(page.locator('[data-media-card="trash-test-photo"]')).toHaveCount(1);
+		});
 	});
 
 	test('Delete now asks once, then the item is gone for good and cannot come back', async ({ page }) => {
-		await gotoStudio(page);
-		await openLibraryImages(page);
-		await addPhoto(page, 'trash-gone-photo');
-		const card = page.locator('[data-media-card="trash-gone-photo"]');
-		await card.getByRole('button', { name: 'Delete trash-gone-photo' }).click();
-		// The record is the last thing a photo's delete moves: the signal the row is listed by name.
-		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/'))), { timeout: 30_000 }).toBe(true);
-		await closeLibrary(page);
+		test.setTimeout(PHOTO_TEST_BUDGET);
+		await step('open the Studio', () => gotoStudio(page));
+		await step('open the Library', () => openLibraryImages(page));
+		await page.clock.install();
+		await step('add and delete the photo, then end its Undo window', async () => {
+			await addPhoto(page, 'trash-gone-photo');
+			const card = page.locator('[data-media-card="trash-gone-photo"]');
+			await card.getByRole('button', { name: 'Delete trash-gone-photo' }).click();
+			await expect(card).toHaveCount(0);
+			await page.clock.runFor(UNDO_WINDOW_PAST);
+			// The record is the last thing a photo's delete moves: the signal the row is listed by name.
+			await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/')))).toBe(true);
+			await closeLibrary(page);
+		});
 
-		await openDeletedFromSwitcher(page);
 		const row = deletedRow(page, 'trash-gone-photo');
-		await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
-		// One question, opened on its safe answer; Keep backs out of it and hands the keyboard back to Delete now.
-		await expect(row.getByRole('button', { name: 'Keep' })).toBeFocused();
-		await row.getByRole('button', { name: 'Keep' }).click();
-		await expect(row.getByRole('button', { name: 'Delete “trash-gone-photo” now' })).toBeFocused();
-		await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
-		await row.getByRole('button', { name: 'Delete for good' }).click();
-		await expectNotice(page, 'Deleted “trash-gone-photo” for good');
-		await expect(page.getByText('Nothing deleted')).toBeVisible();
+		await step('Delete now, Keep, then Delete for good', async () => {
+			await openDeletedFromSwitcher(page);
+			await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
+			// One question, opened on its safe answer; Keep backs out of it and hands the keyboard back to Delete now.
+			await expect(row.getByRole('button', { name: 'Keep' })).toBeFocused();
+			await row.getByRole('button', { name: 'Keep' }).click();
+			await expect(row.getByRole('button', { name: 'Delete “trash-gone-photo” now' })).toBeFocused();
+			await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
+			await row.getByRole('button', { name: 'Delete for good' }).click();
+			await expectNotice(page, 'Deleted “trash-gone-photo” for good');
+			await expect(page.getByText('Nothing deleted')).toBeVisible();
+		});
 		expect(await trashPaths(page)).toEqual([]);
 	});
 });
