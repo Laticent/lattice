@@ -9,10 +9,10 @@ tags:
   - line:deck-facts
 line: deck-facts
 state: working
-updated: 2026-12-23T04:38:39Z
+updated: 2026-12-23T04:40:27Z
 budget: 0 agent runs (Opus)
-goal: store each deck's slide layouts, classes, panes, components union and image list under its fnv fingerprint, compact and indexed (follow-up to
-waits_on: none (defaults stated; a command-center answer may change the image list)
+goal: store each deck's layouts, classes and panes under its fingerprint
+waits_on: none
 unblocks: none
 ---
 
@@ -24,11 +24,11 @@ None.
 
 ## Next steps, in order
 1. **P1 · Facts store, lazy chunk**
-   - why: a future loader asks which layouts or CSS modules a deck needs without reading every deck
-   - where: docs/src/components/studio/deck-facts-store.ts (new, lazy), studio-store.ts, use-local-save.ts
-   - done when: a save stores the compact record once per structural change; the index answers per layout
-   - evidence: unit tests with failing arms (#34), route budget +0 eager beyond the import stub, bench numbers in the PR
-   - verify: npm test in docs for the store tests; npm run build; route budget
+   - why: a loader can ask what a deck needs
+   - where: studio/deck-facts-store.ts, use-local-save.ts
+   - done when: one write per burst; index answers
+   - evidence: unit tests (#34), route budget
+   - verify: docs unit tests, npm run build
 
 ## Gotchas met
 None.
