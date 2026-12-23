@@ -6,11 +6,11 @@ pr: 4512
 role: worker
 desk: none
 tags: []
-line: chore-unit-weights-rebless
+line: unit-weights
 state: working
-updated: 2026-12-23T18:21:45Z
+updated: 2026-12-23T18:23:30Z
 budget: 0 agent runs (Opus)
-goal: re-bless test/unit/shard-weights.json as ci.yml documents, with before/after leg numbers; bring options if the queue timeout needs a job change
+goal: re-bless the unit shard weights, with before/after legs
 waits_on: none
 unblocks: none
 ---
@@ -27,12 +27,17 @@ None.
 
 ## Next steps, in order
 1. **P1 · bless the weights from the per-file timings**
-   - why: 425 unweighted files skew the 4-leg PR plan; the doc says re-bless past 15%
-   - where: test/unit/shard-weights.json via `node tools/shard-tests.js --weights test/unit/shard-weights.json --bless times.tsv`
-   - done when: the 2- and 4-leg plans are max/mean ~1.00 and CI legs on the PR balance
+   - why: 425 unweighted files skew the 4-leg plan
+   - where: test/unit/shard-weights.json, via --bless
+   - done when: PR legs within 15% of their mean
    - evidence: before/after leg test-step times from CI
    - verify: shard-tests unit tests pass; CI leg times
-2. **P2 · options to the command center for the queue timeout** (shard 1 carries build:check:all; seed the plan, or move the check): a CI job change, owner's call
+2. **P2 · queue-timeout options to the CC**
+   - why: shard 1 alone runs build:check:all
+   - where: ci.yml unit job (owner's call)
+   - done when: options sent with numbers
+   - evidence: today's leg step times
+   - verify: the CC has them
 
 ## Gotchas met
 None.
