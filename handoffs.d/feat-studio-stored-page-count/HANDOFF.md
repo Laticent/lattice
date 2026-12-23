@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: page-count
 state: working
-updated: 2026-12-22T22:16:41Z
+updated: 2026-12-23T03:08:26Z
 budget: about 16 agent runs (Opus)
 goal: Exact page counts in the switcher, no hedge
 waits_on: none
@@ -18,14 +18,12 @@ unblocks: the image-list PR (7bc08fae)
 ---
 
 ## Where it stands
-P1 to P4 are built on this branch: built-in decks ship the PDF render's count (builtin-pages.json,
-tools/build-builtin-pages.mjs), the preview's split renders correct a deck's count (`deckPages`, `slideRendered`), a PDF
-export stores its total (`deckRendered`), and the chip, switcher, status strip and Version history read "N pages". The
-checker's two code-review rounds are fixed (one P3 logged in followups.d) and it grades HIGH, the studio ui ceiling. The
-lint job's quality check is fixed: the shell's page counting moved into page-runs `useDeckPages`, studio-store dropped
-one import (hub limit 20), and the tool lost its import clone. Studio eager JS is past the ceiling (CI measured +534 B
-at 5ccf070, about 300 B past it); it waits on #4403's +2 KB, and the command center knows. Left: CI on the new head,
-re-measure and re-declare the bytes, close the handoff, post the card.
+P1 to P4 are built and reviewed (checker grades HIGH, the studio ui ceiling). e2e: the four page-count specs pass 67/67 on
+all 7 projects. #4403 (vocabulary rename, +2 KB Studio room) merged at 6de1ed0; main is merged in (f04635ea): three
+conflicts resolved, the renamed built-in decks re-measured (6, 7, 6, 14 pages), and the root suite, build:check and
+5,784 Studio units pass. Left: CI on the new head (the route budget should now pass), then close the handoff and post
+the card. The command center says all size budgets are being reset in a separate PR: if the Studio cap is still the only
+red, wait for that.
 
 ## Open questions
 None. The owner picked the plan below (bad7dac7).
