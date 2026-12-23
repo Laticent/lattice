@@ -105,8 +105,7 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
     own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
     own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
     starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
-    pinch-zoom still works. A real finger on a real phone is UNVERIFIED until
-    the 📱 devices desk checks it.
+    pinch-zoom still works. No one has yet checked it with a real finger on a real phone.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
@@ -118,16 +117,29 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
 
 ## Start here
 
+Declare the token table's values on `:root` first (or load Lattice's `docs/src/components/ui/tokens.css`):
+`var(--dur-menu)` with no definition drops the whole declaration.
+
 ```css
-/* A menu: grows from its trigger, fades and scales from 0.95, leaves faster than it came. */
-.menu { transform-origin: var(--radix-popover-content-transform-origin, top left);
-        transition: opacity var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out); }
-.menu[data-state="closed"] { opacity: 0; transform: scale(0.95); transition-duration: 150ms; }
-@media (prefers-reduced-motion: reduce) { .menu[data-state="closed"] { transform: none; } }
+/* A menu: grows from its trigger, fades and scales from 0.95, leaves faster than it came.
+   Keyframes, not a transition: Radix removes a closing node when its animation ends. */
+@keyframes menu-in  { from { opacity: 0; transform: scale(0.95); } }
+@keyframes menu-out { to   { opacity: 0; transform: scale(0.95); } }
+.menu { transform-origin: var(--radix-popover-content-transform-origin, top left); }
+.menu[data-state="open"]   { animation: menu-in var(--dur-menu) var(--ease-out); }
+.menu[data-state="closed"] { animation: menu-out 150ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes menu-in  { from { opacity: 0; } }
+  @keyframes menu-out { to   { opacity: 0; } }
+}
 ```
 
-**Gate it.** A check that fails the build on a hand-written curve, `transition-all`, a transition on
-`width`, `height`, `top`, `left`, `margin` or `padding`, `scale(0)`, or an enter or exit animation
-with no reduced-motion variant keeps these rules true. Lattice's is `tools/check-chrome-motion.js`.
+A surface the person can close while it opens (a sheet, a drawer) uses a transition instead, with
+`@starting-style` for the enter and a hold for the exit: rule 8 above.
+
+**Gate it.** A check that fails the build keeps these rules true. It flags a hand-written curve, a
+bare `ease-in`, `transition-all`, a transition on `width`, `height`, `top`, `left`, `margin` or
+`padding`, `scale(0)`, a duration with no transition to time, and an enter or exit animation with no
+reduced-motion variant. Lattice's is `tools/check-chrome-motion.js`.
 
 Sources: `engineering/motion.md`, `docs/src/components/ui/tokens.css`.

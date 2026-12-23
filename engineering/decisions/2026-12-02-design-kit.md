@@ -36,7 +36,7 @@ its `clamp()` tokens from exactly those two scales, with body pinned at `1rem`.
 |---|---|
 | Core | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` |
 | Review | `review-screen` · `review-break-it` · `review-jank` · `review-a11y` · `review-learn-taste` |
-| Web adapter | `web-type` · `web-tokens` · `web-layout` · `web-motion` (added 2026-12-21, from `engineering/motion.md`), plus `tokens.css` |
+| Web adapter | `web-type` · `web-tokens` · `web-layout` · `web-motion` (added 2026-12-23, from `engineering/motion.md`), plus `tokens.css` |
 
 The slides adapter is Lattice itself: its 19 deck skills ship in the agent kit (`dist-kits:agent/`), not
 here, so nothing is published twice. A print adapter is not built yet.

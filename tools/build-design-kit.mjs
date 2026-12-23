@@ -210,10 +210,12 @@ export function webRadiusTable() {
 function definedTokens(starterCss) {
   const { ROLES } = require(path.join(ROOT, 'lib/typography/scale.js'));
   const names = new Set(ROLES.map((r) => `--fs-${r}`));
-  // The UI kit's stylesheet carries the motion tokens (--ease-*, --dur-*) that web-motion names.
-  for (const css of [read('lib/base/base.tokens.css'), read(STARTER_THEME), read('docs/src/components/ui/tokens.css'), starterCss]) {
+  for (const css of [read('lib/base/base.tokens.css'), read(STARTER_THEME), starterCss]) {
     for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:/g)) names.add(m[1]);
   }
+  // From the UI kit's stylesheet, only the motion tokens web-motion names: its shadcn and Tailwind
+  // names are not roles, and no skill may cite them.
+  for (const m of read('docs/src/components/ui/tokens.css').matchAll(/(--(?:ease|dur)-[a-z0-9-]+)\s*:/g)) names.add(m[1]);
   return names;
 }
 
