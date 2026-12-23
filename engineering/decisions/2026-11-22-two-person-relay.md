@@ -40,7 +40,9 @@ After the command center's red-team and inversion reviews, the owner answered in
 
 This replaces every 75% or 90% pause, stop or release in this note: D1 and U3′ above, and U1, U2, R6 and
 §Checkpoint rules and the usage watch below. **At every level (25, 50, 75, 90 and 97%) a session checkpoints, keeps the baton and keeps working.**
-Only the account's limit itself ends a session's turns; `npm run handoff -- usage` is for that moment.
+Only the account's limit itself ends a session's turns; `npm run handoff -- usage` is for that
+moment, or for a line with nothing left but work the past-75% caps hold until the reset. That second case is
+this amendment's wording, not the owner's: the old text never said how such a line hands off.
 
 The owner's words, each read at its source with `get_event`:
 
