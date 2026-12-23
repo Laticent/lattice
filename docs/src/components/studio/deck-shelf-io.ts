@@ -615,13 +615,12 @@ export async function readLostDecks(ids: string[]): Promise<void> {
 	if (!dv) return;
 	await Promise.all(
 		ids
-			.filter((id) => !rereading.has(id) && !noFile.has(id))
+			.filter((id) => !rereading.has(id) && !noFile.has(id) && !inFlight(id))
 			.map(async (id) => {
 				rereading.add(id);
 				try {
 					// A save of it still on its queue (switching away flushes one) lands first, then the read sees it. Nothing asks
 					// again later, so skipping it here left the older name for good (the e2e on Chromium and Firefox).
-					for (let c = chains.get(id); c; c = chains.get(id)) await c.catch(() => {});
 					if (shelfOf().isKeeping(id)) return; // on its way to the Trash: not this read's
 					const t = await dv.readDeck(id).catch(() => null);
 					if (t === null) noFile.add(id);
