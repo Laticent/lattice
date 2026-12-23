@@ -11,6 +11,15 @@ const TABS = [
 ];
 
 describe('PillTabs', () => {
+	// ui-kit slice 4: a pill's height followed the host page's line height (32.75px with Preflight against 29px without).
+	// jsdom applies no Tailwind, so the class is pinned; it must survive tailwind-merge after the font size, dense or not.
+	for (const dense of [false, true]) {
+		it(`states its own line height (${dense ? 'dense' : 'regular'})`, () => {
+			render(<PillTabs tabs={TABS} value="a" onValueChange={() => {}} ariaLabel="Sections" dense={dense} />);
+			for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('leading-[1.6]');
+		});
+	}
+
 	it('renders a tablist of the given tabs and marks the active one', () => {
 		render(<PillTabs tabs={TABS} value="b" onValueChange={() => {}} ariaLabel="Sections" />);
 		expect(screen.getByRole('tablist', { name: 'Sections' })).toBeTruthy();

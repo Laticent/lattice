@@ -19,5 +19,6 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, string>> = Object.freeze
 	'motion.manifest.schema.json': 'lib/motion/motion.schema.json',
 	'plugin.schema.json': 'lib/plugins/plugin.schema.json',
 	'theme.manifest.schema.json': 'palettes/theme.schema.json',
+	'ui.manifest.schema.json': 'docs/src/components/ui/ui.manifest.schema.json',
 	'use-case.schema.json': 'lib/use-cases/use-case.schema.json',
 });

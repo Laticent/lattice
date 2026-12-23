@@ -27,6 +27,7 @@
   ],
   "exports": [
     "Toolbar",
+    "ToolbarSpacer",
     "toolbarClass"
   ],
   "dependencies": {
@@ -49,6 +50,11 @@
       "name": "className",
       "type": "string",
       "description": "Passed through; toolbarClass exports the classes for a custom element."
+    },
+    {
+      "name": "ToolbarSpacer",
+      "type": "component",
+      "description": "Put it between two groups: it takes the leftover space, so the groups after it sit at the bar's end. aria-hidden."
     }
   ],
   "a11y": {

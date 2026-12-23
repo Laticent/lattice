@@ -83,7 +83,7 @@ describe('Tip', () => {
 	it('frees Radix\'s positioning wrapper too: the stylesheet rule the passthrough class relies on', () => {
 		// jsdom applies no stylesheet, so the rule is pinned as text (as settings-view.test.tsx pins its own).
 		// Without it the hint is see-through and the wrapper around it still takes the tap (model-spine, mobile).
-		const css = readFileSync(join(__dirname, '../../styles/tailwind.css'), 'utf8');
+		const css = readFileSync(join(__dirname, 'tokens.css'), 'utf8');
 		expect(css).toMatch(/\[data-radix-popper-content-wrapper\]:has\(> \.lx-tip-passthrough\)\s*\{\s*pointer-events:\s*none;?\s*\}/);
 	});
 

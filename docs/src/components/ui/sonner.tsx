@@ -8,8 +8,7 @@ import {
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
-import { useToastReach } from "@/components/ui/toast-reach"
-import { PHONE_QUERY } from "@/lib/notify"
+import { TOAST_PHONE_QUERY, useToastReach } from "@/components/ui/toast-reach"
 
 // The one toast primitive. Scaffolded from the canonical shadcn CLI
 // (`shadcn add sonner`, style new-york) and adapted to this repo's stack — only
@@ -48,7 +47,7 @@ import { PHONE_QUERY } from "@/lib/notify"
 //     bottom-center on a phone, where the toast spans the width (Sonner's phone layout) and sits under the thumb
 //     (owner, 2026-12-18: "bottom right like vscode on desktop and tablet. on phone/mobile … bottom center or bottom
 //     left"; at full width the two are the same box, so center). Sonner takes one `position`, so the width picks it
-//     (`PHONE_QUERY`, Sonner's own phone breakpoint).
+//     (`TOAST_PHONE_QUERY`, Sonner's own phone breakpoint, in ui/toast-reach.ts).
 //
 //     One exception: with the keyboard up, a phone's toast stands top-center (owner, 2026-12-19, event bf13810e: "in
 //     situations where the keyboard has been raised toast should be shown top center on mobile phones"). The keyboard
@@ -65,9 +64,9 @@ import { PHONE_QUERY } from "@/lib/notify"
 //     toasts rise over what sits at the bottom (studio/toast-lift.ts).
 function usePhone(): boolean {
   // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts bottom-center, not bottom-right.
-  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE_QUERY).matches)
+  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(TOAST_PHONE_QUERY).matches)
   React.useEffect(() => {
-    const mq = window.matchMedia?.(PHONE_QUERY)
+    const mq = window.matchMedia?.(TOAST_PHONE_QUERY)
     if (!mq) return
     const read = () => setPhone(mq.matches)
     read()

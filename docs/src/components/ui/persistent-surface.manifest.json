@@ -1,0 +1,113 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "persistent-surface",
+  "kind": "component",
+  "purpose": "A modal that stays mounted after its first open: hidden while closed, never torn down, with the modal work (inert page, focus in and back, Escape, backdrop) done only while open.",
+  "whenToUse": [
+    {
+      "title": "A modal of live previews that must survive close and reopen",
+      "body": "Add-slide galleries and slide overviews: their frames are reused on the next open instead of leaking a document each time (WebKit). Put DialogTitle or SheetTitle inside; their ids come from it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Using it for an ordinary dialog",
+      "body": "Dialog and sheet unmount on close, which is cheaper for anything without heavy frames."
+    },
+    {
+      "title": "A force-mounted Radix dialog instead",
+      "body": "A closed Radix modal still hides the page from assistive tech, and a closed layer can swallow Escape for the whole page."
+    }
+  ],
+  "related": [
+    {
+      "name": "dialog",
+      "when": "an ordinary modal"
+    },
+    {
+      "name": "sheet",
+      "when": "an ordinary side or bottom panel"
+    },
+    {
+      "name": "keep-mounted",
+      "when": "the helpers it is built on"
+    },
+    {
+      "name": "focus-return",
+      "when": "where focus goes on close"
+    }
+  ],
+  "exports": [
+    "PersistentSurface",
+    "usePersistentIds"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react",
+      "react-dom"
+    ],
+    "ui": [
+      "focus-return",
+      "keep-mounted",
+      "swipe-dismiss-hook"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "open",
+      "type": "boolean",
+      "description": "Shown or hidden; it mounts on the first true and stays mounted."
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called with false on Escape, a backdrop click or a swipe."
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "description": "The box: position, size and motion; data-state is open or closed."
+    },
+    {
+      "name": "overlayClassName",
+      "type": "string",
+      "description": "The backdrop's classes."
+    },
+    {
+      "name": "onInteractOutside",
+      "type": "() => void",
+      "description": "Called on a backdrop click, before the close."
+    },
+    {
+      "name": "swipe",
+      "type": "boolean",
+      "default": "false",
+      "description": "A phone bottom sheet that closes on a swipe down from its header."
+    }
+  ],
+  "a11y": {
+    "role": "dialog",
+    "keyboard": [
+      {
+        "keys": "Escape",
+        "action": "closes it"
+      },
+      {
+        "keys": "Tab / Shift+Tab",
+        "action": "stays inside while open"
+      }
+    ],
+    "notes": [
+      "While open, everything outside it is inert except live regions, so a toast is still announced.",
+      "Focus moves in on open and returns on close, to the launcher instead of a text field on a touch screen."
+    ]
+  },
+  "states": [
+    "never opened (not mounted)",
+    "open",
+    "closed (mounted, hidden)"
+  ]
+}

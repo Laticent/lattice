@@ -206,7 +206,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `select-none` *utility* per layout, which covers only the layouts that opted in;
   a **hand-rolled** `<button>` (the norm in this codebase) inherits `user-select: text`,
   and iOS answers a long press on selectable text by selecting it.
-- **Fix:** the scoped `.lx-ui` baseline (`docs/src/styles/tailwind.css`, `@layer base`)
+- **Fix:** the scoped `.lx-ui` baseline (`docs/src/components/ui/tokens.css`, `@layer base`)
   sets `user-select: none` + `-webkit-touch-callout: none` on controls — `button` plus
   the ARIA control roles. Scoped to controls on purpose: the same property on `.lx-ui`
   or a wildcard makes the editor, chat transcript and code blocks uncopyable, which is

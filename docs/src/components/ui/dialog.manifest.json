@@ -59,10 +59,15 @@
     ],
     "ui": [
       "button",
-      "persistent-surface"
+      "focus-return",
+      "keyboard-inset",
+      "persistent-surface",
+      "touch-overlay"
     ]
   },
   "cssVars": [
+    "--vv-top",
+    "--vvh",
     "--z-modal"
   ],
   "themeColors": [
