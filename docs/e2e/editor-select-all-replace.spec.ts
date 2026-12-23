@@ -43,10 +43,10 @@ test('@crosswidth @webkit-phone @gecko select all, then a letter, leaves just th
 	const deck = await openSource(page);
 	// Select all as the fixture does: on `webkit-phone` CodeMirror runs in its Mac mode (the iPhone user agent), where
 	// Ctrl+A is the Emacs-style "line start" and Cmd+A selects all, as on a real iPhone's keyboard. A bare Ctrl+A left
-	// the click's caret at its line's start (86..86 on the welcome deck); it passed only when the click had landed at a
-	// line's start already, so the command did nothing and the browser's own select-all ran, which depends on where the
-	// font metrics put the click (nightly 51324673366). `selectAllInEditor` presses, reads CodeMirror's state, and takes
-	// Cmd+A when the first press did not select the whole deck.
+	// the click's caret at its line's start (86..86 on the welcome deck: nightly 51324673366, and every run in the
+	// sandbox). Why CI usually passed is not known: with the caret at a line's start the command does nothing, and a
+	// native select-all may then run, but the sandbox's WebKit runs none. `selectAllInEditor` presses, reads
+	// CodeMirror's state, and takes Cmd+A when the first press did not select the whole deck.
 	await selectAllInEditor(page);
 	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`0..${deck.length}`);
 	await page.keyboard.type('x');

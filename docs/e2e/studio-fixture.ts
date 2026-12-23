@@ -1239,10 +1239,11 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
  * document, rather than a re-derivation of CodeMirror's platform sniff, which would just be the
  * same guess in a new place. It used to be `window.getSelection()`, and that was wrong: on
  * `webkit-phone`, Ctrl+A is not CodeMirror's select-all: in its Mac mode it is the Emacs-style
- * "line start", which moves the caret, or, with the caret at a line's start already, does
- * nothing and lets WebKit run a NATIVE select-all; the DOM selection then fills at once, and
- * CodeMirror's state stays the click's caret until it syncs from the DOM asynchronously. Under load the Delete reached CodeMirror's keymap first
- * and removed one character: 10 of 80 runs at 4 workers left the welcome deck minus one
+ * "line start", which moves the caret, or does nothing when the caret is at a line's start
+ * already. A NATIVE select-all may then run (this helper's first measurement, below; the
+ * sandbox's WebKit ran none on 2026-12-23), and when it does, the DOM selection fills at once
+ * and CodeMirror's state stays the click's caret until it syncs from the DOM asynchronously.
+ * Under load the Delete reached CodeMirror's keymap first and removed one character: 10 of 80 runs at 4 workers left the welcome deck minus one
  * character (1,695 of 1,696), with no transaction between the two keys. Meta+A, which is
  * CodeMirror's select-all there, went 0 of 80. Reading the state selection is engine-agnostic.
  */
