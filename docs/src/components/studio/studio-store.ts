@@ -884,6 +884,8 @@ export function purgeAwayDecks(now = Date.now()): string[] {
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
+	noteShelfDrop,
+	lastShelfDrop: (id: string) => shelfDrops.get(id),
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	awayDeck: (id: string) => awayDeck(id),
@@ -946,6 +948,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 /** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
  *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
 function dropFromShelf(id: string, files = true, keep?: KeepText): void {
+	noteShelfDrop(id, files ? 'delete' : 'away or watch');
 	shelf.delete(id);
 	vaultText.delete(id);
 	dropBootSlots(id);
@@ -955,12 +958,20 @@ function dropFromShelf(id: string, files = true, keep?: KeepText): void {
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
+	for (const id of shelf.keys()) noteShelfDrop(id, 'clear');
 	shelf.clear();
 	vaultText.clear();
 	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
 
+/** Who last took each deck's text off this shelf, with the caller's frames: `readLostDecks` names it when a listed deck
+ *  turns up without its text, so a red run shows what dropped it (studio-deleted:361, cause still open). */
+const shelfDrops = new Map<string, string>();
+function noteShelfDrop(id: string, how: string): void {
+	const frames = (new Error().stack ?? '').split('\n').slice(2, 6).map((l) => l.trim()).join(' < ');
+	shelfDrops.set(id, `${how}: ${frames}`);
+}
 let readyP: Promise<void> | null = null;
 /** True once this tab's shelf has been built from the vault (`decksReady`). From then on, a listed vault deck with no
  *  text on the shelf is not one still to be read, and `loadDeckList` reads it again. */
@@ -994,6 +1005,7 @@ export function resetShelfForTests(): void {
 	vaultIdsRaw = undefined;
 	readyP = null;
 	shelfBuilt = false;
+	shelfDrops.clear();
 	handing.clear();
 	ioMod?.reset();
 }

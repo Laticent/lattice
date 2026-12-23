@@ -626,11 +626,33 @@ describe('a listed vault deck this shelf lost, named from an older record (studi
 		const titles = JSON.parse((mem.get('lattice-studio-list-titles') as string) ?? '{}');
 		titles['deck-b'] = [JSON.stringify(deckB).length - 1, 'Bet'];
 		mem.set('lattice-studio-list-titles', JSON.stringify(titles));
+		shelfInternals.noteShelfDrop('deck-b', 'this test');
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const name = () => loadDeckList().find((d) => d.id === 'deck-b')?.title;
 		expect(name(), 'until the read lands, the record is all this tab has').toBe('Bet');
 		await deckVaultSettled();
 		await vi.waitFor(() => expect(name()).toBe('Beta'));
 		expect(deckLoaded('deck-b')).toBe(true);
+		// The heal says what it healed, once, with the last drop it can name: the drop's cause is still open.
+		name();
+		await deckVaultSettled();
+		const said = warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('missing from the shelf'));
+		expect(said).toHaveLength(1);
+		expect(said[0]).toMatch(/deck deck-b was missing from the shelf; read again \(last drop: this test: /);
+		warn.mockRestore();
+	});
+	it('a lost deck with no file is read once, not on every list load', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		shelfInternals.shelf.delete('deck-b');
+		const reads = vi.spyOn(DeckVault.prototype, 'readDeck').mockImplementation(async () => null);
+		for (let i = 0; i < 4; i++) {
+			loadDeckList();
+			await deckVaultSettled();
+		}
+		expect(reads.mock.calls.filter(([id]) => id === 'deck-b')).toHaveLength(1);
+		reads.mockRestore();
 	});
 });
 

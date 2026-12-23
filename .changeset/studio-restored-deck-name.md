@@ -2,6 +2,6 @@
 "@laticent/lattice": patch
 ---
 
-Studio: a deck restored from Deleted in another tab now shows its current name in the deck switcher. Before, the
-switcher could keep an older name, such as the title as it was partway through typing, until the page reloaded. The
-deck's text was never affected.
+Studio: the deck switcher could keep an older name for a deck until the page reloaded, such as its title as it was
+partway through typing. It was seen after restoring a deck from Deleted in another tab. The Studio now reads that deck
+again and shows its current name. The deck's text was never affected.
