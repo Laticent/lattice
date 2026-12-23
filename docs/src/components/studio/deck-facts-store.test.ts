@@ -178,6 +178,37 @@ describe('fails safe', () => {
 		expect(decksUsing('closing').unknown).toContain(ids[0]);
 	});
 
+	it('a refused write of the list entry leaves the deck unknown, never the older text\'s answer', () => {
+		save(ids[0], '# A');
+		flushFacts();
+		expect(decksUsing('closing', { ids }).no).toContain(ids[0]);
+		// The deck's text lands but the list entry's best-effort write is refused: the entry still names "# A".
+		const real = Storage.prototype.setItem;
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+			if (k === 'lattice-studio-list-titles') throw new DOMException('full', 'QuotaExceededError');
+			real.call(this, k, v);
+		});
+		save(ids[0], '<!-- @meta{closing} -->\n# A');
+		vi.restoreAllMocks();
+		flushFacts();
+		expect(decksUsing('closing', { ids }).unknown).toContain(ids[0]);
+		expect(deckFacts(ids[0])).toBeNull();
+	});
+
+	it('an index classified under another deck-facts catalog reads as empty: every deck unknown', () => {
+		save(ids[0], '# A');
+		flushFacts();
+		const ix = index() as FactsIndex;
+		localStorage.setItem(FACTS_INDEX_LS, JSON.stringify({ ...ix, h: 'older-catalog' }));
+		expect(deckFacts(ids[0])).toBeNull();
+		expect(decksUsing('content', { ids }).unknown).toContain(ids[0]);
+		// The next save rebuilds it under this catalog.
+		save(ids[0], '# A again');
+		flushFacts();
+		expect(deckFacts(ids[0])).not.toBeNull();
+		expect(index()?.h).toBe(ix.h);
+	});
+
 	it('a tab that closes before the flush leaves the deck unknown', () => {
 		save(ids[0], '# Never flushed');
 		resetFactsForTests();

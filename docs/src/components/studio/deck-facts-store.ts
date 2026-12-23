@@ -11,8 +11,8 @@
  * TWO KEYS (plan: https://github.com/Laticent/lattice/pull/4491#issuecomment-7979580933):
  * - `lattice-studio-facts-<id>`: the compact record. Every layout and class word once in `n`; slides refer to them by
  *   index; empty tails dropped, so a plain slide is `[3]`. No fingerprint: the index holds it.
- * - `lattice-studio-facts-index`: `{ v, n, d: { id: [of, layouts, words, unread?] } }`, one name table across decks, shown slides
- *   only. `of` is the fingerprint the deck's record describes. A deck's record counts only while `of` equals the list
+ * - `lattice-studio-facts-index`: `{ v, h, n, d: { id: [of, layouts, words, unread?] } }`, one name table across decks, shown slides
+ *   only, under the deck-facts catalog `h` it was classified with. `of` is the fingerprint the deck's record describes. A deck's record counts only while `of` equals the list
  *   mirror's `[4]` (the fingerprint of the deck's current text, studio-store `listEntry`); any other deck answers
  *   unknown, never "no".
  *
@@ -23,7 +23,7 @@
 
 import type { DeckIndex } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { derivedFact, recordsFor } from '../../../../lib/core/deck-facts.mjs';
+import { CATALOG_HASH, derivedFact, recordsFor } from '../../../../lib/core/deck-facts.mjs';
 import { LIST_TITLES_LS, shelfInternals } from './studio-store';
 
 export const FACTS_PREFIX = 'lattice-studio-facts-';
@@ -38,7 +38,10 @@ export type SlideRow = [number, number[]?, number[]?, number[]?, (0 | 1)?, PaneR
 export type FactsRecord = { v: 1; n: string[]; s: SlideRow[]; c: number[]; i: string[] };
 /** Per deck: [of, layouts, class words, unread]: `unread` is 1 when a shown slide or pane holds a word no catalog knows,
  *  which might name any layout, so "does it use X" answers unknown rather than no (deck-facts `usesLayout`). */
-export type FactsIndex = { v: 1; n: string[]; d: Record<string, [of: string, layouts: number[], words: number[], unread?: 1]> };
+export type FactsIndex = { v: 1; h: string; n: string[]; d: Record<string, [of: string, layouts: number[], words: number[], unread?: 1]> };
+/** The deck-facts catalog the index was classified under: another catalog may read a word as a layout this one called a
+ *  modifier, so an index from another catalog is read as empty (every deck unknown) and rebuilt deck by deck. */
+const CATALOG = String(CATALOG_HASH).slice(0, 12);
 /** A slide or a pane as Lente's deck facts give it (lib/core/deck-facts.mjs `slideFacts`). */
 type Classes = { component: string; variant: string[]; modifiers: string[]; unrecognized: string[] };
 type SlideFacts = Classes & { hidden: boolean; panes: (Classes & { classWords: string[] })[] };
@@ -162,9 +165,17 @@ export function flushFacts(): boolean {
 	if (!p) return false;
 	const of = fingerprint(p.ix.source);
 	const current = currentOf();
-	// The list entry must name this very text: a newer save stored none (a pending keystroke), and its own flush follows.
-	if (current[p.id] !== of) return false;
 	const index = readIndex();
+	// The list entry must name this very text: a newer save stored none (a pending keystroke), and its own flush follows.
+	// When the entry still names an older text (its best-effort write was refused, a full storage), the index entry may
+	// name that same older text and would read as current: it goes, and the deck reads unknown until a save lands.
+	if (current[p.id] !== of) {
+		if (index.d[p.id]) {
+			delete index.d[p.id];
+			write(FACTS_INDEX_LS, JSON.stringify(index));
+		}
+		return false;
+	}
 	if (index.d[p.id]?.[0] === of) return true;
 	const record = factsRecord(p.ix.doc);
 	const raw = JSON.stringify(record);
@@ -172,6 +183,8 @@ export function flushFacts(): boolean {
 	return writeIndex(index, p.id, of, record, current);
 }
 
+/** The stored record as raw text, to compare with the new one byte for byte (`read` parses, and a parse would cost the
+ *  compare it saves). */
 function localStorageRaw(key: string): string | null {
 	try {
 		return localStorage.getItem(key);
@@ -181,7 +194,7 @@ function localStorageRaw(key: string): string | null {
 }
 function readIndex(): FactsIndex {
 	const v = read<FactsIndex>(FACTS_INDEX_LS);
-	return v && v.v === 1 && Array.isArray(v.n) && v.d && typeof v.d === 'object' ? v : { v: 1, n: [], d: {} };
+	return v && v.v === 1 && v.h === CATALOG && Array.isArray(v.n) && v.d && typeof v.d === 'object' ? v : { v: 1, h: CATALOG, n: [], d: {} };
 }
 /** The index with deck `id`'s entry set, decks no longer listed dropped (their records removed), and the name table
  *  rebuilt from the entries left, so a word no deck uses leaves it. */
@@ -203,7 +216,7 @@ function writeIndex(index: FactsIndex, id: string, of: string, record: FactsReco
 	const t = table();
 	const d: FactsIndex['d'] = {};
 	for (const [k, e] of Object.entries(entries)) d[k] = e.unread ? [e.of, t.ids(e.layouts), t.ids(e.words), 1] : [e.of, t.ids(e.layouts), t.ids(e.words)];
-	return write(FACTS_INDEX_LS, JSON.stringify({ v: 1, n: t.n, d } satisfies FactsIndex));
+	return write(FACTS_INDEX_LS, JSON.stringify({ v: 1, h: CATALOG, n: t.n, d } satisfies FactsIndex));
 }
 
 // ── The readers ──────────────────────────────────────────────────────────────────────────────────────────────────

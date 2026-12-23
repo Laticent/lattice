@@ -788,7 +788,7 @@ of the open deck, never at first paint. Plan and measurements: PR #4491's plan c
   classWords]` as indexes into `n`, empty tails dropped; `c`, the `components` fold; `i`, each image source the shown
   slides use, once (the `media` fold, images only). getting-started is 875 B; a 100-slide gallery deck is 1,929 B, about
   a fifth of the same facts as plain JSON.
-- **The index**, `lattice-studio-facts-index`: one name table across decks and, per deck, `[of, layouts, words,
+- **The index**, `lattice-studio-facts-index`: the catalog it was classified under, one name table across decks and, per deck, `[of, layouts, words,
   unread?]` over shown slides. `of` is the fingerprint the record describes. A deck's answer counts only while `of`
   equals the list mirror's `[4]`, the fingerprint of its current text, so text from another tab or the vault reads
   unknown until the deck is opened and saved here. `unread` marks a word no catalog knows, so "does it use X" answers
@@ -798,6 +798,10 @@ of the open deck, never at first paint. Plan and measurements: PR #4491's plan c
   when its content changed, then the index entry. A words-only burst writes the index alone. The index goes last, so a
   failed record write leaves the old `of` and the deck reads unknown. A deck the mirror no longer lists leaves the
   index, and its record is removed, on the next flush.
+- **Fails safe.** The index carries the deck-facts `CATALOG_HASH` it was classified under; an index from another catalog
+  reads as empty, since the same text can classify differently. A flush that finds the list entry naming other text
+  (its best-effort write refused) drops the deck's index entry. Two tabs flushing different decks at once can lose one
+  entry to the race: that deck reads unknown until its next save.
 - **No background fill** (owner, 2026-12-23, command center event `cc992abd`: "Not yet"): a deck gets a record when it
   is opened and saved; a background fill comes with the style loader that reads it.
 - **CSS modules.** A loader runs `neededModules(needs.json, { c: words })`. Tokens only a render's scan finds stay with
