@@ -221,6 +221,16 @@ describe('withClaimedFocus', () => {
 	});
 	// iOS: a tap outside lands on the tap-away layer, which closes the menu and leaves the page; Safari then focuses the
 	// editor under the finger. The press's target is gone, so what counts is what sits under its point now (#4484).
+	/** The close, with `under` standing in for jsdom's missing elementFromPoint. */
+	const closeWithUnder = (box: HTMLElement, under: (x: number, y: number) => Element) => {
+		const was = document.elementFromPoint;
+		document.elementFromPoint = under;
+		try {
+			return close(box);
+		} finally {
+			document.elementFromPoint = was;
+		}
+	};
 	const pressAt = (at: Element, x: number, y: number) => at.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { clientX: x, clientY: y }));
 	it('keeps focus Safari gave the field under a tap that landed on the tap-away layer', () => {
 		const { box, field, done } = setup();
@@ -229,13 +239,7 @@ describe('withClaimedFocus', () => {
 		pressAt(layer, 40, 300);
 		layer.remove();
 		field.focus();
-		const was = document.elementFromPoint;
-		document.elementFromPoint = (x: number, y: number) => (x === 40 && y === 300 ? field : document.body);
-		try {
-			expect(close(box).defaultPrevented).toBe(true);
-		} finally {
-			document.elementFromPoint = was;
-		}
+		expect(closeWithUnder(box, (x, y) => (x === 40 && y === 300 ? field : document.body)).defaultPrevented).toBe(true);
 		done();
 	});
 	it('a tap on the layer whose point is over something else is no claim', () => {
@@ -246,14 +250,8 @@ describe('withClaimedFocus', () => {
 		pressAt(layer, 40, 300);
 		layer.remove();
 		field.focus(); // moved by code, not under the finger
-		const was = document.elementFromPoint;
-		document.elementFromPoint = () => other;
-		try {
-			expect(close(box).defaultPrevented).toBe(false);
-		} finally {
-			document.elementFromPoint = was;
-			other.remove();
-		}
+		expect(closeWithUnder(box, () => other).defaultPrevented).toBe(false);
+		other.remove();
 		done();
 	});
 	it("leaves a caller's own choice alone", () => {

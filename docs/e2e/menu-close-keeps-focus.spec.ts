@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { deckSwitcher, editorText, expect, gotoStudio, test } from './studio-fixture';
 
 // A CLICK MADE WHILE A MENU FADES OUT KEEPS ITS FOCUS. Radix hands focus back to a menu's trigger when the menu UNMOUNTS,
@@ -13,13 +14,28 @@ import { deckSwitcher, editorText, expect, gotoStudio, test } from './studio-fix
 // The order is forced: the test holds the menu's exit animation for seconds, so the click always lands before the
 // unmount, and the keys go only after it. Every wait is a signal (#32).
 
+/** The deck menu's exit animation runs for `s` seconds instead of 150 ms: the window a click or tap must land in. */
+const holdMenuExit = (page: Page, s: number) =>
+	page.addStyleTag({ content: `[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: ${s}s !important; }` });
+
+/** The menu unmounts and Radix's hand-back runs (in the effect cleanup of that commit, which React may flush just after the
+ *  node leaves the page; two frames later it has run). The editor still has focus, and a typed Z lands in the deck. */
+async function keptThenTyped(page: Page, menu: Locator, editor: Locator, why: string) {
+	await expect(menu).toHaveCount(0, { timeout: 15_000 });
+	await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+	await expect(editor, why).toBeFocused();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('Z');
+	await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
+}
+
 test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 	test('the click keeps its focus, and what is typed next lands in the editor', async ({ page }) => {
 		await gotoStudio(page);
 		const editor = page.getByLabel('Deck source');
 		await expect(editor).toBeVisible();
 		// The deck menu's exit animation runs for seconds instead of 150 ms: the window the click must land in.
-		await page.addStyleTag({ content: '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 5s !important; }' });
+		await holdMenuExit(page, 5);
 
 		await deckSwitcher(page).click();
 		const menu = page.getByRole('menu');
@@ -32,13 +48,7 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await expect(editor).toBeFocused();
 		// The menu unmounts, and Radix's hand-back runs: in the effect cleanup of that commit, which React may flush just
 		// after the node leaves the page. Two frames later it has run.
-		await expect(menu).toHaveCount(0, { timeout: 15_000 });
-		await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-		await expect(editor, 'the hand-back left the focus where the click put it').toBeFocused();
-
-		await page.keyboard.press('ControlOrMeta+End');
-		await page.keyboard.type('Z');
-		await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
+		await keptThenTyped(page, menu, editor, 'the hand-back left the focus where the click put it');
 	});
 
 	// iOS Safari: a tap outside a modal menu lands on its tap-away layer (ui/tap-away.tsx), which closes the menu and leaves
@@ -50,7 +60,7 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await gotoStudio(page);
 		const editor = page.getByLabel('Deck source');
 		await expect(editor).toBeVisible();
-		await page.addStyleTag({ content: '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 5s !important; }' });
+		await holdMenuExit(page, 5);
 		const box = await editor.boundingBox();
 		if (!box) throw new Error('no box for the editor');
 		const point = { clientX: Math.round(box.x + box.width / 2), clientY: Math.round(box.y + Math.min(box.height / 2, 200)) };
@@ -64,12 +74,7 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await editor.focus();
 		await expect(editor).toBeFocused();
 
-		await expect(menu).toHaveCount(0, { timeout: 15_000 });
-		await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-		await expect(editor, 'the hand-back left the focus where the browser put it under the tap').toBeFocused();
-		await page.keyboard.press('ControlOrMeta+End');
-		await page.keyboard.type('Z');
-		await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
+		await keptThenTyped(page, menu, editor, 'the hand-back left the focus where the browser put it under the tap');
 	});
 
 	// The other side of the rule: focus an ITEM moved (Deleted opens its sheet) is not the person's claim, and the sheet's
@@ -80,7 +85,7 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 	// always opens first.
 	test('an item that opens a sheet: closing the sheet gives focus back to the menu button', async ({ page }) => {
 		await gotoStudio(page);
-		await page.addStyleTag({ content: '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 3s !important; }' });
+		await holdMenuExit(page, 3);
 		await deckSwitcher(page).focus();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('menu')).toBeVisible();
