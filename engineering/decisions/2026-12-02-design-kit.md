@@ -205,6 +205,8 @@ publish them from CI after #3779 merged, not by hand, and push with an org-owned
   file for file what `dist-kits` carries under `agent/` and `marp/`. Since the ui-kit plan's slice 4 (#4421)
   it also holds `ui/`, the React ui kit from `dist/ui-kit/ui/`, and `docs/`, its GitHub Pages site from
   `dist/ui-kit/site/` (owner, 2026-12-19: the kits repo gets its own Pages site, which the owner turns on).
+  Each UI component page runs that UI component live, with its code beside it (owner, 2026-12-23: "Live demos
+  on each page"), so the build needs the docs site's packages: the publish runs `npm ci --prefix docs`.
 - **Assembled by** `tools/build-kit-repos.mjs` from `dist/` after `npm run build`: it copies, renames
   folders and writes manifests and READMEs, and never edits a kit file. Plugin descriptions never say
   they are generated (owner, 2026-12-03).
