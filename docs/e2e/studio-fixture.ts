@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test as base, expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
 import { watchThroughTest } from './browser-exit';
@@ -327,6 +330,20 @@ export async function shareExport(page: Page, format: keyof typeof SHARE_EXPORTS
 	// strict-mode failure that would tell us the contract moved.
 	await dialog.getByRole('button', { name: row }).click();
 	if (confirm) await dialog.getByRole('button', { name: confirm }).click();
+}
+
+/**
+ * Open Share, export `format`, and return the downloaded file's path in a fresh temp folder (`deck.<ext>`), with the
+ * sheet closed again. Arms the download wait before the click that fires it.
+ */
+export async function downloadShareExport(page: Page, format: keyof typeof SHARE_EXPORTS, ext: string): Promise<string> {
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dl = page.waitForEvent('download', { timeout: 240_000 });
+	await shareExport(page, format);
+	const file = join(mkdtempSync(join(tmpdir(), 'share-')), `deck.${ext}`);
+	writeFileSync(file, readFileSync((await (await dl).path()) as string));
+	await page.keyboard.press('Escape');
+	return file;
 }
 
 // The live compose preview: the engine renders the deck INSIDE this srcdoc

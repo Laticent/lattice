@@ -481,7 +481,9 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-function dropSource(id: string, files = true, keep?: string): void {
+/** A deck's text kept for the Trash on its delete (deck-shelf-io `removeDeck`); `typed` when it is the deck's own text. */
+type KeepText = { text: string; typed: boolean };
+function dropSource(id: string, files = true, keep?: KeepText): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
 	dropFromShelf(id, files, keep);
@@ -943,7 +945,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 }
 /** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
  *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
-function dropFromShelf(id: string, files = true, keep?: string): void {
+function dropFromShelf(id: string, files = true, keep?: KeepText): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	dropBootSlots(id);
@@ -1439,7 +1441,7 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string, { files = true, keep }: { files?: boolean; keep?: string } = {}): void {
+export function deleteDeck(id: string, { files = true, keep }: { files?: boolean; keep?: KeepText } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
 	dropSource(id, files, keep);
 	void dropCheckpoints(id);
@@ -1544,7 +1546,8 @@ export function purgeDeckDelete(id: string, at?: number): boolean {
 	// in the Trash, so Deleted could not bring it back (Pentimento §5, the owner's pick "2A"): its text goes to the vault
 	// first, and the remove sends it to the Trash for 7 days. A Restore lists it again as the same built-in (deck-shelf-io
 	// `entryFor`), its text in the vault from then on, as an edited built-in's is.
-	const keep = !s.entry.vault && shelfTakesNewDecks() ? (loadSource(id) ?? canonicalSource(s.entry)) : undefined;
+	const own = loadSource(id);
+	const keep = !s.entry.vault && shelfTakesNewDecks() ? { text: own ?? canonicalSource(s.entry), typed: own !== null } : undefined;
 	if (keep !== undefined) markKeeping(id);
 	saveStaged(staged.filter((x) => x !== s));
 	deleteDeck(id, { keep });

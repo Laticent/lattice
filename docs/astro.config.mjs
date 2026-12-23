@@ -154,8 +154,8 @@ export default defineConfig({
 		resolve: {
 			alias: [
 				{ find: '@laticent/battuta', replacement: path.resolve(import.meta.dirname, 'src/lib/battuta/index.ts') },
-				// A lens's cut keeps its slides' full-deck places for the CLI (lib/core/lente-places.mjs). The Studio shows no deck's own
-				// CSS yet (followups.d/2388-p2), so its build carries a stand-in and none of the rewrite.
+				// A lens's cut keeps its slides' full-deck places (lib/core/lente-places.mjs). The site's stand-in loads the rewrite on
+				// demand, for a deck that could hold a positional rule, so it is no boot weight (docs/src/lib/lens-places.ts).
 				{ find: /^\.\/lente-places-load\.js$/, replacement: path.resolve(import.meta.dirname, 'src/lib/lente-places-load-stub.js') },
 				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],

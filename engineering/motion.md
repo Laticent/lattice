@@ -131,8 +131,7 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
     own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
     own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
     starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
-    pinch-zoom still works. A real finger on a real phone is UNVERIFIED until
-    the 📱 devices desk checks it.
+    pinch-zoom still works. No one has yet checked it with a real finger on a real phone.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,

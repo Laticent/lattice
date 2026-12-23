@@ -196,7 +196,8 @@ One entry also covers the plural, the possessive and a hyphenated compound
 - **`color:`, `backgroundColor:`, `backgroundImage:` and `style:`** are raw CSS,
   kept for Marp compatibility. They bypass the palette, so the deck stops
   following a palette or a dark-mode switch. Prefer `palette:` and `finish:`.
-  `style:` also works only in the command-line render: the Studio ignores it.
+  The Studio applies `style:` as the export does; it ignores an HTML `<style>`
+  tag written inside a slide.
 - **`present:`, `read:`, `fluid:` and `player:`** choose what the command-line
   export produces. In the Studio, **Share** makes that choice instead.
 

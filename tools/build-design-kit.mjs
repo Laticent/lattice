@@ -213,6 +213,9 @@ function definedTokens(starterCss) {
   for (const css of [read('lib/base/base.tokens.css'), read(STARTER_THEME), starterCss]) {
     for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:/g)) names.add(m[1]);
   }
+  // From the UI kit's stylesheet, only the motion tokens web-motion names: its shadcn and Tailwind
+  // names are not roles, and no skill may cite them.
+  for (const m of read('docs/src/components/ui/tokens.css').matchAll(/(--(?:ease|dur)-[a-z0-9-]+)\s*:/g)) names.add(m[1]);
   return names;
 }
 
@@ -380,7 +383,7 @@ function readme(kit) {
     '- **Core** (`design-*`): taste, token roles, type, color, space and depth, voice. True on any medium.',
     '- **Review** (`review-*`): the loops that hold a surface to the bar. Any medium.',
     '- **Web adapter** (`web-*`): the core translated for a web app: rem and `clamp()` type, rem space,',
-    '  CSS custom properties, `light-dark()`, z-index planes, zoom and reflow. Plus `tokens.css`.',
+    '  CSS custom properties, `light-dark()`, z-index planes, zoom and reflow, and how chrome moves. Plus `tokens.css`.',
     '- **Slides adapter:** Lattice itself. Its deck skills ship in the AI kit,',
     '  [Laticent/kits](https://github.com/Laticent/kits) under `ai/`.',
     '- **Print adapter:** not built yet.',

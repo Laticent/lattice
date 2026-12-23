@@ -17,6 +17,7 @@ import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
 import { type PaceName, slideBeatMs } from '@/lib/cadenza';
+import { useLensPlaces, withPresentedPlaces } from '@/lib/lens-places';
 import { FULL_LENS_ID, type LensProjection, type LensRegistry } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 import { alreadyGreets, alreadyThanks, BOOKEND_GAP_MS, greetingPeriod, greetingText, resolveBookends } from '@/lib/resolve-bookends';
@@ -38,6 +39,8 @@ import { applyReadAloudDebugParam, onReadAloudOverlayEnabledChange, readAloudOve
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The frozen shared transport kernel (HARD RULE #1) — the SAME swipe geometry the
 // vanilla export player uses, so a swipe means the same thing in both surfaces.
+import { frontMatterMatch } from '../../../../lib/core/front-matter-fence.mjs';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { keyAction, PRESENT_KEYMAP, stepMove } from '../../../../lib/core/present-transport.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
@@ -433,6 +436,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const set = React.useMemo(() => (projection.status === 'ok' ? projection.pairs.map((p) => p.slide) : []), [projection]);
 	// The reason a lens is withheld (null when it projects) — drives the reader-facing banner.
 	const unavailable = projection.status === 'ok' ? null : projection.reason;
+	// PLACES (engineering/decisions/2026-12-22-positional-css.md §3b). The presented set leaves out hidden slides (and,
+	// under a lens, every slide the lens leaves out), so a rule in the deck's `style:` that picks a slide by its place
+	// would land on another slide here than in the CLI's player, which stamps places over the full deck. Every deck
+	// built from the set (the slide, the next tile, the Stage) has its rules rewritten to the places its slides take in
+	// it, the way `--lens` cuts a deck; each waits for the rewrite to load, and a set that moved nothing stays as written.
+	const placesReady = useLensPlaces(lensDoc.text);
+	const presentedDeck = React.useCallback(
+		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, latticeCutAdapter),
+		[set, projection, lensDoc],
+	);
 	// Reader-side picker catalog: a registry deck offers ONLY reader-eligible lenses (approved,
 	// non-empty, visible) — the human-in-the-loop gate at the UI. A deck with no reader views shows just
 	// "Full deck" (the picker then renders a static label — nothing to switch to).
@@ -1085,9 +1098,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const stageBuild = open && (stageWanted || stageOffered);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: rebuild when the presented SET or theme changes, or a Stage press retries a failed build; extraTheme keyed by name (its content hash).
 	React.useEffect(() => {
-		if (!stageBuild) return;
+		if (!stageBuild || !placesReady) return;
 		let canceled = false;
-		const source = fmAll + set.join(SLIDE_SEP);
+		const source = presentedDeck(fmAll);
 		const build = () => buildStageDocument(options, source, set.length, paletteOverride, extraTheme, extraCss, modeOverride, stageRef.current?.token, webOrigins)
 			.then(({ doc }) => {
 				if (canceled) return;
@@ -1123,7 +1136,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// before the next one lands shows its holding page, never a deck that has since changed.
 			stageDocRef.current = '';
 		};
-	}, [stageBuild, set, fmAll, paletteOverride, extraTheme?.name, modeOverride, extraCss, options, chromeGen, (webOrigins ?? []).join(' '), stageBuildTry]);
+	}, [stageBuild, placesReady, presentedDeck, set, fmAll, paletteOverride, extraTheme?.name, modeOverride, extraCss, options, chromeGen, (webOrigins ?? []).join(' '), stageBuildTry]);
 	// The overview grid's thumbnails follow the deck's web-image choice like the stage does.
 	const webKey = (webOrigins ?? []).join(' ');
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the list's value, not its identity.
@@ -2159,9 +2172,23 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// deliberate: under a reader lens the audience's "3 of 12" is its position in what is shown.
 	// Memoized: it joins the whole presented set, and Present re-renders every second while the
 	// rehearsal clock runs — the deck itself changes far less often than that.
-	const presentSample = React.useMemo(() => (unavailable ? null : frontMatter + set.join(SLIDE_SEP)), [unavailable, frontMatter, set]);
+	// Its rules re-placed for the presented set (`presentedDeck`, above); null until the rewrite has loaded.
+	const presentSample = React.useMemo(() => {
+		if (unavailable || !placesReady) return null;
+		return presentedDeck(frontMatter);
+	}, [unavailable, placesReady, frontMatter, presentedDeck]);
 	// Alignment fallback — the presented slide alone (see DeckPreview's `slideMarkdown`).
-	const presentSlideAlone = React.useMemo(() => frontMatter + cur, [frontMatter, cur]);
+	// It takes the set's RE-PLACED front matter: the frame renders this slice and reads the deck's sheet off the sample, and
+	// a slice under the rule as written would earn the place class of another slide than the sheet now names.
+	// Read off the fence, not by cutting the body off the end: the rewrite also re-places a positional rule in an in-slide
+	// `<style>`, so the sample's body is not always the set as written (the #4485 trio). The gap after the fence is the
+	// deck's own, so the slice joins its slide exactly as the unplaced front matter did.
+	const placedFrontMatter = React.useMemo(() => {
+		const placed = presentSample ? frontMatterMatch(presentSample)?.[0] : undefined;
+		const own = frontMatterMatch(frontMatter)?.[0];
+		return placed && own ? placed + frontMatter.slice(own.length) : frontMatter;
+	}, [presentSample, frontMatter]);
+	const presentSlideAlone = React.useMemo(() => placedFrontMatter + cur, [placedFrontMatter, cur]);
 	// The frame takes the DECK's shape. It was a fixed 16:9 box, so a portrait, square or story
 	// deck's slide overflowed it: a 9:16 section 2,020px tall in a 640px frame, with everything
 	// below the heading cut off. Contained the way the editor's preview is (StudioShell
@@ -2192,7 +2219,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const nextPage = page < pages - 1 ? page + 1 : 0;
 	const nextIdx = nextPage ? clamped : clamped + 1 < count ? clamped + 1 : -1;
 	const nextSlide = nextIdx >= 0 ? (set[nextIdx] ?? '') : '';
-	const nextSlideAlone = React.useMemo(() => frontMatter + nextSlide, [frontMatter, nextSlide]);
+	const nextSlideAlone = React.useMemo(() => placedFrontMatter + nextSlide, [placedFrontMatter, nextSlide]);
 	// Paragraphs, split on blank lines — the shape the popup's notes pane used, kept so a
 	// deck's notes read the same way they always have.
 	const notePara = React.useMemo(() => {
