@@ -11,7 +11,7 @@
 // The second test holds the other side of that rule: a selection that stops before the last line keeps the break
 // before the line that follows it.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, selectAllInEditor, setEditorContent, test } from './studio-fixture';
 
 /** The Source editor's document and main selection, read from CodeMirror's own state. */
 function editorState(page: Page): Promise<{ doc: string; from: number; to: number } | null> {
@@ -41,9 +41,13 @@ async function openSource(page: Page): Promise<string> {
 
 test('@crosswidth @webkit-phone @gecko select all, then a letter, leaves just the letter', async ({ page }) => {
 	const deck = await openSource(page);
-	await page.keyboard.press('ControlOrMeta+a');
-	// On the iPhone path Ctrl+A is the browser's own select-all, and CodeMirror takes the selection from the DOM a moment
-	// later (studio-fixture.ts `selectAllInEditor`): wait for CodeMirror's state to hold the whole deck before typing.
+	// Select all as the fixture does: on `webkit-phone` CodeMirror runs in its Mac mode (the iPhone user agent), where
+	// Ctrl+A is the Emacs-style "line start" and Cmd+A selects all, as on a real iPhone's keyboard. A bare Ctrl+A left
+	// the click's caret at its line's start (86..86 on the welcome deck); it passed only when the click had landed at a
+	// line's start already, so the command did nothing and the browser's own select-all ran, which depends on where the
+	// font metrics put the click (nightly 51324673366). `selectAllInEditor` presses, reads CodeMirror's state, and takes
+	// Cmd+A when the first press did not select the whole deck.
+	await selectAllInEditor(page);
 	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`0..${deck.length}`);
 	await page.keyboard.type('x');
 	await expect.poll(async () => (await editorState(page))?.doc).toBe('x');
