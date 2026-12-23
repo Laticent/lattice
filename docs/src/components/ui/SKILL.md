@@ -43,10 +43,9 @@ checked against the code; the rest is written by hand.
    the page: give `html, body` the background, text color and font yourself
    (`background: var(--bg); color: var(--text-body); font-family: var(--font-body)`), or the edges
    stay white in dark mode.
-   **Status:** the kit's build assembles `tokens.css` (the plan's slice 4). In this repository today,
-   `components/ui/tokens.css` holds only the block-text reset; the control layer, z scale, bridge,
-   motion tokens and the rest of the reset are in the site's `styles/tailwind.css`, which an app
-   outside the site has to copy until that build lands.
+   It is one file: the kit's build inlines the control layer and adds the block-text reset. In this
+   repository its source is `components/ui/tokens.css`, which the site imports too, so the Studio runs
+   the same stylesheet the kit ships.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
    root, or the element you mount a React island into on a page that is not a kit app. The page that
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
@@ -69,15 +68,15 @@ Set these palette roles on `:root` (or on any ancestor), once for light and once
 | `--accent`, `--accent-soft`, `--on-accent` | the brand fill, its pale wash, and text on the fill |
 | `--border` | rules, field borders, dividers |
 | `--fail`, `--fail-mark`, `--on-fail-mark` | errors and destructive actions |
+| `--warn`, `--warn-mark`, `--on-warn-mark` | cautions: `text-warning`, and the filled `bg-warning-mark` under `text-warning-foreground` |
 | `--info` | informational toasts |
 | `--font-body` | the controls' typeface (`--ctl-font`) and Tailwind's `font-sans`: set it |
 | `--on-bg-inverse` | text on a dark fill in either mode (Tailwind `text-on-dark`) |
 
 For anything you draw yourself, use the Tailwind colors bridged to these roles, not
 `text-[var(--text-muted)]`: `text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`,
-`bg-primary` with `text-primary-foreground`, and `text-destructive`. Two have no bridged color yet:
-use `text-[var(--text-heading)]` for strong headings and `bg-[var(--accent-soft)]` for the brand's
-pale wash. **`bg-accent` is not your `--accent`:** in Tailwind's naming it is the hover surface (rows,
+`bg-primary` with `text-primary-foreground`, `text-destructive`, `text-warning`, `text-heading` for strong
+headings and `bg-accent-soft` for the brand's pale wash. **`bg-accent` is not your `--accent`:** in Tailwind's naming it is the hover surface (rows,
 ghost buttons); the brand fill is `bg-primary`.
 
 Every component derives the rest: hover surfaces, focus rings and disabled dimming come from the
@@ -101,8 +100,11 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | Switching views the caller renders | `pill-tabs` | `tabs` |
 | Tabs that each own a panel | `tabs` | `pill-tabs` |
 | Several actions behind one button | `dropdown-menu` | `select` |
+| The app's main menu | `app-menu` (one definition: a dropdown from 768px up, a bottom drawer on a phone; rows drill in) | two menus, side submenus |
 | A short task that needs an answer | `dialog` (`alert` to confirm a destructive step) | a toast |
 | A longer task beside the page | `sheet` | `dialog` |
+| An app's settings | `settings-window` (sections beside the open one; a pushed section with Back on a phone) | `tabs`, one long page |
+| A modal of live previews that must survive close and reopen | `persistent-surface` (with `keep-mounted`'s helpers) | `dialog` kept open with CSS |
 | Content beside a control | `popover` | `dialog` |
 | A hint on an icon-only control | `tooltip` (`Tip`), plus `aria-label` on the button | `help-tip` |
 | A paragraph of help beside a label | `help-tip` | `tooltip` |
@@ -112,7 +114,7 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | A column, or a row, of things | `stack` (`direction="row"` for a row) | margins on children |
 | Equal columns: cards, tiles, a two-column form | `grid` (`cols`, or `min` to fit by width) | a wrapping row |
 | A page's centered content column | `container` | `mx-auto` with a max width |
-| A bar of controls | `toolbar`, with a vertical `separator` (`h-5`) between groups | a plain `div` |
+| A bar of controls | `toolbar`, with a vertical `separator` (`h-5`) between groups and `ToolbarSpacer` to push the last group to the end | a plain `div`, a `flex-1` div |
 | A grouped topic | `card` | nested cards |
 | Rows with shared columns | `table` | a grid of `div`s |
 | Panels the reader sizes | `resizable` | your own drag code |
@@ -130,6 +132,8 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **A settings row** is `<Stack direction="row" justify="between" gap="4">`: the `label` on the left
   (with any helper line under it, `text-sm text-muted-foreground`, tied to the control by
   `aria-describedby`), the control on the right.
+- **A sheet's footer at the bottom.** Give the body `flex-1 min-h-0` (a `ScrollArea` for a long body) and put
+  `SheetFooter` after it; nothing needs a margin to push it down.
 - **Space with `gap`, never margins.** Use `stack` for a column or a row (`direction="row"` centers the
   children across; `align="baseline"` lines up text of different sizes), `grid` for equal columns, and
   `container` once around a page's content. Use `gap="2"` inside a group and `gap="4"` to `gap="6"`
@@ -168,19 +172,39 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Make a `CardTitle` a heading with `role="heading"` and `aria-level`.** That keeps its look; a
   nested `<h2>` takes your page's heading styles instead.
 
+## Move it
+
+- **The parts already move.** Each manifest's `motion` says how (dialogs fade and zoom, sheets slide,
+  menus grow from their trigger), all on the kit's motion tokens. Do not add your own animation classes to them.
+- **Your own motion uses the tokens.** `tokens.css` defines `--ease-out`, `--ease-in-out`, `--ease-drawer`
+  and the `--dur-*` times. A `transition-*` class that names no curve gets `--ease-out`; add `ease-in-out`
+  when something already on screen moves, such as a chevron turning. The design kit's `web-motion` skill
+  has the full rules.
+- **Press feedback is one class.** Add `lx-press` to a control pressed now and then (a Compose button, not
+  every list row): it shrinks to 0.97 while held and keeps its color fade.
+- **A palette appears at once.** `CommandDialog` does not fade or zoom. For your own surface opened from the
+  keyboard many times a day, pass `still` to `DialogContent`.
+- **Keep a closing view in the page until its exit ends.** `{open && <View />}` removes it at once, so
+  its exit never plays. The kit's parts handle this themselves; a view of your own stays mounted, marked as
+  leaving, until its `animationend` or `transitionend`.
+
 ## Keep the keyboard working
 
 Each manifest's `a11y.keyboard` lists the keys that component answers. In short:
 - **Activation:** buttons, toggles and switches answer Enter and Space.
 - **Arrow keys:** they move through menus, selects, radio groups, toggle groups, tabs and pill tabs.
-- **Escape:** it closes dialogs, sheets, popovers, menus and selects, and focus goes back to their
-  Trigger. A dialog opened from state, with no Trigger, drops focus to the page; a sheet returns it to
-  whatever opened it.
+- **Escape:** it closes dialogs, sheets, popovers, menus and selects, and focus goes back to what
+  opened them: their Trigger, or, for a dialog or sheet opened from state, whatever held focus when it
+  opened (`useFocusHandBack` in `focus-return`, for a surface of your own).
 - **Focus rings:** they show on keyboard focus only (`:focus-visible`). Do not remove them. Most draw
   in the `ring` color (`--ctl-ring-edge`); button, input and textarea also read `--ctl-ring` and
   `--ctl-ring-width`, checkbox and switch `--ctl-focus-width`, and slider and help-tip outline in
-  `--accent`. Two rely on the site's stylesheet today: pill-tabs and the command input have no focus
-  style of their own, and `tokens.css` does not carry one yet.
+  `--accent`. `tokens.css` draws the rest: an outline on any button, tab or `[tabindex]` inside
+  `.lx-ui` that has no ring of its own (pill-tabs), and an accent rule under the command input's
+  wrapper.
+- **Shortcuts:** `useShortcut("mod+k", open)` (from `use-shortcut`) listens on the page; `mod` is ⌘ on
+  Apple platforms and Ctrl elsewhere. A shortcut with a modifier fires even in a text field; a bare key
+  (`"/"`) does not, so typing is never stolen. Show the keys with `kbd`.
 - **Tooltips:** they open on hover or keyboard focus, never on a tap. Help that a phone user needs
   goes in `help-tip`.
 
@@ -195,8 +219,31 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
-  runs behind the keyboard on iOS. The kit's `sheet` does not lift above the keyboard yet, so keep a
-  field in a bottom `sheet` near its top. Checked in WebKit only, with a simulated keyboard.
+  runs behind the keyboard on iOS. A bottom `sheet` and a `dialog` do this themselves. The sheet is the Studio's phone
+  drawer, from the same definition (`PHONE_DRAWER` in `sheet`): full width on the bottom edge, rounded on
+  top, standing on the keyboard while a field in it has focus, 16px under its last row, up to the screen
+  less a 54px band of the page and scrolling past that. It lands in the same place every time it opens.
+  The dialog is a card centered in the visible area (`visualViewport`), 16px from every edge, keyboard up
+  or down, and it glides when the keyboard opens or closes. If you give a dialog with fields its
+  own `max-h`, keep the visible area in it (`max-h-[min(90dvh,calc(var(--vvh)-2rem))]`), or its top goes off
+  the screen above a keyboard. Pad a sheet's rows at the sides (`px-4`, as
+  `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
+  (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
+- **A drawer you type in is never taller than what is visible.** `tokens.css` caps it at `--vvh` while a field in it has
+  focus, outside any cascade layer, so a `max-h` class of yours applies only at rest.
+- **The page holds still while you type in a drawer or dialog.** On a touch screen a tapped field in an open
+  bottom `sheet` or `dialog` takes focus without iOS sliding the view to it, so nothing jumps as you move between
+  fields. If typing moved the page behind anyway, it goes back when the surface closes. A scroll your
+  app makes as it closes (a search result that jumps down the page) is kept; start a SMOOTH one after the close. Radix's scroll lock does
+  neither. Call `useTouchHold(open, "page")` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
+  (`e2e/sheet-phone-fit.spec.ts`).
+- **No keyboard on open.** On a touch screen a drawer or dialog with a text field
+  focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
+  field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
+  above it, as the Studio's panels do; a phone drawer keeps the keyboard up through a tap on its chrome
+  (`useTouchHold` in `touch-overlay`). Checked in WebKit only.
+- **One focus ring on a field.** `input` and `textarea` draw their own ring, so the site's global
+  focus outline skips them by `data-slot`. Checked in WebKit and Chromium.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.
@@ -204,8 +251,10 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap. Checked on a
   real iPhone, upright, 2026-12-20: a tap on a `Tip` button acts with no tooltip, and a tap on a
   `help-tip` opens its help.
-- **One breakpoint: 768px (`md:`).** Below it, swap a `dialog` for a bottom `sheet`
-  (`side="bottom"`) and a side-by-side split for a tap-through list with a Back button. Read it in
-  React with `matchMedia("(max-width: 767px)")`; the kit has no hook for it yet.
+- **One breakpoint: 768px (`md:`).** Below it, a side-by-side split becomes a tap-through list with a
+  Back button. A short form stays a `dialog` on a phone: a centered card that keeps to the middle of what
+  you can see, above the keyboard. Menus, lists and pickers go in a bottom `sheet` (`side="bottom"`), a
+  drawer that rides the keyboard full width. A long form or settings is a full-height panel. Read it in
+  React with `usePhone()` (from `use-phone`), which follows the window as it resizes.
 - **One layout from 360px up.** Wrap the page in `container` (16px gutter on a phone), use `grid` with
   `min` for card galleries, and `stack` with `wrap` for rows of chips, so nothing scrolls sideways.

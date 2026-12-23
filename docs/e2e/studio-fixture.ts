@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test as base, expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
 import { watchThroughTest } from './browser-exit';
@@ -81,7 +84,7 @@ export const CHROME = {
 	},
 	/**
 	 * The Inspector's find-and-browse toolbar, at the top right of BOTH scopes (one
-	 * component, `ui/settings-view.tsx`). They live here for the same reason the tab names
+	 * layout, `ui/settings-view.tsx`). They live here for the same reason the tab names
 	 * do: they are how a spec reaches a control WITHOUT a tab, so a rename would move every
 	 * such route at once.
 	 *
@@ -137,7 +140,7 @@ export const CHROME = {
 	 *  the view a reader STARTS in (2026-08-25-lens-view-defaults-and-depth.md §3). A radix
 	 *  SelectTrigger, so it is addressed by role="combobox" + this aria-label. */
 	landingView: 'The view readers land on',
-	/** Activity-bar toggle for the Library (saved themes / components / finishes) panel. */
+	/** Activity-bar toggle for the Library (saved palettes / layouts / finishes) panel. */
 	library: 'Open Library',
 	/** The brand MARK in the top bar — an `<a href>` to the site home, and a separate control
 	 *  from the launcher below it since 2026-09-05. Same accessible name as SiteHeader's
@@ -327,6 +330,20 @@ export async function shareExport(page: Page, format: keyof typeof SHARE_EXPORTS
 	// strict-mode failure that would tell us the contract moved.
 	await dialog.getByRole('button', { name: row }).click();
 	if (confirm) await dialog.getByRole('button', { name: confirm }).click();
+}
+
+/**
+ * Open Share, export `format`, and return the downloaded file's path in a fresh temp folder (`deck.<ext>`), with the
+ * sheet closed again. Arms the download wait before the click that fires it.
+ */
+export async function downloadShareExport(page: Page, format: keyof typeof SHARE_EXPORTS, ext: string): Promise<string> {
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dl = page.waitForEvent('download', { timeout: 240_000 });
+	await shareExport(page, format);
+	const file = join(mkdtempSync(join(tmpdir(), 'share-')), `deck.${ext}`);
+	writeFileSync(file, readFileSync((await (await dl).path()) as string));
+	await page.keyboard.press('Escape');
+	return file;
 }
 
 // The live compose preview: the engine renders the deck INSIDE this srcdoc
@@ -1221,17 +1238,19 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
  * nothing. The observable is CODEMIRROR'S OWN STATE SELECTION, which must span the whole
  * document, rather than a re-derivation of CodeMirror's platform sniff, which would just be the
  * same guess in a new place. It used to be `window.getSelection()`, and that was wrong: on
- * `webkit-phone`, Ctrl+A is not CodeMirror's select-all, so WebKit runs a NATIVE select-all,
- * the DOM selection fills at once, and CodeMirror's state stays the click's caret until it
- * syncs from the DOM asynchronously. Under load the Delete reached CodeMirror's keymap first
- * and removed one character: 10 of 80 runs at 4 workers left the welcome deck minus one
+ * `webkit-phone`, Ctrl+A is not CodeMirror's select-all: in its Mac mode it is the Emacs-style
+ * "line start", which moves the caret, or does nothing when the caret is at a line's start
+ * already. A NATIVE select-all may then run (this helper's first measurement, below; the
+ * sandbox's WebKit ran none on 2026-12-23), and when it does, the DOM selection fills at once
+ * and CodeMirror's state stays the click's caret until it syncs from the DOM asynchronously.
+ * Under load the Delete reached CodeMirror's keymap first and removed one character: 10 of 80 runs at 4 workers left the welcome deck minus one
  * character (1,695 of 1,696), with no transaction between the two keys. Meta+A, which is
  * CodeMirror's select-all there, went 0 of 80. Reading the state selection is engine-agnostic.
  */
-async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
+export async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
 	// Read the probe off the editor NAMED `label` (the deck's `Deck source`, or a code field such as `Theme CSS`), never a
 	// bare `.cm-content`. An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio mounts
-	// several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
+	// several (`CodeField`'s "Theme CSS", "Layout skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
 	// this page" into a length of 0, i.e. into "the document is empty", i.e. into SUCCESS. That is the one answer this
 	// guard must never invent: its whole job is to fail loudly instead of silently appending.
 	//

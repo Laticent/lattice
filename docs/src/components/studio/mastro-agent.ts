@@ -36,6 +36,7 @@ import { type AgentAssets, type AssetInfo, cleanCaption, listAssetsView, MAX_VIE
 import { type ChatAction, type ChatMode, CREATE_DECK_MAX_CHARS, CREATE_DECK_TITLE_MAX, DEFAULT_CHAT_MODE, outlineTitle, RENDER_SLIDE_MAX_PER_TURN, toolAllowed, toolsForMode, visibleTitle } from './chat-actions';
 import { buildChartSlide, CHART_KINDS } from './chat-chart';
 import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from './chat-tools.generated';
+import { finishLineValue, finishWords } from './deck-axes';
 // Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
 import type { PluginCheck } from './plugin-checks';
 
@@ -70,7 +71,7 @@ export function bindKernel(d: KernelDeps): void {
 // ── Shapes ──────────────────────────────────────────────────────────────────
 
 /** One catalog entry, the subset the agent reads (studio-catalog.mjs builds the rest). */
-export type AgentComponent = { name: string; bucket?: string; summary?: string; description?: string; variants?: string[]; [k: string]: unknown };
+export type AgentLayout = { name: string; bucket?: string; summary?: string; description?: string; variants?: string[]; [k: string]: unknown };
 
 /** A finding from the deterministic review — same shape the Coach shows. */
 export type AgentFinding = { slide?: number; rule?: string; severity?: string; message: string };
@@ -92,7 +93,7 @@ export type DeckCheck = { findings: AgentFinding[]; checks?: PluginCheck[]; unch
 
 /** The doc loaders the read tools sit on. Each resolves to raw Markdown or null. */
 export type AgentLibrary = {
-	componentDoc(name: string): Promise<string | null>;
+	layoutDoc(name: string): Promise<string | null>;
 	guide(topic: string): Promise<string | null>;
 	registersDoc(): Promise<string | null>;
 	universalsDoc(): Promise<string | null>;
@@ -195,18 +196,18 @@ function docView(md: string, section: string | undefined, name: string): string 
 	return act ? `${outline}\n\n${act.body.trimEnd()}` : outline;
 }
 
-/** The sections of a component doc an author needs for the common edit. */
+/** The sections of a layout doc an author needs for the common edit. */
 const CORE_SECTIONS = /^(agent contract|when to use|when not to use|authoring)$/i;
 
 /**
- * A component doc cut to what the common edit needs: the preamble, the agent contract
+ * A layout doc cut to what the common edit needs: the preamble, the agent contract
  * (capacity, slots, variant decision rule, common mistakes), when to use it and when not,
  * and the authoring skeleton. The rest — anatomy, a worked example per variant, related
  * components — is listed by heading and one `section` call away. The whole doc was the
  * biggest thing an edit turn paid for: `kpi` alone is ~4K tokens, written to the cache and
  * re-read on every later round, and the variant examples are most of it.
  */
-export function componentCore(md: string, opts: { skeleton?: boolean } = {}): string {
+export function layoutCore(md: string, opts: { skeleton?: boolean } = {}): string {
 	const secs = mdSections(md);
 	const core = (h: string) => CORE_SECTIONS.test(h) && !(opts.skeleton && /^authoring$/i.test(h));
 	const keep = secs.filter((s) => !s.heading || core(s.heading));
@@ -271,8 +272,8 @@ export const CANON_CARD_LINE = '• CARD-style layouts nest';
 
 /** The always-on reference: the authoring contract, what exists, and where to read more.
  *  Byte-stable for a given catalog (the cache prefix). */
-export function buildAgentSystem(opts: { canon: string; catalog: AgentComponent[]; frontMatterKeys: { key: string; info: string; group?: string }[]; themes: string[]; finishes: { name: string; blurb?: string }[] }): string {
-	const byBucket = new Map<string, AgentComponent[]>();
+export function buildAgentSystem(opts: { canon: string; catalog: AgentLayout[]; frontMatterKeys: { key: string; info: string; group?: string }[]; themes: string[]; finishes: { name: string; blurb?: string }[] }): string {
+	const byBucket = new Map<string, AgentLayout[]>();
 	for (const c of opts.catalog) {
 		if (!c?.name) continue;
 		const b = String(c.bucket || 'other');
@@ -301,7 +302,7 @@ export function buildAgentSystem(opts: { canon: string; catalog: AgentComponent[
 		canon,
 		`COMPONENTS — each is a NAME for \`<!-- @meta{NAME} -->\`. read_component gives the skeleton, variants and budget.\n${index}`,
 		`FRONT MATTER — deck-level keys in the leading \`---\` block. read_front_matter gives a key's values and behavior.\n${fm}`,
-		`THEMES (\`theme:\`): ${opts.themes.join(', ')}`,
+		`PALETTES (\`palette:\`): ${opts.themes.join(', ')}`,
 		`FINISHES (\`finish:\`): ${finishes}`,
 		`GUIDES (read_guide topic):\n${guides}`,
 		'SHOWING THINGS IN THE CHAT — the chat draws these fences as figures, so use one to explain, compare or preview without touching the deck: ```mermaid (a diagram), ```math (TeX), ```functionplot (the plot\'s JSON), and ```lattice (ONE slide\'s Markdown, drawn in the deck\'s theme). Tables, numbered lists and quotes render too. A figure in a reply is not an edit: to change the deck, use edit_slides. Keep each figure small.',
@@ -425,7 +426,7 @@ function findOpts(args: Record<string, unknown>): FindOptions {
 
 export function createToolbox(opts: {
 	source: string;
-	catalog: AgentComponent[];
+	catalog: AgentLayout[];
 	frontMatterKeys: { key: string; info: string }[];
 	library: AgentLibrary;
 	/** `fitScope`: the slides whose fit to measure (1-based) and the deck's slide count. Slides outside
@@ -440,7 +441,7 @@ export function createToolbox(opts: {
 	attachedVideos?: ReadonlySet<string>;
 	/** The chat mode (chat-actions.ts). Every call is gated on it here, whatever the request carried. */
 	mode?: ChatMode;
-	/** The theme and finish names set_theme / set_finish accept. */
+	/** The theme and finish names set_palette / set_finish accept. */
 	themes?: readonly string[];
 	finishes?: readonly string[];
 	/** Render one slide of a draft to an image (draft-fit.ts renderDraftSlide). Absent → render_slide declines. */
@@ -473,22 +474,22 @@ export function createToolbox(opts: {
 		return msg;
 	};
 
-	async function readComponent(nameRaw: unknown, section?: unknown): Promise<string> {
+	async function readLayout(nameRaw: unknown, section?: unknown): Promise<string> {
 		// The model may paste a whole record (`<!-- @meta{cards-grid} -->`, `<!-- @meta{layout=cards-grid} -->`) or
 		// the old directive (`<!-- _class: cards -->`): take its first word.
 		const name = String(nameRaw ?? '').trim().replace(/^<!--\s*(?:_?class:|@meta\{\s*(?:layout\s*=\s*"?)?)\s*/, '').split(/[\s,"}]+/)[0].toLowerCase();
 		const entry = byName.get(name);
 		if (!entry) {
 			const near = [...byName.keys()].filter((k) => k.includes(name) || name.includes(k)).slice(0, 6);
-			return `No component named "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} The full list is in your system prompt.`;
+			return `No layout named "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} The full list is in your system prompt.`;
 		}
 		note(`read about the ${entry.name.replace(/-/g, ' ')} layout`);
-		const doc = await opts.library.componentDoc(entry.name).catch(() => null);
+		const doc = await opts.library.layoutDoc(entry.name).catch(() => null);
 		if (section && doc) return docView(doc, String(section), `The ${entry.name} doc`);
 		const block = layoutBlock(entry) as string;
 		// The block above already carries the catalog's skeleton; the doc's Authoring section is
 		// the same example, so it is left out rather than sent twice.
-		return doc ? `${block}\n\n${componentCore(doc, { skeleton: !!entry.skeleton })}` : block;
+		return doc ? `${block}\n\n${layoutCore(doc, { skeleton: !!entry.skeleton })}` : block;
 	}
 
 	// ── Library assets ──
@@ -1051,10 +1052,10 @@ export function createToolbox(opts: {
 		return `Queued a new deck, ${JSON.stringify(title)} (${slides.length} slide${slides.length === 1 ? '' : 's'}), for the author to confirm. It does not exist yet and the open deck is unchanged: tell the author it is ready to confirm below, never that it was created.${check}`;
 	}
 
-	/** set_theme / set_finish: a front-matter write, but only to a name the Studio ships. */
-	function setLook(key: 'theme' | 'finish', nameRaw: unknown): string | null {
+	/** set_palette / set_finish: a front-matter write, but only to a name the Studio ships. */
+	function setLook(key: 'palette' | 'finish', nameRaw: unknown): string | null {
 		const name = String(nameRaw ?? '').trim();
-		const known = key === 'theme' ? (opts.themes ?? []) : ['none', ...(opts.finishes ?? [])];
+		const known = key === 'palette' ? (opts.themes ?? []) : ['none', ...(opts.finishes ?? [])];
 		if (!known.includes(name)) return refuse(`There is no ${key} called ${JSON.stringify(name)}. Choose one of: ${known.join(', ')}.`);
 		return null;
 	}
@@ -1098,16 +1099,19 @@ export function createToolbox(opts: {
 	// THE CHAT AS A USE-CASE HOST (lib/use-cases/dispatch.mjs). The dispatcher gates, parses and, for a
 	// deck edit, resets the verdict and runs the check; the handlers below are the calls the old switch
 	// made, kept here under the use-case gate's legacy list until each becomes a pure kernel.
-	const look = (key: 'theme' | 'finish', nameRaw: unknown) => {
+	const look = (key: 'palette' | 'finish', nameRaw: unknown) => {
 		const bad = setLook(key, nameRaw);
 		// An unknown name changed nothing, so its refusal carries no check (as before the dispatcher).
 		if (bad != null) return { text: bad, check: false as const };
 		const name = String(nameRaw ?? '').trim();
-		return writeKey(key, name === 'none' ? null : name);
+		if (key !== 'finish' || name === 'none') return writeKey(key, name === 'none' ? null : name);
+		// `finish:` holds the name, then a strength and a mask (`finish: atrium 40 clear`): the tool picks the name only.
+		const { strength, mask } = finishWords(getFrontMatter(draft, 'finish'));
+		return writeKey(key, finishLineValue({ name, strength, mask }));
 	};
 	type Args = Record<string, unknown>;
 	const handlers: Record<string, (a: Args) => string | { text: string; check: false } | Promise<string>> = {
-		read_component: (a) => readComponent(a.name, a.section),
+		read_component: (a) => readLayout(a.name, a.section),
 		read_front_matter: (a) => readFrontMatter(a.key),
 		read_guide: (a) => readGuide(a.topic, a.section),
 		read_slides: (a) => readSlides(a.from, a.to),
@@ -1123,7 +1127,7 @@ export function createToolbox(opts: {
 		preview_speech: (a) => previewSpeech(a.text, a.from ?? a.slide, a.to),
 		check_deck: () => checkDeck(),
 		create_deck: (a) => createDeck(a.title, a.markdown),
-		set_theme: (a) => look('theme', a.name),
+		set_palette: (a) => look('palette', a.name),
 		set_finish: (a) => look('finish', a.name),
 		chart_from_data: (a) => chartFromData(a),
 		render_slide: (a) => renderSlide(a.slide),

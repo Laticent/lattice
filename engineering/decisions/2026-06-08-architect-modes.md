@@ -56,7 +56,7 @@ Replace the four pills with a **searchable, grouped dropdown** of archetypes —
 comprehensive but curated, scoped to the everyday settings. **Reuse the
 playground's fuse.js grouped-popover picker** (`docs/src/playground/
 template-picker.js` + `docs/src/lib/families.mjs`) so search + group-by are
-consistent with the component picker and there's no second taxonomy.
+consistent with the layout picker and there's no second taxonomy.
 
 Taxonomy (grouped by setting). The cross-cutting everyday archetypes live in
 **General / Team** so they aren't duplicated across every sector:
@@ -82,7 +82,7 @@ were considered but held back: their common decks overlap the groups above and
 the rest lean specialized → Freehand. Add later if there's demand.)
 
 Each archetype carries a **recommended spine** (an ordered sequence of *real*
-Lattice components) and the *who / one-outcome* questions for tailoring. The spine
+Lattice layouts) and the *who / one-outcome* questions for tailoring. The spine
 reuses the existing catalog + the `createOnboarding` scaffolder; the archetype →
 spine map is **data** (an authored table), not model output.
 
@@ -181,11 +181,11 @@ is Phase 2.
 
 ## Appendix A — Archetype spines (framework-grounded)
 
-Each spine is `title → … → closing` using **real Lattice components** (the 48 in
+Each spine is `title → … → closing` using **real Lattice layouts** (the 48 in
 the current catalog), with the framework it follows. These are the *authored data*
 the Drafting scaffolder consumes; iterate the per-archetype sequences during the
 build. (`key-insight` etc. are base modifiers, applied to a `content` slide, not
-components.)
+layouts.)
 
 ### General / Team
 - **Status update** — title · kpi · roadmap · decision · closing — *BLUF / answer-first (Minto)*
@@ -262,7 +262,7 @@ deterministically checkable now; **[model]** = needs the Phase-2 model.
 - **Agenda-as-content** — an agenda/section list used as the substance, no
   through-line. *Duarte.* **[model]**
 - **Chart with no "so what"** — a chart slide whose title/caption states no
-  takeaway. *Knaflic.* **[det]** (chart component + non-declarative heading)
+  takeaway. *Knaflic.* **[det]** (chart layout + non-declarative heading)
 - **Data dump** — a table/`list-tabular` with no highlighted signal. *Knaflic.* **[model]**
 - **Length vs. time** — far more slides than the stated duration. *Kawasaki
   10/20/30.* **[det]** (slide count vs. an optional "how long" answer)

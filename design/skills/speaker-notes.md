@@ -126,7 +126,7 @@ entirely, never in part. Several `@say` comments on one slide join into one line
 the slide's own content. A speaker note is **not** in that chain: it reaches the presenter's
 own surface and nothing else.
 
-**With no `@say`** (the default), a component-aware projection and chart narrator write the
+**With no `@say`** (the default), a layout-aware projection and chart narrator write the
 narration from what the slide actually says (a chart narrates a computed insight, such as a
 funnel's conversion rate, that prose can't). A slide with nothing to project is silent;
 a note is not a substitute.

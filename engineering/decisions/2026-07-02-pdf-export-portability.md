@@ -72,7 +72,7 @@ the CSS `mask-image` print gotcha.
   Chromium; the placeholder pano adds ~500 KB). Portability outranks bytes for
   the deliverable; `--keep-vector-images` remains for size-critical vector-safe
   contexts. A future knob (JPEG twins for opaque SVGs) is noted below.
-- Committed PDFs that embed the SVG placeholders (per-component `image`
+- Committed PDFs that embed the SVG placeholders (per-layout `image`
   galleries, exemplars) still carry the vector constructs until rebuilt — a
   **follow-up sweep tracked on #690**, kept out of this change to respect
   gallery isolation (HARD RULE #8) and the golden-staleness work in #688.

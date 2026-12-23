@@ -10,7 +10,7 @@ test.before(async () => {
 });
 
 // Auto-glossary (#920): a `glossary: auto` deck grows a reference-appendix slide built from the
-// term registry's `definition` fields, reusing the shipped `glossary` component. These pin the
+// term registry's `definition` fields, reusing the shipped `glossary` layout. These pin the
 // transform's contract; the parity suite / real CLI export prove it renders to a term/definition table.
 const fm = (body, tail = '\n\n# Deck\n\nBody.\n') => `---\n${body}\n---${tail}`;
 
@@ -26,7 +26,7 @@ test('resolveGlossaryMode: only explicit `glossary: auto` opts in', () => {
   assert.equal(resolveGlossaryMode(fm('glossary: auto')), 'auto');
   assert.equal(resolveGlossaryMode(fm('glossary: "auto"')), 'auto');
   assert.equal(resolveGlossaryMode(fm('glossary: off')), 'off');
-  assert.equal(resolveGlossaryMode(fm('theme: indaco')), 'off'); // absent → off
+  assert.equal(resolveGlossaryMode(fm('palette: indaco')), 'off'); // absent → off
   assert.equal(resolveGlossaryMode('# no front matter'), 'off');
 });
 
@@ -53,7 +53,7 @@ test('glossaryEntries: sorts case-insensitively', () => {
   assert.deepEqual(entries.map((e) => e.term), ['Alpha', 'zeta']);
 });
 
-test('buildGlossarySlideMarkdown: emits the glossary component grammar (directive, heading, Term/Definition list)', () => {
+test('buildGlossarySlideMarkdown: emits the glossary layout grammar (directive, heading, Term/Definition list)', () => {
   const md = buildGlossarySlideMarkdown([{ term: 'ARR', definition: 'Recurs yearly.' }]);
   assert.match(md, /<!-- @meta\{glossary\} -->/);
   assert.match(md, /## Glossary/);
@@ -84,7 +84,7 @@ test('appendAutoGlossary: no-op without the trigger, or with the trigger but no 
   assert.equal(appendAutoGlossary(noTrigger), noTrigger); // no `glossary: auto`
   const noDefs = fm('glossary: auto\nterms:\n  GTM: go to market'); // expansion-only
   assert.equal(appendAutoGlossary(noDefs), noDefs); // nothing to define → no slide
-  const noRegistry = fm('glossary: auto\ntheme: indaco');
+  const noRegistry = fm('glossary: auto\npalette: indaco');
   assert.equal(appendAutoGlossary(noRegistry), noRegistry);
 });
 
@@ -97,7 +97,7 @@ test('appendAutoGlossary: bad input is safe', () => {
 // them through this one function, and only that shape is.
 test('autoGlossarySections: 1 when a slide is appended, 0 otherwise', () => {
   assert.equal(autoGlossarySections(fm(REGISTRY)), 1);
-  assert.equal(autoGlossarySections(fm('theme: indaco')), 0);
+  assert.equal(autoGlossarySections(fm('palette: indaco')), 0);
   // `glossary: auto` with no defined term appends nothing, so there is nothing to trim.
   assert.equal(autoGlossarySections(fm('glossary: auto')), 0);
 });
@@ -111,13 +111,13 @@ test('withoutAutoGlossary: drops exactly the trailing glossary entry, and only t
   // Two over is not the glossary (an autosplit, say): left for the caller's own guard.
   assert.deepEqual(withoutAutoGlossary(['a', 'b', 'c'], 1, md), ['a', 'b', 'c']);
   // No glossary appended: a one-over list is not trimmed.
-  assert.deepEqual(withoutAutoGlossary(['a', 'b'], 1, fm('theme: indaco')), ['a', 'b']);
+  assert.deepEqual(withoutAutoGlossary(['a', 'b'], 1, fm('palette: indaco')), ['a', 'b']);
   assert.equal(withoutAutoGlossary(undefined, 1, md), undefined);
 });
 
 // Reading text reads at --fs-body at every venue (2026-09-29-one-reading-size-per-venue.md), so a
 // glossary with more terms than the room's budget pages instead of clipping. The budget is the
-// glossary component's measured venueCapacity (venue-capacity.generated.js).
+// glossary layout's measured venueCapacity (venue-capacity.generated.js).
 const manyTerms = (n) => `terms:\n${Array.from({ length: n }, (_, i) => `  T${String(i).padStart(2, '0')}: { expansion: term ${i}, definition: "A short definition for term number ${i}." }`).join('\n')}\nglossary: auto`;
 const glossarySlides = (out) => (out.match(/<!-- @meta\{glossary\} -->/g) || []).length;
 

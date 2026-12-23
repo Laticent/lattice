@@ -1,7 +1,7 @@
 // Unit tests for the pure halves of scripts/md-twins.mjs. No build, no dist.
 
 import { describe, expect, it } from 'vitest';
-import { componentDoc, pageToMarkdown, pointLinksAtTwins, rebaseLinks, twinProblems, withTwinLink } from './md-twins.mjs';
+import { layoutDoc, pageToMarkdown, pointLinksAtTwins, rebaseLinks, twinProblems, withTwinLink } from './md-twins.mjs';
 
 const article = (main, head = '') =>
 	`<!doctype html><html><head><meta property="og:type" content="article">${head}</head><body><nav>Site nav</nav><main>${main}</main></body></html>`;
@@ -62,41 +62,41 @@ describe('pageToMarkdown', () => {
 	});
 });
 
-describe('componentDoc', () => {
-	it('uses the component’s own .docs.md for a component page, including a chart kind', () => {
-		expect(componentDoc('/components/statement/quote/')).toMatch(/^# quote\n/);
-		expect(componentDoc('/components/chart/bar/')).toMatch(/^# bar\n/);
-		expect(componentDoc('/guides/cli/')).toBeNull();
+describe('layoutDoc', () => {
+	it('uses the layout’s own .docs.md for a layout page, including a chart kind', () => {
+		expect(layoutDoc('/layouts/statement/quote/')).toMatch(/^# quote\n/);
+		expect(layoutDoc('/layouts/chart/bar/')).toMatch(/^# bar\n/);
+		expect(layoutDoc('/guides/cli/')).toBeNull();
 	});
 });
 
 describe('rebaseLinks', () => {
-	const SRC = 'lib/components/anchor/closing/closing.docs.md';
-	it('points a link to another component’s doc at that component’s copy on the site', () => {
-		expect(rebaseLinks('[t](../../anchor/title/title.docs.md#slots)', SRC)).toBe('[t](/components/anchor/title.md#slots)');
-		expect(rebaseLinks('[b](../../../plugins/chart-family/kinds/bar/bar.docs.md)', SRC)).toBe('[b](/components/chart/bar.md)');
+	const SRC = 'lib/layouts/anchor/closing/closing.docs.md';
+	it('points a link to another layout’s doc at that layout’s copy on the site', () => {
+		expect(rebaseLinks('[t](../../anchor/title/title.docs.md#slots)', SRC)).toBe('[t](/layouts/anchor/title.md#slots)');
+		expect(rebaseLinks('[b](../../../plugins/chart-family/kinds/bar/bar.docs.md)', SRC)).toBe('[b](/layouts/chart/bar.md)');
 	});
 	it('points any other repo file at GitHub, and keeps absolute links and anchors', () => {
 		expect(rebaseLinks('[d](../../../../design/design-system.md#x)', SRC)).toBe('[d](https://github.com/Laticent/lattice/blob/main/design/design-system.md#x)');
-		expect(rebaseLinks('![p](./closing.gallery.light.pdf)', SRC)).toBe('![p](https://github.com/Laticent/lattice/blob/main/lib/components/anchor/closing/closing.gallery.light.pdf)');
+		expect(rebaseLinks('![p](./closing.gallery.light.pdf)', SRC)).toBe('![p](https://github.com/Laticent/lattice/blob/main/lib/layouts/anchor/closing/closing.gallery.light.pdf)');
 		expect(rebaseLinks('[w](https://x.y) [a](#k) [s](/guides/)', SRC)).toBe('[w](https://x.y) [a](#k) [s](/guides/)');
 	});
 	it('rewrites a link whose text is code, and leaves a link written inside code alone', () => {
-		expect(rebaseLinks('[`title`](../../anchor/title/title.docs.md)', SRC)).toBe('[`title`](/components/anchor/title.md)');
+		expect(rebaseLinks('[`title`](../../anchor/title/title.docs.md)', SRC)).toBe('[`title`](/layouts/anchor/title.md)');
 		expect(rebaseLinks('write `- ![Alt](path.jpg)` here', SRC)).toBe('write `- ![Alt](path.jpg)` here');
 		expect(rebaseLinks('```md\n[f](./keep.md)\n```\n', SRC)).toBe('```md\n[f](./keep.md)\n```\n');
 	});
 });
 
 describe('pointLinksAtTwins', () => {
-	const twins = new Set(['/guides/cli/', '/spec/lfm/', '/components/']);
+	const twins = new Set(['/guides/cli/', '/spec/lfm/', '/layouts/']);
 
 	it('points a link at a page with a copy to the copy, keeping the anchor', () => {
 		expect(pointLinksAtTwins('[cli](/guides/cli/) and [b](/guides/cli/#flags)', twins)).toBe('[cli](/guides/cli.md) and [b](/guides/cli.md#flags)');
 	});
 
-	it('leaves a page with no copy, an image, code, and the whole component reference alone', () => {
-		const md = '[p](/playground/) ![i](/spec/lfm/) `[c](/guides/cli/)` [r](/components/)\n```\n[c](/guides/cli/)\n```\n';
+	it('leaves a page with no copy, an image, code, and the whole layout reference alone', () => {
+		const md = '[p](/playground/) ![i](/spec/lfm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
 		expect(pointLinksAtTwins(md, twins)).toBe(md);
 	});
 });

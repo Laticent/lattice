@@ -34,7 +34,7 @@ const MARKS = ['acme', 'globex', 'vantage', 'umbra', 'meridian', 'helios', 'nort
 const wall = (n, pill) => MARKS.slice(0, n).map((m, i) => `- ![${m}](sample:logo-${m}.svg)\n  - ${m}\n  - \`{${typeof pill === 'function' ? pill(i) : pill}}\``).join('\n');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

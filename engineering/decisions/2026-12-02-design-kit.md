@@ -19,7 +19,7 @@ Three layers:
 
 1. **Carries over unchanged (core):** role names and their order, hierarchy rules (one reading size,
    1.25× steps, two axes of difference), measure in characters, contrast floors, paired inks, token
-   roles, palette-blind components, the spacing scale's proportions, depth as named planes, the voice.
+   roles, palette-blind layouts, the spacing scale's proportions, depth as named planes, the voice.
 2. **Same intent, translated per medium (adapters):** the unit (rem, pt, a fraction of the frame), how
    the scale adapts to the frame (web: `clamp()` between a phone and a desktop width; print: fixed),
    light and dark (web: `light-dark()` + `color-scheme`).
@@ -36,7 +36,7 @@ its `clamp()` tokens from exactly those two scales, with body pinned at `1rem`.
 |---|---|
 | Core | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` |
 | Review | `review-screen` · `review-break-it` · `review-jank` · `review-a11y` · `review-learn-taste` |
-| Web adapter | `web-type` · `web-tokens` · `web-layout`, plus `tokens.css` |
+| Web adapter | `web-type` · `web-tokens` · `web-layout` · `web-motion` (added 2026-12-23, from `engineering/motion.md`), plus `tokens.css` |
 
 The slides adapter is Lattice itself: its 19 deck skills ship in the agent kit (`dist-kits:agent/`), not
 here, so nothing is published twice. A print adapter is not built yet.
@@ -195,14 +195,16 @@ publish them from CI after #3779 merged, not by hand, and push with an org-owned
 
 - **Laticent/skills** is a Claude Code plugin marketplace named `laticent`. `plugins/design` is this kit
   (Apache-2.0). `plugins/lattice` is held back (owner, 2026-12-05): the deck skills cite `npm run`
-  scripts and `lib/components/`, and lattice-decks points at files the plugin lacks, so they work only
+  scripts and `lib/layouts/`, and lattice-decks points at files the plugin lacks, so they work only
   inside this repository. The portable-skills plan on #3832 makes them work with the npm CLI, then
   turns `LATTICE_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/lattice` is
   `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,
   renamed `lattice-<name>` as `.claude/skills/` already names them (AGPL-3.0 with the output exception).
   Install: `/plugin marketplace add Laticent/skills`, then `/plugin install design@laticent`.
 - **Laticent/kits** is `ai/` (the agent kit; the owner's word is "ai", not "agent") and `marp/`, each
-  file for file what `dist-kits` carries under `agent/` and `marp/`.
+  file for file what `dist-kits` carries under `agent/` and `marp/`. Since the ui-kit plan's slice 4 (#4421)
+  it also holds `ui/`, the React ui kit from `dist/ui-kit/ui/`, and `docs/`, its GitHub Pages site from
+  `dist/ui-kit/site/` (owner, 2026-12-19: the kits repo gets its own Pages site, which the owner turns on).
 - **Assembled by** `tools/build-kit-repos.mjs` from `dist/` after `npm run build`: it copies, renames
   folders and writes manifests and READMEs, and never edits a kit file. Plugin descriptions never say
   they are generated (owner, 2026-12-03).

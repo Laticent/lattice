@@ -42,12 +42,12 @@ describe('the vocabulary is derived from the meta manifest', () => {
     assert.deepEqual([...keys.KNOWN_KEYS].sort(), [
       'backgroundColor', 'backgroundImage', 'backgroundPosition', 'backgroundRepeat', 'backgroundSize', 'build', 'class',
       'color', 'debug', 'focus', 'focusStyle', 'focusSteps', 'footer', 'header', 'hide', 'lang', 'lens', 'logo', 'marp', 'pagination', 'size',
-      'style', 'theme', 'title', 'track',
+      'palette', 'style', 'title', 'track',
     ].sort());
     // `title` joined on 2026-12-12: a slide's or pane's name when it has no heading, never drawn
     // (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4).
     assert.deepEqual([...keys.FLAG_KEYS].sort(), ['build', 'debug', 'hide', 'lens']);
-    assert.deepEqual([...keys.GLOBAL_ONLY_KEYS].sort(), ['lang', 'marp', 'size', 'theme']);
+    assert.deepEqual([...keys.GLOBAL_ONLY_KEYS].sort(), ['lang', 'marp', 'palette', 'size']);
     // `focusSteps` became an applied attribute on 2026-11-09: one slide walked live, not a parse-time copy
     // (engineering/decisions/2026-11-09-steps-as-a-behavior.md).
     assert.deepEqual([...keys.NO_CUSTOM_PROP_KEYS].sort(), ['build', 'debug', 'focusSteps', 'track']);
@@ -96,7 +96,7 @@ describe('the readers that kept a list now read the registry', () => {
 });
 
 describe('a sixth hand-kept key list fails', () => {
-  // A list is five or more directive names as consecutive quoted elements: `'theme', 'color', …`
+  // A list is five or more directive names as consecutive quoted elements: `'palette', 'color', …`
   // (or `'_class', '_color', …`). An object row (`{ key: 'footer', kind: 'text' }`) is catalog
   // metadata, not the vocabulary, and a CSS property read (`cs.backgroundRepeat`) is not quoted.
   const MIN_RUN = 5;
@@ -105,7 +105,7 @@ describe('a sixth hand-kept key list fails', () => {
   const element = `(?:'_?(?:${names})'|"_?(?:${names})")`;
   const RUN = new RegExp(`${element}(?:\\s*,\\s*(?:\\/\\/[^\\n]*\\n\\s*)?${element}){${MIN_RUN - 1},}`);
 
-  // Also an alternation (`/^_?(theme|color|header|footer|class)/`, `'theme' | 'color' | …`).
+  // Also an alternation (`/^_?(palette|color|header|footer|class)/`, `'palette' | 'color' | …`).
   const bare = `(?:${names})`;
   const ALT = new RegExp(`${bare}['"]?(?:\\s*[|]\\s*['"]?${bare}['"]?){4,}`);
   // lint-core's `rowsDeck` test lists the FRONT-MATTER keys that carry no claim about a deck's rows
@@ -124,13 +124,13 @@ describe('a sixth hand-kept key list fails', () => {
   const hasList = (text) => RUN.test(text) || ALT.test(text);
 
   test('the detector sees a list, and does not see a catalog row or a CSS read', () => {
-    assert.ok(hasList("const X = new Set(['theme', 'color', 'header', 'footer', 'class']);"));
+    assert.ok(hasList("const X = new Set(['palette', 'color', 'header', 'footer', 'class']);"));
     assert.ok(hasList("const X = ['_class', '_color',\n  '_header', // the header\n  '_footer', '_size'];"));
     assert.ok(!hasList("{ key: 'footer', kind: 'text' }, { key: 'header', kind: 'text' }"));
     assert.ok(!hasList('el.style.backgroundRepeat = x; cs.backgroundPosition; cs.backgroundSize;'));
-    assert.ok(!hasList("['theme', 'color', 'header', 'footer']"), 'four is a coincidence, not the vocabulary');
-    assert.ok(hasList("type K = 'theme' | 'color' | 'header' | 'footer' | 'class';"));
-    assert.ok(hasList('const re = /^_?(theme|color|header|footer|class)/;'));
+    assert.ok(!hasList("['palette', 'color', 'header', 'footer']"), 'four is a coincidence, not the vocabulary');
+    assert.ok(hasList("type K = 'palette' | 'color' | 'header' | 'footer' | 'class';"));
+    assert.ok(hasList('const re = /^_?(palette|color|header|footer|class)/;'));
   });
 
   test('no source file outside the registry keeps one', () => {

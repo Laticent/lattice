@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "flowchart",
   "plugins": { "optional": ["icons"] },
   "adapt": {
@@ -14,10 +14,10 @@
       "eyebrow"
     ]
   },
-  "function": "progression",
+  "purpose": "progression",
   "bucket": "chart",
-  "form": "canvas",
-  "substance": "graph",
+  "frame": "canvas",
+  "content": "graph",
   "render": "hybrid",
   "renderNote": "Shapes, line labels and group titles are authored as a list and emitted as an HTML measuring harness; the browser pass measures it in the deck's own fonts, lays the chart out with Trama (the graph-chart library the state chart shares) and paints every mark into the `<svg>`. Once painted the harness leaves layout, so a drawn slide is SVG in practice; it is hybrid because the harness is what shows until the pass runs, or where it cannot.",
   "focusAxes": [
@@ -89,7 +89,6 @@
   ],
   "searchTerms": ["process", "workflow", "flow", "decision tree", "steps"],
   "description": "A free-form flowchart: shapes, groups and lines, written as a list.",
-  "purpose": "Use for a process or decision flow, an org chart, a data flow or a system map: any set of boxes where the lines between them are the point. Every list item is a shape; a sub-list of shapes makes its parent a group; an arrow in a row connects shapes by name. Nothing implies order, so the same grammar draws a tree, a pipeline or a few disconnected boxes.",
   "variants": [
     "lr",
     "tb",
@@ -190,6 +189,9 @@
     "sample": "<!-- @meta{flowchart} -->\n\n`Platform`\n\n## Payments sit between four parties.\n\n- Customers `c1`\n  - Shopper `circle`\n    - -browses-> Storefront\n  - Merchant `circle`\n    - -lists items-> Storefront\n- Platform `c2`\n  - Storefront\n    - => Payments\n  - Payments\n    - -screens-> Fraud checks\n    - <-> Card networks\n  - Fraud checks `diamond`\n  - -ships via-> Carriers\n- Partners `c3`\n  - Card networks `square`\n  - Carriers `square`\n- Regulators `doc`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for a process or decision flow, an org chart, a data flow or a system map: any set of boxes where the lines between them are the point. Every list item is a shape; a sub-list of shapes makes its parent a group; an arrow in a row connects shapes by name. Nothing implies order, so the same grammar draws a tree, a pipeline or a few disconnected boxes."
+    },
     {
       "title": "The lines are the point",
       "body": "A flowchart earns its space when the audience needs to see what connects to what: a decision flow, who reports to whom, where data goes. If the boxes are the point and the order is fixed, a step list or timeline reads faster."

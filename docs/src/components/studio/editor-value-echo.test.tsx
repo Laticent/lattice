@@ -30,15 +30,15 @@ const viewOf = (el: Element | null) => (el as any)?.cmTile?.root?.view;
 describe('the editor value-sync', () => {
 	it('does not report the value it was handed as a change', () => {
 		const changes: string[] = [];
-		const { rerender } = render(<Editor value={DECK} onChange={(v) => changes.push(v)} knownComponents={KNOWN} />);
-		rerender(<Editor value={`${DECK}!`} onChange={(v) => changes.push(v)} knownComponents={KNOWN} />);
+		const { rerender } = render(<Editor value={DECK} onChange={(v) => changes.push(v)} knownLayouts={KNOWN} />);
+		rerender(<Editor value={`${DECK}!`} onChange={(v) => changes.push(v)} knownLayouts={KNOWN} />);
 		expect(changes, 'the sync echoed the shell its own text back').toEqual([]);
 	});
 
 	it('still reports a sync that CHANGED the text: a leading BOM goes back out stripped', () => {
 		const changes: string[] = [];
-		const { rerender } = render(<Editor value={DECK} onChange={(v) => changes.push(v)} knownComponents={KNOWN} />);
-		rerender(<Editor value={`﻿${DECK}!`} onChange={(v) => changes.push(v)} knownComponents={KNOWN} />);
+		const { rerender } = render(<Editor value={DECK} onChange={(v) => changes.push(v)} knownLayouts={KNOWN} />);
+		rerender(<Editor value={`﻿${DECK}!`} onChange={(v) => changes.push(v)} knownLayouts={KNOWN} />);
 		expect(changes, 'the canonical text never reached the shell, so `source` keeps the BOM').toEqual([`${DECK}!`]);
 	});
 
@@ -55,7 +55,7 @@ describe('the editor value-sync', () => {
 			React.useLayoutEffect(() => {
 				if (value === A) setValue(B);
 			}, [value]);
-			return <Editor value={value} onChange={(v) => setValue(v)} knownComponents={KNOWN} />;
+			return <Editor value={value} onChange={(v) => setValue(v)} knownLayouts={KNOWN} />;
 		}
 		const { container } = render(<Shell />);
 		act(() => set(A));
@@ -69,20 +69,20 @@ describe('the editor value-sync', () => {
 	it('a trailing value the shell marks as a stale echo does not roll the document back', () => {
 		const A = `${DECK}x`;
 		const B = `${DECK}xy`;
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={KNOWN} isStaleEcho={(v) => v === A} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={KNOWN} isStaleEcho={(v) => v === A} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		act(() => view.dispatch({ changes: { from: DECK.length, insert: 'xy' }, userEvent: 'input.type' }));
 		expect(view.state.doc.toString()).toBe(B);
-		rerender(<Editor value={A} onChange={() => {}} knownComponents={KNOWN} isStaleEcho={(v) => v === A} />);
+		rerender(<Editor value={A} onChange={() => {}} knownLayouts={KNOWN} isStaleEcho={(v) => v === A} />);
 		expect(view.state.doc.toString(), 'the trailing value undid the last keystroke').toBe(B);
 	});
 
 	it('the same value WITHOUT the mark is a real write and is synced', () => {
 		const A = `${DECK}x`;
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={KNOWN} isStaleEcho={() => false} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={KNOWN} isStaleEcho={() => false} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		act(() => view.dispatch({ changes: { from: DECK.length, insert: 'xy' }, userEvent: 'input.type' }));
-		rerender(<Editor value={A} onChange={() => {}} knownComponents={KNOWN} isStaleEcho={() => false} />);
+		rerender(<Editor value={A} onChange={() => {}} knownLayouts={KNOWN} isStaleEcho={() => false} />);
 		expect(view.state.doc.toString(), 'a real write (an undo, say) must land').toBe(A);
 	});
 
@@ -92,11 +92,11 @@ describe('the editor value-sync', () => {
 	// typed a whole deck into the middle of the old one (webkit-phone, 4 workers).
 	it('a localized write keeps a held range, both ends mapped', () => {
 		const NOTE = 'alpha'; // inside the range; text added exactly at a range's edge stays outside it, as in any editor
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={KNOWN} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={KNOWN} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		act(() => view.dispatch({ selection: { anchor: 0, head: DECK.length } }));
 		const next = DECK.replace(NOTE, `${NOTE} gamma`);
-		rerender(<Editor value={next} onChange={() => {}} knownComponents={KNOWN} />);
+		rerender(<Editor value={next} onChange={() => {}} knownLayouts={KNOWN} />);
 		expect(view.state.doc.toString()).toBe(next);
 		const sel = view.state.selection.main;
 		expect([sel.from, sel.to], 'the write collapsed the select-all').toEqual([0, next.length]);
@@ -104,22 +104,22 @@ describe('the editor value-sync', () => {
 
 	it('a localized write still carries a caret at its start past the inserted text', () => {
 		const at = DECK.indexOf('beta');
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={KNOWN} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={KNOWN} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		act(() => view.dispatch({ selection: { anchor: at } }));
 		const next = `${DECK.slice(0, at)}zz${DECK.slice(at)}`;
-		rerender(<Editor value={next} onChange={() => {}} knownComponents={KNOWN} />);
+		rerender(<Editor value={next} onChange={() => {}} knownLayouts={KNOWN} />);
 		expect(view.state.selection.main.head).toBe(at + 2);
 		expect(view.state.selection.main.empty).toBe(true);
 	});
 
 	it('a range strictly inside the replaced span becomes a caret, and the next edit does not throw', () => {
 		const at = DECK.indexOf('alpha');
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={KNOWN} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={KNOWN} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		act(() => view.dispatch({ selection: { anchor: at + 1, head: at + 4 } })); // 'lph'
 		const next = DECK.replace('alpha', 'zzz');
-		rerender(<Editor value={next} onChange={() => {}} knownComponents={KNOWN} />);
+		rerender(<Editor value={next} onChange={() => {}} knownLayouts={KNOWN} />);
 		const sel = view.state.selection.main;
 		expect(sel.from <= sel.to, 'the mapped range is inverted').toBe(true);
 		expect(() => act(() => view.dispatch(view.state.replaceSelection('X')))).not.toThrow();
@@ -133,18 +133,18 @@ describe('the editor value-sync', () => {
 		const hub = createFocusHub({ outliner: deckOutliner, scheduler: { frame: (cb) => cb(), idle: (cb) => cb() } });
 		hub.update(DECK, { by: 'markdown' });
 		const latest = () => DECK;
-		const { container, rerender } = render(<Editor value="" latestValue={latest} onChange={() => {}} focusHub={hub} knownComponents={KNOWN} docKey="a" />);
+		const { container, rerender } = render(<Editor value="" latestValue={latest} onChange={() => {}} focusHub={hub} knownLayouts={KNOWN} docKey="a" />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		expect(view.state.doc.toString(), 'the view was seeded from the trailing value').toBe(DECK);
 		expect(hub.outline()?.source, 'the build restated a trailing text to the hub').toBe(DECK);
 		// The trailing renders that are still in flight commit next; neither may roll the view back.
-		rerender(<Editor value="" latestValue={latest} onChange={() => {}} focusHub={hub} knownComponents={KNOWN} docKey="a" />);
-		rerender(<Editor value="# Welcome" latestValue={latest} onChange={() => {}} focusHub={hub} knownComponents={KNOWN} docKey="a" />);
+		rerender(<Editor value="" latestValue={latest} onChange={() => {}} focusHub={hub} knownLayouts={KNOWN} docKey="a" />);
+		rerender(<Editor value="# Welcome" latestValue={latest} onChange={() => {}} focusHub={hub} knownLayouts={KNOWN} docKey="a" />);
 		expect(view.state.doc.toString(), 'a trailing render rolled the view back').toBe(DECK);
 		// …and the render that carries the newest text is a no-op, while a real write after it still lands.
-		rerender(<Editor value={DECK} latestValue={latest} onChange={() => {}} focusHub={hub} knownComponents={KNOWN} docKey="a" />);
+		rerender(<Editor value={DECK} latestValue={latest} onChange={() => {}} focusHub={hub} knownLayouts={KNOWN} docKey="a" />);
 		const W = `${DECK}\n\n---\n\n# Three`;
-		rerender(<Editor value={W} latestValue={() => W} onChange={() => {}} focusHub={hub} knownComponents={KNOWN} docKey="a" />);
+		rerender(<Editor value={W} latestValue={() => W} onChange={() => {}} focusHub={hub} knownLayouts={KNOWN} docKey="a" />);
 		expect(view.state.doc.toString(), 'a real write was refused').toBe(W);
 	});
 });

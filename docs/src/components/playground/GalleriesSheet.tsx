@@ -73,7 +73,7 @@ export function GalleriesSheet({
 				</SheetHeader>
 				<div className="flex flex-col gap-5 px-4 pb-5">
 					<section>
-						<h3 className="m-0 mb-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary">This component</h3>
+						<h3 className="m-0 mb-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary">This layout</h3>
 						<p className="m-0 mb-2 text-xs leading-snug text-muted-foreground">
 							Scaffold the component selected in the bar.
 						</p>

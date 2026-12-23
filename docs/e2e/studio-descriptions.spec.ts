@@ -119,7 +119,7 @@ test.describe('descriptions a screen reader hears', () => {
 	});
 
 	test('@crosswidth every row of the site command menu says what it does', async ({ page }) => {
-		await page.goto('/components/', { waitUntil: 'domcontentloaded' });
+		await page.goto('/layouts/', { waitUntil: 'domcontentloaded' });
 		const dialog = page.getByRole('dialog', { name: 'Command palette' });
 		// Wait for the menu's island to mount, then press its header button: Astro removes `ssr` from an island when it
 		// mounts (axe-site.spec.ts), and before that the button has no handler. The menu lives in NavActions,

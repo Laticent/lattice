@@ -8,7 +8,7 @@ builds-on: 2026-08-17-composed-surface-contrast.md, 2026-08-16-flat-palette-dark
 
 **2026-08-18 · branch `claude/status-trio-curation-1698-rh8sby` · #1698**
 
-**Area:** `themes/*.css`, `tools/composed-contrast.js`, `tools/bless-palette-baselines.js`
+**Area:** `palettes/*.css`, `tools/composed-contrast.js`, `tools/bless-palette-baselines.js`
 
 ## Why this exists
 

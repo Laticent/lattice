@@ -68,7 +68,7 @@ was not, what the harness was, and which claim had already been corrected once.*
 Two concrete cases from tonight:
 
 - The concat note carries a **runnable harness inline** and a §6 saying only four
-  of 32 themes were rendered, light only. Re-running it found the sample was a
+  of 32 palettes were rendered, light only. Re-running it found the sample was a
   wide underestimate (all 64 theme-modes change) and that the flip introduces an
   accessibility regression the four-theme sample could not see. A canonical
   "the concat order is wrong" paragraph would have carried none of that.

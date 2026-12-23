@@ -22,7 +22,7 @@ const core = require('../../../lib/authoring/lint-core');
 const { INLINE_CODE_NAMES, INLINE_CODE_TOKENS } = require('../../../lib/core/resolve-inline-code');
 const { buildVocab } = require('../../../lib/authoring/lint');
 
-const deck = (fm) => `---\nmarp: true\ntheme: indaco\n${fm}\n---\n\n# T\n\nBody \`{A}\`.\n`;
+const deck = (fm) => `---\nmarp: true\npalette: indaco\n${fm}\n---\n\n# T\n\nBody \`{A}\`.\n`;
 const vocab = { names: new Set(['kpi']), modifiers: new Set(['dark']), inlineCodeNames: [...INLINE_CODE_NAMES] };
 const warn = (fm) => core.lintTextWith(deck(fm), vocab).find((f) => f.rule === 'unknown-inline-code');
 
@@ -31,7 +31,7 @@ describe('unknown-inline-code', () => {
     for (const v of ['rich', 'literal', 'LITERAL', "'literal'", '"rich"']) {
       assert.equal(warn(`inline-code: ${v}`), undefined, `${v} is a valid value`);
     }
-    assert.equal(warn('theme: indaco'), undefined, 'no key at all is not a finding');
+    assert.equal(warn('palette: indaco'), undefined, 'no key at all is not a finding');
   });
 
   test('`off` warns — the value an author reaches for first, which does nothing', () => {
@@ -71,7 +71,7 @@ describe('the per-slide token is in the modifier vocabulary', () => {
     const v = buildVocab();
     for (const token of INLINE_CODE_TOKENS) {
       assert.ok(v.modifiers.has(token), `${token} must lint as a known modifier`);
-      assert.ok(v.universalModifiers.has(token), `${token} must be UNIVERSAL — it is not one component's`);
+      assert.ok(v.universalModifiers.has(token), `${token} must be UNIVERSAL — it is not one layout's`);
     }
   });
 

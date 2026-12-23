@@ -26,7 +26,7 @@ and where does it run?**
 
 ## 2. What the shipped transforms need (measured 2026-09-24)
 
-Re-derived with a `require` scan of `lib/components/*/*/*.transform.js`, `_`-prefixed
+Re-derived with a `require` scan of `lib/layouts/*/*/*.transform.js`, `_`-prefixed
 folders excluded: 28 transforms, requiring 31 distinct modules between them (about 27
 engine helpers; the rest are map basemap data and the shared QR-card module). The top of
 the list, by how many transforms import each:
@@ -200,7 +200,7 @@ transform imports into the package itself. There is no shared toolkit and no ver
 The person exporting is not asked: the export always does this. The sandbox provides one
 thing, `measure(text, font)`, because text measurement needs a page and the sandbox is one.
 
-**Why.** Three properties no shared toolkit gives together: export of any component we ship
+**Why.** Three properties no shared toolkit gives together: export of any layout we ship
 always works (the package brings what it needs); the receiver needs nothing but a Lattice
 that runs code packages; and we promise nothing about our internal helpers, which stay free
 to change. A shared toolkit would make every helper in it a permanent API and a review
@@ -208,7 +208,7 @@ surface, and an exporter cannot know which toolkit version the receiver runs.
 
 **What it costs, measured** (esbuild bundle + minify of each shipped `*.transform.js` with
 its own require closure, 2026-09-25): 15–18 KB gzip for a typical chart, 22–23 KB for the
-heaviest ordinary charts, 74 KB for `map` (its basemap data), ~2 KB for simple components.
+heaviest ordinary charts, 74 KB for `map` (its basemap data), ~2 KB for simple layouts.
 Copies are duplicated across packages, and a later fix to a helper never reaches a package
 already exported (a frozen toolkit has the same property). Removing duplicate helpers when
 several packages are exported together is a possible later optimization, still automatic.
@@ -226,7 +226,7 @@ Bundling for the BROWSER platform takes `qrcode`'s own `browser` field (`./lib/b
 ### Step 2 done (2026-09-26): the export step, proven on every shipped transform
 
 `lib/packages/code-bundle.js` `bundleCodePackage(name)` builds a package's `transform.js` from a
-shipped component: esbuild bundles the component's registry adapter with every helper it reaches,
+shipped layout: esbuild bundles the layout's registry adapter with every helper it reaches,
 minifies it for the browser platform, refuses the result if anything is left external, and pins
 it by the SHA-256 of its text. A chart's adapter reaches all 22 chart kernels through the
 generated dispatch table, so the export swaps that table for one naming only the chart being
@@ -307,7 +307,7 @@ command (§3.5 point 1: never a silent render without the transform). Consent an
 same browser: the resolver moved out of `lattice-emulator.js` into `lib/core/chrome-exec.js`, after
 the inversion lens approved "on" on one browser and rendered "off" on another.
 
-**The shape a door runs** (`lib/packages/gate.js` `refuseCode`). Only a component carries code;
+**The shape a door runs** (`lib/packages/gate.js` `refuseCode`). Only a layout carries code;
 its one script is `<name>.transform.js` (any other script refuses the package, so nothing rides
 along that consent did not cover); the transform ends in `export { name as default }`, the one
 form the runner takes; and it is at most 1,000,000 characters, since the locked page carries it in
@@ -329,11 +329,11 @@ packages claim, the sandbox runs them, the second render puts the sanitized outp
 A deck no package claims renders once.
 
 **First match** (`lib/packages/code-door-core.mjs` `claimedSlides`, shared with the Studio's door).
-One ordered list, as the chart dispatch walks: the shipped components that have a transform, then
+One ordered list, as the chart dispatch walks: the shipped layouts that have a transform, then
 the installed code packages by name; the first the section's classes hold claims it. `bar tally` is
 a bar chart, and the render names the slide so the author knows `tally` did not draw it; two
-packages on one slide go to the first by name. Only TRANSFORM components claim: the engine stamps
-`content` on ordinary sections and `content` is a shipped component, so the first run, which listed
+packages on one slide go to the first by name. Only TRANSFORM layouts claim: the engine stamps
+`content` on ordinary sections and `content` is a shipped layout, so the first run, which listed
 every shipped name, lost every slide to it.
 
 **Sanitized, keeping only what it was handed** (`lib/core/door-attr.mjs` `doorFilterAttr`, applied
@@ -647,7 +647,7 @@ read them as comments too. Run from `claude/sandbox-probe-run` (run 37540765206)
 
 **The Studio's door** (`docs/src/lib/code-packages/`). Every Studio render goes through
 `renderMarkdown` (`docs/src/lib/render-engine.ts`), and it goes through `door.ts`:
-- **Import** (`asset-bundle.ts`, `package-zip.ts`, `library/import-parsed.ts`): a code component
+- **Import** (`asset-bundle.ts`, `package-zip.ts`, `library/import-parsed.ts`): a code layout
   imports only in the shape the CLI accepts (the shared `refuseCode`), and never renamed; its
   `transform.js` rides in the record's package carry, so it saves, lists and exports unchanged.
 - **Consent**, pinned to the SHA-256 of the code, in THIS browser's storage only
@@ -660,7 +660,7 @@ read them as comments too. Run from `claude/sandbox-probe-run` (run 37540765206)
   no layer. One difference from the CLI, on purpose: the CLI refuses to render a deck with an
   unapproved package, and the Studio renders it with the note, because the preview is where the
   user decides. A Studio export made before approving carries that note.
-- **Editing** a code component in a faculty keeps its transform under the same name
+- **Editing** a code layout in a faculty keeps its transform under the same name
   (`saveStudioComponent`); the first cut dropped it on the first edit, silently (the inversion lens).
 - **The same slot, routing, splicing and attribute rule** as the CLI: two renders around the
   registry's code-packages slot, the kernel's `captureHook` / `substituteHook`, and the page's slide
@@ -689,7 +689,7 @@ read them as comments too. Run from `claude/sandbox-probe-run` (run 37540765206)
   as well as the live approval (`approvalsInStamp`, 2026-11-17, #3292): an approval given while a
   render was in flight had filled a plugin's block in a render whose CSS lacked the plugin's sheet,
   and the first frame painted unstyled. The stamp only narrows, so code still runs on a live yes;
-  it carries a per-page nonce, so look-alike text in a Library component's CSS is not the stamp; and
+  it carries a per-page nonce, so look-alike text in a Library layout's CSS is not the stamp; and
   the Studio refreshes it on a `storage` event, so another tab's approval reaches this tab. CSS
   handed with no stamp of this page draws a plugin that has a stylesheet only when that CSS
   carries the plugin's sheet (door-run.ts `unstamped`, 2026-11-19); otherwise that render shows
@@ -768,7 +768,7 @@ records the gap). The HTML player export is assembled from the already-rendered 
 | `title` | the first h1 or h2's text, or `''` |
 | `blocks` | reading order: `heading`, `paragraph`, `list`, `table` (`caption`, `head`, `rows`), `code` (exact), `quote`, `image` |
 | `text` | every block's text, one block per line |
-| `tokens` | the palette token names every theme defines (`derive.js` `requiredTokenList()`, 118 today), with `--` |
+| `tokens` | the palette token names every palette defines (`derive.js` `requiredTokenList()`, 118 today), with `--` |
 
 Headings, paragraphs and list items carry `text` and `runs`: the text cut where its marks change,
 each run `{ text, code?, pill?, strong?, em?, del?, mark?, math?, href? }`. A list item also carries
@@ -813,7 +813,7 @@ pinned under a second in the test. A slide whose facts still fail to read gets i
 never ends the render. A character whose lowercase is longer (`İ`) no longer shifts what a raw
 element hides.
 
-**The token list is a promise, and it is tested as one.** The same test reads every shipped theme,
+**The token list is a promise, and it is tested as one.** The same test reads every shipped palette,
 following a dark or a11y variant's `@import` to its base, and checks each defines all 118 names.
 
 **What the conformance package changed.** A package written against `facts` alone (`dateline`,
@@ -833,13 +833,13 @@ and reaches nothing. Gecko and WebKit run in the nightly. The 29-package parity 
 
 **Open, for the owner, before code packages are documented publicly.** The inversion lens pressed
 three points this section does not settle:
-1. `tokens` is the theme contract (`REQUIRED_TOKENS`), not a list chosen for package authors: it
+1. `tokens` is the palette contract (`REQUIRED_TOKENS`), not a list chosen for package authors: it
    holds `scheme-dark-*` and `hljs-*`, two categorical families (`chart-cat1..8`, `cat-N-*`), and it
-   moves whenever the theme contract does. A curated, frozen subset is the alternative.
-   **Decided (owner, 2026-09-28): packages keep the whole theme contract**, all of
+   moves whenever the palette contract does. A curated, frozen subset is the alternative.
+   **Decided (owner, 2026-09-28): packages keep the whole palette contract**, all of
    `requiredTokenList()`. It is easier to manage than a second list, at the cost the point names: a
-   token leaving the theme contract leaves `facts.tokens` too, so removing one is a change to what
-   packages are promised, and the test that every theme defines every name handed over stays.
+   token leaving the palette contract leaves `facts.tokens` too, so removing one is a change to what
+   packages are promised, and the test that every palette defines every name handed over stays.
 2. A manifest could declare the facts version it reads (`"facts": 1`), and a door refuse a package
    written for another. Its only use is the first breaking change to `facts` (a field renamed, or
    `text` meaning something else): with the declaration, a door could keep handing a v1 package v1,
@@ -857,7 +857,7 @@ three points this section does not settle:
    compare it), and the door does not remember that note: `slideInput` marks the refusal, and the
    memo keys on the code while the fix is in the manifest. Editing a code package in a faculty keeps
    its manifest with its transform, so an edit never drops the declaration (the checker found the
-   first cut did: the edited component was refused on its next render, and its export on
+   first cut did: the edited layout was refused on its next render, and its export on
    re-import). A missing declaration is checked LAST in `refuseCode`, so a package with a real
    problem hears about that first. The day
    `facts` changes shape, `FACTS_VERSIONS` grows and `slideFacts` learns to write each version it

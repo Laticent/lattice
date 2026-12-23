@@ -57,7 +57,7 @@ thread is the bottleneck, so only removing work helps, and fetching sooner does 
 |---|---|
 | 2026-09-22 `d07eb78` | **4.20 s** |
 | This branch's base (PR #2870 included) | 5.00 s |
-| + the engine, theme and runtime started from the island (`studio-boot.ts`) | 4.90 s |
+| + the engine, palette and runtime started from the island (`studio-boot.ts`) | 4.90 s |
 | + the editor built after the first slide | **4.47 s** |
 | the editor change alone, no `studio-boot.ts` | 4.72 s |
 | the full change, rebuilt | 4.45 s |
@@ -86,7 +86,7 @@ thread is the bottleneck, so only removing work helps, and fetching sooner does 
 The baseline is 0.25 s away on this machine. Ordered by measured impact:
 
 1. **Split the chart builders out of the preview runtime.** Ceiling 0.2 s (the stubbed run above). The runtime
-   grew from 702 KB to 1,289 KB since 2026-09-22; `lib/components/chart` is 487 KB of that. The engine builds charts
+   grew from 702 KB to 1,289 KB since 2026-09-22; `lib/layouts/chart` is 487 KB of that. The engine builds charts
    as HTML before the frame exists, so the builders run only for a Marp preview. The design question is the
    fallback: a preview runtime that omits them needs a safe path when one is asked for, and it must leave the
    exported runtime (`dist/lattice-runtime-min.js`, embedded in exports) byte-identical, or the export sign-off in

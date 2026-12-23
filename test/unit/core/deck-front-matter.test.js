@@ -28,11 +28,11 @@ const { foldSettingsBlock } = require('../../../lib/core/settings-block-fold');
 const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
 const { withRuntimeScripts } = require('../../../lib/export/marp-bundle');
 
-const DECK = ['---', 'marp: true', 'theme: indaco', 'color-mode: dark', 'logo: assets/mark.svg', '---', '', '# A', ''].join('\n');
+const DECK = ['---', 'marp: true', 'palette: indaco', 'color-mode: dark', 'logo: assets/mark.svg', '---', '', '# A', ''].join('\n');
 
 describe('deck front matter — reading the source block', () => {
   test('reads the YAML between the leading fences, without them', () => {
-    assert.equal(readFrontMatterBlock(DECK), 'marp: true\ntheme: indaco\ncolor-mode: dark\nlogo: assets/mark.svg');
+    assert.equal(readFrontMatterBlock(DECK), 'marp: true\npalette: indaco\ncolor-mode: dark\nlogo: assets/mark.svg');
   });
 
   test('CRLF sources read the same', () => {
@@ -154,7 +154,7 @@ describe('deck front matter — the snapshot cannot go stale in duplicate', () =
   });
 
   test('a re-export of an OLDER bundle drops its baked trailer copy', () => {
-    const old = `${DECK}<script type="${FRONT_MATTER_TYPE}">"theme: indaco\\ncolor-mode: dark"</script>\n`;
+    const old = `${DECK}<script type="${FRONT_MATTER_TYPE}">"palette: indaco\\ncolor-mode: dark"</script>\n`;
     const out = withRuntimeScripts(old);
     assert.equal((out.match(new RegExp(FRONT_MATTER_TYPE, 'g')) || []).length, 0);
     assert.match(out, /color-mode: dark/, 'the deck\'s own front matter is kept');
@@ -212,6 +212,7 @@ describe('deck front matter — a producer that cannot carry local files', () =>
 describe('deck front matter — the export bundle carries it', () => {
   test('Marp keys stay on top, Lattice keys move into the settings block under it', () => {
     const out = withRuntimeScripts(DECK);
+    // The deck's `palette:` is written in Marp's spelling, `theme:`, on its own line: Marp picks the theme from it.
     // The one addition on top is Marp's `paginate: true` (the deck's `pagination:`, in Marp's spelling): Lattice numbers by default and Marp does not, so the Marp
     // bridge says so (lib/core/marp-bundle-scope.js).
     assert.ok(out.startsWith([
@@ -220,7 +221,7 @@ describe('deck front matter — the export bundle carries it', () => {
     ].join('\n')), out.slice(0, 200));
     assert.match(out, /<script src="lattice-runtime-min\.js"><\/script>/);
     // A deck that already says, either way, is left as written.
-    const off = DECK.replace('theme: indaco', 'theme: indaco\npagination: false');
+    const off = DECK.replace('palette: indaco', 'palette: indaco\npagination: false');
     assert.match(withRuntimeScripts(off), /^---\nmarp: true\ntheme: indaco\npaginate: false\n---\n/);
   });
 
@@ -231,21 +232,21 @@ describe('deck front matter — the export bundle carries it', () => {
   });
 
   test('a deck with front matter but no marp: true gets it — VS Code opens nothing else as slides', () => {
-    assert.match(withRuntimeScripts('---\ntheme: indaco\n---\n# A\n'), /^---\nmarp: true\ntheme: indaco\n/);
+    assert.match(withRuntimeScripts('---\npalette: indaco\n---\n# A\n'), /^---\nmarp: true\ntheme: indaco\n/);
   });
 
   test('folding the bundle back gives Lattice the deck it exported, at the same line numbers', () => {
     const out = withRuntimeScripts(DECK);
     const folded = foldSettingsBlock(out);
     const fm = readFrontMatterBlock(folded);
-    for (const k of ['marp: true', 'theme: indaco', 'pagination: true', 'color-mode: dark', 'logo: assets/mark.svg']) {
+    for (const k of ['marp: true', 'palette: indaco', 'pagination: true', 'color-mode: dark', 'logo: assets/mark.svg']) {
       assert.match(fm, new RegExp(`^${k}$`, 'm'), k);
-      // Marp's `paginate:` comes back as `pagination:`, on the same line.
-      assert.equal(folded.split('\n').indexOf(k), out.split('\n').indexOf(k.replace(/^pagination/, 'paginate')), `${k} keeps its line`);
+      // Marp's `paginate:` and `theme:` come back as `pagination:` and `palette:`, on the same line.
+      assert.equal(folded.split('\n').indexOf(k), out.split('\n').indexOf(k.replace(/^pagination/, 'paginate').replace(/^palette/, 'theme')), `${k} keeps its line`);
     }
     assert.equal(folded.split('\n').indexOf('# A'), out.split('\n').indexOf('# A'), 'the first slide keeps its line');
     assert.equal(foldSettingsBlockCompact(out).split('\n').slice(0, 7).join('\n'),
-      '---\nmarp: true\ntheme: indaco\npagination: true\ncolor-mode: dark\nlogo: assets/mark.svg\n---', 'the compact form, for re-export');
+      '---\nmarp: true\npalette: indaco\npagination: true\ncolor-mode: dark\nlogo: assets/mark.svg\n---', 'the compact form, for re-export');
   });
 });
 
@@ -256,7 +257,7 @@ describe('pagination: a Marp round trip keeps the deck\'s setting', () => {
   const engine = createEngine();
   const numbered = (src) => (engine.render(src).html.match(/data-lattice-pagination="\d+"/g) || []).length;
   const body = '\n\n# A\n\n---\n\n# B\n\n---\n\n# C\n';
-  for (const fm of ['theme: indaco\npagination: false', 'theme: indaco\npagination: false\nfit: report', 'theme: indaco\npagination: true\npagination: false']) {
+  for (const fm of ['palette: indaco\npagination: false', 'palette: indaco\npagination: false\nfit: report', 'palette: indaco\npagination: true\npagination: false']) {
     test(JSON.stringify(fm), () => {
       const deck = `---\n${fm}\n---${body}`;
       const out = withRuntimeScripts(deck);

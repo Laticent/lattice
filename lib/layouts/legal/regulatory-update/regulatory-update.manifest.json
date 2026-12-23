@@ -1,0 +1,263 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "regulatory-update",
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "heading",
+      "scope",
+      "items"
+    ],
+    "keepTogether": [
+      "item"
+    ]
+  },
+  "purpose": "progression",
+  "bucket": "legal",
+  "frame": "ledger",
+  "content": "structure",
+  "stage": "flow",
+  "capacity": {
+    "axis": "item",
+    "min": 2,
+    "sweet": 4,
+    "soft": 5,
+    "hard": 6,
+    "escalateTo": [
+      "split across slides (automatic)",
+      "list-tabular"
+    ],
+    "note": "past six changes the vertical list overflows a portrait box"
+  },
+  "density": {
+    "axis": "item",
+    "soft": 14,
+    "hard": 22,
+    "note": "one clause per item"
+  },
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "item",
+    "perPage": 1,
+    "intro": "What changed, and when",
+    "note": "Overflowing list splits as an accent cover → its own native rows paginated (never flattened). lib/core/carousel.js cover-paginate."
+  },
+  "tags": [
+    "changelog",
+    "compliance",
+    "regulation"
+  ],
+  "searchTerms": ["regulation", "rules", "compliance", "policy changes", "law changes"],
+  "description": "Change log against a baseline — numbered list of statutes/cases/rules with citation, summary, and effective date.",
+  "excludes": [
+    "claim-bleed"
+  ],
+  "variants": [
+    "timeline",
+    "priority",
+    "cards",
+    "diff-bands"
+  ],
+  "variantAxes": [
+    {
+      "label": "Layout",
+      "exclusive": true,
+      "members": [
+        "timeline",
+        "priority",
+        "cards",
+        "diff-bands"
+      ]
+    }
+  ],
+  "lists": "neutral",
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading framing the period or theme of the changes."
+    },
+    "scope": {
+      "selector": "p:first-of-type > code",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "Optional inline-code scope label (e.g. 'Federal · State · International')."
+    },
+    "items": {
+      "selector": "ol > li",
+      "match": { "kind": "list", "depth": 1, "marker": "any" },
+      "required": true,
+      "description": "A list of changes (`1.` or `-`). Each item leads with a plain text name; nested ul carries citation (code), summary, and effective date (code)."
+    },
+    "details": {
+      "selector": "li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": false,
+      "description": "An item's details: its citation and effective date in inline code, and a one-line summary."
+    }
+  },
+  "skeleton": "<!-- @meta{regulatory-update} -->\n\n## Headline naming the period or theme.\n\n`Scope label · jurisdiction tier`\n\n1. Change name\n   - `Citation reference`\n   - Summary in one sentence.\n   - `{Effective Mon YYYY}`\n2. Change name\n   - `Citation reference`\n   - Summary in one sentence.\n   - `{Effective Mon YYYY}`\n3. Change name\n   - `Citation reference`\n   - Summary in one sentence.\n   - `{Effective Mon YYYY}`\n",
+  "anatomyBlock": "regulatory-update",
+  "sample": "<!-- @meta{regulatory-update} -->\n\n## The update ledger tracks regulatory motion.\n\n`Federal · State · International`\n\n1. EU AI Act\n   - `Title III`\n   - Conformity-assessment pre-market obligation took effect.\n   - `{Effective Feb 2026}`\n2. Colorado AI Act\n   - `SB 24-205`\n   - Developer and deployer duties for covered systems.\n   - `{Effective Feb 2026}`\n3. FTC v. Avast\n   - `§5 unfairness`\n   - $16.5M consent order; clarifies the deception standard.\n   - `{Final Mar 2026}`\n4. Texas DPSA\n   - `§541.151`\n   - DSAR opt-out portal mandatory; safe-harbor narrowed.\n   - `{Effective Mar 2026}`\n",
+  "stressDoc": {
+    "summary": "Six changes — the ceiling.",
+    "sample": "<!-- @meta{regulatory-update} -->\n\n## Six changes is the ledger's ceiling.\n\n1. First instrument\n   - `Title cite`\n   - One clause states the duty.\n2. Second instrument\n   - `Bill number`\n   - Entries stay three lines here.\n3. Third instrument\n   - `Regulation cite`\n   - The middle carries the exposure.\n4. Fourth instrument\n   - `Directive cite`\n   - Shorter as the ledger descends.\n5. Fifth instrument\n   - `Rule cite`\n   - The soft ceiling passed above.\n6. Sixth instrument\n   - `Order cite`\n   - The stop.\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use when a quarter's regulatory motion needs a single-slide digest. Each row carries the change name, the citation (inline code), the summary, and the effective-date marker (inline code)."
+    },
+    {
+      "title": "Period-bounded digest",
+      "body": "When a quarter or half of regulatory motion needs to land as a single scannable ledger. The audience sees what moved, when it took effect, and where to read it — without flipping through a multi-page memo."
+    },
+    {
+      "title": "Citation is the proof",
+      "body": "Each row anchors on its inline-code citation chip. Without the citation the row reads as opinion; with it, the row earns its place in a compliance brief."
+    },
+    {
+      "title": "Effective-date pill closes the row",
+      "body": "The trailing `{Effective Mon YYYY}` chip tells the audience whether the change is live, imminent, or final. The pill is the row's call-to-action signal."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Single rule's lineage",
+      "body": "If the slide walks one rule from statute through case, use `authority-chain`. regulatory-update is a period digest."
+    },
+    {
+      "title": "Past six rows",
+      "body": "More than six items compresses the row gap and the citation chips run out of room. Split by jurisdiction."
+    },
+    {
+      "title": "Missing summary or citation",
+      "body": "Each row needs all three sub-items — citation, summary, effective date. Otherwise the row reads as rumor."
+    }
+  ],
+  "related": [
+    {
+      "name": "timeline-list",
+      "when": "dated entries with a status read and a sentence each, but no citation per row"
+    },
+    {
+      "name": "authority-chain",
+      "when": "single rule walked from statute to regulation to guidance to case"
+    },
+    {
+      "name": "list",
+      "when": "`list takeaway`: flat enumeration of requirements without dates or citations"
+    },
+    {
+      "name": "list-steps",
+      "when": "lighter dots-on-a-spine sequence — the `timeline` variant"
+    },
+    {
+      "name": "list-tabular",
+      "when": "structured metadata per row but no regulatory framing"
+    }
+  ],
+  "variantDocs": {
+    "timeline": {
+      "label": "timeline",
+      "summary": "Ordered by effective date.",
+      "sample": "<!-- @meta{regulatory-update, class=timeline} -->\n\n## timeline orders the changes by effective date.\n\n`Federal · State · International`\n\n1. EU AI Act\n   - `Title III`\n   - Conformity-assessment pre-market obligation took effect.\n   - `{Effective Feb 2026}`\n2. Colorado AI Act\n   - `SB 24-205`\n   - Developer and deployer duties for covered systems.\n   - `{Effective Feb 2026}`\n3. FTC v. Avast\n   - `§5 unfairness`\n   - $16.5M consent order; clarifies the deception standard.\n   - `{Final Mar 2026}`\n4. Texas DPSA\n   - `§541.151`\n   - DSAR opt-out portal mandatory; safe-harbor narrowed.\n   - `{Effective Mar 2026}`\n"
+    },
+    "priority": {
+      "label": "priority",
+      "summary": "Ranked by exposure.",
+      "sample": "<!-- @meta{regulatory-update, class=priority} -->\n\n## priority ranks the changes by exposure.\n\n`Top three · by ARR at risk`\n\n1. EU AI Act\n   - `Title III`\n   - High-risk system inventory due before April.\n   - `{Effective Feb 2026}`\n2. Colorado AI Act\n   - `SB 24-205`\n   - Deployer disclosures required; copy in flight.\n   - `{Effective Feb 2026}`\n3. Texas DPSA\n   - `§541.151`\n   - DSAR opt-out portal mandatory.\n   - `{Effective Mar 2026}`\n"
+    },
+    "cards": {
+      "label": "cards",
+      "summary": "One tile per change.",
+      "sample": "<!-- @meta{regulatory-update, class=cards} -->\n\n## cards deals each change its own tile.\n\n`Federal · State · International`\n\n1. EU AI Act\n   - `Title III`\n   - Conformity-assessment pre-market obligation took effect.\n   - `{Effective Feb 2026}`\n2. Colorado AI Act\n   - `SB 24-205`\n   - Developer and deployer duties for covered systems.\n   - `{Effective Feb 2026}`\n3. FTC v. Avast\n   - `§5 unfairness`\n   - $16.5M consent order; clarifies the deception standard.\n   - `{Final Mar 2026}`\n4. Texas DPSA\n   - `§541.151`\n   - DSAR opt-out portal mandatory; safe-harbor narrowed.\n   - `{Effective Mar 2026}`\n"
+    },
+    "diff-bands": {
+      "label": "diff-bands",
+      "summary": "Changed versus stayed.",
+      "sample": "<!-- @meta{regulatory-update, class=diff-bands} -->\n\n## diff-bands shades what changed versus stayed.\n\n### Added\n\n1. Colorado AI Act\n   - `SB 24-205`\n   - New duties for consequential-decision systems.\n\n### Amended\n\n2. CCPA regulations\n   - `§7027`\n   - Opt-out signal handling clarified.\n\n### Repealed\n\n3. Small-business carve-out\n   - `§541.107`\n   - The blanket exemption was narrowed.\n\n### Enforced\n\n4. FTC v. Avast\n   - `§5 unfairness`\n   - $16.5M consent order finalized.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Placing the scope label BEFORE the heading instead of after it, or leaving it unwrapped in plain text.",
+      "fix": "Immediately after the heading (the documented placement) the scope label stays in the flow and gets the layout's own dedicated styling. Before the heading, it's captured as the shared masthead eyebrow instead — a different, generic treatment. It must also be backtick-wrapped, or it isn't recognized as a label at all. Keep it after the heading, matching the skeleton."
+    },
+    {
+      "mistake": "Using `diff-bands` without grouping items under `### ` category subheadings.",
+      "fix": "`diff-bands` expects the items split into separate ordered lists, each preceded by an `### Added`/`### Amended`/`### Repealed`/`### Enforced` subheading — a single flat list under `diff-bands` has no band to shade into."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A plain numbered ledger of changes — the base look, order as authored."
+    },
+    {
+      "variant": "timeline",
+      "useWhen": "The changes should be read in effective-date order rather than authored or arbitrary order."
+    },
+    {
+      "variant": "priority",
+      "useWhen": "Only the changes with the highest exposure or impact matter and should be visually ranked, not just listed."
+    },
+    {
+      "variant": "cards",
+      "useWhen": "Each change deserves its own tile rather than a flowing numbered list — a more scannable, less document-like look."
+    },
+    {
+      "variant": "diff-bands",
+      "useWhen": "The changes fall into distinct categories of motion (Added/Amended/Repealed/Enforced) that should be visually grouped, not just listed chronologically."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 35,
+    "stack": 60,
+    "budget": {
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 2,
+        "hard": 3
+      },
+      "stack": {
+        "sweet": 2,
+        "hard": 2
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 7 words per element, half the slide density (side 50%: clips at 4; stack 50/50: clips at 3). sweet sits below it.",
+      "min": 2
+    }
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 4,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 3
+      },
+      "14": {
+        "laptop": 4,
+        "huddle": 4,
+        "conference": 3,
+        "hall": 2
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  }
+}

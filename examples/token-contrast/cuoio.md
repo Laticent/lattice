@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: cuoio
+palette: cuoio
 pagination: true
 footer: "Cuoio · secondary + label tiers, light & dark"
 ---

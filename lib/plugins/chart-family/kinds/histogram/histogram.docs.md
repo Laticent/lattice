@@ -2,7 +2,7 @@
 
 > One quantity cut into bands that join end to end: each bar is as wide as its band and its area is the band's share, with an optional log axis for bands that widen toward the tail.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The bands, their values, the edge ticks and the axis captions are one `<svg>`. A band is as wide as its range on the x axis and as tall as its value per unit of range, so its area is its value; bands of one width draw exactly as a gapless bar chart would.
 
@@ -75,9 +75,9 @@ Use when the question is how a quantity is spread: annual losses, claim sizes, d
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`bar`](../bar/bar.docs.md) — separate categories compared by size, not bands of one quantity
 - [`ep-curve`](../ep-curve/ep-curve.docs.md) — the chance of a loss above each amount, read as a return period

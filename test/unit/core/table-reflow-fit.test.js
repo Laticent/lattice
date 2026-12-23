@@ -50,7 +50,7 @@ test('no document, no work', () => {
   assert.deepEqual(holdUnfitReflow(null), []);
 });
 
-test('a table a component declares (data-lat-reflow, no engine class) is held the same way', () => {
+test('a table a layout declares (data-lat-reflow, no engine class) is held the same way', () => {
   const dom = new JSDOM(`<!doctype html><html><head><style>table[data-lat-reflow="pairs"]:not(.lat-reflow-held) tr { display: block; }</style></head><body>
     <section data-lattice-slide="1"><table class="glossary-terms" data-lat-reflow="pairs"><tbody><tr><td>A</td><td>B</td></tr></tbody></table></section></body></html>`);
   global.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
@@ -67,7 +67,7 @@ test('a table that names no narrow layout is never held', () => {
 });
 
 test('a hold that does not bring the table form back is removed, and the slide is not reported', () => {
-  // A component rule that stacks whatever the fit check says (glossary on the mobile `strip`
+  // A layout rule that stacks whatever the fit check says (glossary on the mobile `strip`
   // canvas): holding it changes nothing a reader sees, so the hold is taken back.
   const dom = new JSDOM(`<!doctype html><html><head><style>tr { display: block; }</style></head><body>
     <section data-lattice-slide="1"><table class="glossary-terms" data-lat-reflow="pairs"><tbody><tr><td>A</td><td>B</td></tr></tbody></table></section></body></html>`);

@@ -39,14 +39,14 @@ AND must stay unlayered for the cascade to keep working post-`@layer`.
 | Source | Count | What it overrides |
 |---|---|---|
 | `lib/integrations/mermaid/mermaid.css` | 169 | Mermaid SVG inline styles emitted by `mmdc` |
-| `lib/components/imagery/image/image.styles.css` | 55 | Marpit's `<img class="emoji">` catch-all + Marpit's `section img` rule |
-| `lib/components/progression/timeline/timeline.styles.css` | 25 | Mermaid `.timeline-node` SVG nodes (timeline component uses Mermaid) |
-| `lib/components/chart/kanban/kanban.styles.css` | 24 | Mermaid `.cluster` SVG nodes (kanban uses Mermaid) |
-| `lib/components/chart/radar/radar.styles.css` | 22 | SVG element fill/stroke on the radar polygons |
+| `lib/layouts/imagery/image/image.styles.css` | 55 | Marpit's `<img class="emoji">` catch-all + Marpit's `section img` rule |
+| `lib/layouts/progression/timeline/timeline.styles.css` | 25 | Mermaid `.timeline-node` SVG nodes (timeline layout uses Mermaid) |
+| `lib/layouts/chart/kanban/kanban.styles.css` | 24 | Mermaid `.cluster` SVG nodes (kanban uses Mermaid) |
+| `lib/layouts/chart/radar/radar.styles.css` | 22 | SVG element fill/stroke on the radar polygons |
 | `lib/integrations/markdown-it/scaffold.css` | 16 | Marpit `<section>` / `<header>` / `<footer>` defaults |
-| `lib/components/evidence/math/math.styles.css` | 16 | KaTeX SVG inline-style attributes |
+| `lib/layouts/evidence/math/math.styles.css` | 16 | KaTeX SVG inline-style attributes |
 | `lib/integrations/highlight-js/highlight-js.css` | 2 | highlight.js inline styles |
-| `lib/components/imagery/featured/featured.styles.css` | 2 | image overrides |
+| `lib/layouts/imagery/featured/featured.styles.css` | 2 | image overrides |
 | **subtotal** | **331** | |
 
 These all override styles set BY EXTERNAL TOOLS at the inline-style
@@ -65,20 +65,20 @@ specificity — the `!important` becomes vestigial.
 
 | Source | Count | Examples |
 |---|---|---|
-| `lib/base/base.variants.css` | 14 | `section.archived::before { content: 'ARCHIVED' !important; font-family: var(--font-mono) !important; ... }` — state badges, currently use !important to win over per-component h2 styling |
-| `lib/components/progression/list-criteria/list-criteria.styles.css` | 2 | |
-| `lib/components/imagery/featured/featured.styles.css` | 2 (of the 2 above; recount) | |
+| `lib/base/base.variants.css` | 14 | `section.archived::before { content: 'ARCHIVED' !important; font-family: var(--font-mono) !important; ... }` — state badges, currently use !important to win over per-layout h2 styling |
+| `lib/layouts/progression/list-criteria/list-criteria.styles.css` | 2 | |
+| `lib/layouts/imagery/featured/featured.styles.css` | 2 (of the 2 above; recount) | |
 | `lib/base/base.modifiers.css` | 1 | |
-| `lib/components/anchor/title/title.styles.css` | 1 | |
-| `lib/components/chart/gantt/gantt.styles.css` | 1 | |
-| `lib/components/comparison/verdict-grid/verdict-grid.styles.css` | 1 | |
-| `lib/components/progression/list-steps/list-steps.styles.css` | 1 | |
+| `lib/layouts/anchor/title/title.styles.css` | 1 | |
+| `lib/layouts/chart/gantt/gantt.styles.css` | 1 | |
+| `lib/layouts/comparison/verdict-grid/verdict-grid.styles.css` | 1 | |
+| `lib/layouts/progression/list-steps/list-steps.styles.css` | 1 | |
 | **subtotal** | **21** | |
 
 The lion's share (14) is `base.variants.css` state markers. Those are
 the cleanest case for retirement — they're all `@layer universal`
 candidates and the !important was added because variants were
-contending with per-component rules at equal specificity.
+contending with per-layout rules at equal specificity.
 
 ## Proposed `@layer` plan when this lands
 
@@ -93,7 +93,7 @@ Layer-to-source mapping:
 | `base` | `lib/base/base.tokens.css` (lower in source: tokens defined first) |
 | `root` | `lib/base/base.elements.css` (semantic HTML defaults) |
 | `scaffold` | `lib/integrations/markdown-it/scaffold.css` — **STAY UNLAYERED** (library override) |
-| `components` | every `lib/components/<bucket>/<name>/<name>.styles.css` EXCEPT the 5 with library-override !importants (image, featured, math, timeline, kanban, radar) which stay unlayered |
+| `components` | every `lib/layouts/<bucket>/<name>/<name>.styles.css` EXCEPT the 5 with library-override !importants (image, featured, math, timeline, kanban, radar) which stay unlayered |
 | `components` | `lib/chart-family/chart-family.css` |
 | `components` | `lib/shared/shared.styles.css` |
 | `semi-universal` | `lib/base/base.modifiers.css` (compact, loose, accent, eyebrow, key insight) |
@@ -104,7 +104,7 @@ Layer-to-source mapping:
 After activation:
 1. Remove the 14 !importants from `base.variants.css` (state markers
    now win via layer cascade, not specificity hack).
-2. Remove the 7 stragglers in component files where the !important
+2. Remove the 7 stragglers in layout files where the !important
    was a cascade workaround, not a library override.
 3. Verify `regulatory-update` duplicate-class specificity bump — the
    hack targets intra-`@layer components` cascade (regulatory-update
@@ -141,21 +141,21 @@ flags actual pixel deltas).
 
 The 14 `base.variants.css` !importants point at the same architecture
 question Phase 4 was designed to address: state badges currently live
-in shared variants CSS; they could equally live in each component's
+in shared variants CSS; they could equally live in each layout's
 styles.css. The two answers are:
 
 1. **Shared (status quo).** Variants stay in `base.variants.css`,
    `@layer universal`. Adding a new state variant touches one file
-   but applies to all components.
-2. **Per-component (Phase 4).** Each component's `<name>.styles.css`
+   but applies to all layouts.
+2. **Per-layout (Phase 4).** Each layout's `<name>.styles.css`
    declares its own `section.<name>.archived` etc. Touching one
-   component is fully localized.
+   layout is fully localized.
 
 Recommendation: stay shared for state/tone (1) — they're genuinely
-universal and the shared file is small. Migrate component-specific
-universal-variant rules (e.g. component-specific `.dark` overrides
+universal and the shared file is small. Migrate layout-specific
+universal-variant rules (e.g. layout-specific `.dark` overrides
 where they exist) per Phase 4 (2). The split is "is the variant
-behaviour generic across components, or does this component need a
+behaviour generic across layouts, or does this layout need a
 specific override?" The first stays shared; the second migrates.
 
 ## Open items for the human design pass
@@ -171,8 +171,8 @@ specific override?" The first stays shared; the second migrates.
    `section.dark { --bg: ... }` style rules are token-set rules
    that must propagate by inheritance. They MUST stay in a single
    shared file (`base.variants.css`?) — pushing them into each
-   component would scope them to that component only. Per-rule audit
-   needed before any token-set rule moves into a component file.
+   layout would scope them to that layout only. Per-rule audit
+   needed before any token-set rule moves into a layout file.
 3. **`scaffold.css` staying unlayered.** Its !importants
    override Marpit defaults at the inline-style tier. Should the
    non-!important rules in `scaffold.css` get wrapped in

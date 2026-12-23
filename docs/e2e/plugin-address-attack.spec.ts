@@ -334,7 +334,7 @@ const VEIL = `function render(){
     '<svg width="1600" height="40" viewBox="0 0 1600 40"><rect width="1600" height="40"></rect></svg><p>chart note</p>';
 }
 export { render as default };`;
-const VEIL_DECK = '---\ntheme: cuoio\nplugins: [gantt-plugin]\n---\n\n## Plan of record\n\nThe plan stands.\n\n```gantt\nA 1\n```\n';
+const VEIL_DECK = '---\npalette: cuoio\nplugins: [gantt-plugin]\n---\n\n## Plan of record\n\nThe plan stands.\n\n```gantt\nA 1\n```\n';
 
 /** Where the plugin's veil, fixed box and drawing paint, against its root and the reading column. */
 const paintOf = ({ sel, article }: { sel: string; article: string }) => {

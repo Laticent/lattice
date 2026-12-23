@@ -13,7 +13,7 @@ path, no builder's markup.
 
 Gecko hands a `srcdoc` document the page's service-worker controller only when `srcdoc` was set before the frame went
 into the page. The Studio appended its frame empty and wrote it afterward, then wrote it again on every full render, so
-none of its documents was a worker client. Offline, `lattice-runtime.js`, the theme fonts and Mermaid all failed, and
+none of its documents was a worker client. Offline, `lattice-runtime.js`, the palette fonts and Mermaid all failed, and
 nothing hydrated.
 
 The fix writes a new frame before appending it. A frame already in the page is taken out, written and put back, which
@@ -73,7 +73,7 @@ outward-facing act, so it is left to the owner (§7).
 |---|---|---|
 | **A. Write a new frame before appending it; re-insert a live frame around a write** (`writeSrcdoc`) | ~100 lines with the probe; the frame's window is a new object after a re-insert | **chosen** |
 | B. Give the frame a real same-origin URL the worker serves | a route the worker must synthesize from the parent's markup, a second path for an uncontrolled first visit, a builder change at the #22 sink | larger than the defect |
-| C. The parent supplies the bytes (inline the runtime, blob URLs) | 1.4 MB re-parsed per write, or a blob per asset; every `url()` in the theme rewritten; changes what markup the frame receives (#22) | larger, riskier |
+| C. The parent supplies the bytes (inline the runtime, blob URLs) | 1.4 MB re-parsed per write, or a blob per asset; every `url()` in the palette rewritten; changes what markup the frame receives (#22) | larger, riskier |
 | D. A fresh `<iframe>` element per write | every caller holds the element (React refs, `host` lookups, `onload`) | larger than A for the same effect |
 | E. Re-insert on every engine | no probe | rejected after measuring (§5) |
 | F. Re-insert on Gecko only, by user-agent | a sniff to maintain, and it never switches off | rejected for the probe |

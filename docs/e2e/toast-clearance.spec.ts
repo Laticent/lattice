@@ -36,7 +36,8 @@ async function open(browser: Browser, size: (typeof SIZES)[number]): Promise<Pag
 }
 
 /** Raise an Undo toast (or, with `message` null, raise nothing) and film every box, frame by frame, until the toast has
- *  held still for 10 frames. */
+ *  held still for 10 frames. The toast stays until the test ends: these tests measure where it stands, not how long it
+ *  stays, and on a loaded runner its 6 s `ACTION_DURATION` (docs/src/lib/notify.ts) ran out before filming settled. */
 async function film(page: Page, message: string | null): Promise<Frame[]> {
 	return page.evaluate(
 		({ type, message }) =>
@@ -94,7 +95,7 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 					if (frames.length > 600) return fail(new Error(`the toast never settled: ${sig}`));
 					requestAnimationFrame(tick);
 				};
-				if (message) window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {} } } }));
+				if (message) window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } }));
 				requestAnimationFrame(tick);
 			}),
 		{ type: NOTIFY_ACTION_EVENT, message },
@@ -232,6 +233,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
 	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}${size.name} (${size.width}px): a toast up when Share opens stays ${size.phone ? 'bottom-center' : 'bottom-right'} and the sheet makes room under it`, async ({ browser }, testInfo) => {
 		const page = await open(browser, size);
 		if (size.phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+		// The toast must outlive opening Share; film() keeps it up until the test ends.
 		await film(page, 'Slide deleted');
 		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
 		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();

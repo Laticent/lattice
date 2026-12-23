@@ -3,28 +3,28 @@
  * Scaffold a new Lattice palette from the indaco template.
  *
  * Usage:
- *   npm run new:theme <name>           # creates themes/<name>/<name>.css
- *                                      # and    themes/<name>-dark/<name>-dark.css
+ *   npm run new:theme <name>           # creates palettes/<name>/<name>.css
+ *                                      # and    palettes/<name>-dark/<name>-dark.css
  *   node tools/new-theme.js <name>     # equivalent direct invocation
  *
- * The new files copy themes/indaco/indaco.css and themes/indaco-dark/indaco-dark.css verbatim,
+ * The new files copy palettes/indaco/indaco.css and palettes/indaco-dark/indaco-dark.css verbatim,
  * with the @theme directive rewritten and a single TODO(palette) checklist
  * block inserted at the top of the light file. The DIAGRAM OVERRIDES
  * section in lattice.css references --diagram-* tokens by var(--token),
  * so it inherits the author's new values without selector edits.
  *
- * See themes/README.md for the mental model and 5-minute path.
+ * See palettes/README.md for the mental model and 5-minute path.
  * See design/theming.md for the variable contract and the --diagram-*
  * taxonomy.
  */
 
 
 const fs   = require('fs');
-const { themeEntries, themePath } = require('../lib/theme/files.js');
+const { themeEntries, themePath } = require('../lib/palette/files.js');
 const path = require('path');
 
 const ROOT          = path.join(__dirname, '..');
-const THEMES_DIR    = path.join(ROOT, 'themes');
+const THEMES_DIR    = path.join(ROOT, 'palettes');
 const TEMPLATE      = path.join(THEMES_DIR, 'indaco', 'indaco.css');
 const TEMPLATE_DARK = path.join(THEMES_DIR, 'indaco-dark', 'indaco-dark.css');
 
@@ -57,7 +57,7 @@ function checklistBlock(name) {
   return `\n/* TODO(palette) — author checklist for ${name}
  * ════════════════════════════════════════════════════════════════════════
  * grep this file for TODO(palette) to find each edit point. In order of
- * impact (see themes/README.md for the rationale on each):
+ * impact (see palettes/README.md for the rationale on each):
  *
  *   1. Brand axis        — 3-5 hex anchors along one hue. Single source
  *                          of truth; drives accent, bg-inverse, spectrum.
@@ -74,7 +74,7 @@ function checklistBlock(name) {
  *                          inks FLIP too (--on-cat-pale: var(--text-heading)).
  *                          Holds the three-layer contract (mark-vs-bg >=3:1,
  *                          ink-vs-fill >=4.5:1, fill != mark) — checkCatContrast
- *                          gates it, both modes. See design/skills/theme.md.
+ *                          gates it, both modes. See design/skills/palette.md.
  *   5. Diagram colors    — none. The Mermaid plugin names its colors as
  *                          aliases of the roles above (--mermaid-*, in
  *                          lib/plugins/mermaid/mermaid.global.css); a theme
@@ -93,7 +93,7 @@ function checklistBlock(name) {
  *                          the chart palette above, run
  *                            node tools/curate-chart-solids.js --ramps
  *                          and it writes them from your ramp hue (--ramp-hue,
- *                          else --cat-1), pages and inks (lib/theme/ramps.js).
+ *                          else --cat-1), pages and inks (lib/palette/ramps.js).
  *
  * The DIAGRAM OVERRIDES section in lattice.css consumes --diagram-*
  * by name, so per-diagram CSS picks up your values automatically.
@@ -122,13 +122,13 @@ function transformPalette(src, name) {
   ];
   for (const [re, label] of checks) {
     if (!re.test(src)) {
-      bail(`themes/indaco/indaco.css no longer matches expected pattern: ${label}. ` +
+      bail(`palettes/indaco/indaco.css no longer matches expected pattern: ${label}. ` +
            `Update tools/new-theme.js.`);
     }
   }
 
   const indigoDescription = / \* The default Lattice palette — cool indigo\. Pale-cool surfaces with\n \* saturated brand navy borders and dark slate ink\. Saturated red is\n \* reserved for alarm states \(gantt critical, error fills\) — every other\n \* surface in this palette stays pale so the deck reads as ink-on-paper\.\n/;
-  const templateNote = / \*\n \* This file is the canonical palette template: copy it to\n \* themes\/<name>\.css and edit the tokens to author a new palette\.\n/;
+  const templateNote = / \*\n \* This file is the canonical palette template: copy it to\n \* palettes\/<name>\.css and edit the tokens to author a new palette\.\n/;
 
   return src
     .replace(/@theme\s+indaco(?!-)/g, `@theme ${name}`)
@@ -151,7 +151,7 @@ function transformDarkWrapper(src, name) {
   ];
   for (const [re, label] of checks) {
     if (!re.test(src)) {
-      bail(`themes/indaco-dark/indaco-dark.css no longer matches expected pattern: ${label}. ` +
+      bail(`palettes/indaco-dark/indaco-dark.css no longer matches expected pattern: ${label}. ` +
            `Update tools/new-theme.js.`);
     }
   }
@@ -176,8 +176,8 @@ function main() {
   const outLight = path.join(THEMES_DIR, name, `${name}.css`);
   const outDark  = path.join(THEMES_DIR, `${name}-dark`, `${name}-dark.css`);
 
-  if (fs.existsSync(outLight)) bail(`themes/${name}/${name}.css already exists — refusing to overwrite.`);
-  if (fs.existsSync(outDark))  bail(`themes/${name}-dark/${name}-dark.css already exists — refusing to overwrite.`);
+  if (fs.existsSync(outLight)) bail(`palettes/${name}/${name}.css already exists — refusing to overwrite.`);
+  if (fs.existsSync(outDark))  bail(`palettes/${name}-dark/${name}-dark.css already exists — refusing to overwrite.`);
 
   const tmplLight = fs.readFileSync(TEMPLATE, 'utf8');
   const tmplDark  = fs.readFileSync(TEMPLATE_DARK, 'utf8');
@@ -202,7 +202,7 @@ function main() {
   fs.writeFileSync(path.join(THEMES_DIR, name, `${name}.manifest.json`), `${JSON.stringify({
     $schema: '../theme.schema.json',
     name,
-    type: 'theme',
+    type: 'palette',
     format: 1,
     role: 'base',
     family: 'brand',
@@ -215,7 +215,7 @@ function main() {
   fs.writeFileSync(path.join(THEMES_DIR, `${name}-dark`, `${name}-dark.manifest.json`), `${JSON.stringify({
     $schema: '../theme.schema.json',
     name: `${name}-dark`,
-    type: 'theme',
+    type: 'palette',
     format: 1,
     role: 'variant-dark',
     extends: name,
@@ -224,15 +224,15 @@ function main() {
   }, null, 2)}\n`);
 
   process.stdout.write(
-    `Created themes/${name}/${name}.css\n` +
-    `        themes/${name}-dark/${name}-dark.css\n` +
-    `        themes/${name}/${name}.manifest.json\n` +
-    `        themes/${name}-dark/${name}-dark.manifest.json\n` +
+    `Created palettes/${name}/${name}.css\n` +
+    `        palettes/${name}-dark/${name}-dark.css\n` +
+    `        palettes/${name}/${name}.manifest.json\n` +
+    `        palettes/${name}-dark/${name}-dark.manifest.json\n` +
     `\n` +
     `Next:\n` +
-    `  1. Open themes/${name}/${name}.css; the TODO(palette) checklist at the top\n` +
+    `  1. Open palettes/${name}/${name}.css; the TODO(palette) checklist at the top\n` +
     `     lists every edit point in order of impact.\n` +
-    `  1b. Set \`swatch\` in themes/${name}/${name}.manifest.json to the palette's picker dot\n` +
+    `  1b. Set \`swatch\` in palettes/${name}/${name}.manifest.json to the palette's picker dot\n` +
     `     (it is stamped ${PLACEHOLDER_SWATCH} for now), and \`tier\`/\`order\` if it\n` +
     `     should sit in the curated group. Then run \`npm run theme-catalog:build\`.\n` +
     `  2. Edit the brand axis first; everything else hangs off it.\n` +
@@ -243,7 +243,7 @@ function main() {
     `  5. Audit contrast:\n` +
     `       node tools/contrast-audit.js ${name}\n` +
     `\n` +
-    `Reference: themes/README.md (mental model), design/theming.md (depth).\n`
+    `Reference: palettes/README.md (mental model), design/theming.md (depth).\n`
   );
 }
 

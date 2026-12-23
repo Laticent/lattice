@@ -49,7 +49,7 @@ before(async () => {
   fs.writeFileSync(path.join(dir, 'frame.html'), '<!doctype html><title>frame</title><p>local frame</p>');
   fs.writeFileSync(
     path.join(dir, 'deck.md'),
-    `---\ntheme: indaco\n---\n\n## Author HTML\n\n<script src="${H}/remote-script.js"></script>\n<iframe src="${H}/remote-frame"></iframe>\n<link rel="stylesheet" href="${H}/remote-style.css">\n<script>window.__inlineRan = true;</script>\n<script src="local.js"></script>\n<link rel="stylesheet" href="local.css">\n<iframe src="frame.html"></iframe>\n\nBody.\n`,
+    `---\npalette: indaco\n---\n\n## Author HTML\n\n<script src="${H}/remote-script.js"></script>\n<iframe src="${H}/remote-frame"></iframe>\n<link rel="stylesheet" href="${H}/remote-style.css">\n<script>window.__inlineRan = true;</script>\n<script src="local.js"></script>\n<link rel="stylesheet" href="local.css">\n<iframe src="frame.html"></iframe>\n\nBody.\n`,
   );
 });
 after(async () => {

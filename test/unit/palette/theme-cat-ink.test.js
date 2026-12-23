@@ -1,8 +1,8 @@
 /**
- * Unit: lib/theme/cat-ink.js — the shared `--cat-N-text` solve.
+ * Unit: lib/palette/cat-ink.js — the shared `--cat-N-text` solve.
  *
  * The recipe used to live inside `tools/derive-cat-ink.js` with one caller. #1457
- * gave it a second — `lib/theme/derive.js`, which runs in a browser — and the two
+ * gave it a second — `lib/palette/derive.js`, which runs in a browser — and the two
  * want OPPOSITE answers to the same failure. That split is the thing worth pinning:
  *
  *   strict: true   writes tracked source, so an unsolvable palette must THROW and
@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 
 const {
   solveInk, solveInkArm, bestEffortInk, feasibleRange, armCollapsed, separationTarget,
-} = require('../../../lib/theme/cat-ink.js');
+} = require('../../../lib/palette/cat-ink.js');
 const { contrastRatio, hexToOklch, oklabDistance } = require('../../../lib/core/color.js');
 
 // A cycle of twelve distinguishable hues, in the shape a real palette ships.

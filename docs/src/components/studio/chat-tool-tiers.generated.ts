@@ -16,7 +16,7 @@ export const TOOL_TIERS: Readonly<Record<string, ToolTier>> = {
 	find_text: "read",
 	replace_text: "draft",
 	check_deck: "read",
-	set_theme: "draft",
+	set_palette: "draft",
 	set_finish: "draft",
 	chart_from_data: "draft",
 	render_slide: "read",

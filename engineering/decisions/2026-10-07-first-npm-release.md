@@ -88,7 +88,7 @@ Each of these can be undone until the first publish, and none can be undone afte
 - **The `./lib/*` and `./dist/*` wildcard exports go.** At 1.0 every exported
   path is public API, and a wildcard exports every internal file. Nothing in
   the repo imports through them; the two `dist/` files that are referenced
-  (`lattice-emoji.css`, `docs/components.json`) get named exports.
+  (`lattice-emoji.css`, `docs/layouts.json`) get named exports.
 - **The Marp kit and the agent kit leave the npm tarball.** They ship on the
   `dist-kits` branch and in the release zip already. This removes about 22 MB
   unpacked.
@@ -140,18 +140,18 @@ whether to install it. Slice E finalizes it.
 
 - **Write a deck as a text file and get a boardroom-ready PDF.** Plain Markdown
   in, a finished deck out, with no manual layout work.
-- **More than sixty slide components**, from title and verdict grids to gantt
-  charts, roadmaps, KaTeX proofs and statute stacks. The component reference
+- **More than sixty slide layouts**, from title and verdict grids to gantt
+  charts, roadmaps, KaTeX proofs and statute stacks. The layout reference
   shows every one.
 - **Fourteen palettes, one switch.** Every layout takes its colors from the
-  palette, so changing the theme never breaks a slide.
+  palette, so changing the palette never breaks a slide.
 - **Every format from one source:** PDF, PPTX, ODP, PNG sets and HTML, with
   editable text in the PowerPoint and LibreOffice exports.
 - **Diagrams and math built in:** all 25 Mermaid diagram types and KaTeX,
   rendered at export time.
 - **Accessible by default:** decks pass WCAG AA contrast.
 - **Built for AI agents too:** the agent kit gives an LLM the authoring
-  contract and the component catalog.
+  contract and the layout catalog.
 - **Install:** `npm i -g @laticent/lattice`, then `lattice deck.md deck.pdf`.
 
 Each claim gets checked against the shipped package in slice E, and the
@@ -177,7 +177,7 @@ change, so the owner picks:
 
 | Option | What it is | Cost | Risk |
 |---|---|---|---|
-| **A. A publish folder for the engine** (recommended) | `packages/lattice/` holds the engine's `package.json` (name, version, `bin`, `exports`, `dependencies`, `files`) and a `prepack` that copies `lattice.js`, `lib/`, `dist/`, `themes/` and the shipped docs in from the root. The root becomes a private workspace root. Source stays where it is. | One new folder and a `prepack`; the root `package.json` loses its published fields; tests that read the root manifest (`shipped-imports-resolvable`, the clean-room install test) read the new one. Measured working in the replica. | `npm pack` from a copied tree must ship exactly what the root ships today; the clean-room test (slice A) is the check. |
+| **A. A publish folder for the engine** (recommended) | `packages/lattice/` holds the engine's `package.json` (name, version, `bin`, `exports`, `dependencies`, `files`) and a `prepack` that copies `lattice.js`, `lib/`, `dist/`, `palettes/` and the shipped docs in from the root. The root becomes a private workspace root. Source stays where it is. | One new folder and a `prepack`; the root `package.json` loses its published fields; tests that read the root manifest (`shipped-imports-resolvable`, the clean-room install test) read the new one. Measured working in the replica. | `npm pack` from a copied tree must ship exactly what the root ships today; the clean-room test (slice A) is the check. |
 | B. Changesets for the libraries, `tools/release.js` for the engine | Two release paths: changesets for the nine, the current fragment flow for the engine. | No restructure. | Two formats for one act (recording a change), two version tools, and a weekly release that must run both in order. |
 | C. Our own multi-package versioner | Extend `tools/release.js` to read changeset-format files for all ten packages. | No dependency; we own every edge case (dependency ranges between packages, prerelease, notes). | Rebuilds what Changesets does (HARD RULE #15), and the edge cases are where release tools break. |
 

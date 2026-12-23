@@ -17,33 +17,28 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 35 components and 6 helpers. Adding a file here means writing its manifest. */
+/** The kit: 38 components and 10 helpers. Adding a file here means writing its manifest. */
 const KIT = [
-	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
-	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
-	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
+	'app-menu', 'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
+	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'persistent-surface', 'pill-tabs', 'popover', 'radio-group', 'resizable',
+	'scroll-area', 'select', 'separator', 'settings-window', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
-	'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect',
+	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'touch-overlay', 'touch-overlay-phone', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
 ];
 
 /** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */
 const APP_ONLY = [
-	'focus-return', 'keep-mounted', 'panel', 'panel-actions', 'persistent-surface', 'quick-scroll',
+	'panel', 'panel-actions', 'quick-scroll',
 	'resizable-split-panel', 'settings-view', 'split-storage', 'use-resizable-split',
 ];
 
 /**
- * Kit files that still import app-only files, or app code under @/lib (sonner reads the phone query from
- * @/lib/notify). Each closes in S3 of the ui-kit plan, after the Motion
- * contract's next PR restructures persistent-surface.tsx and the sheet box. Exact: a new entry fails
- * the test, and so does an entry the code no longer needs.
+ * Kit files that import app-only files or app code under @/lib. None: the kit stands alone (ui-kit slice 4 closed
+ * the last three: persistent-surface, focus-return and keep-mounted joined the kit, and sonner's phone query moved
+ * to ui/toast-reach.ts). Kept as an exact, empty list so a new entry is a visible, reviewed change.
  */
-const EXCEPTIONS = {
-	dialog: ['persistent-surface'],
-	sheet: ['focus-return', 'persistent-surface'],
-	sonner: ['@/lib/notify'],
-};
+const EXCEPTIONS = {};
 
 let facts;
 let bridge;
@@ -59,7 +54,7 @@ const manifestOf = (name) => JSON.parse(fs.readFileSync(path.join(UI, `${name}.m
 before(async () => {
 	const mod = await import(path.join(ROOT, 'tools/ui-kit-facts.mjs'));
 	facts = mod.factsOf;
-	bridge = mod.bridgeColors(fs.readFileSync(path.join(ROOT, 'docs/src/styles/tailwind.css'), 'utf8'));
+	bridge = mod.bridgeColors(fs.readFileSync(path.join(ROOT, 'docs/src/components/ui/tokens.css'), 'utf8'));
 });
 
 describe('ui kit: membership', () => {
@@ -102,15 +97,11 @@ describe('ui kit: each manifest', () => {
 /**
  * Margin utilities the kit still uses. Spacing is `gap` and padding, never a margin (owner, 2026-12-12: "we banned
  * margins"; components/studio/settings-no-margin.test.ts): a margin collapses or vanishes under a reset the host
- * page owns. These are the uses the kit inherited (shadcn's menu separators, flex `*-auto` pushes, two nudges); the
- * ui-kit plan's S4 replaces them. Exact: a new margin fails, and so does an entry the code no longer has.
+ * page owns. ui-kit slice 4 replaced the last ones it inherited (shadcn's menu separators, flex `*-auto` pushes, the
+ * sheet footer's push). Kept as an exact, empty list: a new margin fails.
  * `m-0` is allowed anywhere: it removes a margin.
  */
-const KIT_MARGINS = {
-	'dropdown-menu': ['-mx-1', 'ml-auto', 'my-1'],
-	select: ['-mx-1', 'my-1'],
-	sheet: ['mt-auto'],
-};
+const KIT_MARGINS = {};
 const MARGIN_CLASS = /(?<=^|[\s"'`:!])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
 
 describe('ui kit: no margins', () => {
@@ -120,7 +111,7 @@ describe('ui kit: no margins', () => {
 			const uses = [...new Set(sourceOf(name).match(MARGIN_CLASS) ?? [])].sort();
 			if (uses.length) found[name] = uses;
 		}
-		assert.deepEqual(found, KIT_MARGINS, 'a kit file gained or dropped a margin class: space with gap or padding, or (S4 only) update KIT_MARGINS');
+		assert.deepEqual(found, KIT_MARGINS, 'a kit file gained a margin class: space with gap or padding');
 	});
 });
 
@@ -134,4 +125,12 @@ describe('ui kit: self-contained', () => {
 		}
 		assert.deepEqual(outside, EXCEPTIONS, 'the kit files that import app-only files changed: fix the import, or (S3 only) update EXCEPTIONS');
 	});
+});
+
+test('a sibling loaded on demand counts as a dependency (dynamic and type-only import)', async () => {
+	// The inbox motion test (2026-12-23) copied files by `dependencies.ui` and failed tsc: two manifests left out the
+	// file their part loads with import().
+	const { factsOf } = await import(path.join(ROOT, 'tools/ui-kit-facts.mjs'));
+	const f = factsOf("type W = typeof import('./b');\nexport function go() { void import('./a').then(() => {}); }\n", new Map());
+	assert.deepEqual(f.ui, ['a', 'b']);
 });

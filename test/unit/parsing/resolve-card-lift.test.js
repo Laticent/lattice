@@ -62,7 +62,7 @@ describe('resolve-card-lift', () => {
   test('readFrontMatterCardLift accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterCardLift('---\ncard-lift: "on"\n---\n'), 'on');
     assert.equal(readFrontMatterCardLift("---\ncard-lift: 'off'\n---\n"), 'off');
-    assert.equal(readFrontMatterCardLift('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterCardLift('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterCardLift(''), null);
   });
 

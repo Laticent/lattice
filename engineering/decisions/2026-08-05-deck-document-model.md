@@ -156,7 +156,7 @@ This is the bug the design exists to fix, live on `main`, reproduced against the
 
 ```js
 const { render } = require('./lib/engine');
-render('---\ntheme: indaco   # board palette\nmode: sketch  # keep\n---\n\n# T')
+render('---\npalette: indaco   # board palette\nmode: sketch  # keep\n---\n\n# T')
 ```
 
 ```

@@ -16,7 +16,7 @@ summary: >
 # Status glyphs leave the accessibility tree via `content` alt text
 
 **Issue:** [#1320](https://github.com/Laticent/lattice/issues/1320) ·
-**Sites:** `lib/base/base.print-textures.css`, `themes/a11y-base.css`
+**Sites:** `lib/base/base.print-textures.css`, `palettes/a11y-base.css`
 
 ## What was wrong
 
@@ -73,7 +73,7 @@ Not by reading the CSS — the whole point of #1320 is that the CSS *looked*
 right. Measured against the **real accessibility tree** (Chrome DevTools Protocol
 `Accessibility.getFullAXTree`) on a **real deck rendered through the real export
 path**, on both surfaces that carry these rules (`color-mode: print`, and the
-`a11y-achromatopsia` theme, which imports `a11y-base`).
+`a11y-achromatopsia` palette, which imports `a11y-base`).
 
 One methodological trap is worth recording, because it produces a confident false
 pass: **a name-only probe reports success wrongly.** Chromium exposes generated
@@ -156,7 +156,7 @@ verified by construction.
 
 Two things follow for anyone extending this. The alt is `""` on all five glyphs,
 which is right today because every emission site in
-`lib/components/chart/_chart-family/chart-family.js` renders the status WORD
+`lib/layouts/chart/_chart-family/chart-family.js` renders the status WORD
 alongside the glyph (the wordless case uses a different class,
 `.chart-status-empty`, with no glyph). That is now an unstated invariant: a
 future site that renders `.chart-status` with a glyph and no text would ship an

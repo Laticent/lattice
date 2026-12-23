@@ -30,13 +30,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 const { reviewText } = require('../../../lib/authoring/review-core');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { loadCorpus, makeScorer, DRAFT_MODELS, DRAFT_DEPTHS, populationVariance, shares } = require('../../../tools/score-variance.js');
 
 const CRAFT_PROSE_RULES = ['label-title', 'monotone-openings', 'possessive-stacking', 'image-no-alt'];
 
 const byName = new Map(loadAll().map((m) => [m.name, m]));
-const bucketOf = (n) => { const m = byName.get(n); return m ? (m.bucket || m.function) : null; };
+const bucketOf = (n) => { const m = byName.get(n); return m ? (m.bucket || m.purpose) : null; };
 const densityOf = (n) => byName.get(n)?.density || null;
 const rulesOf = (src) => [...reviewText(src, { bucketOf, densityOf })].map((f) => f.rule);
 

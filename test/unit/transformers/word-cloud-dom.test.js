@@ -25,7 +25,7 @@ describe('word-cloud.applyToDom (via chart-family)', () => {
       <section class="word-cloud">
         <h2>Words by weight</h2>
         <ul>
-          <li>component <code>5</code></li>
+          <li>layout <code>5</code></li>
           <li>manifest <code>4</code></li>
           <li>function <code>3</code></li>
         </ul>

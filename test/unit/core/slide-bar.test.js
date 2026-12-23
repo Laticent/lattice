@@ -197,13 +197,13 @@ describe('the runtime twin, booted for real', () => {
   });
 });
 
-describe('the runtime carries the DOM twin wherever it injects backdrops', () => {
+describe('the runtime carries the DOM twin wherever it injects finish layers', () => {
   const runtime = read('lib/runtime/index.js');
-  test('injectSlideBars runs beside every injectBackdrops call', () => {
-    const backdrops = runtime.split('    injectBackdrops();\n').length - 1;
+  test('injectSlideBars runs beside every injectFinishLayers call', () => {
+    const finishLayers = runtime.split('    injectFinishLayers();\n').length - 1;
     const bars = runtime.split('    injectSlideBars();\n').length - 1;
-    assert.ok(backdrops >= 3, 'the backdrop call sites moved; update this pin');
-    assert.equal(bars, backdrops);
+    assert.ok(finishLayers >= 3, 'the finish layer call sites moved; update this pin');
+    assert.equal(bars, finishLayers);
   });
   test('it uses the shared predicate, not a copy', () => {
     assert.match(runtime, /require\('\.\.\/\.\.\/lib\/core\/bleed-frames'\)/);

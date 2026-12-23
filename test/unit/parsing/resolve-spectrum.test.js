@@ -10,7 +10,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,7 +28,7 @@ const {
   isSpectrumStyleToken,
   spectrumStyleClass,
 } = require('../../../lib/core/resolve-spectrum');
-const { withPresetTable, PRESETS } = require('../../../lib/core/front-matter-key');
+const { withThemeTable, PRESETS } = require('../../../lib/core/front-matter-key');
 
 const SPECTRUM_TOKENS = SPECTRUM_REGISTER.AXES[0].tokens;
 
@@ -116,17 +116,17 @@ describe('resolve-spectrum — deck tokens', () => {
 
   test('a preset fills only the axes the deck leaves empty', () => {
     // brand: spectrum solid, card-spectrum solid, trim-spectrum solid.
-    assert.equal(mergedSpectrumValue('preset: brand', 'spectrum'), 'solid');
-    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: left', 'spectrum'), 'solid left', 'the deck moved the stripe and kept the preset style');
-    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: duo thick', 'spectrum'), 'duo thick', 'the deck style wins');
-    assert.deepEqual(tokens('preset: brand\nspectrum: left'), ['spectrum-solid', 'spectrum-left', 'card-spectrum-solid', 'trim-spectrum-solid']);
-    assert.deepEqual(tokens('preset: minimal'), ['no-spectrum']);
-    assert.deepEqual(tokens('preset: minimal\nspectrum: solid'), ['spectrum-solid']);
+    assert.equal(mergedSpectrumValue('theme: brand', 'spectrum'), 'solid');
+    assert.equal(mergedSpectrumValue('theme: brand\nspectrum: left', 'spectrum'), 'solid left', 'the deck moved the stripe and kept the preset style');
+    assert.equal(mergedSpectrumValue('theme: brand\nspectrum: duo thick', 'spectrum'), 'duo thick', 'the deck style wins');
+    assert.deepEqual(tokens('theme: brand\nspectrum: left'), ['spectrum-solid', 'spectrum-left', 'card-spectrum-solid', 'trim-spectrum-solid']);
+    assert.deepEqual(tokens('theme: minimal'), ['no-spectrum']);
+    assert.deepEqual(tokens('theme: minimal\nspectrum: solid'), ['spectrum-solid']);
     // Control: no preset, the deck alone.
     assert.equal(mergedSpectrumValue('spectrum: left', 'spectrum'), 'left');
     assert.equal(mergedSpectrumValue('', 'spectrum'), '');
-    withPresetTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right thick' } } }, () => {
-      assert.equal(mergedSpectrumValue('preset: probe\nspectrum: hairline', 'spectrum'), 'mono right hairline');
+    withThemeTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right thick' } } }, () => {
+      assert.equal(mergedSpectrumValue('theme: probe\nspectrum: hairline', 'spectrum'), 'mono right hairline');
     });
   });
 });
@@ -161,7 +161,7 @@ describe('resolve-spectrum — trim CSS contract', () => {
   // never READ the raw `var(--spectrum)` for a structural accent — they read `--spectrum-structure`
   // (or `--spectrum-vertical`/`-end`/`-solid`, which are longer tokens the exact match below skips).
   test('no theme reads the raw `var(--spectrum)` for a structural accent (would defeat spectrum-trim)', () => {
-    const themesDir = path.join(__dirname, '../../../themes');
+    const themesDir = path.join(__dirname, '../../../palettes');
     const offenders = [];
     for (const f of themeEntries(themesDir)) {
       if (!f.endsWith('.css')) continue;
@@ -204,17 +204,17 @@ describe('resolve-spectrum — CARD CSS contract (base.accent-finish.css)', () =
   });
 
   // Rot-guard (adversarial-review): the card-rail covered-component set is HARDCODED in the CSS.
-  // Lock it so adding/removing a component is a deliberate, reviewed edit — a silent drift (a new
-  // card component that gets no rail, or a removed one) fails here. If you intentionally change
+  // Lock it so adding/removing a layout is a deliberate, reviewed edit — a silent drift (a new
+  // card layout that gets no rail, or a removed one) fails here. If you intentionally change
   // the set, update this list in the same commit and say why in the PR.
   test('spectrum-card covered-component set is locked (extend deliberately, not by accident)', () => {
-    // The paint rule (the one carrying `.cell-stage`) names each covered component.
+    // The paint rule (the one carrying `.cell-stage`) names each covered layout.
     const paint = block.slice(block.indexOf('.cell-stage'));
     const covered = new Set([...paint.matchAll(/\)\.([a-z-]+) >/g)].map((m) => m[1]));
     // cards-grid/cards-stack are matched via `:is(.cards-grid, .cards-stack)`, add them explicitly.
     for (const c of ['cards-grid', 'cards-stack']) covered.add(c);
     assert.deepEqual([...covered].sort(), ['cards-grid', 'cards-stack', 'pricing', 'stats', 'verdict-grid'],
-      'the spectrum-card rail covers exactly these card components — update this list AND the docs if you change the CSS');
+      'the spectrum-card rail covers exactly these card layouts — update this list AND the docs if you change the CSS');
   });
 });
 

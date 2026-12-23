@@ -54,14 +54,14 @@ const SCRAPE = (CHARTS) => {
   const page = await browser.newPage();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'legend-audit-'));
   const res = [];
-  const galleries = fs.readdirSync(path.join(REPO, 'lib/components/chart')).filter(d => !d.startsWith('_') && fs.existsSync(path.join(REPO, 'lib/components/chart', d, `${d}.gallery.md`))).filter(d => !ONLY || ONLY.includes(d));
+  const galleries = fs.readdirSync(path.join(REPO, 'lib/layouts/chart')).filter(d => !d.startsWith('_') && fs.existsSync(path.join(REPO, 'lib/layouts/chart', d, `${d}.gallery.md`))).filter(d => !ONLY || ONLY.includes(d));
   for (const g of galleries) {
-    const src = fs.readFileSync(path.join(REPO, 'lib/components/chart', g, `${g}.gallery.md`), 'utf8');
+    const src = fs.readFileSync(path.join(REPO, 'lib/layouts/chart', g, `${g}.gallery.md`), 'utf8');
     for (const size of SIZES) {
       const md = src.replace(/^---\n/, `---\nsize: ${size}\n`).replace(/^size: .*\n(?=[\s\S]*?^size:)/m, (m) => m);
       const deckDir = path.join(tmp, g); fs.mkdirSync(deckDir, { recursive: true });
       // keep relative assets working: write beside the original
-      const deck = path.join(REPO, 'lib/components/chart', g, `.audit-${size}.md`);
+      const deck = path.join(REPO, 'lib/layouts/chart', g, `.audit-${size}.md`);
       fs.writeFileSync(deck, md);
       const html = path.join(deckDir, `${size}.html`);
       try { execFileSync(process.execPath, [path.join(REPO, 'dist/lattice.js'), deck, html], { stdio: 'ignore' }); }

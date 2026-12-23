@@ -36,7 +36,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // MessageChannel, which lets React commit between frames: 10 of 10 alone and 60 of 60 at 4 workers there.
 const DECK = (plain: string, bold: string) => `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # Probe

@@ -1,0 +1,68 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "keep-mounted",
+  "kind": "helper",
+  "purpose": "Helpers for a surface that stays mounted once shown and is only hidden after that: mount on first open, start the content fresh on each show, skip re-renders while hidden.",
+  "whenToUse": [
+    {
+      "title": "A surface full of live previews or heavy frames",
+      "body": "WebKit never frees a frame's document once the frame is destroyed, so a surface of previews that unmounts on close leaks memory on every reopen. Keep it mounted with useEverTrue, key its content on useShowCount, and wrap it in Frozen."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Keeping an ordinary dialog mounted",
+      "body": "A plain form or menu is cheap to remount; keeping it alive only adds work on every keystroke. Use dialog or sheet."
+    }
+  ],
+  "related": [
+    {
+      "name": "persistent-surface",
+      "when": "a modal built on these helpers"
+    }
+  ],
+  "exports": [
+    "Frozen",
+    "ScrollTopOnMount",
+    "useEverTrue",
+    "useShowCount"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "useEverTrue(on)",
+      "type": "hook",
+      "description": "True from the first render where on is true, for the rest of the component's life."
+    },
+    {
+      "name": "useShowCount(on)",
+      "type": "hook",
+      "description": "Goes up each time on turns true; key the content on it so each show starts fresh."
+    },
+    {
+      "name": "Frozen",
+      "type": "component",
+      "description": "Renders its children but skips re-renders while active is false; it catches up when active turns true."
+    },
+    {
+      "name": "ScrollTopOnMount",
+      "type": "component",
+      "description": "Scrolls target to the top when it mounts; key it on the show count, inside the kept content."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "Hide the kept surface with the hidden attribute or display: none while closed, so assistive tech skips it."
+    ]
+  },
+  "states": []
+}

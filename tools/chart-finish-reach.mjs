@@ -62,7 +62,7 @@ const { CHART_FINISH_DEFAULT } = nodeRequire('../lib/core/resolve-chart-finish.j
 const { PROBE } = nodeRequire('./check-slide-contrast.js');
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GALLERY = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const GALLERY = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 // The unfinished heatmap contrast, FROZEN per theme and mode (see BASELINE below).
 const BASELINE_FILE = path.join(REPO, 'test/fixtures/chart-finish-baseline.json');
 const FINISHES = ['pigment', 'etch', 'tone'];
@@ -113,8 +113,8 @@ function parseArgs(argv) {
     else throw new Error(`unknown argument ${a}`);
   }
   if (out.all) {
-    out.themes = fs.readdirSync(path.join(REPO, 'themes'))
-      .filter((d) => fs.existsSync(path.join(REPO, 'themes', d, `${d}.css`)) && d !== 'a11y-base');
+    out.themes = fs.readdirSync(path.join(REPO, 'palettes'))
+      .filter((d) => fs.existsSync(path.join(REPO, 'palettes', d, `${d}.css`)) && d !== 'a11y-base');
   }
   if (!out.themes.length) out.themes = ['indaco'];
   return out;
@@ -140,7 +140,7 @@ function renderGallery(theme, mode) {
   const deck = path.join(tmp, 'deck.md');
   const html = path.join(tmp, 'deck.html');
   const body = fs.readFileSync(GALLERY, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
-  fs.writeFileSync(deck, `---\nmarp: true\ntheme: ${theme}\ncolor-mode: ${mode}\n---\n\n${body}`);
+  fs.writeFileSync(deck, `---\nmarp: true\npalette: ${theme}\ncolor-mode: ${mode}\n---\n\n${body}`);
   // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
   execFileSync('node', [path.join(REPO, 'dist/lattice.js'), deck, html, '-q'], { stdio: ['ignore', 'ignore', 'inherit'], cwd: REPO, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   return html;
@@ -184,7 +184,7 @@ function measureInPage(markClasses, finishes, memberNames) {
     if (f) els.forEach((el, i) => { if (textured(el)) texture[i] = true; });
   }
   const attrsOf = (el) => [...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).sort().join(',');
-  // The chart an element belongs to is the component its SLIDE names, not the member that declared the
+  // The chart an element belongs to is the layout its SLIDE names, not the member that declared the
   // class: `chart-key-swatch` is declared by eight members and a class map can only name one of them.
   const memberOf = (el) => {
     const slide = el.closest('section');
@@ -299,7 +299,7 @@ for (const theme of args.themes) {
       if (rows.length !== baseRows.length) { runMismatch.push(`${theme}/${mode}/${f}: ${rows.length} runs vs ${baseRows.length}`); continue; }
       rows.forEach((r, i) => {
         const b = baseRows[i];
-        if (r.r < r.need && b.r >= b.need && !r.imgBackdrop) {
+        if (r.r < r.need && b.r >= b.need && !r.imgBackground) {
           regressions.push({ theme, mode, finish: f, cls: r.cls, tag: r.tag, text: String(r.text).slice(0, 24), now: r.r, was: b.r, need: r.need, page: r.page });
         }
       });

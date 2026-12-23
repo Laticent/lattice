@@ -8,7 +8,7 @@ import { editorFocusSettled, isPhone, persistedSource, setEditorContent, waitFor
 // separator, a `_class` under an eyebrow line, and the deck's trailing newline.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'`Q3 review`',
@@ -89,7 +89,7 @@ test('@crosswidth @gecko @webkit-tablet an edit in a list keeps its markers, and
 // so the fills must also differ from each other: one recipe for every pill would fail here.
 const KPI_DECK = [
 	'---',
-	'theme: ardesia',
+	'palette: ardesia',
 	'---',
 	'',
 	'<!-- @meta{kpi, class=attention} -->',
@@ -110,7 +110,7 @@ type Paint = { label: string; bg: string; edge: string; ink: string };
 for (const mode of ['light', 'dark'] as const) {
 	test(`@crosswidth @webkit-phone a kpi status pill in Compose wears the slide's fill — ${mode}`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: mode });
-		await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), KPI_DECK.replace('theme: ardesia', `theme: ardesia\ncolor-mode: ${mode}`));
+		await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), KPI_DECK.replace('palette: ardesia', `palette: ardesia\ncolor-mode: ${mode}`));
 		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
 		if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
@@ -170,7 +170,7 @@ for (const mode of ['light', 'dark'] as const) {
 // from the preview, which draws the slide the Studio is on; until then the pill wears a neutral filled chip in the
 // deck's tokens, never an empty outline (command center for the owner, 2026-12-19: "a fresh open must not look worse
 // than before #3893"). Moving to the slide renders it, and the pill takes the slide's own color.
-const TWO_SLIDES = ['---', 'theme: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', ...KPI_DECK.split('\n').slice(4)].join('\n');
+const TWO_SLIDES = ['---', 'palette: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', ...KPI_DECK.split('\n').slice(4)].join('\n');
 
 test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a filled chip, then the slide\'s color', async ({ page }) => {
 	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), TWO_SLIDES);
@@ -208,7 +208,7 @@ test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a fill
 // A KPI PILL THE SLIDE GIVES NO COLOR leaves the pending chip once the slide is seen. A pill in a kpi heading sits outside
 // the rows the layout colors, so the slide draws it as the pill sheet does: an outline. Compose forgot a read that carried
 // no color, and kept such a pill a gray chip for good (the card grader, 2026-12-19).
-const HEADING_PILL = ['---', 'theme: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', '<!-- @meta{kpi} -->', '', '## Revenue ahead `{Draft}`', '', '1. 2.4%', '   - Quarterly logo churn', '2. $11.7M', '   - Revenue', ''].join('\n');
+const HEADING_PILL = ['---', 'palette: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', '<!-- @meta{kpi} -->', '', '## Revenue ahead `{Draft}`', '', '1. 2.4%', '   - Quarterly logo churn', '2. $11.7M', '   - Revenue', ''].join('\n');
 
 test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on the slide once the slide is seen', async ({ page }) => {
 	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), HEADING_PILL);
@@ -262,7 +262,7 @@ async function expectWatchTakesSlideColor(page: Page, watch: Locator, neutral: s
 // warn, while the labels, the heading and the rows stay as they were: the claim-5 review (2026-12-19) saw the frozen
 // preview's old neutral color stored for it. A read now counts only when the preview drew after the last edit, so the
 // moved pill waits as the neutral chip, on every frame, until the preview is shown; then it takes the slide's color.
-const SPLIT = ['---', 'theme: ardesia', '---', '', '<!-- @meta{kpi, class=attention} -->', '', '## Revenue ahead. Churn is the number to watch.', '', '1. 2.4%', '   - Quarterly logo churn `{At risk}` `{Watch}`', '2. $11.7M', '   - Revenue', '   - plan $11.1M `{On plan}`', ''].join('\n');
+const SPLIT = ['---', 'palette: ardesia', '---', '', '<!-- @meta{kpi, class=attention} -->', '', '## Revenue ahead. Churn is the number to watch.', '', '1. 2.4%', '   - Quarterly logo churn `{At risk}` `{Watch}`', '2. $11.7M', '   - Revenue', '   - plan $11.1M `{On plan}`', ''].join('\n');
 
 /** Open the SPLIT deck and wait for the preview to draw it; returns Watch's color on the slide (neutral: row 1's second pill). */
 async function openSplitDeck(page: Page): Promise<string> {
@@ -317,7 +317,7 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 const SOURCE_DOORS = [
 	{ door: 'a split', label: 'Watch', edited: SPLIT.replace(' `{At risk}` `{Watch}`', ' `{At risk}`\n   - `{Watch}`'), saved: (src: string) => src.includes('\\n   - `{Watch}`') },
 	{ door: 'a modifier removed', label: 'At risk', edited: SPLIT.replace('<!-- @meta{kpi, class=attention} -->', '<!-- @meta{kpi} -->'), saved: (src: string) => src.includes('@meta{kpi} -->') },
-	{ door: 'a theme line removed', label: 'At risk', edited: SPLIT.replace('---\ntheme: ardesia\n---\n\n', ''), saved: (src: string) => !src.includes('theme: ardesia') },
+	{ door: 'a theme line removed', label: 'At risk', edited: SPLIT.replace('---\npalette: ardesia\n---\n\n', ''), saved: (src: string) => !src.includes('palette: ardesia') },
 ];
 for (const { door, label, edited, saved } of SOURCE_DOORS) {
 	test(`@crosswidth ${door} in Source while the preview is hidden never leaves the old color on ${label} in Compose`, async ({ page, browserName }) => {

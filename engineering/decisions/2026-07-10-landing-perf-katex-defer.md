@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Landing-page + Studio live-preview latency investigation. Four real sequential-fetch/hydration bugs found and shipped across the landing page, Specimen pages, the Playground, and Studio's cold-load module graph (engine-bundle prefetch was idle-deferred; theme CSS fetch was serialized behind the engine load in three separate render bridges; Studio's client:only island had zero modulepreload hints for its ~45-chunk dependency graph). A red-team/inversion/independent-checker audit disproved an initial Studio LCP diagnosis (an 8.5s Lighthouse-mobile number was measuring a first-run-only welcome banner returning users never see) before landing on the real, measured fix (median time-to-mount 1823ms → 1496ms under simulated 40ms RTT). A fifth finding — KaTeX contributes ~78.5KB gzip (13.5% of the 582.6KB playground bundle) unconditionally, even to decks with no math — is confirmed and quantified but NOT implemented: deferring it safely requires touching 7 independent `PG.render()` call sites with no shared choke point, which is bigger than the shared-Mermaid-pattern win it first looked like. Logged here per HARD RULE #18 rather than rushed.
+summary: Landing-page + Studio live-preview latency investigation. Four real sequential-fetch/hydration bugs found and shipped across the landing page, Specimen pages, the Playground, and Studio's cold-load module graph (engine-bundle prefetch was idle-deferred; palette CSS fetch was serialized behind the engine load in three separate render bridges; Studio's client:only island had zero modulepreload hints for its ~45-chunk dependency graph). A red-team/inversion/independent-checker audit disproved an initial Studio LCP diagnosis (an 8.5s Lighthouse-mobile number was measuring a first-run-only welcome banner returning users never see) before landing on the real, measured fix (median time-to-mount 1823ms → 1496ms under simulated 40ms RTT). A fifth finding — KaTeX contributes ~78.5KB gzip (13.5% of the 582.6KB playground bundle) unconditionally, even to decks with no math — is confirmed and quantified but NOT implemented: deferring it safely requires touching 7 independent `PG.render()` call sites with no shared choke point, which is bigger than the shared-Mermaid-pattern win it first looked like. Logged here per HARD RULE #18 rather than rushed.
 ---
 
 # Landing-page / Studio render-latency investigation
@@ -45,12 +45,12 @@ within the real page-load window. Fixed: fire `injectPrefetch()` immediately.
 
 **Bug 2 — `DeckPreview.tsx`'s paint step serialized two independent fetches.**
 `paint()` awaited `whenReady()` (the engine bundle load) BEFORE calling
-`render()`, which internally fetches theme CSS via `theme-fetch.ts`. Those
+`render()`, which internally fetches palette CSS via `theme-fetch.ts`. Those
 are two independent network round-trips that don't depend on each other —
 `theme-fetch.ts`'s `fetch()` is pure, no engine dependency — but were
 serialized behind the 554KB engine bundle. Fixed: added `prefetchTheme()` to
 the single-slide renderer (`docs/src/lib/single-slide-render.ts`), which
-fires the theme + preview-font fetches in parallel with `whenReady()`;
+fires the palette + preview-font fetches in parallel with `whenReady()`;
 `DeckPreview.tsx`'s paint now calls both at once.
 
 **Measured result** (3 trials each, production build, real browser):
@@ -128,7 +128,7 @@ identical theme-CSS-behind-engine-bundle serialization, via a 60ms
 `ready()` poll rather than a promise chain. Fixed the same way: a
 `prefetchTheme()` on the bridge, called alongside the idle-triggered
 `ensure()` in `PlaygroundApp.tsx`. Verified via a real-browser Playwright
-network trace (theme CSS and engine bundle firing at the same timestamp)
+network trace (palette CSS and engine bundle firing at the same timestamp)
 and an independent-checker pass (confirmed no other `createEngineBridge`
 call site had the same unfixed pattern; flagged the frozen Drawing Board as
 having the same underlying pattern, logged as
@@ -329,7 +329,7 @@ small difference is the stub/registration overhead vs. a bare `null` stub.
 **Verified**, real browser (HARD RULE #23): a no-math Playground deck fetches
 zero bytes of `lattice-katex.js` (Network tab, live); typing math into the
 real Playground editor (playground-engine.ts's `renderMarkdown` path) and the
-math component specimen page (single-slide-render.ts's path) both lazy-load
+math layout specimen page (single-slide-render.ts's path) both lazy-load
 the provider and render real `class="katex"` MathML/HTML; the Drawing Board,
 after the sequencing fix, renders real KaTeX output too. `npm test` (root,
 3174 tests) and the docs `vitest` suite (1114 tests) pass unchanged, including
@@ -473,7 +473,7 @@ Closed via the same shape already established for exactly this situation —
 `.github/workflows/modulepreload-coverage-nightly.yml` +
 `docs/scripts/check-modulepreload-coverage.mjs` (`npm run
 check:modulepreload-coverage`) scan every `.astro` file under
-`docs/src/pages/` for a `client:only`-hydrated component, resolve its
+`docs/src/pages/` for a `client:only`-hydrated Astro component, resolve its
 import to a source path, and check it against `ENTRIES`' suffixes.
 Deliberately scoped to `client:only` only (not `client:load`) — that's the
 zero-SSR, blank-until-hydrated pattern this whole investigation was about;

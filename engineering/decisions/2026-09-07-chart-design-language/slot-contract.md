@@ -25,7 +25,7 @@ radar polygon a SERIES.
 - **`data-mark` is not a slot.** It is the per-figure mark INDEX for the
   popover, reveal and Anima layers, with live readers in
   `docs/src/playground/chart-interact.js:92`, `docs/src/lib/chart-anima.ts:236`,
-  `lib/components/chart/_chart-family/mark-detail.js:47` and a dozen more, and
+  `lib/layouts/chart/_chart-family/mark-detail.js:47` and a dozen more, and
   a test pinning it (`docs/src/lib/chart-anima.test.ts:384`). It is also
   numerically different: `map.transform.js:216` computes the hue as
   `(i % 6) + 1` while `data-mark` is the unbounded row index `i`, so on a
@@ -44,7 +44,7 @@ collide with vocabulary this repo has already spent:
 
 | revision 1 | already means | scale |
 |---|---|---|
-| `data-slot` | a component's authored content regions | **69 of 69** manifests carry a `slots` block; 171 shadcn uses in `docs/src` |
+| `data-slot` | a layout's authored content regions | **69 of 69** manifests carry a `slots` block; 171 shadcn uses in `docs/src` |
 | `data-register` | a deck-level front-matter key | **18** in `base.registers.docs.md` |
 | `…="backdrop"` | the finish layer behind content | `finish:` is documented as "the palette-blind backdrop layer" |
 | `data-fill` | — | sits on the same `<rect>` as SVG's own `fill` and means something else entirely |
@@ -144,7 +144,7 @@ no `data-hue` is invalid-at-computed-value-time, which is black again. Write
 
 Revision 1 wrote `.gantt-bar[data-s="at-risk"] { --slot-ink: … }` and claimed it
 beats the family table. It does not: `tools/build-css.js:562` bundles
-`chart-family.css` AFTER every component sheet (`dist/lattice.css:6262` for
+`chart-family.css` AFTER every layout sheet (`dist/lattice.css:6262` for
 gantt vs `:26593` for the family), so at equal specificity — both `(0,2,0)` —
 the family table wins and every gantt status flattens to one hue. That is the
 same failure `spend-rules.md` §7 already records from the prototype.
@@ -279,7 +279,7 @@ series ink today via `data-cat`; they keep it via `data-hue` and declare
 **C — build all of it.**
 
 **And a fourth requirement, which shapes the verification more than the
-design: print and the four a11y themes must come out with HIGH CONFIDENCE.**
+design: print and the four a11y palettes must come out with HIGH CONFIDENCE.**
 
 That reopens §4 in a specific way. Deleting `data-cat` FORCES the texture
 blocks off it — they cannot stay as they are. But §4's finding stands: a
@@ -305,7 +305,7 @@ not logged as follow-ups):
   Measured by rendering the quadrant gallery: **0 of 8 labels overlap any
   `.quadrant-tint`**. `cornerPositions` moved them outside the plot box. So
   `.quadrant-label` is `bearsText: false`.
-- **`themes/a11y-base.css:391-396` textures `.chart-key-swatch[data-cat]` inside
+- **`palettes/a11y-base.css:391-396` textures `.chart-key-swatch[data-cat]` inside
   `section.scatter` and `section.slope`.** Neither member calls
   `buildSvgLegend`. Those selector arms match nothing.
 

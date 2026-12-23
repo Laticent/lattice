@@ -30,6 +30,6 @@ source: https://github.com/Laticent/lattice/pull/3484
                    that could seed the vocabulary.
        done when — a design note picks the mechanism (owner pick), then: every query in a
                    committed benchmark (one-word, plural, misspelled, everyday words, sector
-                   words) puts a defensible component first, measured before and after; stems
+                   words) puts a defensible layout first, measured before and after; stems
                    and typos both survive; the ranker stays on-device and under its time budget.
 ```

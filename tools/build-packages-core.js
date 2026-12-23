@@ -2,10 +2,10 @@
 /**
  * Bundle the package spine for the browser.
  *
- *   lib/packages/{kinds,read,write,index}.js
+ *   lib/packages/{kinds,read,write,legacy,index}.js
  *     →  docs/src/playground/packages-core.generated.js   (ESM, named exports)
  *
- * WHY a bundle: the spine is CommonJS that `require()`s itself and lib/theme/parse.js,
+ * WHY a bundle: the spine is CommonJS that `require()`s itself and lib/palette/parse.js,
  * and the docs DEV server can't serve a CommonJS module with a `require` over /@fs
  * (astro.config.mjs; the same reason theme-core and layout-core are bundles). esbuild
  * resolves the graph and emits one ESM module that Vite serves in dev AND Rollup ships.
@@ -40,6 +40,7 @@ export const {
   FORMAT, MANIFEST_ROLE, KINDS, TYPES, NAME_RE, RESERVED_SUFFIX,
   kindOf, fileName, rolesOf, roleOf,
   readPackage, writePackage, stampManifest, buildIndex, createRegistry,
+  LEGACY_TYPES, upgradeType, upgradeManifestText, upgradePackageFiles, upgradePackagePath,
 } = spine;
 `;
 

@@ -35,7 +35,7 @@ const { FORCE_OVERFLOWING_REFLOW_SRC } = require('../../../lib/core/table-reflow
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

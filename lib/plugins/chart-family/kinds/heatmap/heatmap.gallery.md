@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · heatmap"
 ---
@@ -160,7 +160,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `matrix-grid` — the cells are qualitative — a verb, an owner, a status — rather than a number
 - `map` — the two dimensions are geographic; same ramp, spatial placement

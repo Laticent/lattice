@@ -20,9 +20,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 // lib/<file>.js → scoped test script. Add new lib files here as they land.
-// Note: per-component transforms now live at
-// lib/components/<name>/transform.js — those are matched by the
-// `lib/components/<name>/` rule below, not this table. Only files that
+// Note: per-layout transforms now live at
+// lib/layouts/<name>/transform.js — those are matched by the
+// `lib/layouts/<name>/` rule below, not this table. Only files that
 // remain at lib/ root after the component-folder migration belong here.
 const SCRIPT_FOR_LIB = {
   'palette.js':           'test:palette',
@@ -93,25 +93,25 @@ let runAll = false;
 
 for (const f of process.argv.slice(2)) {
   const rel = f.replace(/^\.\//, '');
-  // A gallery is Markdown, but the component contract reads it (every variant must be drawn). A
+  // A gallery is Markdown, but the layout contract reads it (every variant must be drawn). A
   // plugin kind's gallery too (the chart kinds live in lib/plugins/chart-family/kinds/).
-  if (/^lib\/(?:components|plugins\/[^/]+\/kinds)\/.*\.gallery\.md$/.test(rel)) { scripts.add('test:conformance'); continue; }
+  if (/^lib\/(?:layouts|plugins\/[^/]+\/kinds)\/.*\.gallery\.md$/.test(rel)) { scripts.add('test:conformance'); continue; }
   if (isSkippable(rel)) continue;
 
   if (FULL_SUITE_TRIGGER.has(rel)) { runAll = true; break; }
 
-  // lib/components/<name>/* — component-folder migration target.
+  // lib/layouts/<name>/* — component-folder migration target.
   // Manifest / styles / transform / example / README all belong to one
-  // component; component-manifest + per-transform tests cover the lot.
-  // test:conformance too: the component contract reads every folder's manifest and stylesheet
-  // (lib/conformance/kinds/component.contract.js), so a component edit can break a clause.
-  if (rel.startsWith('lib/components/') && !rel.endsWith('index.js')) {
+  // layout; component-manifest + per-transform tests cover the lot.
+  // test:conformance too: the layout contract reads every folder's manifest and stylesheet
+  // (lib/conformance/kinds/component.contract.js), so a layout edit can break a clause.
+  if (rel.startsWith('lib/layouts/') && !rel.endsWith('index.js')) {
     scripts.add('test:components');
     scripts.add('test:conformance');
     continue;
   }
-  // lib/components/index.js — the loader + vocabularies. Cross-cutting.
-  if (rel === 'lib/components/index.js') {
+  // lib/layouts/index.js — the loader + vocabularies. Cross-cutting.
+  if (rel === 'lib/layouts/index.js') {
     scripts.add('test:components');
     scripts.add('test:conformance');
     continue;
@@ -150,10 +150,10 @@ for (const f of process.argv.slice(2)) {
     continue;
   }
 
-  // lib/theme/* — the Theme Studio deterministic core (color math, token
+  // lib/palette/* — the Theme Studio deterministic core (color math, token
   // derivation, serialization, contrast audit, starters). Palette-shaped;
   // covered by the theme-*.test.js files under test/unit/palette/.
-  if (rel.startsWith('lib/theme/') && rel.endsWith('.js')) {
+  if (rel.startsWith('lib/palette/') && rel.endsWith('.js')) {
     scripts.add('test:palette');
     continue;
   }
@@ -168,7 +168,7 @@ for (const f of process.argv.slice(2)) {
 
   // A plugin's stylesheet — the chart frame (the chart family plugin) styles every chart, and the
   // chart-contrast, mark-edge and marks tests read it, as they did when it lived under
-  // lib/components/chart/.
+  // lib/layouts/chart/.
   if (rel.startsWith('lib/plugins/') && rel.endsWith('.css')) {
     scripts.add('test:components');
     scripts.add('test:plugins');
@@ -189,8 +189,8 @@ for (const f of process.argv.slice(2)) {
   // test/helpers/* or test/fixtures/* — affect multiple test files. Run all.
   if (rel.startsWith('test/')) { runAll = true; break; }
 
-  // themes/*.css → palette tests
-  if (rel.startsWith('themes/') && rel.endsWith('.css')) {
+  // palettes/*.css → palette tests
+  if (rel.startsWith('palettes/') && rel.endsWith('.css')) {
     scripts.add('test:palette');
     continue;
   }

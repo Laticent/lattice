@@ -3,10 +3,10 @@
  *
  * Covers:
  *   1. emitSkeleton prints the manifest's skeleton field for a known
- *      component and returns 0
+ *      layout and returns 0
  *   2. emitSkeleton returns 1 and writes a friendly error for unknown
  *      names (with "did you mean" suggestions when applicable)
- *   3. listAll groups by function and includes every shipped component
+ *   3. listAll groups by function and includes every shipped layout
  *   4. main() dispatches --list, --help, --bogus flag, multi-arg, etc.
  *      with the documented exit codes
  *
@@ -43,7 +43,7 @@ void Writable;
 
 describe('new-slide CLI', () => {
   describe('emitSkeleton', () => {
-    test('prints the skeleton for a known component and returns 0', () => {
+    test('prints the skeleton for a known layout and returns 0', () => {
       const { result, stdout, stderr } = captureStdio(() => emitSkeleton('cards-grid'));
       assert.equal(result, 0);
       assert.equal(stderr, '');
@@ -55,7 +55,7 @@ describe('new-slide CLI', () => {
       const { result, stdout, stderr } = captureStdio(() => emitSkeleton('totally-fake-layout-xyz'));
       assert.equal(result, 1);
       assert.equal(stdout, '');
-      assert.match(stderr, /unknown component/);
+      assert.match(stderr, /unknown layout/);
     });
 
     test('offers "did you mean" suggestions for near-misses', () => {
@@ -71,12 +71,12 @@ describe('new-slide CLI', () => {
   });
 
   describe('listAll', () => {
-    test('lists every component grouped by function family', () => {
+    test('lists every layout grouped by function family', () => {
       const out = listAll();
       // Header
-      // Count is dynamic — grows as new components are authored. Just assert the shape.
+      // Count is dynamic — grows as new layouts are authored. Just assert the shape.
       assert.match(out, /^Lattice layouts: \d+/);
-      // Every function family that has components shows up
+      // Every function family that has layouts shows up
       for (const fn of ['ANCHOR', 'STATEMENT', 'INVENTORY', 'COMPARISON', 'PROGRESSION', 'EVIDENCE', 'IMAGERY']) {
         assert.match(out, new RegExp(`^${fn}$`, 'm'), `family ${fn} missing from listing`);
       }
@@ -84,7 +84,7 @@ describe('new-slide CLI', () => {
       assert.match(out, /cards-grid\s+item:3\/4\/4\*\s+Use when the audience/);
     });
 
-    test('orders components within each family by name', () => {
+    test('orders layouts within each family by name', () => {
       const out = listAll();
       const anchorSection = out.match(/ANCHOR\n((?: {2}[a-z-]+ .*\n)+)/);
       assert.ok(anchorSection, 'anchor section not found');
@@ -128,7 +128,7 @@ describe('new-slide CLI', () => {
     test('returns 2 on multiple positional args', () => {
       const { result, stderr } = captureStdio(() => main(['cards-grid', 'extra-arg']));
       assert.equal(result, 2);
-      assert.match(stderr, /expected one component name/);
+      assert.match(stderr, /expected one layout name/);
     });
 
     test('returns 0 and emits skeleton on a single valid name', () => {
@@ -137,10 +137,10 @@ describe('new-slide CLI', () => {
       assert.match(stdout, /<!-- @meta\{quote, title=Customer voice\} -->/);
     });
 
-    test('returns 1 on unknown component name', () => {
+    test('returns 1 on unknown layout name', () => {
       const { result, stderr } = captureStdio(() => main(['bogus']));
       assert.equal(result, 1);
-      assert.match(stderr, /unknown component/);
+      assert.match(stderr, /unknown layout/);
     });
   });
 });

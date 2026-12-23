@@ -274,7 +274,7 @@ section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="
 /* Base (theme-agnostic) styling for the source <pre> in pending/error states.
  * Structural only: layout, sizing, font, whitespace. No background, no
  * border, no fill colors — those belong in the per-theme stylesheet
- * (see `section.diagram > pre` in themes/indaco.css etc.). The selector
+ * (see `section.diagram > pre` in palettes/indaco.css etc.). The selector
  * pair covers two paths: (1) any pre inside section.diagram (slide host,
  * styling applies even before the runtime tags it), and (2) any pre
  * tagged by the runtime in a non-slide host. `:not([data-lattice-settle=
@@ -333,8 +333,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  *
  * All color tokens consumed are --cN-light/--cN-dark plus the
  * structural --mermaid-* aliases (stroke, line, state, note, error,
- * quadrant), declared by the plugin as aliases of the active palette's core roles (themes/indaco.css,
- * themes/cuoio.css, …). Rules are palette-blind: a new palette
+ * quadrant), declared by the plugin as aliases of the active palette's core roles (palettes/indaco.css,
+ * palettes/cuoio.css, …). Rules are palette-blind: a new palette
  * automatically picks up these overrides by defining the same token
  * contract.
  *

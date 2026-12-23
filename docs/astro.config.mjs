@@ -109,7 +109,7 @@ export default defineConfig({
 	prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 	server: IS_PREVIEW ? { headers: { 'Access-Control-Allow-Origin': '*' } } : {},
 	// `server.fs.allow: ['..']` lets the dev server resolve repo files above the
-	// docs root (e.g. map-complete.js's lib/components basemap JSON). The pure
+	// docs root (e.g. map-complete.js's lib/layouts basemap JSON). The pure
 	// authoring engines (lint-core/review-core/scorecard) and the Theme/Layout
 	// Studio cores are CommonJS that Vite's dev server can't transform when a
 	// source file is fetched over /@fs — its module.exports reads as no `default`
@@ -125,7 +125,7 @@ export default defineConfig({
 	// dev-only shim for exactly that shape — see its header for why `optimizeDeps.include`
 	// does not do the job.
 	vite: {
-		// The profiling build also keeps component names readable (no minification), so the report names subtrees.
+		// The profiling build also keeps layout names readable (no minification), so the report names subtrees.
 		...(process.env.LATTICE_REACT_PROFILE === '1' ? { build: { minify: false } } : {}),
 		server: { fs: { allow: ['..'] } },
 		// The preview server serves only the built `dist`, which is public; its CORS is the one-line `server.headers` above, so Vite's is off here.
@@ -154,6 +154,9 @@ export default defineConfig({
 		resolve: {
 			alias: [
 				{ find: '@laticent/battuta', replacement: path.resolve(import.meta.dirname, 'src/lib/battuta/index.ts') },
+				// A lens's cut keeps its slides' full-deck places (lib/core/lente-places.mjs). The site's stand-in loads the rewrite on
+				// demand, for a deck that could hold a positional rule, so it is no boot weight (docs/src/lib/lens-places.ts).
+				{ find: /^\.\/lente-places-load\.js$/, replacement: path.resolve(import.meta.dirname, 'src/lib/lente-places-load-stub.js') },
 				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],
 			dedupe: ['@breezystack/lamejs', 'markdown-it'],
@@ -240,7 +243,7 @@ export default defineConfig({
 				Header: './src/components/Header.astro',
 				// Head adds a schema.org Article record beside Starlight's own tags — the
 				// half of the Blink reading-mode signal the site was missing (it already
-				// emits `og:type=article`). See the component for scope and why the
+				// emits `og:type=article`). See the layout for scope and why the
 				// standalone routes are deliberately not in it.
 				Head: './src/components/DocsHead.astro',
 				ThemeProvider: './src/components/ThemeProvider.astro',
@@ -270,7 +273,7 @@ export default defineConfig({
 			],
 			// The docs sidebar is now docs-only: one coherent learning track,
 			// Introduction → Get started → Guides. The apps (Playground, Drawing
-			// Board, Workbench) and the Components reference live in the primary
+			// Board, Workbench) and the Layouts reference live in the primary
 			// nav (src/lib/nav.mjs) — they were previously duplicated here as a
 			// "Tools" group, which (together with the old "Get started"/"Guides"
 			// top links) is what made the mobile menu stack two overlapping navs.
@@ -296,7 +299,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Authoring decks', slug: 'guides/authoring' },
 						{ label: 'Deck settings', slug: 'guides/deck-settings' },
-						{ label: 'Themes & palettes', slug: 'guides/themes' },
+						{ label: 'Palettes', slug: 'guides/themes' },
 						{ label: 'Using the command line', slug: 'guides/cli' },
 						{ label: 'Writing a code package', slug: 'guides/code-packages' },
 					],
@@ -332,7 +335,7 @@ export default defineConfig({
 								{ label: 'The six answers', slug: 'guides/status/answers' },
 								{ label: 'Marks in layouts', slug: 'guides/status/marks-in-layouts' },
 								{ label: 'Pills you place', slug: 'guides/status/pills' },
-								{ label: 'Pills a component places', slug: 'guides/status/component-pills' },
+								{ label: 'Pills a layout places', slug: 'guides/status/component-pills' },
 								{ label: 'Upgrading an older deck', slug: 'guides/status/upgrading' },
 							],
 						},
@@ -374,7 +377,7 @@ export default defineConfig({
 				},
 				{
 					// The CRAFT track — how to MAKE the three things a deck is dressed in:
-					// a theme (color), a component (layout), a finish (backdrop). It is
+					// a theme (color), a layout (layout), a finish (finish layer). It is
 					// deliberately its own group rather than more "Guides" pages: Guides
 					// teach you to USE what ships, Craft teaches you to author your own,
 					// and each track is a learning sequence you read in order rather than
@@ -397,14 +400,14 @@ export default defineConfig({
 							],
 						},
 						{
-							label: 'Components',
+							label: 'Layouts',
 							items: [
-								{ label: 'Component anatomy', slug: 'craft/components/anatomy' },
+								{ label: 'Layout anatomy', slug: 'craft/components/anatomy' },
 								{ label: 'Slots and the skeleton', slug: 'craft/components/slots' },
-								{ label: 'Build your first component', slug: 'craft/components/first-component' },
+								{ label: 'Build your first layout', slug: 'craft/components/first-component' },
 								{ label: 'The three CSS rules', slug: 'craft/components/css-rules' },
 								{ label: 'How much fits', slug: 'craft/components/capacity' },
-								{ label: 'Ship your component', slug: 'craft/components/checklist' },
+								{ label: 'Ship your layout', slug: 'craft/components/checklist' },
 							],
 						},
 						{
@@ -434,8 +437,8 @@ export default defineConfig({
 				},
 				{
 					// The engine's design MODEL — distinct from the LFM standard below.
-					// The concept map is the umbrella over the whole four-axis system;
-					// the Form model is the structural detail of one axis (Form). Both
+					// The concept map is the umbrella over the whole four-decision system;
+					// the Form model is the structural detail of one decision (Layout). Both
 					// mirror in-repo design docs (design/concepts.md, design/forms.md)
 					// with a canonical-source banner, like every authored docs page.
 					// Kept out of "Specification" so that group reads purely as the LFM
@@ -458,7 +461,7 @@ export default defineConfig({
 						{ label: 'LFM 1.0 (spec)', slug: 'spec/lfm' },
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
 						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
-						{ label: 'THEME 1.0 (theme contract)', slug: 'spec/theme' },
+						{ label: 'PALETTE 1.0 (palette contract)', slug: 'spec/palette' },
 						{ label: 'LPM 1.0 (plugin contract)', slug: 'spec/plugins' },
 					],
 				},

@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: cuoio
+palette: cuoio
 pagination: true
 header: "Lattice · QR cards"
 ---
@@ -13,7 +13,7 @@ header: "Lattice · QR cards"
 
 # QR cards
 
-Two components — `wifi` and `contact` — that turn a postfix-key list into a card you scan to connect or to add a contact.
+Two layouts — `wifi` and `contact` — that turn a postfix-key list into a card you scan to connect or to add a contact.
 
 ---
 

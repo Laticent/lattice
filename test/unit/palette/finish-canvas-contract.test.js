@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// #1656 — the finish backdrop must composite against THIS SLIDE'S surface.
+// #1656 — the finish layer must composite against THIS SLIDE'S surface.
 //
 // Every finish layer is palette-blind by mixing toward the slide's canvas. Those
 // mixes used to name `var(--bg)` directly, which is right only while `--bg` IS the
@@ -259,7 +259,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
   // by name in the cross, which is a certificate, not a fix.
   //
   // TWO ARMS, AND THE SPLIT IS THE PRINT ANSWER. `section.print` (0,1,1) is bundled after
-  // the five component sheets and takes their accent field, so a printed cover is the deck
+  // the five layout sheets and takes their accent field, so a printed cover is the deck
   // ground; `section.lat-split-cover` is bundled after `section.print` and keeps its field
   // at the same specificity. Measured, indaco, unstamped: `decision-cover print` is
   // rgb(255,255,255) and `lat-split-cover print` is rgb(26,26,26).

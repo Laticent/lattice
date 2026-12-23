@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   Lente becomes the deck's state machine: one incremental object per open deck that holds its outline (sections,
   written slides, parts, panes), its source pages and every lens cut from them, and hands out either the deck with its
@@ -11,6 +11,8 @@ summary: >
   Recommends one Doc object (B) over pure functions (A) or a merge into Fuoco (C), spine-first slices with `--lens`
   right after the spine's page functions, no Lente build before 1.0 (only Fuoco's lens filter moving from indices to
   ids before Fuoco publishes), and puts nine questions to the owner, each with a recommendation.
+  Shipped 2026-12-23: every slice is built, or dropped with the owner's reason (approving a lens with its style
+  differences, §12); how each ended is in ./2026-12-21-lente-code-complete-plan.md §6.
 companion:
   - ./2026-11-28-slide-spine-on-segno.md
   - ./2026-07-13-lente-reader-lenses.md
@@ -89,7 +91,7 @@ Where they fall short:
 - **Panes have no identity.** A pane's slot is a hash of the whole source plus a counter (`lib/core/panes.js:161-169`,
   `:692`), there to stop forgery. Nothing can point at "the chart pane of slide 7".
 - **Sections are not a thing.** A divider marks a section for the room
-  (`lib/components/anchor/divider/divider.docs.md`), but no code groups slides under it.
+  (`lib/layouts/anchor/divider/divider.docs.md`), but no code groups slides under it.
 
 ## 2. The model
 
@@ -98,7 +100,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** layout is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -296,7 +298,7 @@ address = [section title ›] slide title [› pane title]
 4. **The lint warns when a slide or a pane has neither** (a new rule, `title-missing`, through `lib/authoring/lint-core.js`,
    HARD RULE #7), the owner's reason for panes: "so context is understood when you are not in the room". In the decks
    we ship that is **64 of 3,798 slides**, all from four layouts (quote 27, big-number 21, split-panel 9, contact 7), and
-   **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other components). Pane titles are
+   **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other layouts). Pane titles are
    optional today, so most panes have none; the warning is how they get one.
    **Narrowed (the owner, 2026-12-14):** the warning fires only for a slide in a lens (`lens=` in its record) and its
    panes, since a lens is what needs a confirmed title; elsewhere the fill rule's suggestion stands in (#4261).
@@ -325,7 +327,7 @@ untitled panes the guess comes mostly from the pane's opening words (71), which 
 ("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
 four have no text to guess from. The rough ones are why a person still confirms each.
 
-- **In Compose**, a slide whose component has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
+- **In Compose**, a slide whose layout has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
   `big-number`) shows a **Title · not shown** field in the spot a drawn title
   would take, in the pane heading's frame, dashed: its `title` field, or the guess, marked "Suggested". Typing writes the
   `title` field after a short pause, never drawn; Escape puts back what it held. A slide with a heading shows no field,
@@ -502,8 +504,11 @@ After this design:
   export's expected count all read it, at a stated layout.
 - **The render's own pages are the render's.** The measured split and the auto-split exist only in a render. Once a
   render exists, anything that shows "page N of M" uses the render's count (Fuoco's `pages` report, `hub.ts:162`) and
-  `pageOf(lens, stamp)` to name the slide. Before a render, the label says "6 pages, more if a slide overflows", never a
-  bare 6 that the PDF will contradict.
+  `pageOf(lens, stamp)` to name the slide. Before a render, the label said "6 pages, more if a slide overflows", never a
+  bare 6 that the PDF will contradict. **Amended 2026-12-22 (owner, events a4895bb3 and bad7dac7; PR #4482):** the label
+  is the last known count, with no hedge. A built-in deck ships the count its PDF render measured (builtin-pages.json,
+  tools/build-builtin-pages.mjs); each slide the preview splits counts as it rendered, stored under its text's
+  fingerprint; an export stores its total; every other slide counts as `pages` says (studio-store `deckPages`).
 - **A test holds them together**: where nothing overflows, the engine's shown numbers equal `pages` at every size; at
   every size, `pageOf` round-trips every stamp (spine §9 slice 6).
 
@@ -912,6 +917,10 @@ in spine slice 3, and `pane-pages.ts` with `paneCounts` in spine slice 6 (§14).
 dropped. The issue measured a hidden sentence showing in the sent file and a `CONFIDENTIAL` `::after` mark disappearing
 from the PDF. No text or markup diff sees it; only computed style changes.
 
+**Update 2026-12-22 (the plan on #4461, S2):** the cut now rewrites a rule that picks a slide by its place to the
+places its slides take in the lens (engineering/decisions/2026-12-22-positional-css.md §3), so that case exports. The
+check below still runs on every export, for what the rewrite leaves as written.
+
 **Materializing does not fix it; materializing is its case.** A materialized deck drops earlier slides and renumbers.
 So the design fixes it in two places:
 
@@ -933,10 +942,17 @@ marker, `data-lat-section`); on a 38-slide and a 232-slide deck every kept slide
 2.2 s at 232, against exports of 15 s and 72 s, over the 1 s the desk aimed for, so "every export or at approval only"
 went to the owner (#4137 issuecomment-7677472576), who chose every export (command center event cf1cab73).
 
-**Not built yet: approve with differences shown.** Approval v2 (slice 6) carries the `styles` field, but writes it as
-none: the Studio does not yet run this check in its preview, so it cannot show the author a difference to accept. Until
-it does, `--lens` refuses an export on any difference, and the author's way out is to select the slide by a class.
-Follow-up: `followups.d/4137-p2-approve-with-style-differences.md`.
+**Dropped: approve with differences shown** (the owner, 2026-12-22, "close #4461"). #4461 built it; the owner held it
+for a lighter design and closed it unmerged. Instead a rule that picks a slide by its place lands on its slide in every
+format (#4468) and keeps its slide in a lens (#4481); the linter names the slide-picking CSS no export can place (#4483);
+and the check still refuses any difference that is left, so the author's way out is a class on the slide. Approval v2's
+`styles` field stays written as none. #2053 is closed by those three PRs.
+
+**Closed out (2026-12-23).** The check now folds only the engine's own position numbers in what `::before` and `::after`
+draw (the page-number chrome, a numbered divider's `data-lat-section`); a figure deck CSS draws is compared as written
+(was `followups.d/4137-p1`). It vouches for the HTML layout, where slides are siblings: the PDF puts each slide in its own
+subtree, so a neighbor rule reaches no PDF page and the check can only refuse more than a PDF needs (was
+`followups.d/4137-p2`; the bound is in `lib/export/lens-guard.js`).
 
 **A bound.** The check runs where the CLI renders. A `.lattice` output (`lattice deck.md lens.lattice --lens brief`) is
 source, not a render, so the check cannot run on it, and a deck whose CSS selects by position could restyle a slide when
@@ -972,8 +988,8 @@ and carries its bench numbers.
 | 2 | **Spine slice 5**: `applyOps` (built 2026-12-12, `feat/lente-apply-ops`; as built in §8.1) | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here (slice 2, counts and `pages`, built 2026-12-12 on `feat/lente-apply-ops`) | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** (built 2026-12-13, `feat/lente-materialize`, #4137) for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 5 | **Sections, the outline, titles, section and pane ops** (titles and the outline built 2026-12-12, `feat/lente-titles`; section and pane ops wait on slice 2's `applyOps`): the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
-| 6 | **Select and layout, approval v2 and its migration** (built 2026-12-13, `feat/lente-materialize`, #4137: `docs/src/lib/lente/approve.ts`; the `styles` field is written as none until the Studio shows differences, `followups.d/4137-p2-approve-with-style-differences.md`) | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
+| 5 | **Sections, the outline, titles, section and pane ops** (titles and the outline built 2026-12-12, `feat/lente-titles`; section and pane ops built 2026-12-22, #4436): the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
+| 6 | **Select and layout, approval v2 and its migration** (built 2026-12-13, `feat/lente-materialize`, #4137: `docs/src/lib/lente/approve.ts`; the `styles` field is written as none; approving with differences was dropped, §12) | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente** (built 2026-12-13, `feat/lente-fuoco-follows`; opaque ids, `step({ only })` and the renames had landed with slices 1 to 3): the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4. As built, the deck outline also carries Lente's `land`, so a typed delete lands as an applied one does; a landing decides only when the focused slide's whole content went, so a caret whose text survived a merge stays with it | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) (built 2026-12-13, #4137: `--player --lenses`, `lib/export/lens-handover.js`; each view a whole player, 597 KB of 1,205 KB for two views on the demo deck) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
 | 9 | **Compose**, with derived addresses (built 2026-12-15, `feat/lente-fuoco-follows`: `docs/src/lib/lente/compose.ts`, the cut's `composedSlide` in `lib/core/lente-cut.mjs`, the host's `rules.piece`; the Studio's Reader views panel reads `Broken` and offers **Follow the retitle**, which writes the new address and leaves the re-approve to a preview; Preview on a view that composes also draws the reader's file read-only, `previewLens` in `materialize.ts` and `LensFilePreview.tsx`, since the editor's preview draws only slides the author can edit (the ❓ on #4136); demo `examples/lens-compose.md`) | nothing (new) | drift on a source pane edit; `broken` on an address that matches no slide or two; the address survives a move and is rewritten at re-approve after a retitle; the output re-parse holds. **Visible**: a demo deck |
@@ -1012,7 +1028,7 @@ found and what changed:
 **Raise loop, round 1** (the card's checker graded HIGH at `294250e`; the fact-checker read the changes since
 `e82edb0`): the title census had never counted panes (now 76 of 106 untitled, and the owner chose to warn on each);
 §12's style digest was missing from §4.1's pre-image (added); §8.1's address marked the section title required (now
-optional); an example pointed at a pane by its component (now by its title); §16's as-put question 7 had been edited
+optional); an example pointed at a pane by its layout (now by its title); §16's as-put question 7 had been edited
 (restored).
 
 **Second round** (the checker and the fact-checker on `0e857c0` and `e82edb0`): the fact-checker confirmed 50 claims

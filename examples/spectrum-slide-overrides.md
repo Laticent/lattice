@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 spectrum: duo
 pagination: true
 header: "Lattice · spectrum overrides"

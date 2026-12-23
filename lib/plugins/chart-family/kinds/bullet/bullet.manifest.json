@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "bullet",
   "adapt": {
     "mode": "reflow",
@@ -10,9 +10,9 @@
       "eyebrow"
     ]
   },
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "bucket": "chart",
   "projection": {
     "frame": "each row shows where we landed against where we planned",
@@ -57,7 +57,6 @@
   ],
   "searchTerms": ["target", "goal", "progress", "score", "scores", "grade", "rating", "performance"],
   "description": "Actual against target inside a qualitative band — one dense row per KPI.",
-  "purpose": "Use when the question is 'are we on plan'. Each row carries a measure bar, a perpendicular target marker, and up to four neutral range zones behind them, so a reader sees attainment, threshold and context in one glance. Six KPIs fit where six gauges would not.",
   "lists": "neutral",
   "slots": {
     "title": {
@@ -138,6 +137,9 @@
     }
   ],
   "whenToUse": [
+    {
+      "body": "Use when the question is 'are we on plan'. Each row carries a measure bar, a perpendicular target marker, and up to four neutral range zones behind them, so a reader sees attainment, threshold and context in one glance. Six KPIs fit where six gauges would not."
+    },
     {
       "title": "The target is the point",
       "body": "A board asks 'are we on plan', not 'how big is it'. A bullet row answers both at once: the bar is the magnitude, the tick is the plan, and the gap between them is the story. Without a target you have a bar chart, and `bar` says that better."

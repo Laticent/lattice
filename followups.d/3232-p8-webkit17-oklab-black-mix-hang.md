@@ -26,7 +26,7 @@ source: https://github.com/Laticent/lattice/pull/3232
                    `light-dark(#000000, #FFFFFF)`, the one pure black heading among the palettes.
        where     — lib/plugins/chart-family/kinds/hub-spoke/hub-spoke.styles.css .hub-spoke-status; any other
                    `color-mix(in oklab, <light-dark token>, var(--text-heading))` an onyx slide reaches; or onyx's
-                   heading black in themes/onyx/onyx.css.
+                   heading black in palettes/onyx/onyx.css.
        done when — a survey in WebKit 17.4 lists every rule that mixes two light-dark() tokens in oklab with a pure
                    black arm, and each renders there (for example mixed `in srgb`, or with a heading of #010101,
                    which is the brand call), with every gallery and example deck on onyx light loading in WebKit 17.4.

@@ -11,6 +11,9 @@
  *   dist/kit-repos/kits/     → Laticent/kits:
  *     ai/                    dist/agent-kit/, as is
  *     marp/                  dist/marp-kit/, as is
+ *     ui/                    dist/ui-kit/ui/, as is: the React ui kit (Apache-2.0, ui-kit plan on #4365)
+ *     docs/                  dist/ui-kit/site/, as is: the kits' GitHub Pages site (laticent.github.io/kits/),
+ *                            which the owner turns on in the repository's settings (branch main, folder /docs)
  *   dist/kit-repos/cabina/   → Laticent/cabina, its own marketplace named `cabina`, written only while
  *                            CABINA_PUBLISHED is on (off):
  *     .claude-plugin/marketplace.json
@@ -115,7 +118,7 @@ const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-sur
 /**
  * Whether the `lattice` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck
  * skills work outside this repository with the npm CLI: today they cite `npm run` scripts and
- * `lib/components/` paths, and lattice-decks points at files the plugin does not carry. The
+ * `lib/layouts/` paths, and lattice-decks points at files the plugin does not carry. The
  * portable-skills plan on #3832 (slice S6) turns this on; until then latticePlugin() is built and
  * tested but not published.
  */
@@ -301,26 +304,30 @@ export function skillsRepo({ lattice = LATTICE_PUBLISHED } = {}) {
   return { text, copy };
 }
 
-/** The kits repository: ai/ and marp/, as is, plus a README and the VS Code fallback. */
+/** The kits repository: ai/, marp/ and ui/, as is, the ui kit's Pages site in docs/, a README and the VS Code fallback. */
 export function kitsRepo() {
   const agent = requireKit('agent-kit');
   const marp = requireKit('marp-kit');
+  const ui = requireKit('ui-kit');
   const text = {};
   const copy = {};
   for (const f of listFiles(agent)) copy[`ai/${f}`] = path.join(agent, f);
   for (const f of listFiles(marp)) copy[`marp/${f}`] = path.join(marp, f);
+  for (const f of listFiles(path.join(ui, 'ui'))) copy[`ui/${f}`] = path.join(ui, 'ui', f);
+  for (const f of listFiles(path.join(ui, 'site'))) copy[`docs/${f}`] = path.join(ui, 'site', f);
   // Opening the repository root in VS Code works too: a root .vscode that points into marp/.
   const vscode = path.join(ROOT, 'tools/kit-repos/kits-root/.vscode');
   for (const f of listFiles(vscode)) copy[`.vscode/${f}`] = path.join(vscode, f);
   text['README.md'] = [
     '# Laticent kits',
     '',
-    'Copy-and-go kits for Lattice decks. No install, no build: take the folder you need.',
+    'Copy-and-go kits for Lattice decks and apps. No install, no build: take the folder you need.',
     '',
     '| Folder | What it is |',
     '|---|---|',
     '| [`ai/`](./ai) | **Lattice for AI**: teach any model to write Lattice decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
     '| [`marp/`](./marp) | **The Marp kit**: engine CSS, palettes, fonts, a `marp.config.cjs` and a sample deck, for VS Code or `marp-cli`. Open `marp/` as your workspace root. |',
+    '| [`ui/`](./ui) | **The ui kit**: React components for application UI, built on Radix and Tailwind v4 and themed from your palette. Start at [`ui/SKILL.md`](./ui/SKILL.md); browse it at [laticent.github.io/kits](https://laticent.github.io/kits/). |',
     '',
     `Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills)${CABINA_PUBLISHED ? ' and [Laticent/cabina](https://github.com/Laticent/cabina)' : ''}.`,
     '',

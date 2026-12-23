@@ -2,7 +2,7 @@
  * Bake-off fixtures — REAL engine output, rendered on demand, never committed.
  *
  * A synthetic `<div>` tree flatters every parser equally and answers nothing. What
- * decides this question is the markup we actually parse: deep component nesting,
+ * decides this question is the markup we actually parse: deep layout nesting,
  * inline SVG with camelCase elements, baked Mermaid, KaTeX spans. So the harness
  * renders the committed gallery through `lib/engine` and slices it.
  *

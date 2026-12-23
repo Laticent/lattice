@@ -1,0 +1,347 @@
+/* @theme mustard
+ *
+ * Lattice · Mustard palette — apothecary library
+ * ────────────────────────────────────────────────────────────────────────
+ * Editorial archive, scholarly, vintage warmth. Aged-mustard yellow on
+ * parchment with oxblood tag. The only yellow-family theme. Distinct
+ * from cuoio (saddle-tan leather) by the desaturated dusty quality and
+ * the oxblood pop. Reads as old apothecary cabinet labels.
+ *
+ * Design contract
+ * ───────────────
+ *   1. Single text-heading color on every light surface (#2A1A06 deep
+ *      sepia-near-black). Dark mode flips to warm cream on deep
+ *      sepia-brown canvas.
+ *
+ *   2. Two lightness bands for fills:
+ *        Pale band (L≈90)  — primary mermaid surfaces, accent-soft, card
+ *                            fills. Dark text reads at AA+.
+ *        Mid-tone band     — accent and text-label, aged mustard (L≈40
+ *                            light, L≈65 dark).
+ *
+ *   3. Saturation reserved for two purposes:
+ *        a. Borders. Aged mustard reads on every parchment fill.
+ *        b. Oxblood pop on second mermaid curve via mermaid-accent-warm.
+ *           The complementary partner that gives Mustard its vintage
+ *           apothecary identity (mustard + oxblood is the historical
+ *           palette of label / poison-bottle iconography).
+ *
+ *   4. Every text-bearing token clears WCAG AA (4.5:1) against the
+ *      surface it appears on, in both light and dark mode.
+ *
+ * Mechanism (mirrors indaco)
+ * ──────────────────────────
+ *   • Surfaces, ink, accent, and on-accent tokens use light-dark() so a
+ *     single `color-scheme: dark` declaration flips every descendant
+ *     lookup automatically.
+ *   • Default scheme is light at zero specificity; author overrides via
+ *     `style:` directive, `<!-- _class: dark -->`, or the mustard-dark
+ *     variant theme always win the cascade.
+ *   • Semantic signals (--pass/--fail/--warn) are self-curated as
+ *     light-dark() pairs (the variable contract), AA on both canvases;
+ *     -bg tints derive from them.
+ */
+
+@import 'lattice';
+
+:where(:root) { color-scheme: light; }
+
+:root {
+  /* ── Mustard brand axis ──────────────────────────────────────────── */
+  /* Deepened from #8C6A18 (2026-08-23). That value was ink on BOTH plain canvases —
+   * glossary terms, stats figures, every decimal-leading-zero list counter, big-number,
+   * the cards-grid / table stars, cycle's chevrons, timeline-list, split-compare —
+   * and it cleared neither: 4.35:1 on --bg and 3.89:1 on --bg-alt against a 4.5 floor. It
+   * measured as 79 sub-threshold runs across fourteen component classes on the rendered
+   * gallery, the largest single defect in the palette matrix, while every analytic gate
+   * reported mustard clean because none scored --accent AS INK on --bg / --bg-alt (the row
+   * now exists in tools/contrast-audit.js). The line below used to claim "L:5.36:1 on bg",
+   * which no gate checked and which was wrong by a full point. Now 5.31:1 / 4.75:1. */
+  --brand-accent:    #7B5D15;  /* accent (light), text-label        */
+  --brand-alt:        #6E2A1F;  /* mermaid-accent-warm (light)       */
+
+  /* ── Surfaces ──────────────────────────────────────────────────────── */
+  --bg:       light-dark(#F5EFD8, #0F0A03);      /* parchment       */
+  --bg-alt:   light-dark(#ECE3C0, #2A1F0E);
+  --bg-inverse:  #0F0A03;
+  --border:   light-dark(#8D8151, #7B694E);
+
+  /* ── Ink ramp ──────────────────────────────────────────────────────── */
+  --text-display: #F0E5C8;
+  --text-heading: light-dark(#2A1A06, #F0E5C8);     /* L:14.39:1 / D:14.62:1 */
+  --text-body:    light-dark(#4F3D1C, #BDAC78);        /* L:7.97:1 / D:8.36:1   */
+  --text-label:   light-dark(#7E5D07, #D4A848); /* L:5.27 bg / 4.72 bg-alt / D:6.20 AA */
+  --text-secondary: light-dark(#665636, #9D8E63); /* secondary prose / subtitle / caption — AA both sides */
+  --text-muted:   light-dark(#71613C, #9A885E);      /* de-emphasized TEXT — AA on --bg and --bg-alt (#1715) */
+  --muted-mark:   light-dark(#80704A, #85734A);   /* de-emphasized DECORATION — rules, hairlines, empty/skipped marks, glyph washes. 3:1 graphical, no text floor (#1715) */
+
+  /* ── Brand accent ──────────────────────────────────────────────────── */
+  --accent:      light-dark(var(--brand-accent), #D4A848); /* L:5.31:1 on bg, 4.75:1 on bg-alt / D:8.45:1 on bg */
+  /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
+   * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
+  --code-inline: light-dark(#6A5112, #d7ab4b); /* light ink deepened for AA on card (L:5.63/5.06 · D:7.76/6.04) */
+  --link:         light-dark(#755700, #d7ae4b); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: 1.1° / 2.2°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.23 · D 7.25 */
+  --link-visited: light-dark(#4c410d, #a09562); /* visited, deeper and quieter on the same hue (offsets likewise: 12.5° / 13.3°); AA likewise (L 7.88 · D 5.03); lightness differs from --link by 0.099 */
+  --accent-soft: light-dark(#FFF5C5, #302410); /* accent ink reads L:4.56:1 / D:6.85:1 (#1167: hue-preserving lighten — h 97°, ΔL +0.10; chroma compresses 0.108→0.063 because yellow hits the sRGB gamut edge as it lightens, so the old too-saturated #E8D580 becomes a pale cream --accent can clear AA on); dark lifted off --bg, which it equaled, so its panels vanished */
+  --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));    /* L:5.61:1 / D:8.45:1 */
+
+  /* ── Semantic signals — derived backgrounds only ───────────────────
+   * --pass/--warn/--fail are defined as light-dark() pairs in
+   * lattice.css :root (universal status palette). Each theme self-curates its own trio (above), per the
+   * variable contract — AA on both canvases. The -bg soft tints stay theme-local so
+   * each palette can pick its own alpha. */
+  /* Self-curated semantic trio — warm green/amber/red, AA>=4.5 on
+   * both canvases (light value vs --bg, dark value vs the dark --bg). */
+  /* RESPACED FOR THE MONOCHROMACY FLOOR. Under achromatopsia only lightness
+   * survives, so three signals need three distinct WEIGHTS against the canvas —
+   * and WCAG contrast is a function of the same luminance, which is why moving
+   * these apart moved most of this palette's composed readings UP. The trio is
+   * mutually >= 0.11 in OKLab under the condition now: 0.1188 light /
+   * 0.1198 dark, from 0.0213 / 0.0032. Hue is held; chroma yields
+   * only where the sRGB gamut clips. ANY ratio or dE quoted above this line was
+   * measured before that move and is kept as the reason a value was once chosen,
+   * not as a current reading — `npm run palette:bless` holds the live numbers.
+   * engineering/decisions/2026-08-24-status-trio-monochromacy-respacing.md */
+  --pass: light-dark(#0a4d24, #afff94);
+  --warn: light-dark(#905600, #feb657);
+  --fail: light-dark(#510004, #ef7c7d);
+  /* THE STATUS FILLS (base.tokens.css § STATUS, IN TWO JOBS). One solid per status. On the light face a deep fill that
+   * clears 4.5:1 against every surface it sits on, so it reads at the back of a lit hall (`npm run check:glance`). On
+   * the dark face a chart solid like the categories beside it (lib/palette/chart-solids.js): white at 4.6:1 on it, 3:1
+   * off the slide, done deepest and at risk lightest. `color-intensity: muted|vivid` picks the intensity. The hues are
+   * this theme's own brand and chart colors (held inside the status bands on dark); the trio keeps at least half of
+   * its recorded colorblind separation (test/fixtures/status-fill-cvd-baseline.json); the a11y palettes carry the
+   * full floors. The two exceptions also wear a SIGNAL ring. Solved by tools/curate-status-triplets.js. */
+  --pass-mark: light-dark(#3A5738, #496646);
+  --warn-mark: light-dark(#874F19, #A96419);
+  --fail-mark: light-dark(#8B2516, #C62D17);
+  --pass-mark-vivid: light-dark(#30582E, #246D21);
+  --warn-mark-vivid: light-dark(#864E00, #AD6200);
+  --fail-mark-vivid: light-dark(#911100, #CE1D00);
+  --warn-signal: light-dark(#EBA800, #E7AD00);
+  --fail-signal: light-dark(#FF6F43, #FA725B);
+  --info-mark: light-dark(#1B589E, #367CA2);
+  --info-mark-vivid: light-dark(#0056AA, #007DAF);
+  --mute-mark: light-dark(#5F5E56, #6F6D65);
+  /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the text and mark ON each status
+   * fill, and its border. Light: the slide's own paper, and the fill itself (it clears 4.5:1 against every surface).
+   * Dark: the one ink, and the status ink `--X` (a rim that stands the mid-tone fill off a tinted row or a card).
+   * Solved by tools/curate-status-triplets.js. */
+  --on-pass-mark: light-dark(#F5EFD8, #FFFFFF);
+  --on-warn-mark: light-dark(#F5EFD8, #FFFFFF);
+  --on-fail-mark: light-dark(#F5EFD8, #FFFFFF);
+  --on-info-mark: light-dark(#F5EFD8, #FFFFFF);
+  --on-mute-mark: light-dark(#F5EFD8, #FFFFFF);
+  --pass-edge: light-dark(#3A5738, var(--pass));
+  --warn-edge: light-dark(#874F19, var(--warn));
+  --fail-edge: light-dark(#8B2516, var(--fail));
+  --info-edge: light-dark(#1B589E, var(--info));
+  --mute-edge: light-dark(#5F5E56, var(--mute));
+  --pass-vivid-edge: light-dark(#30582E, var(--pass));
+  --warn-vivid-edge: light-dark(#864E00, var(--warn));
+  --fail-vivid-edge: light-dark(#911100, var(--fail));
+  --info-vivid-edge: light-dark(#0056AA, var(--info));
+  /* What a mark ON a status solid steps toward: away from the status ink, which is light on both faces, so black
+   * (risk-matrix's critical band, a state-chart status row's chip). */
+  --status-shade-mark: light-dark(#000000, #000000);
+  /* The shade under the ONE ink (category and neutral tiles): white text, so it steps toward black. */
+  --on-mark-shade: #000000;
+  --pass-bg: color-mix(in srgb, var(--pass) 12%, transparent);
+  --fail-bg: color-mix(in srgb, var(--fail) 12%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+
+  /* Tag uses --chart-2 (oxblood) — the apothecary alarm/label pop. */
+
+  /* ── Dark-panel ramp ───────────────────────────────────────────────── */
+  --code-text:     #BDAC78;
+
+  /* ── Spectrum — sepia → mustard → oxblood pop ──────────────────────── */
+  --spectrum: linear-gradient(90deg, #0F0A03 0%, #8C6A18 55%, var(--brand-alt) 100%);
+  --spectrum-vertical: linear-gradient(180deg, #0F0A03 0%, #8C6A18 55%, var(--brand-alt) 100%);
+  --spectrum-end: var(--brand-alt); /* the curated spectrum endpoint — the theme's distinctive hue, for spectrum: duo */
+}
+
+/* ── highlight.js syntax tokens ────────────────────────────────────────── */
+:root {
+  --syntax-comment:     #89785e;  /* dark amber — muted                         */
+  --syntax-keyword:     #D4A840;  /* bright mustard — control flow, italic      */
+  --syntax-builtin:     #78B8A8;  /* sage teal — functions, italic              */
+  --syntax-number:      #E8C870;  /* bright gold — numeric literals             */
+  --syntax-constant:    #C09070;  /* warm amber — booleans/null                 */
+  --syntax-string:      #A8C888;  /* sage — strings                             */
+  --syntax-entity:      #E0B840;  /* deep gold — function names, italic         */
+  --syntax-type:        #98C0B0;  /* pale teal — types/annotations              */
+  --syntax-variable:    #C8A850;  /* warm gold — variables                      */
+  --syntax-parameter:   #B8A070;  /* warm buff — parameters                     */
+  --syntax-markup:      #C87868;  /* oxblood rose — HTML tags                   */
+  --syntax-punctuation: #987e5d;  /* dark amber — operators                     */
+  --syntax-inserted:    #8ddb9c;  /* diff: added lines (green by convention; AA on this panel) */
+  --syntax-deleted:     #ff9b9b;  /* diff: removed lines */
+}
+
+:root {
+  --cat-1-pale:  light-dark(#eadeb8, #5b4506);
+  --cat-1-edge:  light-dark(#8f7118, #e4dcc3);
+  --cat-2-pale:  light-dark(#9FCEE0, #00566D);
+  --cat-2-edge:  light-dark(#004B5F, #B4D1DD);
+  --cat-3-pale:  light-dark(#D9D6FF, #453881);
+  --cat-3-edge:  light-dark(#6D5BC7, #D8D6F9);
+  --cat-4-pale:  light-dark(#BFD39D, #435900);
+  --cat-4-edge:  light-dark(#496200, #C7D5B2);
+  --cat-5-pale:  light-dark(#FFD9CD, #74321E);
+  --cat-5-edge:  light-dark(#B45031, #FBD6CA);
+  --cat-6-pale:  light-dark(#B0C7FD, #2946A7);
+  --cat-6-edge:  light-dark(#2240B3, #BECDF1);
+  --cat-7-pale:  light-dark(#BDD6BA, #0D5E0C);
+  --cat-7-edge:  light-dark(#246A21, #C6D7C5);
+  --cat-8-pale:  light-dark(#B7E0DE, #005452);
+  --cat-8-edge:  light-dark(#007A77, #C2DDDC);
+  --cat-9-pale:  light-dark(#F6D1EB, #5D3453);
+  --cat-9-edge:  light-dark(#99588A, #ECD3E5);
+  --cat-10-pale:  light-dark(#EAB8C4, #8E1247);
+  --cat-10-edge:  light-dark(#8F1D4A, #E4C3CB);
+  --cat-11-pale:  light-dark(#E6D3FF, #57317C);
+  --cat-11-edge:  light-dark(#8850C0, #E3D3F8);
+  --cat-12-pale:  light-dark(#96D0B5, #00583E);
+  --cat-12-edge:  light-dark(#004832, #AED3C1);
+
+  /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
+   * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
+   * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
+   * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
+  --cat-1-text:   light-dark(#7C5F00, #E4DCC3);
+  --cat-2-text:   light-dark(#004B5F, #B4D1DD);
+  --cat-3-text:   light-dark(#6552BE, #D8D6F9);
+  --cat-4-text:   light-dark(#496200, #C7D5B2);
+  --cat-5-text:   light-dark(#A74425, #FBD6CA);
+  --cat-6-text:   light-dark(#2240B3, #BECDF1);
+  --cat-7-text:   light-dark(#246A21, #C6D7C5);
+  --cat-8-text:   light-dark(#006F6D, #C2DDDC);
+  --cat-9-text:   light-dark(#8D4D7F, #ECD3E5);
+  --cat-10-text:  light-dark(#8F1D4A, #E4C3CB);
+  --cat-11-text:  light-dark(#8047B7, #E3D3F8);
+  --cat-12-text:  light-dark(#004832, #AED3C1);
+  /* ── end categorical on-canvas ink ── */
+
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge:  light-dark(#FFFFFF, #2A1A06);
+
+}
+
+/* ── Chart-family palette ───────────────────────────────────────────────
+ * Mustard's curation of the chart-family's two color spectrums (defined in
+ * lib/plugins/chart-family/chart-family.styles.css). The engine ships a
+ * canvas-aware Apple-hue default; untuned themes inherit it. Mustard overrides
+ * both spectrums with its audited Brand-triad pigments so charts read native to
+ * the "apothecary archive" brand instead of borrowing the cool system palette.
+ *
+ * Each hook is the `light-dark(lightCanvasVivid, darkCanvasVivid)` shape the
+ * chart-family expects: on parchment the value is a saturated pigment (it
+ * drives the wedge/bar border at full strength and a 24% tint for the fill);
+ * on deep sepia it lifts toward white via color-mix so the mark stays vivid.
+ * See design/theming.md (chart palette) and chart-family.styles.css for the contract. */
+:root {
+  /* Categorical spectrum — mustard's audited "Brand triad" pigments, ordered
+   * most-distinct-first. Light side = audited pigment; dark side = same hue
+   * lifted toward white 30% in OKLab so it pops on the deep-sepia canvas
+   * (#0F0A03). Adjacent cats clear ≥0.15 OKLab; all 8 clear ≥3:1 on both
+   * canvases. */
+  --cat-1: light-dark(#6C5500, #8A722B);  /* mustard-gold  */
+  --cat-2: light-dark(#045E76, #327D96);  /* teal          */
+  --cat-3: light-dark(#42298E, #7665CE);  /* violet        */
+  --cat-4: light-dark(#374A00, #677C3B);  /* olive         */
+  --cat-5: light-dark(#8E4229, #AF5F46);  /* oxblood       */
+  --cat-6: light-dark(#29428E, #5472C2);  /* cobalt        */
+  --cat-7: light-dark(#004B01, #42833E);  /* green         */
+  --cat-8: light-dark(#185250, #477E7C);  /* teal-green    */
+  --cat-9: light-dark(#7A3A6C, #A25E92);
+  --cat-10: light-dark(#853750, #AE5B73);
+  --cat-11: light-dark(#634386, #8766AD);
+  --cat-12: light-dark(#006547, #308364);
+
+  /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
+   * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
+   * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
+   * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
+   * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
+  --chart-cat1-ink: light-dark(#6C5500, #A08842);
+  --chart-cat2-ink: light-dark(#045E76, #4993AC);
+  --chart-cat3-ink: light-dark(#42298E, #8A7BE6);
+  --chart-cat4-ink: light-dark(#374A00, #7C9250);
+  --chart-cat5-ink: light-dark(#8E4229, #C7745B);
+  --chart-cat6-ink: light-dark(#29428E, #6887D9);
+  --chart-cat7-ink: light-dark(#004B01, #579953);
+  --chart-cat8-ink: light-dark(#185250, #5C9491);
+  --chart-cat9-ink: light-dark(#7A3A6C, #B873A8);
+  --chart-cat10-ink: light-dark(#853750, #C67088);
+  --chart-cat11-ink: light-dark(#634386, #9D7BC4);
+  --chart-cat12-ink: light-dark(#006547, #489978);
+  /* ── end chart categorical ink ── */
+
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by
+   * lib/palette/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the
+   * two ends (--cat-1 and --cat-6), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.
+   * --seq-text-N: the ramp hue as words on the page.
+   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */
+  --seq-1: light-dark(#C7C2B1, #363124);
+  --on-seq-1: light-dark(#2A1A06, #F0E5C8);
+  --seq-2: light-dark(#BCB192, #4C4226);
+  --on-seq-2: light-dark(#2A1A06, #F0E5C8);
+  --seq-3: light-dark(#B0A074, #635429);
+  --on-seq-3: light-dark(#1C1503, #FFF8E6);
+  --seq-4: light-dark(#A49058, #7A662F);
+  --on-seq-4: light-dark(#000000, #FFFFFF);
+  --seq-5: light-dark(#96803F, #917A39);
+  --on-seq-5: light-dark(#000000, #000000);
+  --seq-6: light-dark(#887029, #A78E49);
+  --on-seq-6: light-dark(#FFFFFF, #000000);
+  --seq-7: light-dark(#786118, #BCA35F);
+  --on-seq-7: light-dark(#FFFFFF, #221A07);
+  --seq-8: light-dark(#68530C, #D1B979);
+  --on-seq-8: light-dark(#FFF8E6, #2A1A06);
+  --seq-9: light-dark(#57450B, #E4D098);
+  --on-seq-9: light-dark(#F0E5C8, #2A1A06);
+  --div-1: light-dark(#57450B, #E4D098);
+  --on-div-1: light-dark(#F0E5C8, #2A1A06);
+  --div-2: light-dark(#786118, #BDA560);
+  --on-div-2: light-dark(#FFFFFF, #231C08);
+  --div-3: light-dark(#96803F, #937C3C);
+  --on-div-3: light-dark(#000000, #000000);
+  --div-4: light-dark(#B1A174, #66572D);
+  --on-div-4: light-dark(#1D1603, #FFFEFA);
+  --div-5: light-dark(#C9C2A9, #3C3526);
+  --on-div-5: light-dark(#2A1A06, #F0E5C8);
+  --div-6: light-dark(#89A0D9, #435789);
+  --on-div-6: light-dark(#0F1526, #FDFEFF);
+  --div-7: light-dark(#617FCB, #5E7BC7);
+  --on-div-7: light-dark(#000000, #000000);
+  --div-8: light-dark(#435FAD, #83A4F7);
+  --on-div-8: light-dark(#FFFFFF, #141B2C);
+  --div-9: light-dark(#2E4380, #BDD1FF);
+  --on-div-9: light-dark(#F0E5C8, #2A1A06);
+  --seq-empty: light-dark(#E1DAC0, #1F180A);
+  --div-empty: light-dark(#E1DAC0, #231C0E);
+  --seq-text-1: light-dark(#75622D, #9B8852);
+  --seq-text-2: light-dark(#5E4C14, #B4A06A);
+  --seq-text-3: light-dark(#473700, #CDB982);
+  --seq-text-4: light-dark(#2F2300, #E8D39B);
+  /* ── end ramps ── */
+
+  /* Semantic spectrum — charts that encode meaning (gantt bars, progress,
+   * status pills, state-chart, timeline). pass/warn/fail reuse mustard's
+   * inherited status trio so a gantt at-risk bar matches a --warn chip;
+   * info takes a dusty slate blue (kept clearly blue, lightly tuned toward
+   * the warm canvas); mute a warm taupe derived from --text-muted. */
+  --info: light-dark(#4F4B6F, #6BB9E8); /* dusty slate   */
+  --mute: light-dark(#584C3D, #B3A58F); /* warm taupe    */
+  --on-mark: #FFFFFF;
+  --on-cat: #FFFFFF;
+  --cat-neutral: light-dark(#665631, #83734D);
+}
+
+/* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip
+ * retired the `:root:root` duplicate that used to reach the CLI export.
+ * engineering/decisions/2026-08-24-status-trio-single-root.md */

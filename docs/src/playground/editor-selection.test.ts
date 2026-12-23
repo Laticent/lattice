@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 // The selection wash is ONE appearance with ONE owner: `::selection` in
 // styles/native-widgets.css, the browser's native highlight, which covers prose,
-// the Playground's editor, the Studio's deck editor and the Component studio's
+// the Playground's editor, the Studio's deck editor and the Layout studio's
 // CodeField alike.
 //
 // IT USED TO HAVE THREE OWNERS, and this test used to pin two of them against each
@@ -34,7 +34,7 @@ const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /** Every file that could re-grow a local selection wash or re-install the extension.
  *  The shared module is on this list deliberately: it is now the single most likely
  *  home for a re-added rule, which is exactly what makes it easy to forget. The two
- *  Studio components are here because they import `@codemirror/view` directly and are
+ *  Studio layouts are here because they import `@codemirror/view` directly and are
  *  where a `drawSelection()` would actually be installed for that surface — neither is
  *  on a route the e2e drives, so this tier is the only thing watching CodeField. */
 const EDITOR_THEMES = [

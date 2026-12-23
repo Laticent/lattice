@@ -34,7 +34,7 @@ Three decorative treatments are **baked in** today — hard-coded at each paint
 site, with no single control:
 
 1. **The spectrum ribbon.** The rainbow 3-stop gradient (`--spectrum` /
-   `--spectrum-vertical`, defined per theme) is painted on the section top border
+   `--spectrum-vertical`, defined per palette) is painted on the section top border
    (`base.elements.css:29`), the `.dark` top line (`base.modifiers.css:370`), the
    `divider` left rail (`divider.styles.css:15`), the centered `hr`
    (`base.elements.css:73`), the `list-steps` timeline spine
@@ -77,13 +77,13 @@ the repo already ships eight times (`finish:`, `mode:`, `spectrum:`, `stamp:`,
 - **deck-wide** via front matter, **per-slide** override via `<!-- _class:
   <x>-<value> -->`, **typo caught** as `unknown-<x>` by the linter;
 - **palette-blind** CSS in `lib/base/` keyed off `section.<x>-<value>`, reading
-  only `var(--spectrum/--accent/--border/--ink)` — a theme swap or `dark` recolors
+  only `var(--spectrum/--accent/--border/--ink)` — a palette swap or `dark` recolors
   it automatically;
 - **default = today's render** (the zero-config value paints exactly what ships
   now, so no existing deck moves a pixel).
 
 Crucially — **unlike the backdrop finish, these need no DOM injection.** No
-`.backdrop` div, no compositor. They toggle custom properties and pseudo-elements
+`.finish-layer` div, no compositor. They toggle custom properties and pseudo-elements
 on chrome that already exists (the section edge, the masthead hairline, the
 eyebrow `<code>`). That makes them cheap and low-blast-radius.
 
@@ -126,9 +126,9 @@ site that reads the token (bar, rails, spine, strips, hr) follows automatically 
 
 | Value | Gradient | Notes |
 |---|---|---|
-| `on` | today's 3-stop theme ribbon (the rainbow) | **default** (omit the key) |
+| `on` | today's 3-stop palette ribbon (the rainbow) | **default** (omit the key) |
 | `solid` | a single `--accent` | now token-level so it flows to every accent |
-| `duo` | two-tone `--accent → --tag-bg` (the theme's duotone partner) | quieter than rainbow |
+| `duo` | two-tone `--accent → --tag-bg` (the palette's duotone partner) | quieter than rainbow |
 | `mono` | `--accent →` a tint toward the canvas | most restrained |
 | `off` | drops the section-edge bar only — see the corrected `off` semantics below | white-label |
 
@@ -219,7 +219,7 @@ but *selected* independently, exactly like `spectrum:`/`stamp:`/`tone:` are toda
 | A deck turned into a ransom note — five accents all shouting | **Default-quiet, curated-small.** Defaults = today; accents share one token so they read as one system; ~4–5 values each. |
 | `spectrum: off` silently killed an author's `---` rule / table rails (the prior white-label bug this register was built to avoid) | **STYLE vs EDGE split.** `spectrum-edge:` touches only the bar; only the explicit `spectrum: off` STYLE blanks the shared token. |
 | An existing deck moved a pixel on upgrade | **Zero-config = current render.** Every register's default value paints exactly what ships now (verified by golden/integration decks). |
-| A new gradient looked great in one theme, muddy in another | **Palette-blind, AA-audited across the theme surface** (the #19/#21 ratchet pattern); every value is `color-mix()` of `--spectrum/--accent/--border`. |
+| A new gradient looked great in one palette, muddy in another | **Palette-blind, AA-audited across the palette surface** (the #19/#21 ratchet pattern); every value is `color-mix()` of `--spectrum/--accent/--border`. |
 | An accent broke the PDF (the backdrop gray-cloud trap) | **Flat rules + token gradients only** — no full-bleed alpha fade, so **no RICH/OPAQUE dual needed**; still export-signed-off because bytes change. |
 | Three keys drifted from three render paths | **One resolver each, shared by all three paths** (the shipped register contract); a rot-guard test + lint vocabulary, like every sibling register. |
 | A right/bottom bar corrupted the Fit Spine height math | **No `margin`** (HARD RULE #20) — edges paint via `background`/`border`, which measure cleanly. |
@@ -277,7 +277,7 @@ The confirmation round resolved all three forks:
 
 Review question: the spectrum STYLE *recolors accents that already exist* (via the
 shared token) but does not *paint a spectrum border on a card that never had one*.
-So the consolidation reached only the ~9 components + section edge + `hr` that
+So the consolidation reached only the ~9 layouts + section edge + `hr` that
 already read `--spectrum` — a generic card (`cards-grid`, `stats`, `pricing`, …)
 got nothing. Added a fourth spectrum sub-register to close that gap:
 
@@ -290,7 +290,7 @@ got nothing. Added a fourth spectrum sub-register to close that gap:
   `--spectrum` token, so it inherits the deck's STYLE automatically.
 - Covers both card forms — the post-processed `.card` div AND the native
   nested-list `> .cell-stage > ul|ol > li` tile — across cards-grid / cards-stack /
-  stats / pricing / verdict-grid. A card component added later opts in by extending
+  stats / pricing / verdict-grid. A card layout added later opts in by extending
   the selector list (documented in `base.accent-finish.css`).
 
 ## Post-review corrections (2026-07-16) — the adversarial trio
@@ -327,11 +327,11 @@ The red team + Munger found real issues, corrected here:
   inspector and the per-slide inspector, responsive across desktop / tablet / mobile
   (verified in the real Studio at 390 / 820 / 1440). Reuses the shared `CatalogSelect`
   primitive (HARD RULE #15); per-slide controls are provenance-aware ("Inherit — <deck>").
-- Theme AA/visual verification — a **representative sample** (indaco / carta / burgundy
+- Palette AA/visual verification — a **representative sample** (indaco / carta / burgundy
   / carbone, light + dark) was reviewed, not the full 16-family fan-out (per the
-  human's cost call). Any theme outside the sample is UNVERIFIED for the new gradients.
+  human's cost call). Any palette outside the sample is UNVERIFIED for the new gradients.
 - A **rot-guard test** binds the `spectrum-card` covered-component list so it can't
-  silently drift as card components are added.
+  silently drift as card layouts are added.
 
 Value breadth (all 19 values) and the representative-sample verification depth were
 **confirmed by the human** after the trio.
@@ -356,12 +356,12 @@ deck bar (read `--spectrum` directly). Expanded it into a two-axis, fully indepe
 **The enabling refactor — reusable FILL tokens.** To pin a card variant *independent of* the
 section bar, the variant gradients had to stop being locked inside the STYLE classes' `--spectrum`
 redefinition. `base.variants.css` now defines `--sp-fill-{solid,duo,mono,rainbow}-{h,v}` once
-(derived from theme primitives `--accent` / `--spectrum-solid` / `--spectrum-end`), and the
+(derived from palette primitives `--accent` / `--spectrum-solid` / `--spectrum-end`), and the
 section STYLE classes point `--spectrum` at them (DRY; byte-identical bar render, verified). The
 card rail reads its own `--sp-card-{h,v}` (auto → `--spectrum(-vertical)`; a pin → the matching
 fill), so a pinned card variant is fully decoupled from the bar.
 
-- **Rainbow-pin needs the untouched theme ribbon.** A section-level STYLE override clobbers
+- **Rainbow-pin needs the untouched palette ribbon.** A section-level STYLE override clobbers
   `--spectrum` for that section's whole subtree, so `--sp-fill-rainbow-*` is captured at **`:root`**
   — the one scope STYLE never reaches. `spectrum-card: rainbow` therefore survives a `spectrum: duo`
   deck (verified on the real PDF: cards show the full ribbon while the bar stays duo).

@@ -90,7 +90,7 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane {
 }
 /* A pane is transparent: a component root rule that paints the SLIDE's background
  * (`section.chart-frame { background: var(--bg) }`) must not paint a box over the
- * slide's own backdrop. The pane cell's own rules are rooted on the host section, so they
+ * slide's own finish layer. The pane cell's own rules are rooted on the host section, so they
  * outrank every pane twin of a component root rule (`section lat-pane.chart-frame.form`,
  * at most (0,3,2)); `[class]` lifts this one to (0,4,2). */
 section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[class],

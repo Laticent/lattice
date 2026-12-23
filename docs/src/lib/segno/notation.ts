@@ -429,7 +429,7 @@ function withoutFix(d: Diagnostic): Diagnostic {
 }
 
 /**
- * Is this span a directive at all, in PROSE (outside a slot a component declares)? Only a
+ * Is this span a directive at all, in PROSE (outside a slot a layout declares)? Only a
  * record opens one there — `{` then a non-space, non-`}`, optionally after one tag character
  * (`~{…}`, `^{…}`) — so the 95%+ of inline code that is ordinary code is rejected on its first
  * three characters and never reaches the parser. `\` in front turns it off; the caller shows

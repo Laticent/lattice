@@ -12,7 +12,7 @@
 //
 // Usage
 //   node tools/pdf-profile.mjs examples/read-along-captions.md                 # 5 warm runs, median per phase
-//   node tools/pdf-profile.mjs lib/components/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
+//   node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
 //   node tools/pdf-profile.mjs <deck> --runs 1 --cpu .scratch/compose.cpuprofile --names   # a CPU profile of the page
 //   node tools/pdf-profile.mjs <deck> --json .scratch/pdf-profile.json          # the raw per-run records too
 // Arguments after `--` go to lattice.js. `LATTICE_FIT_GRACE=off` in the environment turns grace off, as for the CLI.

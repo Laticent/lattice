@@ -291,9 +291,9 @@ test('a host that switches a plugin off gets that plugin\'s block rules off in t
 });
 
 test('the full deck model splits front matter as the engine does, and updates per edit', () => {
-	const src = '---\ntheme: x\n---\n# A\n\n---\n\n$$\nx\n$$\n';
+	const src = '---\npalette: x\n---\n# A\n\n---\n\n$$\nx\n$$\n';
 	const m = deckModel(src);
-	assert.equal(m.text.slice(0, m.bodyStart), '---\ntheme: x\n---\n');
+	assert.equal(m.text.slice(0, m.bodyStart), '---\npalette: x\n---\n');
 	assert.deepEqual(m.plugins.map((p) => p.type), ['math_block']);
 	// A `$$` edit touches a forward-scanning rule's line, so the update re-reads the deck, and still matches.
 	const next = updateDeckModel(m, src.replace('x\n$$', 'x\n'));
@@ -311,7 +311,7 @@ test('regressions from the adversarial review: math\'s cross-slide memo, and a B
 	// section-source-split reads the body as markdown-it does: a BOM after the front matter is text, not a
 	// byte to strip, so the `---` after it is not a break (the engine renders it as one literal section).
 	const { splitSourceToSections } = require('../../helpers/engine-section-sources.js');
-	assert.deepEqual(splitSourceToSections('---\ntheme: indaco\n---\n﻿---\n\n# Two\n'), ['---\n\n# Two']);
+	assert.deepEqual(splitSourceToSections('---\npalette: indaco\n---\n﻿---\n\n# Two\n'), ['---\n\n# Two']);
 });
 
 /** Every reader-visible view of a model, as comparable text: the tape token by token, the boundaries and each range list. */

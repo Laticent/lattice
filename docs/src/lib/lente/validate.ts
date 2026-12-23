@@ -10,7 +10,7 @@ import { type Diagnostic, FULL_LENS_ID, type LensBase, type LensRegistry } from 
 
 /** Every `_lens` token (include or `-`exclude) in the deck that names NO registered lens — a typo like
  *  `_lens: brif`, surfaced as an error instead of silently granting membership to a phantom lens
- *  (mirrors the codebase's `unknownComponents` guard for `_class`). Skips fenced code blocks so a
+ *  (mirrors the codebase's `unknownLayouts` guard for `_class`). Skips fenced code blocks so a
  *  DOCUMENTED example token isn't reported as a typo. */
 export function unknownLensTokens(src: string, reg: LensRegistry): string[] {
 	const known = new Set(reg.lenses.map((l) => l.id));

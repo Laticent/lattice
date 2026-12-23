@@ -293,7 +293,7 @@ is inside a function (`inFunction`). The reader reads it from the stretches its 
 with `;` and `:` inert inside a `(` or `[` block, and the first name of a declaration naming it. The two refusal readers
 #3024 left out move onto it:
 
-- **css-scan.js `findAddressStrings`** (the theme, layout and package gates): url targets, `image-set()` strings and an
+- **css-scan.js `findAddressStrings`** (the palette, layout and package gates): url targets, `image-set()` strings and an
   address-shaped string in a custom property or `@property` `initial-value`, now read from the spans.
 - **door-attr.mjs `cssRefTargets`** (the code door): every url target, every string inside a function, and an
   address-shaped string in a custom property or `initial-value`.
@@ -470,11 +470,11 @@ probed as before.
   draws the hatch for it on purpose.
 - **What reaches it.** In the real Studio, each authored channel tried here rewrites or refuses a web background
   before the probe reads it: `![bg](…)`, a `style:` rule and `<!-- _backgroundImage -->` come out as the hatch, and
-  Fabricate refuses a component whose CSS names one (`css-url-remote`). The THEME's CSS does not: the Studio fetches it
+  Fabricate refuses a layout whose CSS names one (`css-url-remote`). The THEME's CSS does not: the Studio fetches it
   (`/playground/v/<hash>/themes/<name>.css`) and the capture frame takes it as written, guarded by the frame's policy
-  alone. So a theme that names a web background reaches the probe.
+  alone. So a palette that names a web background reaches the probe.
 - **The failing arm, on the real surface.** `docs/e2e/export-missing-image.spec.ts` "the export never names a web
-  background the deck has not allowed as missing" serves the real theme sheet with one rule added that names a web
+  background the deck has not allowed as missing" serves the real palette sheet with one rule added that names a web
   picture, and drives the Studio's real PDF export. With the old `deck-export.js`, the toast said "the file ships
   without: …, https://tracker.example/pixel-9c1e.png" in Chromium (`desktop`), WebKit (`webkit-tablet`) and Firefox
   (`gecko`); Firefox named only that address. With the fix, all three pass and no request reaches the address. The
@@ -501,7 +501,7 @@ Chromium (build 1243), WebKit (2215) and Firefox (1495). Each engine reuses a lo
 `Cache-Control: no-store`, so a claim about one step holds only when that step's arm has an address of its own; the
 checker's rerun with one address per arm is what the second bullet below rests on.
 
-| Property, as a theme or deck can write it | The frame requests it (Chromium / WebKit / Firefox) |
+| Property, as a palette or deck can write it | The frame requests it (Chromium / WebKit / Firefox) |
 |---|---|
 | `background-image` (listed; the control) | yes / yes / yes |
 | `-webkit-box-reflect: below 0 url(…)` | yes / yes / no (unsupported) |
@@ -516,12 +516,12 @@ checker's rerun with one address per arm is what the second bullet below rests o
 | SVG `<feImage href>` | yes / yes / yes |
 | SVG `<use href>` (cross-origin) | no / no / no |
 
-- **The real Studio agrees.** With the capture frame's policy removed, the Studio's own PDF export requests, from a theme
+- **The real Studio agrees.** With the capture frame's policy removed, the Studio's own PDF export requests, from a palette
   carrying one rule per CSS property and a slide with an `<feImage>`: in Chromium `box-reflect`, `clip-path`, `fill`,
   `stroke`, `marker`, `mask`, `mask-box-image` and the `<feImage>`; in WebKit `box-reflect`, `mask-border`,
   `mask-box-image`, `mask` and the `<feImage>`; in Firefox the `mask` and the `<feImage>`. The renderer deletes a
   `<use href>` naming another site before the frame sees it.
-- **No sweep can stop a request.** A theme's rule applies from the frame's load, so the frame asks for its picture when
+- **No sweep can stop a request.** A palette's rule applies from the frame's load, so the frame asks for its picture when
   it first lays the slide out, before any export code runs. And resolving a computed `url()` starts its load: with one
   address per arm, an element whose rule starts to apply and is hidden in the same task makes no request, and the
   same element read with `getComputedStyle` first makes one, in all three engines. The sweep reads the value before it
@@ -537,13 +537,13 @@ checker's rerun with one address per arm is what the second bullet below rests o
   properties, the picture the policy gives. Reading the unlisted properties too would change export bytes for decks
   that name them and save no request.
 - **The guard, on the real surface.** `docs/e2e/export-missing-image.spec.ts` "the export requests no web picture through
-  a property the sweep does not read" serves the real theme sheet with one rule per CSS property above, each naming its
+  a property the sweep does not read" serves the real palette sheet with one rule per CSS property above, each naming its
   own address, plus a slide with an SVG `<feImage>`, and drives the Studio's real PDF export in Chromium (`desktop`),
   WebKit (`webkit-tablet`) and Firefox (`gecko`). It asserts that no request reaches any address. Each property is
   held in the engines that request it (the table): `mask-border-source` only in WebKit, the SVG paint references and
   `clip-path` only in Chromium. With `buildSrcdoc`'s `csp` default turned off, it fails in all three, naming the
   addresses listed above.
-- **A defect on the same path, fixed here.** The checker found that a theme with any web picture the deck has not
+- **A defect on the same path, fixed here.** The checker found that a palette with any web picture the deck has not
   allowed made every export toast "the export could not load every image", in a deck with nothing missing. The camera
   reads every `url()` in the page's CSS through `studioDataUri`, which refuses the address, and `shootSection` counted
   each refusal as a lost picture: the same harm the probe fix above removed from the probe. Both now read one rule,
@@ -574,7 +574,7 @@ browser loads carries neither spine reader** (only the lint bundle does). The CS
   `</styles>` read as its end, `<!-->`, `<!--->` and `--!>` not read as comment ends, a `<noscript>` (or `<iframe>`,
   `<noembed>`, `<noframes>`) body read as markup, and a `<style>` left open not widened. The closer itself
   (`rawTextClose`) equals `rawTextEnd` on 20,000 fuzzed tails.
-- **Bytes.** The 14 shipped decks that render a pane (`examples/`, `exemplars/`, the baseline decks, the component
+- **Bytes.** The 14 shipped decks that render a pane (`examples/`, `exemplars/`, the baseline decks, the layout
   galleries) give the same HTML, hash for hash, before and after.
 - **The scan's known limits**, named in the test: a `<style` inside another tag (an attribute value, or `</iframe<style>`,
   one end tag), a bogus comment (`<!x …>`), foreign content, and a double-escaped `<script>` (its text can get pane twins). There the scan can widen text that is not a style
@@ -618,7 +618,7 @@ fallback.**
   typed has no text, scores 0 against the search and stays `null`. A retype rescored it against the same empty value.
   Only a cleared search, which renders every row, gave it text, which is why reopening worked. Read in the real Studio:
   with the toolbar's Fix all enabled, the open palette's DOM held one `[cmdk-item]`, the lesson row.
-- **The fix.** Every `CommandItem` in the Actions, Layout, Switch deck and Theme groups names its `value`, set to the
+- **The fix.** Every `CommandItem` in the Actions, Layout, Switch deck and Palette groups names its `value`, set to the
   text cmdk read before, so scoring and `data-value` are unchanged. The Learn group keeps its rows mounted for the same
   reason (its own comment) and now points here.
 - **The guard, without a race (HARD RULE #32).** `docs/e2e/studio-palette-late-row.spec.ts` holds the lint core

@@ -56,7 +56,7 @@ const { execFileSync } = require('node:child_process');
 const { hexToOklch, rgbToHex } = require('../lib/core/color');
 
 const REPO = path.resolve(__dirname, '..');
-const DEFAULT_DECK = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const DEFAULT_DECK = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 const DEFAULT_FLOOR = 0.03;
 
 function parseArgs(argv) {

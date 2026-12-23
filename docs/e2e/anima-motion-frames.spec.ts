@@ -47,7 +47,7 @@ const SEEDED = 'e2e-anima-frames-seeded';
 // makes every rendered chart eligible — no per-slide marker, the default Build style.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 motion: on
 ---
 

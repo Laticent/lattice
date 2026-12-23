@@ -98,7 +98,7 @@ describe('mermaid-init-merge', () => {
   });
 
   test('an author-pinned Mermaid theme still wins outright', { timeout: TIMEOUT }, () => {
-    // `theme: forest` is an explicit opt-out of the palette; the engine stands
+    // `palette: forest` is an explicit opt-out of the palette; the engine stands
     // down rather than painting over it.
     const rect = ruleFor(3, '\\.cluster rect');
     assert.match(rect, /fill:\s*#cdffb2/i, 'forest cluster fill survived');

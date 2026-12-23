@@ -59,15 +59,16 @@ test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name
 	await expect(deckSwitcher(page)).toContainText('Kept by a tap');
 });
 
-// The switcher counts a saved deck's slides when it OPENS (studio-store `deckMetaFor`), not when the
+// The switcher reads a saved deck's stored page count when it OPENS (studio-store `deckMetaFor`), not when the
 // list loads at boot (engineering/decisions/2026-11-09-studio-react-mount-profile.md §4 lever 2). Both
 // rows must still read right: the active deck's from the live editor, the other deck's from storage.
-test('the switcher labels the active deck and a saved deck with their slide counts', async ({ page }) => {
+test('the switcher labels the active deck and a saved deck with their page counts', async ({ page }) => {
 	await gotoStudio(page);
-	const first = (await deckSwitcher(page).textContent()) ?? '';
-	const firstCount = /(\d+ slides?)$/.exec(first.trim())?.[1];
-	expect(firstCount, `no slide count in the switcher button: "${first}"`).toBeTruthy();
-	const firstTitle = first.trim().slice(0, -(firstCount as string).length).trim();
+	// The chip names the deck's pages as last known, in one unit and with no hedge ("6 pages"; owner, 2026-12-22, event
+	// a4895bb3).
+	const [firstTitle, label = ''] = (await deckSwitcher(page).innerText()).split('\n').map((s) => s.trim());
+	const pages = /^(\d+) pages?$/.exec(label)?.[1];
+	expect(pages, `no page count in the switcher button: "${firstTitle}" / "${label}"`).toBeTruthy();
 
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
@@ -75,9 +76,11 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 
 	await page.locator('header').getByRole('button', { name: /Untitled deck/ }).first().click();
 	const rows = page.getByRole('menuitem');
-	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its row reads "No slides" until the first keystroke.
-	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No slides');
-	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(firstCount as string);
+	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its active row reads "No pages" until the first
+	// keystroke. The other deck's row reads its count when the menu opens (`deckMetaFor`; a built-in's ships measured by
+	// the PDF's render, builtin-pages.json): the same number the chip read, exactly.
+	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No pages');
+	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(new RegExp(`\\b${pages} pages?$`));
 });
 
 // Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
@@ -129,11 +132,11 @@ test('hovering a deck row in the switcher shows its trash in place, and the row 
 	await expect(trash).toBeVisible();
 	expect(await row.boundingBox()).toEqual(rowBefore);
 	expect(await menu.boundingBox()).toEqual(menuBefore);
-	// The row is named by its title and slide count, never by the trash it now shows.
-	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	// The row is named by its title and page count, never by the trash it now shows.
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ pages?$/);
 });
 
-// The keyboard: the highlight keeps the slide count (the trash is a mouse's and a finger's), and Delete deletes the
+// The keyboard: the highlight keeps the page count (the trash is a mouse's and a finger's), and Delete deletes the
 // highlighted deck, with Undo on the notice as for the trash.
 test('the keyboard highlight keeps a deck row as it is, and Delete or Backspace deletes the highlighted deck', async ({ page }) => {
 	await gotoStudio(page);
@@ -143,7 +146,7 @@ test('the keyboard highlight keeps a deck row as it is, and Delete or Backspace 
 	await row.focus();
 	await expect(row).toHaveAttribute('data-highlighted', '');
 	await expect(page.getByRole('button', { name: 'Delete Q3 Board Review' })).toBeHidden();
-	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ pages?$/);
 	await page.keyboard.press('Delete');
 	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
 	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' })).toHaveCount(0);

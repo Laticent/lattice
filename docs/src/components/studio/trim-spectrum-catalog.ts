@@ -29,17 +29,17 @@ export const TRIM_SPECTRA: TrimSpectrumEntry[] = [
 	},
 	{
 		name: 'rainbow', label: 'Rainbow',
-		blurb: 'The theme’s full rainbow ribbon on table rails, the timeline spine, code strips and rules.',
+		blurb: 'The palette’s full rainbow ribbon on table rails, the timeline spine, code strips and rules.',
 		swatch: { background: RULE('var(--spectrum, linear-gradient(var(--accent), var(--accent)))') },
 	},
 	{
 		name: 'solid', label: 'Solid',
-		blurb: 'The theme’s distinctive solid accent on the structure.',
+		blurb: 'The palette’s distinctive solid accent on the structure.',
 		swatch: { background: RULE('linear-gradient(var(--spectrum-solid, var(--accent)), var(--spectrum-solid, var(--accent)))') },
 	},
 	{
 		name: 'duo', label: 'Duo',
-		blurb: 'A two-tone gradient — the accent into the theme’s spectrum endpoint.',
+		blurb: 'A two-tone gradient — the accent into the palette’s spectrum endpoint.',
 		swatch: { background: RULE('linear-gradient(90deg, var(--accent), var(--spectrum-end, var(--accent)))') },
 	},
 	{

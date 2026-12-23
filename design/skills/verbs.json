@@ -34,7 +34,7 @@
       "cli": "lattice layouts docs <layout>",
       "match": "lattice layouts docs (?!base\\b|registers\\b|plugin/)",
       "studio": "the `read_component` tool",
-      "repo": "lib/components/<bucket>/<layout>/<layout>.docs.md"
+      "repo": "lib/layouts/<bucket>/<layout>/<layout>.docs.md"
     },
     {
       "verb": "read a plugin's docs",
@@ -75,8 +75,8 @@
       "verb": "list the palettes",
       "cli": "lattice packages list --type theme",
       "match": "lattice packages list --type theme\\b",
-      "studio": "the theme list in your instructions and the `set_theme` tool",
-      "repo": "ls themes/"
+      "studio": "the theme list in your instructions and the `set_palette` tool",
+      "repo": "ls palettes/"
     }
   ]
 }

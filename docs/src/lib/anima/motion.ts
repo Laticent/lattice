@@ -125,7 +125,7 @@ export function speedToDurationMs(speed: MotionSpeed, markCount: number): number
  *  chart: `line.transform.js` puts `data-mark` only on the per-category hit rect it draws for a
  *  detail bullet, so `motion: on` built every other chart and skipped the commonest one. Every chart
  *  kernel already declares roles on its marks (the line's paths and points too), so the role is the
- *  honest target. Measured over the chart bucket, the line is the only component the widening adds
+ *  honest target. Measured over the chart bucket, the line is the only layout the widening adds
  *  (`npm run check:modifier-effects`, lib/core/modifier-effects.generated.json). `MOTION_TARGET_SEL`
  *  is the ONE copy: `tools/check-modifier-effects.js` measures `chart-marks` with it. */
 export const MOTION_TARGET_SEL = 'svg [data-mark], svg [data-anima-role]:not([data-anima-role="label"])';

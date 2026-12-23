@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: burgundy
+palette: burgundy
 pagination: true
 footer: "Burgundy · secondary + label tiers, light & dark"
 ---

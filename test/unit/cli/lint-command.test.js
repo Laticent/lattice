@@ -18,7 +18,7 @@ const run = (...args) => spawnSync(process.execPath, [CLI, 'lint', ...args], { e
 
 const OLD_DECK = [
   '---',
-  'theme: indaco',
+  'palette: indaco',
   'marks: tone ink vivid',
   '---',
   '',
@@ -114,7 +114,7 @@ test('usage: --help exits 0; no file, and the repo-only --all, exit 2', () => {
 // It must rewrite the bold lead and ONLY the rule it names: the retired `marks:` key in the same deck stays as written.
 const BOLD_DECK = [
   '---',
-  'theme: indaco',
+  'palette: indaco',
   'marks: tone ink vivid',
   '---',
   '',

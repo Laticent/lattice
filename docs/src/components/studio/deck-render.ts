@@ -12,6 +12,7 @@ import { createThemeFetcher } from '@/lib/theme-fetch';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import * as hiddenSlides from '../../../../lib/core/hidden-slides.mjs';
+import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { OverflowMarker } from './studio-store';
@@ -53,7 +54,7 @@ export type DeckRender = {
 	dagreUrl?: string;
 	/** Who a clipped slide's marker speaks to in the exported file (lib/core/resolve-overflow-marker.js). Set by the export entry points, never by `buildDeckRender`: the Studio's own measuring and reading views stay on the authoring default. */
 	overflowMarker?: OverflowMarker;
-	/** The engine's FLAT pack (`styles: 'flat'`), wrapper-stripped, with the local component
+	/** The engine's FLAT pack (`styles: 'flat'`), wrapper-stripped, with the local layout
 	 *  CSS after it. Present only when the caller asked for the flat mode — a host that shows
 	 *  slide content outside a slide (the Reading view). */
 	flatCss?: string;
@@ -162,12 +163,22 @@ export async function buildDeckRender(
 	// Every surface built from this render is a reader's view (an export, the print panel, the Article, narration), so a
 	// hidden slide leaves here, once, off the engine's own mark.
 	const shown = hiddenSlides.withoutHiddenSlides(out.html, splitSections);
+	// The deck's front-matter `style:`, as the CLI export writes it (`exportGlobalCss` through the engine bundle), sits
+	// after the theme and before the saved local-component CSS: the CLI's order (engineering/decisions/2026-12-22-positional-css.md
+	// §3b). Read against the full render, so a hidden slide still counts for a positional rule and its pane classes count.
+	// In-slide `<style>` tags never reach it. '' for a deck with no `style:`, whose css keeps its bytes.
+	// `css` is the scoped sheet, so the author's rules are raised as it is, to rank against the theme as they do in the CLI;
+	// `flatCss` keeps the CLI's own shape, the text as written after the flat sheet (lib/export/author-css.js `deckStyleCss`).
+	const deckPart = (scoped: boolean) => {
+		const text = sanitizeStyleText(PG.deckStyleCss?.(source, out.html, { scoped }) ?? '');
+		return text ? `\n/* front-matter style */\n${text}` : '';
+	};
 	return {
 		html: shown.html,
 		hidden: shown.hidden,
 		// Saved local-component CSS (extraCss) rides last so the deck's `.<name>`
 		// slides export with their styles — same composition as the live preview.
-		css: out.css + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
+		css: out.css + deckPart(true) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
 		mode,
 		geom: { w: out.width || 1280, h: out.height || 720 },
 		runtimeUrl: options.runtimeUrl,
@@ -175,7 +186,7 @@ export async function buildDeckRender(
 		dagreUrl: options.dagreUrl,
 		webOrigins: options.webOrigins ?? [],
 		...(out.flatCss !== undefined
-			? { flatCss: unwrapFlatSheet(out.flatCss) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '') }
+			? { flatCss: unwrapFlatSheet(out.flatCss) + deckPart(false) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '') }
 			: {}),
 	};
 }

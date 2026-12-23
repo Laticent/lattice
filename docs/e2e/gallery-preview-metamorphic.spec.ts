@@ -204,7 +204,7 @@ async function stepTo(page: Page, top: number, stride = 300) {
  * contracts answer identically — and it is the question the reader actually has: is there a
  * painted slide ON this card.
  *
- * Returns the LABEL too, so the recycle relation can ask "did THIS component come back
+ * Returns the LABEL too, so the recycle relation can ask "did THIS layout come back
  * painted" without a second, differently-shaped walk. The label comes off the tile's own
  * control (`aria-label="Insert …"`), which survives a recycle because it is the tile's, not
  * the frame's.
@@ -389,7 +389,7 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 				else await reopen(page, compact);
 				await firstBandPainted(page);
 				// PRIME THE POOL before the first count, so (c) compares against a pool at its high-water
-				// mark. The pool makes a slot for a tile SHAPE (a Mermaid tile, a local component's CSS)
+				// mark. The pool makes a slot for a tile SHAPE (a Mermaid tile, a local layout's CSS)
 				// only when one of its 220ms passes runs while that tile is in band, and a flick crosses
 				// rows faster than that: which shapes a flick catches depends on where its passes happen
 				// to fall. Measured at 1440x900 under 8-way load, 5 runs in 8 failed (c) with 5 to 9
@@ -512,7 +512,7 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 		await firstBandPainted(page);
 		await quiesced(page);
 
-		// What each tile on screen IS and whether it actually painted: the component's label,
+		// What each tile on screen IS and whether it actually painted: the layout's label,
 		// taken from the tile's own control (stable across a recycle), mapped to whether a
 		// rendered slide is showing on it — the thing a recycle could silently lose.
 		//
@@ -543,7 +543,7 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 		// THE RELATION, and the one that makes the other five mean anything. Every count relation
 		// above is satisfied perfectly by a window that mounts NOTHING; this one requires each tile
 		// that was painted before the round-trip to be mounted and painted after it — same
-		// component, still rendering a slide, not a blank frame the counts would happily certify.
+		// layout, still rendering a slide, not a blank frame the counts would happily certify.
 		const lost = names.filter((k) => before[k] && after[k] !== true);
 		expect(lost, `these tiles were painted before a recycle round-trip and are blank or gone after it: ${lost.join(' · ')}`).toEqual([]);
 	});
@@ -557,8 +557,8 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 
 		// Any tile that HAS looks — the toggle's accessible name carries the variant count.
 		const toggle = page.getByRole('button', { name: /looks — \d+ variants?/ }).first();
-		// The first bands always hold a component with looks; if none shows its toggle, that is the regression (HARD RULE #33).
-		await expect(toggle, 'no component in the first bands exposes a variant-looks toggle').toBeVisible();
+		// The first bands always hold a layout with looks; if none shows its toggle, that is the regression (HARD RULE #33).
+		await expect(toggle, 'no layout in the first bands exposes a variant-looks toggle').toBeVisible();
 		await toggle.scrollIntoViewIfNeeded();
 		await quiesced(page);
 		const beforeVisible = await visible(page);
@@ -586,7 +586,7 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 	});
 	test('MR-7 · crossing the phone breakpoint keeps the gallery and its documents', async ({ page }, testInfo) => {
 		// A rotated phone or an iPad in Split View crosses the breakpoint. The gallery's phone sheet
-		// and desktop dialog were two components, so the crossing unmounted one and every frame with
+		// and desktop dialog were two React components, so the crossing unmounted one and every frame with
 		// it: 14 fresh documents on the next open (measured by the adversarial review). They are one
 		// persistent host now, re-dressed at the breakpoint.
 		test.skip(testInfo.project.name !== 'desktop', 'drives its own viewport sizes');
@@ -600,9 +600,19 @@ test.describe('add-slide gallery — metamorphic relations over the live-preview
 		await expect.poll(() => galleryShown(page), { timeout: 20_000 }).toBe(false);
 		const before = await documentsMade(page);
 		const size = page.viewportSize() ?? { width: 1440, height: 900 };
-		// Wait on the gallery's own re-dress, not a clock: the kept box draws the phone sheet
-		// (`bottom-0`) or the centered dialog (`top-[50%]`).
-		const dressedAs = () => page.evaluate(() => document.querySelector('[data-slot="persistent-surface-box"]')?.className.includes('top-[50%]') ? 'dialog' : 'sheet');
+		// Wait on the gallery's own re-dress, not a clock. The kept box carries the house class of
+		// the form it is dressed as: `lx-sheet` for the phone sheet (ui/sheet.tsx), `lx-dialog-motion`
+		// for the centered dialog (ui/dialog.tsx). Named classes, not layout utilities: this used to
+		// read `top-[50%]`, which #4421 replaced with a visual-viewport transform, so every run read
+		// "sheet" (20 of 20 on main). A missing box reads `none`, so neither poll can pass on nothing.
+		// The gallery's box, found by its search field (docked on the phone, in the header on the
+		// dialog): other persistent surfaces (Share, the phone's layout menu) keep a box of their own.
+		const dressedAs = () =>
+			page.evaluate(() => {
+				const box = [...document.querySelectorAll('[data-slot="persistent-surface-box"]')].find((b) => b.querySelector('input[aria-label="Search slides"]'));
+				return box?.classList.contains('lx-sheet') ? 'sheet' : box?.classList.contains('lx-dialog-motion') ? 'dialog' : 'none';
+			});
+		expect(await dressedAs(), 'the gallery was not dressed as the dialog before the crossing').toBe('dialog');
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect.poll(dressedAs, { message: 'the gallery was not re-dressed as the phone sheet' }).toBe('sheet');
 		await page.setViewportSize(size);

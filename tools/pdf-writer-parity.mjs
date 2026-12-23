@@ -29,7 +29,7 @@ import path from 'node:path';
 // On-demand, like the regression gate — never a CI step: two Chrome renders per deck.
 //
 // Usage:
-//   node tools/pdf-writer-parity.mjs --galleries            # every lib/components/**/*.gallery.md
+//   node tools/pdf-writer-parity.mjs --galleries            # every lib/layouts/**/*.gallery.md
 //   node tools/pdf-writer-parity.mjs deck.md other.md       # named decks
 //     --jobs N        parallel decks (default 4)
 //     --fuzz P        per-channel tolerance (default 8%, text anti-aliasing differs by writer)
@@ -54,7 +54,7 @@ const flagsWithValue = new Set(['--jobs', '--fuzz', '--montages', '--out', '--or
 let decks = argv.filter((a, i) => !a.startsWith('--') && !flagsWithValue.has(argv[i - 1]));
 if (argv.includes('--galleries')) {
 	const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.gallery.md') ? [path.join(d, e.name)] : []));
-	decks = decks.concat(walk(path.join(ROOT, 'lib', 'components')), walk(path.join(ROOT, 'lib', 'plugins')));
+	decks = decks.concat(walk(path.join(ROOT, 'lib', 'layouts')), walk(path.join(ROOT, 'lib', 'plugins')));
 }
 if (!decks.length) {
 	console.error('usage: node tools/pdf-writer-parity.mjs [--galleries] [deck.md …]');

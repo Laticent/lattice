@@ -1,11 +1,11 @@
 /**
  * Unit: the projection-font-scale rules in lib/authoring/lint-core.js —
- * `capacity-scale` for a counted component and for a `code` block
+ * `capacity-scale` for a counted layout and for a `code` block
  * (engineering/decisions/2026-09-25-font-scale-fit.md).
  *
  * What is pinned, and why:
- *   · the rules are SILENT at the designed size for a component with a `capacity` block
- *     (its crowd / overflow rules own that size); a component with none (list-tabular,
+ *   · the rules are SILENT at the designed size for a layout with a `capacity` block
+ *     (its crowd / overflow rules own that size); a layout with none (list-tabular,
  *     glossary) is judged at its measured laptop row, or nothing would count its rows;
  *   · the deck-wide front-matter `class:` counts, not only a slide's own `_class:`
  *     (the engine appends it to every section — the case the repro deck uses);
@@ -83,7 +83,7 @@ describe('capacity-scale — a counted component', () => {
     assert.deepEqual(lint(deck('scale-xl', slide('cycle', n, 'plans it'))), []);
   });
 
-  test('past the DESIGNED-size row of a render-checked component, it says a smaller size cannot save the slide', () => {
+  test('past the DESIGNED-size row of a render-checked layout, it says a smaller size cannot save the slide', () => {
     // premise is LAPTOP_JUDGED: its laptop row was checked against a render (6 rows of 14 words
     // fit, 7 clip), and its `hard` (8) sits above that row.
     const designed = core.SCALE_CAPACITY.premise['14'][0];
@@ -504,7 +504,7 @@ describe('capacity-scale — the row a real slide is judged by (#2361 P2)', () =
     assert.equal(core.endsWithCallout('## H.\n\n<!--\n> a note\n-->'), false);
   });
 
-  test('a component with a venue row but no capacity block is judged, and never claims a 1x clip', () => {
+  test('a layout with a venue row but no capacity block is judged, and never claims a 1x clip', () => {
     const vv = { names: new Set(['compare-prose']), modifiers: new Set(['vertical']), capacity: {} };
     const side = (t) => `- ${t}\n  - ${Array.from({ length: 18 }, (_, i) => `w${i}`).join(' ')}.`;
     const src = `---\nmarp: true\nlogo: logo.svg\nvenue: hall\n---\n\n<!-- @meta{layout=compare-prose, class=vertical} -->\n\n## H.\n\n${side('A')}\n${side('B')}\n\n> The line to remember.\n`;
@@ -559,7 +559,7 @@ describe('spot-scale — a scale or venue on some slides, not the deck', () => {
 });
 
 describe('withCompact — a budget that knows `compact` (#2361 P3)', () => {
-  const qa = require('../../../lib/components/inventory/q-and-a/q-and-a.manifest.json').capacity;
+  const qa = require('../../../lib/layouts/inventory/q-and-a/q-and-a.manifest.json').capacity;
   const v = { names: new Set(['q-and-a']), modifiers: new Set(['compact']), capacity: { 'q-and-a': qa } };
   const pairs = (n) => Array.from({ length: n }, (_, i) => `- Question ${i + 1}?\n  - A short answer.`).join('\n');
   const run = (cls, n) => core.lintTextWith(`---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## H.\n\n${pairs(n)}\n`, v).filter((f) => /^capacity-/.test(f.rule));
@@ -583,7 +583,7 @@ describe('withCompact — a budget that knows `compact` (#2361 P3)', () => {
 });
 
 describe('withCompact at a venue', () => {
-  const qa = require('../../../lib/components/inventory/q-and-a/q-and-a.manifest.json').capacity;
+  const qa = require('../../../lib/layouts/inventory/q-and-a/q-and-a.manifest.json').capacity;
   const v = { names: new Set(['q-and-a']), modifiers: new Set(['compact']), capacity: { 'q-and-a': qa } };
   const pairs = (n) => Array.from({ length: n }, (_, i) => `- Question ${i + 1}?\n  - A short answer.`).join('\n');
   // Six pairs: one past even the compact row at huddle (bare 4, compact 5; re-measured 2026-09-29).
@@ -600,7 +600,7 @@ describe('withCompact at a venue', () => {
   test('a compact slide is judged by the measured compact row, not the bare one', () => {
     // At conference q-and-a bare holds 3 and compact 4 (calibrate-capacity --variant compact,
     // re-measured 2026-09-29 with questions at --fs-body and titles scaling; huddle's rows meet
-    // the component's `hard` of 4, which caps both, so conference is where they differ).
+    // the layout's `hard` of 4, which caps both, so conference is where they differ).
     const conf = (n) => core.lintTextWith(`---\nmarp: true\nvenue: conference\n---\n\n<!-- @meta{layout=q-and-a, class=compact} -->\n\n## H.\n\n${pairs(n)}\n`, v).filter((f) => f.rule === 'capacity-scale');
     const out = conf(5);
     assert.equal(out.length, 1, 'five pairs are one past the compact conference row');
@@ -718,7 +718,7 @@ test('a row of 0 says the venue holds not one element, and never "keep 0"', (t) 
   assert.doesNotMatch(f.fix, /Keep 0/);
 });
 
-describe('capacity-scale — the designed size, for a component with no `capacity` block', () => {
+describe('capacity-scale — the designed size, for a layout with no `capacity` block', () => {
   const v = { names: new Set(['list-tabular', 'glossary']), modifiers: new Set(), capacity: {} };
   const run = (body, fm = '') => core.lintTextWith(`---\nmarp: true\n${fm}---\n\n${body}`, v).filter((x) => x.rule === 'capacity-scale');
   const rows = (n) => Array.from({ length: n }, (_, i) => `${i + 1}. Row ${i} name\n   - A short detail line for row number ${i} here.`).join('\n');
@@ -756,7 +756,7 @@ describe('capacity-scale — the designed size, for a component with no `capacit
   });
 });
 
-describe('capacity-scale — the designed size, for a component whose `hard` sits above its row', () => {
+describe('capacity-scale — the designed size, for a layout whose `hard` sits above its row', () => {
   const v = { names: new Set(['premise', 'timeline-list']), modifiers: new Set(), capacity: { premise: { axis: 'item', min: 3, sweet: 4, soft: 6, hard: 8 } } };
   const run = (body) => core.lintTextWith(`---\nmarp: true\n---\n\n${body}`, v).filter((x) => x.rule === 'capacity-scale');
   const premiseRows = (n) => Array.from({ length: n }, (_, i) => `1. Term ${i}\n   - A clause of about nine words that frames row ${i}.\n   - Why it matters?`).join('\n');
@@ -863,7 +863,7 @@ describe('a list or card slide is judged by the LINES its text wraps to (Amendme
     assert.equal(core.rowsAt('list', ['list'], '## H.\n\n- a\n\n```js\nx();\n```'), null, 'a fence');
     assert.equal(core.rowsAt('list', ['list'], '- a'), null, 'no heading');
     assert.equal(core.rowsAt('list', ['list'], '## H.\n\n- a\n  - b\n    - c'), null, 'a third level');
-    assert.equal(core.rowsAt('cycle', ['cycle'], '## H.\n\n- a'), null, 'a component with no rows');
+    assert.equal(core.rowsAt('cycle', ['cycle'], '## H.\n\n- a'), null, 'a layout with no rows');
   });
 
   test('a comment, the eyebrow and the callout are read, not taken for content', () => {
@@ -985,13 +985,13 @@ describe('a list or card slide is judged by the LINES its text wraps to (Amendme
     const slide = `<!-- @meta{layout=list, class=takeaway} -->\n\n## H.\n\n${nested(6)}\n`;
     const find = (fm) => core.lintTextWith(`---\nmarp: true\nsize: 4k\nvenue: hall\n${fm}---\n\n${slide}`, v).filter((f) => f.rule === 'capacity-scale');
     assert.match(find('')[0].message, /text runs about \d+% too long/);
-    for (const fm of ['class: sketch\n', 'meta: "Q3 review"\n', 'logo: logo.svg\n', 'preset: brand\n']) {
+    for (const fm of ['class: sketch\n', 'meta: "Q3 review"\n', 'logo: logo.svg\n', 'theme: brand\n']) {
       assert.ok(find(fm).every((f) => !/text runs about \d+% too long/.test(f.message)), `${fm.trim()} keeps the count row`);
     }
-    assert.match(find('theme: indaco\npagination: true\nheader: "H"\n')[0].message, /text runs about \d+% too long/, 'inert keys ride along');
+    assert.match(find('palette: indaco\npagination: true\nheader: "H"\n')[0].message, /text runs about \d+% too long/, 'inert keys ride along');
   });
 
-  test('the generated table: rows per component, one shared frame, `ordered` carrying only what differs', () => {
+  test('the generated table: rows per layout, one shared frame, `ordered` carrying only what differs', () => {
     const V = require('../../../lib/authoring/venue-capacity.generated.js');
     assert.deepEqual(Object.keys(V.rows).sort(), ['cards-grid', 'compare-prose', 'cycle', 'list', 'list-steps']);
     assert.ok(V.rowFrame.heading && V.rowFrame.eyebrow && V.rowFrame.callout);
@@ -1011,7 +1011,7 @@ describe('a count row reads the slide a real deck writes (#2361 P2, 2026-10-05)'
     ['Baseline', 'The last approved result that a new one is compared against.'],
     ['CI, the build', 'Automated checks that run on every proposed change.'],
     ['Commit', "One saved change in the project's history."],
-    ['Conformance test', 'A test that proves a component keeps its written promises.'],
+    ['Conformance test', 'A test that proves a layout keeps its written promises.'],
     ['Context window', 'Everything the model can see at one moment.'],
     ['Deprecate', 'Mark something as on its way out, while it still works.'],
     ['Dot folder', 'A folder whose name starts with a dot, like .claude, hidden by default.'],
@@ -1274,7 +1274,7 @@ describe('list-steps registers and the split-panel points column are judged by l
 
   // gallery.md slide 18: a `watermark` column with a sub-heading, a paragraph and three numbered
   // points. It clips there at conference by 81 px and fits at huddle; the count row was silent.
-  const watermark = `<!-- @meta{layout=split-panel, class=watermark} -->\n\n## Scoring Model Deep Dive\n\n\`Section 02\`\n\n### What this section covers\n\nThe scoring model is the most configurable component, and therefore the most argued about. This section covers the three dimensions, how weights are set initially, and how calibration updates them over time.\n\n1. Confidence\n   - How many independent sources corroborate the signal. Ranges 1–5.\n1. Recency\n   - Time-decay applied from signal date to scoring date. Half-life is team-configurable.\n1. Strategic Relevance\n   - Manual score from the signal owner. Ranges 1–5. Requires justification above 4.\n`;
+  const watermark = `<!-- @meta{layout=split-panel, class=watermark} -->\n\n## Scoring Model Deep Dive\n\n\`Section 02\`\n\n### What this section covers\n\nThe scoring model is the most configurable layout, and therefore the most argued about. This section covers the three dimensions, how weights are set initially, and how calibration updates them over time.\n\n1. Confidence\n   - How many independent sources corroborate the signal. Ranges 1–5.\n1. Recency\n   - Time-decay applied from signal date to scoring date. Half-life is team-configurable.\n1. Strategic Relevance\n   - Manual score from the signal owner. Ranges 1–5. Requires justification above 4.\n`;
 
   test('a points column is judged by its lines (gallery slide 18)', () => {
     assert.deepEqual(run('huddle', watermark), []);
@@ -1371,7 +1371,7 @@ describe('list-steps registers and the split-panel points column are judged by l
 // A claim grows the stage, so a slide under one is judged by the budget measured with it, and an
 // over-budget slide is told the smallest claim that holds it (2026-11-20-coda-and-marp-parity.md §9).
 describe('withClaim — the budget follows the claim', () => {
-  const cl = require('../../../lib/components/inventory/checklist/checklist.manifest.json').capacity;
+  const cl = require('../../../lib/layouts/inventory/checklist/checklist.manifest.json').capacity;
   const v = { names: new Set(['checklist']), modifiers: new Set(['claim-framed', 'claim-quiet', 'claim-hero']), capacity: { checklist: cl } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}`).join('\n');
   const run = (cls, n, fm = '') => core.lintTextWith(`---\nmarp: true\n${fm}---\n\n<!-- @meta{class=${cls}} -->\n\n## H.\n\n${items(n)}\n`, v).filter((f) => f.rule === 'capacity-overflow');
@@ -1406,7 +1406,7 @@ describe('withClaim — the budget follows the claim', () => {
 // A per-family `wide` budget tighter than the flat one must not cancel the claim budget measured at that size
 // (review of #3362: inventory's wide hard 5 erased its hero 7, so the suggested claim changed nothing).
 describe('withClaim beats the bare wide-family tightening it was measured against', () => {
-  const inv = require('../../../lib/components/inventory/inventory/inventory.manifest.json');
+  const inv = require('../../../lib/layouts/inventory/inventory/inventory.manifest.json');
   const capacity = { ...inv.capacity, families: { wide: inv.adapt.capacity.wide } };
   const v = { names: new Set(['inventory']), modifiers: new Set(['claim-hero', 'claim-framed']), capacity: { inventory: capacity } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}\n  - Detail.`).join('\n');
@@ -1424,7 +1424,7 @@ describe('withClaim beats the bare wide-family tightening it was measured agains
 
 // The deck's claim, however it is written, is the claim in force (review of #3362, finding 7).
 describe('withClaim reads the deck claim the way the engine does', () => {
-  const cl = require('../../../lib/components/inventory/checklist/checklist.manifest.json').capacity;
+  const cl = require('../../../lib/layouts/inventory/checklist/checklist.manifest.json').capacity;
   const v = { names: new Set(['checklist']), modifiers: new Set(['claim-hero', 'claim-quiet', 'claim-framed']), capacity: { checklist: cl } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}`).join('\n');
   const run = (fm) => core.lintTextWith(`---\nmarp: true\n${fm}---\n\n<!-- @meta{class=checklist} -->\n\n## H.\n\n${items(12)}\n`, v).filter((f) => f.rule === 'capacity-overflow');

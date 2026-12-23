@@ -1,4 +1,4 @@
 ---
 group: Galleries & preview
 ---
-Rebuild per-component gallery PDFs (light + dark).
+Rebuild per-layout gallery PDFs (light + dark).

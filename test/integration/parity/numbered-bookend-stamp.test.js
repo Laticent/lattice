@@ -50,7 +50,7 @@ const TIMEOUT = 300000;
 // where the numeral lands — empty canvas on the control.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Deck header"
 footer: "Deck footer"
 ---
@@ -210,7 +210,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
     // THE PRODUCTION SURFACE for every browser host: the scoped stylesheet, not the
     // unscoped bundle the emulator inlines. The mask that broke this lives in here.
     const css = composeCss({
-      themeCss: fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8'),
+      themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
       baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
       sizeName: out.sizeName,
     });
@@ -295,7 +295,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
   // crosses the bottom of the mark, at any heading length. It measures the BLOCK, not the
   // heading — the eyebrow is the first thing up there, and an earlier cut of the authoring
   // rule measured the h2 alone and read a line late as a result.
-  const BAND_DECK = ['---', 'marp: true', 'theme: indaco', 'pagination: true', '---'].join('\n') +
+  const BAND_DECK = ['---', 'marp: true', 'palette: indaco', 'pagination: true', '---'].join('\n') +
     [3, 6, 9, 12, 15, 18, 24, 30]
       .map((n) => `\n\n<!-- @meta{layout=divider, class=numbered} -->\n\n\`section\`\n\n## ${'model '.repeat(n).trim()}\n\n---`)
       .join('')
@@ -306,7 +306,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
     const { composeCss } = require(path.join(ROOT, 'lib', 'engine', 'css.js'));
     const out = engine.render(BAND_DECK, 'indaco', { preview: true });
     const css = composeCss({
-      themeCss: fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8'),
+      themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
       baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
       sizeName: out.sizeName,
     });

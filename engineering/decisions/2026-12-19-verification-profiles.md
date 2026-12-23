@@ -58,5 +58,5 @@ fails where they meet, which no single kind's proofs cover; hence the interactio
 
 - The table's causes come from keywords in card text (`profile.mjs`), so they are approximate; the rows were written by
   reading the cards, not only the counts.
-- Theme token (4 PRs), finish (0), desktop (5) and lint (6) have too few cards; their rows come from the rules and the
+- Palette token (4 PRs), finish (0), desktop (5) and lint (6) have too few cards; their rows come from the rules and the
   few cards there are, until data exists.

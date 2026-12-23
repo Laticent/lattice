@@ -16,7 +16,7 @@
  *      `split: headings` deck a heading is a slide boundary — so the source side
  *      saw a slide the engine does not have, and every byte after the equation
  *      was attributed to it. Live in the corpus at
- *      `lib/components/math/math/math.gallery.md`.
+ *      `lib/layouts/math/math/math.gallery.md`.
  *   2. The GLOBAL `<!-- @meta{class=X, carry} -->` directive, which carries forward from its
  *      slide to the end of the deck. Only the spot `<!-- @meta{class=X} -->` form was
  *      read, so a deck that switches to a dark canvas mid-way rendered dark
@@ -118,7 +118,7 @@ describe('slideClassSpans ≡ the engine, over the committed corpus', () => {
 
   test("every slide's reconstructed class is really on the section that renders", () => {
     // CONTAINMENT, not equality: the section also carries what the source cannot
-    // know — the deck-wide tokens `deckClassPropagate` appends, `defaultComponent`'s
+    // know — the deck-wide tokens `deckClassPropagate` appends, `defaultLayout`'s
     // fallback layout, the form/finish/mode tokens. What must hold is that nothing
     // the source claims is absent from the render.
     const wrong = [];

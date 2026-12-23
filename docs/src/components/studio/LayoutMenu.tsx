@@ -29,8 +29,8 @@ import { keptModifiers } from '../../lib/compose/slide-layout';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 import type { ComposeHandle, LayoutRequest } from './ComposeView';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
-import type { ComponentEntry } from './SlidePicker';
-import { applyVariant, componentLooks, variantActive } from './slide-variants';
+import type { LayoutEntry } from './SlidePicker';
+import { applyVariant, layoutLooks, variantActive } from './slide-variants';
 
 /** One layout on offer: its class, how a person reads its name, why to pick it, and the slide as it would draw. */
 export type LayoutChoice = { name: string; when: string; sample: string };
@@ -303,7 +303,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	compose: React.RefObject<ComposeHandle | null>;
 	/** The deck's slides as source chunks, by full-deck index (Compose's index). */
 	slides: string[];
-	components: ComponentEntry[];
+	components: LayoutEntry[];
 	frontMatter: string;
 	/** The vocabulary's exclusive axes: `applyVariant`'s fallback after a component's own. */
 	axes: Record<string, readonly string[]>;
@@ -342,10 +342,10 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const family = [v.startCls, ...(start?.related ?? []).map((r) => r.name)];
 		if (!family.includes(current)) family.splice(1, 0, current);
 		// A manifest's `when` is a clause ("row of 2-3 metrics…"); the menu shows it as a line of its own, so it opens on a capital.
-		// The slide's own layout says what it is for in the first sentence of its purpose; the rest is advice for authors.
+		// The slide's own layout says what it is for in the first sentence of its lead line; the rest is advice for authors.
 		const sentence = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-		const purpose = (t: string) => t.split(/(?<=\.)\s/)[0] ?? '';
-		const whenOf = (n: string) => sentence(n === v.startCls ? purpose(start?.purpose ?? '') : (start?.related?.find((r) => r.name === n)?.when ?? byName.get(n)?.purpose ?? ''));
+		const firstSentence = (t: string) => t.split(/(?<=\.)\s/)[0] ?? '';
+		const whenOf = (n: string) => sentence(n === v.startCls ? firstSentence(start?.lead ?? '') : (start?.related?.find((r) => r.name === n)?.when ?? byName.get(n)?.lead ?? ''));
 		const keeps: LayoutChoice[] = [];
 		const fresh: LayoutChoice[] = [];
 		for (const n of family) {
@@ -358,7 +358,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			(fit === 'keeps' ? keeps : fresh).push({ name: n, when: whenOf(n), sample });
 		}
 		const present = new Set(tokens);
-		const looks = componentLooks(variants, axes, variantAxes);
+		const looks = layoutLooks(variants, axes, variantAxes);
 		const anyOn = looks.some((l) => variantActive(present, l.token));
 		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
 	}, [v, slides, components, axes, frontMatter, compose]);
@@ -420,7 +420,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 
 /** The looks the layout menu offers for a component: its declared variants, less those that are a way of WRITING the slide
  *  rather than a class (cards-grid `numbered` is an ordered list, not a token: its own sample's `_class` leaves it out). */
-function layoutVariants(entry: ComponentEntry | undefined): string[] {
+function layoutVariants(entry: LayoutEntry | undefined): string[] {
 	if (!entry) return [];
 	const grammar = entry.variantSkeletons ?? [];
 	return (entry.variants ?? []).filter((v) => {

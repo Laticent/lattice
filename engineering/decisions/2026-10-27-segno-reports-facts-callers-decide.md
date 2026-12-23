@@ -418,7 +418,7 @@ consumers to three: export, linter and narrator.
   holds that, since the checker's mutations showed the soups do not.
 - **Differential.** `test/unit/core/gallery-html-differential.test.js` holds the new reader to the CLI's parse5
   reader, frozen in `tools/segno-legacy/gallery-elements.js` (the Studio's `DOMParser` walker was not frozen; it read
-  the same shape). On the 446 rendered decks and galleries in the repo (96 component and chart-kind
+  the same shape). On the 446 rendered decks and galleries in the repo (96 layout and chart-kind
   `*.gallery.md`, `examples/`, the baseline decks) the two return the same references, 0 differences. On 60,000
   seeded inputs (token soups, foreign-content structures and diagram soups) the new one refuses wherever the old one
   does, and where it is neither unsure nor refusing a diagram it lists every reference the old one did. Two arms must
@@ -655,7 +655,7 @@ the shared readers. The census was a hand-kept list, though, and the review of t
   - `lib/export/player-prune.js` `namesRemoteResource` drops a deck declaration naming a remote resource before the
     CSS reaches the Studio's Reading view, which has no subresource policy. It matches a literal `url\(`, so
     `u\72l(https://…)` survives the prune. Whether author CSS can reach that sheet unsanitized was not traced.
-  - `lib/core/css-scan.js` `findAddressStrings`, a full CSS tokenizer behind the theme, layout and package gates. It
+  - `lib/core/css-scan.js` `findAddressStrings`, a full CSS tokenizer behind the palette, layout and package gates. It
     decodes escaped names; no bypass was found.
   - `lib/core/door-attr.mjs` `cssRefTargets`, the code door's CSS walk. No bypass was found.
   - `lib/core/slide-camera.mjs` `CSS_URL` / `REL_URL`, which pick what the photo layer inlines. They miss `u\72l(`,
@@ -675,10 +675,10 @@ declaration naming a remote resource from the sheet `scopeReHostedCss` builds fo
 sits in the app's top-level document with no subresource policy. It matched a literal `url\(` and a quoted string
 with a regex, so `u\72l(https://…)` survived the prune.
 
-- **The trace.** The sheet is `render.flatCss`: the engine's flat pack plus the deck's theme (`extraTheme`) and the
-  Studio's local components (`extraCss`). An imported theme is a file an attacker can write, so author-controlled CSS
-  does reach this function. Two layers stand in front of it. `saveStudioTheme` refuses a theme whose CSS reaches off
-  the device (`lib/theme/gate.js`, which reads escapes and refuses `u\72l(https://…)`). Then
+- **The trace.** The sheet is `render.flatCss`: the engine's flat pack plus the deck's palette (`extraTheme`) and the
+  Studio's local layouts (`extraCss`). An imported palette is a file an attacker can write, so author-controlled CSS
+  does reach this function. Two layers stand in front of it. `saveStudioTheme` refuses a palette whose CSS reaches off
+  the device (`lib/palette/gate.js`, which reads escapes and refuses `u\72l(https://…)`). Then
   `article-projection.ts` runs `blockWebCss` (remote-ref.js, which reads with `cssRefSpans`) on `flatCss` before the
   prune, so a web address the reader has not allowed is already the hatch. What reached the regex was an address on
   an origin the reader allowed, or on the site's own origin (`withOwnOrigin`). The prune drops every remote
@@ -707,7 +707,7 @@ with a regex, so `u\72l(https://…)` survived the prune.
     and registered app-global rules. Names are now decoded before the check.
 - **Differential.** `test/unit/export/rehost-remote-ref.test.js` holds the reader to the regex, frozen in
   `tools/segno-legacy/names-remote-resource.js`, on every declaration of every tracked stylesheet and the built
-  bundle (193 sheets, 58,685 declarations). They differ on one: `spec/conformance/theme/script-url.css`'s
+  bundle (193 sheets, 58,685 declarations). They differ on one: `spec/conformance/palette/script-url.css`'s
   `--x:url(javascript:alert(1))`, which the reader now drops. The engine's mark tokens (`data:image/svg+xml` urls that
   carry `xmlns='http://…'`) all survive. Eight picked spellings fail on the frozen regex, which is the failing arm, and
   the test asserts that every difference on the tree is a drop the regex missed.
@@ -720,7 +720,7 @@ with a regex, so `u\72l(https://…)` survived the prune.
   other engines. Gecko does not read `\\host` as `//host` in CSS, so it fetches 40 of the 50 unpruned, and the test
   lists the ten it skips.
 - **The real surface.** The spelling cannot reach the Reading view through the Studio's own doors without first
-  passing the theme gate, so no Studio e2e can feed it the input without writing storage by hand.
+  passing the palette gate, so no Studio e2e can feed it the input without writing storage by hand.
   `docs/e2e/read-article-beacons.spec.ts`, which logs the Reading view's requests to a loopback tracker, is the real-
   surface check that nothing regressed. It passes on the built site in Chromium and WebKit: the blocked arm logs 0
   requests, and the control arm fetches once the origin is allowed.
@@ -819,7 +819,7 @@ have their exclusion written, with the reason, for the security spine's S3 censu
   ships in every exported copy. A bad url token (`url(/**/"//x")`) fetched in no engine, and both tests keep it.
 
 - **`css-scan.js` `findAddressStrings` and `door-attr.mjs` `cssRefTargets`, excluded for now.** Both decide a refusal
-  (the theme, layout and package gates; the code door), and both read a channel `cssRefSpans` does not report: an
+  (the palette, layout and package gates; the code door), and both read a channel `cssRefSpans` does not report: an
   address-shaped string in a custom property or an `@property` `initial-value`, which an `image-set(var(…))` elsewhere
   fetches, and for the door any string inside a function. Moving them means the reader reports the declaration each
   span sits in. That is new state in a security reader, so it gets its own differential against these two walkers and

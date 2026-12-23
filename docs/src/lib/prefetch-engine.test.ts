@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { __resetWarmState, decide, injectPrefetch, type WarmSignals, warmEngine } from './prefetch-engine';
+import { __resetWarmState, decide, injectPrefetch, onAppLinkIntent, type WarmSignals, warmEngine } from './prefetch-engine';
 import { warmPlayground } from './prefetch-playground';
 
 const ENGINE_URL = '/lattice/playground/v/177833f49f4e/lattice-playground.js';
@@ -162,7 +162,7 @@ describe('warmEngine — intent path (jsdom default signals)', () => {
 });
 
 describe('warmPlayground — the first Playground visit, from the home page', () => {
-	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/themes/lattice.css', '/v/h/themes/cuoio.css'] };
+	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/palettes/lattice.css', '/v/h/palettes/cuoio.css'] };
 	const wide = () => {
 		window.matchMedia = ((query: string) => ({ matches: query.includes('min-width'), media: query }) as MediaQueryList) as typeof window.matchMedia;
 	};
@@ -201,5 +201,28 @@ describe('warmPlayground — the first Playground visit, from the home page', ()
 		expect(prefetchLinks()).toHaveLength(0);
 		a.dispatchEvent(new Event('pointerenter'));
 		expect(prefetchLinks()).toHaveLength(3);
+	});
+});
+
+describe('onAppLinkIntent — which links lead into an app', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+	const intentOn = (href: string): number => {
+		const a = document.createElement('a');
+		a.href = href;
+		document.body.appendChild(a);
+		let fired = 0;
+		onAppLinkIntent(() => fired++);
+		a.dispatchEvent(new Event('pointerenter'));
+		return fired;
+	};
+
+	it('a layout page loads the engine, so intent toward one warms it', () => {
+		expect(intentOn('/lattice/layouts/statement/big-number/')).toBe(1);
+	});
+
+	it('the retired /components/ path is a redirect, not an app page', () => {
+		expect(intentOn('/lattice/components/statement/big-number/')).toBe(0);
 	});
 });

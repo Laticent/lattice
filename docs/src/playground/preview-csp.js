@@ -45,7 +45,7 @@
 // network, and the Studio's own image handling depends on them.
 //
 // COST, measured rather than assumed: ZERO shipped deck — `examples/**`, `exemplars/**`,
-// the baseline decks, the component galleries — references a remote image or media file.
+// the baseline decks, the layout galleries — references a remote image or media file.
 // And a remote image ALREADY fails in the exported player, whose CSP has carried
 // `img-src data:` all along: preview was rendering something the export would not.
 // Containing preview makes the two agree.

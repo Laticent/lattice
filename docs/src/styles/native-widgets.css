@@ -92,7 +92,7 @@
  * local selection back, and `docs/e2e/editor-selection-parity.spec.ts` drives both
  * editors and asserts they paint the same band.
  *
- * WHY 18% AND NOT 22%. The wash is a backdrop, so what matters is the ink left on
+ * WHY 18% AND NOT 22%. The wash is a background, so what matters is the ink left on
  * top of it. Measured across all 18 palettes in both modes against the six inks the
  * editors paint (`--text-heading`, `--text-body`, `--text-muted` and the three
  * `--syntax-*-ink`), the 22% this replaces sat exactly on the line: primary text
@@ -154,22 +154,17 @@
  * focus affordance (see `PanelSearch` in ui/panel.tsx). It is deliberately an
  * attribute, not a utility class — the opt-out has to live in the same
  * unlayered breath as the rule it opts out of. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='command-input']) {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='command-input'], [data-slot='input'], [data-slot='textarea'], [data-slot='sheet-content'], [data-slot='dialog-content']) {
 	/* The control layer's focus outline (lib/ui/controls.tokens.css), which the exported player's controls draw too. */
 	outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
 	outline-offset: var(--ctl-focus-offset);
 }
-/* Every command-style search field (ui/command.tsx) opts out by its slot, and its wrapper
- * paints the focus: the dialog clips anything outside the field, so the outline above showed
- * as a gold box cut off at the top (site search, a real iPhone). A wrapper whose field already
- * says `data-focus-ring='container'` styles its own box and ring (the Studio's palette, the
- * language picker, the component picker), so it is left alone. */
-[data-slot='command-input-wrapper']:not(:has(> [data-focus-ring='container'])):focus-within {
-	border-bottom-color: var(--accent);
-	/* With the 1px rule, a 2px accent line: a color change on a hairline alone is too faint a
-	 * focus cue. Inset, so it adds no height and nothing outside the box for a dialog to clip. */
-	box-shadow: inset 0 -1px 0 var(--accent);
-}
+/* The kit's Input and Textarea (ui/input.tsx, ui/textarea.tsx) opt out by their slots too: each draws its own focus ring
+ * (the control layer's ring), and this outline drew a second one around it, the double ring the owner reported from a
+ * phone on #4421 (ui/tokens.css puts the outline back in high-contrast mode, which removes their ring). A drawer's and a dialog's box opt out as well: a script focuses the box on open, and the outline drew
+ * a frame around the whole surface (ui/tokens.css says the rest). */
+/* Every command-style search field (ui/command.tsx) opts out by its slot above; its wrapper paints the focus. That
+ * rule is the kit's, in components/ui/tokens.css, so an app outside the site gets it too. */
 
 /* Text-fragment highlight (deep links, `#:~:text=`) — tinted to the accent
  * instead of the UA yellow, matched to ::selection so an arrived-at passage

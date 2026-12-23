@@ -46,7 +46,7 @@ export function MotionReceipt({ receipt, onReplace }: { receipt: IntakeReceipt; 
 			<button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-2.5 py-2 text-left">
 				<span className="font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">Intake</span>
 				<span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--text-heading)]">{headline}</span>
-				<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+				<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform ease-in-out', open && 'rotate-180')} />
 			</button>
 			{open && (
 				<div className="flex flex-col gap-2.5 border-t border-border px-2.5 py-2">
@@ -67,7 +67,7 @@ export function MotionReceipt({ receipt, onReplace }: { receipt: IntakeReceipt; 
 							<p className="pb-0.5 font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">Kept as-is</p>
 							<ul>
 								<Line>
-									{r.kept.fixedColors} fixed color{r.kept.fixedColors === 1 ? '' : 's'} — this drawing will not recolor with the deck's theme. <strong className="text-[var(--text-heading)]">Match the theme</strong> rewrites them.
+									{r.kept.fixedColors} fixed color{r.kept.fixedColors === 1 ? '' : 's'} — this drawing will not recolor with the deck's palette. <strong className="text-[var(--text-heading)]">Match the palette</strong> rewrites them.
 								</Line>
 							</ul>
 						</div>

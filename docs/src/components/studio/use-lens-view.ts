@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type Doc, type LensRegistry, lensMembers } from '@/lib/lente-host';
 import { presentationIndices } from '../../lib/deck-lint';
+import { useLensPlaces } from '../../lib/lens-places';
 import { SLIDE_SEP } from './deck-ops';
 
 /**
@@ -36,8 +37,12 @@ export function useLensEditorSample(composeLens: string, previewFm: string, slid
 			live = false;
 		};
 	}, [composeLens, lensCut]);
+	// The cut waits for the place rewrite too (lens-places.ts), so a slide keeps its full-deck look under the deck's
+	// `style:`; `placesReady` is a dependency, so a cut taken before the rewrite loaded is not kept after.
+	const deck = React.useMemo(() => previewFm + slides.join(SLIDE_SEP), [previewFm, slides]);
+	const placesReady = useLensPlaces(composeLens === 'full' ? '' : deck);
 	return React.useMemo(() => {
-		const cut = composeLens !== 'full' && lensCut ? lensCut.lensPreviewDeck(previewFm + slides.join(SLIDE_SEP), viewChunks, slides.length) : null;
+		const cut = composeLens !== 'full' && lensCut && placesReady ? lensCut.lensPreviewDeck(deck, viewChunks, slides.length) : null;
 		return cut ?? previewFm + viewSlides.join(SLIDE_SEP);
-	}, [previewFm, viewSlides, composeLens, lensCut, slides, viewChunks]);
+	}, [previewFm, viewSlides, composeLens, lensCut, placesReady, deck, slides.length, viewChunks]);
 }

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * cli-packages-bench — a command-line render of one deck with 0, 5 and 20 installed component packages, timed. The CLI
- * re-gates every installed component before each render (`withInstalledComponents` → `refusePackage` → `gateCss`), so
+ * cli-packages-bench — a command-line render of one deck with 0, 5 and 20 installed layout packages, timed. The CLI
+ * re-gates every installed layout before each render (`withInstalledLayouts` → `refusePackage` → `gateCss`), so
  * this is where the trust checks' cost reaches a user who never opens the Studio (the decision note, § When the checks
- * run). Each package is a real shipped component sheet, renamed, so the gate reads real CSS of real sizes: the largest
- * sheets under lib/components and lib/plugins, in size order.
+ * run). Each package is a real shipped layout sheet, renamed, so the gate reads real CSS of real sizes: the largest
+ * sheets under lib/layouts and lib/plugins, in size order.
  *
  *   node engineering/decisions/2026-12-02-segno-css-trust-levels/cli-packages-bench.mjs [tree ...]
  *
@@ -23,8 +23,8 @@ const TREES = process.argv.slice(2).length ? process.argv.slice(2).map((t) => pa
 const COUNTS = [0, 5, 20];
 const RUNS = 7;
 
-// The 20 largest component sheets, each renamed to its package name throughout.
-const sheets = execFileSync('git', ['ls-files', 'lib/components/*.styles.css', 'lib/plugins/*.styles.css'], { cwd: ROOT, encoding: 'utf8' })
+// The 20 largest layout sheets, each renamed to its package name throughout.
+const sheets = execFileSync('git', ['ls-files', 'lib/layouts/*.styles.css', 'lib/plugins/*.styles.css'], { cwd: ROOT, encoding: 'utf8' })
   .trim().split('\n')
   .map((f) => ({ f, size: fs.statSync(path.join(ROOT, f)).size }))
   .sort((a, b) => b.size - a.size)
@@ -47,7 +47,7 @@ function store(n) {
 
 const deckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-bench-deck-'));
 const deck = path.join(deckDir, 'deck.md');
-fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
+fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
 
 const homes = Object.fromEntries(COUNTS.map((n) => [n, store(n)]));
 // Interleaved: each round renders every tree and count once, so machine drift lands on every arm alike.

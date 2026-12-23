@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
 const { findUncoveredGlyphs } = require('../../../lib/authoring/lint-core.js');
 
-const deck = (...slides) => ['---', 'theme: indaco', '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
+const deck = (...slides) => ['---', 'palette: indaco', '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
 
 test('covered symbols and accented prose raise nothing', () => {
   const src = deck('## Growth → 12% ≥ plan\n\n- ① Δ 4% · ⌘K · ✓ · 12 € · café · ∈ ◎', '## Tree\n\n```text\n└─ child\n```');
@@ -40,7 +40,7 @@ test('comments, math and a math fence are not slide text', () => {
 });
 
 test("the front matter's header is read; other keys are not", () => {
-  const src = ['---', 'theme: indaco', 'header: "季度 review"', 'terms:', '  QA: "品質"', '---', '', '## One', ''].join('\n');
+  const src = ['---', 'palette: indaco', 'header: "季度 review"', 'terms:', '  QA: "品質"', '---', '', '## One', ''].join('\n');
   const f = findUncoveredGlyphs(src);
   assert.equal(f.length, 1);
   assert.equal(f[0].slide, 1);

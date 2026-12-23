@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 venue: hall
 pagination: true
 header: "Lattice · venue budgets"
@@ -8,11 +8,11 @@ header: "Lattice · venue budgets"
 
 <!-- @meta{layout=title, class=silent} -->
 
-# Components that know the room
+# Layouts that know the room
 
 `venue: hall · budgets and layouts`
 
-Each slide below is set for the back row of a large room and holds what its component says it holds there.
+Each slide below is set for the back row of a large room and holds what its layout says it holds there.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Table outer edge"
 meta: "Table outer edge · the last row draws no rule"
@@ -95,7 +95,7 @@ No class needed — the universal table treatment carries it. The zebra falls on
 
 ## Who was already there, and who is exempt.
 
-| Component | Why it is not in the diff |
+| Layout | Why it is not in the diff |
 | ---- | ---------- |
 | glossary | Already sets `border-bottom: none` on its cells — never had the collision. |
 | math.derivation | Already clears its last row — the same fix, reached independently. |

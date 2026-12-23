@@ -11,7 +11,7 @@ name: Studio E2E nightly (playwright)
 # Browser provisioning: `@playwright/test`'s pinned version IS the browser pin
 # (1.65.1 ↔ Chromium build 1255). `playwright install` fetches exactly that, so
 # `toHaveScreenshot`-style comparisons would be reproducible. The Studio reads the
-# committed `dist/docs/components.json` at build time, so no root BUILD is needed —
+# committed `dist/docs/layouts.json` at build time, so no root BUILD is needed —
 # but the root DEPENDENCIES are, because the site imports engine modules from lib/
 # that resolve their own imports out of <root>/node_modules (#1498). Those are two
 # different things, and reading the first as covering the second is what left this
@@ -91,21 +91,25 @@ jobs:
     # not. Note the webServer also builds the site inside this budget (up to the
     # 300s webServer.timeout in playwright.config.ts) before a single test runs.
     timeout-minutes: 60
-    # TWELVE LEGS (owner's pick A, 2026-12-04, via the command center; was eight from 2026-10-29, followups 2945-p7).
+    # SIXTEEN LEGS (owner's pick, 2026-12-23; twelve from 2026-12-04, pick A; eight from 2026-10-29, followups 2945-p7).
     # One job ran the whole suite and hit its 45-minute step every scheduled night from 2026-09-22 (on 2026-10-28 it
     # reached test 509 of 2,118). Eight legs were about 23 minutes each in October; by December they ran 30 to 44 minutes
     # on a normal runner, and the same tests run 0.73x to 1.46x as fast from one runner to the next, so a slow runner put
     # a leg over the step in 8 of the 9 nightlies to 2026-12-04 (runs 47274639830 and 47034041742 measured
-    # about 560 worker-minutes of tests). Twelve legs is about 23 minutes each on a normal runner and about 34 on the
-    # slowest seen. Each leg runs one time-balanced twelfth (E2E_SHARD=K/12) and uploads its own report and verdict, and
-    # the `e2e-report` job below reads all twelve and files or stands down the ONE rolling issue. Re-derive the count
+    # about 560 worker-minutes of tests). Twelve legs was about 23 minutes each on a normal runner and about 34 on the
+    # slowest seen. By 2026-12-23 the suite measured ~862 worker-minutes and a leg reached the step in 9 of 10 nightlies:
+    # legs on slow runners ran 72-84 worker-minutes, on fast ones 54-67 (run 51324673366). SIXTEEN legs from 2026-12-23
+    # (owner's pick, "16 groups"): ~26 min a leg as planned and ~37 on a slow runner, against the 45-minute step;
+    # engineering/decisions/2026-12-23-nightly-legs-headroom.md. Each leg runs one time-balanced sixteenth
+    # (E2E_SHARD=K/16) and uploads its own report and verdict, and the `e2e-report` job below reads all sixteen and
+    # files or stands down the ONE rolling issue. Re-derive the count
     # from a full run's per-leg times; if the legs drift past ~1.5x their mean, re-bless docs/e2e/shard-weights.json
     # (`node docs/scripts/e2e-shard-bless.mjs`, engineering/development.md).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    name: e2e (shard ${{ matrix.shard }}/12)
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    name: e2e (shard ${{ matrix.shard }}/16)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -257,7 +261,7 @@ jobs:
           echo "::error::the Studio E2E suite failed; the report is in this run's artifact."
           exit 1
 
-  # THE TWELVE LEGS, READ AS ONE SUITE. Each `e2e` leg uploads its report text and a verdict; this job
+  # THE LEGS, READ AS ONE SUITE. Each `e2e` leg uploads its report text and a verdict; this job
   # joins them and files or stands down the ONE rolling issue, as the single job used to. A leg with no
   # verdict (its run step timed out, or the leg never started) is a failure: the suite was not measured.
   # The pass count is summed over the legs, so the stand-down's "N passed" is the whole suite's.
@@ -271,7 +275,7 @@ jobs:
       actions: read # download the legs' artifacts
       issues: write # open / append the rolling tracking issue
     env:
-      LEGS: 12 # the e2e matrix's shard count
+      LEGS: 16 # the e2e matrix's shard count
       # This job checks nothing out, so `gh` has no git remote to read the repository from: the first
       # full run (40914402541) failed its filing step with "failed to run git: not a git repository".
       GH_REPO: ${{ github.repository }}

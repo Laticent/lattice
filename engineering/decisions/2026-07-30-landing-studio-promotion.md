@@ -78,7 +78,7 @@ Studio still edits, reviews, presents, and exports.*
 
 **Field cards** now say `Edit this in the playground` — the Playground gets its
 job assigned at the one moment it is the better tool (each card holds a single
-component's sample: a slide verb, not a deck verb).
+layout's sample: a slide verb, not a deck verb).
 
 **Next-steps card 4** re-points to the Studio and names the playground inline.
 The card list moved from `index.astro` into `sections.tsx` as `nextStepsFor(url)`
@@ -169,7 +169,7 @@ half was not, and "verified" was written anyway.
 
 **Jargon removed:** `CLI`, `renderer`, `scorecard`, `lint`, one of two
 `command line`s, `self-contained webpage`, and `a deck library` (the Studio's
-Library holds themes and components — decks live in the workspace, so that
+Library holds palettes and layouts — decks live in the workspace, so that
 phrase named a real surface holding something else).
 
 ## 7. Verification status — what is and isn't checked

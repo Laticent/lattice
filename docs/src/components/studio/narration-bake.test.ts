@@ -156,7 +156,7 @@ afterEach(() => {
 
 // Two slides, one sentence each — the projection is supplied so the counts are a figure
 // rather than a floor (see measureNarration's own note).
-const DECK = ['---', 'theme: indaco', '---', '', '# One', '', 'The first slide says this.', '', '---', '', '# Two', '', 'And the second says this.', ''].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '# One', '', 'The first slide says this.', '', '---', '', '# Two', '', 'And the second says this.', ''].join('\n');
 const PROJECTED = ['The first slide says this.', 'And the second says this.'];
 const S1 = 'The first slide says this.';
 const S2 = 'And the second says this.';
@@ -323,7 +323,7 @@ describe('measureNarration — the pre-flight', () => {
 	it("narrates a heatmap callout only while the deck's callouts are on", async () => {
 		// A slide is narrated split from its deck, so the bake hands the narrator the front matter:
 		// with `callout: off` the callout is not drawn, and it must not be read aloud either.
-		const deck = (fm: string) => ['---', `theme: indaco${fm}`, '---', '', '<!-- @meta{layout=heatmap} -->', '', '## R', '', '| | M0 | M1 |', '| --- | --: | --: |', '| Jan | 100 | 62 |', '', '`@callout{{Dip in the second month, row=Jan, col=M1}}`', ''].join('\n');
+		const deck = (fm: string) => ['---', `palette: indaco${fm}`, '---', '', '<!-- @meta{layout=heatmap} -->', '', '## R', '', '| | M0 | M1 |', '| --- | --: | --: |', '| Jan | 100 | 62 |', '', '`@callout{{Dip in the second month, row=Jan, col=M1}}`', ''].join('\n');
 		const on = await measureNarration(deck(''), undefined, VOICE);
 		const off = await measureNarration(deck('\ncallout: off'), undefined, VOICE);
 		expect(on.totalChars - off.totalChars, 'the callout sentence is the whole difference').toBeGreaterThanOrEqual('Dip in the second month'.length);
@@ -333,7 +333,7 @@ describe('measureNarration — the pre-flight', () => {
 		// The engine renders a blank slide for `---` twice in a row. When splitSlides dropped it, the source had one
 		// slide fewer than the render, so the projection stood down for the WHOLE deck and every slide was quoted
 		// from the markdown flatten instead of what it says on screen.
-		const blank = ['---', 'theme: indaco', '---', '', '# One', '', 'The first slide says this.', '', '---', '', '---', '', '# Two', '', 'And the second says this.', ''].join('\n');
+		const blank = ['---', 'palette: indaco', '---', '', '# One', '', 'The first slide says this.', '', '---', '', '---', '', '# Two', '', 'And the second says this.', ''].join('\n');
 		const m = await measureNarration(blank, [S1, '', S2], VOICE);
 		expect(m.total).toBe(2);
 		expect(m.missingChars, 'the projected words, not the flattened markdown').toBe(S1.length + S2.length);
@@ -503,7 +503,7 @@ describe('bakeNarration — complete, or nothing', () => {
 		// makes "the run stopped" observable at all. Every sentence fails the same way, which is
 		// what a revoked key or an exhausted balance actually looks like.
 		const projected = Array.from({ length: 8 }, (_, i) => `Sentence number ${i + 1} here.`);
-		const deck = ['---', 'theme: indaco', '---', '', projected.map((l, i) => `# S${i}\n\n${l}`).join('\n\n---\n\n'), ''].join('\n');
+		const deck = ['---', 'palette: indaco', '---', '', projected.map((l, i) => `# S${i}\n\n${l}`).join('\n\n---\n\n'), ''].join('\n');
 		defaultError = 'OpenRouter TTS error 402: insufficient credit';
 		const err = await bakeNarration(deck, projected, { voice: VOICE, audio: true }).catch((e) => e);
 		expect(err).toBeInstanceOf(BakeIncompleteError);
@@ -537,7 +537,7 @@ describe('bakeNarration — complete, or nothing', () => {
 		// Three workers claiming three identical keys all missed the in-memory cache at the same
 		// instant and all fired — `synthFor` has no in-flight dedup, unlike the live reader.
 		const REPEAT = 'The same line again.';
-		const deck = ['---', 'theme: indaco', '---', '', '# A', '', REPEAT, '', '---', '', '# B', '', REPEAT, '', '---', '', '# C', '', REPEAT, ''].join('\n');
+		const deck = ['---', 'palette: indaco', '---', '', '# A', '', REPEAT, '', '---', '', '# B', '', REPEAT, '', '---', '', '# C', '', REPEAT, ''].join('\n');
 		script.set(REPEAT, [12_000]);
 		const bake = await bakeNarration(deck, [REPEAT, REPEAT, REPEAT], { voice: VOICE, audio: true });
 		expect(attempts).toEqual([REPEAT]); // billed once
@@ -606,7 +606,7 @@ describe('the auto-glossary section is trimmed, so the projection narrates — a
 	//
 	// The earlier defect this block guarded still has to stay dead: the quote and the bake must
 	// resolve the SAME sentences, or the quote reads "fully prepared" while the bake bills.
-	const glossaryDeck = ['---', 'theme: indaco', 'glossary: auto', 'terms:', '  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }', '---', '', '# ARR grew', '', 'It grew.', ''].join('\n');
+	const glossaryDeck = ['---', 'palette: indaco', 'glossary: auto', 'terms:', '  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }', '---', '', '# ARR grew', '', 'It grew.', ''].join('\n');
 	const overlong = ['A projection of the authored slide.', 'A projection of the appended glossary.'];
 
 	it('resolves the PROJECTION of the authored slide, and nothing for the glossary', async () => {
@@ -787,7 +787,7 @@ describe('a repeated sentence: quoted per occurrence, billed once', () => {
 		// unpinned, and a "fix" that made the quote match the bake by counting distinct sentences
 		// would silently move the error to the unsafe side if the dedup ever changed (#1462 item 7).
 		const REFRAIN = 'We hold the line.';
-		const deck = ['---', 'theme: indaco', '---', '', '# One', '', REFRAIN, '', '---', '', '# Two', '', REFRAIN, ''].join('\n');
+		const deck = ['---', 'palette: indaco', '---', '', '# One', '', REFRAIN, '', '---', '', '# Two', '', REFRAIN, ''].join('\n');
 		const projected = [REFRAIN, REFRAIN];
 
 		const m = await measureNarration(deck, projected, VOICE, 0.62);
@@ -1106,7 +1106,7 @@ describe('the bake-time compressor is wired in, not merely present', () => {
 });
 
 describe('bakeNarration — the greeting and the closing (2026-09-27-narration-bookends.md)', () => {
-	const BOOKENDED = DECK.replace('theme: indaco', 'theme: indaco\ngreeting: "{greeting}, and welcome."\nclosing: Thank you.');
+	const BOOKENDED = DECK.replace('palette: indaco', 'palette: indaco\ngreeting: "{greeting}, and welcome."\nclosing: Thank you.');
 
 	it('records all four greetings and the closing, and keeps the slides index-aligned', async () => {
 		for (const t of [S1, S2, 'Good morning, and welcome.', 'Good afternoon, and welcome.', 'Good evening, and welcome.', 'Hello, and welcome.', 'Thank you.']) script.set(t, [10_000]);

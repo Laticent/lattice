@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const THEMES_DIR = path.join(__dirname, '..', '..', 'themes');
+const THEMES_DIR = path.join(__dirname, '..', '..', 'palettes');
 
 // Collect every `--name: value` custom-property declaration in the file,
 // regardless of selector — the palette tokens live in `:root` (theme) but the
@@ -44,10 +44,10 @@ function importChain(name, seen = new Set()) {
 }
 
 function loadTheme(name) {
-  const order = ['../dist/lattice.css', `themes/${name}/${name}.css`];
+  const order = ['../dist/lattice.css', `palettes/${name}/${name}.css`];
   let vars = {};
   for (const rel of order) {
-    const p = rel.startsWith('themes/')
+    const p = rel.startsWith('palettes/')
       ? path.join(THEMES_DIR, name, `${name}.css`)
       : path.join(THEMES_DIR, '..', 'dist', 'lattice.css');
     try { vars = { ...vars, ...parseVars(fs.readFileSync(p, 'utf8')) }; } catch { /* skip */ }

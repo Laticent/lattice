@@ -25,7 +25,7 @@ const same = (css) => answers(now, css) === answers(legacy, css);
 
 const sheets = () => {
   const files = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  for (const dir of ['dist', 'dist/themes']) {
+  for (const dir of ['dist', 'dist/palettes-min']) {
     const abs = path.join(ROOT, dir);
     if (fs.existsSync(abs)) for (const f of fs.readdirSync(abs)) if (f.endsWith('.css')) files.push(path.join(dir, f));
   }

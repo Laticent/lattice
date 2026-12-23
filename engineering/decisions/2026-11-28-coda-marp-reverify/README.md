@@ -30,7 +30,7 @@ still on the slide (strict).
 
 | Run | Runs | Slides | Result |
 |---|---|---|---|
-| Runtime on (Disable): demo deck (bundle and kit), split widths (bundle and kit), main gallery, data-viz gallery, 52 component galleries | 58 | 801 | 58 pass. 53 key insights, 38 notes, 7 source lines, each equal to the engine's; every coda cell inside its slide |
+| Runtime on (Disable): demo deck (bundle and kit), split widths (bundle and kit), main gallery, data-viz gallery, 52 layout galleries | 58 | 801 | 58 pass. 53 key insights, 38 notes, 7 source lines, each equal to the engine's; every coda cell inside its slide |
 | Strict: demo deck (bundle and kit), split widths (bundle and kit), main gallery, the split-compare, split-panel and video galleries | 8 | 201 | 8 pass. The notice draws; every beat's words are on the slide, as plain Markdown |
 | Portrait split widths, runtime on and strict | 4 | 9 each | Fail, as expected on Marp: no slide splits, and on all 9 the coda cell sits below the slide's edge |
 | Portrait split widths with no beats (control) | 1 | 9 | Every slide fits |

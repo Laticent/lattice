@@ -66,17 +66,17 @@ const LIBRARIES = fs.readdirSync(path.join(ROOT, 'docs', 'src', 'lib'), { withFi
  */
 const PARTS = [
   ...LIBRARIES.map((name) => ({ part: `@laticent/${name}`, layer: 0, library: true, match: `docs/src/lib/${name}/` })),
-  { part: 'lib/adaptive', layer: 0, match: 'lib/adaptive/', about: 'The four box families (structural breakpoints) a component reflows across.' },
+  { part: 'lib/adaptive', layer: 0, match: 'lib/adaptive/', about: 'The four box families (structural breakpoints) a layout reflows across.' },
   { part: 'lib/fonts', layer: 0, match: 'lib/fonts/', about: 'Self-hosted fonts: the text, emoji and icon font faces every render path loads, and the subsetter that cuts a color font down to the glyphs a deck uses.' },
-  { part: 'lib/finishes', layer: 0, match: 'lib/finishes/', about: 'Finish packages (layered, palette-blind backdrops) and the generator that turns a recipe into finish CSS.' },
+  { part: 'lib/finishes', layer: 0, match: 'lib/finishes/', about: 'Finish packages (layered, palette-blind finish layers) and the generator that turns a recipe into finish CSS.' },
   { part: 'lib/exemplars', layer: 0, match: 'lib/exemplars/', about: 'Trims a worked example deck to a tier: short, standard or full.' },
   { part: 'lib/ui', layer: 0, match: 'lib/ui/', about: 'The one source for how a UI control looks (button, menu, toolbar): palette-blind tokens and plain-CSS rules the Studio and the exported player both read.' },
   { part: 'lib/typography', layer: 0, match: 'lib/typography/', about: 'The `--fs-*` type scale: the coefficient sets and the math that sizes them.' },
   { part: 'lib/motion', layer: 0, match: 'lib/motion/', about: 'Motion packages: the Anima scenes (art, poster, scene spec) an animated slide plays.' },
-  // A JSON Schema is a contract both sides read (the component, theme, plugin and package
+  // A JSON Schema is a contract both sides read (the layout, theme, plugin and package
   // formats), and imports nothing: its own part, at the bottom, wherever its folder is.
   // The treatment vocabulary (`tint-*`, `mark-*`) as data: pure, require-free, read by the linter.
-  { part: 'lib/base', layer: 0, match: 'lib/base/', about: 'The CSS every component inherits: tokens, element defaults, universal modifiers, the finish compositor, and the treatment vocabulary as data.' },
+  { part: 'lib/base', layer: 0, match: 'lib/base/', about: 'The CSS every layout inherits: tokens, element defaults, universal modifiers, the finish compositor, and the treatment vocabulary as data.' },
   // The two manifests, read as data: the root's (scripts, devDependencies, workspaces) and the
   // engine's publish folder (a build stamps its version into the player core).
   { part: 'package.json', layer: 0, match: (f) => f === 'package.json' || f === 'packages/lattice/package.json', where: 'package.json', about: 'The manifests: the private root (npm scripts, devDependencies, workspaces) and the engine\'s publish folder (name, version, exports, dependencies).' },
@@ -85,15 +85,15 @@ const PARTS = [
   { part: 'design/kit', layer: 0, match: (f) => f === 'design/kit/index.json', where: 'design/kit/index.json', about: 'The generated design-kit index the Studio chat lists the kit skills from.' },
   { part: 'lib/schemas', layer: 0, match: (f) => /^lib\/(?!plugins\/[^/]+\/).*\.schema\.json$/.test(f), where: 'lib/**/*.schema.json', about: 'The JSON Schemas for the engine\'s data formats, each kept beside the code that reads it.' },
   { part: 'lib/core', layer: 1, match: 'lib/core/', about: 'Pure transform kernels every render path shares: slide splitting, resolvers, list and section walkers, color.' },
-  { part: 'lib/theme', layer: 2, match: 'lib/theme/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
+  { part: 'lib/palette', layer: 2, match: 'lib/palette/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
   { part: 'lib/tokens', layer: 2, match: 'lib/tokens/', about: 'Token names: the permanent old-to-new rename table, and the contrast floor each token name implies.' },
   { part: 'lib/integrations', layer: 2, match: 'lib/integrations/', about: 'Config, CSS and docs for the libraries Lattice embeds: markdown-it, KaTeX, Mermaid, highlight.js.' },
-  { part: 'lib/components', layer: 3, match: 'lib/components/', about: 'The component catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/components.pick.md`.' },
+  { part: 'lib/layouts', layer: 3, match: 'lib/layouts/', about: 'The layout catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/layouts.pick.md`.' },
   { part: 'lib/forms', layer: 3, match: 'lib/forms/', about: 'The Form model (Frame + Cell + Tile), one folder per noun.' },
   { part: 'lib/layout', layer: 3, match: 'lib/layout/', about: 'The deterministic gates and scaffolds a proposed layout must pass in the Studio.' },
-  // The package FORMAT: how a component, theme, finish or plugin folder is read, written and
+  // The package FORMAT: how a layout, theme, finish or plugin folder is read, written and
   // stored. The commands that act on packages (add, gate, render) are lib/cli.
-  { part: 'lib/packages', layer: 3, match: 'lib/packages/', about: 'The package format: how a theme, component, finish, motion or plugin folder is read, written and indexed.' },
+  { part: 'lib/packages', layer: 3, match: 'lib/packages/', about: 'The package format: how a theme, layout, finish, motion or plugin folder is read, written and indexed.' },
   { part: 'lib/transformers', layer: 4, match: 'lib/transformers/', about: 'The ordered transformer list every render path runs over rendered HTML.' },
   { part: 'lib/plugins', layer: 4, match: (f) => /^lib\/plugins\/[^/]+$/.test(f), where: 'lib/plugins/', about: 'The plugin host: resolves, orders and installs plugins, and holds the generated registries. Each plugin is its own folder, listed under Plugins.' },
   { part: (f) => `lib/plugins/${f.split('/')[2]}`, layer: 4, plugin: true, match: 'lib/plugins/' },
@@ -117,7 +117,7 @@ const PARTS = [
   { part: 'site/lib', layer: 10, match: 'docs/src/lib/', about: 'Site logic shared by pages and islands. The `@laticent/*` folders in it are workspace libraries, listed under Workspace libraries.' },
   { part: 'site/ui', layer: 11, match: 'docs/src/components/ui/', about: "shadcn primitives plus house additions such as the pane splitter. Extend these; don't fork a widget." },
   { part: 'site/playground', layer: 12, match: 'docs/src/playground/', about: 'The browser render and editing layer the Playground and Studio share: deck render and preview, the editor, completion, data sources, preview-frame hosts.' },
-  { part: 'site/components', layer: 13, match: 'docs/src/components/', about: 'Site components: the header, sidebar, catalog, landing page, diagnostics and the rest.' },
+  { part: 'site/components', layer: 13, match: 'docs/src/components/', about: 'Site layouts: the header, sidebar, catalog, landing page, diagnostics and the rest.' },
   { part: 'site/studio', layer: 14, match: 'docs/src/components/studio/', about: 'Lattice Studio, the deck editor.' },
   // The Craft lab is a page-sized tool built on Studio pieces (the code field), so it sits above.
   { part: 'site/craft', layer: 15, match: 'docs/src/components/craft/', about: 'The Craft lab, a page-sized tool built on Studio pieces.' },
@@ -422,7 +422,7 @@ function excludedImports(graph) {
 
 /**
  * The imports in every `.astro` file's front matter (the `---` block), which dependency-cruiser
- * does not read: a component or layout in an `.astro` file sits on its folder's layer like any other
+ * does not read: a component or layout in an `.astro` file sits on its folder's layer like any other (rename-vocabulary: keep, an Astro component)
  * file, so its imports are held to the same rules.
  */
 /**

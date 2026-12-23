@@ -9,7 +9,7 @@ import { enterPresent, expect, gotoStudio, setEditorContent, test } from './stud
 // runs the estimate clock and still builds the caption band.
 const deck = (frontMatter: string) => `---
 marp: true
-theme: indaco${frontMatter}
+palette: indaco${frontMatter}
 ---
 
 <!-- @meta{class=heatmap} -->

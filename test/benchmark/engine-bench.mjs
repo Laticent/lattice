@@ -141,7 +141,7 @@ const calibrationMd = new MarkdownIt();
 
 const registered = new Set();
 function registerTheme(palette) {
-  for (const rel of ['dist/lattice.css', `themes/${palette}/${palette}.css`]) {
+  for (const rel of ['dist/lattice.css', `palettes/${palette}/${palette}.css`]) {
     if (registered.has(rel) || !existsSync(join(ROOT, rel))) continue;
     const css = readFileSync(join(ROOT, rel), 'utf8');
     api.addThemes([css]);
@@ -170,18 +170,18 @@ function hubSpokeDeck(tieredCopies) {
 
 const datasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
-  { name: 'charts', src: readFileSync(join(ROOT, 'lib/components/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
-  // The COMPONENT gallery (16 sections, all 8 variants), not the bucket survey
-  // (2 sections) — the bucket holds one component, so the survey carries almost
+  { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
+  // The LAYOUT gallery (16 sections, all 8 variants), not the bucket survey
+  // (2 sections) — the bucket holds one layout, so the survey carries almost
   // no math. Math is the engine's most render-expensive substance by a wide
   // margin: measured on this deck, KaTeX accounts for ~90% of the render, and
   // ~60% of THAT is not typesetting but carrying the emitted markup through the
   // pipeline's whole-document passes (one matrix expands to ~13KB of HTML).
   // Without this row the two dominant costs of a math deck are invisible.
-  { name: 'math', src: readFileSync(join(ROOT, 'lib/components/math/math/math.gallery.md'), 'utf8'), theme: 'indaco' },
+  { name: 'math', src: readFileSync(join(ROOT, 'lib/layouts/math/math/math.gallery.md'), 'utf8'), theme: 'indaco' },
   { name: 'stress (jargon x6)', src: stressDeck(6), theme: 'crepuscolo' },
   // hub-spoke's own path: the radial kernel (Trama's radialLayoutKernel), the text fit and
-  // the label wrap run on every slide. The component gallery covers every variant once;
+  // the label wrap run on every slide. The layout gallery covers every variant once;
   // the tiered slide, the dearest solve (branches, then leaves around each), rides three
   // more times so it carries real weight in the row.
   { name: 'hub-spoke (gallery + tiered x3)', src: hubSpokeDeck(3), theme: 'indaco' },
@@ -190,7 +190,7 @@ const datasets = [
   // walk (docs/src/lib/ordito/tags.ts `walkStack`). The walk scanned that stack for each tag and
   // took 0.8 s here, 3.4 s at 16k (followups.d/3051-p9); it skips a scan whose target is not
   // open now. The row holds that path, which no gallery reaches.
-  { name: 'unclosed html (div x8000)', src: `---\ntheme: indaco\n---\n\n# Pasted\n\n${'<div>\n'.repeat(8000)}`, theme: 'indaco' },
+  { name: 'unclosed html (div x8000)', src: `---\npalette: indaco\n---\n\n# Pasted\n\n${'<div>\n'.repeat(8000)}`, theme: 'indaco' },
   // THE SLIDE-METADATA DOOR (engineering/decisions/2026-10-17-meta-record.md §1, §9 step 2): the same deck written with
   // records (`<!-- @meta{class=cards} -->`) instead of directive comments, so the pair says what the door
   // and the token expansion cost against the comments they replace. The claim is "no slower than comments, within the
@@ -206,7 +206,7 @@ const datasets = [
 
 // The two engines the dark-preview pair renders on (datasets above): one with nothing registered, handed the sheet the
 // docs build composes (docs/scripts/sync-playground-assets.mjs), and one with the three themes that sheet stands in for.
-const DARK_THEMES = [['lattice', 'dist/lattice.css'], ['cuoio', 'dist/themes/cuoio-min.css'], ['cuoio-dark', 'dist/themes/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
+const DARK_THEMES = [['lattice', 'dist/lattice.css'], ['cuoio', 'dist/palettes-min/cuoio-min.css'], ['cuoio-dark', 'dist/palettes-min/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
 const darkEngines = {
   'prepared-dark': { engine: latticeEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
     const e = latticeEngine.createEngine();
@@ -334,7 +334,7 @@ const cliDatasets = [
 const COLD_ENGINE = [
   "const fs = require('node:fs');",
   "const engine = require('./lib/engine/index.js').createEngine();",
-  "for (const f of ['dist/lattice.css', 'themes/indaco/indaco.css']) engine.addThemes([fs.readFileSync(f, 'utf8')]);",
+  "for (const f of ['dist/lattice.css', 'palettes/indaco/indaco.css']) engine.addThemes([fs.readFileSync(f, 'utf8')]);",
   "const html = engine.render(fs.readFileSync(process.argv[1], 'utf8'), 'indaco').html;",
   "process.stdout.write(String((html.match(/<\\/section>/g) || []).length));",
 ].join('\n');
@@ -343,13 +343,13 @@ function overflowingDeck(slides) {
   const body = Array.from({ length: 14 }, (_, j) =>
     `- Item ${j} title\n  - ${'A reasonably long body sentence that will push this slide well past its frame. '.repeat(3)}`).join('\n');
   const one = (i) => `<!-- @meta{layout=checklist} -->\n\n# Slide ${i} with a fairly long headline that keeps going\n\n${body}`;
-  return `---\nmarp: true\ntheme: indaco\nform: on\n---\n\n`
+  return `---\nmarp: true\npalette: indaco\nform: on\n---\n\n`
     + Array.from({ length: slides }, (_, i) => one(i)).join('\n\n---\n\n') + '\n';
 }
 
 const sweepDatasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
-  { name: 'charts', src: readFileSync(join(ROOT, 'lib/components/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
+  { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
   { name: 'overflowing (x40)', src: overflowingDeck(40), theme: 'indaco' },
 ];
 for (const d of sweepDatasets) registerTheme(d.theme);
@@ -916,7 +916,7 @@ const COLLAGE_BUDGET_MS = 16;
 async function collageTier() {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url);
-  const packPath = join(ROOT, 'lib/components/imagery/collage/collage.pack.js');
+  const packPath = join(ROOT, 'lib/layouts/imagery/collage/collage.pack.js');
   const libPath = join(ROOT, 'docs/src/lib/mosaico/dist/index.mjs');
   if (!existsSync(packPath) || !existsSync(libPath)) {
     console.log('\n=== COLLAGE PACK \u00b7 not comparable (no @laticent/mosaico in this tree) ===');
@@ -1044,9 +1044,9 @@ async function splitTier() {
     return { summary: [] };
   }
   const ss = req(join(ROOT, 'lib/engine/structural-split.js'));
-  const { loadAll } = req(join(ROOT, 'lib/components/index.js'));
+  const { loadAll } = req(join(ROOT, 'lib/layouts/index.js'));
   const { createEngine } = req(join(ROOT, 'lib/engine/index.js'));
-  const capacity = ss.splitCapacityFrom(loadAll(join(ROOT, 'lib/components')));
+  const capacity = ss.splitCapacityFrom(loadAll(join(ROOT, 'lib/layouts')));
   const engine = createEngine();
   const src = readFileSync(join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8').replace(/\r\n?/g, '\n');
   const summary = [];
@@ -1183,7 +1183,7 @@ async function themeTier() {
   color.oklchToHex = (...a) => { colors += 1; return bare(...a); };
   let derive;
   try {
-    derive = requireHere('../../lib/theme/derive.js');
+    derive = requireHere('../../lib/palette/derive.js');
   } finally {
     color.oklchToHex = bare;
   }
@@ -1698,12 +1698,12 @@ async function cssCheckTier() {
     return { summary: [] };
   }
   const { gateCss } = req(join(ROOT, 'lib/layout/gate.js'));
-  const { gateThemeCss } = req(join(ROOT, 'lib/theme/gate.js'));
+  const { gateThemeCss } = req(join(ROOT, 'lib/palette/gate.js'));
   const { execFileSync } = await import('node:child_process');
   const read = (f) => readFileSync(join(ROOT, f), 'utf8');
   const chart = read('lib/plugins/chart-family/chart-family.styles.css');
-  const palette = read('themes/indaco/indaco.css');
-  const corpus = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').map(read);
+  const palette = read('palettes/indaco/indaco.css');
+  const corpus = execFileSync('git', ['ls-files', 'palettes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').map(read);
   let k = 0;
   // A different string each call, the same work: a trailing comment the checks skip and the count reads as nothing.
   const fresh = (css) => `${css}\n/* ${k++} */`;
@@ -2434,7 +2434,7 @@ async function diagramTier() {
 
   // The real gallery's fences, which is what the 92%-of-render-time figure was measured
   // on — not a synthetic diagram that would understate a real deck's layout cost.
-  const gallery = readFileSync(join(REPO, 'lib/components/diagram/diagram.gallery.md'), 'utf8');
+  const gallery = readFileSync(join(REPO, 'lib/layouts/diagram/diagram.gallery.md'), 'utf8');
   const fences = [...gallery.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => m[1].trim());
   const vars = { fontFamily: "'Outfit', system-ui, sans-serif", fontSize: '14px' };
 

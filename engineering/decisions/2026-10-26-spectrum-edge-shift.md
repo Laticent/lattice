@@ -7,8 +7,8 @@ summary: >
   `top`, `left`, `right`, `bottom` and `off`. Baseline: 4,039 of 4,209 elements moved, 162 of 164 slides.
   The fix leaves every border rule alone and makes the section's padding give up exactly the border each
   side carries (`--_bar-*`), so the total inset per side is constant; chrome insets, stamps and marks do
-  the same. After it, 0 elements move across the components, their manifest variants, five layout
-  modifiers, all 499 reserved classes, four canvas shapes and three themes. At the default placement a
+  the same. After it, 0 elements move across the layouts, their manifest variants, five layout
+  modifiers, all 499 reserved classes, four canvas shapes and three palettes. At the default placement a
   deck is unchanged except `premise` (2 px). The same rule means adding or removing the bar with
   `accent`, `tone-edge` or the `spectrum:` register no longer moves content, which changes decks that use
   them by 2 to 4 px. Full-bleed layouts draw the bar as an overlay strip instead of a border. `npm run check:edge-shift`
@@ -115,9 +115,9 @@ already there, not added to it, and no `margin` is involved (HARD RULE #20).
 1. **Full-bleed frames draw the bar as an overlay.** `image`, `scene`, `split-panel`, `split-compare`,
    `claim-bleed` media (chart, diagram, video, big-number) and `collage bleed` have no inset to give a bar
    border, so a border could only shrink the photo or panel. Round 1 and 2 dropped their side and bottom
-   bars. That broke "every component supports spectrum", so round 3 replaced it: the engine, the splitter
+   bars. That broke "every layout supports spectrum", so round 3 replaced it: the engine, the splitter
    and the runtime append `<i class="slide-bar">` (lib/core/slide-bar.js, the pattern of the finish
-   `.backdrop`), an absolutely positioned strip (on the chrome plane here; round 6 moved it to `--z-spectrum`). It takes no room and paints above the
+   `.finish-layer`), an absolutely positioned strip (on the chrome plane here; round 6 moved it to `--z-spectrum`). It takes no room and paints above the
    art. They still show no top bar by default; a placement, `spectrum: solid|duo|mono`, `accent` or
    `tone-edge` asks for one, and the split frames keep their own ribbon. Two lists name the frames, the JS
    one (`lib/core/bleed-frames.js`) and the CSS `:not(...)` on the placement rules; a unit test pins them.
@@ -187,7 +187,7 @@ it changes every slide in every export.
   editable shape and doubled the media. As a small filled strip it exports as one native shape per slide,
   with the pictures and media byte-identical to before (checked on a 14-slide deck of the six frames).
 - **Verified:** 0 elements move across the same sweeps as round 2 plus the bleed states; `--bars` shows
-  every component but `divider` drawing a bar on left, right and bottom, and the bar-less top is the default.
+  every layout but `divider` drawing a bar on left, right and bottom, and the bar-less top is the default.
   Real renders show the bar over a photo, a dark panel, a media slide and (accent) a collage.
 - **Not verified:** the Studio and Playground (the runtime twin is
   pinned by a unit test, not driven), and Marp-for-VS-Code. (Round 4 corrects an earlier line here: export-to-Marp ships the runtime and does inject the strips.)
@@ -231,7 +231,7 @@ every sweep (about 75,000 red-team measurements and 12,934 checker variant eleme
 - **An author's own `<i class="slide-bar">`** (a footer, say) suppressed the injection on every slide. The
   idempotence guard now matches the exact pair of strips.
 - **The `spectrum` lookup matched any class word in the catalog**, so `list bullet` took `bullet`'s answer.
-  It now reads the slide's first component token.
+  It now reads the slide's first layout token.
 - **The opt-out check false-failed** because the injector's zero-size strips counted as a drawn bar. It now
   reads painted sides and borders only.
 - **Docs:** the one-time moves are re-measured against `origin/main` (see the changelog), the ODP claim is
@@ -240,7 +240,7 @@ every sweep (about 75,000 red-team measurements and 12,934 checker variant eleme
 Known and left, each a follow-up or an owner call:
 
 - `spectrum: false` does not stop `accent` or `tone-edge` from drawing a top bar: those are per-slide choices.
-- A component pinned to a style also strips `spectrum-off`, so a white-label deck re-brands that component.
+- A layout pinned to a style also strips `spectrum-off`, so a white-label deck re-brands that layout.
 - A `collage bleed` photo touching the bar's edge is flattened into the page raster in the PDF, so its
   resolution depends on the placement.
 - A dark `*-cover` frame under `spectrum: off` sits 3px lower (the dark rule excludes the cover classes).
@@ -269,7 +269,7 @@ possible presence and nothing crowds it. Measured, then built:
 - **A dark slide stepped 4 px from its light twin.** The dark rule dropped the bar room the light slide holds
   as its border. A deck that mixes light and dark slides jumped 4 px at every change; dark slides now sit where
   light ones do (4 px lower than before). The harness compares each dark slide with its light twin.
-- **A style pin no longer overrides `spectrum-off`.** A pinned component re-branded a white-label deck.
+- **A style pin no longer overrides `spectrum-off`.** A pinned layout re-branded a white-label deck.
 - **The PDF keeps the photos sharp.** A `collage bleed` photo reaching the bar was folded into the page raster
   (resolution depended on the placement). The composer now clips the lifted photo to the slide minus the bar
   strip, so the photo stays an embedded original in every placement (`pdfimages` confirms 3000x2000 in all four).
@@ -347,10 +347,10 @@ and runtime paths are pinned by tests.
 
 ## How it was checked, and what the first round missed
 
-Round 1 swept each component's skeleton slide, light and dark, plus the stamps: 0 of 4,208 moved. An
+Round 1 swept each layout's skeleton slide, light and dark, plus the stamps: 0 of 4,208 moved. An
 independent checker (Opus, no shared context) then found that sweep too narrow. It had never rendered a
 modifier, a variant or a deck-level register, so seven things still moved: `footer-inset` and
-`fill-optical` (every slide, 4 px under a bottom bar), `claim-bleed` (31 components), `collage bleed`,
+`fill-optical` (every slide, 4 px under a bottom bar), `claim-bleed` (31 layouts), `collage bleed`,
 `topic fact` and the trackless `topic`, `safe` on a narrow canvas, and the stamp ribbon's percentages. Two
 of the commit's claims were also wrong: that a default deck looks as it did, and that dark slides no
 longer sit 4 px higher. The harness now takes `--variants`, `--classes`, `--each-class all` and

@@ -34,7 +34,7 @@ BUILDERS, or sweep --axis heading.
 ```
 
 `BUILDERS` carries **27 entries and not one chart**. The companion list of
-components deliberately excluded from a count axis,
+layouts deliberately excluded from a count axis,
 `NOT_COUNT_CALIBRATABLE`, names four — `citation-card`, `logo-wall`, `math`,
 `content` — and no chart is on it either. So the family is absent from both: an
 omission, not a decision. **Closing P6's acceptance test ("no drift / collision /
@@ -91,7 +91,7 @@ room, so no overflow channel tags it, no red ring, no autosplit. The sweep marks
 it advisory and does not fail.
 
 **Not fixed here, and logged rather than folded in.** Making the journey board
-yield to its heading is a layout change to a shipped component — a change a human
+yield to its heading is a layout change to a shipped layout — a change a human
 sees on a slide, which owes its own demo deck (HARD RULE #9) — and pulling it
 into a PR about mark declarations is the widening HARD RULE #17 exists to stop.
 It is a pre-existing defect found off the path of the current change, which is

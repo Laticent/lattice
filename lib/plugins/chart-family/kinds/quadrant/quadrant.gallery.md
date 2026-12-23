@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · quadrant"
 ---
@@ -282,7 +282,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `matrix-2x2` — the 2×2 is categorical, not coordinate-based
 - `radar` — items rated across more than two criteria

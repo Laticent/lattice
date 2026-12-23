@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "radar",
   "focusAxes": [
     "mark",
@@ -14,10 +14,10 @@
       "detail"
     ]
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "scatter",
-  "substance": "series",
+  "frame": "scatter",
+  "content": "series",
   "render": "svg",
   "renderNote": "The web, spokes, area polygons, axis labels, the key and \u2014 since the 2026-07-27 conversion \u2014 the small-multiples captions are all one `<svg>`. Each mini carries its series name in a fixed caption band inside its own viewBox, so a standalone SVG export of a small-multiples radar names its four shapes instead of shipping them blank, and chart-motion moves a mini's caption with the mini rather than leaving it behind. In a PANE the radar lays out for the pane's box: the kernel picks the key's side and a type scale for the rim labels, ticks and sector names, scored by the size the rim labels print, which grows toward a title-only radar slide's (14px on a 1280px page) and stops there, while the web gives up to a quarter of its size. The ticks stop growing before they crowd a ring. The scales ride the root as `--radar-type-scale` and `--radar-tick-scale`, which the stylesheet multiplies into the theme's own sizes. The 14px holds to the accuracy of the engine's pane-height estimate, which runs short under a long wrapped note. An ordinary radar slide is unchanged. Demo: `examples/panes-radar.md`.",
   "kernel": {
@@ -105,7 +105,6 @@
   ],
   "searchTerms": ["profile", "strengths", "skills", "rating", "comparison", "spider"],
   "description": "Native radar / spider chart — items rated across multiple axes.",
-  "purpose": "Use to compare 2–4 options across the same 4–8 criteria. Each option becomes a polygon; overlap shows where strengths align.",
   "axisSet": {"members": ["value"], "body": "list", "keyBelow": false},
   "lists": "neutral",
   "slots": {
@@ -152,6 +151,9 @@
     "sample": "<!-- @meta{radar} -->\n\n`[{Scale, 0..10}]`\n\n## Stress test — eight criteria, three vendors.\n\n- Lattice\n  - Performance `9`\n  - Pricing `7`\n  - Support `8`\n  - Ecosystem `6`\n  - Security `9`\n  - Documentation `8`\n  - Onboarding `7`\n  - Reliability `9`\n- Rival North\n  - Performance `7`\n  - Pricing `8`\n  - Support `6`\n  - Ecosystem `9`\n  - Security `7`\n  - Documentation `6`\n  - Onboarding `8`\n  - Reliability `7`\n- Rival West\n  - Performance `6`\n  - Pricing `9`\n  - Support `7`\n  - Ecosystem `8`\n  - Security `8`\n  - Documentation `7`\n  - Onboarding `6`\n  - Reliability `8`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use to compare 2–4 options across the same 4–8 criteria. Each option becomes a polygon; overlap shows where strengths align."
+    },
     {
       "title": "Same criteria, multiple options",
       "body": "Competitive comparison, vendor evaluation, candidate scoring — anywhere two to four options need to be rated on the same four-to-eight criteria. The polygon shapes show the trade-off pattern at a glance."

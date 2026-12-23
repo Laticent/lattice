@@ -21,7 +21,7 @@ describe('player-size', () => {
 	const EMULATOR = path.join(ROOT, 'lattice.js');
 	const TIMEOUT = 180000;
 	const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # One photo, three slides

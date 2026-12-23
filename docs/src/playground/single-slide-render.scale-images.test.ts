@@ -18,7 +18,7 @@ import * as scale from '../lib/preview-image-scale';
 import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const base = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 // Same origin as the page, so the web-image gate lets it through and the rewrite may scale it.
 const PHOTO = `${window.location.origin}/samples/photo-wide.jpg`;
 const HTML = `<article class="lattice"><section class="image" id="1"><div class="lattice-bg" style="background-image:url(&quot;${PHOTO}&quot;)"></div><h1>One</h1></section></article>`;

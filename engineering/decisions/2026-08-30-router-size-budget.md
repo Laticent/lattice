@@ -89,7 +89,7 @@ today, so a proxy was the established method here rather than a novel substituti
 the gate judges ONE file, the calibration was unusually tight: 3.9039, 3.9036, 3.9064, 3.9059, 3.9062
 bytes per token across the five states above, spanning +1,220 tokens — a spread of **0.072%**,
 where across other prose files the ratio runs 3.61 (`decisions/README.md`) to 4.42
-(`components.pick.md`).
+(`layouts.pick.md`).
 
 **What killed it is that nothing could check the ratio stayed stable.** A composition check
 shipped first: assert the share of non-letter bytes stays in a 24–32% band, on the theory that

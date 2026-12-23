@@ -17,7 +17,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // (red on main from 5d245d5). A titled pane is what the rule asks for, so the deck stays on the case this spec is about.
 const PANES_DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'## Code never sits beside prose.',

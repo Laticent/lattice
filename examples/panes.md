@@ -1,13 +1,13 @@
 ---
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · panes"
-footer: "Panes — two components, one slide"
+footer: "Panes — two layouts, one slide"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
-# Two components, one slide
+# Two layouts, one slide
 
 `Panes · proof of concept`
 

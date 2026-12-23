@@ -31,7 +31,7 @@ function neDeck() {
 		for (let i = 1; i <= NE_PER_SLIDE; i++) points.push(`Point ${i} of slide ${s} holds.`);
 		slides.push(`## Slide ${s}\n\n${points.join(' ')}`);
 	}
-	return `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	return `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 
 /** Poll `test` every 250 ms until it returns a truthy value; throw naming `what` after `ms`. */

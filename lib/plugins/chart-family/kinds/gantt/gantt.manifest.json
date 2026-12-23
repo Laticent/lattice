@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "gantt",
   "adapt": {
     "mode": "reflow",
@@ -9,10 +9,10 @@
       "detail"
     ]
   },
-  "function": "progression",
+  "purpose": "progression",
   "bucket": "chart",
-  "form": "timeline",
-  "substance": "series",
+  "frame": "timeline",
+  "content": "series",
   "render": "svg",
   "focusAxes": [
     "mark"
@@ -72,7 +72,6 @@
   ],
   "searchTerms": ["schedule", "project plan", "timeline", "deadlines", "tasks", "phases"],
   "description": "Gantt chart — task bars across a date axis.",
-  "purpose": "Use for project plans with overlapping or staggered tasks. Each task is a bar on the time axis; bars can span multiple periods and carry status tints.",
   "axisSet": {
     "members": [
       "time"
@@ -119,6 +118,9 @@
     "sample": "<!-- @meta{gantt} -->\n\n`[{Timeline, 2026 Jan .. 2026 Dec}]`\n\n## Every lane overlaps, at the row budget.\n\n- Signal Intake\n  - Connector v1 `Jan..Apr` `done`\n  - Multi-source dedupe and replay `Mar..Aug` `live`\n- Scoring\n  - Equal-weights model `Jan..May` `done`\n  - Weight rollback tooling `Jun..Dec` `blocked`\n- Adoption\n  - Pilot onboarding `Jan..Jun` `done`\n  - Org-wide enablement `Apr..Nov` `at-risk`\n  - GA `Dec` `milestone`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for project plans with overlapping or staggered tasks. Each task is a bar on the time axis; bars can span multiple periods and carry status tints."
+    },
     {
       "title": "Overlapping work across lanes",
       "body": "When tasks run in parallel across multiple workstreams and the audience needs to see who is busy when. Overlapping tasks stack into sub-rows, so concurrency is visible as height rather than hidden behind whichever bar was drawn last."

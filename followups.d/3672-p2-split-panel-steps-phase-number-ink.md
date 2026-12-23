@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/3672
 
 # split-panel `steps`: the phase number is words, inked in a border color
 
-why now   — `section.split-panel.steps .panel-eyebrow` (lib/components/statement/split-panel/split-panel.styles.css:203)
+why now   — `section.split-panel.steps .panel-eyebrow` (lib/layouts/statement/split-panel/split-panel.styles.css:203)
             paints the author's phase number (`02`, lib/core/split-panels.js:222) at `--fs-hero` in
             `var(--border)`, a rung the contract never promises as text, and in `--on-bg-inverse-ghost` where a
             coda redefines `--border`. It is the only place the phase number appears and carries no

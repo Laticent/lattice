@@ -133,7 +133,7 @@ const PROTO_CSS = `
 `;
 
 // The utilities the two restored pictures use that today's Tailwind build no longer emits (the
-// build would emit them again once the components are back).
+// build would emit them again once the layouts are back).
 const TW_SHIM = String.raw`.gap-7{gap:28px}.p-\[clamp\(16px\,2\.5vw\,28px\)\]{padding:clamp(16px,2.5vw,28px)}.text-\[11\.5px\]{font-size:11.5px}
 .tracking-\[0\.14em\]{letter-spacing:.14em}.text-\[14px\]{font-size:14px}.text-\[11px\]{font-size:11px}.text-\[13\.5px\]{font-size:13.5px}.leading-\[1\.55\]{line-height:1.55}`;
 
@@ -329,7 +329,7 @@ function showBeat({ beat, COPY }) {
 }
 
 // Scene 3's venue demo in plain words (round 2). The demo is an island, so this runs after it
-// hydrates; PR 2 makes the same change in the component.
+// hydrates; PR 2 makes the same change in the layout.
 function plainVenue() {
 	const box = document.querySelector('#st-3');
 	for (const c of box.querySelectorAll('code')) if (/capacity-scale/.test(c.textContent)) c.remove();

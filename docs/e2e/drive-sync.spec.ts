@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, closeLibrary, connect, deckText, ID, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, chip, closeLibrary, connect, deckText, mdText as driveText, ID, livePair, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
 import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
 
@@ -63,6 +64,87 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		} finally {
 			await test.info().attach('drive deck.md', { body: mdText(), contentType: 'text/plain' });
 			console.log(`drive deck.md at the end:\n${mdText()}`);
+		}
+		expect(drive.transportErrors).toEqual([]);
+	});
+
+	test('a line typed while a push is in flight reaches the other device once', async ({ devices }) => {
+		const { drive, a, b } = await livePair(devices);
+		const mdText = () => driveText(drive);
+		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+
+		// The race, forced (#32): A's push of deck.md checks Drive's copy (a GET of its id) before it sends. Hold that GET,
+		// type a line on A, and let go only once the save has written deck.md to A's vault. Sent with the stamp of the text
+		// before the save, Drive's copy read as an outside edit on B, which doubled the line (PR #4490).
+		const id = md()?.id as string;
+		let release: () => void = () => {};
+		const gate = new Promise<void>((r) => {
+			release = r;
+		});
+		let held = false;
+		const hold = new RegExp(`^https://www\\.googleapis\\.com/drive/v3/files/${id}\\?`);
+		await devices.a.route(hold, async (route) => {
+			if (route.request().method() === 'GET' && !held) {
+				held = true;
+				await gate;
+			}
+			await route.fallback();
+		});
+		await type(a, '\n- before the hold');
+		await expect.poll(() => held, CADENCE).toBe(true);
+		await type(a, '\n- during the push');
+		// A blob in A's vault (OPFS, named by its content) is deck.md with the new line: the save landed.
+		const saved = () =>
+			a.evaluate(async () => {
+				type Dir = FileSystemDirectoryHandle & { values(): AsyncIterable<FileSystemHandle> };
+				const walk = async (d: Dir): Promise<boolean> => {
+					for await (const h of d.values()) {
+						if (h.kind === 'directory') {
+							if (await walk(h as Dir)) return true;
+							continue;
+						}
+						const t = await (await (h as FileSystemFileHandle).getFile()).text().catch(() => '');
+						if (t.startsWith('# Synced deck') && t.includes('during the push')) return true;
+					}
+					return false;
+				};
+				return walk((await navigator.storage.getDirectory()) as Dir);
+			});
+		await expect.poll(saved, CADENCE).toBe(true);
+		release();
+		await devices.a.unroute(hold);
+		// The first copy of deck.md that holds the new line: A goes offline at once, so it stays Drive's copy while B pulls
+		// (A would otherwise send a corrected copy a cycle later, before B's next poll). Its stamp names its own bytes.
+		await expect.poll(() => mdText().includes('during the push'), CADENCE).toBe(true);
+		drive.device('a').offline = true;
+		const sent = md();
+		expect(sent?.appProperties.ls, 'the stamp names the bytes that went up').toBe(createHash('sha256').update(sent?.bytes ?? new Uint8Array()).digest('hex'));
+		await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await expect.poll(async () => (await deckText(b))?.includes('during the push'), CADENCE).toBe(true);
+		drive.device('a').offline = false;
+		await a.evaluate(() => window.dispatchEvent(new Event('focus')));
+		// Settled: A's chip says Synced only with no edit waiting, so its update file for the line is up; B pulls after it.
+		// The chip lives in the Library: docked from desktop width, a sheet on a phone, opened only to read it.
+		const synced = async (page: typeof a) => {
+			const open = (await chip(page).count()) === 0;
+			if (open) await openLibrary(page);
+			await expect(chip(page)).toHaveAttribute('data-sync-phase', 'synced', CADENCE);
+			if (open) await closeLibrary(page);
+		};
+		await synced(a);
+		await b.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await synced(b);
+
+		// Both lines reach B, each once, and Drive's copy agrees.
+		const toks = ['first line', 'before the hold', 'during the push'];
+		const count = (text: string | null) => toks.map((tok) => (text ?? '').split('\n').filter((l) => l.includes(tok)).length);
+		try {
+			await expect.poll(async () => count(await deckText(b)), CADENCE).toEqual([1, 1, 1]);
+			await expect.poll(() => count(mdText()), CADENCE).toEqual([1, 1, 1]);
+			expect(count(await deckText(a))).toEqual([1, 1, 1]);
+		} finally {
+			await test.info().attach('drive deck.md', { body: mdText(), contentType: 'text/plain' });
+			await test.info().attach('device B text', { body: (await deckText(b)) ?? '', contentType: 'text/plain' });
 		}
 		expect(drive.transportErrors).toEqual([]);
 	});

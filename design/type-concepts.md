@@ -33,13 +33,13 @@ for and score against, and missing it is not a failure.
 ## Role
 
 **A role is a job a run of text does**: a slide title, reading text, a chart tick, a page number.
-The role decides the size, not the component that draws the text and not the author's eye.
+The role decides the size, not the layout that draws the text and not the author's eye.
 
 **In Lattice.** Twelve `--fs-*` tokens, one per role (`engineering/typography.md` §1). Reading text
-has exactly one size, `--fs-body`, in every component. *Gate:* a raw `cqi` font size fails
+has exactly one size, `--fs-body`, in every layout. *Gate:* a raw `cqi` font size fails
 `test/unit/tokens/fs-cqi-guard.test.js`, and a new `--fs-message` or `--fs-body-compact` use in
 engine CSS fails `npm run build:check` unless it is sanctioned. `npm run audit:reading-size` lists
-each component's reading role at every venue (an audit, not a gate).
+each layout's reading role at every venue (an audit, not a gate).
 
 **Good vs weak.** Good: every table cell, card body and list row on a deck reads at 16 pt. Weak: one
 slide sets its rows at 21 pt and the next sets its cells at 13.5 pt. The reader now sees three
@@ -138,7 +138,7 @@ around it or a difference no neighbor shares.
 - *Rule:* every content role and every chrome role that share a slide differ on **at least two
   axes** (study §4, rule 1).
 - *Gate:* `test/integration/type-voices/typography-sets.test.js` (nightly) fails on a zero-axis
-  content/chrome pair, on every palette theme, every set and both modes. It does not fail a one-axis
+  content/chrome pair, on every palette, every set and both modes. It does not fail a one-axis
   pair. Every set still has a few (chart text and the quote credit against the footer and page
   number, apart by face alone), so rule 1 is a rule the audit prints, not yet a gate.
 - *Score:* isolation starts at 10 and loses 1.5 per content/chrome pair with no axis apart, and 0.25
@@ -179,11 +179,11 @@ quarter or less is a safe default.
 requirement.
 
 **The numbers.** *Gate:* WCAG AA. Text needs **4.5:1**, or **3:1** at 24 px and over, or bold at
-18.66 px and over. The nightly type-set test holds every role to it on every palette theme in light
-and dark mode, and `test/unit/palette/contrast.test.js` holds each theme's chrome on its dark bookend
+18.66 px and over. The nightly type-set test holds every role to it on every palette in light
+and dark mode, and `test/unit/palette/contrast.test.js` holds each palette's chrome on its dark bookend
 panel.
 
-**In Lattice.** Contrast belongs to the theme, not to type (`design/theming.md`). Type uses ink as an
+**In Lattice.** Contrast belongs to the palette, not to type (`design/theming.md`). Type uses ink as an
 axis. The eyebrow can take the accent to stand out or the heading ink to belong, but never an ink
 that fails AA.
 
@@ -201,7 +201,7 @@ third, the **chart** voice.
 - **The chrome face is reserved.** No content role at or below `--fs-body-compact` (chart ticks,
   keys, categories, the quote attribution, a caption) may speak in the chrome's face and case. A caption or chart tick in mono capitals would read as the frame.
 - **The eyebrow changes face.** It never shares the chrome's face. Ink alone is not enough: it
-  failed in 10 of 28 theme and mode pairs, where the accent sat too close to the muted gray.
+  failed in 10 of 28 palette and mode pairs, where the accent sat too close to the muted gray.
 - **Figures align.** A face sets a data label or a tick only if it has tabular figures. A display
   face without them hands data labels to the body face.
 - **A chart has one voice and its own order:** data label over category over tick, and the key never

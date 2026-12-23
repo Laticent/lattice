@@ -23,7 +23,7 @@ import { currentSlide, gotoStudio, railButtons, setEditorContent, slideCount } f
 const SEPARATORS = ['---', '***', '___', '- - -', '--- ', '----', '  ---'];
 
 const deckWith = (sep: string) =>
-	['---', 'theme: indaco', 'pagination: true', '---', '', '# Alpha', '', 'first slide', '', sep, '', '# Beta', '', 'second slide', ''].join('\n');
+	['---', 'palette: indaco', 'pagination: true', '---', '', '# Alpha', '', 'first slide', '', sep, '', '# Beta', '', 'second slide', ''].join('\n');
 
 test.describe('slide boundary forms — the rail agrees with the render', () => {
 	for (const sep of SEPARATORS) {
@@ -48,7 +48,7 @@ test.describe('slide boundary forms — the rail agrees with the render', () => 
 		// question to the separator (under the default heading split the new h2 divides the
 		// slide for an unrelated reason).
 		await gotoStudio(page);
-		await setEditorContent(page, ['---', 'theme: indaco', 'split: rule', '---', '', '# Alpha', '', 'Interlude', '---', '', 'more text', ''].join('\n'));
+		await setEditorContent(page, ['---', 'palette: indaco', 'split: rule', '---', '', '# Alpha', '', 'Interlude', '---', '', 'more text', ''].join('\n'));
 		await expect.poll(() => slideCount(page), { timeout: 15_000 }).toBe(1);
 	});
 

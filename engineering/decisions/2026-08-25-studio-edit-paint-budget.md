@@ -111,7 +111,7 @@ to drive one, or the ratchet is guarding half the loop.
 
 **Settled 2026-10-26 (#1939).** The bench never reached the heavy regime because it flipped
 `data-mode` on the page's `<html>`, which the preview does not read. Since this note, the preview
-also grew a third regime: a theme or mode change now swaps the frame's theme `<style>` in place
+also grew a third regime: a palette or mode change now swaps the frame's palette `<style>` in place
 (`restyle`), and only a new frame box or a diagram added or removed rewrites the whole srcdoc
 (`write`). The bench now drives each regime through the real UI: typing (patch), the toolbar's mode
 button at 1440 px (restyle), and a Mermaid fence typed then undone, twice (write). Each regime is

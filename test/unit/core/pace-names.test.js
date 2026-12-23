@@ -148,7 +148,7 @@ test('pace-parse-parity: the linter and the resolver read the register identical
 	for (const [line, expected] of PARSE_CASES) {
 		for (const bom of ['', '﻿']) {
 			for (const fence of ['---', '--- ']) {
-				const src = `${bom}${fence}\ntheme: cuoio\n${line}\n---\n\n# Slide\n`;
+				const src = `${bom}${fence}\npalette: cuoio\n${line}\n---\n\n# Slide\n`;
 				const label = `${JSON.stringify(line)}${bom ? ' (BOM)' : ''}${fence === '--- ' ? ' (padded fence)' : ''}`;
 
 				const resolved = frontMatterPace(src);

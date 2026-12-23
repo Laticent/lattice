@@ -1,8 +1,8 @@
 /**
- * Unit: `lattice layouts` (lib/cli/layouts.js over lib/components/catalog.js), the layout catalog a deck
+ * Unit: `lattice layouts` (lib/cli/layouts.js over lib/layouts/catalog.js), the layout catalog a deck
  * author reads with no clone of this repository (the portable-skills plan, #3832, slice S3).
  *
- *   1. list      every layout once, under its function, with the pick list's capacity; the chart filters;
+ *   1. list      every layout once, under its purpose, with the pick list's capacity; the chart filters;
  *                --json; small enough for a small model's context
  *   2. skeleton  stdout is the manifest skeleton and nothing else, for every layout
  *   3. docs      the shipped file unchanged: every layout and chart kind, plugin/<name>, base, registers
@@ -20,8 +20,8 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const { main } = require('../../../lib/cli/layouts.js');
-const catalog = require('../../../lib/components/catalog.js');
-const { loadAll, manifestBucket, FUNCTIONS } = require('../../../lib/components/index.js');
+const catalog = require('../../../lib/layouts/catalog.js');
+const { loadAll, manifestBucket, PURPOSES } = require('../../../lib/layouts/index.js');
 
 const MANIFESTS = loadAll();
 const CHARTS = MANIFESTS.filter((m) => manifestBucket(m) === 'chart').map((m) => m.name);
@@ -57,7 +57,7 @@ function rows(text) {
 }
 
 describe('lattice layouts list', () => {
-  test('lists every layout once, under its function, with its capacity', () => {
+  test('lists every layout once, under its purpose, with its capacity', () => {
     const { code, stdout, stderr } = run([]);
     assert.equal(code, 0);
     assert.equal(stderr, '');
@@ -65,7 +65,7 @@ describe('lattice layouts list', () => {
     assert.deepEqual([...listed.keys()].sort(), MANIFESTS.map((m) => m.name).sort());
     for (const m of MANIFESTS) {
       const r = listed.get(m.name);
-      assert.equal(r.fn, m.function, `${m.name} is under ${r.fn}, not ${m.function}`);
+      assert.equal(r.fn, m.purpose, `${m.name} is under ${r.fn}, not ${m.purpose}`);
       assert.ok(r.line.includes(` ${catalog.capacityCell(m)} `), `${m.name}: capacity ${catalog.capacityCell(m)} missing from "${r.line}"`);
     }
     // `list` is the default command: the bare form and `list` print the same.
@@ -112,10 +112,10 @@ describe('lattice layouts list', () => {
     }
   });
 
-  test('--function keeps one function, in either spelling', () => {
-    for (const argv of [['--function', 'comparison'], ['--function=comparison']]) {
+  test('--purpose keeps one purpose, in either spelling', () => {
+    for (const argv of [['--purpose', 'comparison'], ['--purpose=comparison']]) {
       const listed = rows(run(argv).stdout);
-      assert.deepEqual([...listed.keys()].sort(), MANIFESTS.filter((m) => m.function === 'comparison').map((m) => m.name).sort());
+      assert.deepEqual([...listed.keys()].sort(), MANIFESTS.filter((m) => m.purpose === 'comparison').map((m) => m.name).sort());
     }
   });
 
@@ -125,9 +125,9 @@ describe('lattice layouts list', () => {
     const records = JSON.parse(stdout);
     assert.equal(records.length, MANIFESTS.length);
     for (const r of records) {
-      assert.deepEqual(Object.keys(r), ['name', 'function', 'bucket', 'chart', 'capacity', 'escalateTo', 'purpose', 'docs']);
+      assert.deepEqual(Object.keys(r), ['name', 'purpose', 'bucket', 'chart', 'capacity', 'escalateTo', 'lead', 'docs']);
       assert.ok(Array.isArray(r.escalateTo));
-      assert.ok(FUNCTIONS.includes(r.function));
+      assert.ok(PURPOSES.includes(r.purpose));
       assert.equal(r.chart, CHARTS.includes(r.name));
       assert.match(r.docs, /^lib\/.+\.docs\.md$/);
       assert.ok(fs.existsSync(path.join(ROOT, r.docs)), `${r.name}: ${r.docs} does not exist`);
@@ -165,7 +165,7 @@ describe('lattice layouts docs', () => {
       assert.equal(hit.kind, 'layout', m.name);
       assert.equal(stdout, fs.readFileSync(hit.file, 'utf8'), m.name);
     }
-    // A chart kind's docs live in its plugin's kinds/ folder, not under lib/components/.
+    // A chart kind's docs live in its plugin's kinds/ folder, not under lib/layouts/.
     assert.equal(catalog.resolveDocs('bar').file, path.join(ROOT, 'lib/plugins/chart-family/kinds/bar/bar.docs.md'));
   });
 
@@ -205,7 +205,7 @@ describe('lattice layouts docs', () => {
 
 describe('lattice layouts usage', () => {
   test('a usage error exits 2 on stderr', () => {
-    for (const argv of [['skeleton'], ['skeleton', 'quote', 'list'], ['docs', '--json', 'quote'], ['list', '--bogus'], ['list', 'quote'], ['--function', 'nope'], ['frobnicate'], ['--charts', '--no-charts'], ['skeleton', ''], ['--json', 'skeleton', 'quote']]) {
+    for (const argv of [['skeleton'], ['skeleton', 'quote', 'list'], ['docs', '--json', 'quote'], ['list', '--bogus'], ['list', 'quote'], ['--purpose', 'nope'], ['frobnicate'], ['--charts', '--no-charts'], ['skeleton', ''], ['--json', 'skeleton', 'quote']]) {
       const { code, stdout, stderr } = run(argv);
       assert.equal(code, 2, argv.join(' '));
       assert.equal(stdout, '', argv.join(' '));

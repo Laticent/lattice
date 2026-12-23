@@ -5,10 +5,12 @@
  * the order they always did. Storage formats, sync and conflict policy stay in studio-store and the vault.
  */
 import * as React from 'react';
+import type { DeckIndex } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import { hashString } from '@/playground/deck-preview-attrs.js';
-import { deckVaultSettled, FLUSH_EVENT, loadTabDeck, resolveTitle, saveActiveDeck, saveSource, saveSourceSum, syncDerivedTitle } from './studio-store';
+import { frontMatterBlock } from '../../lib/front-matter';
+import { deckPages, deckVaultSettled, FLUSH_EVENT, loadTabDeck, resolveTitle, saveActiveDeck, saveSource, saveSourceSum, syncDerivedTitle } from './studio-store';
 
 type Ref<T> = { readonly current: T };
 
@@ -38,7 +40,15 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// A refused write (a full quota) leaves the stored source, its sidecar and its title mirror
 		// as they were, still in step with each other; the author hears about it below.
 		// The open deck's save merges against the text its editor derives from (vault slice 3, `saveSource` fromShell).
-		if (!saveSource(id, src, { fromShell: id === deckIdRef.current })) return;
+		const open = id === deckIdRef.current;
+		// The page count for the deck list, only for the very text the hub outlines: a newer text (a pending keystroke)
+		// stores none, and the switcher counts that deck once when it opens (studio-store `deckMetaFor`).
+		const ix = open ? (hub.outline() as DeckIndex | null) : null;
+		const exact = ix?.source === src ? ix : null;
+		if (!saveSource(id, src, { fromShell: open, pages: exact ? deckPages(exact, frontMatterBlock(src)) : undefined })) return;
+		// The deck's layouts, classes and panes, beside its count and on the same terms: noted here, written once per burst
+		// by the lazy store (deck-facts-store.ts), never on first paint.
+		if (exact) import('./deck-facts-store').then((m) => m.factsSaved(id, exact)).catch(() => {});
 		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
 		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
 		// during a live session: the history did not record those, so they read as outside changes.

@@ -4,7 +4,7 @@
  * with it see every fetch the tokenizer reads.
  *
  * The property is the gate's, not the walk's: for every seeded sheet, each remote `url()` target and each `@import`
- * the tokenizer reads draws a finding from `findCssExfil` (lib/core/css-scan.js), which lib/theme/gate.js and
+ * the tokenizer reads draws a finding from `findCssExfil` (lib/core/css-scan.js), which lib/palette/gate.js and
  * lib/layout/gate.js both run. The walk it replaced (frozen in tools/segno-legacy/css-comments.mjs) is the failing arm:
  * it opened a comment at `\/*`, an escaped `/` to CSS, and masked a live `url()` behind it, so
  * `.x\/*{} section{background:url(https://evil.example/leak.png)}` passed `gateCss` and Chromium fetched the beacon.
@@ -58,7 +58,7 @@ test('every @import and remote url() the tokenizer reads draws a finding from th
   assert.ok(SHEETS.filter((css) => cssImports(css).length).length > 3000, 'the corpus reaches @import');
 });
 
-test('the escaped-slash beacon Chromium fetched is refused by the component gate', () => {
+test('the escaped-slash beacon Chromium fetched is refused by the layout gate', () => {
   const css = '.x\\/*{color:red} section{background:url(https://evil.example/leak.png)}';
   assert.equal(gateCss(css, 'x').ok, false);
   assert.equal(maskCssComments(css), css, 'no comment opens at an escaped slash');

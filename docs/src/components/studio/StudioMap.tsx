@@ -15,7 +15,7 @@
 //     the same live budget (`STAGE`).
 //   · LIVE PRESENCE. Where the map sits beside the slide the shell hides the pill navigator (the map is the
 //     navigator there), so what the pills carried moves onto the tiles: the dots that say who else is on a slide
-//     (`people`) and, outside the Read stop, the slide's component class as a caption (`classLabels`).
+//     (`people`) and, outside the Read stop, the slide's layout class as a caption (`classLabels`).
 //   · POSTERS. Once a tile's live picture has rendered and the rail is still, the pool captures it
 //     (preview-pool.tsx `onPicture`) and the picture goes into a content-addressed cache
 //     (map-rail/poster-cache.ts). From then on the tile shows the poster and its frame goes back to the pool:
@@ -66,7 +66,7 @@ export interface StudioMapProps {
 	orientation: 'vertical' | 'horizontal';
 	/** People on each chunk (full-deck index), drawn as dots on the chunk's first tile, as the pills draw them. */
 	people?: ReadonlyMap<number, readonly RailPerson[]>;
-	/** Caption each tile with its slide's component class, as the pills label them outside the Read stop. */
+	/** Caption each tile with its slide's layout class, as the pills label them outside the Read stop. */
 	classLabels?: boolean;
 	/** Called once the map has mounted, so the shell hides the pills only when there is a map to replace them. */
 	onReady?: () => void;

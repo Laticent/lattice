@@ -49,7 +49,7 @@ that the splitter leaves whole. A marker is tooling's, never a speaker note.
 | a plugin's register (`icon`, `spark`, …) | its axis words | `icon-bare`, `icon-etch`, …; `with-<key>` / `no-<key>` for a register with an on/off axis (`callout`) |
 | every other field above, kebab-case (`focus-style`, `background-color`) | its type | the same `data-*` attribute its directive writes |
 | `note`, `reader`, `say`, `describe` | text; a long one on `key: \|` lines | the note channels |
-| `pane`, `panes` | a pane's component, a pane layout | the pane structure |
+| `pane`, `panes` | a pane's layout, a pane layout | the pane structure |
 | `title` | text, one line | nothing on the slide: the slide's title, or in a pane's record that pane's heading, when none is drawn. Not shown. The outline and a lens read it; on a slide that draws no `#`/`##` it is also the section's `aria-label`, so a screen reader announces it and the player's article heads the slide with it (`title-missing` warns on neither; `design/editorial.md` §One title per slide, one heading per pane). The front-matter `title:` stays the deck's title and names no slide |
 
 The linter reports what the engine drops from a record (`meta-record`); the editor completes fields after `<!-- @meta{`

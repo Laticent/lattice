@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 drawing: clean
 pagination: true
 ---

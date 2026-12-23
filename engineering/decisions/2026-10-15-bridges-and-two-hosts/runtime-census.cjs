@@ -42,7 +42,7 @@ async function settled(page) {
   const t = await themes(pristine, pal);
   const html = {};
   for (const k of ['D', 'L', 'C', 'E']) {
-    // The bundle's config registers themes/; the variant replaces the deck's palette in place, so
+    // The bundle's config registers palettes/; the variant replaces the deck's palette in place, so
     // the real allowlist and the runtime's script tags apply exactly as they do for an author.
     fs.copyFileSync(t[k], path.join(bdir, 'themes', `${pal}.css`));
     const o = path.join(bdir, `out-${k}.html`);

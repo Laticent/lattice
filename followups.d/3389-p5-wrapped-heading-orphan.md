@@ -13,7 +13,7 @@ deferred: off-path — heading wrap is engine typography; #3389 adds the corpus 
 
 On the preset corpus's donut slide (slide 18), the heading "Germany earns a third of revenue, and
 five markets share the rest." wraps to leave "rest." alone on line two in Classic and Minimal.
-Both judges of the second §8 round named it the worst house-row slide of those two presets.
+Both judges of the second §8 round named it the worst house-row slide of those two themes.
 
 done when — no chart or content heading on the corpus ends in a one-word line in classic and
 minimal, light and dark, without rewording the corpus.

@@ -1,6 +1,6 @@
 ---
-status: proposed
-summary: The slide spine, designed on Segno's deck model and grown inside Lente. It owns what a deck's slides are (written slides, heading sections, panes, hidden slides), gives each written slide a session id that its own edits carry exactly, addresses slides by id or fingerprint, carries a content revision, applies structural ops atomically with receipts, and replaces the splitters that disagree on numbering. It settles use-case-layer §10 step 0, was hardened by the adversarial trio, and put four forks to the owner, who settled all four (the spine grows inside Lente; ids in memory; the spine counts source pages; addresses mean the deck as read).
+status: shipped
+summary: The slide spine, designed on Segno's deck model and grown inside Lente. It owns what a deck's slides are (written slides, heading sections, panes, hidden slides), gives each written slide a session id that its own edits carry exactly, addresses slides by id or fingerprint, carries a content revision, applies structural ops atomically with receipts, and replaces the splitters that disagree on numbering. It settles use-case-layer §10 step 0, was hardened by the adversarial trio, and put four forks to the owner, who settled all four (the spine grows inside Lente; ids in memory; the spine counts source pages; addresses mean the deck as read). Shipped 2026-12-23: all six slices built (2026-12-21-lente-code-complete-plan.md §6); the splitter census counts no deck cutter outside Lente.
 ---
 
 # The slide spine, on Segno (2026-11-28)

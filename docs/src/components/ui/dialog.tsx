@@ -4,7 +4,10 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
+import { useFocusHandBack } from "@/components/ui/focus-return"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
+import { useTouchHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -40,13 +43,18 @@ function DialogClose({
 // on one document timeline end in the order of their end times, so this does not depend on the machine's speed.
 function DialogOverlay({
   className,
+  still = false,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
+  /** No fade in or out: the overlay comes and goes with a `still` dialog's box. */
+  still?: boolean
+}) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-(--z-modal) bg-black/50 lx-dialog-motion data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:animation-duration-300 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-(--z-modal) bg-black/50 lx-dialog-motion",
+        !still && "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:animation-duration-300 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -55,8 +63,20 @@ function DialogOverlay({
 }
 
 /** The box every centered dialog draws — shared with the persistent Add slide dialog. */
-export const DIALOG_BOX =
-  "fixed top-[50%] left-[50%] z-(--z-modal) grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
+/** A dialog is a card CENTERED IN WHAT YOU CAN SEE (owner, #4421): placed from the visual viewport (`--vv-top`, `--vvh`,
+ *  published by `useKeyboardInset` while it is open), so on a phone with the keyboard up it centers in the space above the
+ *  keyboard and its accessory bar, and when the keyboard closes it glides back to the middle (`.lx-dialog-motion`
+ *  transitions `translate`, which its open and close keyframes leave alone: they run on `transform`). 16px from each side
+ *  (`max-w-[calc(100%-2rem)]`), never taller than the visible area less 16px above and below, and it scrolls inside past
+ *  that. With nothing published the variables fall back to the whole window (tokens.css: `--vvh` is `100dvh`), so on a
+ *  desktop it sits where `top: 50%` put it. */
+const DIALOG_FRAME =
+  "fixed top-0 left-[50%] z-(--z-modal) grid max-h-[calc(var(--vvh)-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[calc(var(--vv-top)+var(--vvh)/2-50%)] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none"
+/** The box's enter and exit: a fade and a zoom from 95%. `still` leaves these out (rule 4: a keyboard palette appears at once). */
+const DIALOG_MOTION =
+  "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+export const DIALOG_BOX = `${DIALOG_FRAME} ${DIALOG_MOTION} sm:max-w-lg`
+const DIALOG_BOX_STILL = `${DIALOG_FRAME} sm:max-w-lg`
 
 /** The corner close control, shared with the persistent Add slide dialog. */
 export function DialogCloseButton() {
@@ -78,22 +98,38 @@ export function DialogCloseButton() {
   )
 }
 
+/** What a dialog does only while it is in the page. A component inside the box, not a hook in DialogContent: that body also
+ *  runs for a closed dialog, and a closed one must not keep a viewport listener (keyboard-inset.ts: remove, never zero). */
+function WhileOpen() {
+  useKeyboardInset(true)
+  // The page holds still while you type in an open dialog on a touch screen (ui/touch-overlay.ts).
+  useTouchHold(true, "page")
+  return null
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   alert = false,
+  still = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** Appears and leaves at once, box and overlay, for a surface opened from the keyboard many times a day: the
+   *  command palette (engineering/motion.md rule 4). Radix then unmounts it the moment it closes. */
+  still?: boolean
   /** A confirmation whose text IS the question ("Delete everything? … It cannot be undone."):
    *  `role="alertdialog"`, and its DialogDescription stays wired, so it is read when the dialog
    *  opens. Only a button or two follow, so nothing is repeated at length. */
   alert?: boolean
 }) {
+  // Focus goes back to what opened the dialog, as a sheet's does: a dialog opened from state (a shortcut, a menu row)
+  // has no Trigger for Radix to return to, so Escape dropped focus to <body> (Compose in the ui-kit's inbox round 1).
+  const handBack = useFocusHandBack({ onOpenAutoFocus: props.onOpenAutoFocus, onCloseAutoFocus: props.onCloseAutoFocus })
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay still={still} />
       <DialogPrimitive.Content
         // NO DESCRIPTION ON THE DIALOG. On an iPhone, VoiceOver read a dialog's description again after every
         // control inside it (owner, PR #3108: "Run a command or jump somewhere in the Studio" after each
@@ -107,11 +143,14 @@ function DialogContent({
           // lx-ui carries the scoped reset (tailwind.css) into the Radix portal,
           // which mounts outside the island root. Keep first.
           "lx-ui",
-          DIALOG_BOX,
+          still ? DIALOG_BOX_STILL : DIALOG_BOX,
           className
         )}
         {...props}
+        onOpenAutoFocus={handBack.onOpenAutoFocus}
+        onCloseAutoFocus={handBack.onCloseAutoFocus}
       >
+        <WhileOpen />
         {children}
         {showCloseButton && <DialogCloseButton />}
       </DialogPrimitive.Content>

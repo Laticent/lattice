@@ -1,4 +1,4 @@
-// The tiny inline-Markdown subset the component manifests use in prose
+// The tiny inline-Markdown subset the layout manifests use in prose
 // (`code` and **bold**), rendered to React nodes instead of an HTML string.
 // Faithful to ComponentDocs.astro's `inline()` helper, minus the manual escape
 // (React escapes text nodes for us).

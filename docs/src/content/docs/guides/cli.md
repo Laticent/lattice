@@ -103,7 +103,7 @@ npx lattice deck.md story.png --size story
 
 ### Pick a palette
 
-The deck's front matter usually names its palette (`theme: cuoio`). To render
+The deck's front matter usually names its palette (`palette: cuoio`). To render
 the same deck in a different palette without editing it, name one on the
 command line:
 
@@ -120,11 +120,11 @@ npx lattice deck.md -o deck.pdf -p cuoio
 To see every palette you can name:
 
 ```sh
-npx lattice packages list --type theme
+npx lattice packages list --type palette
 ```
 
 A palette on the command line beats the `LATTICE_PALETTE` environment variable,
-which beats the deck's `theme:`. The default is `cuoio`.
+which beats the deck's `palette:`. The default is `cuoio`.
 
 ### Make a PowerPoint
 
@@ -304,10 +304,11 @@ view must be approved in the Studio's Reader views panel, and unchanged since:
 npx lattice deck.md board.pdf --lens brief
 ```
 
-Speaker notes and say lines stay home; add `--lens-notes` for your own copy. If the
-deck's CSS picks a slide by its position (`section:nth-of-type(3)`), dropping slides
-moves that styling onto another slide, so the export refuses and names the page.
-Select the slide by a class instead. A `.lattice` is the deck itself, not an export, so
+Speaker notes and say lines stay home; add `--lens-notes` for your own copy. A slide
+your CSS picks by its place in the deck (`section:nth-of-type(3)`) keeps that styling in
+the view, wherever the view shows it. CSS that picks a slide by its neighbor
+(`section + section`) would move onto another slide once slides drop, so the export
+refuses and names the page. Select the slide by a class instead. A `.lattice` is the deck itself, not an export, so
 `--lens` refuses one: export the view as a PDF, PowerPoint, HTML or images.
 
 ### Send one file with every reader view
@@ -345,13 +346,13 @@ the same file the Studio's "Re-openable in Lattice" switch writes, so the two
 tools' exports open the same way.
 
 Review comments never go in. Hidden slides do, and so do speaker notes unless
-you add `--strip-notes`. A theme or component you installed with
+you add `--strip-notes`. A palette or layout you installed with
 `lattice packages add` travels with the deck.
 
-The deck travels as written, so its theme is the one in its front matter.
-If you theme the export with `-p` instead, the PDF shows that theme but the
-deck re-opens in its own, and the CLI warns you. Put `theme: <name>` in the
-deck to make the theme travel.
+The deck travels as written, so its palette is the one in its front matter.
+If you pick the export's palette with `-p` instead, the PDF shows that palette but the
+deck re-opens in its own, and the CLI warns you. Put `palette: <name>` in the
+deck to make the palette travel.
 
 ```sh
 npx lattice deck.md deck.pdf --reopenable --strip-notes
@@ -372,11 +373,11 @@ The photos the deck names come from the file as the Library stored them, so
 `asset:` pictures draw without an `assets/` folder. The export then treats them
 like any other picture, so `--images original` keeps them exactly as stored.
 
-The saved themes, components and plugins the file carries are used for this
+The saved palettes, layouts and plugins the file carries are used for this
 render only. Nothing is installed into `~/.lattice`, and the packages you did
 install still work alongside them. A package the file carries wins over an
 installed one of the same name, and the CLI says so. A
-component that runs code still needs your approval: approve it at its exact
+layout that runs code still needs your approval: approve it at its exact
 code with `lattice packages trust`, or add `--trust` to run the code the file
 carries for this one render.
 
@@ -385,7 +386,7 @@ npx lattice deck.lattice deck.pdf --trust
 ```
 
 The CLI also writes one. Name the output `.lattice` and you get the project file
-without a render: the deck, the installed theme and components it uses, and its
+without a render: the deck, the installed palette and layouts it uses, and its
 photos.
 
 ```sh
@@ -559,9 +560,9 @@ export LATTICE_PALETTE=cuoio
 npx lattice deck.md deck.pdf
 ```
 
-### Install a theme or component made in the Studio
+### Install a palette or layout made in the Studio
 
-Themes, components, finishes and motion made in the Studio are **packages**.
+Palettes, layouts, finishes and motion made in the Studio are **packages**.
 Install one once, and any deck can name it:
 
 ```sh
@@ -570,20 +571,20 @@ npx lattice packages add brand.zip     # install it
 npx lattice packages list              # everything shipped and installed
 ```
 
-A theme named after a shipped one installs under a new name, and `add` tells
+A palette named after a shipped one installs under a new name, and `add` tells
 you which. A package that carries code asks you to approve it during `add`;
 `--trust` approves it without asking. Replace an installed package with `--replace`, and remove one by
 type and name:
 
 ```sh
 npx lattice packages add brand.zip --replace
-npx lattice packages remove theme/brand
+npx lattice packages remove palette/brand
 ```
 
 To share a package, export it to a zip. This works for shipped packages too:
 
 ```sh
-npx lattice packages export theme/brand -o brand.zip
+npx lattice packages export palette/brand -o brand.zip
 ```
 
 Lattice ships a small motion library: `npx lattice packages list --type motion`
@@ -599,11 +600,11 @@ included:
 npx lattice deck.md deck.pdf --packages ./team-packages
 ```
 
-### Approve a component that runs code
+### Approve a layout that runs code
 
-Some components carry code. Lattice runs that code only after you approve
-it, in a browser with no network. A deck that uses an unapproved component
-stops with the component's name and the command to approve it:
+Some layouts carry code. Lattice runs that code only after you approve
+it, in a browser with no network. A deck that uses an unapproved layout
+stops with the layout's name and the command to approve it:
 
 ```sh
 npx lattice packages trust component/org-chart     # show the code, then ask
@@ -627,7 +628,7 @@ Docker container, Docker's default seccomp profile is what blocks the sandbox,
 whatever the host's AppArmor says: start the container with a seccomp profile
 that allows user namespaces.
 
-To write a component that carries code, see
+To write a layout that carries code, see
 [Writing a code package](/guides/code-packages/).
 
 ### Start a plugin
@@ -758,7 +759,7 @@ LATTICE_RENDER_WATCHDOG_MS=300000 npx lattice deck.md deck.pdf
 
 From a clone, `export:marp` writes a self-contained bundle that renders with
 the recipient's own `marp-cli`. It bakes the page splits into the Markdown and
-includes the themes, fonts and assets:
+includes the palettes, fonts and assets:
 
 ```sh
 npm run export:marp -- deck.md deck-marp.zip
@@ -772,7 +773,7 @@ check.
 
 | What you see | What to do |
 |---|---|
-| `error: palette not found: brand` | Check the spelling against `npx lattice packages list --type theme`, or install the theme with `packages add` |
+| `error: palette not found: brand` | Check the spelling against `npx lattice packages list --type palette`, or install the theme with `packages add` |
 | `error: unsupported output extension` | Use `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` or `.html`. For JPEG or WebP, use a `.zip` with `--image-format` |
 | `error: unknown option` | Check the flag in the [CLI reference](/reference/cli/). Flags that take a value accept `--flag value` and `--flag=value` |
 | The render says it cannot find a browser | Set `CHROME_PATH` to a Chrome or Chromium on your machine |
@@ -786,4 +787,4 @@ check.
 - [Deck settings](/guides/deck-settings/) — the front-matter keys, including
   `player:`, `read:`, `fluid:` and `present:`, which do the same job as the
   flags on this page.
-- [Themes & palettes](/guides/themes/) — the palettes you can name with `-p`.
+- [Palettes](/guides/themes/) — the palettes you can name with `-p`.

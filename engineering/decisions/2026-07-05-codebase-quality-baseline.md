@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Stood up automated codebase quality assessment (structural coupling, architectural boundaries, circular deps, git change coupling, complexity, duplication, dead exports/files — dependency-cruiser + jscpd + knip + two bespoke scripts, orchestrated by `tools/quality-assessment.js`, on-demand not a blocking gate). Captures the first-run baseline and its findings: one real architectural-boundary hit (`lib/core/split-panels.js` → a component), one massive complexity outlier (`lib/components/index.js`'s `validate()`, cyclomatic complexity 209), 3.56% duplication, near-zero dead code, and one undeclared dependency (`d3-geo`). Logs (does not fix) two off-path items found along the way — a stale "12 component buckets" doc claim and new devDependency transitive audit findings.
+summary: Stood up automated codebase quality assessment (structural coupling, architectural boundaries, circular deps, git change coupling, complexity, duplication, dead exports/files — dependency-cruiser + jscpd + knip + two bespoke scripts, orchestrated by `tools/quality-assessment.js`, on-demand not a blocking gate). Captures the first-run baseline and its findings: one real architectural-boundary hit (`lib/core/split-panels.js` → a layout), one massive complexity outlier (`lib/layouts/index.js`'s `validate()`, cyclomatic complexity 209), 3.56% duplication, near-zero dead code, and one undeclared dependency (`d3-geo`). Logs (does not fix) two off-path items found along the way — a stale "12 layout buckets" doc claim and new devDependency transitive audit findings.
 ---
 
 # Codebase quality assessment — tooling + first-run baseline
@@ -47,28 +47,28 @@ the workflow it's built for.)
 ### The findings worth reading (not all 68/107/etc. are — most are the
 ### expected long tail; these are the ones that stand out)
 
-1. **Complexity outlier — `lib/components/index.js`'s `validate()`,
+1. **Complexity outlier — `lib/layouts/index.js`'s `validate()`,
    cyclomatic complexity 209 across 507 lines.** By a wide margin the single
    worst hit in the whole codebase (#2 is 51). This is the manifest
-   validator that HARD RULE #6-adjacent tooling (component authoring)
+   validator that HARD RULE #6-adjacent tooling (layout authoring)
    depends on; its size is plausible for "one function checks every
    manifest field," but 209 branches in one function is exactly the kind of
    thing that makes the NEXT manifest-schema change slow and risky to
    review. **Not fixed here** — this PR is the assessment tooling, not a
-   `lib/components/index.js` refactor; flagging it as the top candidate for
+   `lib/layouts/index.js` refactor; flagging it as the top candidate for
    a follow-up split (e.g. one checker function per manifest concern).
 
 2. **One real architectural-boundary hit — `lib/core/split-panels.js`
-   imports `lib/components/chart/_chart-family/chart-family.js`.**
-   `lib/core` is meant to be component-agnostic ("a structural primitive —
-   nothing; any component opts in," `engineering/architecture.md`); a core
-   primitive reaching into ANY component code — even a bucket's
+   imports `lib/layouts/chart/_chart-family/chart-family.js`.**
+   `lib/core` is meant to be layout-agnostic ("a structural primitive —
+   nothing; any layout opts in," `engineering/architecture.md`); a core
+   primitive reaching into ANY layout code — even a bucket's
    underscore-prefixed shared kernel — inverts that direction. This reads
    as real, minor architectural debt rather than noise: the
    `component-no-cross-bucket-reach` rule DOES exempt underscore-prefixed
    targets (since that's the sanctioned lateral shared-kernel pattern
-   between sibling components), but `core-no-component-imports` does not,
-   because `lib/core` importing FROM components is a layering inversion no
+   between sibling layouts), but `core-no-component-imports` does not,
+   because `lib/core` importing FROM layouts is a layering inversion no
    matter what it targets. Worth a look next time `split-panels.js` or
    `chart-family.js` changes.
 
@@ -93,8 +93,8 @@ the workflow it's built for.)
    unused exports (after excluding `mermaid-v11.min.js`, a vendored asset
    that isn't source). Read this as a genuinely clean result, not a
    configuration gap: entries were deliberately set up for every
-   synthetic-string-entry bundle (`lib/theme`, `lib/layout`,
-   `lib/authoring`, `lib/exemplars`, `lib/components/chart/_chart-family`,
+   synthetic-string-entry bundle (`lib/palette`, `lib/layout`,
+   `lib/authoring`, `lib/exemplars`, `lib/layouts/chart/_chart-family`,
    `lib/core`) so those directories' real reachability (through
    `tools/build-*-core.js`'s template-literal entry point, which static
    analysis can't trace) wouldn't false-flag as dead — see
@@ -112,13 +112,13 @@ the workflow it's built for.)
 
 ## Two off-path items logged, not fixed (HARD RULE #18)
 
-- **CLAUDE.md's "12 component buckets" line has drifted.** The live
-  filesystem has 13 (`lib/components/connect/` — `contact`, `wifi`,
+- **CLAUDE.md's "12 layout buckets" line has drifted.** The live
+  filesystem has 13 (`lib/layouts/connect/` — `contact`, `wifi`,
   `_qr-card` — declaring `"bucket": "connect"` in its manifests) but
   CLAUDE.md and `design/design-system.md`'s hand-written bucket table both
   still say 12 and don't list `connect`. `design/design-system.md` itself
   already concedes this drift risk ("the live count is `dist/docs/
-  components.json` `.count`"). Not fixed here — this PR's tooling
+  layouts.json` `.count`"). Not fixed here — this PR's tooling
   deliberately derives its own bucket list from the filesystem at
   config-load time (`.dependency-cruiser.cjs`) rather than trusting the doc,
   precisely so it can't rot the same way; the doc itself is untouched,
@@ -134,7 +134,7 @@ the workflow it's built for.)
 
 ## Next steps (not this PR)
 
-- Consider `lib/components/index.js`'s `validate()` (finding #1) for a
+- Consider `lib/layouts/index.js`'s `validate()` (finding #1) for a
   deliberate split — a separate change, reviewed on its own.
 - Decide whether `lib/core/split-panels.js` → `chart-family.js` (finding #2)
   is intentional debt to allowlist or a real fix.

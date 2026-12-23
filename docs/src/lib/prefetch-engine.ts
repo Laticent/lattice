@@ -84,7 +84,7 @@ export function readSignals(): WarmSignals {
 
 // App routes that actually instantiate the engine. Intent on a link into any
 // of these warms the bundle a beat before the navigation lands.
-const ENGINE_ROUTE = /\/(playground|studio|components)(?:\/|$|[?#])/;
+const ENGINE_ROUTE = /\/(playground|studio|layouts)(?:\/|$|[?#])/;
 
 // Engine URLs already scheduled (eager) or armed (intent) on this page, so a
 // repeat call — or a second <EngineWarm> instance — can't double-arm and leak
@@ -171,7 +171,7 @@ function armIntent(engineUrl: string): void {
 }
 
 /** Run `fire` once, on the first pointer, focus or touch intent toward a link into an app (the
- *  Playground, the Studio, a component page). A no-op on a page with no such link. */
+ *  Playground, the Studio, a layout page). A no-op on a page with no such link. */
 export function onAppLinkIntent(fire: () => void): void {
 	const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((a) => {
 		try {

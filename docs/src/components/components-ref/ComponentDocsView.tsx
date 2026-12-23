@@ -55,9 +55,9 @@ function SectionH2({ children }: { children: React.ReactNode }) {
 
 type Manifest = {
 	name: string;
-	purpose?: string;
 	tags?: string[];
-	whenToUse?: { title: string; body: string }[];
+	/** The first entry may be the lead line: a body with no title. */
+	whenToUse?: { title?: string; body: string }[];
 	antiPatterns?: { title: string; body: string }[];
 	commonMistakes?: { mistake: string; fix: string }[];
 	slots?: Record<string, { selector: string; required?: boolean; description: string }>;
@@ -69,13 +69,20 @@ type Manifest = {
 	related?: { name: string; when: string }[];
 };
 
-/** `agentContractFacts()` in tools/build-component-docs.js: Markdown strings in the inline subset. */
+/** `agentContractFacts()` in tools/build-layout-docs.js: Markdown strings in the inline subset. */
 type AgentContract = {
 	budgets: string[];
 	slotWrite: Record<string, string>;
 	slotShapes: string[];
 	variantKinds: string[];
 } | null;
+
+/** The untitled first `whenToUse` entry is the lead line, shown on top; the titled entries are the list. */
+function splitWhenToUse(all: Manifest['whenToUse']): { lead: string; whenToUse: { title: string; body: string }[] } {
+	const list = Array.isArray(all) ? all : [];
+	const lead = list[0] && list[0].title === undefined ? list[0].body : '';
+	return { lead, whenToUse: list.filter((it): it is { title: string; body: string } => it.title !== undefined) };
+}
 
 /**
  * Per-component documentation, rendered to STATIC HTML server-side (no client:
@@ -100,7 +107,7 @@ export function ComponentDocsView({
 	base: string;
 }) {
 	const tags = Array.isArray(m.tags) ? m.tags : [];
-	const whenToUse = Array.isArray(m.whenToUse) ? m.whenToUse : [];
+	const { lead, whenToUse } = splitWhenToUse(m.whenToUse);
 	const antiPatterns = Array.isArray(m.antiPatterns) ? m.antiPatterns : [];
 	const commonMistakes = Array.isArray(m.commonMistakes) ? m.commonMistakes : [];
 	const slots = m.slots && Object.keys(m.slots).length ? Object.entries(m.slots) : [];
@@ -121,7 +128,7 @@ export function ComponentDocsView({
 	// anywhere, since it often sits where break-word cannot reach.
 	return (
 		<div className="lx-ui break-words leading-relaxed text-foreground [&_:not(pre)>code]:[overflow-wrap:anywhere]">
-			{m.purpose && <p className="m-0 text-base text-foreground">{inlineMd(m.purpose)}</p>}
+			{lead && <p className="m-0 text-base text-foreground">{inlineMd(lead)}</p>}
 
 			{tags.length > 0 && (
 				<div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -361,7 +368,7 @@ export function ComponentDocsView({
 								<li key={r.name} className="my-1.5 flex flex-wrap items-baseline gap-2.5">
 									{b ? (
 										<Badge asChild variant="outline" className="rounded-full px-2.5 font-mono text-[12.5px] font-normal text-primary">
-											<a href={joinBase(base, `components/${b}/${r.name}/`)} className="no-underline">
+											<a href={joinBase(base, `layouts/${b}/${r.name}/`)} className="no-underline">
 												{r.name}
 											</a>
 										</Badge>

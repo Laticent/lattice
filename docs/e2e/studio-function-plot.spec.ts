@@ -20,7 +20,7 @@ import { CHROME, gotoStudio, livePreview, setEditorContent } from './studio-fixt
 // a srcdoc frame inherited the refusal and the plot settled as `error`; the frames now open in the capture shell
 // (lib/export/capture-frame-shell.mjs, engineering/decisions/2026-12-11-studio-csp.md §3).
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 # A plot with a superscript

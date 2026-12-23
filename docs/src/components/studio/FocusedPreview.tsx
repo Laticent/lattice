@@ -33,6 +33,7 @@ import { frontMatterBlock } from '../../lib/front-matter';
 import { SLIDE_SEP } from './deck-ops';
 import { mayHavePaneSlides } from './pane-probe';
 import { hasDrawnFence } from './slide-thumb';
+import { slideRendered } from './studio-store';
 
 type PaneMod = typeof import('./pane-pages');
 
@@ -122,6 +123,11 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 			const ch = c === undefined ? undefined : index.units[c];
 			const many = (ch?.parts.length ?? 1) > 1;
 			setSplits(report.canSplit);
+			// A one-part slide the render split counts as it rendered, wherever the deck's pages are named (studio-store
+			// `deckPages`): stored under the slide's text with the deck's front matter, the text this render drew, when it
+			// differs from Lente's count (`counts`). Not while the hub's newer text leads (THE LEAD above): the shell's index
+			// still holds the older slide; and not for a render issued for another deck (a switch while it drew).
+			if (c !== undefined && !many && report.page && !ahead.inputs && report.deck === (rest.deckId ?? '')) slideRendered(fm, unitText(index, c), report.page.count, counts?.[report.slide] ?? 1);
 			// A heading-split slide's "pages" are hub sections, so it reports a run of one.
 			hub.pages('preview', {
 				unit: ch?.id ?? null,
@@ -131,7 +137,7 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 				canSplit: report.canSplit || deckRuns,
 			});
 		},
-		[hub, index, viewChunks, deckRuns],
+		[hub, index, viewChunks, deckRuns, fm, ahead, counts, rest.deckId],
 	);
 
 	return <DeckPreview {...rest} lead={ahead} sample={sample} slideIndex={viewIndex} caretText={line} panePage={panePage} pageIndex={pageIndex} runIsSlides={sections > 1} onSplitPage={onSplitPage} />;

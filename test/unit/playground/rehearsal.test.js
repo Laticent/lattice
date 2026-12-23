@@ -26,7 +26,7 @@ const DECK = [
 describe('parseSlides', () => {
   test('splits on --- and drops front matter', async () => {
     const { parseSlides } = await load();
-    const withFm = '---\ntheme: x\n---\n\n# A\n\n---\n\n# B';
+    const withFm = '---\npalette: x\n---\n\n# A\n\n---\n\n# B';
     assert.equal(parseSlides(withFm).length, 2);
   });
 });
@@ -291,7 +291,7 @@ describe('metasFromSections (engine-authoritative split — the big-deck fix)', 
     const { metasFromSections } = await load();
     const bucketOf = (n) => (n === 'verdict-grid' ? 'comparison' : null);
     const metas = metasFromSections(['<section class="lead-in verdict-grid tint-accent"><h2>Options</h2></section>'], { bucketOf });
-    assert.equal(metas[0].comp, 'verdict-grid'); // catalog-known beats the leading non-component class
+    assert.equal(metas[0].comp, 'verdict-grid'); // catalog-known beats the leading non-layout class
   });
 });
 

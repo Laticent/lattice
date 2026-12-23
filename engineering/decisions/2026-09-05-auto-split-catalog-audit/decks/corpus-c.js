@@ -1,4 +1,4 @@
-// The 30 components that do NOT enroll in auto-split. Same authored world;
+// The 30 layouts that do NOT enroll in auto-split. Same authored world;
 // the question here is what the un-split terminal looks like at portrait/square.
 module.exports = {
 

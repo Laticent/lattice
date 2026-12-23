@@ -20,7 +20,7 @@ export type TourStep = Step<StudioActions>;
 /** A tour is built responsively from one flag — the same script adapts to phone vs. side-by-side. */
 export type TourBuild = (opts: { mobile: boolean }) => Walkthrough<StudioActions>;
 
-// ── Canonical slide sources (authored to the shipped component contracts) ──────────────────────
+// ── Canonical slide sources (authored to the shipped layout contracts) ──────────────────────
 export const SLIDE = {
 	title: '<!-- @meta{title} -->\n\n# Q4 Board Update\n\n`Board · Q4 2026`\n\nGrowth held; spend stayed disciplined.',
 	bigNumber: '<!-- @meta{big-number} -->\n\n`Net Revenue Retention`\n\n- 127%\n  - Expansion outran churn every month this quarter.',

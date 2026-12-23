@@ -48,7 +48,7 @@ function resolveChrome() {
 
 // ALL ELEVEN FRAME KINDS, one slide each. The two chrome-hosting frames (`minimal`,
 // `standard`) are reached through an ordinary `content` slide — that is the frame a plain
-// Form slide takes — and the nine sovereign frames through the component that docks each
+// Form slide takes — and the nine sovereign frames through the layout that docks each
 // one: title, divider, closing, premise, split-panel, split-compare, image, scene,
 // compare-code.
 //
@@ -70,7 +70,7 @@ function resolveChrome() {
 // (`chrome.pagination: false`), and this suite asks every frame kind to paint one.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Footer Text"
 ---

@@ -15,7 +15,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 const deck = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 # One

@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The Playground's Explore mode is a free-scrolling filmstrip with a stepper bolted on that never observed the scroll, so the walk index was write-only and the chrome routinely named a slide the reader was not looking at. A randomized metamorphic walk over the real built site found fourteen defects with four root causes - no scroll-to-index observer at all; the walk position landed during the in-iframe FIT window and thrown away when FIT rescaled the deck (so every shared ?s= link, every reload and every Explore-Edit-Explore opened on the title slide while naming another); input verbs owned per surface instead of read from lib/core/present-transport.mjs, which is the #1294 root cause repeated in the one surface the #1294 fix never reached; and a set of races where the machinery outranked the reader - a wheel during the landing was swallowed or undone, a scroll inside the programmatic guard's own window was dropped for good, and a fit rescale changed the deck's geometry under a settled scroll with no event to announce it. Also: clicking the tab you were already on destroyed the deck, because both branches of setViewMode copy one source over the other and neither checked whether the mode was changing. Fix - readingSlideIndex (greatest visible overlap plus hysteresis) drives the bar, caption, Step list and URL from the reader's own scroll; landWalk polls for the reveal, verifies the target slide is on screen and retries, and the frame's reveal waits on it; the keymap comes from shellKeyAction and the swipe rule from swipeAction, both bound to the frame document as well as the page; a ResizeObserver inside the frame re-aims a scroll aimed at geometry that has since changed; and the component picker opens on the current component instead of silently replacing the deck on Enter. Three of the oracles used to find all this were themselves wrong - offsetHeight is the unscaled layout box, a settle that watches only the index and the scroll returns inside the fit window, and dominance is too strong an invariant where three slides share a pane. Guarded by docs/e2e/playground-stress.spec.ts.
+summary: The Playground's Explore mode is a free-scrolling filmstrip with a stepper bolted on that never observed the scroll, so the walk index was write-only and the chrome routinely named a slide the reader was not looking at. A randomized metamorphic walk over the real built site found fourteen defects with four root causes - no scroll-to-index observer at all; the walk position landed during the in-iframe FIT window and thrown away when FIT rescaled the deck (so every shared ?s= link, every reload and every Explore-Edit-Explore opened on the title slide while naming another); input verbs owned per surface instead of read from lib/core/present-transport.mjs, which is the #1294 root cause repeated in the one surface the #1294 fix never reached; and a set of races where the machinery outranked the reader - a wheel during the landing was swallowed or undone, a scroll inside the programmatic guard's own window was dropped for good, and a fit rescale changed the deck's geometry under a settled scroll with no event to announce it. Also: clicking the tab you were already on destroyed the deck, because both branches of setViewMode copy one source over the other and neither checked whether the mode was changing. Fix - readingSlideIndex (greatest visible overlap plus hysteresis) drives the bar, caption, Step list and URL from the reader's own scroll; landWalk polls for the reveal, verifies the target slide is on screen and retries, and the frame's reveal waits on it; the keymap comes from shellKeyAction and the swipe rule from swipeAction, both bound to the frame document as well as the page; a ResizeObserver inside the frame re-aims a scroll aimed at geometry that has since changed; and the layout picker opens on the current layout instead of silently replacing the deck on Enter. Three of the oracles used to find all this were themselves wrong - offsetHeight is the unscaled layout box, a settle that watches only the index and the scroll returns inside the fit window, and dominance is too strong an invariant where three slides share a pane. Guarded by docs/e2e/playground-stress.spec.ts.
 ---
 
 # Position truth in the Playground: the chrome must never name a slide you cannot see
@@ -161,9 +161,9 @@ object per navigation.
 - **The URL sync went trailing-edge.** With the index following the reader's
   scroll, a flick was six `replaceState` calls in two frames; Safari rate-limits
   that outright at 100 per 30s.
-- **The component picker opens on the current component.** It fed cmdk no `value`,
+- **The layout picker opens on the current layout.** It fed cmdk no `value`,
   so on a 69-row catalog in a 300px window it opened on the first row with the
-  reader's own component 2376px out of view — and **Enter replaced their deck**
+  reader's own layout 2376px out of view — and **Enter replaced their deck**
   (measured: `wifi` → `closing`). It also recomputed a full Fuse + BM25 search on
   every parent render, which with the new observer would have meant one per
   animation frame while scrolling; now memoized.
@@ -184,7 +184,7 @@ to route *around* this function for exactly this reason, with a comment saying s
 workaround was there and the guard was not.
 
 **The walk kept a plan the deck no longer was.** Entering Explore adopts the editor's draft
-as the deck (the unified view/source model), but the walk stayed the old component's plan,
+as the deck (the unified view/source model), but the walk stayed the old layout's plan,
 so the bar counted thirteen slides over a deck with one and Next stepped to slides that did
 not exist. It re-points to a `deck` walk, which learns its count from the render.
 
@@ -235,7 +235,7 @@ plainly: **a headless browser has no soft keyboard.** Every run above had the fu
   into a 106px window showing nothing the author asked for.
 - **cmdk pushes its selection back.** When its previous highlight survives into the new
   result set it keeps that row and reports it through `onValueChange`, overwriting the
-  top-hit choice made here. And its `data-selected` attribute lags this component's state
+  top-hit choice made here. And its `data-selected` attribute lags this layout's state
   by a render, so an effect that reads the DOM to find "the highlighted row" finds the
   wrong one and no later pass ever comes. Both are why the picker now re-asserts the top
   hit a frame later and locates rows by `data-value` from its own state.
@@ -405,7 +405,7 @@ the deck travels to it) and says out loud that it does not discriminate the rewi
 `ui/panel.tsx` calls 44px "the touch floor every phone control in this app holds".
 `playground.css` said "bigger touch targets on the phone" and stopped at 40, under a
 `max-width: 820px` query. Measured on a real WebKit iPhone 15 Pro, **nine controls on the
-Playground's own chrome were under the floor**: the mode tabs 48x40, the component trigger
+Playground's own chrome were under the floor**: the mode tabs 48x40, the layout trigger
 217x36, the step list 136x32, Focus / Deck settings / Galleries 38x32, and Prev / Next —
 the primary navigation of a touch surface — 63x38. `.pg-focus-restore` was the smallest at
 34x34, and it is the only way back from focus mode: miss it and the toolbar is gone.
@@ -458,7 +458,7 @@ Found while running the neighboring suites, and fixed here because this PR's evi
 on their signal. `playground-first-paint.spec.ts` seeded its cases by navigating to
 `/playground/?view=edit` and calling `localStorage.clear()` — which boots the Playground
 island, and **the island persists as it mounts**: measured, `lattice-docs-pg-view: "edit"`
-(with component, inserted-hash and focus) is back in storage within 250ms of the clear, on
+(with layout, inserted-hash and focus) is back in storage within 250ms of the clear, on
 every run. So "a pristine profile" was a profile the fixture had just re-poisoned with
 `edit`, and whether the poison beat the reload was a race. The shape of the failures says the
 same thing: only the four cases expecting `read` ever failed — 8 in 30 on `main`, never one
@@ -492,7 +492,7 @@ same color to the byte. This was never a one-theme problem.
 surround would reintroduce the flicker the letterbox exists to prevent. `buildSrcdoc`
 gains an opt-in `slideEdge` color that prepends `0 0 0 1px <color>` to the section
 shadow, and the Playground passes `var(--border, …)`, which resolves *inside* the srcdoc
-against the deck's own theme — so the ring tracks palette and mode without the preview
+against the deck's own palette — so the ring tracks palette and mode without the preview
 code knowing either. After: **3.01 – 3.07** in every dark palette.
 
 Two things are deliberate and worth keeping:
@@ -514,8 +514,8 @@ where it is needed.
 The same report: "the second drop down with the variants and stresses not being enabled
 and with only a single slide being shown". Reproduced, and it was two things.
 
-The visible half was BY DESIGN and still surprising. Picking a component in Explore walks
-its twelve-slide **gallery**; picking the same component in Edit loaded its one-slide
+The visible half was BY DESIGN and still surprising. Picking a layout in Explore walks
+its twelve-slide **gallery**; picking the same layout in Edit loaded its one-slide
 **sample**. Both flip the phone's single pane to the deck, so the two are
 indistinguishable until you count slides — one with a live Step list, one with a dead one,
 decided by a mode the phone barely surfaces.
@@ -529,14 +529,14 @@ documents: the pencil opens whatever deck is on screen, so pick-then-pencil edit
 gallery you just chose.
 
 **Loading the gallery into the EDITOR was tried first and abandoned**, and the reason is
-worth recording because it looks like the obvious fix. `draftComponent` is DERIVED by
-detecting the component from the draft's source, and detection reads the first slide —
+worth recording because it looks like the obvious fix. `draftLayout` is DERIVED by
+detecting the layout from the draft's source, and detection reads the first slide —
 which on a gallery is the gallery's own title slide. So the picker renamed itself `title`
 straight after a pick of `q-and-a`. Applying the explicit pick last fixed the label until a
 reload re-derived it from the stored draft, which
 `playground-state.spec.ts`'s "search and lens survive reopening the picker AND a reload"
 caught. The picker label, the Reset target and the pristine-draft check all assume the
-draft is ONE component's markdown; switching the surface keeps that assumption true
+draft is ONE layout's markdown; switching the surface keeps that assumption true
 instead of patching each consequence.
 
 **Stated precisely, because the tempting claim is false:** the pick no longer writes the

@@ -86,7 +86,7 @@ the editor together. Each unit test was correct about the thing it tested.
 ## 1. Copy/paste flattened every slide it touched (data loss)
 
 `⌘A ⌘A ⌘C ⌘V` reproduced all seven slides of the tour deck with `directives:
-[]` — every component assignment gone, the deck rendered as seven unstyled
+[]` — every layout assignment gone, the deck rendered as seven unstyled
 `content` slides. Pasting one slide over another cost that one slide its class
 the same way. Undo recovered it, which is the only reason this was survivable.
 
@@ -130,7 +130,7 @@ follows its slide through a reorder, survives an insert above it, and folds
 exactly one of the two copies a duplicate makes.
 
 **Still open, deliberately:** switching to Markdown and back unfolds everything,
-because that unmounts the component. Leaving Compose is a plausible place to lose
+because that unmounts the component. Leaving Compose is a plausible place to lose <!-- rename-vocabulary: keep (a React component) -->
 a view-only preference, and persisting it would need a store keyed outside the
 editor.
 
@@ -141,7 +141,7 @@ correction of the last. The lesson is not "measure more" — every wrong pass HA
 It is that a measurement answers the question you actually asked it, and three times running
 that was not the question the report had asked.
 
-**First pass (wrong).** The control was gated to the 4 of 61 components whose manifest
+**First pass (wrong).** The control was gated to the 4 of 61 layouts whose manifest
 declares a table, on the claim that the engine DROPS a table anywhere else — "measured across
 all seven classes of the shipped tour deck: seven inserts, seven silent drops."
 
@@ -149,7 +149,7 @@ all seven classes of the shipped tour deck: seven inserts, seven silent drops."
 a plain pipe table renders at the boardroom bar on a layout that does not own one — shipped
 deliberately in `2026-08-02-default-slide-layout.md` §4, with its own gate. Rendering one
 proved it: a table on a `title` slide comes out with label-cased heads, hairline rules and
-zebra. Exactly one component, `split-compare`, actually drops it.
+zebra. Exactly one layout, `split-compare`, actually drops it.
 
 What was really observed: `insertStarterTable` built the table with EMPTY cells, which
 serializes to `|  |  |` and renders as two hairlines — invisible on a dark slide, and
@@ -172,7 +172,7 @@ and a table does not sit beside it, it takes the canvas.
 a FIXED ANATOMY that owns the stage?* Measured on the shipped skeletons at 1280x720, adding
 one three-row table:
 
-| component | figure clean | figure + table | loss |
+| layout | figure clean | figure + table | loss |
 |---|---|---|---|
 | `quadrant` | 343px (48% of slide) | 188px (26%) | **−45%** |
 | `diagram` | 446px (62%) | 284px (39%) | **−36%** |
@@ -205,14 +205,14 @@ the first cut of this list and moved on review — a reminder that "has no figur
 but not sufficient.
 
 **Curated, not derived, and TWO failed derivations are why.** A regex over manifest slots
-answers "does this component DECLARE a table?" — a different question, and it hid the control
+answers "does this layout DECLARE a table?" — a different question, and it hid the control
 on 57 of 61 including `content`. A DOM census for `svg/pre/img/canvas` then missed every
-component that builds its figure from divs and CSS: `kanban`, `cycle`, `progress`,
+layout that builds its figure from divs and CSS: `kanban`, `cycle`, `progress`,
 `matrix-2x2`, `verdict-grid`, `kpi` and `big-number` all read as 0% figure and are not.
 Both instruments have blind spots in the same shape — they answer a mechanical question that
 resembles the real one. The list is judged, with the measurements as evidence rather than as
-the rule. The cost of a hand-written list is that it rots when a component is renamed, so a
-CENSUS test asserts every curated name still matches a real component in the shipped
+the rule. The cost of a hand-written list is that it rots when a layout is renamed, so a
+CENSUS test asserts every curated name still matches a real layout in the shipped
 manifest.
 
 **It withholds a CONTROL, not a capability.** Typing a pipe table or pasting one still works
@@ -272,7 +272,7 @@ one's place.
 
 Inserting from the gallery moved the rail and painted the preview, but left the
 caret behind, so the next keystroke went into the previous slide.
-`onInsertComponent` now reveals the new slide in whichever editor is mounted,
+`onInsertLayout` now reveals the new slide in whichever editor is mounted,
 taking focus only on a fine pointer (the same rule the preview picker uses — on
 touch, focusing raises the keyboard on every insert).
 
@@ -410,7 +410,7 @@ the answer to "is this oracle fit for the PR gate", and the reason three of them
 
 - **`logo-wall` inserts six broken images.** Its skeleton references
   `logo-1.svg` … `logo-6.svg` as relative paths; nothing serves them, so
-  inserting the component from the gallery yields six broken images and six
+  inserting the layout from the gallery yields six broken images and six
   console 404s. This is a component-catalog asset gap, not a Compose defect.
 - **28px slide-bar controls on a phone.** Every cap and pill button in the
   Compose slide bar is 28×28 at 390px, under the 44px touch guidance, and one of

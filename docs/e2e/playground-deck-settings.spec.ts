@@ -26,7 +26,7 @@ import { expect, test } from './studio-fixture';
 // 3. THE DECK'S OWN THEME IS SETTABLE HERE. The profile was `noTheme`, on the
 //    reasoning that the top-bar palette picker owned theme on this surface — which
 //    holds only while that picker is rendered, and it is hidden below `lg`. The row
-//    has to exist, and it has to offer the Auto head that CLEARS `theme:`;
+//    has to exist, and it has to offer the Auto head that CLEARS `palette:`;
 //    without it every option wrote a pin and there was no way back to following the
 //    site palette.
 
@@ -112,7 +112,7 @@ test('@crosswidth opening Deck settings focuses the panel, never a control insid
  * option holds still, THEN scrolls it into view, then presses at the point it measured, so the growth that scroll sets off
  * lands between the measurement and the press. A trace of the red run (mobile, 1 in 30 at four workers) has the press at
  * y 55 and Auto at y 31 once the list had grown: the press fell between two rows, the list stayed open and the deck kept
- * `theme: crepuscolo`. Scrolled first, the growth happens before `click()` runs its own stability check, which compares
+ * `palette: crepuscolo`. Scrolled first, the growth happens before `click()` runs its own stability check, which compares
  * the option's box across animation frames in the page, so it waits for the list to stop moving.
  */
 async function chooseOption(page: import('@playwright/test').Page, name: string | RegExp): Promise<void> {
@@ -130,7 +130,7 @@ test('@crosswidth the Theme row pins the deck’s own palette, and Auto clears i
 	await expect(page.locator('.cm-content')).toBeVisible();
 	await openDeckSettings(page);
 
-	const theme = page.locator('.deck-config').getByRole('combobox', { name: 'Choose theme' });
+	const theme = page.locator('.deck-config').getByRole('combobox', { name: 'Choose palette' });
 	await expect(theme, 'the Playground must carry a deck-theme row').toBeVisible();
 	// The Auto head is the first stop and names where an un-pinned deck actually lands.
 	await expect(theme).toHaveText(/^Auto — follow the site/);
@@ -143,7 +143,7 @@ test('@crosswidth the Theme row pins the deck’s own palette, and Auto clears i
 
 	// Read the source back a LINE AT A TIME. CodeMirror renders each line as its own
 	// `.cm-line` element, so `.cm-content.textContent` concatenates them with no
-	// separator — "---marp: truetheme: crepuscolo---" — and any newline-anchored match
+	// separator — "---marp: truepalette: crepuscolo---" — and any newline-anchored match
 	// silently returns nothing, which reads as "the panel never wrote" rather than as a
 	// broken oracle. `innerText` would restore the breaks but depends on the pane being
 	// rendered, which is not what this test should be asserting about.
@@ -152,12 +152,12 @@ test('@crosswidth the Theme row pins the deck’s own palette, and Auto clears i
 
 	await theme.click();
 	await chooseOption(page, 'Crepuscolo');
-	await expect.poll(frontMatter).toContain('theme: crepuscolo');
+	await expect.poll(frontMatter).toContain('palette: crepuscolo');
 
 	// Back to Auto drops the key — the deck follows the site palette again.
 	await theme.click();
 	await chooseOption(page, /^Auto/);
-	await expect.poll(frontMatter).not.toContain('theme:');
+	await expect.poll(frontMatter).not.toContain('palette:');
 });
 
 // 4. ONE PICKER ACROSS THE STUDIO AND THE PLAYGROUND. The rows are the Studio's

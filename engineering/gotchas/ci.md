@@ -170,7 +170,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   each generator's own `--check`, and some are deliberately weaker than a
   byte-diff. `build-decisions-index` asserts every note has one correctly-formatted
   row rather than comparing to a regeneration, which is what lets two decision-doc
-  PRs share the merge queue (#1547); `build-component-docs` checks an *authored*
+  PRs share the merge queue (#1547); `build-layout-docs` checks an *authored*
   `*.gallery.md` for existence only. Both were measured: reversing the index's sort
   and appending to an authored gallery each leave the gate green. Rebuilding the
   tree and git-diffing it would catch them and has already re-opened #1547 once.
@@ -343,7 +343,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Getting a settle signal for free: start from the OTHER state and transition into it.** The
   jsdom file seeds the class-less deck into `localStorage` and then has no signal to wait on — the
   "Add a slide or two" placeholder renders from the first frame (`deckHasContent` starts false), so
-  waiting for it proves only that the component mounted, and that file falls back to a bounded
+  waiting for it proves only that the component mounted, and that file falls back to a bounded <!-- rename-vocabulary: keep (a React component) -->
   1200 ms sleep. The e2e starts on the assessed built-in deck and types the `_class` directives
   away, which turns the same placeholder into a **transition** that can only appear after a
   completed round set `deckHasContent` false — and `setAssessing(false)` is published in the same
@@ -501,8 +501,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   scheduled run is red for another reason: the run step hits its 45-minute `timeout-minutes`
   about a quarter of the way through the suite (2,118 tests on two workers on 2026-10-28; run
   40674917008 stopped at test 509). Since 2026-10-29 the suite runs in time-balanced legs (owner's pick): eight `e2e (shard K/8)` legs
-  of about 273 tests each at first, and twelve, `e2e (shard K/12)`, since 2026-12-04, after a slow runner put a leg
-  over the step in 8 of 9 nightlies. The `e2e-report` job joins their verdicts and owns the
+  of about 273 tests each at first, and twelve, `e2e (shard K/12)`, from 2026-12-04, after a slow runner put a leg
+  over the step in 8 of 9 nightlies, and sixteen, `e2e (shard K/16)`, since 2026-12-23 (runner speed;
+  `2026-12-23-nightly-legs-headroom.md`). The `e2e-report` job joins their verdicts and owns the
   issue: a leg with no verdict counts as a failure. Read #2035 and the job log, not the badge, before
   calling a spec newly broken. The history below is kept because the inverted-step reading still applies
   to the sibling nightlies that swallow the exit code.
@@ -1355,18 +1356,18 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   adding `ci:run` once that run has finished.
 - **Removable when:** the gate ignores `edited` events, or a push runs CI.
 
-## After a merge of `main`, pre-commit fails "dist/marp-kit/<theme>.css is stale"
+## After a merge of `main`, pre-commit fails "dist/marp-kit/<palette>.css is stale"
 
 - **Symptom:** the first commit after merging `main` fails `test/unit/tools/marp-kit.test.js` with
   `dist/marp-kit/cuoio.css is stale`, though `git status` shows no change under `dist/`. The test passes when run
   again later in the same tree. Seen on #4378 (2026-12-20), after `main` brought a cuoio color change (#4345).
-- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built theme CSS under `dist/` that git ignores
-  (`dist/themes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
+- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built palette CSS under `dist/` that git ignores
+  (`dist/palettes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
   and the committed copy disagree. It is not a flaky test.
-- **How to tell:** `git check-ignore -v dist/themes/cuoio.css` names `.gitignore`, and `npm run build` changes no
+- **How to tell:** `git check-ignore -v dist/palettes/cuoio.css` names `.gitignore`, and `npm run build` changes no
   tracked file.
 - **Fix:** run `npm run build` after any merge of `main`, then commit.
-- **Removable when:** the kit builder builds the theme CSS it reads, or the test does.
+- **Removable when:** the kit builder builds the palette CSS it reads, or the test does.
 
 ## A commit fails in `affected-tests` with ENOENT on a file you deleted
 
@@ -1383,3 +1384,29 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   (`git checkout -- <path>`) until then. Don't edit files while a commit's hooks run: lefthook has
   stashed the unstaged ones.
 - **Removable when:** the corpus tests skip index entries missing from disk, or list from the tree.
+
+## A commit fails in `affected-tests` on a mismatch between two files that agree on disk
+
+- **Symptom:** `git commit` fails in the pre-commit `affected-tests` hook with a drift that is not there when you run
+  the same test by hand: a manifest "does not match the source", say, while `npm run test:ui-kit` passes.
+- **Cause:** you staged part of the work. Lefthook stashes the unstaged part of a file that is partly staged, so the
+  hook sees that file as the index has it; a file with only unstaged changes keeps them. The tests then read a new
+  source beside an old manifest. Seen on #4421, 2026-12-21: P1's manifests were staged, P2's edits to the same
+  manifests and to the UI parts were not.
+- **Fix:** commit an item from a tree that holds only that item: `git stash push --keep-index --include-untracked`,
+  commit, then `git stash pop` (a pop that conflicts on a file both items touched takes the stash's copy:
+  `git checkout stash@{0} -- <file>`, then `git stash drop`).
+
+## A rename pass fails pre-commit: the regex census refuses a "new" literal in `lib/**`
+
+- **Symptom:** after a search-and-replace that touches a regex literal in `lib/**` (a renamed class
+  name or word inside `/…/`), the commit fails in the regex census: the literal has no verdict, or
+  it uses a backreference.
+- **Cause:** `tools/regex-census.json` keys each verdict on the literal's text, so a renamed literal
+  is a new one, and `--write` refuses a new literal that recheck does not call linear. Backreferences
+  are refused outright. Seen on #4403, 2026-12-20, in the vocabulary rename.
+- **Fix:** run `npm run regex:census -- --write` to decide the renamed literals. If it refuses one,
+  rewrite it without a backreference (match each spelling) rather than mark it. Never `--no-verify`
+  (HARD RULE #14).
+- **Triggered by:** any rename that edits text inside a regex literal under `lib/`.
+- **Removable when:** the census carries a verdict across a literal whose shape did not change.

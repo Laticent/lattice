@@ -8,9 +8,9 @@
  *
  * The obvious `html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)` is DEPTH-BLIND: it
  * returns the first `<h2>` in the string, wherever it sits. A `<h2>` buried
- * inside a component's own card or panel (a QR card's `.qr-head > h2`, emitted
- * when a canvas component rebuilds its section before the masthead kernel runs)
- * is that component's in-card title, NOT the slide's title. The naive form lifts
+ * inside a layout's own card or panel (a QR card's `.qr-head > h2`, emitted
+ * when a canvas layout rebuilds its section before the masthead kernel runs)
+ * is that layout's in-card title, NOT the slide's title. The naive form lifts
  * it — the exact bug the wifi migration hit, recorded at the masthead kernel's
  * call site and pinned by `test/integration/parity/wifi-overflow-preserved.test.js`.
  *
@@ -32,7 +32,7 @@
  *     `masthead.transform.js` gates its whole band on that, so the band
  *     silently vanished from any deck carrying either shape. Measured on the
  *     committed corpus: 0 of 184 `examples/*.md` at 4999ea3 were affected, so
- *     shipped wrong — but `examples/finish-backdrops.md` and
+ *     shipped wrong — but `examples/finish-showcase.md` and
  *     `finish-override.md` already carry inline `<style>`, so it was one
  *     comment character away.
  *   · The same blanking split the engine from the runtime, whose DOM arm reads

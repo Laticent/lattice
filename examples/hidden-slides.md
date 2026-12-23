@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 size: 16:9
 pagination: true
 header: "Lattice · Hidden slides"

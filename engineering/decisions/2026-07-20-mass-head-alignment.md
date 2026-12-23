@@ -2,20 +2,20 @@
 status: shipped
 summary: >
   Masthead / framing-text alignment (eyebrow, heading, heading-rule, subtitle,
-  below-note, key-insight, caption) is baked per-component and disagrees with
+  below-note, key-insight, caption) is baked per-layout and disagrees with
   itself — charts and anchor frames center it, the Form band left-aligns it, and
   within a single slide the pieces don't share one axis (the 2026-07-04 subtitle
   patch is a symptom, not a fix). Proposal: stop baking alignment into layouts;
   promote it to a new author register on the accent-finish family — deck-wide
   front matter + per-slide `_class` override — driving ONE `--headline-align`
   custom property that every framing piece reads. Default `auto` = the
-  component's own baked default (zero-config unchanged); `left` / `center` /
+  layout's own baked default (zero-config unchanged); `left` / `center` /
   `right` pin the whole cluster as one system. Same shipped register contract as
   rule:/eyebrow:/spectrum: (one shared resolver, three render paths, lint vocab,
   Studio catalog, default = today's render).
 ---
 
-# Mass-head alignment — hoist it out of the components, onto an author register
+# Mass-head alignment — hoist it out of the layouts, onto an author register
 
 > **Design model, written before any CSS/transform work** (CLAUDE.md
 > "design-before-code"). It names the axis, the pieces, the candidate moves, and
@@ -49,7 +49,7 @@ slide's body, as opposed to the body content itself:
 
 The pain is two-layered:
 
-1. **Across components** the same piece is aligned differently — a chart eyebrow
+1. **Across layouts** the same piece is aligned differently — a chart eyebrow
    centers, a Form eyebrow lefts; the anchor frames (`title`, `closing`,
    `divider.light`, `big-number`) hard-center everything; the chart family
    hard-centers its `.chart-header`.
@@ -86,7 +86,7 @@ The brief's requirements map one-to-one:
 - "dictated by the user … deck-wide or at the slide level" → the register's
   front-matter + `_class` duality.
 - "components can have their own default … in that instance it is `auto`" → the
-  `auto` default value that emits **no token**, so the component's baked default
+  `auto` default value that emits **no token**, so the layout's baked default
   stands untouched.
 
 So this is not a novel mechanism — it is the ninth member of a family, applied to
@@ -99,7 +99,7 @@ alignment."** One horizontal axis, four values:
 
 | Value | Token | Effect |
 |---|---|---|
-| `auto` | *(none)* | **Default.** Respect the component's baked alignment — Form band stays left, `title`/`closing`/`divider`/chart header stay centered. Zero-config unchanged. |
+| `auto` | *(none)* | **Default.** Respect the layout's baked alignment — Form band stays left, `title`/`closing`/`divider`/chart header stay centered. Zero-config unchanged. |
 | `left` | `head-left` | Pin the whole framing cluster to the left margin. |
 | `center` | `head-center` | Center the whole framing cluster. |
 | `right` | `head-right` | Right-align the cluster (the rare escape; included for symmetry with `#527`). |
@@ -113,12 +113,12 @@ one inherited seam, **`--headline-align`**.
 - Each framing piece's paint site stops hard-coding its axis and instead reads
   `--headline-align` (via `text-align: var(--headline-align)` for prose pieces, or
   an `align-items`/`align-self` map for flex pieces).
-- **Component defaults set the property, not the alignment.** A `title` slide sets
+- **Layout defaults set the property, not the alignment.** A `title` slide sets
   `--headline-align: center` as its *default*; the Form band leaves it `left`
-  (the inherited root default). This is the `auto` behavior — the component still
+  (the inherited root default). This is the `auto` behavior — the layout still
   decides, but through the seam.
 - **The register overrides the seam.** `section.head-center { --headline-align:
-  center }` at register specificity wins over the component default, so
+  center }` at register specificity wins over the layout default, so
   `headline: left` on a title deck actually lefts the title. Because the property
   is inherited, one declaration on the section cascades to every framing
   descendant — the pieces can no longer drift apart.
@@ -167,7 +167,7 @@ favors a distinct word that doesn't overload `masthead`/`align`.
 
 | The failure that would kill it | The invariant it forces |
 |---|---|
-| An existing deck moved a pixel on upgrade | **`auto` = today's render.** The default emits no token; component defaults are re-expressed through the seam byte-identically (golden/pixel-checked). |
+| An existing deck moved a pixel on upgrade | **`auto` = today's render.** The default emits no token; layout defaults are re-expressed through the seam byte-identically (golden/pixel-checked). |
 | The pieces still drift (eyebrow left, subtitle center) | **One inherited property, read by every piece.** No paint site keeps a hard-coded axis. A rot-guard test asserts each framing selector reads `--headline-align`. |
 | Centered prose ragged badly | Prose pieces center the **block** (`align-self` / `width` + `text-align:center` only where the piece is a single centered line, as the anchors already do) — never justify long body copy. |
 | `right` corrupted the Fit-Spine height math | **No `margin`** (HARD RULE #20); alignment is `text-align` / `align-items` / `align-self`, which measure cleanly. |
@@ -184,7 +184,7 @@ The standard nine-register footprint, plus the seam retrofit:
 - **Lint:** `headline:` vocab + `unknown-headline` in `lib/authoring/lint-core.js`.
 - **CSS seam:** define `--headline-align` default at `:root`/section; retrofit the
   paint sites to read it — `lib/forms/cell/masthead/masthead.css`,
-  `lib/components/chart/_chart-family/chart-family.css`, the anchor styles
+  `lib/layouts/chart/_chart-family/chart-family.css`, the anchor styles
   (`title`/`closing`/`divider`), `lib/base/base.elements.css` (`hr`),
   `lib/base/base.modifiers.css` (key-insight, below-note), and the register
   classes in `lib/base/base.accent-finish.css`.
@@ -346,8 +346,8 @@ heading rule is one of the named framing pieces, so this was in scope, not an ed
 
 ### Munger inversion — disclosures & process
 
-- **`auto` preserves the per-component inconsistency BY DESIGN.** The brief asked
-  for `auto` = "respect the component," and byte-identical `auto` is a hard
+- **`auto` preserves the per-layout inconsistency BY DESIGN.** The brief asked
+  for `auto` = "respect the layout," and byte-identical `auto` is a hard
   requirement, so the default output is deliberately unchanged — consistency is
   opt-in. A curated *consistent default* (or `headline:` shipped in the deck
   template) is the real follow-up to the root cause; filed, not silently skipped.
@@ -357,10 +357,10 @@ heading rule is one of the named framing pieces, so this was in scope, not an ed
   violation, but "align" is now ambiguous. Disambiguation added to `base.docs.md`
   and the Studio labels the pickers by surface.
 - **The seam is opt-in by convention and ungated.** There is no machine definition
-  of "all framing text," so a *new* component can silently forget to read the seam
+  of "all framing text," so a *new* layout can silently forget to read the seam
   (the trio found several missed sites by hand). Mitigation shipped: a rot-guard
   test (`resolve-headline.test.js`) pins every currently-covered site — dropping a
-  seam read fails the build. It cannot catch a brand-new unretrofitted component;
+  seam read fails the build. It cannot catch a brand-new unretrofitted layout;
   that boundary is documented here and in `base.docs.md`.
 
 ## Scoped to auto + left — the shipping decision (2026-07-20)
@@ -392,7 +392,7 @@ unambiguous:
 **Decision (human, A/A):** ship the `auto` + `left` core now; make `center` /
 `right` a **separate, properly-designed follow-up** that decides the bay behavior
 up front rather than patching it reactively. Also deferred: a **consistent-defaults
-pass** (making each component's *own* default framing internally consistent so
+pass** (making each layout's *own* default framing internally consistent so
 `auto` stops reproducing pre-existing splits like `stats`' centered-heading /
 left-eyebrow — surfaced live on the docs preview).
 
@@ -404,7 +404,7 @@ flex-ification of the framing containers (`masthead-lede`, key-insight blockquot
 is already left-pinned in plain block flow.
 
 **What ships:** `headline: auto | left`. `auto` = byte-identical (respect the
-component); `left` = one inherited seam (`--headline-align` for text pieces,
+layout); `left` = one inherited seam (`--headline-align` for text pieces,
 `--headline-justify` for the already-flex pieces: `hr`, the anchor frames, the
 chart caption, `stats` / `list-steps.timeline` headings) that pins the whole
 framing cluster left — even on a layout that centers by default. `resolve-headline.js`
@@ -414,10 +414,10 @@ them to no token; the linter flags them as `unknown-headline`).
 
 ---
 
-# RE-ARCHITECTURE (2026-07-20) — components are alignment-agnostic; the author owns alignment
+# RE-ARCHITECTURE (2026-07-20) — layouts are alignment-agnostic; the author owns alignment
 
 **This section supersedes the alignment MODEL above.** The prior model's premise —
-`auto` = "respect the component's *baked* alignment" — is wrong against a prime
+`auto` = "respect the layout's *baked* alignment" — is wrong against a prime
 principle the human named explicitly:
 
 > "Components should be agnostic to design decisions an author makes. We can give
@@ -425,7 +425,7 @@ principle the human named explicitly:
 > placement of the masthead, footer, etc. — it shouldn't own alignment. Authors
 > author, and tune via configuration."
 
-A component owns its **structure** (what a masthead *is*, where the bay/footer
+A layout owns its **structure** (what a masthead *is*, where the bay/footer
 sit, how tiles lay out). It must **not** own a **design decision** the author
 makes — and alignment is one. Today alignment is baked, inconsistently, at
 scattered CSS paint sites (`stats` hard-centers its `h2` while its eyebrow rides
@@ -436,20 +436,20 @@ the left masthead band → the two disagree under `auto`). That is the defect.
 Alignment is **one axis**, resolved by a cascade the **author sits on top of**:
 
 ```
-author config (headline:)  ▸  component PRESET (manifest)  ▸  house default (left)
+author config (headline:)  ▸  layout PRESET (manifest)  ▸  house default (left)
 ```
 
 - Every framing piece reads one inherited seam (`--headline-align` /
   `--headline-justify`) — the covered set already does; the scattered baked
   `text-align`s are **retired** in favor of it.
-- A component contributes a **preset** — a *recommended default*, expressed as
+- A layout contributes a **preset** — a *recommended default*, expressed as
   **data in its manifest**, not baked CSS. The build turns it into the seam's
-  default for that component, so the component's whole framing (eyebrow, heading,
+  default for that layout, so the layout's whole framing (eyebrow, heading,
   rule, subtitle, note, caption) follows **one** value → internally consistent
   **by construction**.
 - The **author's `headline:` config always wins** — deck-wide or per slide.
 
-`auto` no longer means "respect whatever the component baked"; it means "no author
+`auto` no longer means "respect whatever the layout baked"; it means "no author
 override — the manifest preset shows through," and the preset is a single, clean,
 documented value.
 
@@ -462,23 +462,23 @@ CSS custom properties from manifest data (the Frame `slicing` block →
 the same move.
 
 - **Schema** — a new manifest field, `"headline"` (values `left` | `center` |
-  `right`). Omitted ⇒ the house default `left`, so only the components that
+  `right`). Omitted ⇒ the house default `left`, so only the layouts that
   *center* (or right-align) must declare it; the **effective** value is surfaced
-  for *every* component in `dist/docs/components.json` regardless, so it is fully
+  for *every* layout in `dist/docs/layouts.json` regardless, so it is fully
   documented and discoverable.
-- **Generator** — `build-css.js` emits, per component with a non-default preset,
+- **Generator** — `build-css.js` emits, per layout with a non-default preset,
   `section.<name> { --headline-align: <preset>; --headline-justify: <mapped> }`
   (`left→flex-start`, `center→center`, `right→flex-end`). One generated block =
   one source of truth; the scattered hand-written `text-align:center`s
   (`stats.styles.css`, the anchor frames, chart caption, …) are **deleted** and
   replaced by this.
-- **Docs / Studio / AI** — the effective preset flows to `components.json`, so the
+- **Docs / Studio / AI** — the effective preset flows to `layouts.json`, so the
   docs, `AGENTS.md`, and the Studio all see it. The Studio's `auto` state reads
   "preset: center — from the component" (provenance), so the author sees the
   default they'd be overriding.
-- **Gate** — `check-ownership` (or the schema) requires every component's preset
+- **Gate** — `check-ownership` (or the schema) requires every layout's preset
   to be a known value and the generated CSS to be current, closing the
-  silent-coverage rot two trios flagged (a new component can't forget to opt in —
+  silent-coverage rot two trios flagged (a new layout can't forget to opt in —
   its effective preset is always defined and shown).
 
 ## The register (`headline:`) — the author's override, all four values
@@ -486,7 +486,7 @@ the same move.
 `headline: auto | left | center | right`, deck-wide + per-slide `_class: head-*`.
 `auto` = no token (the manifest preset shows). `left`/`center`/`right` define the
 seam on the section, overriding the preset. **`center` / `right` are back in
-scope** — the principle *requires* them: a component preset can be `center`, and
+scope** — the principle *requires* them: a layout preset can be `center`, and
 the author must be able to pick any direction, so the seam must support all of
 them. (Deferring them, as the prior section did, is incompatible with the
 principle.)
@@ -509,28 +509,28 @@ render-path landmine) is dropped entirely; full-frame alignment is unconditional
 (Detail to prototype: overlay vs. an explicit two-row masthead when a centered
 title would otherwise collide with the bay.)
 
-## Preset table (proposed — finalized by a per-component audit in build)
+## Theme table (proposed — finalized by a per-layout audit in build)
 
 House default **`left`** (the masthead band's natural origin). Declare `center`
-where the component's *body* is centered so its framing agrees with it:
+where the layout's *body* is centered so its framing agrees with it:
 
-| Preset | Components |
+| Preset | Layouts |
 |---|---|
 | `center` | anchors `title` / `closing` / `divider.light`; centered-body evidence `stats` / `kpi`; the chart family (caption/header); `big-number`; `quote` |
 | `left` (default) | everything else — `content`, cards, lists, comparison, inventory, legal, diagram, code, … |
 
 The audit during implementation confirms each; the point is the value is **one per
-component, declared, and documented**, never split across paint sites.
+layout, declared, and documented**, never split across paint sites.
 
 ## Byte-identity — a deliberate, signed-off break
 
 The prior invariant ("no deck moves a pixel") **cannot** hold and **shouldn't**:
-making a split component consistent *necessarily* moves the piece that was
+making a split layout consistent *necessarily* moves the piece that was
 disagreeing (e.g. `stats`' eyebrow snaps from left to center to match its
 heading). That is the fix, not a regression. So:
 
-- `auto`/preset renders **change** for exactly the components whose baked
-  alignment was internally inconsistent; consistent components are unchanged.
+- `auto`/preset renders **change** for exactly the layouts whose baked
+  alignment was internally inconsistent; consistent layouts are unchanged.
 - This is an **export-bytes change → export sign-off** (Quality Bar), in dark +
   light, before merge.
 - Golden/pixel baselines are **re-blessed** as part of the change, with the diff
@@ -538,7 +538,7 @@ heading). That is the fix, not a regression. So:
 
 ## Blast radius & sequencing
 
-Real blast radius (schema + generator + every centered component + the register +
+Real blast radius (schema + generator + every centered layout + the register +
 the bay). Maker-checker on the generator + schema; the adversarial trio on the bay
 solution (the genuinely novel part). Likely a **fresh branch/PR** — this is a
 re-architecture, not an increment on the auto+left PR (#1125). Options for #1125:
@@ -553,7 +553,7 @@ layer, revives center/right on the fixed bay, and retires the baked `text-align`
    `left` when omitted) vs a richer `"alignment": { headline, … }` object for
    future axes. Recommend the **simple single field** now; widen only if a second
    alignment axis appears.
-2. **Preset table** — the proposed assignments above (esp. whether `stats`/`kpi`/
+2. **Theme table** — the proposed assignments above (esp. whether `stats`/`kpi`/
    charts read as *center* or *left* layouts — I lean center, matching their
    centered bodies).
 3. **#1125** — land as the `auto`+`left` foundation (recommended) or hold and fold
@@ -567,7 +567,7 @@ The RE-ARCHITECTURE section above was stress-tested by the full adversarial trio
 (red team + Munger inversion + independent feasibility checker) **before any code
 was cut** — and all three converged on the same conclusion: **the
 manifest-single-value mechanism is a step backward from what #1125 already ships.**
-The *principle* (authors own alignment; components offer a preset) is sound and is
+The *principle* (authors own alignment; layouts offer a preset) is sound and is
 **already satisfied** by the shipped seam. Recorded here so the rejection is part
 of the record, not silently dropped.
 
@@ -579,11 +579,11 @@ of the record, not silently dropped.
    `section.<name>` manifest value **cannot**:
    - `divider` is one manifest, two alignments (dark `left` / `.light` `center`,
      `divider.styles.css:23,34`) — a section-level set would inherit and **silently
-     regress `divider.light`**. The proposal's own preset table listed the
+     regress `divider.light`**. The proposal's own theme table listed the
      *variant* `divider.light`, a granularity the schema can't encode.
    - `diagram` intentionally splits body `left` / caption `center`
      (`diagram.styles.css:59,91`) — "consistent by construction" is contradicted by
-     a shipping component whose split is a design choice.
+     a shipping layout whose split is a design choice.
 2. **The cascade would ship backwards.** `section.<name>` (preset) and
    `section.head-left` (register) are both specificity `(0,1,1)` → source order
    decides. The cited `slicing` precedent emits **last** (`build-css.js:552-556`;
@@ -597,14 +597,14 @@ of the record, not silently dropped.
 
 Plus the Munger meta-point: six rounds, each larger; the `auto`+`left` scope-down
 was the process *working* (two trios + a human converged); a schema + generator +
-53-component migration + a byte break to fix ~3 inconsistent components is
+53-component migration + a byte break to fix ~3 inconsistent layouts is
 over-building. And coverage was overstated — `kpi`/`quote`/`big-number` don't read
 the seam yet.
 
 ## Confirmed path (human-aligned)
 
 1. **Merge #1125 (`auto` + `left`) as the foundation** — it already embodies the
-   principle (author overrides via the register; components offer a preset via the
+   principle (author overrides via the register; layouts offer a preset via the
    seam fallback), and it handles per-variant / per-piece correctly.
 2. **Bounded consistent-defaults pass** (separate follow-up, `**Breaking:**`):
    correct the internally-split components' *fallback defaults* in their own CSS —
@@ -613,7 +613,7 @@ the seam yet.
    (`diagram`) are preserved. This is the real fix for the `stats`-under-`auto`
    screenshot.
 3. **"Official / documented"** → **derive** the effective preset into
-   `dist/docs/components.json` (docs / Studio / `AGENTS.md`) *from* the CSS — a
+   `dist/docs/layouts.json` (docs / Studio / `AGENTS.md`) *from* the CSS — a
    read-only computed field, **not** a hand-authored, lossy manifest scalar.
 4. **`center` / `right`** stay deferred; if pursued, **prototype the masthead-bay
    redesign in isolation and trio *that* first** — it is the load-bearing risk.
@@ -635,7 +635,7 @@ eyebrow + heading rule left** — an internal disagreement. Grepping every
 - **`stats`** and **`list-steps` (timeline variant)** — in scope. Both center
   heading + body but their eyebrow rode the shared `masthead-lede` (fallback
   `left`) and their short rule (`rule: short`/`accent`) was a left-anchored
-  `::after`. Fixed in each component's own CSS: override the `masthead-lede`
+  `::after`. Fixed in each layout's own CSS: override the `masthead-lede`
   fallback to `center` and center the rule `::after` (`left:50%` + translate),
   both scoped `:not(.head-left)` so `headline: left` still pins the cluster left.
   - **Subtitle:** `stats` already routed its dek through the seam (align-self +
@@ -678,7 +678,7 @@ Red team + Munger inversion + independent checker, run against the shipping diff
   underlines (measured ~72px @1280). **Fix:** re-anchor the segment to the lede
   (`content:none` on the base pseudo; redraw on `.masthead-lede::after`,
   `bottom:calc(-1*--sp-md)` to keep the band gap). Now it tracks the heading with OR
-  without a bay. Verified: no-bay **AE=0** (byte-identical, both components); bay
+  without a bay. Verified: no-bay **AE=0** (byte-identical, both layouts); bay
   `rule:short` and `rule:accent` centered under the heading; `head-left`+bay anchors
   the segment at the lede's left; light + dark.
 - **[Scope — CONFIRMED COMPLETE] (Munger).** Inverting on "what centered heading did
@@ -695,7 +695,7 @@ Red team + Munger inversion + independent checker, run against the shipping diff
 - **[Follow-up — head-right] (Munger axis 5).** The rule centering keys on
   `:not(.head-left)`, so a future `head-right` (deferred center/right work) would leave
   the rule centered under a right heading. The center/right follow-up must extend these
-  two component-local rules; noted here as the pointer.
+  two layout-local rules; noted here as the pointer.
 - **[Nits — done] (checker/red team).** Dropped the dead `> em` from the timeline
   subtitle selector (a bare `<em>` is never a direct `.cell-stage` child). Corrected the
   multi-line-dek byte-move note above. Checker verdict: **ship-with-nits**; all five
@@ -704,7 +704,7 @@ Red team + Munger inversion + independent checker, run against the shipping diff
 - **[Deferred — example-deck PDFs] (Munger axis 2).** ~20 `examples/*.md` carry default
   `auto` stats/timeline slides; those with an eyebrow or `rule:short|accent` now render
   the framing centered, so their committed PDFs are stale. No CI gate gates example-PDF
-  freshness (the sanctioned regression baseline is the per-component `.gallery.pdf`
+  freshness (the sanctioned regression baseline is the per-layout `.gallery.pdf`
   goldens, re-blessed here); the long-running galleries are isolated (HARD RULE #8) and
   graduate separately. Scope of the example-deck refresh is a human call (see PR).
 
@@ -753,7 +753,7 @@ element: the default is a `border-bottom` and `rule: short`/`accent` was an abso
 positioned `.cell-masthead::after` pseudo. A border and a pseudo can't be flex children,
 so they can't ride `align-items` — each had to be hand-placed (`left:0`/`left:50%`+
 translate, offset for the bay). That hand-placement WAS the bay-drift bug and every
-per-component / head-center rule.
+per-layout / head-center rule.
 
 **Fix (user-directed): make the rule a real `<hr class="masthead-rule">`.** The masthead
 transform (both the HTML-string kernel and the DOM mirror — HARD RULE #1) now emits it as
@@ -762,7 +762,7 @@ and rule are flex siblings that align as ONE cluster via the lede's single `alig
 var(--headline-justify, <default>)`; `rule:` styles the hr (short = 8cqi segment, accent =
 +`--accent`, full = hidden/border, none = hidden); a `padding-top` + `background-clip`
 restores the title↔rule gap (margin is barred — HARD RULE #20). **Deleted:** the
-`.cell-masthead::after` machinery, the stats/list-steps per-component rule rules, the
+`.cell-masthead::after` machinery, the stats/list-steps per-layout rule rules, the
 head-center rule re-anchor, and the bay-drift lede-anchor — the rule now "just works"
 because it's an element in the flex cluster.
 
@@ -780,7 +780,7 @@ Full adversarial trio (transform + base CSS, high blast radius). Both real findi
   The old block lede let the h2 fill full width; the new flex-column lede (`align-items:flex-start`)
   shrank it to content, collapsing the pill against the title. Fix: `align-self:stretch` on
   `section.glossary h2` (opt back into full lede width). Verified the "C – S" pill is pinned right
-  again. glossary was the ONLY component with a space-between masthead heading (grep-confirmed).
+  again. glossary was the ONLY layout with a space-between masthead heading (grep-confirmed).
 - **[MINOR→MAJOR — FIXED] sketch wave leaks onto the hr (Munger).** Because the rule is now a real
   `<hr>`, `section.sketch hr { mask: var(--sketch-wave) }` (base.sketch.css) reaches it — the old
   `::after` pseudo was immune to element selectors. The 2px accent segment was smeared by the 7px
@@ -791,7 +791,7 @@ Full adversarial trio (transform + base CSS, high blast radius). Both real findi
   `<hr class="masthead-rule">` as the last lede child, same position, same guard (`if hasTitle`/`if h2`),
   idempotent. No PDF≠Playground split. `masthead-lift.test.js` (asserts both paths) green.
 - **[CLEAN] flex-lede blast radius (all three).** `align-items:flex-start` reproduces block-left for
-  every other form component (default goldens pixel-identical: compare-prose, big-number, quote,
+  every other form layout (default goldens pixel-identical: compare-prose, big-number, quote,
   piechart AE=0); glossary was the sole casualty.
 - **[CLEAN] rule never vanishes (Munger, red team).** Charts get a band + hr (the `.chart-header`
   wrapper was retired by the viz-frame merge); export-to-Marp was engine/runtime-only before and after.
@@ -810,11 +810,11 @@ The two deferred items, landed together (both finish the register).
   `:is(.head-center, .head-right)`. No new machinery — the "same box machinery as center" the earlier
   docs predicted. Verified: the whole cluster (eyebrow, heading, rule <hr>, key-insight) pins right;
   body keeps its own axis.
-- **`headlineDefault` in components.json** — a read-only, DERIVED field (tools/build-docs-portal.js
-  `headlineDefault`) reporting what `headline: auto` resolves to per component: `left` | `center`.
-  Computed from each component's own CSS (a `--headline-justify: center` fallback on the masthead-lede
+- **`headlineDefault` in layouts.json** — a read-only, DERIVED field (tools/build-docs-portal.js
+  `headlineDefault`) reporting what `headline: auto` resolves to per layout: `left` | `center`.
+  Computed from each layout's own CSS (a `--headline-justify: center` fallback on the masthead-lede
   or the section root), NOT a hand-authored scalar — exactly the "derive, don't author" resolution the
   design trio reached (rejecting the manifest-scalar re-architecture). Variant-only centering
-  (`list-steps.timeline`, `divider.light`) is skipped, so the field reports the BASE component's
+  (`list-steps.timeline`, `divider.light`) is skipped, so the field reports the BASE layout's
   default; the center set derives to exactly `{stats, title, closing}`. Rot-guarded by
   test/unit/tools/headline-default.test.js.

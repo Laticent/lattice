@@ -88,12 +88,12 @@ rails — so the Compose dividers preview the deck's chosen trim (off = accent h
 restrained = accent ramp, on = the deck's REAL `--spectrum` ribbon). `--spectrum` is now
 emitted onto the generated per-palette token blocks (`tools/build-docs-portal.js` →
 `lattice-tokens.generated.css`), so it's in the Studio's token scope and the `on` trim
-shows the true theme rainbow rather than a fallback ramp. The control icons are lucide,
+shows the true palette rainbow rather than a fallback ramp. The control icons are lucide,
 matching the filmstrip (ArrowUpToLine/ArrowDownToLine move, Plus/Trash2, chevrons collapse).
 
 **Palette + responsive.** All chrome is on the studio's real tokens (`--bg`, `--bg-alt`,
 `--border`, `--text-body`, `--text-heading`, `--text-muted`, `--accent`, `--accent-soft`),
-so it themes light+dark with the shell. (An earlier pass invented `--rule` / `--surface-*`
+so it palettes light+dark with the shell. (An earlier pass invented `--rule` / `--surface-*`
 / `--text-faint`, which don't exist in the Studio and silently fell back to light-only
 colors — the cause of the invisible dark-mode divider, the muddy gutter gradient, and a
 near-invisible selection bar; all rebound and the gradient removed.) On **mobile

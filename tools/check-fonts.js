@@ -43,7 +43,7 @@ const { staleSymbolFont } = require('./build-symbol-font');
 const ROOT = path.join(__dirname, '..');
 
 const LIB_DIR = path.join(ROOT, 'lib');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const DIST_CSS = path.join(ROOT, 'dist', 'lattice.css');
 const ASSET_FONTS = path.join(ROOT, 'assets', 'fonts');
 const WEBEXPORT_JS = path.join(ROOT, 'docs', 'src', 'playground', 'font-embed.js');
@@ -97,7 +97,7 @@ function webExportByteDrift() {
 }
 
 // ── REGRESSION GUARD: no Google-Fonts CDN URL may return ──────────────────────
-// Scan every SOURCE CSS that gets bundled (lib/**/*.css, themes/**/*.css) — not
+// Scan every SOURCE CSS that gets bundled (lib/**/*.css, palettes/**/*.css) — not
 // just base.tokens.css — so a CDN url() added to any component/integration sheet
 // is caught at the source on the build that introduces it (the gate is a
 // preflight, so reading the not-yet-rebuilt dist/lattice.css alone would miss

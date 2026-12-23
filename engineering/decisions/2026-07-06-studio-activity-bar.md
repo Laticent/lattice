@@ -138,7 +138,7 @@ Each is a merge-gating acceptance criterion:
   overlay/sheet before anything clips. Gated by a Playwright assertion at 1100px with
   both panels open: no horizontal overflow, preview ≥ its min.
 - **No coach-reply data loss.** `ArchitectChat` holds `messages`/`busy`/`input`
-  in component-local state, so closing it (or switching the Coach/Chat tab) mid-request
+  in layout-local state, so closing it (or switching the Coach/Chat tab) mid-request
   drops the in-flight reply — a live bug today, and one the bar would exercise more.
   Keep the chat mounted (visibility-toggle) or lift its state; add an in-flight cue
   before a close discards work.

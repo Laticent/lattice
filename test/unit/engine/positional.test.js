@@ -11,7 +11,7 @@ const sections = (html) => html.match(/<section\b[^>]*>/g) || [];
 // `\sclass=`, not `class=`: a slide with a class directive carries `data-class="…"` before its real class list.
 const classesOf = (tag) => (/\sclass="([^"]*)"/.exec(tag)?.[1] ?? '').split(/\s+/).filter(Boolean);
 const posOf = (tag) => classesOf(tag).filter((c) => c.startsWith('lattice-pos-')).join(' ');
-const deck = (fm, slides) => `---\ntheme: indaco\n${fm}---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (fm, slides) => `---\npalette: indaco\n${fm}---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 test('a deck with nothing positional renders the same bytes, and carries no marker', () => {
   const engine = createEngine();
@@ -76,7 +76,7 @@ test('a build that loads the rewrite on demand and has not got it renders the de
     const load = require.resolve(${JSON.stringify(path.join(root, 'lib/core/positional-load.js'))});
     require.cache[load] = { id: load, filename: load, loaded: true, exports: Object.assign(() => null, { lazy: true }) };
     const { createEngine } = require(${JSON.stringify(path.join(root, 'lib/engine'))});
-    const md = '---\\ntheme: indaco\\n---\\n\\n<style>\\nsection:first-child h2 { x: 1 }\\n</style>\\n\\n## A\\n\\n---\\n\\n## B\\n';
+    const md = '---\\npalette: indaco\\n---\\n\\n<style>\\nsection:first-child h2 { x: 1 }\\n</style>\\n\\n## A\\n\\n---\\n\\n## B\\n';
     process.stdout.write(createEngine().render(md, 'lattice').html);
   `;
   const r = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' });

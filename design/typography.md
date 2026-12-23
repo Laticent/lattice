@@ -1,8 +1,8 @@
 # Typography — how Lattice sets type
 
 Typography decides **how big each piece of text is, which face speaks it, and how long its lines
-run**. Color belongs to the theme. Type belongs to the role a piece of text plays. A slide title is
-always a slide title, whatever the palette and whatever the component.
+run**. Color belongs to the palette. Type belongs to the role a piece of text plays. A slide title is
+always a slide title, whatever the palette and whatever the layout.
 
 This page is the entry point. Use it in this order:
 
@@ -11,7 +11,7 @@ This page is the entry point. Use it in this order:
    contrast, measure). Each one is defined, measured, and written to work outside Lattice too.
 3. **`engineering/typography.md`**: the binding contract. Every number, every exception, every gate.
    If this page and the contract disagree, the contract wins. Fix this page.
-4. **`design/skills/typography.md`**: the agent skill for type work on a deck or a component.
+4. **`design/skills/typography.md`**: the agent skill for type work on a deck or a layout.
 
 ---
 
@@ -37,7 +37,7 @@ Three choices, each made once and in one place:
 | **Face**: which typeface speaks each role | the author, by picking one curated set | `typography:` front matter |
 | **Scale**: how big the whole ladder is | the author, by naming the room | `venue:` front matter |
 
-No author picks a pixel size, and no component invents one. A size that "feels right" is a
+No author picks a pixel size, and no layout invents one. A size that "feels right" is a
 defect. The role decides the size.
 
 ### The 12 sizes
@@ -64,7 +64,7 @@ multiplied by a constant (`engineering/typography.md` §1.4).
 `typography:` picks one curated set. Each set bundles a heading face, a body face, the eyebrow's
 voice and the chart's text voice, and each one is audited against the nine rules of
 `engineering/decisions/2026-11-09-type-hierarchy-study.md` §4. A nightly CI test renders every set
-on every palette theme in both modes. It fails when a content role and a chrome role differ on no
+on every palette in both modes. It fails when a content role and a chrome role differ on no
 axis at all, when the ink order inverts, or when a role misses AA contrast.
 
 | Set | Heading over body | For |
@@ -111,11 +111,11 @@ venue: conference     # laptop · huddle · conference · hall · phone · table
 
 Lint with `npm run lint:deck -- <file>`. If a slide overflows, cut or split it. Never shrink the type.
 
-**Building a component.** Bind every `font-size` to a `--fs-*` token by role. Use `--fs-body` for
+**Building a layout.** Bind every `font-size` to a `--fs-*` token by role. Use `--fs-body` for
 anything a reader reads. Write any measure in `em`. A raw `cqi` font size fails a drift test. The
-component skill (`design/skills/component.md`) and the contract's §2–§4 cover the rest.
+layout skill (`design/skills/layout.md`) and the contract's §2–§4 cover the rest.
 
-**Checking a set or a theme.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>`
+**Checking a set or a palette.** `node tools/type-voice-audit.mjs --palette <p> --mode <m> --typography <set>`
 prints every role's measured face, size and contrast, and every pair of roles that collide.
 
 ### The top mistakes

@@ -104,12 +104,16 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // both hosts, the same +11,327 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
 // output. The bar reorders and gains the progress line, the chrome CSS gains the layer's menu chunk and the View and
 // progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons and the View pill take the Studio's lucide shapes. No packer stage changed.
-// Re-blessed 2026-12-21 (#4441, the motion cleanup, engineering/motion.md rule 7; the owner signed off the live players): the
-// control layer's `.lx-ctl` names its transition properties instead of `transition: all`. 125,868 -> +107 = 125,975 bytes,
-// both hosts: one declaration becomes three longhands, the same +107 the frozen golden in
-// test/unit/export/html-player.test.js moved. No packer stage changed.
-const GOLDEN_SHA = 'e357696df3172b9a2084345c9ae856a432a3a61676c918757f173244ec9b3a9c';
-const GOLDEN_BYTES = 125975;
+// Re-blessed 2026-12-22, two changes merged (#4403 with main): the motion cleanup (#4441, engineering/motion.md rule 7;
+// the owner signed off the live players), where `.lx-ctl` names its transition properties instead of `transition: all`
+// (+107 bytes), and the vocabulary rename (#4403), where the stages fixture's deck names its colors with `palette:
+// indaco` and the player embeds the deck's source as base64 (+4 bytes). 125,868 -> 125,979 bytes, both hosts. No
+// packer stage changed.
+// Re-blessed 2026-12-23 (the player takes the house curves, engineering/motion.md §3): --ctl-ease is --ease-out's
+// value, and the progress line moves on a new --ctl-ease-move, --ease-in-out's (rule 1). 125,979 -> 125,984 bytes,
+// both hosts. No packer stage changed.
+const GOLDEN_SHA = '14861ed965782b572253621161e7e30b9ac8693e859b599fe6267195346039fe';
+const GOLDEN_BYTES = 125984;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

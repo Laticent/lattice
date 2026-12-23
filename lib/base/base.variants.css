@@ -485,7 +485,7 @@ section.divider:not(.light).no-spectrum {
    `stamp-shape-<style>` class sets the SHAPE. They compose, so `confidential stamp-shape-seal`
    is the Confidential label in the seal shape. The default (no stamp-shape-* class) is the
    corner TAB, so a no-config, mixed-marker deck reads as ONE family. All color is a
-   palette token, so every style is on-brand across themes/palettes automatically.
+   palette token, so every style is on-brand across palettes/palettes automatically.
    See engineering/decisions/2026-07-03-status-marker-style-variants.md. */
 
 section.confidential { --stamp-label: "Confidential"; --stamp-color: var(--fail); --stamp-len: 12; }

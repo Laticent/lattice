@@ -62,7 +62,7 @@ A diagnostic is a JSON object:
 | `rule` | string | yes | A stable rule ID (§3). Tools key suppression and docs links off this. |
 | `severity` | string | yes | `error`, `warning`, `info` or `suggestion` (§2). |
 | `message` | string | yes | Human-readable explanation of *what* and *why it matters*. |
-| `classToken` | string | no | The token the finding is about: a component, a modifier, a record field, a front-matter key or a value. Absent when the finding is about the slide or the deck as a whole. |
+| `classToken` | string | no | The token the finding is about: a layout, a modifier, a record field, a front-matter key or a value. Absent when the finding is about the slide or the deck as a whole. |
 | `line` | string | no | The offending source line (trimmed), for locating and display. Absent for a finding about a whole slide or deck. |
 | `fix` | string | no | Author-facing guidance: the correct shape, in words. |
 | `autofixable` | boolean | no | `true` when a deterministic automatic fix exists (§4). Absent means no automatic fix. |

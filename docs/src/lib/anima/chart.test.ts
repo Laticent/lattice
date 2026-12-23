@@ -355,7 +355,7 @@ describe('every emitted geometry mark declares its motion role', () => {
   // It also read a hand-maintained file list, so a new kernel was invisible.
   //
   // Rendering the galleries fixes both: it sees the attribute however it got
-  // there, and the deck list is derived from disk, so a new chart component is
+  // there, and the deck list is derived from disk, so a new chart layout is
   // covered the day it ships one.
   const GEOMETRY = ['rect', 'circle', 'polygon', 'path', 'polyline', 'line', 'ellipse'];
 
@@ -372,7 +372,7 @@ describe('every emitted geometry mark declares its motion role', () => {
       .filter((d) => !d.startsWith('_') && !d.startsWith('.'))
       .map((d) => join(chartDir, d, `${d}.gallery.md`))
       .filter((f) => existsSync(f));
-    decks.push(join(root, 'lib/components/chart/chart.gallery.md'));
+    decks.push(join(root, 'lib/layouts/chart/chart.gallery.md'));
     expect(decks.length, 'the gallery sweep must actually find decks').toBeGreaterThan(8);
 
     const offenders: string[] = [];

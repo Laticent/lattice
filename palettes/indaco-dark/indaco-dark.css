@@ -1,0 +1,14 @@
+/* @theme indaco-dark
+ *
+/* Lattice · Indaco (dark canvas)
+ * ────────────────────────────────────────────────────────────────────────
+ * Thin wrapper over indaco that flips the deck-wide color-scheme to dark.
+ * See palettes/cuoio-dark.css for the rationale on why a single
+ * `color-scheme: dark` declaration at :root is the cleanest CSS-only
+ * deck-wide-dark mechanism — it leverages indaco's light-dark() surface
+ * tokens, so every descendant lookup resolves to the dark side without
+ * engine plugins or per-slide annotation. */
+
+@import 'indaco';
+
+:root { color-scheme: dark; }

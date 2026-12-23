@@ -11,7 +11,7 @@ summary: In-browser asset import for the Drawing Board — import, persistence, 
 > the **browser-side Drawing Board** before any code lands.
 
 The prompt (2026-06-09): authors should be able to **import assets** —
-images (a third-party picture for a slide), themes (a third-party style),
+images (a third-party picture for a slide), palettes (a third-party style),
 small datasets (for data viz), and reference docs — from the local machine
 *or* the web, **use them** in decks, and have them **persist**. Open
 question alongside it: per-deck or global?
@@ -28,12 +28,12 @@ section.
 ## The governing constraint here: the Drawing Board renders client-side into a `srcdoc` iframe
 
 The engine end of Lattice is governed by hermetic, hash-gated PDF baselines
-(58 component galleries × 2 themes, the CI baseline decks) — which is why,
+(58 layout galleries × 2 palettes, the CI baseline decks) — which is why,
 *there*, an import must mean fetch-once-and-vendor, never live-reference.
 The Drawing Board's constraint is different and just as decisive. It
 renders entirely in the browser:
 
-- `window.LatticePlayground.render(markdown, theme) → { html, css }`
+- `window.LatticePlayground.render(markdown, palette) → { html, css }`
   (`lib/playground/index.js` — marp-core + the lattice plugins + the
   transformer registry, the same pieces `marp.config.js` wires).
 - That `{ html, css }` is injected into an **iframe via `srcdoc`**
@@ -121,13 +121,13 @@ reaches `PG.render`, so the resolved `data:` URI lands in `out.html`/
 images bloat the per-render srcdoc string (~33 % base64 overhead); cache
 the encoded URI per asset and only re-encode on change.
 
-### Theme — `addThemes`, the hook already exists
+### Palette — `addThemes`, the hook already exists
 
 `PG.addThemes([cssText])` + `PG.hasTheme(name)` already register palettes
-(`live-render.js` fetches `themes/<name>.css` and registers them). An
-imported theme is just CSS text registered the same way; the deck's
+(`live-render.js` fetches `palettes/<name>.css` and registers them). An
+imported palette is just CSS text registered the same way; the deck's
 `theme:` front-matter names it. **Validate against the token contract**
-(`design/theming.md`) on import — a theme missing tokens renders
+(`design/theming.md`) on import — a palette missing tokens renders
 half-styled, the browser mirror of the `marp.config.js` "themeSet
 requirement" gotcha (`engineering/gotchas.md`).
 
@@ -212,9 +212,9 @@ never live-reference), so two options:
 
 So: **the in-browser representation (IndexedDB + `data:` resolution) and the
 engine representation (vendored sidecar + relative paths) are one capability
-with two faces, and export is the converter.** Themes export by writing the
-CSS to `themes/` and registering it in `marp.config.js` `themeSet` (the
-gotcha: an unregistered theme renders palette-less); images/datasets export
+with two faces, and export is the converter.** Palettes export by writing the
+CSS to `palettes/` and registering it in `marp.config.js` `themeSet` (the
+gotcha: an unregistered palette renders palette-less); images/datasets export
 by baking or vendoring per above.
 
 ## Parity caveat
@@ -231,7 +231,7 @@ the same handles the Drawing Board did.
 - **Pure + unit-tested:** the `asset:`→`data:` rewrite, chunking, the
   role-aware `buildChatMessages` injection (extend its existing tests),
   retrieval over asset chunks (reuse the `cosineRank`/`keywordRank` suite),
-  the `sensitive`→no-cloud gating predicate, theme token-contract
+  the `sensitive`→no-cloud gating predicate, palette token-contract
   validation.
 - **Mock-tested:** ingest→persist→resolve→render with a fake `Blob`/store,
   and ingest→retrieve→inject→`complete` with a `MockBackend`.
@@ -246,7 +246,7 @@ the same handles the Drawing Board did.
    the `asset:`→`data:` pre-render rewrite; the Sources/Assets panel UI;
    per-deck scope. Lowest risk, immediately visible. Demo deck per
    workflow.md.
-2. **Theme import.** CSS asset → `addThemes` + token-contract validation;
+2. **Palette import.** CSS asset → `addThemes` + token-contract validation;
    `theme:` names it. Library scope.
 3. **Doc → Architect.** `chunks` store; extraction (md/txt, then pdf.js
    CDN); keyword retrieval first, then `embed()` semantic; role-aware

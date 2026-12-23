@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: a11y-achromatopsia
+palette: a11y-achromatopsia
 size: hd
 pagination: true
 header: "Lattice · risk matrix on an a11y palette"

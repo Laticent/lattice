@@ -5,7 +5,7 @@ recorded: 2026-11-08
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §7
-deferred: large — a correct deadline needs every direct-key faculty to stream (theme, finish, drawing, component, Mastro's deck edits, chat compaction), with mid-stream errors surfaced where today only HTTP status is read, and the e2e provider mocks moved to SSE
+deferred: large — a correct deadline needs every direct-key faculty to stream (palette, finish, drawing, layout, Mastro's deck edits, chat compaction), with mid-stream errors surfaced where today only HTTP status is read, and the e2e provider mocks moved to SSE
 source: https://github.com/Laticent/lattice/pull/3084
 ---
 # Bound how long the Studio waits for a provider that does not answer
@@ -17,7 +17,7 @@ why now   — a live run on 2026-11-08 (3058-p1) saw Gemini hold requests to an 
 what was learned — a first-byte deadline built on 2026-11-08 was pulled before it shipped. Every
             faculty except chat calls `complete` without `onToken`, so the request is
             `stream: false` and the response headers arrive only when the whole reply is done; a
-            60 s cap killed a healthy long reply (a Sonnet component near 8,192 tokens, a deck
+            60 s cap killed a healthy long reply (a Sonnet layout near 8,192 tokens, a deck
             rewrite) the same as a held one (checker, 2026-11-08; probe: a 61 s mocked reply → 504).
             A held request sends no headers either way: a streamed request to an overloaded Gemini
             model got 0 bytes in 120 s, while a working one answers in about 1 s.

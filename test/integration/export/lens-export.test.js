@@ -29,11 +29,11 @@ const SLIDES = [
 ];
 
 /** A deck with `css` in a style block and the lens `brief` approved over its content (v2), as the Studio's Approve writes it. */
-async function deck(css) {
+async function deck(css, slides = SLIDES, frontExtra = '') {
   const { approvalHashV2, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
-  const body = `<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
-  const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
+  const body = `<style>\n${css}\n</style>\n\n${slides.join('\n\n---\n\n')}\n`;
+  const front = (extra) => `---\npalette: indaco\n${frontExtra}lenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
   const draft = openDoc(latticeCutAdapter, front('') + body);
   // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
   const h = approvalHashV2(draft, 'brief');
@@ -62,25 +62,66 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.doesNotMatch(html, /lenses:|approved/);
   });
 
-  test('case 1: a sentence hidden by position would show in the sent file, so the export refuses', async () => {
-    // In the full deck nth-of-type(4) is "Revenue"; in the lens deck "Revenue" is the second slide and no slide is fourth.
+  test('case 1: a sentence hidden by position stays hidden in the lens, on the slide that now holds it', async () => {
+    // In the full deck nth-of-type(4) is "Revenue"; in the lens deck "Revenue" is the second slide. The cut rewrites the
+    // rule to the place the slide takes (lib/core/lente-cut.mjs), so the check compares all three and finds them alike.
     const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
+    const out = path.join(dir, 'deck.html');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 3 slide\(s\) compared/);
+    const html = fs.readFileSync(out, 'utf8');
+    const revenue = html.slice(html.lastIndexOf('<section', html.indexOf('>Revenue<')), html.indexOf('>Revenue<'));
+    assert.match(revenue, /\sclass="[^"]*\blattice-pos-n0p2\b/, 'its second slide carries the place its rule names');
+  });
+
+  test('case 2: a confidential mark drawn by position stays on its slide in the lens', async () => {
+    const { file, dir } = await deck('section:nth-of-type(4) h1::after { content: "CONFIDENTIAL - INTERNAL ONLY" }');
+    const out = path.join(dir, 'deck.pdf');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 3 slide\(s\) compared/);
+  });
+
+  test('a rule that picks a slide by its neighbor is left as written, so the lens still refuses', async () => {
+    // `section + section` is a shape the rewrite refuses (lib/core/positional-css.mjs): in the full deck the slide after
+    // the first is "Backstage", which the lens leaves out; in the lens it is "Revenue".
+    const { file, dir } = await deck('section:first-of-type + section p { display: none }');
     const out = path.join(dir, 'deck.html');
     const r = exportLens(file, out);
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /nothing exported, because 1 slide\(s\) look different/);
-    // #2053 measured the same sentence at 770×36 pixels in the sent file.
-    assert.match(r.stderr, /page 2: p: display: none → block, size: 0x0 → 770x36/);
+    assert.match(r.stderr, /page 2: p: display: block → none, size: 770x36 → 0x0/);
     assert.equal(fs.existsSync(out), false, 'no file is written');
   });
 
-  test('case 2: a confidential mark drawn by position would disappear, so the export refuses', async () => {
-    // On an element inside the slide: the engine's own `section::after` outranks deck CSS, so a mark there never shows.
-    const { file, dir } = await deck('section:nth-of-type(4) h1::after { content: "CONFIDENTIAL - INTERNAL ONLY" }');
-    const out = path.join(dir, 'deck.pdf');
+  test('a figure a neighbor rule draws is compared as written, digits and all (state machine note §12)', async () => {
+    // In the full deck the fourth slide, "Revenue", reads $9,800,000; in the lens it is the second and reads $1,200,000.
+    // The check used to fold every digit in what `::after` draws and read both as `$#,#,#`.
+    const { file, dir } = await deck('section h1::after { content: " $1,200,000" } section:first-of-type + section + section + section h1::after { content: " $9,800,000" }');
+    const out = path.join(dir, 'deck.html');
     const r = exportLens(file, out);
     assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /page 2: h1: .*after: "CONFIDENTIAL - INTERNAL ONLY" → none/);
+    assert.match(r.stderr, /page 2: h1: after: " \$9,800,000" → " \$1,200,000"/);
+    assert.equal(fs.existsSync(out), false, 'no file is written');
+  });
+
+  test("the engine's own position numbers still fold: a numbered divider that reads 02, then 01, exports", async () => {
+    // The divider's numeral is `attr(data-lat-section)` on its heading's `::after`: the export renumbers the sections it
+    // keeps, which is the export working. With no fold at all this refuses (`h2: after: "02" → "01"`).
+    const slides = [SLIDES[0], '<!-- @meta{layout=divider, class=numbered, lens=-brief} -->\n## Backstage', '<!-- @meta{layout=divider, class=numbered} -->\n## Results', SLIDES[3], SLIDES[4]];
+    const { file, dir } = await deck('section.hushed p { display: none }', slides, 'pagination: true\n');
+    const out = path.join(dir, 'deck.html');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 4 slide\(s\) compared/);
+    // The number did move, so the fold is what let it through: "Results" is section 02 in the full deck, 01 in the lens.
+    const full = path.join(dir, 'full.html');
+    const f = runNodeSync(CLI, [file, full], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(f.status, 0, f.stderr);
+    const sectionOf = (html) => /<h2\b[^>]*\bdata-lat-section="(\d+)"[^>]*>Results</.exec(html)?.[1];
+    assert.equal(sectionOf(fs.readFileSync(full, 'utf8')), '02');
+    assert.equal(sectionOf(fs.readFileSync(out, 'utf8')), '01');
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
@@ -251,7 +292,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   });
 
   test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
-    const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
+    const { file, dir } = await deck('section:first-of-type + section p { display: none }');
     const out = path.join(dir, 'deck.html');
     // The CLI's own temp folder, so the check below sees only this run's scratch folder.
     const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));
@@ -310,7 +351,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
     const file = path.join(dir, 'deck.md');
-    fs.writeFileSync(file, '---\ntheme: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
+    fs.writeFileSync(file, '---\npalette: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
     const out = path.join(dir, 'deck.html');
     const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(r.status, 1);

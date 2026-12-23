@@ -1,0 +1,16 @@
+{
+  "$schema": "../theme.schema.json",
+  "name": "a11y-protanopia",
+  "type": "palette",
+  "format": 1,
+  "role": "derived-variant",
+  "extends": "a11y-base",
+  "family": "a11y",
+  "modes": [
+    "light",
+    "dark"
+  ],
+  "order": 2,
+  "swatch": "#9C6900",
+  "cvd": "protanopia"
+}

@@ -184,7 +184,7 @@ export async function yourTurn(
 	return 'lesson';
 }
 
-/** A gallery card by component name. The label is `Insert <name> — <summary>`, and a search that
+/** A gallery card by layout name. The label is `Insert <name> — <summary>`, and a search that
  *  ranks the card below the top result adds a note BEFORE the dash (`Insert bar, 87% as close a
  *  match as the top result — …`), so both shapes are listed. The dash or comma right after the
  *  name is what keeps `bar` from matching `bar-…`. */

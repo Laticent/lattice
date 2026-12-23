@@ -211,14 +211,14 @@ rule as built is *the audience chrome lives on the audience surface*, and the co
 the audience surface exactly when there is no Stage. Never both at once, which is the
 duplication §2 is about; the console's dock simply gets them back the moment the Stage
 closes. `PresentCaption` and `PresentRail` therefore had to stop being Tailwind
-components (the Stage document is a built string and has no Tailwind), so both now carry
+layouts (the Stage document is a built string and has no Tailwind), so both now carry
 scoped class names out of one stylesheet — `present/stage-chrome.js` — that is injected
 into both documents. One implementation, two hosts. A utility-class version plus a
 hand-written twin for the popup is the drift this repo keeps paying for.
 
 **The rail stays INTERACTIVE on the Stage.** It would have been easy to strip the
 buttons and the roving tabindex out of the projected copy, and it would have bought
-nothing: nobody clicks a projector. Keeping one component is worth more than a version
+nothing: nobody clicks a projector. Keeping one layout is worth more than a version
 of it with its affordances removed for a surface that never uses them.
 
 **The retired window's clock came back to the console.** §3 lists the timer as
@@ -278,7 +278,7 @@ that letterbox, and it is the spoken word in the crawl and the rail's progress f
 `paintStageTokens` now resolves every value through a probe element (a custom property
 carries its TEXT, so a `color-mix(…)` or `light-dark(…)` palette copied across
 unresolved), derives the text ramp from the letterbox at the same 90% / 65% white rungs
-the themes use on a dark canvas, and lightens the accent in 8% steps until it clears
+the palettes use on a dark canvas, and lightens the accent in 8% steps until it clears
 4.5:1 — leaving an accent that already clears it untouched, so a deck keeps its brand.
 Pinned twice: arithmetically in `present/stage-chrome.test.ts`, and on the real popup in
 `stage-window.spec.ts`, which measures the crawl's contrast against the painted body.

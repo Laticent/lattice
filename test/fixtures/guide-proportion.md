@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 delivery: expressive
 lang: en
 terms:

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · bullet"
 ---
@@ -141,7 +141,7 @@ Actual against target inside a qualitative band — one dense row per KPI.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — percent-complete with a status verdict and no target or range — HTML bars, so no marker and no band, but the row carries a status pill and a note the bullet has no room for
 - `bar` — magnitudes compared against each other rather than against a plan

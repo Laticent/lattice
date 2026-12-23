@@ -8,7 +8,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { contentSlack, findCulprits, componentNameFor, domWordCount, findDensityOutlier } = require('../../../lib/core/drill-down');
+const { contentSlack, findCulprits, layoutNameFor, domWordCount, findDensityOutlier } = require('../../../lib/core/drill-down');
 
 // A fake item: box top/bottom + a list of fake children each with their own
 // bottom-most content edge. `contentBottom` (relative to the item's own
@@ -257,19 +257,19 @@ describe('findDensityOutlier', () => {
   });
 });
 
-describe('componentNameFor', () => {
+describe('layoutNameFor', () => {
   const catalog = { 'cards-grid': { axis: 'item', domSelector: null }, 'split-compare': { axis: 'item', domSelector: '.options > .option' } };
 
   test('finds the class token that is a catalog key, regardless of position', () => {
-    assert.equal(componentNameFor({ classList: ['dark', 'cards-grid', 'compact'] }, catalog), 'cards-grid');
-    assert.equal(componentNameFor({ classList: ['split-compare'] }, catalog), 'split-compare');
+    assert.equal(layoutNameFor({ classList: ['dark', 'cards-grid', 'compact'] }, catalog), 'cards-grid');
+    assert.equal(layoutNameFor({ classList: ['split-compare'] }, catalog), 'split-compare');
   });
 
   test('returns null when no class matches the catalog', () => {
-    assert.equal(componentNameFor({ classList: ['content', 'dark'] }, catalog), null);
+    assert.equal(layoutNameFor({ classList: ['content', 'dark'] }, catalog), null);
   });
 
   test('returns null for a section with no classes', () => {
-    assert.equal(componentNameFor({ classList: [] }, catalog), null);
+    assert.equal(layoutNameFor({ classList: [] }, catalog), null);
   });
 });

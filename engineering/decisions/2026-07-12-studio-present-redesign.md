@@ -26,7 +26,7 @@ Related: `docs/src/components/studio/PresentOverlay.tsx` (the overlay this redes
 `engineering/decisions/2026-07-07-html-lattice-player.md` (the export player that shares the transport kernel).
 
 Design reference (interactive): the LOCKED mock carries layout A plus B and Scrubber on a
-switch, on a real 12-slide deck, both themes.
+switch, on a real 12-slide deck, both palettes.
 
 ---
 
@@ -124,7 +124,7 @@ agents each), then the adversarial trio on the finalist:
   eyebrow "Section 01", `light` sub-section variant) is the real section-break layout. The rail
   groups by those boundaries, named by the divider's heading; a deck with no dividers degrades to a
   flat segmented rail. *(Corrected in S6: the S1 draft also treated a `section` class as a boundary,
-  but there is no `section` component — `divider` is the section marker. See S6 note below.)*
+  but there is no `section` layout — `divider` is the section marker. See S6 note below.)*
 - **Transport kernel is shared + frozen** (`lib/core/present-transport.mjs`): keymap, swipe, fit,
   `createTransport`. Nav comes for free and stays identical in the export player.
 
@@ -168,7 +168,7 @@ Each slice builds + tests green on its own (HARD RULE #18); the six long-running
 isolated (#8); docs + CHANGELOG land with the change (#6, #10).
 
 - **S1 — Section model + segmented rail.** Derive sections from divider slides
-  (shared helper, tested); build the rail component (grouped segments, fill, click-to-jump,
+  (shared helper, tested); build the rail layout (grouped segments, fill, click-to-jump,
   `aria-current`, keyboard). Replaces the dual counter.
 - **S2 — Caption crawl.** Teleprompter (active line centered, cross-fade, word highlight) fed by
   the reader; driven by the `'silent'` cadence when muted. Replaces the occluding box.
@@ -179,7 +179,7 @@ isolated (#8); docs + CHANGELOG land with the change (#6, #10).
   faint-persistent flanking circular arrows, first-run hint (persisted once), layout A dock
   order (caption → controls → section title → full-width rail), the caption a transparent
   film-subtitle that grows on Play / folds on Pause, swipe + wheel nav (shared transport kernel
-  `swipeAction`), rail shown on mobile, both themes, reduced-motion (controls stay visible,
+  `swipeAction`), rail shown on mobile, both palettes, reduced-motion (controls stay visible,
   animations dropped), focus states. Also closed a broken window from S3: the `Autoplay`/
   `Play read-aloud` control names were deleted but their unit tests weren't updated — rewritten
   to the one-Play model (`studio.present-playback.test.tsx`, `studio.controls.test.tsx`).
@@ -217,7 +217,7 @@ isolated (#8); docs + CHANGELOG land with the change (#6, #10).
   round-trip) also green. The shared `CHROME` map and the presenter/`Reader view`/`Next slide` names
   were unchanged. Maker-checker/trio ran per slice.
   **Corrections the S6 pass earned (#23 — the real render + the trio caught what jsdom couldn't):**
-  (1) the S1 model treated a phantom `section` class as a boundary — there is no `section` component;
+  (1) the S1 model treated a phantom `section` class as a boundary — there is no `section` layout;
   `divider` is the real section-break. (2) `divider light` is a *within-section* waypoint (its docs),
   so it must NOT open a rail group — the boundary test now excludes it. (3) the slides before the first
   divider are a NAMELESS cover run — else the rail printed the (truncated) deck title as a phantom

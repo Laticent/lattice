@@ -11,7 +11,7 @@ summary: >
   Kendall verdict, heap-snapshot attribution — and CONFIRMED the in-session leak with numbers: every FULL-
   WRITE render (theme/mode/size change) retains ~400KB (peak ~1.2MB); Present ~100KB; SlideOverview ~68KB +
   ~1 listener/cycle; typing + idle are clean. Heap-diff attributes it to RETAINED DETACHED IFRAME REALMS —
-  each srcdoc rewrite tears down the old DOM but keeps its JS global environment (theme CSS + engine-scaffold
+  each srcdoc rewrite tears down the old DOM but keeps its JS global environment (palette CSS + engine-scaffold
   strings + thousands of V8 realm structures) alive. Next: retainer-path walk to name the pinning reference,
   then fix in the shared render kernel with before/after on the harness. In-progress.
 ---
@@ -83,12 +83,12 @@ attribution via `HeapProfiler` snapshot diff aggregated by V8 constructor + deta
 | mixed realistic session | ~417 KB + listeners | RISING (compounds) |
 
 **Attribution (heap-diff, fullwrite ×15):** retained growth = the `lattice-engine scaffold` string (+2.44 MB),
-the `lattice.min.css` theme string (+1 MB), and **thousands of V8 realm structures** (`FunctionTemplateInfo`
+the `lattice.min.css` palette string (+1 MB), and **thousands of V8 realm structures** (`FunctionTemplateInfo`
 +1673, `AccessorInfo` +7800, `AccessorPair` +13584, `PropertyCell` +35010, `DescriptorArray` +6594,
 `PrototypeInfo`) — with **0 detached DOM nodes and a flat live-document count (4)**. That fingerprint is
 **retained DETACHED IFRAME REALMS**: each full srcdoc rewrite discards the old document's DOM but keeps its
 whole JS global environment alive (something pins the prior `contentWindow`), so every prior render's ~560 KB
-theme + scaffold + prototype world leaks. ~400 KB per full write.
+palette + scaffold + prototype world leaks. ~400 KB per full write.
 
 **Why this explains both symptoms:** typing (the common action) is clean; the leak is on *render-config*
 changes (theme/mode/size/present/overview) — exactly what a design-tweaking session does constantly. The
@@ -99,7 +99,7 @@ peak-memory climb is the discard trigger the inversion predicted → cold reload
   (`StudioShell.tsx:264,271,273,280`) — redundant boot cost that grows with deck count.
 - **A2** IndexedDB `lattice-workbench` asset shelf: **no cap/eviction ever**; `listAssets`=`getAll()` whole
   store into memory; content-hash-named ⇒ every Fabricate generation is a new record; PDFs base64.
-- **C1** ~560 KB theme CSS fetched/decoded/regex-rewritten **per host** (no shared docs-side cache).
+- **C1** ~560 KB palette CSS fetched/decoded/regex-rewritten **per host** (no shared docs-side cache).
 - **C3** Mermaid/KaTeX referenced under **two URLs** (vendored vs jsdelivr) ⇒ double download + dup cache.
 - (Full ranked hypothesis table + measurements: the working plan.)
 
@@ -141,7 +141,7 @@ idle-control-calibrated Sen's-slope + Mann-Kendall verdict. **The realm leak is 
 | present | studio | ~145 KB | ~0 | RISING |
 | typing (Build layout) | studio | ~260 KB | ~0 | RISING (clean in bare Write) |
 | decksettings | studio | ~282 KB | +4.3 | RISING |
-| pgvariant (component swap) | playground | ~304 KB | +64 | RISING |
+| pgvariant (layout swap) | playground | ~304 KB | +64 | RISING |
 | palette / mode flip | studio | ~438 KB | 0 | RISING |
 | full-write render | studio | ~439 KB | 0 | RISING |
 | compose (rich editor switch) | studio | ~508 KB | **+91** | RISING |
@@ -153,25 +153,25 @@ idle-control-calibrated Sen's-slope + Mann-Kendall verdict. **The realm leak is 
 
 ## THE UNIFIED ROOT CAUSE — retained detached preview/thumbnail iframe realms
 Heap-diff attribution is consistent across every riser and definitive on the gallery (k=5, +159 MB):
-the growers are **`lattice-engine scaffold` strings (+85 MB) and `lattice.min.css` theme strings
+the growers are **`lattice-engine scaffold` strings (+85 MB) and `lattice.min.css` palette strings
 (+71 MB), Δcount +70 each = ~14 per gallery open** — one retained copy per thumbnail iframe, none
-released on close. Same signature (scaffold+theme strings + V8 realm structures, 0/low detached DOM)
+released on close. Same signature (scaffold+palette strings + V8 realm structures, 0/low detached DOM)
 on fullwrite/palette/present/compose/landing. **Mechanism:** every preview/thumbnail iframe, after
-its DOM is torn down, keeps its JS global environment alive — its ~560 KB theme CSS string, engine
+its DOM is torn down, keeps its JS global environment alive — its ~560 KB palette CSS string, engine
 scaffold, and ~10 listeners. So:
 - **add-slide gallery** (~14 iframes/open, none disposed) → **~32 MB/open** — the dominant defect.
 - **landing** hero Preview/Source tab flip remounts the hero iframe (×8 islands re-render) → ~1.47 MB/cyc.
 - **every full render** (theme/mode/size/palette/present/compose-preview/pgvariant swap) retains its
   one realm → 100–500 KB each.
 - **listener leaks** compound on mount/unmount surfaces (compose ProseMirror +91, gallery +138,
-  pgvariant +64, deckswitch +8.5) — add-without-remove on those specific components.
+  pgvariant +64, deckswitch +8.5) — add-without-remove on those specific layouts.
 
 The 2026-07-17 `dispose()` fix added teardown to DeckPreview unmount, but the retained theme/scaffold
 STRINGS prove the realm is still pinned after dispose — a reference survives (candidates: the per-host
-theme fetcher's CSS-string cache C1, `installVideoBridge(fr.contentWindow)`, the `fr.onload` closure,
+palette fetcher's CSS-string cache C1, `installVideoBridge(fr.contentWindow)`, the `fr.onload` closure,
 or `scaleTargets`). **Fixing the realm-release at the single-slide-render kernel would fix the gallery,
 landing, and every per-render leak at once** — the highest-leverage fix. The listener leaks are
-separate per-component add/remove bugs (compose, gallery, picker, switcher).
+separate per-layout add/remove bugs (compose, gallery, picker, switcher).
 
 ## Clean (no leak) — the controls that validate the instrument
 idle, plain typing in bare Write, playground filmstrip scroll (pgslide), playground editor/preview
@@ -194,7 +194,7 @@ The harness now walks the heap snapshot's reverse-edge graph from a leaked node 
 
 **Root cause (heap side):** `lib/engine/themes.js` `ThemeStore.add(css)` extracts the `@theme <name>`
 and does `byName.set(name, cssText)` with **NO eviction / no size bound**. The docs-side render path
-registers themes under **per-render-varying names** (candidate: the derived/`extra` theme — C5's
+registers palettes under **per-render-varying names** (candidate: the derived/`extra` palette — C5's
 "ALWAYS re-register", content-hash-named in Fabricate — and/or per-host base registration), so
 `byName` grows ~0.67 entries/render × ~560 KB = ≈ the measured ~400 KB/cycle. The engine singleton
 (a legit module global, pinned via `window.__latticeRegisterKatex`) keeps it alive forever. This is
@@ -204,7 +204,7 @@ the DOMINANT heap leak, and the gallery's 32 MB/open is the same mechanism × ~1
 ## Ranked root causes → fixes (each with a harness before/after target)
 1. **`ThemeStore.byName` unbounded (lib/engine/themes.js)** — the dominant heap leak. Fix options:
    dedup by content-hash (identical CSS under different names → one entry), LRU/size-bound `byName`,
-   or unregister the ephemeral per-render theme after use. HARD RULE #1 shared kernel → full trio +
+   or unregister the ephemeral per-render palette after use. HARD RULE #1 shared kernel → full trio +
    the engine unit tests + a bench. **Highest leverage — cascades to fullwrite/palette/present/compose/
    pgvariant/landing/gallery.**
 2. **Add-slide gallery (~32 MB/open)** — SlidePicker thumbnails' renderers/iframes not released on
@@ -212,9 +212,9 @@ the DOMINANT heap leak, and the gallery's 32 MB/open is the same mechanism × ~1
 3. **Detached iframe realms** — retained `contentWindow`s (the realm-structure bulk). Walk a Window
    node's retainers next to name the exact pin (installVideoBridge / fr.onload / scaleTargets), then
    release on dispose.
-4. **Per-host theme fetch (C1)** — module-level shared docs-side theme cache (also lowers peak memory).
+4. **Per-host palette fetch (C1)** — module-level shared docs-side palette cache (also lowers peak memory).
 5. **Listener leaks** — compose ProseMirror (+91/cyc), gallery (+137), pgvariant (+64), deckswitch
-   (+8.5): per-component add/remove audits (separate from the heap mechanism).
+   (+8.5): per-layout add/remove audits (separate from the heap mechanism).
 
 ## Status
 Diagnosis EXHAUSTIVE (every feature × surface tortured; dominant leak pinpointed to an exact Map via
@@ -223,9 +223,9 @@ on `studio-torture.mjs` and verified per blast radius (shared-kernel #1 gets the
 
 ## FIXES — execution log (one PR, trio after each)
 
-### Fix A (C1): module-level shared theme cache — SHIPPED-pending-trio
+### Fix A (C1): module-level shared palette cache — SHIPPED-pending-trio
 `docs/src/lib/theme-fetch.ts`: hoisted the per-host `fetched`/`registering`/`latticeReady` caches to a
-module-level `sharedState` Map keyed by `themeBase`, so every preview host of the same theme root shares
+module-level `sharedState` Map keyed by `themeBase`, so every preview host of the same palette root shares
 ONE fetch + ONE decoded/rewritten ~560 KB CSS string (was: each host allocated + retained its own).
 Added rejection self-heal (drop the shared entry on a failed fetch so a host can retry — sharing must
 not lose the per-host retry) + a test-only `__resetThemeFetcherCache()`.
@@ -242,5 +242,5 @@ fullwrite/palette ~400 KB/cycle retained-heap growth roots at **browser-level V8
 `installVideoBridge` is confirmed NOT to pin the contentWindow. So the "realm-release" fix is NOT a
 confirmed app-level leak; it needs **on-device confirmation** (does it accumulate + trigger iOS discard,
 or collect after the GC window?) before any export-sensitive kernel change. Revised fix set: (A) shared
-theme cache ✓, (B) listener leaks (compose/gallery/pgvariant/deckswitch), (C) gallery thumbnail
+palette cache ✓, (B) listener leaks (compose/gallery/pgvariant/deckswitch), (C) gallery thumbnail
 disposal, (D) byName eviction for Fabricate/gallery [export gate], (E-realm) deferred pending device.

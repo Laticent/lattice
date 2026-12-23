@@ -12,7 +12,7 @@ import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from
 //
 // The oracle holds the shell back past that old 10 s budget and asks for the artifact: a PDF with the deck's two pages.
 // On the old code this test fails with no download: the export gives up on the blank frame and makes no file.
-const DECK = '---\ntheme: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n---\n\n# Second\n\nThe second slide.\n';
+const DECK = '---\npalette: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n---\n\n# Second\n\nThe second slide.\n';
 // Past the old 10 s cap the export still waited a few seconds on fonts and diagrams, so a shell a little over 10 s
 // sometimes landed in time: the intermittency the probe saw. 25 s is past every old wait, and well inside the new budget.
 const HOLD_MS = 25_000;

@@ -30,6 +30,7 @@
     }
   ],
   "exports": [
+    "PHONE_DRAWER",
     "Sheet",
     "SheetClose",
     "SheetContent",
@@ -38,6 +39,7 @@
     "SheetHeader",
     "SheetTitle",
     "SheetTrigger",
+    "TOAST_ROOM_MOBILE",
     "resetScrimPointers",
     "sheetBox"
   ],
@@ -49,11 +51,14 @@
     ],
     "ui": [
       "focus-return",
+      "keyboard-inset",
       "persistent-surface",
-      "swipe-dismiss-hook"
+      "swipe-dismiss-hook",
+      "touch-overlay"
     ]
   },
   "cssVars": [
+    "--kb",
     "--toast-reach"
   ],
   "themeColors": [
@@ -98,8 +103,7 @@
     "notes": [
       "A tap on the dimmed page closes it; a drag that started inside does not.",
       "On close, focus returns to whatever opened it, Trigger or not.",
-      "It sets data-settled once its entrance has finished, for code or tests that must wait for it.",
-      "Until S3 it imports two app-only files (focus-return, persistent-surface); S3 removes them before the kit ships."
+      "It sets data-settled once its entrance has finished, for code or tests that must wait for it."
     ]
   },
   "states": [

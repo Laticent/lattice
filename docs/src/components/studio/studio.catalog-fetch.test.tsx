@@ -6,7 +6,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 beforeAll(loadStudioPanels);
 
-// The component catalog is FETCHED after hydration rather than inlined into the island's
+// The layout catalog is FETCHED after hydration rather than inlined into the island's
 // props (2026-08-17 loading audit §5, §9.3). That trade bought a 56% smaller HTML document
 // and paid for it with a network dependency on the Studio's boot — a dependency that had
 // NO test at all until the trio's checker pointed out that the whole path, including the
@@ -25,18 +25,18 @@ vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label }: { 'aria-label'?: string }) => <div data-testid="deck-preview">{label}</div>,
 }));
 
-const options = { themeBase: '/themes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
+const options = { themeBase: '/palettes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
 const CATALOG_URL = '/studio/component-catalog.json';
 
 /** One catalog entry, trimmed to the fields the shell actually reads. */
 const entry = (name: string) => ({
 	name,
 	bucket: 'statement',
-	function: 'assert',
-	form: 'prose',
-	substance: 'text',
+	purpose: 'assert',
+	frame: 'prose',
+	content: 'text',
 	tags: [],
-	purpose: '',
+	lead: '',
 	description: '',
 	summary: '',
 	slots: [],
@@ -58,7 +58,7 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-describe('StudioShell — the fetched component catalog', () => {
+describe('StudioShell — the fetched layout catalog', () => {
 	it('does not fetch at all when the catalog is passed directly (the unit-test path)', () => {
 		const spy = vi.fn();
 		globalThis.fetch = spy as never;

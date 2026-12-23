@@ -194,7 +194,7 @@ cycles, 46.6-46.7 to 47.0-47.1 MB over five slide-map cycles).
 |---|---|---|
 | Export capture (style copy, serialize, encode, decode) | 16 s at 1x, 69 s at 4x | Mostly DOM-bound and cannot move to a worker. Cut it instead (section 6, item 1). The string work around it (regexes, font-face filtering, base64) can move, or be done once per export. |
 | Lint, review and scorecard | 15 ms per pass on 40 slides, 51 ms on 123 slides, at 1x in Node. Two passes per pause: the editor's linter and the Coach (`Editor.tsx:545`, `coach-core.ts:76`) | Move to one lint worker that runs once per text version and serves both. About 400 ms of long tasks per pause on a 123-slide deck at 4x. Pure code (HARD RULE #7). |
-| Engine render on a keystroke | about 4 ms per key at 4x, with markdown-it | **Not now.** The obstacles are real (themes, KaTeX and highlight.js register through page globals, `lib/playground/index.js:200,326`), and the saving is small next to the React re-render. |
+| Engine render on a keystroke | about 4 ms per key at 4x, with markdown-it | **Not now.** The obstacles are real (palettes, KaTeX and highlight.js register through page globals, `lib/playground/index.js:200,326`), and the saving is small next to the React re-render. |
 | DOMPurify, the runtime's fit and geometry passes, Mermaid label measuring | — | Need a DOM or layout; they stay on the page. |
 | Workspace backup and restore (JSZip, `workspace-backup.ts`) and image import re-encode (`media-import.ts`) | not measured | Pure; reuse the PPTX worker's JSZip and `picture-encoder-pool.js`. Low priority: they run on a click. |
 | Chat streaming | not measured here | Fixed for the common case on 2026-10-19 (`2026-10-19-studio-main-thread-jank.md`). |

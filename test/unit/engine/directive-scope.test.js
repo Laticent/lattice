@@ -8,7 +8,7 @@
  * `_class: no-header` or `no-footer` (lib/base/base.variants.css).
  *
  * Pagination is not a slide directive at all (#2826, audit §11s): front matter, the slide's classes
- * (`no-pagination`, `with-pagination`) and the component manifest decide it, and a `paginate:`
+ * (`no-pagination`, `with-pagination`) and the layout manifest decide it, and a `paginate:`
  * comment is ignored.
  *
  * The keys are declared once, as `scope: "slide"` in lib/plugins/meta/meta.manifest.json, and read

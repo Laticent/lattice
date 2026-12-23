@@ -142,7 +142,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
   // connection it made has been read: a signal (test/helpers/request-log.js), not a sleep.
   let log;
   const settle = () => log.drained();
-  const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n<!-- @note{the speaker note} -->\n';
+  const deck = '---\npalette: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n<!-- @note{the speaker note} -->\n';
 
   test.before(async () => {
     hits = [];
@@ -180,7 +180,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
 
   test('control: the same markup, authored in the deck with --allow-remote, reaches the log', async () => {
     hits.length = 0;
-    const r = await render(tmp('empty-home'), `---\ntheme: indaco\n---\n\n## Authored\n\n${remoteMarkup(H)}\n`, ['--allow-remote']);
+    const r = await render(tmp('empty-home'), `---\npalette: indaco\n---\n\n## Authored\n\n${remoteMarkup(H)}\n`, ['--allow-remote']);
     await settle();
     assert.equal(r.status, 0, r.text);
     assert.ok(hits.length >= 3, `the control must reach the server, or the zeros below prove nothing (got ${JSON.stringify(hits)})`);
@@ -240,7 +240,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     for (const [f, b] of Object.entries(files)) fs.writeFileSync(path.join(src, 'dateline', f), b);
     assert.equal((await cli(['add', path.join(src, 'dateline')])).status, 0);
     assert.equal((await cli(['trust', 'component/dateline', '--yes'])).status, 0);
-    const factsDeck = '---\ntheme: indaco\n---\n\n<!-- @meta{class=dateline} -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n';
+    const factsDeck = '---\npalette: indaco\n---\n\n<!-- @meta{class=dateline} -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n';
     const dir = tmp('facts-html');
     fs.writeFileSync(path.join(dir, 'deck.md'), factsDeck);
     hits.length = 0;
@@ -286,7 +286,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     // The deck the page renders, from its last `md` fence.
     const deck = [...example.matchAll(/```md\n([\s\S]*?)\n```/g)].pop()[1];
     const dir = tmp('guide-html');
-    fs.writeFileSync(path.join(dir, 'deck.md'), `---\ntheme: indaco\n---\n\n${deck}\n`);
+    fs.writeFileSync(path.join(dir, 'deck.md'), `---\npalette: indaco\n---\n\n${deck}\n`);
     hits.length = 0;
     const r = await new Promise((resolve) => execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), path.join(dir, 'deck.html'), '--allow-remote'], { encoding: 'utf8', env, timeout: TIMEOUT }, (e, stdout, stderr) => resolve({ e, text: `${stdout}\n${stderr}` })));
     await settle();

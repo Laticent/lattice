@@ -67,11 +67,10 @@ export const HOME_HREF = joinBase(import.meta.env.BASE_URL || '/', '');
  * reader actually gets. The cell is never narrower than that text on either surface, whatever the
  * font size. It sits beside the slot, not in it, and draws in `content`, so it is not page text.
  */
-/** The deck meta's slot holds "N pages, more if a slide overflows" (12-11 note §6) up to 999 pages from 1440px (36
- *  characters of the mono face), and "N pages or more" (17) below it, where the sentence would squeeze the deck's title.
- *  Reserved in `ch` with the face and size IN the constant, so the skeleton, which draws no text, reserves the same
- *  width as the app. */
-export const DECK_META_SLOT = 'min-w-[17ch] min-[1440px]:min-w-[36ch] shrink-0 text-right font-mono text-[11px]';
+/** The deck meta's slot holds "N pages" up to 999 pages (9 characters of the mono face; owner, 2026-12-22, event
+ *  a4895bb3: one unit, no hedge). Reserved in `ch` with the face and size IN the constant, so the skeleton, which draws
+ *  no text, reserves the same width as the app. */
+export const DECK_META_SLOT = 'min-w-[9ch] shrink-0 text-right font-mono text-[11px]';
 export const SLIDE_COUNTER_SLOT = 'min-w-[56px] justify-self-stretch text-center [grid-area:1/1] @[30rem]:min-w-[80px]';
 const SLIDE_COUNTER_SIZER = "invisible [grid-area:1/1] before:content-['999_/_999'] @[30rem]:before:content-['Slide_999_/_999']";
 
@@ -216,7 +215,7 @@ export function PostureDial({ posture, quietened, revealCraft, onChange }: { pos
 					<Tip key={s.id} label={lit && transient ? `${s.hint} · showing now — click to make it your saved home` : s.hint}>
 						{/* COLOR, both arms, deliberately (2026-08-16 toolbar placement review):
 						    · UNSELECTED was `text-muted-foreground` → `--text-muted`, which every theme
-						      documents as "decorative / de-emphasized … WCAG-exempt" (themes/cuoio/cuoio.css:108).
+						      documents as "decorative / de-emphasized … WCAG-exempt" (palettes/cuoio/cuoio.css:108).
 						      On 12px semibold that is a 1.4.3 AA FAILURE — measured 2.64:1 in cuoio light,
 						      and below 4.5:1 in 21 of 36 palette×mode combos. These are load-bearing labels:
 						      the two stops you are NOT on are exactly the ones you must read to decide where
@@ -442,7 +441,7 @@ export function ActivityRail({
 			<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment &amp; fixes" caption="Coach" active={state.assistant === 'coach'} recent={state.recent === 'coach'} onClick={() => onAssistant('coach')}><Gauge className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" active={state.assistant === 'chat'} recent={state.recent === 'chat'} onClick={() => onAssistant('chat')}><ChatIcon className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Live" hint="Live — edit together: invite, people, session chat" caption="Live" active={state.assistant === 'live'} recent={state.recent === 'live'} onClick={() => onAssistant('live')}><UsersRound className="size-[18px]" /></BarIcon>
-			<BarIcon label="Open Library" hint="Library — saved themes, components &amp; finishes" caption="Library" active={state.assistant === 'library'} recent={state.recent === 'library'} onClick={() => onAssistant('library')}><FileBox className="size-[18px]" /></BarIcon>
+			<BarIcon label="Open Library" hint="Library — saved palettes, layouts &amp; finishes" caption="Library" active={state.assistant === 'library'} recent={state.recent === 'library'} onClick={() => onAssistant('library')}><FileBox className="size-[18px]" /></BarIcon>
 			<BarIcon label="Toggle Reader views" hint="Reader views — a subset of the deck for one kind of reader" caption="Views" active={state.assistant === 'lenses'} recent={state.recent === 'lenses'} onClick={() => onAssistant('lenses')}><LensIcon className="size-[18px]" /></BarIcon>
 			<Separator className="my-1 w-6" />
 			<span className="font-mono text-[8px] font-bold uppercase tracking-widest text-muted-foreground/70">Set</span>

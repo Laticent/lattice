@@ -18,16 +18,16 @@ import { __absolutizeUrlsForTest as absolutize } from './single-slide-render';
 
 const { cssTokens, cssUrls } = cssTokensLib;
 
-const BASE = 'https://x.test/themes/a/';
+const BASE = 'https://x.test/palettes/a/';
 const read = (css: string) => cssUrls(css).map((u) => ({ value: u.value, quoted: u.quoted }));
 
 describe('absolutizeUrls', () => {
 	it.each([
-		['a quoted address with an escaped quote of its own kind', "a{b:url('it\\'s.png')}", "https://x.test/themes/a/it's.png", true],
-		['a double-quoted address holding a single quote', 'a{b:url("it\'s.png")}', "https://x.test/themes/a/it's.png", true],
-		['an unquoted address with an escaped quote', "a{b:url(it\\'s.png)}", "https://x.test/themes/a/it's.png", false],
-		['an unquoted address with an escaped parenthesis', 'a{b:url(f\\(1\\).png)}', 'https://x.test/themes/a/f(1).png', false],
-		['a plain relative address', 'a{b:url(fonts/x.woff2)}', 'https://x.test/themes/a/fonts/x.woff2', false],
+		['a quoted address with an escaped quote of its own kind', "a{b:url('it\\'s.png')}", "https://x.test/palettes/a/it's.png", true],
+		['a double-quoted address holding a single quote', 'a{b:url("it\'s.png")}', "https://x.test/palettes/a/it's.png", true],
+		['an unquoted address with an escaped quote', "a{b:url(it\\'s.png)}", "https://x.test/palettes/a/it's.png", false],
+		['an unquoted address with an escaped parenthesis', 'a{b:url(f\\(1\\).png)}', 'https://x.test/palettes/a/f(1).png', false],
+		['a plain relative address', 'a{b:url(fonts/x.woff2)}', 'https://x.test/palettes/a/fonts/x.woff2', false],
 	])('%s still reads as one url() with the resolved address', (_name, css, href, quoted) => {
 		const out = absolutize(css, BASE);
 		expect(read(out)).toEqual([{ value: href, quoted }]);

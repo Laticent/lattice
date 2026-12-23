@@ -149,7 +149,7 @@ the sync uses the index only when `index source === hub text`; otherwise the mov
 that lands asks again. A full srcdoc write waits for `onFrameLoad` before anything scrolls, because until
 then the frame still holds the outgoing document.
 
-**Outside Edit the render is the text of record.** Explore can show a component's gallery or a plan step,
+**Outside Edit the render is the text of record.** Explore can show a layout's gallery or a plan step,
 which the editor does not hold. There the sync feeds the hub the rendered source, ignores editor edits, and
 does not touch the editor at all: its offsets would be the gallery's, not the editor's. Returning to Edit
 feeds the editor's text back. An early version revealed into the hidden editor from Explore and took
@@ -324,7 +324,7 @@ What changed (`PlaygroundApp.tsx`):
   backstop and the render's error path lift a cover that has nothing coming to lift it.
 - **No rewrite when nothing changed.** `reusableFrame` is true when the frame already holds the text Explore (or Edit)
   is about to show, and the switch calls `render(false)`, which the engine turns into a patch (its signature depends on
-  the deck size, theme and mode, not the pane width). A different text, or a plan walk (a component gallery), still
+  the deck size, palette and mode, not the pane width). A different text, or a plan walk (a layout gallery), still
   takes the forced rewrite, behind the same cover.
 - **The sync holds the preview until it has re-fitted.** The reused document has no load event to say it has settled at
   Edit's width, and its own reflow scroll used to drive the editor (the 821 px bug again, found by the wide-screen spec).
@@ -358,15 +358,15 @@ left the preview at an end of the deck. `reusableFrame` now also requires that t
 and fully loaded. Measured on 200 slides, caret on 140: the preview ends at 70% of the deck beside the caret (before, it
 was pinned at the last slide).
 
-## Typing no longer rescans the theme CSS (2026-10-22, followup `2840-p3`)
+## Typing no longer rescans the palette CSS (2026-10-22, followup `2840-p3`)
 
 `renderDeck` asks `webRefsInCss(css)` which web hosts the engine sheet reaches, on every render, to decide whether a restyle
-needs a new document. The sheet is the same theme and engine CSS between keystrokes, but it arrives as a new string each
+needs a new document. The sheet is the same palette and engine CSS between keystrokes, but it arrives as a new string each
 render, and the tokenizer behind the answer (`remoteCssRefs`) read all of it every time.
 
 `webRefsInCss` (`lib/core/remote-ref.js`) now remembers its last answer and returns it when the sheets compare equal by
 content. Every caller gets it: the preview write (`deck-preview.js`), the stage window and the single-slide render. One slot
-is enough, since a session shows one theme at a time. It hands out a copy of the answer, so a caller that edits the result
+is enough, since a session shows one palette at a time. It hands out a copy of the answer, so a caller that edits the result
 cannot change the memo, and any change to either sheet (or a different number of sheets) rescans. The scan's result is
 unchanged for every input; only the repeat is skipped.
 
@@ -380,7 +380,7 @@ column, which times `webRefsInCss` on the sheet `api.render` returns, as the Pla
 | math | 33.48 | 0.00 |
 | hub-spoke | 34.14 | 0.01 |
 
-The scan was larger than the engine's own render of the same key (12 to 31 ms). The first key after a theme or plugin
+The scan was larger than the engine's own render of the same key (12 to 31 ms). The first key after a palette or plugin
 change still pays one scan. The blessed baseline carries the column as commentary (`scanMs`), not a gate, for the reason the
 edit tier's `ms` is not one: a wall clock would be flaky in the merge train.
 

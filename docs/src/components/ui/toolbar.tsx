@@ -15,4 +15,10 @@ function Toolbar({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="toolbar" className={cn(toolbarClass, className)} {...props} />
 }
 
-export { Toolbar, toolbarClass }
+/** Pushes the groups after it to the bar's far end: put it between the groups that should sit apart. It takes the
+ *  space left over, so the bar needs no margin and no hand-made `flex-1` div (ui-kit inbox round 1 wrote one). */
+function ToolbarSpacer({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="toolbar-spacer" aria-hidden="true" className={cn("flex-1", className)} {...props} />
+}
+
+export { Toolbar, ToolbarSpacer, toolbarClass }

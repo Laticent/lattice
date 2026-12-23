@@ -37,10 +37,10 @@ describe('deck-mode-fm', () => {
 
     assert.equal(sections.length, 3, 'expected 3 sections');
 
-    // Every slide carries the finish (backdrop) tokens — a separate axis from mode.
+    // Every slide carries the finish (finish layer) tokens — a separate axis from mode.
     for (const s of sections) {
       assert.ok(s.cls.includes('finish') && s.cls.includes('finish-atrium'),
-        `slide ${s.id} missing finish backdrop; got class="${s.cls.join(' ')}"`);
+        `slide ${s.id} missing finish layer; got class="${s.cls.join(' ')}"`);
     }
 
     // Slides 1 + 2 carry the deck-wide `sketch` mode; slide 2 also keeps its
@@ -52,9 +52,9 @@ describe('deck-mode-fm', () => {
     assert.ok(slide2.cls.includes('sketch'), `slide 2 missing mode 'sketch'; got "${slide2.cls.join(' ')}"`);
 
     // Slide 3's per-slide `no-sketch` opts OUT of the deck mode (no `sketch`),
-    // but keeps the deck-wide finish backdrop.
+    // but keeps the deck-wide finish layer.
     const slide3 = sections.find(s => s.id === '3');
     assert.ok(!slide3.cls.includes('sketch'), `slide 3 opted out; should NOT be sketch; got "${slide3.cls.join(' ')}"`);
-    assert.ok(slide3.cls.includes('finish-atrium'), `slide 3 should keep the backdrop; got "${slide3.cls.join(' ')}"`);
+    assert.ok(slide3.cls.includes('finish-atrium'), `slide 3 should keep the finish layer; got "${slide3.cls.join(' ')}"`);
   });
 });

@@ -91,12 +91,12 @@ describe('deck facts: setting(key) and raw (§2.1)', () => {
     assert.deepEqual(deckSetting('narration-voice: ana', 'narration-voice'), { unknown: true, catalog: CATALOG_VERSION });
   });
   it('the last column-0 line of a key wins, as the engine reads it', () => {
-    assert.deepEqual(deckSetting('theme: a\n  theme: nested\ntheme: b', 'theme'), { value: { declared: 'b', raw: 'b' } });
+    assert.deepEqual(deckSetting('palette: a\n  palette: nested\npalette: b', 'palette'), { value: { declared: 'b', raw: 'b' } });
   });
   it('raw keeps every top-level key as written, unknown ones too, and __proto__ is plain data', () => {
-    const raw = deckRaw('narration-voice: ana\n__proto__: x\nconstructor: y\ntheme: "cuoio"');
+    const raw = deckRaw('narration-voice: ana\n__proto__: x\nconstructor: y\npalette: "cuoio"');
     assert.equal(Object.getPrototypeOf(raw), null);
-    assert.deepEqual(Object.entries(raw), [['narration-voice', 'ana'], ['__proto__', 'x'], ['constructor', 'y'], ['theme', '"cuoio"']]);
+    assert.deepEqual(Object.entries(raw), [['narration-voice', 'ana'], ['__proto__', 'x'], ['constructor', 'y'], ['palette', '"cuoio"']]);
     assert.equal(Object.isFrozen(raw), true);
   });
 });
@@ -107,9 +107,18 @@ describe('deck facts: the named deck facts (§2.1)', () => {
     assert.deepEqual(deckFact('size: square', 'deck.size'), { value: { declared: 'square', effective: { name: 'square', width: 1080, height: 1080, family: 'square' } } });
     assert.deepEqual(deckFact('size: 8k-future', 'deck.size'), { unrecognized: true, raw: '8k-future' });
   });
-  it('color mode, theme and lang resolve through the engine readers, presets included', () => {
+  it('color mode, palette, theme and lang resolve through the engine readers, themes included', () => {
     assert.deepEqual(deckFact('color-mode: dark', 'deck.colorMode'), { value: { declared: 'dark', effective: 'dark' } });
-    assert.deepEqual(deckFact('theme: cuoio', 'deck.theme'), { value: { declared: 'cuoio', effective: 'cuoio' } });
+    // `deck.palette` is the colors; `deck.theme` the whole look (vocabulary rename §6.3, the note under §3 rule 1).
+    assert.deepEqual(deckFact('palette: indaco', 'deck.palette'), { value: { declared: 'indaco', effective: 'indaco' } });
+    assert.deepEqual(deckFact('', 'deck.palette'), { value: { declared: null, effective: null } });
+    assert.deepEqual(deckFact('theme: editorial', 'deck.palette'), { value: { declared: null, effective: 'cuoio' } });
+    assert.deepEqual(deckFact('theme: Editorial', 'deck.theme'), { value: { declared: 'Editorial', effective: 'editorial' } });
+    assert.deepEqual(deckFact('', 'deck.theme'), { value: { declared: null, effective: 'classic' } });
+    assert.deepEqual(deckFact('palette: indaco', 'deck.theme'), { value: { declared: null, effective: 'classic' } });
+    // A palette under `theme:` (the key's old meaning) or a typo is no theme: unrecognized, never the default.
+    assert.deepEqual(deckFact('theme: indaco', 'deck.theme'), { unrecognized: true, raw: 'indaco' }); // rename-vocabulary: keep
+    assert.deepEqual(deckFact('theme: editorail', 'deck.theme'), { unrecognized: true, raw: 'editorail' });
     assert.deepEqual(deckFact('lang: FR', 'deck.lang'), { value: { declared: 'FR', effective: 'fr' } });
     assert.deepEqual(deckFact('', 'deck.lang'), { value: { declared: null, effective: 'en' } });
   });
@@ -123,7 +132,7 @@ describe('deck facts: the named deck facts (§2.1)', () => {
   });
   it('every answer is plain data that survives structured clone and canonical JSON', () => {
     for (const { name } of CATALOG) {
-      const a = deckFact('size: 4K\ntheme: cuoio\nplugins: [x]\nlenses:\n  e: { label: "E", base: none }', name);
+      const a = deckFact('size: 4K\npalette: cuoio\nplugins: [x]\nlenses:\n  e: { label: "E", base: none }', name);
       assert.deepEqual(structuredClone(a), a, name);
       assert.deepEqual(JSON.parse(canonicalJson(a)), a, name);
     }
@@ -174,7 +183,7 @@ describe('deck facts: resolved class, against the engine reader on every corpus 
 
 describe('deck facts: the deck class: as the engine stamps it (#4141 checker)', () => {
   const sectionClass = (src) => /<section[^>]*\bclass="([^"]*)"/.exec(createEngine().render(src, 'indaco').html)[1].split(/\s+/);
-  it('a component name in the deck class: is no component: the engine renders content, and so do the facts', () => {
+  it('a layout name in the deck class: is no layout: the engine renders content, and so do the facts', () => {
     const src = '---\nclass: kpi\n---\n\n# Plain\n\nText.\n';
     assert.ok(!sectionClass(src).includes('kpi'), 'the engine stamps no kpi');
     const f = unitsOf(src)[0];
@@ -258,7 +267,7 @@ describe('deck facts: own facts read the slide text through the engine and lint 
     assert.deepEqual(g.unrecognized, ['timeline-v2']);
     assert.deepEqual(g.modifiers, ['dark']);
   });
-  it('a variant is the component\'s own; another component\'s variant is a modifier', () => {
+  it('a variant is the layout\'s own; another layout\'s variant is a modifier', () => {
     const g = slideFacts('<!-- @meta{kpi, class="attention dark"} -->\n\n## A\n', { context: 'class: print', inputs: '' });
     assert.equal(g.component, 'kpi');
     assert.deepEqual(g.variant, ['attention']);
@@ -280,7 +289,7 @@ describe('deck facts: own facts read the slide text through the engine and lint 
 
 // ── F3: derived folds per lens, with shown and written (§2.3) ─────────────────
 
-const { derivedFact, usesComponent } = await import('../../../lib/core/deck-facts.mjs');
+const { derivedFact, usesLayout } = await import('../../../lib/core/deck-facts.mjs');
 const LENS_DECK =
   '---\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{title, lens=exec} -->\n\n# Deck\n\n---\n\n<!-- @meta{divider} -->\n\n# Part A\n\n---\n\n## One\n\nfour words are here\n\n## One b\n\n---\n\n<!-- @meta{kpi, hide} -->\n\n## Hidden\n\nsecret words\n\n---\n\n<!-- @meta{closing, lens=exec} -->\n\n# Thanks\n';
 
@@ -306,13 +315,13 @@ describe('deck facts: derived folds (§2.3)', () => {
     assert.deepEqual(get('components'), ['closing', 'content', 'divider', 'title']);
     assert.equal(get('has.closing'), true);
     assert.equal(get('has.agenda'), false);
-    assert.deepEqual(usesComponent(doc, 'closing'), { value: true });
-    assert.deepEqual(usesComponent(doc, 'kpi'), { value: false }, 'the kpi slide is hidden');
+    assert.deepEqual(usesLayout(doc, 'closing'), { value: true });
+    assert.deepEqual(usesLayout(doc, 'kpi'), { value: false }, 'the kpi slide is hidden');
   });
   it('uses() is unknown, never false, when a shown slide carries a word no catalog knows (§3.1)', () => {
     const odd = openDeck('<!-- @meta{class="timeline-v2"} -->\n\n# A\n');
-    assert.deepEqual(usesComponent(odd, 'timeline'), { unknown: true, catalog: CATALOG_VERSION });
-    assert.deepEqual(usesComponent(odd, 'content'), { value: true });
+    assert.deepEqual(usesLayout(odd, 'timeline'), { unknown: true, catalog: CATALOG_VERSION });
+    assert.deepEqual(usesLayout(odd, 'content'), { value: true });
   });
   it('talk time is an estimate, from shown words at the rehearsal pace', () => {
     const a = derivedFact(openDeck(`# A\n\n${'word '.repeat(270)}\n`), 'talkMinutes');
@@ -440,7 +449,7 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
   });
   // The stepped folds (a typed key steps the last answer by the records that changed) against the whole folds a freshly
   // opened Doc computes, after each of 400 random edits: typing inside a slide, hiding and showing one, changing its
-  // component, and adding and removing slides (the edits that fold whole).
+  // layout, and adding and removing slides (the edits that fold whole).
   const STEPPED = ['slides.written', 'slides.shown', 'words.written', 'words.shown', 'components', 'talkMinutes'];
   it('the stepped folds equal the whole folds after every one of 400 random edits', () => {
     let seed = 11;
@@ -530,20 +539,20 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     assert.deepEqual(facts.get('slides.written'), { value: 1 });
     assert.deepEqual(facts.get('deck.narrationVoice'), { unknown: true, catalog: CATALOG_VERSION });
     assert.deepEqual(facts.get('uses', { component: 'content' }), { value: true });
-    assert.deepEqual(facts.setting('theme'), { absent: true });
+    assert.deepEqual(facts.setting('palette'), { absent: true });
     const s = facts.slide(facts.doc.units[0].id);
     assert.deepEqual(s.component, { unrecognized: true, raw: 'timeline-v2' });
     assert.deepEqual(s.title, { value: 'A' });
     assert.equal(facts.slide('s99~nope'), null);
   });
 
-  it('a component a carry brings in is no unrecognized component, though the deck class: holds a word nothing knows (#4141 checker)', () => {
+  it('a layout a carry brings in is no unrecognized layout, though the deck class: holds a word nothing knows (#4141 checker)', () => {
     const src = '---\nclass: brand-x\n---\n\n<!-- @meta{divider, carry} -->\n# One\n\n---\n\n# Two\n';
     const facts = createDeckFacts(openDeck(src));
     const two = facts.slide(facts.doc.units[1].id);
     assert.deepEqual(two.component, { value: 'divider' });
     assert.deepEqual(two.unrecognized, { value: ['brand-x'] });
-    // Failing arm: a slide whose words name no component at all still reads the unknown word as unrecognized.
+    // Failing arm: a slide whose words name no layout at all still reads the unknown word as unrecognized.
     const plain = createDeckFacts(openDeck('---\nclass: brand-x\n---\n\n# Only\n'));
     assert.equal(plain.slide(plain.doc.units[0].id).component.unrecognized, true);
   });
@@ -570,7 +579,7 @@ describe('deck facts: cssModules, an estimate that folds what a per-slide scan m
     assert.equal(a.estimate, true);
     assert.throws(() => cssModulesEstimate(openDeck('# A\n'), {}), /needs the style index/);
   });
-  it('a pane\'s component counts, though no slide names it', () => {
+  it('a pane\'s layout counts, though no slide names it', () => {
     const deck = '<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=kpi} -->\n\n### A\n\n1. 4%\n   - up\n\n<!-- @meta{pane=list} -->\n\n### B\n\nwords\n';
     assert.ok(ids(openDeck(deck)).includes('component:kpi'));
   });
@@ -585,5 +594,25 @@ describe('deck facts: cssModules, an estimate that folds what a per-slide scan m
   });
   it('a lens the deck lacks is absent', () => {
     assert.deepEqual(cssModulesEstimate(openDeck('# A\n'), { index: built.index, lens: 'nope' }), { absent: true });
+  });
+});
+
+describe('the caches follow the boundary parser\'s plugin admission', () => {
+  it('a class comment after `$$` reads as a class once math is off, though the same text was read with math on', async () => {
+    const { recordsFor, derivedFact } = await import('../../../lib/core/deck-facts.mjs');
+    const { setBoundaryPluginsOff } = await import('../../../lib/core/boundary-parser.mjs');
+    const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
+    // The layout and the slide's own class words (a slide's own facts are cached on its text, panes and hide mark too).
+    const layouts = () => recordsFor(openDeck(src)).map(([, f]) => [f.component, f.classWords]);
+    try {
+      assert.deepEqual(layouts(), [['content', []]]);
+      setBoundaryPluginsOff(['math']);
+      // The slide text is the same: a cache keyed on it alone would answer `content` again.
+      assert.deepEqual(layouts(), [['title', ['title']]]);
+      assert.deepEqual(derivedFact(openDeck(src), 'components').value, ['title']);
+    } finally {
+      setBoundaryPluginsOff([]);
+    }
+    assert.deepEqual(layouts(), [['content', []]]);
   });
 });

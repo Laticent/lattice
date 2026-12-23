@@ -72,7 +72,7 @@ docs site.
 
 **Recommendation in one line:** build `lattice-engine` on `markdown-it`
 directly — keep the markdown-it/GFM core Marp already wraps, drop the
-Marpit/marp-core *slide layer* (splitting, directives, theme registration,
+Marpit/marp-core *slide layer* (splitting, directives, palette registration,
 section emission) and reimplement that thin layer ourselves. The emulator
 already proves the layer is small; it's currently built on a hand-rolled
 regex parser that is the real source of fragility, so the engine work is as
@@ -145,7 +145,7 @@ Decomposed into what we'd have to own:
    Survey of the decks shows a *small, fixed* directive set actually in use:
    `theme` / `paginate` / `marp` / `header` / `size` / `footer`, plus our
    custom `logo:`.
-4. **Theme registration.** Marpit reads `@theme <name>` and `@size <name> W H`
+4. **Palette registration.** Marpit reads `@theme <name>` and `@size <name> W H`
    from the CSS (`lib/_theme.css` declares `@theme lattice` + the hd/HD/4K/
    standard sizes; each palette re-declares its own). `themeSet` in
    `marp.config.js` registers all 25 palettes.
@@ -155,7 +155,7 @@ Decomposed into what we'd have to own:
    fight against marp-core's scaffold defaults (see `marp.docs.md`).
 6. **Background-image grammar.** `![bg]`, `![bg right]`, `![bg left]`,
    `![bg fit]` — Marpit's image directives, used across `gallery.md` and
-   `gallery-jargon.md` for the `image` component. (The emulator already
+   `gallery-jargon.md` for the `image` layout. (The emulator already
    reimplements this — `lattice-emulator.js` "Marp background image syntax".)
 7. **Math.** `math: 'katex'` — KaTeX, chosen over MathJax for synchronous
    render under headless-Chromium PDF. The emulator already calls
@@ -184,7 +184,7 @@ Decomposed into what we'd have to own:
   family, split-panels, roadmap, journey, word-cloud) already abstracted
   across all three paths via `applyAllToHtml` / `applyAllToSection` /
   `applyAllToDom`.
-- **`lattice.css` + `themes/*.css`** — the entire visual contract. Unchanged
+- **`lattice.css` + `palettes/*.css`** — the entire visual contract. Unchanged
   by definition: the engine's job is to emit the same `<section>` HTML the
   CSS already targets.
 
@@ -330,10 +330,10 @@ engine.
 ## 7. The website question
 
 The docs site has a **single render seam**: `window.LatticePlayground.render(
-markdown, theme)`, built from `lib/playground/index.js` by
+markdown, palette)`, built from `lib/playground/index.js` by
 `tools/build-playground.js` (esbuild IIFE → `docs/public/playground/
 lattice-playground.js`). Every live surface — landing-page hero + field cards,
-component `Specimen` previews, the Playground page, and the Drawing Board
+layout `Specimen` previews, the Playground page, and the Drawing Board
 (editor filmstrip, practice mode, focus editor) — calls that one function. The
 runtime bundle runs alongside it for Mermaid + registry transforms but does not
 render markdown.
@@ -362,7 +362,7 @@ are the same §2.2-item-8 decisions, surfaced in the browser.
 3. Directive layer: front-matter + `<!-- _class: -->` comment directives, the
    in-use set (§2.2.3) first; global-vs-spot semantics matching
    `deckClassPropagate`.
-4. `@theme` / `@size` reader + theme registry (port `themeSet` from
+4. `@theme` / `@size` reader + palette registry (port `themeSet` from
    `marp.config.js`).
 5. `![bg …]` background-image grammar.
 6. Pagination / header / footer chrome emitter to match what
@@ -378,7 +378,7 @@ extraction, the Mermaid pipeline.
 
 - **Render parity regressions.** Mitigated by the existing baselines: keep
   marp-cli installed as a *differential oracle* and run engine-vs-marp-cli page
-  count + HTML-structure diffs across `gallery.md`, the 53 component galleries,
+  count + HTML-structure diffs across `gallery.md`, the 53 layout galleries,
   and the 12 bucket galleries until clean, *then* drop marp-cli.
 - **markdown-it version skew** with whatever marp-core pins (so the oracle is
   apples-to-apples). Pin deliberately.
@@ -394,13 +394,13 @@ extraction, the Mermaid pipeline.
 1. **P0 — invert the oracle (no new engine).** Decide §5 (Option A) and §6
    (Scope 1). Document the §2.2.8 extras decisions. *No code beyond docs.*
 2. **P1 — `lattice-engine` core.** Stand up the markdown-it host + slide
-   splitting + directives + `![bg]` + KaTeX behind a `render(markdown, {theme})`
+   splitting + directives + `![bg]` + KaTeX behind a `render(markdown, {palette})`
    façade matching today's playground signature. Port the plugins onto it.
    Gate: passes `gallery.md` structure diff vs marp-cli.
 3. **P2 — emulator onto the engine.** Replace `parseInline`/`parseSlide` in
    `lattice-emulator.js` with `lattice-engine`. The emulator stops being a
    second markdown implementation. Gate: parity test stays green; full
-   component + bucket gallery page counts unchanged.
+   layout + bucket gallery page counts unchanged.
 4. **P3 — playground onto the engine.** Reimplement `LatticePlayground.render`
    on `lattice-engine`; drop `@marp-team/marp-core` from
    `lib/playground/index.js`. Gate: docs-site visual spot-check across hero,
@@ -441,7 +441,7 @@ Each phase is independently shippable and leaves the baselines green.
 3. **auto-scaling headers:** does any shipped layout rely on marp-core's
    fit-scaling, or is it dead weight we can drop?
 4. **`lattice-engine` home:** new top-level `lib/engine/`, or fold into
-   `lib/core/`? (It's coupled to nothing component-specific — `lib/core/`
+   `lib/core/`? (It's coupled to nothing layout-specific — `lib/core/`
    precedent fits, but its size may warrant its own bucket.)
 5. **Separate package?** The Tauri app wants `lattice-engine` in a WebView;
    should it ship as its own `exports` subpath from day one?
@@ -470,7 +470,7 @@ treat changes here as breaking.
    inferred from the first `#`). Front matter is for overriding, never for
    *enabling*.
 2. **One predictable cascade.** Precedence is always **per-slide directive >
-   deck front matter > theme default > engine default** — specific beats
+   deck front matter > palette default > engine default** — specific beats
    general, the same direction CSS and Marp already train authors to expect. We
    do *not* ship a knob that inverts it (see §12.4).
 3. **Lint-clean by construction.** The authoring surface must survive a standard
@@ -498,8 +498,8 @@ directive (the `<!-- _key: … -->` spot form, or its non-`_` global form).
 | `pagination` | object | — | D | Optional `{ start, format, total }` for the number's text. |
 | `header` / `footer` | string (interpolated) | — | D, S | Chrome text; supports `$name` variables (§12.5). Empty string clears. |
 | `logo` | path \| URL \| object | — | D, S | Deck mark. Object form: `{ src, position, scale, link }`. `_logo: none` suppresses. |
-| `background` | string \| object | theme bg | D, S | Deck-wide background; precedence in §12.4. |
-| `fonts` | object | theme fonts | D | `{ display, body, mono }` → the three font tokens (§12.6). |
+| `background` | string \| object | palette bg | D, S | Deck-wide background; precedence in §12.4. |
+| `fonts` | object | palette fonts | D | `{ display, body, mono }` → the three font tokens (§12.6). |
 | `vars` | map | `{}` | D | Author-defined interpolation variables (§12.5). |
 | `title` | string | first `#` text | D | Deck title → PDF `/Title`, OG tag, `$deck.title`. |
 | `author` | string \| list | — | D | → PDF `/Author`, OG, `$deck.author`. |
@@ -524,7 +524,7 @@ it. So the engine offers three modes:
 - **`rule` (default, Marp-compatible).** `---` between blocks starts a new slide.
 - **`h2`.** Every `##` opens a new slide. The block **before the first `##`** —
   typically a single `#` H1 plus a tagline — becomes the **title slide**, auto-
-  classed `title` (§"title" component). This yields a fully lint-clean document
+  classed `title` (§"title" layout). This yields a fully lint-clean document
   with a normal heading outline and *no* `---` at all: `#` = deck title, each
   `##` = a slide heading. H1 is reserved for the title slide; a second `#` in the
   body is an authoring error the linter (`lib/authoring/lint-core.js`) should flag.
@@ -562,7 +562,7 @@ background:
 ```
 
 A slide opts out of the deck background with `<!-- _background: none -->`
-(falls back to the theme), or overrides it with the existing Marp `![bg]`
+(falls back to the palette), or overrides it with the existing Marp `![bg]`
 image syntax. **We deliberately do not ship a precedence-inversion key** (the
 "redefine who overrides whom" idea): inverting the cascade per deck makes a
 slide's appearance non-local and unpredictable, and every real need is already
@@ -636,7 +636,7 @@ here only as the engine-side requirement.
 ### 12.6 Fonts — `fonts`
 
 Maps directly onto the three typography tokens (`--font-display`, `--font-body`,
-`--font-mono`); unset roles inherit the theme.
+`--font-mono`); unset roles inherit the palette.
 
 ```yaml
 fonts:
@@ -664,7 +664,7 @@ social, print, and mobile presets so one deck source can target many surfaces:
 | Print | `a4-landscape` · `a4-portrait` · `letter-landscape` · `letter-portrait` (at print DPI) |
 | Mobile | `mobile` 390×844 · `tablet` 834×1112 |
 
-Presets live in the theme's `@size` block (engine-resolved, §"P1.1"), so a theme
+Presets live in the palette's `@size` block (engine-resolved, §"P1.1"), so a palette
 can add brand-specific sizes. cqi-based layouts reflow proportionally across any
 size with no per-size rules.
 
@@ -707,7 +707,7 @@ addition to a repo-relative path. Posture per host (Open Question 7):
 - **Tauri WebView:** uses the app's CSP allow-list.
 
 **Migration:** a Marp deck's front matter is already valid input — `theme`,
-`paginate`, `header`, `footer`, `size` (via theme `@size`), `class`, `style`,
+`paginate`, `header`, `footer`, `size` (via palette `@size`), `class`, `style`,
 and the `_` directives are honored unchanged; `marp: true` is accepted and
 ignored. The new keys (`split`, `vars`, `fonts`, object `background`/`logo`,
 the metadata block) are purely additive, so adoption is incremental.

@@ -187,7 +187,7 @@ value is unlistenable AND drops the structure that is the point. The rule:
   `Rel`s; the edge-reading + label-faithfulness machinery transfers, plus node-type vocabulary +
   boundary containment.
 - **state → reuse a shared start/terminal-inference helper**, NOT `narrateStateChart` (that's
-  Lattice's OWN `state-chart` component DSL — numbered states + `event => N` — a different grammar).
+  Lattice's OWN `state-chart` layout DSL — numbered states + `event => N` — a different grammar).
 - **quadrantChart → do NOT route to `narrateQuadrant`.** Native quadrant auto-fits a real-world
   axis SCALE (its reason to exist); Mermaid quadrant is fixed 0–1 with text axes — no scale to fit,
   different grammar. New narrator; borrow only the spoken cadence.

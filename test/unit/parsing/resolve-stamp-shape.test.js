@@ -72,7 +72,7 @@ describe('resolve-stamp-shape', () => {
   });
 
   test('readFrontMatterStampShape extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\nstamp-shape: seal\n---\n\n# H\n\n`stamp-shape: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\nstamp-shape: seal\n---\n\n# H\n\n`stamp-shape: not-this` in body\n';
     assert.equal(readFrontMatterStampShape(md), 'seal');
     assert.equal(stampShapeClassFromSource(md), 'stamp-shape-seal');
   });
@@ -80,7 +80,7 @@ describe('resolve-stamp-shape', () => {
   test('readFrontMatterStampShape accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterStampShape('---\nstamp-shape: "notch"\n---\n'), 'notch');
     assert.equal(readFrontMatterStampShape("---\nstamp-shape: 'pill'\n---\n"), 'pill');
-    assert.equal(readFrontMatterStampShape('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterStampShape('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterStampShape(''), null);
   });
 
@@ -98,7 +98,7 @@ describe('resolve-stamp-shape', () => {
   // left spectrum rail must NOT use `::before` (it would erase the stamp on a
   // `divider confidential` slide). The rail rides the section BACKGROUND instead.
   test('the divider spectrum rail does not use ::before (keeps it free for state stamps)', () => {
-    const css = fs.readFileSync(path.join(__dirname, '../../../lib/components/anchor/divider/divider.styles.css'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/anchor/divider/divider.styles.css'), 'utf8');
     assert.ok(!/section\.divider::before/.test(css), 'divider must not paint its rail with ::before — it collides with the state-stamp ::before');
     // `background-image:`, not the `background:` shorthand this used to match. The rail was
     // hoisted out of the shorthand in #1528 so a theme missing --spectrum loses the RAIL and

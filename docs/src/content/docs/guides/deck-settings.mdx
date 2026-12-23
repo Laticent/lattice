@@ -1,12 +1,12 @@
 ---
 title: Deck settings
-description: The front-matter block at the top of a deck sets everything that applies to every slide — theme, chrome, accents, motion, voice. How it works, how one slide can differ, and the settings most decks want.
+description: The front-matter block at the top of a deck sets everything that applies to every slide — palette, chrome, accents, motion, voice. How it works, how one slide can differ, and the settings most decks want.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
 
 export const LAB_ACCENTS = `---
-theme: cuoio
+palette: cuoio
 spectrum: duo
 heading-rule: short
 eyebrow: stroke
@@ -45,7 +45,7 @@ between two `---` lines, before the first slide.
 ```yaml
 ---
 title: Q3 board review
-theme: cuoio
+palette: cuoio
 pagination: true
 footer: Board review · Confidential
 ---
@@ -78,7 +78,7 @@ own setting wins over the deck's:
 **3. A wrong value is usually caught.** Most look and accent settings accept a
 fixed list of values. `lint:deck` and the Studio editor warn on a value outside
 that list, such as `spectrum: rainbow`, and name the values that work. The deck
-still renders, using the default. `theme:`, `size:` and the motion keys are not
+still renders, using the default. `palette:`, `size:` and the motion keys are not
 checked yet, so a typo there renders the default without a warning.
 
 **4. The Studio writes it for you.** The controls under **Settings → Deck**
@@ -89,10 +89,10 @@ Motion, Speech — match the groups below and in the
 and autocomplete offers its values.
 
 The Playground's **Deck settings** sheet writes the ones most decks want, in
-three groups: **Look** (theme, color mode, preset, finish, headline alignment,
+three groups: **Look** (palette, color mode, theme, finish, headline alignment,
 heading rule, eyebrow, corners, card lift, mode), **Format** (size, venue,
 splitting) and **On every slide** (page numbers, header, footer). A row under a
-preset shows the preset's value and writes a line only when you pick something
+theme shows the theme's value and writes a line only when you pick something
 else.
 
 ## The settings most decks want
@@ -107,15 +107,15 @@ else.
 | `split:` | Where a new slide starts: at each `##` heading (`headings`, the default), or only at `---` (`rule`). See [Authoring decks](/guides/authoring/). |
 | `class:` | A modifier on every slide, e.g. `class: checks-bold`. |
 
-### Look — theme and canvas
+### Look — palette and canvas
 
 | Key | What it does |
 |---|---|
-| `theme:` | The palette. See [Themes & palettes](/guides/themes/). |
+| `palette:` | The palette. See [Palettes](/guides/themes/). |
 | `color-mode:` | Open in `light`, `dark` or `print`, or follow the viewer's `system`. |
 | `size:` | The slide shape: `hd` (16:9) by default, or `standard` (4:3), `square`, `portrait` (4:5), `story` or `reel` (9:16), `mobile`, `4k`. |
 | `drawing:` | The hand: `clean` (clean, the default) or `sketch` (hand-drawn). |
-| `finish:` | A backdrop behind every slide, e.g. `halo` or `gallery`. |
+| `finish:` | A finish behind every slide, e.g. `halo` or `gallery`. |
 
 Two more change the feel of card layouts: `card-lift: on` gives cards a shadow, and
 `slide-corners: rounded` rounds the slide. `align:` decides where content sits, up and
@@ -133,7 +133,7 @@ date or a review stage. `logo:` draws your logo, and the same line styles it:
 word each for the placement, the color, the size and the scope, in any order, and
 the editor completes them.
 A placement word hides the header, footer or page number in that band, because
-the brand wins; a color word recolors the mark from the theme and follows light
+the brand wins; a color word recolors the mark from the palette and follows light
 and dark. Any slide can hide the logo with `<!-- @meta{class=no-logo} -->`. The Studio's
 Chrome tab has a control for each word.
 
@@ -194,9 +194,10 @@ One entry also covers the plural, the possessive and a hyphenated compound
 ## Settings to reach for last
 
 - **`color:`, `backgroundColor:`, `backgroundImage:` and `style:`** are raw CSS,
-  kept for Marp compatibility. They bypass the theme, so the deck stops
-  following a theme or a dark-mode switch. Prefer `theme:` and `finish:`.
-  `style:` also works only in the command-line render: the Studio ignores it.
+  kept for Marp compatibility. They bypass the palette, so the deck stops
+  following a palette or a dark-mode switch. Prefer `palette:` and `finish:`.
+  The Studio applies `style:` as the export does; it ignores an HTML `<style>`
+  tag written inside a slide.
 - **`present:`, `read:`, `fluid:` and `player:`** choose what the command-line
   export produces. In the Studio, **Share** makes that choice instead.
 

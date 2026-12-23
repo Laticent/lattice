@@ -19,7 +19,7 @@ const { NAME_RE } = require('../../../lib/core/css-scope.js');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const checksOf = (r) => r.findings.map((f) => f.check);
 
-// One seed per check: the check it must trip, and the sheet. Every seed is otherwise clean for component `x`.
+// One seed per check: the check it must trip, and the sheet. Every seed is otherwise clean for layout `x`.
 const SEEDS = [
   ['scope', 'section.y { color: var(--a) }'],
   ['sharedNames', '@keyframes spin { to { opacity: 1 } }'],
@@ -49,8 +49,8 @@ describe('checkCss — the options', () => {
     assert.throws(() => checkCss('a{}', { component: null, allowImports: 'lattice' }), /allowImports must be a function/);
   });
 
-  test('the component name grammar is the manifest schema\'s', () => {
-    const schema = require('../../../lib/components/manifest.schema.json');
+  test('the layout name grammar is the manifest schema\'s', () => {
+    const schema = require('../../../lib/layouts/manifest.schema.json');
     assert.equal(NAME_RE.source, schema.properties.name.pattern);
   });
 
@@ -85,7 +85,7 @@ describe('checkCss — each check, at each level', () => {
     assert.deepEqual(checksOf(checkCss(css, { component: 'x' })), ['dashedAtRules']);
   });
 
-  test('a null component runs none of the four reach checks, and says so', () => {
+  test('a null layout runs none of the four reach checks, and says so', () => {
     const css = 'section.y{} @keyframes spin{to{opacity:1}} @property --a{syntax:"*";inherits:false} @page{}';
     const r = checkCss(css, { component: null });
     assert.deepEqual(r.findings, []);
@@ -184,21 +184,21 @@ describe('checkCss — the work caps hold at every level', () => {
       assert.equal(checkCss(`${'a{'.repeat(32)}${'}'.repeat(32)}`, opts).ok, true);
     });
   }
-  test('bare braces past the cap are refused with a component too (the walk sees only blocks with a head)', () => {
+  test('bare braces past the cap are refused with a layout too (the walk sees only blocks with a head)', () => {
     const deep = `${'{'.repeat(40)}${'}'.repeat(40)}`;
     for (const css of [`section.x{${deep}}`, `@keyframes x-a{${deep}}`]) {
       assert.deepEqual(checkCss(css, { component: 'x' }).findings.map((f) => f.rule), ['css-depth'], css);
     }
   });
-  test('with a component, the scope walk reports the brace cap as a cap', () => {
+  test('with a layout, the scope walk reports the brace cap as a cap', () => {
     const r = checkCss(`section.x{${'& a{'.repeat(33)}${'}'.repeat(34)}`, { component: 'x' });
     assert.ok(r.findings.length > 0 && r.findings.every((f) => f.check === 'caps'), JSON.stringify(checksOf(r)));
   });
 });
 
 describe('checkCss — the shipped corpus', () => {
-  const files = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
-  test('every tracked sheet under themes/ and lib/ passes at trusted', () => {
+  const files = execFileSync('git', ['ls-files', 'palettes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+  test('every tracked sheet under palettes/ and lib/ passes at trusted', () => {
     assert.ok(files.length >= 160, `the corpus is ${files.length} sheets`);
     const refused = files.filter((f) => !checkCss(fs.readFileSync(path.join(ROOT, f), 'utf8'), { trust: 'trusted' }).ok);
     assert.deepEqual(refused, []);

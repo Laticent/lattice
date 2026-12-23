@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/derive.js — the contrast-aware derivation.
+ * Unit: lib/palette/derive.js — the contrast-aware derivation.
  *
  * The load-bearing guarantee: deriving from any starter essential set yields a
  * COMPLETE token map that is CONTRAST-CLEAN in both canvas modes against the
@@ -11,10 +11,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { deriveTheme, validateEssentials, requiredTokenList, ESSENTIAL_KEYS, RAMP_STRATEGIES, normalizeStrategy } = require('../../../lib/theme/derive.js');
-const { auditBoth } = require('../../../lib/theme/contrast.js');
+const { deriveTheme, validateEssentials, requiredTokenList, ESSENTIAL_KEYS, RAMP_STRATEGIES, normalizeStrategy } = require('../../../lib/palette/derive.js');
+const { auditBoth } = require('../../../lib/palette/contrast.js');
 const { contrastRatio, oklchToHex, mix, ensureContrast, oklabDistance } = require('../../../lib/core/color.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
 describe('theme-derive', () => {
   test('validateEssentials rejects malformed input', () => {

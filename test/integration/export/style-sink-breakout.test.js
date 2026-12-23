@@ -44,7 +44,7 @@ describe('a `</style>` in caller CSS cannot break out of the exported document',
 	// So a comment-only fixture can never reach the prune re-wrap, and the guards there look
 	// deletable-with-everything-green. This one reaches it. Found by the inversion pass.
 	const STRING_PAYLOAD = '</style><link rel=\'stylesheet\' href=\'https://evil.example/beacon2.css\'>';
-	const DECK = `---\nmarp: true\ntheme: indaco\nstyle: |\n  /* deck note ${PAYLOAD} */\n  section { --sink-probe: 1; }\n  section::before { content: "${STRING_PAYLOAD}"; }\n---\n\n# Style sink probe\n\nThe deck's own \`style:\` block rides in the page's \`<style>\` element.\n`;
+	const DECK = `---\nmarp: true\npalette: indaco\nstyle: |\n  /* deck note ${PAYLOAD} */\n  section { --sink-probe: 1; }\n  section::before { content: "${STRING_PAYLOAD}"; }\n---\n\n# Style sink probe\n\nThe deck's own \`style:\` block rides in the page's \`<style>\` element.\n`;
 	const HOSTILE_CSS = `@import 'lattice';\n\n/* theme note ${PAYLOAD} */\n\nsection { --sink-probe: 1; }\nsection::before { content: "${STRING_PAYLOAD}"; }\n`;
 
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-sink-'));

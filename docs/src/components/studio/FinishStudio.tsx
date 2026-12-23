@@ -21,6 +21,7 @@ import { metaClass } from '../../../../lib/core/meta-comment.mjs';
 import { CodeField } from './CodeField';
 import { downloadText, saveReportsItself } from './download';
 import {
+	BUILTIN_FINISH_RECIPES,
 	coerceRecipe,
 	EDGE_TYPES,
 	type FinishRecipe,
@@ -30,7 +31,6 @@ import {
 	MARK_TYPES,
 	PLACEMENTS,
 	type Placement,
-	PRESET_RECIPES,
 	placementXY,
 	SPOT_RADIUS,
 	safeFinishSlug,
@@ -61,8 +61,8 @@ const TEXTURE_LABEL: Record<string, string> = { none: 'None', grid: 'Grid', dots
 const MARK_LABEL: Record<string, string> = { none: 'None', monogram: 'Monogram', tick: 'Registration tick', bar: 'Margin bar', rule: 'Margin rule', numeral: 'Ghost numeral' };
 const EDGE_LABEL: Record<string, string> = { none: 'None', vignette: 'Vignette', 'margin-rule': 'Margin rule', fold: 'Corner fold', frame: 'Inset frame' };
 const PLACEMENT_LABEL: Record<Placement, string> = { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right', center: 'Center', left: 'Left edge' };
-const PRESETS = ['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'] as const;
-const PRESET_LABEL: Record<string, string> = { atrium: 'Atrium', meridian: 'Meridian', strata: 'Strata', halo: 'Halo', ledger: 'Ledger', nimbus: 'Nimbus', loom: 'Loom', savile: 'Savile', gallery: 'Gallery' };
+const BUILTIN_NAMES = ['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'] as const;
+const BUILTIN_LABEL: Record<string, string> = { atrium: 'Atrium', meridian: 'Meridian', strata: 'Strata', halo: 'Halo', ledger: 'Ledger', nimbus: 'Nimbus', loom: 'Loom', savile: 'Savile', gallery: 'Gallery' };
 const clampPct = (n: number): number => Math.max(0, Math.min(100, Math.round(n)));
 
 // A stable preview class so the generated rule (section.finish.finish-<slug>) lands
@@ -73,7 +73,7 @@ const PREVIEW_SLUG = 'preview';
 // stamps — so the generated rule's opaque export face shows live (the flatter PDF/PPTX
 // look the designer would otherwise never see until after export).
 const specimen = (exporting: boolean) =>
-	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' lattice-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the theme accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
+	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' lattice-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the palette accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
 
 export function FinishStudio({
 	options,
@@ -90,7 +90,7 @@ export function FinishStudio({
 	onSaved?: () => void;
 	onOpenWorkspace?: () => void;
 }) {
-	const [recipe, setRecipe] = React.useState<FinishRecipe>(() => coerceRecipe(PRESET_RECIPES.atrium));
+	const [recipe, setRecipe] = React.useState<FinishRecipe>(() => coerceRecipe(BUILTIN_FINISH_RECIPES.atrium));
 	const [name, setName] = React.useState('');
 	// The saved record this session is EDITING, so Save updates it in place instead of
 	// creating a second finish. Same reason `Foundry` keeps `editingId` for themes:
@@ -107,22 +107,22 @@ export function FinishStudio({
 	// "Export preview" — show the OPAQUE export face the PDF/PPTX bakes, not just the
 	// rich on-screen face, so the designer sees the flatter look before they ship it.
 	const [exporting, setExporting] = React.useState(false);
-	// The BAKED backdrop layer — the finish's FIFTH layer (2026-07-01 decision doc,
+	// The BAKED restraint layer — the finish's FIFTH layer (2026-07-01 decision doc,
 	// revised): `strength` (0–1) + `clearance` live on the recipe and are EMITTED into the
-	// generated CSS as `--fin-backdrop-*` (generateFinishCss → backdropSlots), exactly like
-	// wash / texture / mark / edge. The specimen previews the finish AT its baked backdrop
+	// generated CSS as `--fin-*` (generateFinishCss → restraintSlots), exactly like
+	// wash / texture / mark / edge. The specimen previews the finish AT its baked restraint
 	// (WYSIWYG) straight from `previewCss` — no separate injection. A deck author later
 	// overrides it through `finish-override:` (StudioShell). A full/absent value = no baked
 	// axis.
-	const strength = recipe.backdrop?.strength == null ? 100 : Math.round(recipe.backdrop.strength * 100);
-	const clearance = !!recipe.backdrop?.clearance;
+	const strength = recipe.restraint?.strength == null ? 100 : Math.round(recipe.restraint.strength * 100);
+	const clearance = !!recipe.restraint?.clearance;
 	// The mask is ONE shape — clearance (clear the center) OR spotlight (reveal one window),
 	// never both. Toggling one clears the other. Spotlight defaults to a considered window.
-	const spot = recipe.backdrop?.spotlight;
-	const setStrength = (pct: number) => patch({ backdrop: { ...recipe.backdrop, strength: pct >= 100 ? undefined : pct / 100 } });
-	const setClearance = (on: boolean) => patch({ backdrop: { ...recipe.backdrop, clearance: on || undefined, spotlight: on ? undefined : recipe.backdrop?.spotlight } });
+	const spot = recipe.restraint?.spotlight;
+	const setStrength = (pct: number) => patch({ restraint: { ...recipe.restraint, strength: pct >= 100 ? undefined : pct / 100 } });
+	const setClearance = (on: boolean) => patch({ restraint: { ...recipe.restraint, clearance: on || undefined, spotlight: on ? undefined : recipe.restraint?.spotlight } });
 	const setSpotlight = (on: boolean) =>
-		patch({ backdrop: { ...recipe.backdrop, clearance: on ? undefined : recipe.backdrop?.clearance, spotlight: on ? (recipe.backdrop?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default }) : undefined } });
+		patch({ restraint: { ...recipe.restraint, clearance: on ? undefined : recipe.restraint?.clearance, spotlight: on ? (recipe.restraint?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default }) : undefined } });
 	const [prompt, setPrompt] = React.useState('');
 	const [gen, setGen] = React.useState<'idle' | 'working'>('idle');
 	const [saving, setSaving] = React.useState(false);
@@ -186,7 +186,7 @@ export function FinishStudio({
 	//
 	//   `Ledger`  → shown and exported as `finish-ledger`, stored as `ledger-custom`. The
 	//               author pastes `_class: finish finish-ledger` into a deck and silently
-	//               gets the SHIPPED preset instead of the finish they designed. All ten
+	//               gets the built-in finish instead of the finish they designed. All ten
 	//               reserved names mismatched; unreserved ones never did, which is how it
 	//               survived.
 	//   `报告`    → gate compared `''` (matching nothing) while the store wrote `custom`,
@@ -202,14 +202,14 @@ export function FinishStudio({
 	// (Export did NOT refuse until the guard in `exportCss` below — an earlier version of
 	// this comment asserted the gate that sentence depends on without it existing.)
 	const slug = savedSlug || 'custom';
-	// The generated CSS bakes ALL five layers (wash / texture / mark / edge + backdrop), so
-	// the specimen is WYSIWYG straight from it — the backdrop needs no separate injection.
+	// The generated CSS bakes ALL five layers (wash / texture / mark / edge + restraint), so
+	// the specimen is WYSIWYG straight from it — the restraint needs no separate injection.
 	const previewCss = React.useMemo(() => generateFinishCss(PREVIEW_SLUG, recipe), [recipe]);
 	// A name that slugifies to nothing is REFUSED rather than quietly renamed to `custom`.
 	// `nameReason` says so in its own row below the header, because refusing without a
 	// reason is the dead end this fix would otherwise have created.
 	//
-	// `Foundry`'s COMPONENT tab does the equivalent (`compFindings` emits a name error);
+	// `Foundry`'s LAYOUT tab does the equivalent (`compFindings` emits a name error);
 	// its THEME tab does not — an invalid theme name disables Save with no message at all.
 	// That is a real gap and it is not this diff's to close: logged as #1995 rather than
 	// pulled in (#18, off-path). An earlier version of this comment claimed parity across
@@ -238,7 +238,7 @@ export function FinishStudio({
 	// Mutators — each layer's controls write back through coerceRecipe so state can
 	// never drift out of the closed vocabulary.
 	const patch = (next: Partial<FinishRecipe>) => setRecipe((r) => coerceRecipe({ ...r, ...next }));
-	const startFromPreset = (p: string) => { setRecipe(coerceRecipe(PRESET_RECIPES[p])); notify(`Started from ${PRESET_LABEL[p]} — tweak any layer.`); };
+	const startFromBuiltin = (p: string) => { setRecipe(coerceRecipe(BUILTIN_FINISH_RECIPES[p])); notify(`Started from ${BUILTIN_LABEL[p]} — tweak any layer.`); };
 
 	// Which layers carry a freely placeable element (the joystick / drag handles act on
 	// these). A TEXT mark (monogram/numeral) and a single-source wash both have an x/y.
@@ -250,17 +250,17 @@ export function FinishStudio({
 	// use the functional updater so a burst of rAF nudges reads the LATEST value, not a
 	// stale render closure.
 	const STEP_POS = 1.4; // % of slide per nudge call
-	// Moving the mark frees it: a corner-anchored glyph (a shipped preset's) becomes a free one at the new spot.
+	// Moving the mark frees it: a corner-anchored glyph (a built-in finish's) becomes a free one at the new spot.
 	const nudgeMark = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, mark: { ...r.mark, anchor: undefined, x: clampPct((r.mark.x ?? 50) + dx * STEP_POS), y: clampPct((r.mark.y ?? 50) + dy * STEP_POS) } }));
 	const nudgeWash = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, wash: { ...r.wash, x: clampPct((r.wash.x ?? 50) + dx * STEP_POS), y: clampPct((r.wash.y ?? 50) + dy * STEP_POS) } }));
 	const setMarkXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, mark: { ...r.mark, anchor: undefined, x: clampPct(x), y: clampPct(y) } }));
 	const setWashXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, wash: { ...r.wash, x: clampPct(x), y: clampPct(y) } }));
 	// Spotlight window writers — reuse the placement grammar (joystick nudge / absolute
 	// drag / numeric), plus a radius slider. Keep the existing radius when only x/y move.
-	const spotAt = (r: FinishRecipe) => r.backdrop?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default };
-	const nudgeSpot = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), x: clampPct(spotAt(r).x + dx * STEP_POS), y: clampPct(spotAt(r).y + dy * STEP_POS) } } }));
-	const setSpotXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), x: clampPct(x), y: clampPct(y) } } }));
-	const setSpotRadius = (radius: number) => setRecipe((r) => coerceRecipe({ ...r, backdrop: { ...r.backdrop, spotlight: { ...spotAt(r), radius } } }));
+	const spotAt = (r: FinishRecipe) => r.restraint?.spotlight ?? { x: 70, y: 36, radius: SPOT_RADIUS.default };
+	const nudgeSpot = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), x: clampPct(spotAt(r).x + dx * STEP_POS), y: clampPct(spotAt(r).y + dy * STEP_POS) } } }));
+	const setSpotXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), x: clampPct(x), y: clampPct(y) } } }));
+	const setSpotRadius = (radius: number) => setRecipe((r) => coerceRecipe({ ...r, restraint: { ...r.restraint, spotlight: { ...spotAt(r), radius } } }));
 
 	// Drag-on-canvas handles over the live preview — one per placeable element that's
 	// actually rendering (a mark needs a glyph to show; a hotspot needs a single-source
@@ -506,7 +506,7 @@ export function FinishStudio({
 						<div className="flex items-center gap-2 px-3 py-2">
 							<CollapsibleTrigger asChild>
 								<button type="button" aria-label="Generated CSS" className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-									<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', cssOpen ? '' : '-rotate-90')} />
+									<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform ease-in-out', cssOpen ? '' : '-rotate-90')} />
 									<span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Generated CSS</span>
 									{/* The slug and the read-only marker are a nicety, not the label — at 390px
 									    they push "Generated CSS" onto two lines, so they drop instead. The
@@ -544,9 +544,9 @@ export function FinishStudio({
 					{/* Start from preset */}
 					<LayerGroup label="Start from preset">
 						<div className="grid grid-cols-3 gap-1.5">
-							{PRESETS.map((p) => (
-								<button key={p} type="button" onClick={() => startFromPreset(p)} className="rounded-md border border-border px-1.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)]">
-									{PRESET_LABEL[p]}
+							{BUILTIN_NAMES.map((p) => (
+								<button key={p} type="button" onClick={() => startFromBuiltin(p)} className="rounded-md border border-border px-1.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)]">
+									{BUILTIN_LABEL[p]}
 								</button>
 							))}
 						</div>
@@ -641,13 +641,13 @@ export function FinishStudio({
 						)}
 					</LayerGroup>
 
-					{/* Backdrop — the 5th layer: restraint on the whole finish (baked; a deck tunes
+					{/* Restraint — the 5th layer: restraint on the whole finish (baked; a deck tunes
 					    it via `finish-override:`). Strength dims all four layers; clearance recedes
 					    them behind the content box. */}
-					<LayerGroup label="Backdrop" hint="restraint · dims & recedes the finish" last>
+					<LayerGroup label="Restraint" hint="restraint · dims & recedes the finish" last>
 						<Tuned label="Strength" value={`${strength}%`}>
 							<div className="flex items-center gap-2.5">
-								<Slider aria-label="Backdrop strength" min={10} max={100} value={strength} onValueChange={setStrength} />
+								<Slider aria-label="Restraint strength" min={10} max={100} value={strength} onValueChange={setStrength} />
 								{strength < 100 && (
 									<button type="button" onClick={() => setStrength(100)} className="shrink-0 font-mono text-[10.5px] uppercase tracking-wide text-muted-foreground hover:text-[var(--accent)]">Reset</button>
 								)}

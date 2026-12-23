@@ -214,9 +214,9 @@ export function CommandPaletteBody({
 					))}
 				</CommandGroup>
 				<CommandSeparator />
-				<CommandGroup heading="Theme">
+				<CommandGroup heading="Palette">
 					{palettes.map((p) => (
-						<CommandItem key={p} value={p} description="Tints the Studio, and every deck that sets no theme of its own, with this palette." onSelect={run(() => onPalette(p))}><Palette /><span className="capitalize">{p}</span></CommandItem>
+						<CommandItem key={p} value={p} description="Tints the Studio, and every deck that sets no palette of its own, with this palette." onSelect={run(() => onPalette(p))}><Palette /><span className="capitalize">{p}</span></CommandItem>
 					))}
 				</CommandGroup>
 			</CommandList>

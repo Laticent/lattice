@@ -219,7 +219,7 @@ export function WorkspaceGroupLabel({ icon, children }: { icon: React.ReactNode;
 /** What each selection feeds (2026-11-08-studio-ai-routes-ux.md), shown under its card. One copy,
  *  shared by the loading frame and the real tab so the sheet does not move when it loads. */
 export const AI_USED_BY = {
-	chat: 'Chat, Refine, Theme, Finish, Drawing, Component, Coach fixes, slide alt text',
+	chat: 'Chat, Refine, Palette, Finish, Drawing, Layout, Coach fixes, slide alt text',
 	image: 'Library photo descriptions',
 	voice: 'Present, Read aloud, Narrated export',
 } as const;
@@ -291,8 +291,8 @@ export const libraryIconOnly = (docked: boolean | undefined, phone: boolean) => 
 export const LIBRARY_KINDS: Partial<Record<LibrarySection, Array<{ value: LibraryFilter; label: string }>>> = {
 	design: [
 		{ value: 'design', label: 'All design' },
-		{ value: 'theme', label: 'Themes' },
-		{ value: 'component', label: 'Components' },
+		{ value: 'theme', label: 'Palettes' },
+		{ value: 'component', label: 'Layouts' },
 		{ value: 'finish', label: 'Finishes' },
 		{ value: 'motion', label: 'Motions' },
 	],
@@ -315,7 +315,7 @@ export const sectionFilter = (s: LibrarySection): LibraryFilter => (s === 'decks
 export const LIBRARY_HEADER = {
 	icon: <FileBox />,
 	title: 'Library',
-	searchPlaceholder: 'Search decks, themes and more…',
+	searchPlaceholder: 'Search decks, palettes and more…',
 } as const;
 
 export function LibraryShell({ docked, open, onOpenChange, children }: { docked?: boolean; open: boolean; onOpenChange: (v: boolean) => void; children?: React.ReactNode }) {

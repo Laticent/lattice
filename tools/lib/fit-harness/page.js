@@ -57,7 +57,7 @@ function install(cfg) {
    *    square / portrait / story it cuts spacing to 0.455 / 0.385 / 0.342 instead of 0.75. The
    *    probe sets each of the slide's own resolved spacing tokens to 0.75 of itself instead,
    *    which is the rescue as intended at every box.
-   *  - a component whose manifest excludes `compact` (cfg.noCompact) is never rescued.
+   *  - a layout whose manifest excludes `compact` (cfg.noCompact) is never rescued.
    *  It returns the page the rescue would make (fits, fill, a footer-only cut), and leaves the
    *  slide as it found it. */
   const SP = ['--sp-3xs', '--sp-2xs', '--sp-xs', '--sp-sm', '--sp-md', '--sp-lg', '--sp-xl', '--sp-2xl'];

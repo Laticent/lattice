@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "#1358 was filed as a transform-ORDERING defect: the deck-wide `class:` merge was believed to run after `applyAllToHtml`, so a slide naming its own `_class:` saw a stale class list. Instrumenting the real render refutes that — the merge happens at the markdown-it token stage and the class list is already complete when the first HTML-stage transform runs. The actual cause is one character class: a Lattice `<section>` carries `data-class=\"<raw _class: payload>\"` BEFORE `class=\"<resolved list>\"`, and an unguarded `/class=\"([^\"]*)\"/` matches leftmost, so it reads the directive payload and every token the engine added is invisible. Two transforms shipped that way — below-note promoted a paragraph on `class: no-note` + `_class: content`, and `wrapImageText` skipped the `.image-text` panel on `class: image` + `_class: dark`, the latter a silent divergence from the DOM path. `\\b` is not a guard: the `-`→`c` transition inside `data-class` is a word boundary. Fixed with one shared reader — the general `readAttr` plus a named `readClassAttr` wrapper, replacing a private duplicate in `lib/core/collections.js` — applied at all nine files that carried the idiom, plus a build:check gate keyed on the regex shape so it cannot grow back. Fixing the READ handed below-note's substring exclusion test the deck-wide register, which turned a latent footgun (`no-progress` matching the `progress` component) into a live regression; that is fixed here too rather than filed, per HARD RULE #18. All 257 corpus decks render byte-identical HTML."
+summary: "#1358 was filed as a transform-ORDERING defect: the deck-wide `class:` merge was believed to run after `applyAllToHtml`, so a slide naming its own `_class:` saw a stale class list. Instrumenting the real render refutes that — the merge happens at the markdown-it token stage and the class list is already complete when the first HTML-stage transform runs. The actual cause is one character class: a Lattice `<section>` carries `data-class=\"<raw _class: payload>\"` BEFORE `class=\"<resolved list>\"`, and an unguarded `/class=\"([^\"]*)\"/` matches leftmost, so it reads the directive payload and every token the engine added is invisible. Two transforms shipped that way — below-note promoted a paragraph on `class: no-note` + `_class: content`, and `wrapImageText` skipped the `.image-text` panel on `class: image` + `_class: dark`, the latter a silent divergence from the DOM path. `\\b` is not a guard: the `-`→`c` transition inside `data-class` is a word boundary. Fixed with one shared reader — the general `readAttr` plus a named `readClassAttr` wrapper, replacing a private duplicate in `lib/core/collections.js` — applied at all nine files that carried the idiom, plus a build:check gate keyed on the regex shape so it cannot grow back. Fixing the READ handed below-note's substring exclusion test the deck-wide register, which turned a latent footgun (`no-progress` matching the `progress` layout) into a live regression; that is fixed here too rather than filed, per HARD RULE #18. All 257 corpus decks render byte-identical HTML."
 builds-on: 2026-08-04-below-note-opt-out.md
 ---
 
@@ -49,7 +49,7 @@ first:
                 ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
                 the RAW `_class:`    the RESOLVED list — deck-wide `class:`
                 directive payload,   tokens merged in, plus `form`, the default
-                mirrored from        component, `finish-*`, `mode-*`, …
+                mirrored from        layout, `finish-*`, `mode-*`, …
                 marp-core
 ```
 
@@ -123,7 +123,7 @@ defect class is that you close it rather than trim it:
 - `lib/engine/index.js` · `lattice-emulator.js` — `\bclass=` + a greedy `[^>]*`, correct only
   because backtracking lands on the rightmost match
 - `lib/core/collections.js` · `lib/core/carousel.js` ·
-  `lib/components/chart/roadmap/roadmap.transform.js` ·
+  `lib/layouts/chart/roadmap/roadmap.transform.js` ·
   `docs/src/lib/single-slide-render.ts`
 
 `lib/core/section-walk.js` is NOT in that list — `mapSections` was already `\s`-guarded on
@@ -145,7 +145,7 @@ caller reaches that today, which is exactly why it needed a test and not a comme
 ## The regression this change created, and had to fix
 
 `below-note`'s layout exclusion is a SUBSTRING test — `EXCLUDED.some(x => cls.includes(x))`
-— and `EXCLUDED` contains `progress`, the chart component. The universal chrome vocabulary
+— and `EXCLUDED` contains `progress`, the chart layout. The universal chrome vocabulary
 contains `no-progress`, which hides the progress rail and says nothing about layout. So
 `'content no-progress form'.includes('progress')` is `true`.
 
@@ -234,7 +234,7 @@ Tracked as **#1368**.
 Every class-keyed transform in the registry was in scope, and several build wrappers that a
 later pass never unbuilds — so the check is a full render, not a unit test.
 
-All 257 decks in the corpus (`examples/`, `exemplars/`, the component and design galleries,
+All 257 decks in the corpus (`examples/`, `exemplars/`, the layout and design galleries,
 `test/integration/baseline-decks/`) render **byte-identical HTML** before and after. What
 that covers and what it does not, stated so a reader can check it:
 
@@ -245,7 +245,7 @@ const {render}=require('./lib/engine');const fs=require('fs'),path=require('path
 const walk=(d,o=[])=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);
   if(e.isDirectory()){if(!/node_modules|\.git|\.scratch|dist/.test(f))walk(f,o)} else if(/\.md\$/.test(e.name))o.push(f)}return o};
 const decks=[...walk('examples'),...walk('exemplars'),
-  ...walk('lib/components').filter(f=>/\.gallery\.md\$/.test(f)),
+  ...walk('lib/layouts').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('design').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('test/integration/baseline-decks')].sort();
 const out={}; for(const d of decks){try{out[d]=String(render(fs.readFileSync(d,'utf8'),{}).html||'')}catch(e){out[d]='ERR '+e.message}}

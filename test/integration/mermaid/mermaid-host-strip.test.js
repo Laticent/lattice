@@ -33,7 +33,7 @@ const CHROME = resolveChrome();
 const TIMEOUT = 180000;
 
 const DECK = [
-  '---', 'theme: indaco', '---', '',
+  '---', 'palette: indaco', '---', '',
   '<!-- @meta{layout=diagram} -->', '',
   '## First', '',
   '```mermaid', 'flowchart LR', '  A["Web App"] -->|calls| B["API"]', '```', '',

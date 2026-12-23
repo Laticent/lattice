@@ -15,4 +15,4 @@ why now   — closing 3226-p4 (divider s6 at hall) found the cause is a card len
 where     — tools/build-component-docs.js (`ANTI_PATTERN_WORD_CAPS`, `antiPatternPages`), and the manifests' `antiPatterns[].body`.
 done when — every generated gallery's anti-pattern slide fits at hall on square, portrait and story, either by a venue-aware cap that the generator and an audit both enforce, or by shortening the long cards; the fit baseline shows no anti-pattern page clipped at hall.
 evidence  — across all manifests, 106 of 250 anti-pattern cards run over 30 words and 17 over 45 (closing 46, title 47, topic 53, pricing 57, kpi 64, checklist 57, logo-wall 58, …). Divider's card fit only at about 22 words at portrait@hall.
-verify    — `node tools/fit-harness.js --sizes square,portrait,story --venues hall --packs none --edits none --ratchet test/fit/baseline.json` over the component galleries, reading the anti-pattern slides' pages.
+verify    — `node tools/fit-harness.js --sizes square,portrait,story --venues hall --packs none --edits none --ratchet test/fit/baseline.json` over the layout galleries, reading the anti-pattern slides' pages.

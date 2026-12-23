@@ -3,7 +3,7 @@
 // exported zip and the Studio record hold the same files).
 //
 // A Studio record models what its faculty edits: a theme's CSS and essentials, a
-// component's CSS and skeleton and a few manifest axes, a finish's recipe. A package
+// layout's CSS and skeleton and a few manifest axes, a finish's recipe. A package
 // can hold more — a repo component's full manifest and its `docs.md`, a finish recipe
 // written in its own formatting. Without this, importing a package and exporting it
 // again rewrote those files or dropped them.

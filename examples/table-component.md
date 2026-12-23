@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · table"
 meta: "table · the component"
@@ -12,7 +12,7 @@ meta: "table · the component"
 
 # table
 
-The table component. A markdown pipe table that owns its slide — with a row capacity, autosplit, the portrait card reshape, focus axes, and every switch the universal table layer offers.
+The table layout. A markdown pipe table that owns its slide — with a row capacity, autosplit, the portrait card reshape, focus axes, and every switch the universal table layer offers.
 
 ---
 
@@ -237,7 +237,7 @@ Frame and row rules become seeded rough.js strokes; the type becomes handwriting
 
 ## Palette-blind, so dark is a token swap.
 
-Zebra, hairlines and row-label ink all resolve from the theme. No rule in this component names a color.
+Zebra, hairlines and row-label ink all resolve from the palette. No rule in this layout names a color.
 
 | Stage | Owner | Due |
 | --- | --- | --- |
@@ -270,4 +270,4 @@ Capacity is about four rows and crowds past six. `compact` buys some of that bac
 
 ## One class, every switch.
 
-`table-fill` · `no-table-stripes` · `state-cells` · `row-label` · `no-row-label` · `_focus: row/col/cell` · every universal variant. The component declares the contract; the shared table layer draws it.
+`table-fill` · `no-table-stripes` · `state-cells` · `row-label` · `no-row-label` · `_focus: row/col/cell` · every universal variant. The layout declares the contract; the shared table layer draws it.

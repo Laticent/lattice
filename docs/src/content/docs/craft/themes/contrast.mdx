@@ -1,6 +1,6 @@
 ---
 title: Contrast and readability
-description: The two floors every theme has to clear, why one of them is not about text, and how to fix a value that fails.
+description: The two floors every palette has to clear, why one of them is not about text, and how to fix a value that fails.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -8,7 +8,7 @@ import { SLIDE_KPI, THEME_MINI } from '../../../../components/craft/samples.ts';
 
 Contrast is the difference in lightness between two colors, written as a
 ratio. Black on white is 21:1. Two shades of the same gray might be 1.4:1.
-Lattice holds every theme to two floors, and the difference between them is
+Lattice holds every palette to two floors, and the difference between them is
 the most useful thing on this page.
 
 ## The two floors
@@ -16,7 +16,7 @@ the most useful thing on this page.
 **4.5:1 for anything with words in it.** Body prose, headings, captions,
 page numbers, code comments, the label inside a chart segment. This is the
 WCAG AA standard — the accessibility bar most organizations are held to —
-and a theme that ships has to clear it.
+and a palette that ships has to clear it.
 
 **3:1 for anything without words.** A rule between rows, the border of a
 diagram box, the tick marking an empty cell. These are shapes, not
@@ -63,11 +63,11 @@ slide — not in a report.
 ## Check both canvases, always
 
 A color that clears 4.5:1 on your light background can fail on the dark
-one, and vice versa. Every theme file that supports dark mode is really two
+one, and vice versa. Every palette file that supports dark mode is really two
 palettes, and both have to hold.
 
-The lab above cannot show you that, because the theme it starts from sets
-one flat value per color and so has only one canvas. Giving a theme its
+The lab above cannot show you that, because the palette it starts from sets
+one flat value per color and so has only one canvas. Giving a palette its
 second canvas is the next page — and once you have, every lab from there on
 carries a **Dark** button that genuinely switches.
 

@@ -84,7 +84,7 @@ desktop 1440×900, seeded to the Build posture — the real Studio, not a harnes
 | three further passes | 33 | 72 | 49MB | 1354MB |
 
 The headline is not that 62 became 33. It is that **62 was never a ceiling** — it is the size of the
-component catalog, which is the only thing that stopped the count. Expand the looks panels and it
+layout catalog, which is the only thing that stopped the count. Expand the looks panels and it
 keeps climbing (a run that expanded variants reached 189 documents and 2.2GB before the fix; the same
 run after holds at 33 live frames). 33 is a ceiling the code enforces, so the profile no longer scales
 with how much there is to look at.

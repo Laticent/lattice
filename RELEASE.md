@@ -54,7 +54,7 @@ workspace root: npm scripts, `devDependencies`, `workspaces` and `overrides`.
 `packages/lattice/package.json` carries every field the engine publishes
 (`name`, `version`, `bin`, `main`, `exports`, `files`, `dependencies`,
 `optionalDependencies`, `engines`, `license` and the metadata), and nothing
-else of the source moved: `lattice.js`, `lib/`, `themes/` and the docs stay at
+else of the source moved: `lattice.js`, `lib/`, `palettes/` and the docs stay at
 the root. Its `prepack` runs `npm run build` at the root, then
 `tools/stage-engine-package.js`, which hard-links every `files` entry (and the
 `design/README.md` npm adds from a packed folder) into `packages/lattice/`;
@@ -80,11 +80,11 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `test/integration/export/installed-package.test.js` fails if a
   `require` or `import` of the root does not return. Consumers reach the
   engine's other surfaces through named subpaths (`/css`,
-  `/runtime`, `/themes/<name>.css`, `/themes/<name>.theme.css`, `/themes/<name>.manifest.json` and
-  `/components.json`). The root is the only engine path. There
+  `/runtime`, `/palettes/<name>.css`, `/palettes/<name>.palette.css`, `/palettes/<name>.manifest.json` and
+  `/layouts.json`). The root is the only engine path. There
   is deliberately no `./lib/*` or `./dist/*` wildcard: a wildcard makes
   every internal file public API.
-- **`files`** — the allowlist. Ships engine source, `dist/`, `themes/`,
+- **`files`** — the allowlist. Ships engine source, `dist/`, `palettes/`,
   and the authoring docs (`design/skill.md`, `design/design-system.md`,
   `design/skills/`). PDFs and `*.gallery.md` are excluded via negation —
   they're regression baselines and reviewer deliverables, kept in git but
@@ -162,8 +162,8 @@ of truth, and each changeset names the packages it changes and the bump for each
 
 | Bump | When |
 |---|---|
-| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22.17.0**), a break to a stable layout or token surface |
-| **minor** | something new: a component, theme, modifier or additive export; a deprecation |
+| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped palette, a raised Node floor (currently **>=22.17.0**), a break to a stable layout or token surface |
+| **minor** | something new: a layout, palette, modifier or additive export; a deprecation |
 | **patch** | a fix, or internal churn (Mermaid CSS) |
 
 `changeset version` applies them: it bumps each named package, patches every
@@ -355,11 +355,11 @@ tracked-only and deterministic per commit. Contents (full showcase):
   archived (`git archive … -- dist`), so any tracked artifact ships
   automatically — no per-file allowlist to keep in sync.
 - `lib/` — the owned-engine source (transformers, core,
-  component transforms, integrations) **and** every per-component,
-  per-bucket, and integration gallery PDF the component reference links
-  to (~140), so `dist/docs/components.md` resolves its
-  `../../lib/components/…` links inside the unzipped tree.
-- `themes/` — all palette files.
+  layout transforms, integrations) **and** every per-layout,
+  per-bucket, and integration gallery PDF the layout reference links
+  to (~140), so `dist/docs/layouts.md` resolves its
+  `../../lib/layouts/…` links inside the unzipped tree.
+- `palettes/` — all palette files.
 - `examples/` — showcase decks + their PDFs.
 - `design/skill.md`, `design/design-system.md`, `README.md`, `LICENSE`,
   `CHANGELOG.md`.

@@ -48,7 +48,7 @@ subscriber passes it, so none of them changes behavior. The hub still knows noth
 
 ### The gates (all must hold, or there is no lead render)
 
-1. **Full lens, no live session, no local components, no saved finishes.** A reader lens reshapes the deck
+1. **Full lens, no live session, no local layouts, no saved finishes.** A reader lens reshapes the deck
    (`lente-cut`). A live session takes the editor's text on another path. Local-component and saved-finish CSS is
    chosen by what the text names (a `finish-<name>` class can sit in any slide), so a key could change `extraCss`.
 2. **The editor's newest text.** The hub's text must equal the editor's newest emission, the text the shell's
@@ -117,5 +117,5 @@ Studio eager JS grew 678 B gzipped, 261 B under the ceiling (`docs/route-budget.
 
 - The desktop app's own webviews (WKWebView, WebView2) and phones: UNVERIFIED, as in the census. Firefox and WebKit
   here are Playwright's Linux builds.
-- A reader lens, a live session, a deck with local components or pane slides: these keep the commit path by design.
+- A reader lens, a live session, a deck with local layouts or pane slides: these keep the commit path by design.
   Their latency is unchanged, and this note does not measure them.

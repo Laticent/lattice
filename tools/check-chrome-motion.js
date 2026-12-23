@@ -25,7 +25,7 @@ function inScope(rel) {
 
 /** Where a `cubic-bezier(` literal may live: the token files. */
 function isTokenFile(rel) {
-  return /\.tokens\.css$/.test(rel) || rel === 'docs/src/styles/tailwind.css';
+  return /\.tokens\.css$/.test(rel) || rel === 'docs/src/styles/tailwind.css' || rel === 'docs/src/components/ui/tokens.css';
 }
 
 /** Blank out comments, keeping line numbers. `//` counts only at a line start or after whitespace, so a URL survives. */

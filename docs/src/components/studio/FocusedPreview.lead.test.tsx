@@ -23,7 +23,7 @@ const { renderInto, renderer } = vi.hoisted(() => {
 vi.mock('@/playground/single-slide-render', () => ({ createSingleSlideRenderer: () => renderer }));
 
 const opts = { themeBase: '', runtimeUrl: '', engineUrl: '' };
-const FM = '---\nmarp: true\ntheme: cuoio\n---\n\n';
+const FM = '---\nmarp: true\npalette: cuoio\n---\n\n';
 const deck = (...slides: string[]) => FM + slides.join('\n\n---\n\n');
 const D0 = deck('# One\n\nAlpha.', '# Two\n\nBeta.', '# Three\n\nGamma.');
 /** D0 with `extra` typed after "Beta" (slide 2). */
@@ -157,7 +157,7 @@ describe('FocusedPreview — the lead', () => {
 		['makes a slide', D0.replace('Beta.', 'Beta.\n\n---\n\n# New')],
 		['removes a slide', D0.replace('\n\n---\n\n# Three', '\n\n# Three')],
 		['splits a heading in ANOTHER slide', D0.replace('Gamma.', 'Gamma.\n\n## Gamma b')],
-		['edits the front matter', D0.replace('theme: cuoio', 'theme: onyx')],
+		['edits the front matter', D0.replace('palette: cuoio', 'palette: onyx')],
 		['adds a pane slide', D0.replace('Beta.', 'Beta.\n\n<!-- pane: right -->\n\nMore.')],
 	] as const) {
 		it(`a key that ${what} waits for the shell's commit, which draws one consistent render`, async () => {

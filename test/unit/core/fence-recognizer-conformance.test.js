@@ -46,10 +46,10 @@ const exportFences = (src) => fencesOfPlugin('mermaid', src);
 const { createFenceReader, slideToSpeech } = require('../../../lib/core/slide-speech');
 const { scanFences } = require('../../../lib/core/fence-languages');
 
-const FRONT = '---\nmarp: true\ntheme: lattice\n---\n\n<!-- _class: diagram -->\n\n## A heading.\n\n';
+const FRONT = '---\nmarp: true\npalette: lattice\n---\n\n<!-- _class: diagram -->\n\n## A heading.\n\n';
 // Front matter WITHOUT the `_class` directive or a heading — the substitution invariant below
 // supplies its own slides and must not have extra ones prepended.
-const FRONT_PLAIN = '---\nmarp: true\ntheme: lattice\n---\n\n';
+const FRONT_PLAIN = '---\nmarp: true\npalette: lattice\n---\n\n';
 const DEF = 'flowchart LR\n  A[Input] --> B[Process]\n';
 
 /**
@@ -102,7 +102,7 @@ const CORPUS = [
 	{ name: 'blockquoted', body: `> \`\`\`mermaid\n> ${DEF.replace(/\n(?=.)/g, '\n> ')}> \`\`\`\n`, engine: true, walker: true },
 	{ name: 'tab-indented — an indented code block', body: `\t\`\`\`mermaid\n\t${DEF}\t\`\`\`\n`, engine: false, walker: false },
 	{ name: 'tab-indented closer', body: `\`\`\`mermaid\n${DEF}\t\`\`\`\n`, engine: true, walker: false, why: 'MISS — a tab is four columns, so the engine does not close here either; it runs the fence on. The walker declines rather than close early and cut the definition in half.' },
-	{ name: "mermaid's own front matter in the body", body: `\`\`\`mermaid\n---\nconfig:\n  theme: base\n---\n${DEF}\`\`\`\n`, engine: true, walker: true },
+	{ name: "mermaid's own front matter in the body", body: `\`\`\`mermaid\n---\nconfig:\n  palette: base\n---\n${DEF}\`\`\`\n`, engine: true, walker: true },
 	{ name: 'a `<!--` written about in inline code', body: `A note begins with the \`<!--\` marker.\n\n\`\`\`mermaid\n${DEF}\`\`\`\n`, engine: true, walker: true },
 	{ name: 'a fence character inside the definition', body: `\`\`\`mermaid\nflowchart LR\n  A["~~~"] --> B\n\`\`\`\n`, engine: true, walker: true },
 ];

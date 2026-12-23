@@ -8,7 +8,7 @@
 //
 // Persistence matches the vanilla browser: the lens persists in localStorage
 // (a durable preference); the query persists per-tab in sessionStorage (it
-// survives a click-through to a component page or closing the mobile drawer,
+// survives a click-through to a layout page or closing the mobile drawer,
 // but a fresh visit starts clean).
 import * as React from 'react';
 
@@ -90,7 +90,7 @@ function getServerSnapshot(): State {
 	return SERVER_STATE;
 }
 
-/** Subscribe a component to the shared {query, lens} store. */
+/** Subscribe a layout to the shared {query, lens} store. */
 export function useBrowserStore(): State {
 	return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

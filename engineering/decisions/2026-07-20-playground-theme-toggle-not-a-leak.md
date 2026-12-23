@@ -108,7 +108,7 @@ and it said "not a leak."
 
 The mechanism this note measured — a light/dark or palette flip rewrites the Playground's
 `srcdoc` — no longer holds for most decks. `renderDeck` in `docs/src/playground/deck-preview.js`
-now RESTYLES a live document when only the theme or mode moved: it swaps the one
+now RESTYLES a live document when only the palette or mode moved: it swaps the one
 `<style id="lattice-doc">` (built by `docStyleText`, the same function `buildSrcdoc` uses) and
 replaces the sections, in one task, in the same realm. The reason was jank, not memory: the
 rewrite hid the deck until the new document fit and its fonts settled, and put an Edit-view

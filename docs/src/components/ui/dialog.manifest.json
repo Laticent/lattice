@@ -59,10 +59,15 @@
     ],
     "ui": [
       "button",
-      "persistent-surface"
+      "focus-return",
+      "keyboard-inset",
+      "persistent-surface",
+      "touch-overlay"
     ]
   },
   "cssVars": [
+    "--vv-top",
+    "--vvh",
     "--z-modal"
   ],
   "themeColors": [
@@ -83,6 +88,12 @@
       "type": "boolean",
       "default": "false",
       "description": "Makes it role=\"alertdialog\"."
+    },
+    {
+      "name": "still (DialogContent)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Appears and leaves at once, box and overlay: for a surface opened from the keyboard many times a day, like a command palette."
     },
     {
       "name": "open / onOpenChange (Dialog)",
@@ -119,5 +130,5 @@
     "open",
     "closed"
   ],
-  "motion": "The overlay fades and the box fades and zooms from 95%. The overlay leaves after the box."
+  "motion": "The overlay fades and the box fades and zooms from 95%. The overlay leaves after the box. With `still`, neither moves."
 }

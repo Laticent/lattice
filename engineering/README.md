@@ -26,5 +26,5 @@ that each add a tool, a note or a gotcha never touch the same file. Edit the sou
 tool's header, a note's front-matter, a gotcha topic file), never the index.
 `engineering/decisions/2026-10-09-generated-indexes-uncommitted.md`. Three more are built the
 same way and never committed: `codemap.md` (one line per folder and code part), `conformance.md`
-(what each kind of component owes) and `contracts.md` (each standing guarantee in
+(what each kind of layout owes) and `contracts.md` (each standing guarantee in
 `requirements/requirements.yml` and its decision note).

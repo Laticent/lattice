@@ -1,6 +1,6 @@
 // Build-time loader for the playground's "Load a deck" drawer.
 //
-// The playground's component picker scaffolds ONE component at a time. This
+// The playground's layout picker scaffolds ONE layout at a time. This
 // module surfaces the other half of the story: the full showcase decks that
 // already live in the repo as regression baselines + editorial references —
 // the Jargon gallery, the design-system tour, and the twelve per-bucket survey
@@ -32,7 +32,7 @@ const SHOWCASES = [
     file: 'design/design-system.gallery.md',
   },
   {
-    // Consolidated data-viz walk (every chart + math component), GENERATED from
+    // Consolidated data-viz walk (every chart + math layout), GENERATED from
     // the live manifest set by tools/build-showcase-galleries.js — cannot go
     // stale.
     id: 'data-viz',
@@ -41,7 +41,7 @@ const SHOWCASES = [
   },
   {
     // The deck that inspired split-panel's `proof` modifier and the
-    // matrix-grid component — see engineering/decisions/
+    // matrix-grid layout — see engineering/decisions/
     // 2026-07-27-bloom-engineering-journey-components.md.
     id: 'bloom-engineering-journey',
     label: 'Bloom engineering journey',
@@ -49,8 +49,8 @@ const SHOWCASES = [
   },
 ];
 
-// One survey deck per component family (bucket), in design-system catalog
-// order. File path is derived: lib/components/<bucket>/<bucket>.gallery.md.
+// One survey deck per layout family (bucket), in design-system catalog
+// order. File path is derived: lib/layouts/<bucket>/<bucket>.gallery.md.
 const FAMILIES = [
   ['anchor', 'Anchors'],
   ['statement', 'Statements'],
@@ -74,7 +74,7 @@ const IMG_EXT = /\.(svg|png|jpe?g|webp|gif)$/i;
 // Collect every LOCAL image a gallery deck references by a relative path, as a
 // [stagedDest, absSrc] pair. The preview resolves a relative ref against the
 // staged `samples/` base, so the staged dest mirrors the ref path:
-//   ref `image/foo.svg` (in lib/components/imagery/) → samples/image/foo.svg.
+//   ref `image/foo.svg` (in lib/layouts/imagery/) → samples/image/foo.svg.
 // `sample:` refs (staged whole by sync-playground-assets), remote (http), data:,
 // non-image targets and missing files are skipped.
 function galleryAssetRefs(src, galleryDir) {
@@ -117,7 +117,7 @@ function galleryDecks() {
     ...SHOWCASES.map((s) => ({ ...s, group: 'Showcases' })),
     ...FAMILIES.map(([bucket, label]) => ({
       id: `fam-${bucket}`, label, group: 'By family',
-      file: `lib/components/${bucket}/${bucket}.gallery.md`,
+      file: `lib/layouts/${bucket}/${bucket}.gallery.md`,
     })),
   ];
 }
@@ -126,7 +126,7 @@ function galleryDecks() {
  * The local image assets every gallery deck references, deduped, as
  * [stagedDestRelativePath, absoluteSource] pairs — staged under samples/ by
  * sync-playground-assets so the preview can fetch them by their deck-relative
- * path (the same samples/ base the component studio uses).
+ * path (the same samples/ base the layout studio uses).
  * @param {string} repoRoot absolute path to the lattice repo root
  */
 export function collectGalleryAssets(repoRoot) {
@@ -159,7 +159,7 @@ export function loadGalleries(repoRoot) {
 // hint that makes each group's semantics legible.
 export const GALLERY_GROUPS = [
   { key: 'Showcases', hint: 'Full editorial decks — every layout in context.' },
-  { key: 'By family', hint: 'One survey deck per component family.' },
+  { key: 'By family', hint: 'One survey deck per layout family.' },
 ];
 
 // ── Every examples/*.md deck — the Galleries sheet's searchable list ─────────────

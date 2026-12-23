@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · slope"
 ---
@@ -212,7 +212,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `line` — three or more points in time — a trend rather than a before/after
 - `bar` — one point in time, comparing magnitudes across categories

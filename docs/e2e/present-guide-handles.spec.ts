@@ -3,7 +3,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // THE DECLARED HANDLE, on the real Present surface (#2251).
 //
-// A component may declare, in its manifest, the rendered part a narrated sentence can name and
+// A layout may declare, in its manifest, the rendered part a narrated sentence can name and
 // the token inside it that names it (`handles`, projected into `guide-handles.generated.ts`).
 // `team-profile` declares `{ part: ".person", names: ".person-name" }`, and the Guide is
 // supposed to do two things with it: place a sentence no element on the slide holds, and put

@@ -206,7 +206,7 @@ function pinnedRegistries(root = ROOT) {
 
 /** The deck the installed CLI renders: each slide reaches a different part of the engine. */
 const DECK = [
-  '---\ntheme: indaco\n---',
+  '---\npalette: indaco\n---',
   '## Revenue grew\n\n- EMEA leads\n- APAC holds',
   '## A formula\n\n$$ \\sigma(x) = \\frac{1}{1 + e^{-x}} $$',
   '## A diagram\n\n```mermaid\nflowchart LR\n  A --> B\n```',

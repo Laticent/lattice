@@ -11,7 +11,7 @@
 // nothing, and changes no layout. A panel keeps its own strip exactly where it is
 // and adds one line.
 //
-// ── Why a component, and not `aria-live` on the strip you already have ───────
+// ── Why a layout, and not `aria-live` on the strip you already have ───────
 //
 // Because whether an announcement happens at all is a property of the NODE'S
 // HISTORY, not of the message, and this repo has been caught by it from both

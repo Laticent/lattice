@@ -3,16 +3,16 @@ origin: 3893
 priority: P3
 recorded: 2026-12-06
 area: engine
-deferred: off-path — component CSS shared by every deck that uses split-panel metric; this PR changes sample-deck text only
+deferred: off-path — layout CSS shared by every deck that uses split-panel metric; this PR changes sample-deck text only
 severity: low
 swimlane: engineering/decisions/2026-06-06-layout-audit/README.md
 source: https://github.com/Laticent/lattice/pull/3893
 ---
 
-# Component finishes the sample decks cannot fix from their text
+# Layout finishes the sample decks cannot fix from their text
 
 ```text
-  P3 · [no ticket] component finishes the sample decks' checker flagged
+  P3 · [no ticket] layout finishes the sample decks' checker flagged
        what      — (1) `split-panel, class=metric` paints its hero panel light against a dark
                    support column in light mode. In dark mode both panels go dark, so only a
                    hairline divides them and the slide loses the contrast that makes it a split.
@@ -33,8 +33,8 @@ source: https://github.com/Laticent/lattice/pull/3893
                    the `quadrant` plot uses about a third of the slide's width; `roadmap` date
                    pills sit at the far end of each column from its header; `verdict-grid`
                    leaves dead space below its cards.
-       where     — lib/components/statement/split-panel/split-panel.styles.css (the `metric`
-                   panel's dark-mode surface token); lib/components/anchor/closing/ (the body
+       where     — lib/layouts/statement/split-panel/split-panel.styles.css (the `metric`
+                   panel's dark-mode surface token); lib/layouts/anchor/closing/ (the body
                    paragraph's font-style).
        repro     — the Studio Welcome deck (docs/src/components/studio/decks.ts, DECKS[0]),
                    slides 3 and 6, rendered with `-p cuoio-dark`; compare with `-p cuoio`.

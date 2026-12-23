@@ -107,7 +107,7 @@ describe('saveMedia — one name, one asset', () => {
 
 	it('does not collide with other kinds on the shelf', async () => {
 		const { putAsset } = await import('./library/asset-store.js');
-		await putAsset({ kind: 'theme', name: 'hero', label: 'Hero', essentials: {}, css: '' });
+		await putAsset({ kind: 'palette', name: 'hero', label: 'Hero', essentials: {}, css: '' });
 		await expect(saveMedia(base(), 1)).resolves.toMatchObject({ name: 'hero' });
 	});
 
@@ -139,7 +139,7 @@ describe('scope', () => {
 
 	it('setMediaScope on a missing id, or a non-media record, changes nothing', async () => {
 		const { putAsset } = await import('./library/asset-store.js');
-		const theme = await putAsset({ kind: 'theme', name: 't', label: 'T', essentials: {}, css: '' });
+		const theme = await putAsset({ kind: 'palette', name: 't', label: 'T', essentials: {}, css: '' });
 		expect(await setMediaScope('nope', 'deck-a')).toBeNull();
 		expect(await setMediaScope(theme.id, 'deck-a')).toBeNull();
 		expect((await listAssets()).find((a: { id: string }) => a.id === theme.id)).not.toHaveProperty('scope');

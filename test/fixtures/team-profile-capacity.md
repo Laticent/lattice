@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 # No page numbers: the third slide's footer must be the only reason a footer Cell exists.
 pagination: false
 ---

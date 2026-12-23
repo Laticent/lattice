@@ -529,13 +529,13 @@ describe('calco reader: native shapes', () => {
     assert.equal(textOf(res.frames[ring.text]), 'Plain tag');
   });
 
-  test('a heading rule is a line; a box under a later overlay stays; one over a z-index -1 backdrop lifts', () => {
+  test('a heading rule is a line; a box under a later overlay stays; one over a z-index -1 decorative layer lifts', () => {
     const rule = res.shapes.find((s) => s.kind === 'line' && s.stroke.width === 2);
     assert.ok(rule);
     assert.equal(rule.h, 0);
     assert.equal(rule.group, undefined);
     assert.equal(boxAt(720, 470), undefined, 'the overlay paints above it');
-    assert.ok(boxAt(1040, 500), 'the backdrop paints below it');
+    assert.ok(boxAt(1040, 500), 'the decorative layer paints below it');
   });
 
   test('a fill clipped to its content box is that box; border-image stays and two shadows lift as one; a parent\'s positioned ::before and its child both lift, in paint order', () => {

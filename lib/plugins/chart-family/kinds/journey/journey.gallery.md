@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · journey"
 ---
@@ -198,7 +198,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-steps` — process needs descriptive body per step, no chart
 - `gantt` — schedule of overlapping tasks across lanes

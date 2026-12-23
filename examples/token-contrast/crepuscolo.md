@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: crepuscolo
+palette: crepuscolo
 pagination: true
 footer: "Crepuscolo · secondary + label tiers, light & dark"
 ---

@@ -10,7 +10,7 @@ import { EMBED_FILENAME, embedInPdf, embedInPptx, extractFromPdf, inflateCapped,
 import { exportLatticeBlob } from './lattice-file';
 
 // A deck that would break a careless carrier: CRLF, a `</script>`, a `%%EOF`, non-ASCII.
-const SRC = '---\ntheme: indaco\n---\n\n# Q3 — revue\n\n```html\n</script>%%EOF\n```\n\n<!-- notes: say the number -->\n\n---\n\n# Two\r\n';
+const SRC = '---\npalette: indaco\n---\n\n# Q3 — revue\n\n```html\n</script>%%EOF\n```\n\n<!-- notes: say the number -->\n\n---\n\n# Two\r\n';
 
 const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 const file = (b: Blob | Uint8Array | string, name: string) => new File([b as BlobPart], name);

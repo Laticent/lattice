@@ -5,7 +5,7 @@
  * WHY IT LIVES HERE RATHER THAN INLINE IN `Foundry.tsx`. It used to be a `useMemo`
  * in the component, in pure audit order, capped at 6 — and a cap over an unordered
  * list is a trapdoor. When #1457 added a `categorical-ink` row per slot to
- * `lib/theme/contrast.js`'s contract, the new role landed at position 4 and pushed
+ * `lib/palette/contrast.js`'s contract, the new role landed at position 4 and pushed
  * `secondary` — which fails on roughly 22% of sampled essential sets — off the end.
  * The panel then showed a red "review" badge above six green checks with nothing to
  * act on: the aggregate verdict said something was wrong and the rows all said it was
@@ -19,7 +19,7 @@
  * BE PRECISE ABOUT THE REST OF IT. This is not "the cap can only ever hide a passing
  * row", which is what this comment used to claim and is false: once MORE THAN `limit`
  * roles fail, the cap hides a failing one too — arithmetic, not a bug. Order among
- * failures is the audit's own row order, so the tier that `lib/theme/contrast.js`
+ * failures is the audit's own row order, so the tier that `lib/palette/contrast.js`
  * appends LAST (separation) is the first failure dropped. The panel still shows six
  * real failures and a `review` badge, so the author has somewhere to start; they just
  * are not guaranteed to see EVERY failing role. `audit-meter.test.ts` pins both halves
@@ -31,7 +31,7 @@
  */
 
 /**
- * One row out of `lib/theme/contrast.js`. Two KINDS reach here (see that module's
+ * One row out of `lib/palette/contrast.js`. Two KINDS reach here (see that module's
  * header): a `contrast` row carries a WCAG `ratio`, a `separation` row carries an
  * OKLab `distance` and holds `ratio` at null. Both are optional so a caller passing
  * pre-#1715-shaped rows still type-checks.

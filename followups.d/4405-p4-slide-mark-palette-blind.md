@@ -16,7 +16,7 @@ why now   — #4405 teaches `<mark>` in titles (the Studio draws it with `bg-pri
             mode (examples/title-runs.md slide 7). Every other color on a slide is a `var(--token)`.
 where     — the engine's base CSS (lib/base/), a `mark` rule on a token such as an accent tint; the player and the
             Studio preview read the same sheet.
-done when — `<mark>` on a slide draws a palette color in light and dark on every theme, and the owner signed off the
+done when — `<mark>` on a slide draws a palette color in light and dark on every palette, and the owner signed off the
             demo deck's renders.
 evidence  — `npm run look -- examples/title-runs.md` in both modes, before and after; the css gate at 0 diffs elsewhere.
 verify    — tier 2: render the demo deck in two palettes, light and dark.

@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "scatter",
   "focusAxes": [
     "mark"
@@ -13,10 +13,10 @@
       "detail"
     ]
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "canvas",
-  "substance": "series",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "Grid, both tick ladders, the two axis captions, every dot, every point name and the bubble size key are one `<svg>`. The label engine tries eight positions around each dot against the marks, the plot bounds and the labels already placed, and draws a leader when a name still cannot sit against its dot — none of that works unless all of it shares one coordinate system.",
   "kernel": {
@@ -63,7 +63,6 @@
   ],
   "searchTerms": ["correlation", "data", "relationship", "experiment", "science", "research", "trend"],
   "description": "An XY plot with real units on both axes — one dot per entity, showing how two measures relate.",
-  "purpose": "Use when the argument is that two measures move together (or against each other) and both numbers matter: cost against value, price against adoption, risk against return. Both axes carry a nice-number tick ladder in the author's own units, so a reader sees the shape of the relationship and can still take a value off the chart. For a unitless 2x2 scoring, use `quadrant`.",
   "axisSet": {"members": ["x", "y", "size"], "body": "list", "keyBelow": false},
   "lists": "neutral",
   "slots": {
@@ -100,6 +99,9 @@
     "sample": "<!-- @meta{scatter} -->\n\n`[Annual cost, Teams adopting]`\n\n## Stress test — twelve tools and a cluster the eye cannot separate.\n\n- Atlas `{$420k, 18%}`\n- Borealis `{$310k, 24%}`\n- Cardinal `{$180k, 52%}`\n- Dovetail `{$95k, 61%}`\n- Everline `{$240k, 31%}`\n- Fathom `{$60k, 74%}`\n- Granite `{$182k, 53%}`\n- Halyard `{$178k, 50%}`\n- Ironwood `{$185k, 54%}`\n- Juniper `{$400k, 20%}`\n- Keystone `{$88k, 66%}`\n- Lantern `{$300k, 28%}`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the argument is that two measures move together (or against each other) and both numbers matter: cost against value, price against adoption, risk against return. Both axes carry a nice-number tick ladder in the author's own units, so a reader sees the shape of the relationship and can still take a value off the chart. For a unitless 2x2 scoring, use `quadrant`."
+    },
     {
       "title": "Two numeric measures, and the relationship is the point",
       "body": "Cost against value, price against adoption, risk against return, effort against impact — with real numbers on both. The slide's claim is that the two move together, or that one entity sits off the pattern. If only one measure carries the argument you have a ranking, not a scatter: use `progress`."

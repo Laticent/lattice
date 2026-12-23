@@ -2,9 +2,9 @@
 status: shipped
 summary: >
   The deck shells have had an axe gate since #1740 (G10); the WEBSITE — `lattice.style`, the
-  component reference, the Playground, the Studio — had no automated accessibility scan of any
+  layout reference, the Playground, the Studio — had no automated accessibility scan of any
   kind. The nearest thing, `check-shadcn-bridge-contrast.js`, grades TOKEN MATH and passed on
-  every palette the whole time the component reference rendered its ACTIVE nav item as `--accent`
+  every palette the whole time the layout reference rendered its ACTIVE nav item as `--accent`
   ink on an `--accent` pill: a 1:1 ratio, an invisible label, shipped. The tokens were never
   wrong. An unlayered `a { color: var(--accent) }` in `landing.css` beat the `@layer`-ed Tailwind
   utility that was supposed to color it, and no amount of token arithmetic can see a cascade —
@@ -17,7 +17,7 @@ summary: >
   exceptions, both with the measurement behind them. Also closes an unrelated hole the sweep
   exposed by contrast: `--text-muted` — the running header, footer and pagination ink on EVERY
   slide of EVERY deck — was the one `--text-*` role `contrast-audit.js` never scored, its AA
-  standing asserted only in a comment repeated across 32 theme files. Now gated. Measured across
+  standing asserted only in a comment repeated across 32 palette files. Now gated. Measured across
   the shipped palettes, `--text-heading` is the ONLY ink that clears AA on the bridge's accent
   surface (worst 7.01:1); `--text-muted` is sub-AA there on 33 of 36 palette-modes and `--accent`
   on 7 — so the accent surface has exactly one ink, and both non-pairs are now measured on every
@@ -27,7 +27,7 @@ summary: >
 # The website had no accessibility gate, and a token gate cannot see a cascade
 
 **Status:** shipped.
-**Scope:** `docs/` (the site, the component reference, the Playground, the Studio), plus
+**Scope:** `docs/` (the site, the layout reference, the Playground, the Studio), plus
 `tools/contrast-audit.js` and `tools/check-shadcn-bridge-contrast.js`.
 **Related:** `2026-07-03-semantic-html-accessibility.md` §18.1 (G10, the deck-shell half),
 `2026-08-18-contrast-floor-deck-scale.md` (why the large-text allowance is not available),
@@ -51,7 +51,7 @@ passing. It is arithmetic on values. It cannot see which rule wins.
 
 ## 2. The defect that proves the difference
 
-The component reference's active nav item shipped with `bg-primary text-primary-foreground`.
+The layout reference's active nav item shipped with `bg-primary text-primary-foreground`.
 Those are both declared bridge tokens and the pair is gated: `--on-accent` on `--accent`, AA in
 every palette. In the browser the element computed to
 
@@ -119,13 +119,13 @@ distinguish from success.
 
 | # | Finding | Where | Disposition |
 |---|---|---|---|
-| 1 | Active nav label at **1:1** — invisible | component reference, all widths | Fixed. `data-nav` hooks + unlayered rules beside the existing `a[data-slot='button']` block, so the intended ink wins the cascade instead of losing it silently. |
-| 2 | `text-primary` on `bg-accent` at **4.47:1** (6 nodes) | component reference chips + nav | Fixed. Repointed to `--accent-foreground`, the ink the bridge *declares* for that surface. |
+| 1 | Active nav label at **1:1** — invisible | layout reference, all widths | Fixed. `data-nav` hooks + unlayered rules beside the existing `a[data-slot='button']` block, so the intended ink wins the cascade instead of losing it silently. |
+| 2 | `text-primary` on `bg-accent` at **4.47:1** (6 nodes) | layout reference chips + nav | Fixed. Repointed to `--accent-foreground`, the ink the bridge *declares* for that surface. |
 | 3 | Inactive tab trigger at **2.46:1** | landing (`text-foreground/60`) | Fixed. An alpha-diluted de-emphasis replaced by `--text-muted`, which §6 now gates. Dark mode already used the token; light mode was the outlier. |
 | 4 | Playground: **no `<main>`, no `<h1>`**, two toolbars in no landmark | `/playground/` | Fixed. The island root retagged `div` → `main` (`display:contents` keeps the box behavior and still exposes the role — verified, not assumed), plus a visually hidden `<h1>`. |
 | 5 | Studio: **no `<h1>`** on any of four shells | `/studio/` | Fixed. A visually hidden `<h1>` inside each `<main>`. |
 | 6 | `heading-order`: `<h3>` under `<h1>` with no `<h2>` | `/features/` | Fixed. Tag changed, classes untouched — the cards look identical. |
-| 7 | Scrollable `<pre>` and `<table>` unreachable by keyboard | component reference + 3 docs pages, **390px only** | Fixed. One `ScrollableCode` component; a four-line rehype plugin for Markdown tables. Tab stop only — a `role` on a `<table>` would trade real table semantics for a scroll affordance. |
+| 7 | Scrollable `<pre>` and `<table>` unreachable by keyboard | layout reference + 3 docs pages, **390px only** | Fixed. One `ScrollableCode` layout; a four-line rehype plugin for Markdown tables. Tab stop only — a `role` on a `<table>` would trade real table semantics for a scroll affordance. |
 | 8 | Menu (open): label **4.47:1**, description **3.80:1**, close button **16×16** | site header Sheet | Fixed. Ink per §5; the close button's base target raised to 24×24 (WCAG 2.2 2.5.8). `pointer-coarse` already grew it to 44×44 for a phone — the case it missed is a 390px-wide window on a laptop, a FINE pointer. |
 
 Two exceptions are sanctioned in the spec, each with the measurement behind it, and each fails if
@@ -163,7 +163,7 @@ clears AA everywhere on that ground — which is exactly what the bridge declare
 
 `--text-muted` is the instructive one, because it is not a careless choice anywhere else: it is
 gated AA on the two backdrops a palette declares, the canvas and the card, and clears both in all
-32 themes. A token can be correct on every surface it was scored against and wrong on a surface
+32 palettes. A token can be correct on every surface it was scored against and wrong on a surface
 nobody thought to score. Both non-pairs are now soft rows in the bridge tool, so the numbers are
 measured on every run instead of remembered.
 
@@ -176,7 +176,7 @@ the running footer and the pagination counter on **every slide of every deck**
 (`base.tokens.css` → `section header` / `section footer`), plus the section-rail dots.
 
 Its AA standing was asserted in a comment — `de-emphasized TEXT — AA on --bg and --bg-alt
-(#1715)` — repeated identically across 32 theme files, and read by nothing. All 32 clear both
+(#1715)` — repeated identically across 32 palette files, and read by nothing. All 32 clear both
 pairs today, so the two new rows seed green and their whole job is to keep it that way. A
 hand-written claim standing in for a gate is the silent-drift shape that table exists to remove.
 
@@ -198,7 +198,7 @@ Stated so the green is not read as more than it is. Every line is a place a defe
   sweep covers all of them (`theme-surface-aa.test.js`); what is covered *nowhere* is a rendered
   cascade defect in a non-default palette — which is precisely the class this change found in the
   default one.
-- **Twelve routes of 88.** The component reference alone is 61 pages from one template; one is
+- **Twelve routes of 88.** The layout reference alone is 61 pages from one template; one is
   scanned.
 - **Transient surfaces.** One Sheet is opened. Every Popover, the Command palette, the Studio's
   panels and its Fabricate flow are unscanned — and that is where most of the site's remaining

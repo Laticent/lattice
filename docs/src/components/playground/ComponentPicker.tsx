@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 /**
  * The component template picker — a shadcn Popover + cmdk Command (replacing the
  * vanilla template-picker.js popover). Searchable + groupable by the same lenses
- * the component reference uses (Family / Function / Substance / A–Z), reusing
+ * the layout reference uses (Family / Function / Substance / A–Z), reusing
  * the shared search-core so there's one taxonomy. Selecting a component reports
  * its name to the controller, which loads its sample + fresh-renders.
  *
@@ -300,11 +300,11 @@ export function ComponentPicker({
 					variant="outline"
 					role="combobox"
 					aria-expanded={open}
-					aria-label="Pick a component"
+					aria-label="Pick a layout"
 					className="w-full justify-between font-normal"
 				>
 					<span className={cn('truncate', !pending && detached && 'text-muted-foreground italic')}>
-						{pending ? '' : current ? (detached ? `${current} (draft differs)` : current) : 'Pick a component…'}
+						{pending ? '' : current ? (detached ? `${current} (draft differs)` : current) : 'Pick a layout…'}
 					</span>
 					<ChevronsUpDown className="opacity-50" />
 				</Button>
@@ -365,7 +365,7 @@ export function ComponentPicker({
 				>
 					<CommandInput
 						data-focus-ring="container"
-						placeholder="Search components…"
+						placeholder="Search layouts…"
 						value={query}
 						onValueChange={onQueryChange}
 					/>
@@ -409,7 +409,7 @@ export function ComponentPicker({
 					{/* `flex-1 min-h-0` so the panel's cap can shrink it; `max-h-[300px]` so it
 					    never grows past the flat ceiling when there IS room. */}
 					<CommandList ref={setListEl} className="min-h-0 flex-1">
-						<CommandEmpty>No components match that search.</CommandEmpty>
+						<CommandEmpty>No layouts match that search.</CommandEmpty>
 						{ranked
 							? ranked.length > 0 && (
 									<CommandGroup>

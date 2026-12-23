@@ -15,7 +15,7 @@ nothing.
 
 - **`changes`** — classifies the diff (`dorny/paths-filter`). `code` is
   true when any changed file is under the filter's path list (`lib/`,
-  `tools/`, `test/`, `themes/`, `examples/`, `exemplars/`, `package.json`,
+  `tools/`, `test/`, `palettes/`, `examples/`, `exemplars/`, `package.json`,
   … — the list in `ci.yml` is canonical); decks under those roots count as
   code. **A prose- or docs-only change runs lint and unit only** —
   `integration` is skipped.
@@ -132,7 +132,9 @@ hours is the exposure an uncancelled wedge would reach, not a bill the repo has 
 Caps: `changes` 5 · `lint` 10 · `unit` 15 · `integration` 25 per leg (raised 25 -> 45 on
 2026-10-05, cut to 25 with the four-way shard on 2026-10-09; `ci.yml` has both) · `golden-diff` 25 ·
 `docs-build` 20 · `studio-smoke` 15 · `player-webkit` 12 · `studio-journeys` 15 · `desktop-build` 20 · `desktop-build-native` 15 · `ci` 5 (`docs-test`, added 2026-11-12, is 20). `studio-smoke` was raised to
-20 on 2026-10-22 (#2822).
+20 on 2026-10-22 (#2822). Since 2026-12-23 it runs as two legs, `studio-smoke (1/2)` and `(2/2)`
+(`--shard=K/2`, `fail-fast: false`), each with half the `@smoke` tests and its own 20-minute cap; a failing leg uploads
+`studio-smoke-<run_id>-shard-<K>` (owner's call; `engineering/decisions/2026-12-23-studio-smoke-time.md`).
 
 **When a job nears its cap, cut its time; do not raise the cap** (owner, 2026-11-12). By
 2026-11-12 `studio-smoke` (19m34s passing) and `docs-build` (14.5-16 min, one run canceled at

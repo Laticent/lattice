@@ -69,7 +69,7 @@ function latticeCliFlags() {
   assert.ok(lint.has('--fix') && lint.has('--strict'), 'lib/cli/lint-deck.js reads --fix and --strict as flags.has(...)');
   // `lattice layouts` reads each option as `a === '--x'` (lib/cli/layouts.js).
   const layouts = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--[a-z-]+)'/g)].map((m) => m[1]));
-  assert.ok(layouts.has('--charts') && layouts.has('--function'), 'lib/cli/layouts.js reads --charts and --function as a === ...');
+  assert.ok(layouts.has('--charts') && layouts.has('--purpose'), 'lib/cli/layouts.js reads --charts and --purpose as a === ...');
   return { render, packages, video: new Set([...video, ...fmt, ...migrate, ...lint, ...layouts]) };
 }
 

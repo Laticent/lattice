@@ -2,7 +2,7 @@
 origin: 4083
 priority: P2
 recorded: 2026-12-12
-area: theming
+area: theme
 severity: medium
 deferred: off-path — the a11y palettes got a dark side in the player, PDF and per-slide dark (PR 4083); the docs site and the Studio preview each have their own dark-mode wiring, and moving them is a visible change on two surfaces that needs the owner's say
 swimlane: engineering/decisions/2026-12-12-a11y-dark-side.md
@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/4083
 why now   — Since PR 4083 the four a11y palettes have a real dark side, and the player's toggle, the PDF and a
             per-slide `_class: dark` all use it. Two surfaces do not: the docs portal resolves a11y tokens from
             the LIGHT `--bg` in both modes (`tools/build-docs-portal.js` `isModeInvariant`), and the Studio's
-            preview swaps to a `-dark` theme file in dark mode, which the a11y palettes do not ship.
+            preview swaps to a `-dark` palette file in dark mode, which the a11y palettes do not ship.
 where     — tools/build-docs-portal.js (isModeInvariant, resolvePalettes); the Studio's dark preview path
             (docs/src/playground/deck-preview.js, single-slide-render.ts) and a possible `a11y-*-dark` wrapper per
             palette (`npm run new:theme` stamps the 3-line form).

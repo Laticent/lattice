@@ -107,12 +107,12 @@ the live tokens and the fade/freeze hand-off fires on first paint.
 ## Update (2026-07-21) — brand the shell TITLE BAR (the loader stays plain nacre)
 
 Owner feedback on a real-device reload: the shell **title bar** read grey/off-brand, and the shell should
-honor the visitor's chosen theme. Scope is the topbar ONLY — the nacre remains the loading placeholder in
+honor the visitor's chosen palette. Scope is the topbar ONLY — the nacre remains the loading placeholder in
 the slide box (a brand mark *on* the loader was tried and rejected as too heavy). Fix: (1) the topbar logo
 is the real Lattice **"Spectrum Cell"** mark (inline SVG, bonds keyed to mode via `--mark-bond`/`--mark-halo`
 on `#studio-ssr-shell`), matching the hydrated app's `LatticeMark` so nothing swaps at hand-off; (2) the
 topbar is **theme-tinted** — `background: color-mix(var(--bg) 92%)`, `border: var(--border)`, title
-`var(--text-heading)` — instead of hardcoded grey. Theme respect was already in place (the seed reads the
+`var(--text-heading)` — instead of hardcoded grey. Palette respect was already in place (the seed reads the
 persisted palette + mode before first paint); this extends it to the topbar, which had been hardcoded.
 
 ## Update (2026-09-29) — the Underpainting, Nacre's variant for images

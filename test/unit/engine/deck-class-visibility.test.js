@@ -49,7 +49,7 @@ function sections(markdown) {
   return tags.map((tag, i) => ({ tag, cls: readClassAttr(tag).split(/\s+/).filter(Boolean), body: bodies[i] }));
 }
 
-const deck = (fm, slides) => ['---', 'marp: true', 'theme: indaco', ...fm, '---', '', slides].join('\n');
+const deck = (fm, slides) => ['---', 'marp: true', 'palette: indaco', ...fm, '---', '', slides].join('\n');
 
 describe('deck-class visibility — the resolved class list, not the `_class:` payload', () => {
   test('a deck-wide `class:` token lands on a slide that names its own `_class:`', () => {
@@ -100,9 +100,9 @@ describe('deck-class visibility — the resolved class list, not the `_class:` p
     // could: a silent cross-path divergence.
     //
     // The original repro drove it with a deck-wide `class: image`. That spelling is
-    // no longer reachable — a component name in the deck-wide register is refused
+    // no longer reachable — a layout name in the deck-wide register is refused
     // (lib/core/deck-class-register.js) — so the shadowing SHAPE is reproduced with
-    // the halves swapped: the component is the slide's, the deck contributes the
+    // the halves swapped: the layout is the slide's, the deck contributes the
     // `statement` variant, and only the resolved list carries both. `data-class`
     // still holds `image` alone, so a transform reading it builds no scrim.
     const body = '![X](x.png)\n\n## Head\n\nProse here.\n';
@@ -113,18 +113,18 @@ describe('deck-class visibility — the resolved class list, not the `_class:` p
     assert.ok(slide.body.includes('class="image-scrim"'), 'the scrim needs image + the DECK-supplied statement');
   });
 
-  test('a component name in the deck-wide `class:` is refused, and the slide keeps its own', () => {
+  test('a layout name in the deck-wide `class:` is refused, and the slide keeps its own', () => {
     // The register is deck-WIDE: it is appended to every section, including one that
-    // names its own `_class:`, so a component there collides rather than composes —
-    // `_class: cards-grid` + `class: kpi` puts two components on one section and lets
+    // names its own `_class:`, so a layout there collides rather than composes —
+    // `_class: cards-grid` + `class: kpi` puts two layouts on one section and lets
     // CSS source order pick. Refused at the boundary, so it is never stamped.
     const [own, none] = sections(deck(['class: kpi no-note'], [
       '<!-- @meta{layout=cards-grid} -->', '', '## Names its own.', '', '- one', '  - two', '',
       '---', '', '## Names none.', '', 'Prose.', '',
     ].join('\n')));
-    assert.ok(!own.cls.includes('kpi'), `the deck-wide component is a no-op, got ${own.cls.join(' ')}`);
+    assert.ok(!own.cls.includes('kpi'), `the deck-wide layout is a no-op, got ${own.cls.join(' ')}`);
     assert.ok(own.cls.includes('cards-grid'), 'the slide keeps its own component');
-    assert.ok(own.cls.includes('no-note'), 'a non-component deck token still propagates');
+    assert.ok(own.cls.includes('no-note'), 'a non-layout deck token still propagates');
     assert.ok(!none.cls.includes('kpi'), 'and it is a no-op on an un-classed slide too');
     assert.ok(none.cls.includes('content'), 'which then falls back to the default component');
   });

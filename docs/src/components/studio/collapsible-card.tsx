@@ -70,7 +70,7 @@ export function CollapsibleCard({ title, label, figure, bar, sub, action, tone, 
 		<>
 			<span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-foreground">{title}</span>
 			{figure != null && <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">{figure}</span>}
-			{folds && <Chevron className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} />}
+			{folds && <Chevron className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform ease-in-out motion-reduce:transition-none', open && 'rotate-180')} />}
 		</>
 	);
 	return (

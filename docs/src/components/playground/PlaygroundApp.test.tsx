@@ -90,11 +90,11 @@ const catalog = {
 } as unknown as PlaygroundData['catalog'];
 
 const components = [
-	{ name: 'verdict-grid', bucket: 'comparison', function: 'compare', form: 'grid', substance: 'verdict', family: 'comparison', familyLabel: 'Comparison', description: 'verdicts', tags: [] },
-	{ name: 'big-number', bucket: 'statement', function: 'state', form: 'hero', substance: 'metric', family: 'statement', familyLabel: 'Statement', description: 'one big number', tags: [] },
+	{ name: 'verdict-grid', bucket: 'comparison', purpose: 'compare', frame: 'grid', content: 'verdict', family: 'comparison', familyLabel: 'Comparison', description: 'verdicts', tags: [] },
+	{ name: 'big-number', bucket: 'statement', purpose: 'state', frame: 'hero', content: 'metric', family: 'statement', familyLabel: 'Statement', description: 'one big number', tags: [] },
 ];
 
-const lenses = [{ id: 'function', label: 'Function', field: 'function', order: null }];
+const lenses = [{ id: 'purpose', label: 'Purpose', field: 'purpose', order: null }];
 
 // "jargon" is the deck in the reported repro ("select gallery → jargon").
 const gallerySources: Record<string, string> = {
@@ -118,7 +118,7 @@ const data: PlaygroundData = {
 	lenses,
 	galleryGroups,
 	galleriesBase: '/galleries/',
-	themeBase: '/themes/',
+	themeBase: '/palettes/',
 	runtimeUrl: '/runtime.js',
 	// engineUrl is read off data but absent from the published type; cast covers it.
 	palettes: ['indaco'],
@@ -226,7 +226,7 @@ describe('PlaygroundApp — the mode toggle keeps view and pane in sync', () => 
 
 // ── Explore entered before the warm-up walk lands ───────────────────────────
 // The Edit boot warms the component walk behind the editor (a plan fetch). A reader who entered Explore before that
-// fetch landed got the component's gallery once it did, over their draft; once the walk had landed, the same click showed
+// fetch landed got the layout's gallery once it did, over their draft; once the walk had landed, the same click showed
 // the draft (setViewMode's save-back). docs/e2e/chart-detail-reveal.spec.ts hit it at 390px under load.
 describe('PlaygroundApp — Explore shows the draft however fast the plan fetch is', () => {
 	it('a plan that lands after the reader entered Explore does not replace the draft', async () => {
@@ -328,12 +328,12 @@ describe('PlaygroundApp — fuzz: view and pane never desync across random journ
 // ── Tour-step reachability ───────────────────────────────────────────────────
 // Every tour step that names an element must resolve in the MODE it declares —
 // in BOTH directions — or the tour would spotlight nothing (the handoff entry
-// path arrives in Edit; Explore steps must still mount). the Theme select lives in the
+// path arrives in Edit; Explore steps must still mount). the Palette select lives in the
 // site topbar, outside this component — exempt here, covered by the e2e drive.
 import { STEPS } from '@/components/playground/playground-tour.js';
 
 describe('PlaygroundApp — every tour step is reachable in its declared mode', () => {
-	const OUTSIDE = new Set(['button[aria-label="Theme"]']);
+	const OUTSIDE = new Set(['button[aria-label="Palette"]']);
 
 	it('mounts every step target in read AND edit harnesses', async () => {
 		vi.stubGlobal(

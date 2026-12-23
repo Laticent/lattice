@@ -116,7 +116,7 @@ Principles 3 and 6 rest on vendor survey data, misquoted. So the research is a r
 | "Write what you mean… The assistant sharpens it" is the hero line | **Half right** | The lead is "Write what you mean, like a memo. Lattice designs each slide as you go." (`HeroCopy.tsx:17`). "The assistant sharpens it. You approve." is the drawing's second caption (`HeroWalkthrough.tsx:35`) |
 | The strongest candor is "buried two clicks deep" on /comparison/ and /story/ | **Wrong** | Comparison is in the top bar on every page (`docs/src/lib/nav.mjs:46`): one click. Story is in the footer |
 | The /comparison/ quotes ("Consistency is the tell", "The AI writes; the engine renders", "your first deck still takes longer than a prompt into Gamma", the Keynote line, "Don't take our word for it") | Confirmed | `comparison.astro:63,214,230,386,389,781` |
-| /story/ frames craft as Function · Form · Substance · Finish | Confirmed | `docs/src/content/docs/story.md:52` |
+| /story/ frames craft as Function · Form · Substance · Finish | Confirmed | `docs/src/content/docs/story.md:52` | <!-- rename-vocabulary: keep (quotes the old site copy) -->
 | Trust answers and the code entry point sit in the footer | Confirmed | `landing/sections.tsx:414-425` |
 | Studio and Playground overlap; /libraries/ explains it in prose | **Overstated** | One sentence on /libraries/ (`libraries/index.astro:34`). The nav already describes them differently: Studio "Write, review, present — in the browser", Playground "Paste Markdown, see it render" (`nav.mjs:52-65`) |
 | The homepage names no limitation | **Half right** | No limitation is named. But the first screen's small print already answers three questions a buyer asks first: cost, install, and what the AI can do (`HeroCopy.tsx:52`) |

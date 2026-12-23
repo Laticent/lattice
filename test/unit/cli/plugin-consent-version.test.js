@@ -79,7 +79,7 @@ test('an earlier version\'s digest kept as a PIN (another project\'s, trust.js `
 test('every PLUGIN trust read takes the accepted list, never one digest (a census of the tree)', () => {
   // A plugin approval read with `codeDigest` alone refuses an approval held under an earlier consent version, and a layer
   // lookup that does it silently drops that approval's sandbox floor (the checker on #2725: lattice.js `withInstalledPlugins`).
-  // A COMPONENT read is single-digest by design: components are not versioned.
+  // A LAYOUT read is single-digest by design: layouts are not versioned.
   const root = path.join(__dirname, '..', '..', '..');
   const files = [path.join(root, 'lattice.js')];
   const walk = (dir) => {

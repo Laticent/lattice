@@ -94,7 +94,7 @@ const narration = {
 };
 
 // `pace: brisk` so the run is quick; the beats are asserted against brisk's real numbers.
-const source = '---\ntheme: indaco\npace: brisk\n---\n\n# Slide one\n';
+const source = '---\npalette: indaco\npace: brisk\n---\n\n# Slide one\n';
 
 const { html } = await buildPlayerHtml({ docHtml, source, title: 'Narrated', now: 0, narration });
 mkdirSync('.scratch/out', { recursive: true });

@@ -365,14 +365,14 @@
   ],
   "body": [
    [
-    "`lib/components/**/*.manifest.json` (61)",
+    "`lib/layouts/**/*.manifest.json` (61)",
     "19",
     "29",
     "18",
     "31"
    ],
    [
-    "`dist/docs/components.json` (61)",
+    "`dist/docs/layouts.json` (61)",
     "**21**",
     "29",
     "—",
@@ -430,15 +430,15 @@
   "body": [
    [
     "theme",
-    "`lib/theme/ai.js` `askMessages`",
+    "`lib/palette/ai.js` `askMessages`",
     "`coerceEssentials` → `deriveTheme` → `auditBoth`",
     "`test/unit/palette/theme-ai.test.js`",
     "no — \"Tested end-to-end with a fake model reply\""
    ],
    [
     "component",
-    "`lib/layout/ai.js` `askComponentMessages`",
-    "`coerceComponent` → `gateComponent`",
+    "`lib/layout/ai.js` `askLayoutMessages`",
+    "`coerceLayout` → `gateLayout`",
     "`test/unit/layout/component-ai.test.js`",
     "no"
    ],
@@ -893,7 +893,7 @@
   ],
   "body": [
    [
-    "`lib/components/inventory/list/list.gallery.{light,dark}.pdf`",
+    "`lib/layouts/inventory/list/list.gallery.{light,dark}.pdf`",
     "page 8, **3.09%** light / **3.07%** dark of pixels",
     "not a chart — `list.gallery.md` contains no chart component"
    ],
@@ -2263,7 +2263,7 @@
    ],
    [
     "**Manifest**",
-    "`themes/<name>/<name>.manifest.json` — the palette's identity. No colors except one swatch for the picker."
+    "`palettes/<name>/<name>.manifest.json` — the palette's identity. No colors except one swatch for the picker."
    ]
   ]
  },
@@ -2396,7 +2396,7 @@
    [
     "**Theme**",
     "Every color in the deck",
-    "`themes/<name>/<name>.css` — a list of colors"
+    "`palettes/<name>/<name>.css` — a list of colors"
    ],
    [
     "**Component**",
@@ -3710,7 +3710,7 @@
   "body": [
    [
     "`LATTICE_PALETTE`",
-    "The palette, below the command line and above the deck's `theme:`"
+    "The palette, below the command line and above the deck's `palette:`"
    ],
    [
     "`LATTICE_OVERFLOW_MARKER`",
@@ -3780,7 +3780,7 @@
    ],
    [
     "`npm run new:theme -- <name>`",
-    "Start a new palette: `themes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests"
+    "Start a new palette: `palettes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests"
    ]
   ]
  },
@@ -4414,7 +4414,7 @@
     "A `mode:` value the engine does not know; the deck uses `boardroom`."
    ],
    [
-    "`unknown-preset`",
+    "`unknown-theme`",
     "warning",
     "✓",
     "A `preset:` name the engine does not know; no preset applies."
@@ -4567,7 +4567,7 @@
     "`unknown-<setting>`",
     "warning",
     "✓",
-    "A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-theme`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-logo-finish` (an axis register: a word outside the vocabulary, or two words on one axis). A value the key's reader does not accept; the deck uses the default (for `theme:`, the command line refuses it)."
+    "A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-palette`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-logo-finish` (an axis register: a word outside the vocabulary, or two words on one axis). A value the key's reader does not accept; the deck uses the default (for `palette:`, the command line refuses it)."
    ],
    [
     "`unknown-key`",
@@ -4618,7 +4618,7 @@
     "A word in a front-matter `debug:` value or a `<!-- _debug: -->` directive that the engine does not know; the overlay falls back to on-hover."
    ],
    [
-    "`deck-wide-component`",
+    "`deck-wide-layout`",
     "warning",
     "—",
     "A component named in the deck-wide `class:` register (every slide would become it), or a class `color-mode:` overrides. Ignored."
@@ -8342,7 +8342,7 @@
  {
   "id": "T193",
   "src": "deck",
-  "file": "lib/components/comparison/comparison.gallery.md",
+  "file": "lib/layouts/comparison/comparison.gallery.md",
   "line": 117,
   "cls": "table",
   "head": [
@@ -8371,7 +8371,7 @@
  {
   "id": "T194",
   "src": "deck",
-  "file": "lib/components/comparison/table/table.gallery.md",
+  "file": "lib/layouts/comparison/table/table.gallery.md",
   "line": 38,
   "cls": "table",
   "head": [
@@ -8425,7 +8425,7 @@
  {
   "id": "T195",
   "src": "deck",
-  "file": "lib/components/diagram/diagram.gallery.md",
+  "file": "lib/layouts/diagram/diagram.gallery.md",
   "line": 405,
   "cls": "table",
   "head": [
@@ -8454,7 +8454,7 @@
  {
   "id": "T196",
   "src": "deck",
-  "file": "lib/components/layout/rows/rows.gallery.md",
+  "file": "lib/layouts/arrangement/rows/rows.gallery.md",
   "line": 75,
   "cls": "rows ratio-45-55",
   "head": [
@@ -8692,7 +8692,7 @@
     "`preset:`",
     "`classic` · `editorial` · `brand` · `minimal`",
     "A named look that sets several registers at once. A register the deck sets itself wins over the preset's.",
-    "`unknown-preset`"
+    "`unknown-theme`"
    ],
    [
     "`split:`",
@@ -9488,7 +9488,7 @@
  {
   "id": "T219",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 24,
   "cls": "",
   "head": [
@@ -9502,22 +9502,22 @@
    ],
    [
     "Schema",
-    "[`themes/theme.schema.json`](../themes/theme.schema.json), for the manifest (§5)"
+    "[`palettes/theme.schema.json`](../palettes/theme.schema.json), for the manifest (§5)"
    ],
    [
     "Reference implementation",
-    "`gateThemeCss` in `lib/theme/gate.js` (the conformance and safety checks); `deriveTheme` in `lib/theme/derive.js` (a full theme from ten colors); the token list, `REQUIRED_TOKENS` in the same file"
+    "`gateThemeCss` in `lib/palette/gate.js` (the conformance and safety checks); `deriveTheme` in `lib/palette/derive.js` (a full theme from ten colors); the token list, `REQUIRED_TOKENS` in the same file"
    ],
    [
     "Shared test cases",
-    "[`spec/conformance/theme/`](./conformance/theme/README.md)"
+    "[`spec/conformance/palette/`](./conformance/palette/README.md)"
    ]
   ]
  },
  {
   "id": "T220",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 70,
   "cls": "",
   "head": [
@@ -9586,7 +9586,7 @@
  {
   "id": "T221",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 136,
   "cls": "",
   "head": [
@@ -9650,7 +9650,7 @@
  {
   "id": "T222",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 185,
   "cls": "",
   "head": [

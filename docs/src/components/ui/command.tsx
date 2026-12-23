@@ -61,6 +61,8 @@ function CommandDialog({
         style={style}
         showCloseButton={showCloseButton}
         aria-describedby={undefined}
+        // A palette opened from the keyboard many times a day appears and leaves at once (engineering/motion.md rule 4).
+        still
       >
         {/* Inside DialogContent so Radix resolves aria-labelledby/-describedby. */}
         <DialogHeader className="sr-only">
@@ -122,10 +124,31 @@ function CommandInput({
 
 function CommandList({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  // A new search starts at the top. cmdk keeps the list's old scroll offset, so after a keystroke the best match could
+  // sit above the fold, out of sight (ui-kit inbox round 1: scrollTop 88 with the top match hidden). Layout effect, so
+  // the reset lands before paint.
+  const search = useCommandState((state) => state.search)
+  const list = React.useRef<HTMLDivElement | null>(null)
+  const lastSearch = React.useRef(search)
+  React.useLayoutEffect(() => {
+    if (lastSearch.current === search) return
+    lastSearch.current = search
+    if (list.current) list.current.scrollTop = 0
+  }, [search])
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      list.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
   return (
     <CommandPrimitive.List
+      ref={setRef}
       data-slot="command-list"
       className={cn(
         "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",

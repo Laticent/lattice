@@ -116,7 +116,7 @@ The owner asked whether every plugin is handled the same and whether a future pl
 
 **Proof.** A throwaway third plugin (`spark-probe`, an inline library, an adapter, no shim) was added by files and a manifest alone. In the real Studio it drew in one sandboxed `iframe[data-lattice-draw-frame="spark-probe"]`, `kinds` listed it, only the host fetched its library and no `script[src*=spark]` was in the preview. It was deleted afterward. `test/integration/export/draw-frame.test.js` keeps a generic third-kind arm in real Chromium.
 
-**D2 B, deck fonts.** The host forwards a deck's or theme's faces to the frame when they are engine-folder URLs or well-formed `data:font/(woff2|woff|ttf|otf);base64,` URLs (700,000 characters each, 8 data faces, 2,000,000 in all). Real Studio test: `docs/e2e/draw-frame-fonts.spec.ts` (frame node boxes within 1 px of the in-page baseline with a Playfair `data:` face; a plain serif gives boxes more than 2% different). Measured gap without it: Playfair about −5.7%, Shantell −4.7%, Caveat +11.4%, Outfit and JetBrains about 0.
+**D2 B, deck fonts.** The host forwards a deck's or palette's faces to the frame when they are engine-folder URLs or well-formed `data:font/(woff2|woff|ttf|otf);base64,` URLs (700,000 characters each, 8 data faces, 2,000,000 in all). Real Studio test: `docs/e2e/draw-frame-fonts.spec.ts` (frame node boxes within 1 px of the in-page baseline with a Playfair `data:` face; a plain serif gives boxes more than 2% different). Measured gap without it: Playfair about −5.7%, Shantell −4.7%, Caveat +11.4%, Outfit and JetBrains about 0.
 
 ## 4. Evidence
 

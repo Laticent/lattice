@@ -8,8 +8,8 @@ summary: The sovereign bookends' width caps were a fraction of the SLIDE (`cqi`)
 ## The principle it serves, unchanged
 
 #1276 drew the line: **on a sovereign bookend (`title` / `closing` / `divider`) the heading and
-subtitle ARE the slide's content**, so a composed measure is the component's own call; on every
-other component the framing text is chrome, fills its masthead band, and takes its behavior from
+subtitle ARE the slide's content**, so a composed measure is the layout's own call; on every
+other layout the framing text is chrome, fills its masthead band, and takes its behavior from
 the `headline:` register. That exemption was right and it stands. What this note replaces is the
 *mechanism* implementing it, which #1303 opened with the observation that `divider h2` bound on
 15 of 15 measured slides — "a cap that always binds isn't setting a measure, it's setting a

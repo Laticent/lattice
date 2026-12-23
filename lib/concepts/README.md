@@ -1,7 +1,7 @@
 # lib/concepts — the design-vocabulary ontology
 
 A hand-authored graph of Lattice's concepts (axes, Frame/Cell/Tile nouns,
-the Component join, and the relationships between them), validated against
+the Layout join, and the relationships between them), validated against
 the live catalogs so it can never claim something the engine doesn't ship.
 
 - `concepts.json` — the ontology (hand-authored).

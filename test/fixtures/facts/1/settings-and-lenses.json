@@ -1,6 +1,6 @@
 {
   "catalog": 1,
-  "catalogHash": "1aea0d4da036fd04956f9d6e9f4946efd7b7457f6342fa01b5ab9ad4fd8c0e69",
+  "catalogHash": "7400d453601ef299bc625d32c49d986bac92ac1e72645d64f79f0ab9c2671012",
   "deck": {
     "deck.size": {
       "value": {
@@ -20,6 +20,12 @@
       }
     },
     "deck.theme": {
+      "value": {
+        "declared": null,
+        "effective": "classic"
+      }
+    },
+    "deck.palette": {
       "value": {
         "declared": "cuoio",
         "effective": "cuoio"

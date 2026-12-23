@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 ---
 
 # Preprocessed Fixture

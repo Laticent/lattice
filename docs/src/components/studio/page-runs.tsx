@@ -1,13 +1,14 @@
 // HOW MANY PAGES EACH SLIDE MAKES, for the Studio's preview, Present and the deck chip: Lente counts
-// (lib/core/lente-host.mjs `pageRuns`, the deck-outline `deckPageCount`), and this module only decides which
+// (lib/core/lente-host.mjs `pageRuns`, corrected by what a render measured: studio-store `deckPages`), and this module only decides which
 // pane rule rides along. The rule lives in ./pane-pages, which loads lazily for a deck with a pane marker
 // (it keeps the lint core out of the Studio's boot), so until it arrives a panes deck either waits (the chip)
 // or counts its panes whole (the preview, as before the rule loads). A deck with no pane marker needs no rule.
 
+import * as React from 'react';
 import type { DeckIndex } from '@/lib/deck-outline';
-import { deckPageCount } from '@/lib/deck-outline';
 import { openDeck, pageRuns } from '../../../../lib/core/lente-host.mjs';
-import { pageCountLabel, pageCountShort } from './studio-store';
+import { frontMatterBlock } from '../../lib/front-matter';
+import { deckPages, onPagesMeasured, pagesLabel, pagesMeasuredRev, storeDeckPages } from './studio-store';
 
 /** The lazily loaded pane module, or null before it arrives. */
 type PaneRuleMod = { paneRule(deck: string): (unitText: string) => number } | null;
@@ -43,22 +44,26 @@ export function presentPageRuns(set: readonly string[], frontMatter: string, sep
 	return mapOrNone(pageRuns(doc, piecesFor(mod, hasPaneMarker, deck)), hasPaneMarker && !!mod);
 }
 
-/** The deck chip's two labels (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6), or null while a panes
- *  deck waits for its rule, so the number never changes in front of the reader. */
-export function deckChipLabels(ix: DeckIndex, mod: PaneRuleMod, hasPaneMarker: boolean, deck: string): { full: string; short: string } | null {
-	if (hasPaneMarker && !mod) return null;
-	const n = deckPageCount(ix, piecesFor(mod, hasPaneMarker, deck));
-	return { full: pageCountLabel(n), short: pageCountShort(n) };
+/** The pages the deck makes as last known (`deckPages`), with the pane rule once it loads: every slide, or only `units`
+ *  (a lens's view). The deck chip (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6), the switcher's row
+ *  for the open deck and the status bar all read it, so they name the same number. */
+export function shownPages(ix: DeckIndex, mod: PaneRuleMod, hasPaneMarker: boolean, deck: string, units?: readonly number[]): number {
+	return deckPages(ix, frontMatterBlock(deck), { units, ...piecesFor(mod, hasPaneMarker, deck) });
 }
 
-/** The chip's text: the sentence from 1440px, where it fits beside the deck's title, and the short form below it. Its
- *  slot (`DECK_META_SLOT`) reserves the width of each. Nothing while a panes deck waits for its rule. */
-export function DeckPageCount({ labels }: { labels: { full: string; short: string } | null }) {
-	if (!labels) return null;
-	return (
-		<>
-			<span className="min-[1440px]:hidden">{labels.short}</span>
-			<span className="hidden min-[1440px]:inline">{labels.full}</span>
-		</>
-	);
+/** The open deck's pages for the shell: `inView` (the status strip's caption, the lens's view),
+ *  `label` (the switcher's open row) and `chip` (the deck chip, null while a panes deck's rule loads, so its number
+ *  never changes in front of the reader). A count a render measures recounts them, and reaches the open deck's row in
+ *  the switcher at once, without waiting for another save (studio-store `storeDeckPages`). */
+export function useDeckPages(ix: DeckIndex, mod: PaneRuleMod, hasPaneMarker: boolean, deck: string, deckId: string, viewChunks: readonly number[]) {
+	const rev = React.useSyncExternalStore(onPagesMeasured, pagesMeasuredRev, pagesMeasuredRev);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `rev` is a recount trigger: a render measured a count `deckPages` reads.
+	const total = React.useMemo(() => shownPages(ix, mod, hasPaneMarker, deck), [ix, mod, hasPaneMarker, deck, rev]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when a render measures a count, with this render's values.
+	React.useEffect(() => {
+		if (rev) storeDeckPages(deckId, deck, total);
+	}, [rev]);
+	const inView = React.useMemo(() => (viewChunks.length === ix.units.length ? total : shownPages(ix, mod, hasPaneMarker, deck, viewChunks)), [total, ix, mod, hasPaneMarker, deck, viewChunks]);
+	const label = pagesLabel(total);
+	return { inView, label, chip: hasPaneMarker && !mod ? null : label };
 }

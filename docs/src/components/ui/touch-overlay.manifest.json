@@ -1,0 +1,55 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "kind": "helper",
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": [
+      "touch-overlay-phone"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: hooks",
+    "keyboard": []
+  },
+  "states": [],
+  "name": "touch-overlay",
+  "purpose": "One hook for a drawer or dialog, useTouchHold(active, what). page, on a touch screen: a tapped field takes focus without iOS sliding the view to it, and a page that moved anyway goes back on close. taps, the default: a phone drawer keeps its layout through the tap that ends the typing. both: the two together. Its work loads lazily from touch-overlay-phone.",
+  "whenToUse": [
+    {
+      "title": "An overlay over a page that scrolls",
+      "body": "useTouchHold(open, \"page\") stops iOS scrolling the page to a tapped field under an open drawer or dialog. The kit's Sheet and Dialog already call it."
+    },
+    {
+      "title": "A phone drawer with a field",
+      "body": "useTouchHold(open) holds the drawer still when a tap on a button ends the typing, so the tap lands on what the user aimed at. The kit's bottom Sheet already calls it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Trusting the scroll lock on iOS",
+      "body": "Radix's scroll lock (overflow hidden, blocked touchmove) does not stop iOS scrolling the page to a focused field. Use useTouchHold."
+    },
+    {
+      "title": "Importing touch-overlay-phone directly",
+      "body": "A static import puts its code on every page that mounts a sheet. Go through the hook, which loads it when an overlay opens."
+    }
+  ],
+  "related": [
+    {
+      "name": "touch-overlay-phone",
+      "when": "holds the work, loaded on demand"
+    },
+    {
+      "name": "keyboard-inset",
+      "when": "publishes the keyboard's inset the drawer stands on"
+    }
+  ],
+  "exports": [
+    "touchWork",
+    "useTouchHold"
+  ]
+}

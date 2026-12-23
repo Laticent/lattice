@@ -40,7 +40,7 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
 ### #6 — Before authoring any `<!-- @meta{X} -->` slide
 
 - **#6 — Before authoring any `<!-- @meta{X} -->` slide**, in the SAME turn open
-  `lib/components/<bucket>/X/X.docs.md` (a chart kind:
+  `lib/layouts/<bucket>/X/X.docs.md` (a chart kind:
   `lib/plugins/chart-family/kinds/X/X.docs.md`) AND grep
   `test/integration/baseline-decks/gallery.md` for a live example (base
   modifiers → `lib/base/base.docs.md`).
@@ -63,13 +63,13 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
   `examples/<slug>.md` (6–10 slides); CI renders its PDF and links it on the PR, and the
   nightly bless commits it to `main`. Contract in `engineering/workflow.md`.
   **The trigger is the rendered surface, not the word "feature" and not a path.** A layout,
-  modifier, token, theme or chart change — or a fix to one — owes a deck, because the deck
+  modifier, token, palette or chart change — or a fix to one — owes a deck, because the deck
   IS how a reviewer sees it. Tooling, CI/infra, export plumbing, a byte-identical perf
   change and docs render no new or changed slide surface and owe none. `workflow.md`'s
   escape ("live with the feature implementation") RELOCATES a code-level feature's demo;
   it never excused one. Judge the surface a human sees, not the directory the diff lands
   in (a mechanical `lib/` ⇒ deck rule would have flagged 15 of the 40 commits ending at
-  `4c9075c`: 21 touched `lib/` or `themes/`, 6 shipped a deck).
+  `4c9075c`: 21 touched `lib/` or `palettes/`, 6 shipped a deck).
   **Non-visual work still owes its EVIDENCE in the PR body** — the before/after numbers,
   the measured table, the arm that proves the thing can fail. *(discipline — no automated
   gate; the test is whether a reviewer can see the change without checking out the
@@ -148,13 +148,13 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 
 ### #11 — Universal role-based token names are canonical
 
-- **#11 — Universal role-based token names are canonical**; legacy per-theme names
+- **#11 — Universal role-based token names are canonical**; legacy per-palette names
   are retired. *(gated — `checkRetiredTokenNames` in `tools/check-ownership.js`,
   via `build:check`; `lib/tokens/crosswalk.js`, `lib/base/base.docs.md`.)*
 
 ### #12 — RETIRED (2026-07-10)
 
-- **#12 — RETIRED (2026-07-10).** It banned `:not(:has(…))` / `:is(:has(…))` in theme CSS; a retest found both forms work. `engineering/decisions/2026-07-10-hard-rule-12-retirement.md`.
+- **#12 — RETIRED (2026-07-10).** It banned `:not(:has(…))` / `:is(:has(…))` in palette CSS; a retest found both forms work. `engineering/decisions/2026-07-10-hard-rule-12-retirement.md`.
 
 ### #18 — No broken windows: leave the tree no worse than you found it, and NEVER ship one you created
 
@@ -164,7 +164,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   follow-up issue.** The critical distinction is **who caused it:**
   - **A regression YOUR change introduces is a window YOU created — fix it before
     merge, full stop.** This holds even when the break lands through a *different*
-    token / component / surface than the one you changed, even when it's low-visibility
+    token / layout / surface than the one you changed, even when it's low-visibility
     (an error state, a rare path, dark mode only), and even when the root cause is a
     *pre-existing* fragility your change merely *tipped into failure*. "It only breaks on
     an authoring-error surface", "it was already latently non-compliant" and "it's off the
@@ -245,7 +245,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 - **#22 — Untrusted content reaches a rendered document ONLY through a sanitizer, and the
   document has TWO channels: markup AND stylesheet.** Markup goes through
   `sanitizeSlideHtml` (`docs/src/lib/sanitize-slide-html.js`); every `<style>` goes through
-  `sanitizeStyleText` (`lib/core/sanitize-style-text.mjs`), because a `</style>` in theme
+  `sanitizeStyleText` (`lib/core/sanitize-style-text.mjs`), because a `</style>` in palette
   or author CSS ends the element and the rest parses as markup. **Four shapes owe a
   guard, each gated separately**: a preview-frame BUILDER; a whole-document STYLE SINK
   (docs site **and** CLI export); a CSS RE-WRAP (re-serializing CSS taken out of a
@@ -520,7 +520,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 
 ### #36 — Engine CSS is optimized and correct
 
-- **#36 — Engine CSS is optimized and correct.** Every change to engine CSS (`lib/**/*.css`, the themes, a
+- **#36 — Engine CSS is optimized and correct.** Every change to engine CSS (`lib/**/*.css`, the palettes, a
   generator that writes it such as `tools/build-chart-finish-css.js`, or a kernel that writes paint) meets five
   bars, and its PR shows the evidence for each one it touches. The owner set it on 2026-12-07, while the CSS line
   was removing what had crept in: "we always write optimized and correct css. we don't want what we had before to
@@ -529,7 +529,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      every element's computed style, custom properties and `::before`/`::after`/`::marker` included, screen and
      print, in every palette the change can reach (`--palettes`). A change meant to be seen ships its demo deck
      (#9) and the renders, and an export-byte change stops for the owner's sign-off (CLAUDE.md, Quality bar).
-  2. **Precedence by structure; `!important` only with evidence.** A layer (theme, finish, modifier,
+  2. **Precedence by structure; `!important` only with evidence.** A layer (palette, finish, modifier,
      accessibility palette) sets only its own named slot, and one placing rule per property reads a `var()`
      fallback chain whose order is the precedence; a kernel writes a class, a custom property or a presentation
      attribute, never an inline style (`engineering/decisions/2026-12-05-css-architecture.md` §4.1; the pie's
@@ -550,7 +550,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      `body` rule in KaTeX) put 335 KB in every deck's start-up set (`2026-12-01-studio-styles-per-deck.md`
      §3.4). A rule every document needs belongs in the base modules. A change to a module's keys shows
      `node tools/style-needs-audit.mjs` at 0 misses.
-  4. **No dead rules.** A new rule is matched by a gallery slide, a component sample or a fixture deck; a rule no
+  4. **No dead rules.** A new rule is matched by a gallery slide, a layout sample or a fixture deck; a rule no
      deck can match is deleted, not shipped (§2.7).
   5. **Speed is measured, not claimed, and moving a cost is not removing it.** A change that claims speed, or
      that adds or reshapes rules on a hot path, shows an interleaved A/B: at least 15 runs per arm at 4× CPU, an
@@ -567,7 +567,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   what it buys. The neighbors still bind: #3 (no hex), #4 (the type tokens), #20 (no `margin`), #26 (no partial
   `@layer`).
   *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds `!important` in
-  `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget
+  `lib/` and `palettes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget
   fails until the budget is lowered), and fails any listed file, exempt or budgeted, that carries no written reason). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
   further gates are proposed in css-architecture §6.)*
 

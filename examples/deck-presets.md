@@ -1,63 +1,63 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
-header: "Lattice · Deck presets"
-meta: "Deck presets · four looks"
+header: "Lattice · Deck themes"
+meta: "Deck themes · four looks"
 ---
 
 <!-- @meta{layout=title} -->
 
 `Classic · the default`
 
-# Deck presets
+# Deck themes
 
-One word in the front matter sets the backdrop, the alignment, the bar, the rules and the cards together. This is Classic, the house default: centered, no backdrop.
+One word in the front matter sets the finish, the alignment, the bar, the rules and the cards together. This is Classic, the house default: centered, no finish.
 
 ---
 
 <!-- @meta{layout=content} -->
 
-`Preset · what it sets`
+`Theme · what it sets`
 
 ## One word sets up to eleven settings
 
-`preset:` picks a named look. Each setting it covers still works on its own, and a key you write wins over the preset.
+`theme:` picks a named look. Each setting it covers still works on its own, and a key you write wins over the theme.
 
-- What a preset sets
-  - The backdrop, heading alignment, brand bar and its edge, card rails, trim, heading rule, eyebrow, card lift and corners.
+- What a theme sets
+  - The finish, heading alignment, brand bar and its edge, card rails, trim, heading rule, eyebrow, card lift and corners.
 - What it never touches
-  - The theme, color mode, header, footer, logo and language.
+  - The palette, color mode, header, footer, logo and language.
 
 ---
 
 <!-- @meta{layout=title, class=finish-ledger headline-align-left eyebrow-stroke} -->
 
-`Editorial · preset: editorial`
+`Editorial · theme: editorial`
 
 # A ruled page, set flush left
 
-The ledger backdrop draws a rail down the left edge and faint rules behind the content. Headings align left.
+The ledger finish draws a rail down the left edge and faint rules behind the content. Headings align left.
 
 ---
 
 <!-- @meta{layout=title, class=finish-strata headline-align-center eyebrow-dot} -->
 
-`Brand-forward · preset: brand`
+`Brand-forward · theme: brand`
 
 # The accent, everywhere
 
-Centered, with corner marks over a faint grid. Set the theme accent to a client's color and the whole deck follows it.
+Centered, with corner marks over a faint grid. Set the palette accent to a client's color and the whole deck follows it.
 
 ---
 
 <!-- @meta{layout=title, class=headline-align-left slide-corners-rounded} -->
 
-`Minimal · preset: minimal`
+`Minimal · theme: minimal`
 
 # Nothing but the content
 
-Flush left, no backdrop, no bar and no heading rule. Rounded slide corners on screen.
+Flush left, no finish, no bar and no heading rule. Rounded slide corners on screen.
 
 ---
 
@@ -91,19 +91,19 @@ Every other line has at least 15% headroom. Line 3 has six, and the Q4 forecast 
 
 <!-- @meta{layout=code} -->
 
-`Preset · overrides`
+`Theme · overrides`
 
-## A key you write wins over the preset
+## A key you write wins over the theme
 
 ```yaml
 ---
-theme: indaco
-preset: editorial
+palette: indaco
+theme: editorial
 heading-rule: none      # everything from Editorial except the heading rule
 ---
 ```
 
-The Studio shows each preset as a picture of one sample slide, counts your overrides as changes, and offers a Reset.
+The Studio shows each theme as a picture of one sample slide, counts your overrides as changes, and offers a Reset.
 
 ---
 
@@ -114,7 +114,7 @@ The Studio shows each preset as a picture of one sample slide, counts your overr
 ## Basic first, Advanced one tap away
 
 - Basic
-  - Theme, preset, color mode, size, page numbers and logo in one short list. A slide shows canvas, type scale, clean slide and its note.
+  - Palette, theme, color mode, size, page numbers and logo in one short list. A slide shows canvas, type scale, clean slide and its note.
 - Advanced
   - Every setting, grouped or listed. The "More…" drawers are gone; their rows sit under plain headings.
 - Search
@@ -124,8 +124,8 @@ The Studio shows each preset as a picture of one sample slide, counts your overr
 
 <!-- @meta{layout=closing} -->
 
-`Deck presets`
+`Deck themes`
 
 ## Pick a look, then change only what you need
 
-Start from a preset, and every setting you change afterwards overrides it. Reset takes the deck back to the preset.
+Start from a theme, and every setting you change afterwards overrides it. Reset takes the deck back to the theme.

@@ -315,7 +315,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 		<Dialog open={open} onOpenChange={leave}>
 			<DialogContent
 				// A column, not the base grid: the header and the Save row stay put and only the body scrolls, so Save is never below the fold.
-				className="flex max-h-[90dvh] touch-pan-y touch-pinch-zoom flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+				className="flex max-h-[min(90dvh,calc(var(--vvh)-2rem))] touch-pan-y touch-pinch-zoom flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
 				data-media-detail={m.name}
 				onCloseAutoFocus={(e) => {
 					const back = returnFocusTo?.();
@@ -422,7 +422,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						{(m.aliases?.length ?? 0) > 0 && (
 							<Collapsible open={oldOpen} onOpenChange={(v) => { oldToggled.current = true; setOldOpen(v); }} className="grid min-w-0 gap-2" data-old-names>
 								<CollapsibleTrigger className="group flex h-9 w-full items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-									<ChevronRight className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" aria-hidden />
+									<ChevronRight className="size-4 text-muted-foreground transition-transform ease-in-out group-data-[state=open]:rotate-90" aria-hidden />
 									Old names
 									<Badge variant="secondary">{m.aliases?.length}</Badge>
 								</CollapsibleTrigger>
@@ -453,7 +453,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						{(m.fileCaption || m.hadLocation) && (
 							<Collapsible defaultOpen={!!m.fileCaption} className="grid min-w-0 gap-2" data-from-file>
 								<CollapsibleTrigger className="group flex h-9 w-full items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-									<ChevronRight className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" aria-hidden />
+									<ChevronRight className="size-4 text-muted-foreground transition-transform ease-in-out group-data-[state=open]:rotate-90" aria-hidden />
 									From the file
 								</CollapsibleTrigger>
 								<CollapsibleContent className="grid gap-2 rounded-md border bg-[var(--bg-alt)] p-3 text-xs">
@@ -481,7 +481,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 				{/* Full screen: the whole picture as large as the screen allows. A tap anywhere, Escape or the close button returns to
 				    the details, with the fields as they were. Nested inside the details dialog, so closing it closes only itself. */}
 				<Dialog open={full && !!url && !unreadable} onOpenChange={setFull}>
-					<DialogContent className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-black p-0 shadow-none sm:max-w-none [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:opacity-90" data-media-detail-full onClick={() => setFull(false)}>
+					<DialogContent className="top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-black p-0 shadow-none sm:max-w-none [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:opacity-90" data-media-detail-full onClick={() => setFull(false)}>
 						<DialogTitle className="sr-only">asset:{m.name}</DialogTitle>
 						{url && <img src={url} alt={m.caption ?? ''} className="block max-h-dvh max-w-full object-contain" draggable={false} />}
 					</DialogContent>

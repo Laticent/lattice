@@ -32,7 +32,9 @@
     "npm": [
       "react"
     ],
-    "ui": []
+    "ui": [
+      "swipe-dismiss"
+    ]
   },
   "cssVars": [],
   "themeColors": [],

@@ -6,7 +6,7 @@ import { CHROME, gotoStudio, openDeckSettingsAt, openSection, persistedSource, s
 // Position row says which chrome the berth hides. The engine side is covered in
 // test/unit/parsing/markdown-it-plugins.test.js; this pins the Inspector's writes.
 
-const DECK = '---\nmarp: true\ntheme: indaco\nlogo: lattice\n---\n\n# Logo controls\n\nBody\n';
+const DECK = '---\nmarp: true\npalette: indaco\nlogo: lattice\n---\n\n# Logo controls\n\nBody\n';
 
 /**
  * Open a picker and choose a row, with the row already on screen and the list at rest when the click is sent. A row

@@ -10,13 +10,14 @@
 //      half-written one; a rewrite that fails keeps the old zip and STOPS the move. If the person deleted slice 2's
 //      backup, no new one is written (they chose to have none). Once per device (`DECK_BACKUP_KEY`).
 //   2. PER DECK: write its doc files and `Decks/<id>.md` (deck-vault.ts `moveIn`), read the text back, compare it
-//      with the key's text, then, in one synchronous step, drop the key if nothing saved to it meanwhile. A tab
+//      with the key's text, then, in one synchronous step, drop the key if nothing saved to it meanwhile (a save that
+//      did land sends the deck round again with its new text, for `SAVED_DECK_TRIES` tries in all). A tab
 //      that dies before that leaves the key in place, and the key still wins every read; the rerun brings the
 //      vault copy level and tries again.
 
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { sha256 } from '@/lib/vault/path';
-import { legacyDecks, returnDeckToLocal, shelfEngine, takeDeckIntoVault, vaultDecks } from './deck-shelf-io';
+import { legacyDecks, legacyRaw, returnDeckToLocal, shelfEngine, takeDeckIntoVault, vaultDecks } from './deck-shelf-io';
 import { causeOf } from './media-store';
 import { studioVault, withMediaLock } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
@@ -28,6 +29,8 @@ export const DECK_BACKUP_KEY = 'lattice-deck-move-backed-up';
 /** How many decks the last move-back could not put back (they stay readable in the vault). */
 export const DECK_MOVE_BACK_LEFT_KEY = 'lattice-deck-move-back-left';
 const BACKUP_TMP = `${BACKUP_PATH}.tmp`;
+/** How many times one move tries a deck whose key a save changed while its copy was written (see the per-deck loop). */
+const SAVED_DECK_TRIES = 3;
 
 const ls = {
 	get: (k: string) => {
@@ -146,23 +149,34 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 			} else report.backup = 'kept';
 			const dv = await shelfEngine();
 			if (!dv) return { ...report, stopped: 'no-vault' };
-			for (const { id, raw } of legacyDecks()) {
-				let text: string;
-				try {
-					const parsed = JSON.parse(raw);
-					if (typeof parsed !== 'string') throw new Error('not a deck');
-					text = normalizeSourceText(parsed);
-				} catch {
-					fail(report, id, 'its key does not hold a deck'); // a corrupt key stays where it is; the Studio reads it as it always has
-					continue;
-				}
-				try {
-					const back = await dv.moveIn(id, text);
-					if (back !== text) fail(report, id, back === null ? 'the vault read back nothing' : 'the vault read back different text');
-					else if (!takeDeckIntoVault(id, raw, text)) fail(report, id, 'its key changed during the move (a save landed)');
-					else report.moved++;
-				} catch (err) {
-					fail(report, id, `the vault write failed: ${causeOf(err)}`);
+			for (const first of legacyDecks()) {
+				const { id } = first;
+				let raw: string | null = first.raw;
+				// A save that lands while the deck's copy is written changes its key, so the swap is refused. The deck goes
+				// round again with the key's new text, a few times, so a deck typed into during the boot (a new deck in its
+				// first seconds) reaches the vault in this session rather than at the next start.
+				for (let tries = 1; raw !== null; tries++) {
+					let text: string;
+					try {
+						const parsed = JSON.parse(raw);
+						if (typeof parsed !== 'string') throw new Error('not a deck');
+						text = normalizeSourceText(parsed);
+					} catch {
+						fail(report, id, 'its key does not hold a deck'); // a corrupt key stays where it is; the Studio reads it as it always has
+						break;
+					}
+					try {
+						const back = await dv.moveIn(id, text);
+						if (back !== text) fail(report, id, back === null ? 'the vault read back nothing' : 'the vault read back different text');
+						else if (takeDeckIntoVault(id, raw, text)) report.moved++;
+						else if (tries < SAVED_DECK_TRIES) {
+							raw = legacyRaw(id); // null: the deck left the list meanwhile (a delete), and the move leaves it alone
+							continue;
+						} else fail(report, id, 'its key changed during the move (a save landed)');
+					} catch (err) {
+						fail(report, id, `the vault write failed: ${causeOf(err)}`);
+					}
+					break;
 				}
 			}
 			ls.set(ATTEMPT_KEY, null);

@@ -6,7 +6,7 @@
 //
 // WHY THIS FILE EXISTS RATHER THAN A PER-READER TEST. `lib/` has ~55 front-matter readers.
 // All but one carried `\r?\n`; `resolve-palette.js` did not, and a Windows-authored deck
-// declaring `theme: cuoio` therefore exported ENTIRELY IN THE DEFAULT PALETTE, silently
+// declaring `palette: cuoio` therefore exported ENTIRELY IN THE DEFAULT PALETTE, silently
 // (#1349). That bug survived an earlier repo-wide CRLF sweep precisely because the sweep
 // fixed readers one at a time — a per-reader test only guards the reader you were thinking
 // about. Fifty-odd readers each independently remembering `\r?` is a design that
@@ -32,7 +32,7 @@ const { resolvePalette } = require('../../../lib/core/resolve-palette.js');
 // slide separator, a directive comment, and a fenced block whose content must survive.
 const DECK_LF = [
 	'---',
-	'theme: cuoio',
+	'palette: cuoio',
 	'pagination: true',
 	'---',
 	'',
@@ -62,7 +62,7 @@ const AS = {
 	/**
 	 * A UTF-8 BOM — the OTHER thing a Windows editor emits, and STRICTLY WORSE than CRLF. Notepad,
 	 * PowerShell `>` / `Out-File` and Visual Studio all write one, and it defeats the same `^---`
-	 * anchor: measured through the real CLI, a BOM'd deck declaring `theme: cuoio` exported in
+	 * anchor: measured through the real CLI, a BOM'd deck declaring `palette: cuoio` exported in
 	 * `indaco`, lost its `size:`, and rendered its own front matter as an extra visible slide
 	 * (13 slides → 14). It also diverged by PATH — `Blob.text()` strips a BOM during the UTF-8
 	 * decode, `fs.readFileSync(p, 'utf8')` does not — so the same file was right in the Studio and
@@ -77,7 +77,7 @@ test('every line-ending convention resolves the same declared palette', () => {
 		assert.equal(
 			resolvePalette({ md: src }).name,
 			'cuoio',
-			`${name}: the deck declares 'theme: cuoio' and must resolve it — this is #1349, where a CRLF deck exported in the default palette`,
+			`${name}: the deck declares 'palette: cuoio' and must resolve it — this is #1349, where a CRLF deck exported in the default palette`,
 		);
 	}
 });
@@ -155,7 +155,7 @@ test('export-marp reads its deck through the boundary — #1388, the ninth inges
 	const { readTheme, readDeckSource } = require('../../../tools/export-marp.js');
 	const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lattice-eol-marp-'));
 	try {
-		const LF = ['---', 'theme: cuoio', '---', '', '# Probe', ''].join('\n');
+		const LF = ['---', 'palette: cuoio', '---', '', '# Probe', ''].join('\n');
 		for (const [name, raw] of Object.entries({
 			LF,
 			CRLF: LF.replace(/\n/g, '\r\n'),

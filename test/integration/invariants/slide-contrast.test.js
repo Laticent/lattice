@@ -33,7 +33,7 @@
  *      satisfy (decorative by contract, or unmeasurable). EXACT per-surface, per-tag
  *      counts; grows or shrinks and the gate fails.
  *   2. `PREEXISTING_CONTRAST_BACKLOG` — real defects that predate this gate and belong
- *      to other components. CEILING-only: growth fails, progress prints and invites
+ *      to other layouts. CEILING-only: growth fails, progress prints and invites
  *      lowering the number.
  *   3. `EXEMPT_TIER_FLOOR` — the palette's WCAG-exempt decorative ink tier
  *      (`--text-muted` / `--border`), which the prober drops before this file sees it.
@@ -46,7 +46,7 @@
  *     tier's job (`test/unit/palette/journey-stage-contrast.test.js` sweeps all 32 ×
  *     both schemes analytically). Neither tier subsumes the other: #1702 showed 3
  *     failing runs here and 31 of 64 pairs there.
- *   · Four components appear on no gated surface (`matrix-grid`, `scene`, `video`,
+ *   · Four layouts appear on no gated surface (`matrix-grid`, `scene`, `video`,
  *     `premise`) and are therefore ungated.
  *   · ONE viewport (1280×720) and the export shell only — never the player, the
  *     Playground, or a real device.
@@ -59,7 +59,7 @@
  *     all assertions green. The isolated version of that attack IS caught. Closing the
  *     swap needs a per-tag census of ~333 exempt runs, whose churn would cost more than
  *     it buys (see the backlog's ceiling-only note); tracked on #1717 instead.
- *   · Occluded runs, raster backdrops, and the `absorb()` compositing error — see the
+ *   · Occluded runs, raster backgrounds, and the `absorb()` compositing error — see the
  *     tool's own header, which names each.
  */
 
@@ -74,9 +74,9 @@ const { trackPageWork } = require('../../helpers/page-settle');
 const { PROBE } = require('../../../tools/check-slide-contrast.js');
 
 /**
- * The gated surfaces: a light component catalog, the same catalog dark (ink bugs pick a
+ * The gated surfaces: a light layout catalog, the same catalog dark (ink bugs pick a
  * side — #1702 was light-only and the comment that caused it was fixing a dark-only
- * defect), and real editorial prose, which a component catalog explicitly is not.
+ * defect), and real editorial prose, which a layout catalog explicitly is not.
  *
  * Three renders is a deliberate ceiling. Measured: this file is 48s standalone against a
  * `test:integration:pr` tier of 617s whose critical path is `export-formats` at 371s, so
@@ -95,7 +95,7 @@ const SURFACES = [
   // below 18.66px for any normalized weight in [1.5, 1.588), owing 4.5:1 as ordinary
   // text, and `--seq-400` measured 3.17:1 there. This deck carries
   // `word-cloud gradient dark`. The list's own framing was the hole — it enumerated
-  // ungated COMPONENTS and had no notion of an ungated variant.
+  // ungated LAYOUTS and had no notion of an ungated variant.
   //
   // `minRows` because the 400 floor below is calibrated for the multi-hundred-slide
   // galleries; this is a focused deck. The floor still has to exist — its job is
@@ -114,7 +114,7 @@ const { SANCTIONED_CONTRAST_EXEMPTIONS } = require('../../../tools/contrast-exem
  *
  * THE ORIGINAL TWO ENTRIES ARE GONE — FIXED, NOT RE-RATCHETED. `agenda progress-*` and
  * `kanban` both de-emphasized with a CSS `opacity`, which renders the subtree to a buffer
- * and composites ink AND backdrop together, so it does not step each ink down evenly: it
+ * and composites ink AND background together, so it does not step each ink down evenly: it
  * steps each one down in proportion to the headroom it already had. On `agenda` that took
  * the row title (--text-heading, 18.13:1 on indaco) to 2.97:1 and the accent counter
  * beside it (5.47:1 to start with) to 2.00:1 — the BIGGER, BOLDER element was the
@@ -152,7 +152,7 @@ const PREEXISTING_CONTRAST_BACKLOG = [
   //
   // The last entry was `redline-strike-ink`: `section.redline del` inking `--fail` on a
   // tint of `--fail`, 4.25:1 on `gallery @ indaco-dark`. Its own `why` named the fix —
-  // "a palette tune of the --fail / --fail-bg pair across 32 themes, not a component
+  // "a palette tune of the --fail / --fail-bg pair across 32 themes, not a layout
   // edit" — and #1698's second pass did exactly that, so the staleness arm below fired
   // and forced this deletion. Two entries have now been retired this way and none has
   // been added.
@@ -172,7 +172,7 @@ const PREEXISTING_CONTRAST_BACKLOG = [
  * share cap. Measured: **841 of 3888 runs (21.6%) are excluded this way.**
  *
  * An adversarial review turned that into a working attack. Softening `--text-muted` in
- * `themes/indaco/indaco.css` by one line drove **297 runs to 1.17:1** — wifi field labels and
+ * `palettes/indaco/indaco.css` by one line drove **297 runs to 1.17:1** — wifi field labels and
  * logo-wall captions visibly gone from the render — and `npm test`, `build:check`, the
  * palette suite and this gate all stayed green. The tool printed "(+297 in the
  * WCAG-exempt decorative tier, not counted)" and exited 0.
@@ -181,7 +181,7 @@ const PREEXISTING_CONTRAST_BACKLOG = [
  * ("pagination/header/footer"); measured on `gallery @ indaco`, **136 of 330 exempt runs
  * are real content** — `logo-wall` company names, `wifi` `dt` labels, `pricing` and
  * `checklist` copy, chart axis numbers, `word-cloud` words. 44 `color: var(--text-muted)`
- * sites exist across 20 components (24 files).
+ * sites exist across 20 layouts (24 files).
  *
  * WHY A FLOOR RATHER THAN A COUNT OF SUB-AA RUNS. The whole tier sits just under AA by
  * design (median 4.10:1, max 4.19:1 — that is what "WCAG-exempt by palette contract"
@@ -193,7 +193,7 @@ const PREEXISTING_CONTRAST_BACKLOG = [
  * takes this from 14 to ~311 and fails loudly.
  *
  * AND THE TIER'S SIZE IS PINNED TOO, because the floor alone does not close it. The same
- * review's second attack needs no theme edit at all: point a COMPONENT's ink at
+ * review's second attack needs no theme edit at all: point a LAYOUT's ink at
  * `--text-muted` (one `var()` swap, HARD RULE #3-clean) and its runs become exempt at
  * ~4.10:1 — above the floor, so the floor never fires, and they leave the measured
  * population entirely. Reproduced: `glossary td` → `--text-muted` drops 13 body runs out
@@ -289,7 +289,7 @@ function resolveChrome() {
 
 const fmt = (r) =>
   `p${r.page} ${r.cls || '(no class)'} <${r.tag}> ${r.fs}px/${r.w} `
-  + `${r.r}:1 (need ${r.need}) fg rgb(${r.fg}) on rgb(${r.bg})${r.imgBackdrop ? ' [img backdrop]' : ''}\n`
+  + `${r.r}:1 (need ${r.need}) fg rgb(${r.fg}) on rgb(${r.bg})${r.imgBackground ? ' [img background]' : ''}\n`
   + `        "${r.text}"`;
 
 /** Sub-threshold, non-exempt runs — the population every list below partitions. */
@@ -421,7 +421,7 @@ describe('slide contrast — the rendered galleries, against written-down exclus
 
   /**
    * The backlog ratchet: CEILING-only. Growth fails. Progress prints rather than failing,
-   * so a PR that improves an unrelated component is not reded for it — see the list's own
+   * so a PR that improves an unrelated layout is not reded for it — see the list's own
    * comment for why that reversal was made. A backlog that reaches zero is stale and must
    * be deleted, which is what forces the ratchet to actually close.
    */
@@ -478,7 +478,7 @@ describe('slide contrast — the rendered galleries, against written-down exclus
 
   /**
      * The tier is an opt-out from measurement, so its SIZE may not grow. Pointing a
-   * component's ink at `--text-muted` moves its runs out of the gate in one `var()` swap
+   * layout's ink at `--text-muted` moves its runs out of the gate in one `var()` swap
    * — no theme edit, no allowlist entry, no reviewer signal. That may be a correct
    * change; it may not; it must not be an invisible one. NOTE the limit: this compares a
    * total, so it catches an isolated adoption but NOT a net-zero swap that moves an equal

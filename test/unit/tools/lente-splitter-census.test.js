@@ -37,7 +37,7 @@ const CENSUS = {
   // cuts: none left; the plan's PRs 2 to 4 retired them all
   // reads: Lente's views or the kernel's splitter
   'lib/core/lente-host.mjs#pageRuns': { is: 'reads', via: 'rendered(doc' },
-  'docs/src/components/studio/studio-store.ts#slideCount': { is: 'reads', via: 'deckPageCount(' },
+  'docs/src/components/studio/studio-store.ts#slideCount': { is: 'reads', via: 'deckPages(' }, // pageRuns, corrected by measured renders
   'docs/src/components/studio/coach/coach-core.ts#countSlides': { is: 'reads', via: 'deckPageCount(' },
   'docs/src/components/studio/deck-ops.ts#renderedCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/deck-ops.ts#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
@@ -136,7 +136,7 @@ describe('the splitter census', () => {
     assert.ok(got.includes('unlisted: lib/core/new-cutter.js#splitSlides cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('unlisted: lib/core/new-method.js#countPages cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('unlisted: lib/core/new-method.js#slideCount cuts or counts slides under a census name; add its row'));
-    assert.ok(got.includes('stopped reading: docs/src/components/studio/studio-store.ts#slideCount no longer calls deckPageCount('));
+    assert.ok(got.includes('stopped reading: docs/src/components/studio/studio-store.ts#slideCount no longer calls deckPages('));
     assert.ok(got.includes('stale: lib/core/lente-host.mjs#pageRuns is gone; delete its row'));
     // A retiring PR's row that outlives its declaration names the PR (no `cuts` row is left, so a fake one stands in).
     const retired = problems(new Map(), { 'lib/core/old-cutter.js#splitDeck': { is: 'cuts', retire: 'PR 9' } });

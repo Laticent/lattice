@@ -2,7 +2,7 @@
 	"component": "glossary",
 	"restrained": [
 		{
-			"said": "Glossary C – S.",
+			"said": "Glossary L – S.",
 			"act": "frame",
 			"unit": "heading",
 			"select": ":is(h1, h2):not(header *):not(footer *):not(svg *)",
@@ -13,7 +13,7 @@
 			"cursor": "hide"
 		},
 		{
-			"said": "Component — Definition: A slide layout with a manifest, styles, and docs.",
+			"said": "Layout — Definition: The per-slide pick, with a manifest, styles, and docs.",
 			"act": "visit",
 			"unit": "row",
 			"select": null,
@@ -59,7 +59,7 @@
 	],
 	"expressive": [
 		{
-			"said": "Glossary C – S.",
+			"said": "Glossary L – S.",
 			"act": "frame",
 			"unit": "heading",
 			"select": ":is(h1, h2):not(header *):not(footer *):not(svg *)",
@@ -70,7 +70,7 @@
 			"cursor": "point"
 		},
 		{
-			"said": "Component — Definition: A slide layout with a manifest, styles, and docs.",
+			"said": "Layout — Definition: The per-slide pick, with a manifest, styles, and docs.",
 			"act": "visit",
 			"unit": "row",
 			"select": null,
@@ -116,7 +116,7 @@
 	],
 	"somber": [
 		{
-			"said": "Glossary C – S.",
+			"said": "Glossary L – S.",
 			"act": "frame",
 			"unit": "heading",
 			"select": ":is(h1, h2):not(header *):not(footer *):not(svg *)",
@@ -127,7 +127,7 @@
 			"cursor": "hide"
 		},
 		{
-			"said": "Component — Definition: A slide layout with a manifest, styles, and docs.",
+			"said": "Layout — Definition: The per-slide pick, with a manifest, styles, and docs.",
 			"act": "visit",
 			"unit": "row",
 			"select": null,
