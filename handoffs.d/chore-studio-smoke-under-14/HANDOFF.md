@@ -8,21 +8,21 @@ desk: none
 tags: []
 line: ci-speed
 state: working
-updated: 2026-12-23T11:45:10Z
+updated: 2026-12-23T11:51:28Z
 budget: 0 agent runs (Opus)
 goal: studio-smoke ≤14 min, cap held at 20
-waits_on: owner pick on
+waits_on: CI on
 unblocks: none
 ---
 
 ## Where it stands
-Measured (decision note `engineering/decisions/2026-12-23-studio-smoke-time.md`): tests are 73% of a 14.3-min median; one 4-core runner is CPU-saturated at 2 workers; `--shard=K/2` ran 6.0 + 5.7 min locally, 219/219 passed. ❓ card posted on #4497; `ask #4497` sent to the command center.
+Owner picked two runners (event 23a6b14c). Built: studio-smoke is a 2-leg matrix, `--shard=K/2`, cap 20, artifact per leg. Partition proven locally: 110 + 109 = 219, no overlap, union equals the full list. Plan reviewed by checker a6f953af04bd88358.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · build the picked option**
+1. **P1 · CI green, then code review and card**
    - why: slow runner hit the cap on #4494
    - where: ci.yml job studio-smoke
    - done when: both legs green, each ≤14 min
