@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: unit-weights
 state: working
-updated: 2026-12-23T18:23:30Z
+updated: 2026-12-23T19:29:55Z
 budget: 0 agent runs (Opus)
 goal: re-bless the unit shard weights, with before/after legs
 waits_on: none
@@ -16,11 +16,11 @@ unblocks: none
 ---
 
 ## Where it stands
-Merge-queue unit shard 1/2 hit its 20-min cap on #4504 (run 51396502964), no test failed. Today's CI (32 queue, 31 PR runs):
-queue test steps 464 vs 482 s mean (balanced); shard 1's job is ~90 s longer because it alone runs build:check:all (113 s).
-PR legs: 1/4 tests 293 s vs 233-248 (1.16x mean). 425 of 1,270 unit files have no weight (median 0.8 s); 3 keys are stale.
-The timed-out leg was a slow runner (setup steps 1.3-1.7x). Timing every file alone (CI=true LATTICE_TEST_NO_CACHE=1) into
-the scratchpad's unit/times.tsv, then --bless.
+Weights re-blessed in 803447a: 1,270 files timed alone (sum 1,895 s vs 2,952 s old; median new/old 0.42 for files
+over 3 s, so this sandbox runs well faster than the 2026-11-10 bless). Plans: 2 legs 969/969 s, 4 legs 485 s each,
+every file in one leg. Local CI-style run of the 4 legs (contended by the pre-commit suite): 382/381/406/322 s, no
+hang-limit kill; one failure is completion.test.js's PowerShell subtest (no pwsh in the sandbox; CI has it).
+Next: per-file process ages under a clean run vs the new limits (claim 3), then the PR body, ci.md and CI.
 
 ## Open questions
 None.
