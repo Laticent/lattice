@@ -19,4 +19,12 @@
 		margin: 0;
 		padding: 0;
 	}
+
+	/* Preflight parity for LINKS. A button, badge, card or crumb rendered as a link (`asChild`) took the browser's blue
+	 * and underline: found on the kit site's "As a link" examples, 2026-12-23. A link in running text now asks for its
+	 * look with a class, as it does under Preflight. */
+	.lx-ui :where(a) {
+		color: inherit;
+		text-decoration: inherit;
+	}
 }

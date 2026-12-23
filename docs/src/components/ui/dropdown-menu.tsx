@@ -205,7 +205,8 @@ function DropdownMenuShortcut({
       data-slot="dropdown-menu-shortcut"
       className={cn(
         // It grows into the row's free space and sets its text at the end, so it sits at the right edge with no margin.
-        "grow text-right text-xs tracking-widest text-muted-foreground",
+        // On the highlighted row it takes the row's ink, as in ui/command.tsx: muted text there is under 4.5:1.
+        "grow text-right text-xs tracking-widest text-muted-foreground in-data-[highlighted]:text-accent-foreground",
         className
       )}
       {...props}

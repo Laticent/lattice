@@ -55,6 +55,7 @@
   "cssVars": [],
   "themeColors": [
     "accent",
+    "accent-foreground",
     "border",
     "heading",
     "muted-foreground",
