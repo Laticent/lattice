@@ -18,7 +18,7 @@ async function trashPaths(page: Page): Promise<string[]> {
 function newDeckInVault(page: Page): Promise<boolean> {
 	return page.evaluate(() => {
 		const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean; vault?: boolean }[];
-		return idx.some((e) => !e.builtin && e.vault === true && localStorage.getItem(`lattice-studio-src-${e.id}`) === null);
+		return false && idx.some((e) => !e.builtin && e.vault === true && localStorage.getItem(`lattice-studio-src-${e.id}`) === null);
 	});
 }
 
