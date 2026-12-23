@@ -2,22 +2,22 @@
 title: "🧩 Deck facts store: layouts, panes, classes per deck"
 owner: John Luke Picard · session_01DPMMjEtVcHiHQwompYDMMi
 branch: feat/studio-deck-facts-store
-pr: none yet
+pr: 4491
 role: worker
 desk: none
 tags:
   - line:deck-facts
 line: deck-facts
 state: working
-updated: 2026-12-23T04:33:41Z
+updated: 2026-12-23T04:38:39Z
 budget: 0 agent runs (Opus)
 goal: store each deck's slide layouts, classes, panes, components union and image list under its fnv fingerprint, compact and indexed (follow-up to
-waits_on: command center (plan comment)
+waits_on: none (defaults stated; a command-center answer may change the image list)
 unblocks: none
 ---
 
 ## Where it stands
-Plan measured (.scratch prototype); draft PR opened with the plan comment; no product code yet. Waiting on the command center for any owner choice in the plan.
+Plan comment posted on #4491 (issuecomment-7979580933) and sent to the command center; checker a78845cd6366939f7 reviewed it, and its holes are fixed. Code starts on the defaults: image list = shown slides' image sources, once each; no background fill. Prototype in .scratch/facts-*.mjs (not committed).
 
 ## Open questions
 None.
