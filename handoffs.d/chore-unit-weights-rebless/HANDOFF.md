@@ -2,13 +2,13 @@
 title: ⚡ CI speed · studio-smoke back under ~14 min (no cap change)
 owner: John Luke Picard · session_01DPMMjFGgbYLNewduHVbkhC
 branch: chore/unit-weights-rebless
-pr: none yet
+pr: 4512
 role: worker
 desk: none
 tags: []
 line: chore-unit-weights-rebless
 state: working
-updated: 2026-12-23T18:16:41Z
+updated: 2026-12-23T18:19:59Z
 budget: 0 agent runs (Opus)
 goal: re-bless test/unit/shard-weights.json as ci.yml documents, with before/after leg numbers; bring options if the queue timeout needs a job change
 waits_on: none
