@@ -13,7 +13,7 @@
  * Usage:
  *   npm run handoff -- init [--title "<exact session title>"] [--role worker|desk|command-center]
  *                           [--desk <lane>|none] [--tags a,b] [--line <slug>]
- *   npm run checkpoint [-- 25|50|75|90] [--local]      rewrite, commit, push, post the record
+ *   npm run checkpoint [-- 25|50|75|90|97] [--local]   rewrite, commit, push, post the record
  *                                                      (--local: rewrite and commit only, no push)
  *   npm run handoff -- <usage|gate|rotate|done|person> [--taker "<who>"]
  *                                                      checkpoint, then `baton release` (usage adds
@@ -177,7 +177,7 @@ function shapeProblems({ meta, sections, error }, where = 'HANDOFF.md') {
   if (meta.desk && meta.desk !== 'none' && !(meta.tags || []).includes(`desk:${meta.desk}`)) {
     out.push(`${where}: desk: ${meta.desk} needs desk:${meta.desk} in tags:, so a restored desk carries its tag`);
   }
-  if (meta.checkpoint !== undefined && !/^(25|50|75|90)% \(\w+\)$/.test(String(meta.checkpoint))) out.push(`${where}: checkpoint: is "${meta.checkpoint}"; write e.g. 50% (kirk)`);
+  if (meta.checkpoint !== undefined && !/^(25|50|75|90|97)% \(\w+\)$/.test(String(meta.checkpoint))) out.push(`${where}: checkpoint: is "${meta.checkpoint}"; write e.g. 50% (kirk)`);
   if (meta.tags !== undefined && !(Array.isArray(meta.tags) && meta.tags.every((t) => typeof t === 'string'))) out.push(`${where}: tags: is a list of strings`);
   for (const s of SECTIONS) if (!(s in sections)) out.push(`${where}: no "## ${s}" section`);
   return out;
@@ -726,7 +726,7 @@ function run(argv, { cwd = ROOT, env = process.env, api = require('./relay-core'
       return 0;
     }
     if (verb === 'checkpoint') {
-      const pct = args.find((a) => /^(25|50|75|90)$/.test(a));
+      const pct = args.find((a) => /^(25|50|75|90|97)$/.test(a));
       return save({ cwd, env, api, out, pct, local: args.includes('--local'), state: 'working' });
     }
     if (REASONS.includes(verb)) {

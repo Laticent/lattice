@@ -12,10 +12,10 @@ Design and the owner's decisions: `engineering/decisions/2026-11-23-handoff-fold
 
 | Verb | What it does | The record says |
 |---|---|---|
-| `npm run checkpoint` | save and keep working: rewrite HANDOFF.md, commit, push, post the living record. The baton stays held. `-- 25\|50\|75\|90` marks a usage checkpoint; `-- --local` commits without pushing. | `state: working` |
+| `npm run checkpoint` | save and keep working: rewrite HANDOFF.md, commit, push, post the living record. The baton stays held. `-- 25\|50\|75\|90\|97` marks a usage checkpoint (no level stops a session); `-- --local` commits without pushing. | `state: working` |
 | `npm run handoff -- <reason>` | checkpoint, then stop: release the baton with one reason. `usage` adds `release --pause`, `gate` adds `release --gate`. `--taker "<who>"` names who picks it up. | `state: handed off: <reason>` |
 
-The reasons: `usage` (a usage stop), `gate` (parked at the merge gate), `rotate` (a fresh session takes
+The reasons: `usage` (the account's limit itself, or work parked on the reset; never a level such as 90% alone), `gate` (parked at the merge gate), `rotate` (a fresh session takes
 over, relay.md §Session rotation), `done` (nothing left), `person` (a colleague restores it in their own
 account with `npm run handoff -- restore`).
 

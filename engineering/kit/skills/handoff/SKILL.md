@@ -46,8 +46,8 @@ Push and edit the comment:
 - about every 30 minutes of work;
 - at any context or usage warning.
 
-A checkpoint never lowers the bar. Usage and deadlines are reasons to stop and hand off, never reasons
-to ship less.
+A checkpoint never lowers the bar. A usage level is a checkpoint; a deadline or the account's usage
+limit itself is a reason to stop and hand off. None is a reason to ship less.
 
 ## Picking work up
 

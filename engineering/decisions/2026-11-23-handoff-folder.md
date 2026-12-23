@@ -46,6 +46,10 @@ and the usage checkpoints at 25, 50, 75 and 90% of the weekly limit. This note a
 of work keeps what a comment cannot hold. If #3427 changes before it merges, the slices below change
 with it.
 
+> **Amended 2026-12-23:** no usage level stops a session. Where H7, H9 and the text below say a session stops
+> and releases at 90%, it now checkpoints and keeps working, at 97% too
+> (`2026-11-22-two-person-relay.md` §Decisions, amended 2026-12-23).
+
 ## Decisions (2026-11-23; sources above)
 
 - **H1 Shape.** `handoffs.d/<line-of-work-slug>/HANDOFF.md` plus `artifacts/`, laid out as H6 says.

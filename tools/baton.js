@@ -31,7 +31,8 @@
  *                                                       list_events output), then --override
  *   npm run baton -- release [branch] [--pr N] [--gate] write `baton: released` in the living comment;
  *                                                       --gate also marks it parked at the merge gate;
- *                                                       --pause marks a stop for usage (90%)
+ *                                                       --pause marks a stop at the account's usage limit,
+ *                                                       or a line parked on the reset
  *   npm run baton -- rescue  [branch]                   after a lost race: push your rejected commits to
  *                                                       `relay-rescue/<branch>/<session>` so they outlive the sandbox
  * Options: --no-fetch (trust local origin/<branch>). --git (status: read the line with git fetch + git log,
