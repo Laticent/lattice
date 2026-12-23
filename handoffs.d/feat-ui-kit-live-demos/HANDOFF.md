@@ -10,7 +10,7 @@ tags:
   - origin:command-center
 line: ui-kit-demos
 state: working
-updated: 2026-12-23T14:06:11Z
+updated: 2026-12-23T14:41:56Z
 budget: 2 agent runs (Opus), plan checker and code checker
 goal: each kit-site component page runs live, with its code
 waits_on: owner, on the publish-kits step
