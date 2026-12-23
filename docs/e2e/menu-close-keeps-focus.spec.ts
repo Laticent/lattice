@@ -3,11 +3,12 @@ import { deckSwitcher, editorText, expect, gotoStudio, test } from './studio-fix
 // A CLICK MADE WHILE A MENU FADES OUT KEEPS ITS FOCUS. Radix hands focus back to a menu's trigger when the menu UNMOUNTS,
 // after its exit animation (150 ms, and the fade stays under reduced motion). A click in the editor inside that window
 // moved focus there, and the hand-back took it away again: the next keys went to the deck switcher, and the deck never
-// got them (undo-switch-race.spec.ts, red under load: Escape on the deck menu, a click in the editor, Z lost). The shared
-// popups now hand back only while focus is still theirs (ui/focus-return.ts `keepClaimedFocus`).
+// got them (undo-switch-race.spec.ts, red under load: Escape on the deck menu, a click in the editor, Z lost). The kit's
+// dropdown menu now hands back only while the person has not put focus elsewhere (ui/tap-away.tsx `withClaimedFocus`).
 //
 // An item's own action that moves focus (a menu item opening a sheet) still gets the hand-back: only a press outside,
-// on what then holds focus, counts as the person's claim (`focusClaimed`).
+// on what then holds focus, counts as the person's claim. A sheet opened from a fading menu returns focus to the menu's
+// button, not to the item that left (ui/focus-return.ts `returnTarget`).
 //
 // The order is forced: the test holds the menu's exit animation for seconds, so the click always lands before the
 // unmount, and the keys go only after it. Every wait is a signal (#32).

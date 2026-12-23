@@ -1,7 +1,6 @@
 import { Popover as PopoverPrimitive } from "radix-ui"
 import type * as React from "react"
 
-import { withClaimedFocus } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
 function Popover({
@@ -21,7 +20,6 @@ function PopoverContent({
   align = "center",
   sideOffset = 4,
   container,
-  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   /** Where to portal to (default `<body>`). Inside a modal Sheet or Dialog, pass an element INSIDE it: the
@@ -35,8 +33,6 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
-        // The trigger gets focus back only if the person has not put it elsewhere (tap-away.tsx `withClaimedFocus`).
-        onCloseAutoFocus={withClaimedFocus(onCloseAutoFocus)}
         className={cn(
           // lx-ui carries the scoped reset (tailwind.css) into the Radix portal,
           // which mounts outside the island root. Keep first.
