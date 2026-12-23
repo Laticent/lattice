@@ -16,7 +16,9 @@
  *                        rule test/unit/ui-kit/manifests.test.js holds the folder to.
  *   ui/lib/utils.ts      the `cn` helper every kit file imports as `@/lib/utils`.
  *   site/                the Pages site: an index of the kit, the guide (SKILL.md), one page per kit file from its
- *                        manifest, and the license. Static HTML, no script, palette-themed in light and dark.
+ *                        manifest, and the license. Static, palette-themed in light and dark. Each UI component page
+ *                        runs that UI component live (tools/build-ui-kit-demos.mjs): it loads its own demo bundle and
+ *                        nothing else; every other page is plain HTML with one inline line that sets the mode.
  *
  * Pure parts are exported for the tests (test/unit/ui-kit/tokens.test.js, build.test.js).
  *
@@ -29,6 +31,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFrontMatter } from './build-design-kit.mjs';
+import { buildDemos, demoCode, demoNames, demosBuildable } from './build-ui-kit-demos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const KIT_SRC = path.join(ROOT, 'docs/src/components/ui');
@@ -126,24 +129,47 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Inline code in manifest prose (`like this`) as <code>; everything else escaped. */
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
-/** One palette for the site, light and dark, from the engine's default palette (generated tokens). */
+/**
+ * One palette for the site, light and dark, from the engine's default palette (generated tokens): every role the kit's
+ * SKILL.md asks an app to set ("Theme it"), so the live demos run on exactly that contract. The page follows
+ * `data-mode` on <html>, which the head script sets before first paint from a saved choice or the system; with no
+ * script, the system's setting still applies. `--font-body` is the system stack: the site ships no web font.
+ */
+export const PALETTE_ROLES = ['--bg', '--bg-alt', '--border', '--text-heading', '--text-body', '--text-muted', '--accent', '--accent-soft', '--on-accent', '--fail', '--fail-mark', '--on-fail-mark', '--warn', '--warn-mark', '--on-warn-mark', '--info', '--cat-1', '--cat-2', '--cat-3', '--cat-4', '--cat-5'];
+const SYNTAX_ROLES = ['--syntax-keyword-ink', '--syntax-string-ink', '--syntax-number-ink'];
 function sitePalette() {
 	const gen = fs.readFileSync(path.join(ROOT, 'docs/src/styles/lattice-tokens.generated.css'), 'utf8');
-	const pick = (block, keys) => keys.map((k) => `${k}:${(block.match(new RegExp(`${k}:([^;]+);`)) ?? [])[1]};`).join('');
-	const KEYS = ['--bg', '--bg-alt', '--border', '--text-heading', '--text-body', '--text-muted', '--accent', '--accent-soft', '--on-accent'];
+	const pick = (block, keys) =>
+		keys
+			.map((k) => {
+				const v = (block.match(new RegExp(`${k}:([^;]+);`)) ?? [])[1];
+				if (!v) throw new Error(`ui kit site: the cuoio palette has no ${k}`);
+				return `${k}:${v};`;
+			})
+			.join('');
 	const light = gen.match(/html\[data-palette="cuoio"\]\[data-mode="light"\]\{([^}]*)\}/)[1];
 	const dark = gen.match(/html\[data-palette="cuoio"\]\[data-mode="dark"\]\{([^}]*)\}/)[1];
-	return `:root{color-scheme:light dark;${pick(light, KEYS)}}\n@media (prefers-color-scheme: dark){:root{${pick(dark, KEYS)}}}`;
+	const inverse = (gen.match(/--on-bg-inverse:([^;]+);/) ?? [])[1];
+	if (!inverse) throw new Error('ui kit site: the generated tokens have no --on-bg-inverse');
+	const font = '--font-body:system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;';
+	// The code beside each demo is colored from the palette's own syntax inks, not a borrowed editor theme.
+	const roles = [...PALETTE_ROLES, ...SYNTAX_ROLES];
+	const d = pick(dark, roles);
+	return [
+		`:root{color-scheme:light;${pick(light, roles)}--on-bg-inverse:${inverse};${font}}`,
+		`:root[data-mode=dark]{color-scheme:dark;${d}}`,
+		`@media (prefers-color-scheme: dark){:root:not([data-mode]){color-scheme:dark;${d}}}`,
+	].join('\n');
 }
 
 const SITE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text-body);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
-a{color:var(--accent);text-underline-offset:2px}
-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
-code{font:0.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg-alt);border:1px solid color-mix(in srgb,var(--border) 45%,transparent);border-radius:4px;padding:0.05em 0.3em}
-pre{background:var(--bg-alt);border:1px solid color-mix(in srgb,var(--border) 45%,transparent);border-radius:8px;padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--text-body);font:16px/1.6 var(--font-body)}
+a:where(:not(.lx-ui *)){color:var(--accent);text-underline-offset:2px}
+a:where(:not(.lx-ui *)):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+code:where(:not(.lx-ui *)){font:0.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg-alt);border:1px solid color-mix(in srgb,var(--border) 45%,transparent);border-radius:4px;padding:0.05em 0.3em}
+pre:where(:not(.lx-ui *)){background:var(--bg-alt);border:1px solid color-mix(in srgb,var(--border) 45%,transparent);border-radius:8px;padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 pre code{background:none;border:0;padding:0}
 .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--on-accent);padding:8px 12px}
 .skip:focus{left:8px;top:8px}
@@ -153,15 +179,19 @@ header.site .brand{font-weight:650;color:var(--text-heading);text-decoration:non
 header.site nav{display:flex;flex-wrap:wrap;gap:0.25rem 1rem;font-size:0.9375rem}
 header.site nav a{color:var(--text-body);text-decoration:none;padding:0.25rem 0}
 header.site nav a[aria-current=page]{color:var(--text-heading);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+/* Element rules carry :where(:not(.lx-ui *)): inside a demo, and in what it portals, the kit's own styles are the
+   only ones, as in an app; the layer alone was not enough where the kit sets nothing (a th's padding). Zero added
+   specificity, so a class rule here still beats them. */
+[hidden]{display:none!important}
 main{max-width:72rem;margin-inline:auto;padding:2.5rem 1rem 4rem}
 /* One left edge for the header and every page: the column stays 72rem wide and only its content is capped. */
 main.prose>*{max-width:46rem}
 main.doc>*{max-width:56rem}
-h1 code,h2 code,h3 code{background:none;border:0;padding:0;font-size:0.92em;letter-spacing:-0.01em}
-h1{font-size:clamp(1.75rem,1.2rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-0.015em;color:var(--text-heading);margin:0 0 0.75rem}
-h2{font-size:1.375rem;line-height:1.25;color:var(--text-heading);margin:2.5rem 0 0.75rem}
-h3{font-size:1.0625rem;line-height:1.3;color:var(--text-heading);margin:1.75rem 0 0.5rem}
-p,ul,ol,table,pre{margin:0 0 1rem}
+h1 code:where(:not(.lx-ui *)),h2 code:where(:not(.lx-ui *)),h3 code:where(:not(.lx-ui *)){background:none;border:0;padding:0;font-size:0.92em;letter-spacing:-0.01em}
+h1:where(:not(.lx-ui *)){font-size:clamp(1.75rem,1.2rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-0.015em;color:var(--text-heading);margin:0 0 0.75rem}
+h2:where(:not(.lx-ui *)){font-size:1.375rem;line-height:1.25;color:var(--text-heading);margin:2.5rem 0 0.75rem}
+h3:where(:not(.lx-ui *)){font-size:1.0625rem;line-height:1.3;color:var(--text-heading);margin:1.75rem 0 0.5rem}
+p:where(:not(.lx-ui *)),ul:where(:not(.lx-ui *)),ol:where(:not(.lx-ui *)),table:where(:not(.lx-ui *)),pre:where(:not(.lx-ui *)){margin:0 0 1rem}
 .lede{font-size:1.125rem;color:var(--text-body);max-width:44rem;margin-bottom:1.5rem}
 .actions{display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:2.5rem}
 .button{display:inline-flex;align-items:center;min-height:44px;padding:0 1.125rem;border-radius:8px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
@@ -173,12 +203,12 @@ p,ul,ol,table,pre{margin:0 0 1rem}
 .card strong{color:var(--text-heading);font-weight:620;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.9375rem}
 .card span{font-size:0.875rem;line-height:1.5;color:var(--text-muted)}
 .kind{display:inline-block;font-size:0.75rem;font-weight:600;letter-spacing:0.02em;text-transform:uppercase;color:var(--text-muted);border:1px solid color-mix(in srgb,var(--border) 60%,transparent);border-radius:999px;padding:0.1rem 0.55rem;margin-bottom:0.75rem}
-table{width:100%;border-collapse:collapse;font-size:0.9375rem}
+table:where(:not(.lx-ui *)){width:100%;border-collapse:collapse;font-size:0.9375rem}
 .table{overflow-x:auto;margin-bottom:1rem}
 .table:focus-visible,pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .table table{margin:0}
-th,td{text-align:left;vertical-align:top;padding:0.5rem 0.75rem;border-bottom:1px solid color-mix(in srgb,var(--border) 40%,transparent)}
-th{color:var(--text-heading);font-weight:600;background:var(--bg-alt)}
+th:where(:not(.lx-ui *)),td:where(:not(.lx-ui *)){text-align:left;vertical-align:top;padding:0.5rem 0.75rem;border-bottom:1px solid color-mix(in srgb,var(--border) 40%,transparent)}
+th:where(:not(.lx-ui *)){color:var(--text-heading);font-weight:600;background:var(--bg-alt)}
 dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:0.375rem 1.25rem;margin:0 0 1rem}
 dl.facts dt{color:var(--text-muted);font-size:0.875rem}
 dl.facts dd{margin:0}
@@ -186,9 +216,35 @@ ul.plain{padding-left:1.25rem}
 footer.site{border-top:1px solid color-mix(in srgb,var(--border) 45%,transparent);color:var(--text-muted);font-size:0.875rem}
 footer.site div{max-width:72rem;margin-inline:auto;padding:1.25rem 1rem}
 @media (max-width:640px){main{padding-top:1.75rem}dl.facts{grid-template-columns:1fr}dl.facts dt{padding-top:0.5rem}}
+.vh{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.demo{margin:0 0 1rem}
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:stretch}
+@media (min-width:1024px){main.doc>.demo{max-width:none}.demo-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.demo-frame,.demo-code{display:flex;flex-direction:column;min-width:0;border:1px solid color-mix(in srgb,var(--border) 55%,transparent);border-radius:10px;background:var(--bg);overflow:hidden}
+.demo-bar{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;min-height:3rem;padding:0.375rem 0.5rem 0.375rem 1rem;border-bottom:1px solid color-mix(in srgb,var(--border) 45%,transparent);background:var(--bg-alt);font-size:0.8125rem;font-weight:600;color:var(--text-muted)}
+.demo-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:16rem;padding:2.5rem 1.5rem;background:var(--bg);color:var(--text-body)}
+.demo-stage>*{max-width:100%}
+.demo-wait{margin:0;color:var(--text-muted);font-size:0.875rem}
+.demo-code pre{flex:1;margin:0;border:0;border-radius:0;max-height:28rem;background:var(--bg)}
+.demo-code pre .line{display:inline}
+.tool{display:inline-flex;align-items:center;gap:0.4375rem;min-height:36px;padding:0 0.75rem;border-radius:8px;border:1px solid color-mix(in srgb,var(--border) 60%,transparent);background:var(--bg);color:var(--text-heading);font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer}
+.tool:hover{background:var(--accent-soft);border-color:var(--accent)}
+.tool:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tool svg{width:16px;height:16px;flex:none}
+.tool .on{display:none}
+.tool[aria-pressed=true] .on,.tool[data-copied] .on{display:inline}
+.tool[aria-pressed=true] .off,.tool[data-copied] .off{display:none}
+@media (pointer:coarse){.tool{min-height:44px}}
+.shiki{--sk-foreground:var(--text-body);--sk-token-keyword:var(--syntax-keyword-ink);--sk-token-string:var(--syntax-string-ink);--sk-token-string-expression:var(--syntax-string-ink);--sk-token-constant:var(--syntax-number-ink);--sk-token-function:var(--text-heading);--sk-token-parameter:var(--text-body);--sk-token-punctuation:var(--text-muted);--sk-token-comment:var(--text-muted);--sk-token-link:var(--accent);--sk-token-inserted:var(--text-body);--sk-token-deleted:var(--text-body);color:var(--sk-foreground)}
 `;
 
-function page({ title, depth, current, body, prose: isProse = false, doc = false }) {
+/**
+ * Sets `data-mode` on <html> before first paint, from the reader's saved choice or the system: the site's colors and the
+ * kit's `dark:` classes both key on it (SKILL.md, "Set it up" step 5). Storage can throw, hence the `try`.
+ */
+export const MODE_SCRIPT = `<script>(function(){var m;try{m=localStorage.getItem("lx-kit-mode")}catch(e){}if(m!=="dark"&&m!=="light")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.mode=m})()</script>`;
+
+function page({ title, depth, current, body, prose: isProse = false, doc = false, head = '' }) {
 	const up = depth ? '../'.repeat(depth) : './';
 	const link = (href, label, key) => `<a href="${up}${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
 	return `<!doctype html>
@@ -198,7 +254,8 @@ function page({ title, depth, current, body, prose: isProse = false, doc = false
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="The Lattice ui kit: React components for application UI, themed from your palette.">
-<link rel="stylesheet" href="${up}style.css">
+${MODE_SCRIPT}
+<link rel="stylesheet" href="${up}style.css">${head}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -241,7 +298,49 @@ function guideHtml() {
 		.replace(/<\/table>/g, '</table></div>');
 }
 
-function componentPage(name, names) {
+// Drawn, never typed (HARD RULE #29): the switch's moon and sun, the copy button's two sheets and its check.
+const ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+const MOON = ICON('<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>');
+const SUN = ICON('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>');
+const COPY = ICON('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>');
+const CHECK = ICON('<path d="M20 6 9 17l-5-5"/>');
+
+/**
+ * The live demo on a UI component page: the stage the page's script mounts the real UI component into, its light/dark
+ * switch, and the demo's own source beside it (`codeHtml`, highlighted at build time; no script needed to read it).
+ */
+function demoSection(name, codeHtml) {
+	return [
+		'<section class="demo" aria-labelledby="try">',
+		'<h2 id="try">Try it</h2>',
+		'<div class="demo-grid">',
+		`<div class="demo-frame"><div class="demo-bar"><span>Live, in this page</span><button type="button" class="tool" data-demo-mode aria-pressed="false" hidden><span class="off">${MOON}</span><span class="on">${SUN}</span>Dark mode</button></div>`,
+		`<div id="demo-stage" class="lx-ui demo-stage"><p class="demo-wait">Loading the live demo…</p><noscript><p class="demo-wait">Turn JavaScript on to try it.</p></noscript></div></div>`,
+		`<div class="demo-code"><div class="demo-bar"><span>${esc(`${name}.demo.tsx`)}</span><button type="button" class="tool" data-demo-copy hidden><span class="off">${COPY}</span><span class="on">${CHECK}</span>Copy</button><span class="vh" role="status" data-demo-copy-status></span></div>`,
+		`<pre tabindex="0" aria-label="Code for this demo">${codeHtml}</pre></div>`,
+		'</div>',
+		'</section>',
+	].join('\n');
+}
+
+/** A UI component page's "What it needs": its file, exports, packages, sibling kit files and theme hooks. */
+function needsFacts(name, m, sibling) {
+	const codes = (xs) => xs.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none';
+	const file = esc(path.basename(sourceOf(name)));
+	return [
+		'<h2>What it needs</h2>',
+		'<dl class="facts">',
+		`<dt>File</dt><dd><a href="https://github.com/Laticent/kits/blob/main/ui/components/ui/${file}"><code>components/ui/${file}</code></a></dd>`,
+		`<dt>Exports</dt><dd>${codes(m.exports)}</dd>`,
+		`<dt>npm packages</dt><dd>${codes(m.dependencies.npm)}</dd>`,
+		`<dt>Kit files</dt><dd>${m.dependencies.ui.map(sibling).join(', ') || 'none'}</dd>`,
+		`<dt>CSS variables</dt><dd>${codes(m.cssVars)}</dd>`,
+		`<dt>Theme colors</dt><dd>${codes(m.themeColors)}</dd>`,
+		'</dl>',
+	].join('\n');
+}
+
+function componentPage(name, names, demo) {
 	const m = manifestOf(name);
 	const list = (items, fn) => (items?.length ? `<ul class="plain">${items.map((i) => `<li>${fn(i)}</li>`).join('')}</ul>` : '');
 	const table = (head, rows) => (rows.length ? `<div class="table" tabindex="0" role="region" aria-label="${esc(head[0])} table"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '');
@@ -250,6 +349,7 @@ function componentPage(name, names) {
 		`<span class="kind">${esc(m.kind)}</span>`,
 		`<h1><code>${esc(name)}</code></h1>`,
 		`<p class="lede">${prose(m.purpose)}</p>`,
+		demo ? demoSection(name, demo) : '',
 		m.whenToUse?.length ? `<h2>When to use it</h2>${list(m.whenToUse, (w) => `<strong>${prose(w.title)}.</strong> ${prose(w.body)}`)}` : '',
 		m.antiPatterns?.length ? `<h2>What not to do</h2>${list(m.antiPatterns, (w) => `<strong>${prose(w.title)}.</strong> ${prose(w.body)}`)}` : '',
 		m.props?.length ? `<h2>Props</h2>${table(['Name', 'Type', 'Default', 'What it does'], m.props.map((p) => [`<code>${esc(p.name)}</code>`, `<code>${esc(p.type)}</code>`, p.default ? `<code>${esc(p.default)}</code>` : '', prose(p.description)]))}` : '',
@@ -259,28 +359,26 @@ function componentPage(name, names) {
 		list(m.a11y.notes, prose),
 		m.states?.length ? `<h2>States</h2>${list(m.states, prose)}` : '',
 		m.motion ? `<h2>Motion</h2><p>${prose(m.motion)}</p>` : '',
-		'<h2>What it needs</h2>',
-		'<dl class="facts">',
-		`<dt>File</dt><dd><a href="https://github.com/Laticent/kits/blob/main/ui/components/ui/${esc(path.basename(sourceOf(name)))}"><code>components/ui/${esc(path.basename(sourceOf(name)))}</code></a></dd>`,
-		`<dt>Exports</dt><dd>${m.exports.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>npm packages</dt><dd>${m.dependencies.npm.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>Kit files</dt><dd>${m.dependencies.ui.map(sibling).join(', ') || 'none'}</dd>`,
-		`<dt>CSS variables</dt><dd>${m.cssVars.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		`<dt>Theme colors</dt><dd>${m.themeColors.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none'}</dd>`,
-		'</dl>',
+		needsFacts(name, m, sibling),
 		m.related?.length ? `<h2>Related</h2>${list(m.related, (r) => `${sibling(r.name)}: ${prose(r.when)}`)}` : '',
 	];
-	return page({ title: `${name} · Lattice ui kit`, depth: 1, current: 'parts', doc: true, body: parts.filter(Boolean).join('\n') });
+	const head = demo ? `\n<link rel="stylesheet" href="../demos/${name}.css">\n<script type="module" src="../demos/${name}.js"></script>` : '';
+	return page({ title: `${name} · Lattice ui kit`, depth: 1, current: 'parts', doc: true, head, body: parts.filter(Boolean).join('\n') });
 }
 
-/** The Pages site: path in `docs/` → file text. */
-export function sitePlan(names = kitNames()) {
+/**
+ * The Pages site: path in `docs/` → file text. `demos` maps a UI component's name to its demo code, highlighted
+ * (`highlightDemos`); a UI component in it gets the live demo on its page, and its bundle in `demos/` (buildDemos).
+ */
+export function sitePlan(names = kitNames(), demos = new Map()) {
 	const byKind = (k) => names.filter((n) => manifestOf(n).kind === k);
 	const cards = (ns) => `<ul class="grid">${ns.map((n) => `<li><a class="card" href="components/${n}.html"><strong>${esc(n)}</strong><span>${prose(manifestOf(n).purpose)}</span></a></li>`).join('')}</ul>`;
 	const comps = byKind('component');
 	const helpers = byKind('helper');
 	const text = {
-		'style.css': `${sitePalette()}\n${SITE_CSS.trim()}\n`,
+		// The site's own rules sit in a layer declared before Tailwind's, so inside a demo the kit's utilities and its
+		// `.lx-ui` reset win over the site's element rules (a page's `table` or `h2` style never reaches a demo's).
+		'style.css': `${sitePalette()}\n@layer site{\n${SITE_CSS.trim()}\n}\n`,
 		'.nojekyll': '',
 		'index.html': page({
 			title: 'Lattice ui kit',
@@ -288,7 +386,7 @@ export function sitePlan(names = kitNames()) {
 			current: 'home',
 			body: [
 				'<h1>The Lattice ui kit</h1>',
-				`<p class="lede">React components for application UI: ${comps.length} components and ${helpers.length} helpers, built on Radix and Tailwind v4. Set a dozen palette roles and every part takes your colors, in light and dark. You copy the files and own them.</p>`,
+				`<p class="lede">React components for application UI: ${comps.length} components and ${helpers.length} helpers, built on Radix and Tailwind v4. Set a dozen palette roles and every part takes your colors, in light and dark. You copy the files and own them.${demos.size ? ' Each component\'s page runs it live, in light and dark, with the code beside it.' : ''}</p>`,
 				'<div class="actions"><a class="button primary" href="guide.html">Read the guide</a><a class="button secondary" href="https://github.com/Laticent/kits/tree/main/ui">Get the files</a></div>',
 				`<h2 id="parts">Components</h2>${cards(comps)}`,
 				`<h2 id="helpers">Helpers</h2><p>Hooks and layers the components share, and that an app of your own uses too.</p>${cards(helpers)}`,
@@ -297,7 +395,7 @@ export function sitePlan(names = kitNames()) {
 		'guide.html': page({ title: 'Guide · Lattice ui kit', depth: 0, current: 'guide', body: guideHtml(), prose: true }),
 		'license.html': page({ title: 'License · Lattice ui kit', depth: 0, current: 'license', prose: true, body: `<h1>License</h1><p>The ui kit is licensed under the Apache License 2.0.</p><pre tabindex="0" aria-label="License text">${esc(fs.readFileSync(path.join(ROOT, 'docs/src/lib/battuta/LICENSE'), 'utf8'))}</pre>` }),
 	};
-	for (const n of names) text[`components/${n}.html`] = componentPage(n, names);
+	for (const n of names) text[`components/${n}.html`] = componentPage(n, names, demos.get(n));
 	return text;
 }
 
@@ -313,12 +411,44 @@ function writeTree(dir, { copy = {}, text = {} }) {
 	return Object.keys(copy).length + Object.keys(text).length;
 }
 
-export function main() {
+/**
+ * Each demo's code as highlighted HTML (the inner of a <code>). Shiki's CSS-variables theme names each token's role
+ * (`var(--sk-token-keyword)`), and the site maps those to the palette's syntax inks and text roles, so the code follows
+ * the palette and the light/dark switch like everything else on the page.
+ */
+export async function highlightDemos(names) {
+	const { codeToHtml, createCssVariablesTheme } = createRequire(path.join(ROOT, 'docs/package.json'))('shiki');
+	const theme = createCssVariablesTheme({ name: 'lattice-palette', variablePrefix: '--sk-', fontStyle: true });
+	const out = new Map();
+	for (const n of names) {
+		const html = await codeToHtml(demoCode(n), { lang: 'tsx', theme });
+		const code = html.match(/<code>[\s\S]*<\/code>/);
+		if (!code) throw new Error(`ui kit: shiki gave no <code> for ${n}`);
+		out.set(n, code[0].replace('<code>', '<code class="shiki" data-demo-code>'));
+	}
+	return out;
+}
+
+const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+
+export async function main() {
 	fs.rmSync(OUT, { recursive: true, force: true });
 	const kit = kitPlan();
 	const files = writeTree(path.join(OUT, 'ui'), kit);
-	const pages = writeTree(path.join(OUT, 'site'), { text: sitePlan(kit.names) });
-	console.log(`ui kit: ${path.relative(ROOT, OUT)}/ui (${files} files, ${kit.names.length} kit parts), ${path.relative(ROOT, OUT)}/site (${pages} files)`);
+	const site = path.join(OUT, 'site');
+	let demos = new Map();
+	let report = 'demos skipped: docs/node_modules is not installed (cd docs && npm ci)';
+	if (demosBuildable()) {
+		// Every demo (test/unit/ui-kit/demos.test.js holds them to the kit's UI components), as the publish's guard expects.
+		const names = demoNames();
+		if (!names.length) throw new Error('ui kit: no demos in docs/src/components/ui-kit-demos');
+		const { sizes } = await buildDemos(path.join(site, 'demos'), kit.text['tokens.css'], names);
+		demos = await highlightDemos(names);
+		const worst = Object.entries(sizes).sort((a, b) => b[1].jsGzip + b[1].cssGzip - (a[1].jsGzip + a[1].cssGzip))[0];
+		report = `${names.length} live demos; heaviest page ${worst[0]}: ${kb(worst[1].jsGzip)} JS + ${kb(worst[1].cssGzip)} CSS gzipped`;
+	} else console.warn(`ui kit: ${report}`);
+	const pages = writeTree(site, { text: sitePlan(kit.names, demos) });
+	console.log(`ui kit: ${path.relative(ROOT, OUT)}/ui (${files} files, ${kit.names.length} kit parts), ${path.relative(ROOT, OUT)}/site (${pages} pages; ${report})`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

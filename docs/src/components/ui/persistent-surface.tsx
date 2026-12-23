@@ -5,7 +5,7 @@ import { DismissableLayer } from "radix-ui/internal"
 import * as React from "react"
 import { createPortal, flushSync } from "react-dom"
 
-import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
+import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
 import { useEverTrue } from "@/components/ui/keep-mounted"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
@@ -240,7 +240,7 @@ export function PersistentSurface({
       caret.current = passed.caret
       launcher.current = passed.launcher
     } else {
-      returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      returnTo.current = returnTarget(document.activeElement instanceof HTMLElement ? document.activeElement : null)
       caret.current = caretWithin(returnTo.current)
       launcher.current = tappedLauncher()
     }

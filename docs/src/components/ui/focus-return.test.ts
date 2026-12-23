@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { caretWithin, FOCUS_RETURN, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
+import { caretWithin, FOCUS_RETURN, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, returnTarget, tappedLauncher } from '@/components/ui/focus-return';
 
 const real = window.matchMedia;
 const pointer = (fine: boolean) => {
@@ -200,5 +200,25 @@ describe('caretWithin and returnFocus', () => {
 		expect(caret.stop()).toBe(false);
 		ed.append(document.createElement('p'));
 		expect(caret.stop()).toBe(false);
+	});
+});
+
+describe('returnTarget', () => {
+	it("gives a menu item's place to the menu's button, through a submenu, and leaves anything else as it is", () => {
+		const host = el(`<div>
+			<button id="t">Deck</button>
+			<div role="menu" aria-labelledby="t"><div role="menuitem" id="sub-t">More</div><div role="menuitem" id="i">Deleted</div></div>
+			<div role="menu" aria-labelledby="sub-t"><div role="menuitem" id="deep">Deep</div></div>
+			<div role="menu"><div role="menuitem" id="nolabel">x</div></div>
+			<input id="f">
+		</div>`);
+		document.body.append(host);
+		const by = (id: string) => document.getElementById(id) as HTMLElement;
+		expect(returnTarget(by('i'))).toBe(by('t'));
+		expect(returnTarget(by('deep'))).toBe(by('t'));
+		expect(returnTarget(by('f'))).toBe(by('f'));
+		expect(returnTarget(by('nolabel'))).toBe(by('nolabel'));
+		expect(returnTarget(null)).toBe(null);
+		host.remove();
 	});
 });

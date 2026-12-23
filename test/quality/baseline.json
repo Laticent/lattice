@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.48,
+    "duplicatedPercent": 1.47,
     "duplicateClones": 463,
     "deadFiles": 0,
     "deadExports": 0,
@@ -36,8 +36,8 @@
       "hubModules": 2
     },
     "lib/base": {
-      "clones": 68,
-      "duplicatedLines": 940,
+      "clones": 65,
+      "duplicatedLines": 900,
       "complexOver15": 0,
       "worstComplexity": 11,
       "cycles": 0,
@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2551,
-      "duplicatedLines": 45296,
+      "clones": 2552,
+      "duplicatedLines": 45306,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -570,7 +570,7 @@
     "docs/src/lib/lastra/decode/png.ts::unfilterScanline#0": 17,
     "docs/src/lib/lastra/decode/test-support.ts::declared#0": 19,
     "docs/src/lib/lastra/jpeg.ts::optimalTable#0": 22,
-    "docs/src/lib/lastra/png.ts::attempt#0": 36,
+    "docs/src/lib/lastra/png.ts::attempt#0": 34,
     "docs/src/lib/lastra/read.ts::imageFormat#0": 23,
     "docs/src/lib/lastra/read.ts::isSvgText#0": 21,
     "docs/src/lib/lastra/read.ts::jpegQuality#0": 24,

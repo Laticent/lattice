@@ -152,6 +152,8 @@
     "@emnapi/core": "^1.11.3",
     "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -166,6 +168,7 @@
     "patch-package": "^8.0.1",
     "proxy-agent": "^8.0.3",
     "puppeteer-core": "^25.19.0",
+    "shiki": "^4.6.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
