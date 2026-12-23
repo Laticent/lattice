@@ -11,7 +11,7 @@
 // and refused the warm-up on the control port. in Mobile Safari 26.5 neither arm saw a single request marked `font`, so the
 // control could not see a miss and the warm arm's pass meant nothing. Cacheability needs no header to tell them apart.)
 //   GET /__probe/blank   an empty HTML page, no-store: where run.mjs seeds the Studio settings, because it fetches no font.
-//   GET /__probe/fonts   this port's log: [{ t, at, path, dest }] for every request under `/themes/fonts/`
+//   GET /__probe/fonts   this port's log: [{ t, at, path, dest }] for every request under `/palettes/fonts/`
 //                        (`at` is the epoch time, which a page compares with its own `performance.timeOrigin`). `dest` is the
 //                        request's `Sec-Fetch-Dest` as the browser sent it (recorded, not relied on).
 //
@@ -55,7 +55,7 @@ for (const [i, port] of ports.entries()) {
 				res.writeHead(404, { 'cache-control': 'no-store' }).end();
 				return true;
 			}
-			if (!url.includes('/themes/fonts/')) return false;
+			if (!url.includes('/palettes/fonts/')) return false;
 			log.push({ t: Date.now() - t0, at: Date.now(), path: url, dest: req.headers['sec-fetch-dest'] ?? null });
 			if (!control) return false;
 			// The control port: the same bytes, never storable, so no fetch can satisfy a later request for them.

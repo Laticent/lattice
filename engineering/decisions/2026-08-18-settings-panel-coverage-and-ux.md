@@ -121,7 +121,7 @@ written had no control at all. This pass closed them:
 
 | Key | Control added | Where |
 |---|---|---|
-| `cards:` | **Card rows** — Auto (each component decides) / Center / Stretch / Top / Spread | Look ▸ More |
+| `cards:` | **Card rows** — Auto (each layout decides) / Center / Stretch / Top / Spread | Look ▸ More |
 | `guards:` | **Text overflow** — Keep all text / Trim to fit | Look ▸ More |
 | `ai-lang:` | **AI writes in** — Auto (follows the deck language) / a language | General |
 | `player-motion:` | **In the exported player** — a toggle, shown only while motion is on | Motion |
@@ -384,7 +384,7 @@ they differ only in whether they carry meaning, which a group heading can say).
 | | Deck | Slide |
 |---|---|---|
 | identity strip (above the pills, always visible) | Deck name · Language | slide № · Reset |
-| **Look** | theme, color mode, size, mode, finish, lift · *more:* corners, claim | canvas, type scale, finish, compact, accent |
+| **Look** | palette, color mode, size, mode, finish, lift · *more:* corners, claim | canvas, type scale, finish, compact, accent |
 | **Accent** | brand bar, bar placement, card rail (+placement), trim, heading rule, eyebrow, headline · *more:* stamp style, tone style | same seven |
 | **Chrome** | header, footer, page numbers, section rail · *more:* logo (+ on/style/scale/x/y), meta line | clean slide, hide header/footer/page/rail |
 | **Motion** | play, style, speed | play, style, speed |
@@ -417,7 +417,7 @@ into an ⓘ affordance beside the label.
 > Auto, or pin left / center / right.
 
 with the ⓘ carrying *"Which way the framing text — eyebrow, heading, rule, subtitle,
-note, key insight, caption — aligns. Auto keeps each component's own default."*
+note, key insight, caption — aligns. Auto keeps each layout's own default."*
 
 **D. The help affordance is a new shared primitive, not a tooltip.**
 `Tip` (`docs/src/components/ui/tooltip.tsx`) is Radix Tooltip, which **does not open
@@ -466,7 +466,7 @@ them, left to right, by how often an author is likely to reach for each:
 
 | | Deck | Slide |
 |---|---|---|
-| 1 | **Look** — theme, color mode, size, mode, finish, card lift · *more:* corners, claim | **Look** — canvas, type scale, finish, compact, accent |
+| 1 | **Look** — palette, color mode, size, mode, finish, card lift · *more:* corners, claim | **Look** — canvas, type scale, finish, compact, accent |
 | 2 | **Chrome** — header, footer, page numbers, section rail, logo (+4 modifiers), meta line | **Notes** — speaker note, caption, description |
 | 3 | **General** — deck name, language, new-slide-on, deck chrome, auto-glossary, default class · *more:* Developer (validation, debug) | **Chrome** — clean slide, hide header / footer / page number / rail |
 | 4 | **Accent** — brand bar, placements, card rail, trim, heading rule, eyebrow, headline · *more:* stamp shape, tone shape | **Marks** — stamp (+shape), tone (+shape), tint, mark |
@@ -514,7 +514,7 @@ word Auto appears, what it resolves to follows it**:
 
 | Where | Before | After |
 |---|---|---|
-| Deck ▸ Theme | `Auto` | `Auto — Cuoio` |
+| Deck ▸ Palette | `Auto` | `Auto — Cuoio` |
 | Deck ▸ Language | `Auto` (value in the tooltip) | `Auto — English (United States)` |
 | Deck ▸ Heading rule | `Auto` | `Auto — hairline` |
 | Slide ▸ Brand bar (deck sets nothing) | `Rainbow` | `Auto — Rainbow` |

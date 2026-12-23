@@ -78,15 +78,15 @@ describe('the previews\' draw host: Mermaid', () => {
 
 	it("forwards a face only when it names a file directly inside one of the engine's font folders, and fetches nothing itself", async () => {
 		const { draw } = await impl();
-		const ok = `${BASE}themes/fonts/outfit-400.woff2`;
+		const ok = `${BASE}palettes/fonts/outfit-400.woff2`;
 		const katex = `${BASE}katex/fonts/KaTeX_Main-Regular.woff2`;
 		const asks = [
 			{ family: 'Outfit', weight: '400', style: 'normal', url: ok },
 			{ family: 'KaTeX_Main', weight: '400', style: 'normal', url: katex },
 			{ family: 'Evil', weight: '400', style: 'normal', url: 'https://evil.example/fonts/x.woff2' },
 			{ family: 'Evil', weight: '400', style: 'normal', url: `${BASE}../../secret/fonts/x.woff2` },
-			{ family: 'Evil', weight: '400', style: 'normal', url: `${BASE}themes/fonts/sub/dir.woff2` },
-			{ family: 'Evil', weight: '400', style: 'normal', url: `${BASE}themes/fonts/not-a-font.js` },
+			{ family: 'Evil', weight: '400', style: 'normal', url: `${BASE}palettes/fonts/sub/dir.woff2` },
+			{ family: 'Evil', weight: '400', style: 'normal', url: `${BASE}palettes/fonts/not-a-font.js` },
 			{ family: 'Outfit', weight: 'bold', style: 'normal', url: ok },
 		];
 		await draw({ ...JOB, fonts: asks });

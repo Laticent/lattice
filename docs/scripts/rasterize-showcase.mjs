@@ -1,12 +1,12 @@
 // Rasterize the landing page's showcase images from committed gallery PDFs.
 //
-// The set is MANIFEST-DRIVEN: any component whose manifest carries
+// The set is MANIFEST-DRIVEN: any layout whose manifest carries
 // `"showcase": { "featured": true }` (or `{ "hero": true }`) is included.
-// Add that flag to a new component's manifest and re-run this script to pull
+// Add that flag to a new layout's manifest and re-run this script to pull
 // it into the landing highlight reel — no edit here required.
 //
-// Source PDFs are the committed per-component galleries at
-// lib/components/<bucket>/<name>/<name>.gallery.{light,dark}.pdf. They are
+// Source PDFs are the committed per-layout galleries at
+// lib/layouts/<bucket>/<name>/<name>.gallery.{light,dark}.pdf. They are
 // vector PDFs and not web-servable, so we rasterize the chosen page with
 // `pdftoppm` (poppler) then crop/compress with sharp to WebP, named
 // public/showcase/<name>.<mode>.webp.
@@ -18,7 +18,7 @@
 //   node docs/scripts/rasterize-showcase.mjs            # (re)write the WebPs
 //   node docs/scripts/rasterize-showcase.mjs --check    # gate: every output exists
 //
-// --check verifies presence (a component was flagged but its image was never
+// --check verifies presence (a layout was flagged but its image was never
 // generated) AND source freshness: scripts/showcase-sources.json records the
 // sha256 of each gallery PDF at generation time, so an engine/theme/sample
 // change that rebuilds a gallery PDF fails the gate until the WebPs are
@@ -40,25 +40,25 @@ import sharp from 'sharp';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
-const componentsDir = join(repoRoot, 'lib', 'components');
+const layoutsDir = join(repoRoot, 'lib', 'layouts');
 const outDir = join(here, '..', 'public', 'showcase');
 
 const require = createRequire(import.meta.url);
-const { componentDir, loadAll, manifestBucket } = require(join(componentsDir, 'index.js'));
+const { layoutDir, loadAll, manifestBucket } = require(join(layoutsDir, 'index.js'));
 
 const MODES = ['light', 'dark'];
 const TARGET_WIDTH = 1600; // ~2x the on-page display width
 const RENDER_DPI = 200; // render high, downscale for crisp edges
 
-// Every component opted into the landing showcase (strip tiles + the hero).
-function showcaseComponents() {
+// Every layout opted into the landing showcase (strip tiles + the hero).
+function showcaseLayouts() {
 	return loadAll()
 		.filter((m) => m.showcase && (m.showcase.featured || m.showcase.hero))
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function srcPdf(m, mode) {
-	return join(componentDir(m, componentsDir), `${m.name}.gallery.${mode}.pdf`);
+	return join(layoutDir(m, layoutsDir), `${m.name}.gallery.${mode}.pdf`);
 }
 const outFile = (name, mode) => join(outDir, `${name}.${mode}.webp`);
 const SOURCES = join(here, 'showcase-sources.json');
@@ -71,7 +71,7 @@ const rel = (file) => file.replace(`${repoRoot}/`, '');
 // script, which cuts the WebP from it. So a gallery that moved (the chart kinds into their plugin,
 // #2997), was renamed, or was newly flagged with a WebP cut locally keeps the WebP and record it
 // has until then. A gallery the bless cannot render is not hidden by this: the bless reports it
-// as a failed first render and the night goes red. What still fails here is a flagged component
+// as a failed first render and the night goes red. What still fails here is a flagged layout
 // with NO WebP or NO record, because then there is nothing to show.
 const waitingForBless = (pdf, rec, webp) => !existsSync(pdf) && Boolean(rec) && existsSync(webp);
 
@@ -80,7 +80,7 @@ function check() {
 	const sources = existsSync(SOURCES) ? JSON.parse(readFileSync(SOURCES, 'utf8')) : null;
 	if (!sources) stale.push(`${SOURCES.replace(`${repoRoot}/`, '')} missing`);
 	const expected = new Set();
-	for (const m of showcaseComponents()) {
+	for (const m of showcaseLayouts()) {
 		const page = m.showcase?.page || 2;
 		for (const mode of MODES) {
 			const key = `${m.name}.${mode}`;
@@ -101,11 +101,11 @@ function check() {
 				stale.push(`${key}: gallery PDF changed since the WebP was generated (drifted render)`);
 		}
 	}
-	if (sources) for (const key of Object.keys(sources)) if (!expected.has(key)) stale.push(`${key}: orphan source record (component un-flagged? remove its WebP too)`);
+	if (sources) for (const key of Object.keys(sources)) if (!expected.has(key)) stale.push(`${key}: orphan source record (layout un-flagged? remove its WebP too)`);
 	if (existsSync(outDir))
 		for (const f of readdirSync(outDir))
 			if (f.endsWith('.webp') && !expected.has(f.replace(/\.webp$/, '')))
-				stale.push(`public/showcase/${f}: zombie asset — no flagged component produces it; delete it`);
+				stale.push(`public/showcase/${f}: zombie asset — no flagged layout produces it; delete it`);
 	if (stale.length) {
 		for (const f of stale) process.stderr.write(`stale: ${f} — run \`node docs/scripts/rasterize-showcase.mjs\`.\n`);
 		process.exit(1);
@@ -122,7 +122,7 @@ async function build() {
 	const prior = existsSync(SOURCES) ? JSON.parse(readFileSync(SOURCES, 'utf8')) : {};
 	let wrote = 0;
 	let waiting = 0;
-	for (const m of showcaseComponents()) {
+	for (const m of showcaseLayouts()) {
 		const page = m.showcase?.page || 2;
 		for (const mode of MODES) {
 			const pdf = srcPdf(m, mode);

@@ -1,0 +1,71 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "use-shortcut",
+  "kind": "helper",
+  "purpose": "useShortcut(combo, handler): a page-wide keyboard shortcut, with mod as ⌘ on Apple platforms and Ctrl elsewhere, that never steals typing.",
+  "whenToUse": [
+    {
+      "title": "The command palette's ⌘K, or any app-wide shortcut",
+      "body": "useShortcut(\"mod+k\", () => setOpen(true)). Show the keys beside the action with kbd."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A bare-key shortcut for a common letter",
+      "body": "A bare key never fires in a text field, but it still surprises a screen-reader user who types to navigate; prefer a modifier."
+    }
+  ],
+  "related": [
+    {
+      "name": "kbd",
+      "when": "shows the keys"
+    },
+    {
+      "name": "command",
+      "when": "the palette a shortcut usually opens"
+    }
+  ],
+  "exports": [
+    "isApple",
+    "matchesShortcut",
+    "useShortcut"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "useShortcut(combo, handler, { enabled })",
+      "type": "hook",
+      "description": "combo is keys joined by +: \"mod+k\", \"shift+?\", \"/\". A modifier combo fires even in a text field; a bare key does not."
+    },
+    {
+      "name": "matchesShortcut(event, combo)",
+      "type": "function",
+      "description": "Whether a keydown is that combo, for a listener of your own."
+    },
+    {
+      "name": "isApple()",
+      "type": "function",
+      "description": "True on macOS and iOS, where mod is ⌘."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [
+      {
+        "keys": "the combo you pass",
+        "action": "runs the handler and stops the browser's own use of the keys"
+      }
+    ],
+    "notes": [
+      "List every shortcut where a user can find it (a menu row with kbd, or a shortcuts dialog)."
+    ]
+  },
+  "states": []
+}

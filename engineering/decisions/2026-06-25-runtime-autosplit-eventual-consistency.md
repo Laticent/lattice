@@ -545,7 +545,7 @@ What shipped (PR on branch `claude/runtime-structural-split`):
   `lib/runtime` published HTML, and Marp preview.
 
 §2.2 (logical addressing) still holds where a surface keeps authored indexing: the Playground's
-component tour groups a split run back into its authored slide. §2.3 (placeholders and eventual
+layout tour groups a split run back into its authored slide. §2.3 (placeholders and eventual
 consistency) and §4 (the reflow footgun) no longer apply, because the split never waits on a
 measurement.
 

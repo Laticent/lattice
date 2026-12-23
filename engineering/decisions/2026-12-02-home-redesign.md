@@ -259,7 +259,7 @@ section's drift demo and why cards: at least 23 KB before the journey picker add
 - **Startup JavaScript ("eager"): about zero added.** The picker is radios and CSS; the motion is
   CSS plus one class from the hero's existing script; the journey slides reuse the
   `FieldCardsLive` loader the room cards use today. This holds only while the hero demo adds no
-  new interactive component. Cutting the "Bring
+  new interactive layout. Cutting the "Bring
   your own model" section and the drift demo may give bytes back.
 - **The live slide moves closer to the top.** `FieldCardsLive` records that a live slide right
   under the hero once kept CI from reaching network idle (#2956). Only the selected panel's slide

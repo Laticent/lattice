@@ -69,7 +69,7 @@ async function download(page: Page, format: 'pdf' | 'pptx' | 'html'): Promise<st
 for (const tag of [' @gecko', ' @webkit-tablet']) {
 	test(`the Studio draws icons in the Lattice Icons font and every export carries it${tag}`, async ({ page }) => {
 		await gotoStudio(page);
-		await setEditorContent(page, `---\ntheme: indaco\n---\n\n${BODY}`);
+		await setEditorContent(page, `---\npalette: indaco\n---\n\n${BODY}`);
 		const frame = livePreview(page);
 		const glyph = frame.locator('.lat-icon-glyph > [data-glyph]').first();
 		await expect(glyph).toBeVisible();
@@ -92,12 +92,12 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 	test(`under font-embedding: system-emoji the Studio's exports carry no icon font and draw the svg${tag}`, async ({ page }) => {
 		await gotoStudio(page);
-		await setEditorContent(page, `---\ntheme: indaco\nfont-embedding: system-emoji\n---\n\n${BODY}`);
+		await setEditorContent(page, `---\npalette: indaco\nfont-embedding: system-emoji\n---\n\n${BODY}`);
 		await expect(livePreview(page).locator('.lat-icon').first()).toBeVisible();
 		const pdf = await download(page, 'pdf');
 		expect(execFileSync('pdffonts', [pdf], { encoding: 'utf8' })).not.toMatch(/LatticeIcons/);
 		// The icon is still on the page, drawn by its <svg>: the page is the `icon: svg` page.
-		await setEditorContent(page, `---\ntheme: indaco\nicon: svg\n---\n\n${BODY}`);
+		await setEditorContent(page, `---\npalette: indaco\nicon: svg\n---\n\n${BODY}`);
 		const svgPdf = await download(page, 'pdf');
 		const a = pixelsOf(svgPdf);
 		const b = pixelsOf(pdf);
@@ -116,7 +116,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			return { p, glyph };
 		};
 		await gotoStudio(page);
-		await setEditorContent(page, `---\ntheme: indaco\n---\n\n${BODY}`);
+		await setEditorContent(page, `---\npalette: indaco\n---\n\n${BODY}`);
 		await expect(livePreview(page).locator('.lat-icon').first()).toBeVisible();
 		const font = await open(await download(page, 'html'));
 		await expect(font.glyph).toBeVisible();
@@ -124,7 +124,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		await expect(font.p.locator('section .lat-icon-svg').first()).toBeHidden();
 		await font.p.close();
 
-		await setEditorContent(page, `---\ntheme: indaco\nfont-embedding: system-emoji\n---\n\n${BODY}`);
+		await setEditorContent(page, `---\npalette: indaco\nfont-embedding: system-emoji\n---\n\n${BODY}`);
 		const system = await open(await download(page, 'html'));
 		await expect(system.glyph).toBeHidden();
 		await expect(system.p.locator('section .lat-icon-svg').first()).toBeVisible();

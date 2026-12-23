@@ -276,7 +276,7 @@ export class BitReader {
 
 export const huffExtend = (v: number, s: number) => (v < 1 << (s - 1) ? v - (1 << s) + 1 : v);
 
-/** What a block decoder needs of its component. */
+/** What a block decoder needs of its layout. */
 export interface BlockTarget {
   coefs: Int16Array;
   /** Per block: 1 once any AC coefficient is nonzero (progressive), so a refinement can skip zero blocks. */

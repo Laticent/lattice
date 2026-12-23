@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildDeckIndex } from '@/lib/deck-outline';
-import { deckChipLabels, presentPageRuns, previewPageRuns } from './page-runs';
+import { presentPageRuns, previewPageRuns, shownPages } from './page-runs';
 import { paneRule } from './pane-pages';
 
 // A portrait panes deck: a plain slide, a hidden slide, a two-heading slide and a columns slide with two panes.
@@ -36,14 +36,14 @@ describe('presentPageRuns', () => {
 	});
 });
 
-describe('deckChipLabels', () => {
-	test('null while a panes deck waits for its rule', () => {
-		expect(deckChipLabels(buildDeckIndex(DECK), null, true, DECK)).toBeNull();
-	});
+describe('shownPages', () => {
 	test('counts shown pages with the rule: the hidden slide takes none', () => {
-		expect(deckChipLabels(buildDeckIndex(DECK), mod, true, DECK)).toEqual({
-			full: '5 pages, more if a slide overflows',
-			short: '5 pages or more',
-		});
+		expect(shownPages(buildDeckIndex(DECK), mod, true, DECK)).toBe(5);
+	});
+	test('counts each pane slide whole until the rule loads', () => {
+		expect(shownPages(buildDeckIndex(DECK), null, true, DECK)).toBe(4);
+	});
+	test('counts only the slides in view', () => {
+		expect(shownPages(buildDeckIndex(DECK), mod, true, DECK, [1, 3])).toBe(2);
 	});
 });

@@ -3,7 +3,7 @@ status: in-progress
 summary: >
   RETRACTION AND CORRECTION. The first version of this note claimed the parity harness had found
   six live defects — an extra line break in every exported math slide, a missing below-note wrap,
-  and the `video` component rendering two different layouts — and concluded that "the string twin
+  and the `video` layout rendering two different layouts — and concluded that "the string twin
   is stale and the DOM implementation is correct." That conclusion was wrong, and it was wrong
   because the harness was measuring the wrong thing, twice over. FIRST, `lib/engine`'s `render()`
   already runs `applyAllToHtml` itself (index.js:381), so feeding `render().html` to both paths

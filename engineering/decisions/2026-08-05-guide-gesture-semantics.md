@@ -11,7 +11,7 @@ companion:
 
 **Date** 2026-08-05 · **Issue** #1418 (round two: `2026-08-05-guide-gesture-vocabulary.md`)
 **Status** implemented · **Scope** `docs/src/components/studio/present-guide.ts`,
-`docs/src/lib/vetrina/{stage,theme}.ts`
+`docs/src/lib/vetrina/{stage,palette}.ts`
 
 Round two gave Guide a vocabulary and picked from it by measuring the target's box. Watching it
 run produced five reports, and they are one report:
@@ -135,8 +135,8 @@ only the resulting geometry knows which happened.
 
 **The header is a range, not a selector** (`headerRange`) — everything before the element's first
 nested block. `cards-grid` ships its card title as a bare text node, `split-compare` and
-`list-criteria` ship a `<strong>`; one range covers both, and a `querySelector` per component would
-be Guide learning the component catalog by heart.
+`list-criteria` ship a `<strong>`; one range covers both, and a `querySelector` per layout would
+be Guide learning the layout catalog by heart.
 
 Where computed styles are unreachable — a parsed document, a torn-down frame — every rule above
 returns "no handle" and the cue falls through to the element's own words. Failing to the previous
@@ -272,7 +272,7 @@ because a survivor nobody can kill teaches you to ignore survivors.
 ### 7.3 What the corpus is not
 
 126 committed decks = `examples/` + `test/integration/baseline-decks/`, which includes the six
-long-running galleries whose *purpose* is to exhibit every component once. It is a component
+long-running galleries whose *purpose* is to exhibit every layout once. It is a layout
 census, not an audience. `marker` at 8.7% is partly gallery composition; a boardroom deck is
 titles, bullets and a stat, where this machinery mostly reduces to "name the bullet". Every cue is
 weighted equally, so a large gallery deck counts for more than a real one.

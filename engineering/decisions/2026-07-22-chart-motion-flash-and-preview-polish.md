@@ -63,7 +63,7 @@ without the `.scene-live` preference.
 
 ### 4. Replay-on-enter — already satisfied by the architecture (chosen: plays in Present, not editor)
 
-No new machinery. Present's `PresentOverlay` renders its OWN `DeckPreview`, a separate component instance
+No new machinery. Present's `PresentOverlay` renders its OWN `DeckPreview`, a separate layout instance
 with its OWN `createAnimaScenes` (→ its own `played` signature set). So each chart plays the FIRST time
 it's reached while presenting (its signature isn't in Present's fresh played set), even if it was
 previewed in the editor earlier. The editor's separate played set suppresses a restart on every

@@ -13,7 +13,7 @@ import { expect, gotoStudio, livePreview, railButtons, setEditorContent, test } 
 // page, and the ‹ › verbs step through the split. Both widths the Studio lays out differently.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'size: 9:16',
 	'pagination: true',
 	'---',

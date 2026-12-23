@@ -64,22 +64,22 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   mirrors this in [lattice.js](../lattice.js).
   This intentionally diverges from Marpit's spec.
 - **Triggered by:** Any `class: <value>` in deck front matter — except a value the
-  register refuses: a COMPONENT name (it would claim every slide's layout, and collide
+  register refuses: a LAYOUT name (it would claim every slide's layout, and collide
   with the ones naming their own) or a color word (`dark`, `light`, `print`; a deck's color is
   `color-mode:`). Both are filtered where the register is read and reported by the deck linter
-  (`deck-wide-component`, `deck-class-color-mode`); see `lib/core/deck-class-register.js`.
+  (`deck-wide-layout`, `deck-class-color-mode`); see `lib/core/deck-class-register.js`.
 - **Removable when:** Never — Marpit's spec won't change. Could be
   retired if all decks moved to `theme: <name>-dark` or `style:` for
   whole-deck modifiers, but the directive is a real convenience.
 - **Commits:** `f9068a7` (plugin), `b502bcc` (emulator parsing).
 
-## Marpit theme prefixer mangles `:is(...)` and `:where(...)` as a leading selector
+## Marpit palette prefixer mangles `:is(...)` and `:where(...)` as a leading selector
 
 - **Symptom:** A CSS rule like `:is(section.A, section.B) > p { … }`
   or `:where(.chart-frame) > .chart-status { … }` silently fails when
   applied via Marpit's themeSet, even though the same rule works in
   plain CSS. No build error; the rule just never fires.
-- **Cause:** Marpit's prefixer rewrites every theme rule to scope it
+- **Cause:** Marpit's prefixer rewrites every palette rule to scope it
   to the slide root, prepending `div#:$p > svg > foreignobject >
   section`. Its pattern only recognizes a single leading `section` or
   known type — when the selector starts with `:is(...)` or `:where(...)`,
@@ -95,7 +95,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   its own leftmost combinator (`section.X` → `article.lattice > section.X …`;
   `figure.Y` → `article.lattice > section figure.Y …`). A leading `:is()` is
   therefore SAFE on our engine now; the chart family relies on it (every
-  component leads with `:is(section.<comp>, figure.chart-frame)`, the Read·Article
+  layout leads with `:is(section.<comp>, figure.chart-frame)`, the Read·Article
   re-host broadening). Guard: [test/unit/engine/css-scope.test.js](../test/unit/engine/css-scope.test.js).
   The `figure.Y` arm is still packed UNDER a slide, which is harmless in the preview (no
   re-hosted figure exists there) and wrong for the exported player, where Read·Article
@@ -104,7 +104,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **⚠️ The earlier claim here that this was "VS Code Marp preview-only / PDF
   export looks correct" was WRONG, and that false sense of immunity is exactly
   what let it ship.** It ALSO broke our own deployed playground/Studio/Player:
-  the mis-scoped rule never applied, a component-local token it defined
+  the mis-scoped rule never applied, a layout-local token it defined
   (`--map-base`, quadrant's `--cell-*`, radar's base) stayed undefined, and every
   SVG fill reading it fell to SVG's **black** initial value — the map/quadrant/
   radar "black tiles." (PDF/emulator was genuinely fine: there each `section` IS
@@ -114,7 +114,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   with the leading `section.X` repeated for each branch —
   `section.A > p, section.B > p { … }`. Note `section:where(:not(.A)…)` is OK —
   the leading combinator is `section`, not `:where()`.
-- **Triggered by:** Any theme CSS rule whose first selector is
+- **Triggered by:** Any palette CSS rule whose first selector is
   `:is(...)` or `:where(...)`, rendered through Marpit's own prefixer
   (our engine now handles it).
 - **Removable when:** Marpit's prefixer changes its leading-selector
@@ -123,13 +123,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (commit body §"Marpit theme-scoper"), `43df18b` (owned-engine `packTheme`
   distribution + regression test).
 
-## A slide renders with NO canvas — white paper, invisible text — on a third-party theme
+## A slide renders with NO canvas — white paper, invisible text — on a third-party palette
 
 - **Symptom:** A `_class: dark` slide, a `divider`, or a `code` panel renders
   with no background at all: white paper, near-white display type on it,
-  around 1:1 contrast. Only on some themes; the shipped palettes are fine.
+  around 1:1 contrast. Only on some palettes; the shipped palettes are fine.
   The ribbon/rail is missing too, but that is not the interesting part.
-- **Cause:** The theme is missing a token the engine paints with — `--spectrum`,
+- **Cause:** The palette is missing a token the engine paints with — `--spectrum`,
   `--spectrum-vertical`, or `--accent` (which has no engine `:root` default at
   all) — and the engine read it inside a `background:` **shorthand** that also
   carried the canvas, e.g.
@@ -144,44 +144,44 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `compare-code` panels) paint `background-color:` and `background-image:` as
   **longhands**, so a missing token costs the decoration alone. Pinned by
   `test/unit/palette/spectrum-shorthand-safety.test.js`. If you are writing a
-  new rule: never put a theme token that may be absent in a shorthand
+  new rule: never put a palette token that may be absent in a shorthand
   alongside something load-bearing.
-- **Triggered by:** any theme the generator's contract doesn't cover — a
-  third-party theme, a hand-edited palette, an imported asset bundle. A
-  Studio-generated theme also did this until #1535 taught `deriveTheme` to
+- **Triggered by:** any palette the generator's contract doesn't cover — a
+  third-party palette, a hand-edited palette, an imported asset bundle. A
+  Studio-generated palette also did this until #1535 taught `deriveTheme` to
   emit the family.
 - **Removable when:** never — it is how `var()` is specified. The discipline
   is the mitigation.
 - **See:** `decisions/2026-08-10-spectrum-out-of-the-background-shorthand.md`,
   `decisions/2026-08-10-no-safe-default-token-contract.md`.
 
-## Front-matter `style:` directive specificity vs. theme :root
+## Front-matter `style:` directive specificity vs. palette :root
 
 - **Symptom:** Author writes `style: ":root{color-scheme:dark}"` to
-  flip the deck dark, but the theme's own `:root { color-scheme: light }`
+  flip the deck dark, but the palette's own `:root { color-scheme: light }`
   wins and the deck stays light.
 - **Cause:** Both rules have selector specificity (0,0,1) and are
   scoped identically by Marpit. Source order then decides — and the
-  theme CSS often appears AFTER the user's `style:` block in the
-  rendered output, so the theme wins.
-- **Mitigation:** Theme defaults that are meant to be overridable use
-  `:where(:root) { … }` in [themes/cuoio/cuoio.css:64](../themes/cuoio/cuoio.css#L64)
-  and [themes/indaco/indaco.css:58](../themes/indaco/indaco.css#L58). `:where()`
+  palette CSS often appears AFTER the user's `style:` block in the
+  rendered output, so the palette wins.
+- **Mitigation:** Palette defaults that are meant to be overridable use
+  `:where(:root) { … }` in [palettes/cuoio/cuoio.css:64](../palettes/cuoio/cuoio.css#L64)
+  and [palettes/indaco/indaco.css:58](../palettes/indaco/indaco.css#L58). `:where()`
   has zero specificity, so any plain `:root` declaration the author
   injects wins regardless of source order.
 - **Triggered by:** `style:` directive in deck front matter.
 - **Removable when:** Marp guarantees user `style:` content always
-  appears after theme CSS (it doesn't, intentionally).
+  appears after palette CSS (it doesn't, intentionally).
 - **Commits:** `6276665`.
 
-## A theme rule gated on `:root[…]` silently does nothing in a Marp render
+## A palette rule gated on `:root[…]` silently does nothing in a Marp render
 
 - **Symptom:** a CSS rule whose prelude starts with `:root[data-…]` (or any
   non-`section` compound) works in the engine, the live preview, and the emulator's
   own export — and has NO effect in an Export-to-Marp bundle rendered by marp-cli.
   Nothing errors; the rule is simply never applied. Found when the `reader` overflow
   treatment landed and a delivered PDF kept the red author ring.
-- **Cause:** marp-core scopes every theme rule off its **leftmost compound**. A
+- **Cause:** marp-core scopes every palette rule off its **leftmost compound**. A
   literal leading `section` is understood as the slide itself; anything else is
   rewritten as a slide DESCENDANT. `:root[data-lattice-overflow-marker="reader"]
   section.overflow` came out of a real marp-cli render as
@@ -195,30 +195,30 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   check the rendered HTML — `marp deck.md --html -o out.html` then grep the emitted
   prelude — rather than assuming the selector survived.
 
-## marp-cli ignores `theme:` front matter unless the theme is registered (Export-to-Marp bundles)
+## marp-cli ignores `theme:` front matter unless the palette is registered (Export-to-Marp bundles)
 
 - **Symptom:** A recipient renders an Export-to-Marp bundle with
-  marp-cli and the deck specifies `theme: mustard` (or any other named
-  theme), but the marp-cli PDF render comes out with white background,
+  marp-cli and the deck specifies `palette: mustard` (or any other named
+  palette), but the marp-cli PDF render comes out with white background,
   black text, and no palette tokens — looks like dark mode is broken,
-  or like the theme silently failed. The same deck rendered through the
+  or like the palette silently failed. The same deck rendered through the
   owned engine (`lattice.js`) looks fine.
-- **Cause:** marp-cli only resolves theme names to files registered in
-  its `themeSet` (or passed via `--theme-set`). If the theme file isn't
-  registered, marp-cli falls back to no theme — every color token
+- **Cause:** marp-cli only resolves palette names to files registered in
+  its `themeSet` (or passed via `--theme-set`). If the palette file isn't
+  registered, marp-cli falls back to no palette — every color token
   (`--bg`, `--text-body`, etc.) is undefined and the defaults render as
   browser defaults. The owned-engine path doesn't have this problem:
-  theme registration is handled by the engine's ThemeStore
+  palette registration is handled by the engine's ThemeStore
   (`lib/engine/themes.js`), which loads `lattice.css` (which `@import`s
-  the theme via the palette positional argument) directly.
+  the palette via the palette positional argument) directly.
 - **Mitigation:** The `lib/export/marp-bundle.js` exporter emits an
-  Export-to-Marp bundle that registers every bundled theme so a
-  recipient's marp-cli render resolves the named theme. A bundle that
-  ships a new theme must register it the same way, or the recipient's
+  Export-to-Marp bundle that registers every bundled palette so a
+  recipient's marp-cli render resolves the named palette. A bundle that
+  ships a new palette must register it the same way, or the recipient's
   marp-cli won't find it.
 - **Triggered by:** A recipient rendering an Export-to-Marp bundle
-  whose front-matter `theme:` names a theme marp-cli can't resolve.
-- **Removable when:** marp-cli supports theme auto-discovery from a
+  whose front-matter `theme:` names a palette marp-cli can't resolve.
+- **Removable when:** marp-cli supports palette auto-discovery from a
   directory glob.
 - **Commits:** `3fa0462`, `6aad1e6`.
 

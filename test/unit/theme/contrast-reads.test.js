@@ -1,5 +1,5 @@
 /**
- * lib/theme/contrast.js `resolveVars` reads `light-dark(a, b)` and `var(--x)` through the CSS tokenizer (Segno P5a),
+ * lib/palette/contrast.js `resolveVars` reads `light-dark(a, b)` and `var(--x)` through the CSS tokenizer (Segno P5a),
  * held to the two regexes it replaced (copied below as they stood on `main` dbc4d73a) on every shipped palette's
  * tokens, in both modes; and pinned where the tokenizer reads as CSS does and the regexes did not.
  */
@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { resolveVars } = require('../../../lib/theme/contrast.js');
+const { resolveVars } = require('../../../lib/palette/contrast.js');
 const { stripCssComments } = require('../../../lib/core/css-comments.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -45,7 +45,7 @@ function rootVars(css) {
 }
 
 test('resolveVars: the same map as the regexes on every shipped palette, both modes', () => {
-  const dir = path.join(ROOT, 'themes');
+  const dir = path.join(ROOT, 'palettes');
   let palettes = 0;
   let lightDark = 0;
   const fixed = new Set();

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { A11Y_THEMES, BUILTIN_PALETTES, CURATED, MORE_THEMES } from './palettes';
 import { PALETTE_DOTS } from './ThemePicker';
 
-// Both the grouping and the swatches are now GENERATED from themes/*.manifest.json
+// Both the grouping and the swatches are now GENERATED from palettes/*.manifest.json
 // (tools/build-theme-catalog.js → palettes.generated.ts), so the drift this suite was
 // written to catch — add a palette to one hand-kept list, forget the other, ship a
 // menu item with `color={undefined}` — is structurally impossible: they come from one

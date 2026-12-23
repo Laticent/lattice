@@ -15,7 +15,7 @@ describe('deck round-trip (one document)', () => {
 	it('preserves directives, front-matter, slide order, and a KPI slide', () => {
 		const source = [
 			'---',
-			'theme: indaco',
+			'palette: indaco',
 			'---',
 			'',
 			'<!-- @meta{layout=title} -->',
@@ -46,7 +46,7 @@ describe('deck round-trip (one document)', () => {
 			'- Two',
 		].join('\n');
 		const out = rt(source);
-		expect(out).toContain('theme: indaco'); // front-matter kept
+		expect(out).toContain('palette: indaco'); // front-matter kept
 		expect(out).toContain('<!-- @meta{layout=title} -->');
 		expect(out).toContain('<!-- @meta{layout=kpi} -->');
 		expect(out).toContain('<!-- @meta{layout=content} -->');

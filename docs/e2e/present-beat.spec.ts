@@ -305,7 +305,7 @@ test.describe('Present — a deck carries its own pace', () => {
 		await gotoStudio(page);
 		await setEditorContent(
 			page,
-			['---', 'marp: true', 'theme: indaco', 'pace: deliberate', '---', '', '# One', '', 'Growth held.', '', '---', '', '# Two', '', 'Spend stayed disciplined.', ''].join('\n'),
+			['---', 'marp: true', 'palette: indaco', 'pace: deliberate', '---', '', '# One', '', 'Growth held.', '', '---', '', '# Two', '', 'Spend stayed disciplined.', ''].join('\n'),
 		);
 
 		await page.getByRole('button', { name: 'Present', exact: true }).click();
@@ -367,7 +367,7 @@ test.describe('Present — the beat before the next slide', () => {
 		await gotoStudio(page);
 		await setEditorContent(
 			page,
-			['---', 'marp: true', 'theme: indaco', 'pace: brisk', '---', '', '# One', '', 'Growth held.', '', '---', '', '# Two', '', 'Spend stayed disciplined.', '', '---', '', '# Three', '', 'The plan holds.', ''].join('\n'),
+			['---', 'marp: true', 'palette: indaco', 'pace: brisk', '---', '', '# One', '', 'Growth held.', '', '---', '', '# Two', '', 'Spend stayed disciplined.', '', '---', '', '# Three', '', 'The plan holds.', ''].join('\n'),
 		);
 		await page.getByRole('button', { name: 'Present', exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: 'Present' });

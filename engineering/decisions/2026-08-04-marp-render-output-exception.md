@@ -196,7 +196,7 @@ license texts.** This is separate from everything above, more clear-cut, and was
 found while checking the scope of the question.
 
 `lib/core/marp-bundle.js`'s README manifest lists the bundle's contents:
-`lattice.css`, `themes/`, `fonts/`, `lattice-runtime.min.js`,
+`lattice.css`, `palettes/`, `fonts/`, `lattice-runtime.min.js`,
 `mermaid-v11.min.js`, config, `package.json`. **There is no `LICENSE`, no
 `NOTICE.md`, and no `THIRD-PARTY-LICENSES.txt`** — grep `tools/export-marp.js`
 and `lib/core/marp-bundle.js` for "LICENSE" and there are zero hits.

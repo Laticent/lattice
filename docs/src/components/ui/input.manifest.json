@@ -75,7 +75,7 @@
     "notes": [
       "Name it with a Label or aria-label.",
       "aria-invalid draws the destructive border and ring.",
-      "With the software keyboard up, a field in a bottom sheet can sit behind it: the kit's sheet does not lift above the keyboard yet. keyboard-inset publishes --kb and --vvh for a panel you build. Checked in WebKit only."
+      "With the software keyboard up, a bottom sheet lifts above it while a field in it has focus. For a panel you build, keyboard-inset publishes --kb and --vvh. Checked in WebKit only, with a simulated keyboard."
     ]
   },
   "states": [

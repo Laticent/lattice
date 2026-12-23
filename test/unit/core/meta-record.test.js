@@ -9,7 +9,7 @@ const m = { ...require('../../../lib/core/meta-record.mjs'), ...require('../../.
 const { scanWork } = require('../../helpers/work-count');
 const { assertLinearRegexes } = require('../../helpers/regex-trace');
 
-const SRC = '---\ntheme: indaco\n---\n\n<!-- @meta{class=dark, carry} -->\n<!-- @meta{footer=One} -->\n\n# A\n\n---\n\n<!-- @meta{layout=cards} -->\n\n# B\n\n---\n\n# C\n';
+const SRC = '---\npalette: indaco\n---\n\n<!-- @meta{class=dark, carry} -->\n<!-- @meta{footer=One} -->\n\n# A\n\n---\n\n<!-- @meta{layout=cards} -->\n\n# B\n\n---\n\n# C\n';
 
 describe('scanMetaSource', () => {
   const slides = m.scanMetaSource(SRC).slides.slice(2);
@@ -109,7 +109,7 @@ describe('commentBlocks: the directive editors read what the engine reads', () =
     assert.deepEqual(m.commentBlocks(src).map((c) => c.body.trim()), ['_class: d', '_class: e']);
   });
   test('offsets index the chunk as given: a BOM, CRLF line ends and front matter', () => {
-    const src = '\uFEFF---\r\ntheme: x\r\n---\r\n\r\n<!-- _class: a -->\r\n<!--\r\none -->\r\n';
+    const src = '\uFEFF---\r\npalette: x\r\n---\r\n\r\n<!-- _class: a -->\r\n<!--\r\none -->\r\n';
     const found = m.commentBlocks(src);
     assert.deepEqual(found.map((c) => src.slice(c.start, c.end)), ['<!-- _class: a -->', '<!--\r\none -->']);
     assert.deepEqual(found.map((c) => src.slice(c.bodyStart, c.bodyStart + c.body.length)), found.map((c) => c.body));
@@ -405,7 +405,7 @@ test('a comment with a second directive line reads as the engine reads it: since
   const { readMetaField, writeMeta } = await import('../../../lib/core/meta-edit.mjs');
   const { createEngine } = require('../../../lib/engine');
   const c = '<!-- _class: stats\n_footer: Q3 -->\n\n# A\n';
-  const html = createEngine().render(`---\ntheme: indaco\n---\n\n${c}`).html;
+  const html = createEngine().render(`---\npalette: indaco\n---\n\n${c}`).html;
   assert.doesNotMatch(html, /data-footer=/);
   assert.doesNotMatch(html.split('</section>')[0], /class="stats/);
   assert.equal(readMetaField(c, 'class').value, '');
@@ -415,5 +415,5 @@ test('a comment with a second directive line reads as the engine reads it: since
   const out = writeMeta(c, { footer: 'Q4' });
   const text = typeof out === 'string' ? out : out.text;
   assert.ok(text.includes('<!-- _class: stats\n_footer: Q3 -->'));
-  assert.match(createEngine().render(`---\ntheme: indaco\n---\n\n${text}`).html, /data-footer="Q4"/);
+  assert.match(createEngine().render(`---\npalette: indaco\n---\n\n${text}`).html, /data-footer="Q4"/);
 });

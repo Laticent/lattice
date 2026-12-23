@@ -22,7 +22,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/examples/image-plugin.md
     note: Every seat, every frame and a finish, tone and size on each.
   - label: The image slide
-    href: https://github.com/Laticent/lattice/blob/main/lib/components/imagery/image/image.docs.md
+    href: https://github.com/Laticent/lattice/blob/main/lib/layouts/imagery/image/image.docs.md
     note: The slide class whose photo panel a record fills.
   - label: Why the address comes only from your record
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-media-plugins.md
@@ -59,7 +59,7 @@ examples:
       `@image{sample:photo-pano.jpg, description="A panorama of the lake", meridian}`
   - key: tone
     label: A tone in the deck's colors
-    caption: Duotone recolors the picture in the theme's own ink, inside a single keyline.
+    caption: Duotone recolors the picture in the palette's own ink, inside a single keyline.
     sample: |
       <!-- @meta{content} -->
 

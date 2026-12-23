@@ -88,7 +88,7 @@ test('@smoke a described drawing arrives as named parts with a plan that already
 	const parts = page.getByRole('listbox', { name: 'Parts, grouped by beat' });
 	await expect(parts).toBeVisible();
 	await expect(parts.getByRole('option')).toHaveCount(3);
-	// Filter on the OPTION, not on the text: the inspector is one component placed by breakpoint and
+	// Filter on the OPTION, not on the text: the inspector is one layout placed by breakpoint and
 	// both halves sit in the DOM at every width, so a bare text match finds the row and the panel.
 	await expect(parts.getByRole('option').filter({ hasText: 'Draft Box' })).toHaveCount(1);
 	await expect(parts.getByRole('option').filter({ hasText: 'Review Box' })).toHaveCount(1);

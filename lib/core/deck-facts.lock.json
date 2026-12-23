@@ -16,6 +16,11 @@
       "type": "record",
       "since": 1
     },
+    "deck.palette": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
     "deck.lang": {
       "tier": "deck",
       "type": "record",

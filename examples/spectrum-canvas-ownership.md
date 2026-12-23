@@ -1,7 +1,7 @@
 ---
 marp: true
 size: portrait
-theme: indaco
+palette: indaco
 color-mode: dark
 spectrum: off
 finish: atrium

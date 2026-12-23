@@ -10,7 +10,7 @@ summary: Surface-aware contrast contract for the inline-code chip, plus the cros
 **Scope:** `lib/base/base.elements.css` (the `section code` chip rule),
 `lib/base/base.tokens.css` (new `--code-inline-*` token seam),
 `lib/base/base.modifiers.css` (per-surface ink rebinds + the pill arm),
-all 13 `themes/*.css` (curated chip ink), and
+all 13 `palettes/*.css` (curated chip ink), and
 `lib/transformers/pill-tag.js` + registry (the pill over-match fix — the one
 non-CSS part). The chip/contrast work is CSS-only; the pill fix adds a shared
 transformer across all three render paths.
@@ -44,7 +44,7 @@ Three concrete failure modes (visual probe in `.scratch/inline-code-probe.md`):
   `closing` bookends and `split-panel .panel-left` paint a dark surface via
   `--bg-dark` but leave `color-scheme` light, so `--bg-alt`/`--accent` resolve
   to their light values → a bright chip on a dark field. (The `.dark` *modifier*
-  and fully-dark themes like carbone are fine: they flip `color-scheme`, so the
+  and fully-dark palettes like carbone are fine: they flip `color-scheme`, so the
   light-dark() tokens follow.)
 - **B — `--bg-alt`-filled surfaces.** Cards, glossary, citation blockquote, and
   `obligation-matrix.asymmetric` fill with `--bg-alt`; the chip's own fill is
@@ -53,8 +53,8 @@ Three concrete failure modes (visual probe in `.scratch/inline-code-probe.md`):
   `--accent-soft`; the chip's grey `--bg-alt` fill clashes and the ink sits on
   an unaudited surface.
 
-Contrast was audited for the wrong pair: themes document `--accent`-on-`--bg`,
-but the chip rides `--bg-alt` (darker), costing every theme 0.4–0.8 of ratio.
+Contrast was audited for the wrong pair: palettes document `--accent`-on-`--bg`,
+but the chip rides `--bg-alt` (darker), costing every palette 0.4–0.8 of ratio.
 **mustard** fell to **3.89:1 — below the WCAG AA 4.5:1 floor** — violating
 Lattice's "AA throughout" promise. There was no token seam to retune the chip
 (`--code-bg`/`--code-text` are reserved for the *fenced block* panel).
@@ -88,7 +88,7 @@ section.split-panel.metric .panel-right code { --code-inline-fg: var(--on-dark-p
 section.divider.light code { --code-inline-fg: var(--accent); }   /* bright-canvas variant */
 ```
 
-**4. Curate `--code-inline-fg` per theme — do not settle for the accent
+**4. Curate `--code-inline-fg` per palette — do not settle for the accent
 default.** Every palette declares an explicit, AA-audited chip ink (light +
 dark), like `--accent` and the state trio. The chip ink is "ink, not fill": a
 deeper rendition of the brand hue. Where the raw accent cleared ≥5:1 on the
@@ -98,11 +98,11 @@ light ink is deepened toward the brand hue (brina `#386076`, cuoio `#765710`,
 indaco `#006599`, laguna `#00636C`, magnolia `#8B404A`, mustard `#6A5112`) or
 the dark ink is lifted (burgundy `#CD838E`). Target: ≥5.0:1 on the card wash —
 margin over the 4.5:1 AA floor — in both light and dark mode. Ratios are
-documented inline in each theme. The wash percentages (10% fill / 22% border)
-stay structural and shared; only the ink is a per-theme palette decision.
+documented inline in each palette. The wash percentages (10% fill / 22% border)
+stay structural and shared; only the ink is a per-palette decision.
 
 The audit method (chip ink on a 10% currentColor wash over the surface) and the
-full per-theme table are reproducible from the surface tokens; the card surface
+full per-palette table are reproducible from the surface tokens; the card surface
 (`--bg-alt`) is the conservative worst case (it is darker than `--bg` in light
 mode and lighter in dark mode, and `--accent-soft` sits between them).
 
@@ -144,11 +144,11 @@ info and mute, plus the underline. The colors are hand-picked per palette, not d
   inside `:where()`, `:is()` or `:not()`.
 - The chip's islands are the link's islands too: each rule here that rebinds `--code-inline` selects `:is(code, a)` and
   sets `--link` and `--link-visited` to that ink (on a single-ink field, visited and unvisited share it; the underline
-  marks the link). The five component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
+  marks the link). The five layout fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
   chevron and converge labels, pricing's badge, redline's note marker) and image text do the same, which fixes the chip
-  there too. A redline insertion or deletion hands links its own ink (`--pass`, `--text-heading`): the theme link fell
+  there too. A redline insertion or deletion hands links its own ink (`--pass`, `--text-heading`): the palette link fell
   to 4.07–4.44:1 on those status tints. In print the accent covers are de-flooded to the light `--bg-inverse`, so their island skips `.print` and
   the print band's ink applies.
-- Measured: `test/unit/palette/link-ink-aa.test.js` (every theme and mode: AA on canvas, card, accent-soft and the dark
+- Measured: `test/unit/palette/link-ink-aa.test.js` (every palette and mode: AA on canvas, card, accent-soft and the dark
   panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color; within ±15° of the brand hue in each mode); `tools/check-player-contrast.js` on the
   demo deck in every base palette and an a11y one as `color-mode: system`: 0 below AA, as exported and after the toggle.

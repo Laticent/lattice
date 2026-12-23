@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 color-mode: dark
 footer: "Laticent · charts explained, not just read"

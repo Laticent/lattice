@@ -70,10 +70,11 @@ export default function SlideExpandDialog({
 	// fits the whole slide instead of pushing the title and close button off the screen. On a
 	// screen under 30rem tall the hint row goes and the padding tightens, so the chrome is
 	// 3.5rem and the slide gets most of the height (about 520px across on a sideways iPhone).
+	// `max-h-dvh`: that sum already fits the window, and the shared dialog's cap (the window less 2rem) cut the slide.
 	return (
 		<Dialog open onOpenChange={(o) => !o && onClose()}>
 			<DialogContent
-				className="max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px,calc((100dvh_-_8rem)_*_16_/_9))] sm:p-5 sm:pt-12 [@media(max-height:30rem)]:max-w-[min(92vw,calc((100dvh_-_3.5rem)_*_16_/_9))] [@media(max-height:30rem)]:p-2 [@media(max-height:30rem)]:pt-10"
+				className="max-h-dvh max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px,calc((100dvh_-_8rem)_*_16_/_9))] sm:p-5 sm:pt-12 [@media(max-height:30rem)]:max-w-[min(92vw,calc((100dvh_-_3.5rem)_*_16_/_9))] [@media(max-height:30rem)]:p-2 [@media(max-height:30rem)]:pt-10"
 				onCloseAutoFocus={(e) => e.preventDefault()}
 				showCloseButton={false}
 			>

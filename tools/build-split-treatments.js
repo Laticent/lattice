@@ -3,9 +3,9 @@
 /**
  * build-split-treatments.js — regenerate §0c's treatment table in
  * engineering/decisions/2026-07-22-structure-derived-split-patterns.md from
- * `TREATMENTS` in lib/core/split-facts.js and the live component catalog.
+ * `TREATMENTS` in lib/core/split-facts.js and the live layout catalog.
  *
- * WHY THIS EXISTS. §0c is titled "every one of the 59 components has a treatment".
+ * WHY THIS EXISTS. §0c is titled "every one of the 59 layouts has a treatment".
  * The catalog is 61. `matrix-grid` and `premise` appeared nowhere in the prose —
  * their placement existed only in `split-facts.js`. `roadmap` was recorded *atomic*
  * a release after #1209 moved the code to *read-across*. Three drifts in one table,
@@ -17,15 +17,15 @@
  * `checkSplitOracle` exists at all), which made the prose a SECOND copy of the same
  * decision. This renders the prose from that one copy instead:
  *
- *   TREATMENTS       — which treatment each component gets (the decision)
+ *   TREATMENTS       — which treatment each layout gets (the decision)
  *   TREATMENT_LABELS — how §0c says each treatment (the row headings, in §0c order)
- *   TREATMENT_NOTES  — the per-component annotations §0c's table carried by hand
- *   the manifests    — whether the component is ENROLLED (has a capacity axis or a
+ *   TREATMENT_NOTES  — the per-layout annotations §0c's table carried by hand
+ *   the manifests    — whether the layout is ENROLLED (has a capacity axis or a
  *                      split recipe), which is what decides whether its placement is
  *                      live or still rings
  *
  * The ° marker is the one that used to be hand-set (as †) and go stale: it means
- * "this treatment implies a seam, but the component carries no opt-in today, so it
+ * "this treatment implies a seam, but the layout carries no opt-in today, so it
  * rings". It is now derived from the manifests on every build, so the §0c follow-on
  * list ("opt-in backfill") can never silently complete or silently grow.
  *
@@ -46,9 +46,9 @@ const {
   TREATMENTS, TREATMENT_LABELS, TREATMENT_NOTES, splitFactsFor,
 } = require('../lib/core/split-facts');
 
-/** Every component's placement + whether its manifest actually opts into splitting. */
+/** Every layout's placement + whether its manifest actually opts into splitting. */
 function collect() {
-  const manifests = require('../lib/components').loadAll(path.join(ROOT, 'lib', 'components'));
+  const manifests = require('../lib/layouts').loadAll(path.join(ROOT, 'lib', 'layouts'));
   const rows = [];
   const errors = [];
   for (const m of manifests) {
@@ -63,18 +63,18 @@ function collect() {
     }
     rows.push({ name: m.name, treatment, enrolled: splitFactsFor(m).enrolled });
   }
-  // A label with no component is a row §0c would render empty — almost always a
+  // A label with no layout is a row §0c would render empty — almost always a
   // treatment that was retired in the map and left behind in the labels.
   for (const t of Object.keys(TREATMENT_LABELS)) {
     if (!rows.some((r) => r.treatment === t)) {
-      errors.push(`treatment '${t}' has a TREATMENT_LABELS entry but no component — remove the stale label.`);
+      errors.push(`treatment '${t}' has a TREATMENT_LABELS entry but no layout — remove the stale label.`);
     }
   }
   return { rows, errors };
 }
 
 /**
- * The treatments that describe a PAGINATION — a seam the component has to opt into
+ * The treatments that describe a PAGINATION — a seam the layout has to opt into
  * for its own placement to be live. These are the only ones where "not enrolled"
  * is a gap rather than the design:
  *
@@ -91,11 +91,11 @@ function collect() {
  */
 const PAGINATING = Object.freeze(['list-light', 'list-heavy', 'record', 'connected']);
 
-/** Does this placement describe a split the component has not opted into? */
+/** Does this placement describe a split the layout has not opted into? */
 const ringsAgainstPlacement = (r) => !r.enrolled && PAGINATING.includes(r.treatment);
 
 function render(rows) {
-  const lines = [BEGIN, '', '| Treatment | Components |', '|---|---|'];
+  const lines = [BEGIN, '', '| Treatment | Layouts |', '|---|---|'];
   for (const [treatment, label] of Object.entries(TREATMENT_LABELS)) {
     const members = rows
       .filter((r) => r.treatment === treatment)
@@ -108,9 +108,9 @@ function render(rows) {
       });
     lines.push(`| ${label} | ${members.join(' · ')} |`);
   }
-  // NO TOTALS IN THE FOOTER (#1594). This line used to open `_N components, all
+  // NO TOTALS IN THE FOOTER (#1594). This line used to open `_N layouts, all
   // placed._` and close `_… M carry it now._` — two aggregates over every manifest,
-  // in a COMMITTED, byte-gated file. Two PRs each adding a component both write the
+  // in a COMMITTED, byte-gated file. Two PRs each adding a layout both write the
   // same N+1, git's three-way merge takes the identical line from both sides without
   // a conflict, and the committed number lands one short — which `build:check` then
   // rejects inside the merge queue, ejecting a PR that was green on its own head.
@@ -119,9 +119,9 @@ function render(rows) {
   // survives as a claim, and `checkSplitOracle` is what actually enforces it.
   lines.push(
     '',
-    '_Every component is placed. **Generated** by `npm run split:treatments` from '
+    '_Every layout is placed. **Generated** by `npm run split:treatments` from '
     + '`TREATMENTS` in `lib/core/split-facts.js` — edit that map, not this table; `build:check` '
-    + 'fails on drift. A `°` marks a component whose treatment describes a split it has **not '
+    + 'fails on drift. A `°` marks a layout whose treatment describes a split it has **not '
     + 'opted into** — no `capacity` axis and no `split` recipe, so it rings on overflow today '
     + '(the "opt-in backfill" follow-on below)._',
     '',
@@ -150,7 +150,7 @@ function main(argv) {
   const doc = fs.readFileSync(DOC, 'utf8');
   const next = splice(doc, render(rows));
   if (next === doc) {
-    process.stdout.write(`split-treatments OK — ${rows.length} components placed, §0c current.\n`);
+    process.stdout.write(`split-treatments OK — ${rows.length} layouts placed, §0c current.\n`);
     return 0;
   }
   if (check) {

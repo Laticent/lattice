@@ -13,7 +13,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test }
 
 test.describe.configure({ timeout: 300_000 });
 
-const DECK = '---\ntheme: indaco\n---\n\n## A plot\n\n```functionplot\n{ "data": [{ "fn": "x^2" }, { "fn": "sin(x)" }], "grid": true }\n```\n';
+const DECK = '---\npalette: indaco\n---\n\n## A plot\n\n```functionplot\n{ "data": [{ "fn": "x^2" }, { "fn": "sin(x)" }], "grid": true }\n```\n';
 
 // BASELINE MODE (LATTICE_NO_DRAW_HOST=1): the host's name is defined as null before the page's own code runs, so the Studio
 // does not install it and the runtime takes the old in-page path. The same checks of the drawing run and the checks of the
@@ -128,7 +128,7 @@ async function previewDump(page: Page) {
 }
 
 const FLOW_DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 ## A flow
@@ -141,7 +141,7 @@ flowchart LR
 \`\`\`
 `;
 const GANTT_DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 ## A schedule
@@ -371,7 +371,7 @@ test("the Studio's deck-wide diagram check draws through the frame and never loa
 	await gotoStudio(page);
 	const preview = livePreview(page);
 	const slide = (n: number) => `## Flow ${n}\n\n\`\`\`mermaid\nflowchart LR\n  A${n}[Draft] --> B${n}[Ship]\n\`\`\`\n`;
-	await setEditorContent(page, `---\ntheme: indaco\n---\n\n${slide(1)}\n---\n\n${slide(2)}\n---\n\n${slide(3)}`);
+	await setEditorContent(page, `---\npalette: indaco\n---\n\n${slide(1)}\n---\n\n${slide(2)}\n---\n\n${slide(3)}`);
 	await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toBeAttached({ timeout: 90_000 });
 	// The preview draws the current slide (one draw). The check starts 900 ms after the deck settles and draws all three, one after the other.
 	await expect
@@ -405,7 +405,7 @@ test('the first diagram a preview gains does not paint its source @gecko @webkit
 	const preview = livePreview(page);
 	const frameCount = () => preview.locator('.lattice').first().evaluate(() => (window as unknown as { __srcFrames: number }).__srcFrames);
 	// The caret ends on the last (prose) slide, so the diagram slide has never been shown when the test opens it.
-	await setEditorContent(page, '---\ntheme: lattice\npalette: indaco\n---\n\n# Prose\n\nNo diagram yet.\n\n---\n\n<!-- @meta{layout=diagram} -->\n\n## Signals move from input to decision.\n\n```mermaid\nflowchart LR\n  A[Input] --> B[Process]\n  B --> C{Decision}\n  C -->|yes| D[Ship]\n```\n\n---\n\n# Last\n\nThe caret ends here.\n');
+	await setEditorContent(page, '---\npalette: indaco\n---\n\n# Prose\n\nNo diagram yet.\n\n---\n\n<!-- @meta{layout=diagram} -->\n\n## Signals move from input to decision.\n\n```mermaid\nflowchart LR\n  A[Input] --> B[Process]\n  B --> C{Decision}\n  C -->|yes| D[Ship]\n```\n\n---\n\n# Last\n\nThe caret ends here.\n');
 	await expect(preview.locator('.lattice').first()).toBeAttached({ timeout: 60_000 });
 	await expect(preview.locator('section').first()).toContainText('The caret ends here', { timeout: 60_000 });
 	const before = await frameCount();

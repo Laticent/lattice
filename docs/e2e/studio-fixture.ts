@@ -81,7 +81,7 @@ export const CHROME = {
 	},
 	/**
 	 * The Inspector's find-and-browse toolbar, at the top right of BOTH scopes (one
-	 * component, `ui/settings-view.tsx`). They live here for the same reason the tab names
+	 * layout, `ui/settings-view.tsx`). They live here for the same reason the tab names
 	 * do: they are how a spec reaches a control WITHOUT a tab, so a rename would move every
 	 * such route at once.
 	 *
@@ -137,7 +137,7 @@ export const CHROME = {
 	 *  the view a reader STARTS in (2026-08-25-lens-view-defaults-and-depth.md §3). A radix
 	 *  SelectTrigger, so it is addressed by role="combobox" + this aria-label. */
 	landingView: 'The view readers land on',
-	/** Activity-bar toggle for the Library (saved themes / components / finishes) panel. */
+	/** Activity-bar toggle for the Library (saved palettes / layouts / finishes) panel. */
 	library: 'Open Library',
 	/** The brand MARK in the top bar — an `<a href>` to the site home, and a separate control
 	 *  from the launcher below it since 2026-09-05. Same accessible name as SiteHeader's
@@ -1231,7 +1231,7 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
 async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
 	// Read the probe off the editor NAMED `label` (the deck's `Deck source`, or a code field such as `Theme CSS`), never a
 	// bare `.cm-content`. An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio mounts
-	// several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
+	// several (`CodeField`'s "Theme CSS", "Layout skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
 	// this page" into a length of 0, i.e. into "the document is empty", i.e. into SUCCESS. That is the one answer this
 	// guard must never invent: its whole job is to fail loudly instead of silently appending.
 	//

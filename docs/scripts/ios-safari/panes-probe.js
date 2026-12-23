@@ -3,7 +3,7 @@
  * Simulator, and by the Playwright self-test (probe.selftest.mjs) on WebKit. It checks what #2916 changed in
  * the Studio's single-slide frame, on the surface the owner saw it on (iPhone Safari):
  *
- *   1. a deck whose pane slides hold DIFFERENT components (list|table, table over bar, bar|list) after a plain
+ *   1. a deck whose pane slides hold DIFFERENT layouts (list|table, table over bar, bar|list) after a plain
  *      title slide is put in the editor and the frame is taken back to slide 1;
  *   2. stepping into the FIRST pane slide, once the new slide is on screen no pane's content ever moves
  *      again. The frame used to paint the new body under the previous slide's sheet and re-place it when the
@@ -196,11 +196,11 @@ async function latticePanesProbe() {
 						const hits = all.filter((e) => re.test(e.name));
 						if (!hits.length) return `${label} ${full ? 'not seen (list full)' : 'not listed'}`;
 						return hits
-							.map((e) => `${label === 'theme' ? e.name.replace(/^.*\/themes\//, '') : label} ${Math.round(e.duration)} ms ${e.responseStatus ?? '?'}`)
+							.map((e) => `${label === 'theme' ? e.name.replace(/^.*\/palettes\//, '') : label} ${Math.round(e.duration)} ms ${e.responseStatus ?? '?'}`)
 							.join(', ');
 					};
 					return [
-						gate('theme', /\/playground\/v\/[^/]+\/themes\/[^/]+\.css/),
+						gate('theme', /\/playground\/v\/[^/]+\/palettes\/[^/]+\.css/),
 						...['pane-run', 'measured-split', 'split-page-pick', 'remote-ref', 'image-size-memo', 'preview-image-scale'].map((n) => gate(n, new RegExp(`/_astro/${n}\\.[^/]*\\.js`))),
 					].join(', ');
 				} catch {

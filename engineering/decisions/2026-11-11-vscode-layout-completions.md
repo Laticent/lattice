@@ -28,7 +28,7 @@ opens the menu even with quick suggestions off, which is VS Code's default for M
 for everyone, and nothing else does.
 
 Each item is a layout name with its manifest's one-line `description` and its bucket. The list is generated, not typed:
-`kit/vscode/vsix.js` reads the component manifests when the kit is built.
+`kit/vscode/vsix.js` reads the layout manifests when the kit is built.
 
 **Packaging without a packager.** A `.vsix` is a zip of `extension.vsixmanifest`, `[Content_Types].xml` and the extension
 under `extension/`. `vsix.js` writes it itself: synchronous (the kit build is), byte-for-byte deterministic (fixed

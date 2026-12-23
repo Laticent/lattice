@@ -1,6 +1,6 @@
 ---
 status: superseded
-summary: Decide the shape of Anima's AUTHORING surface (the 4th "Motion" Fabricate tab, beside Theme · Component · Finish) — NOT one design but a small set of author-persona MODES over one shared scene spec. The five design-competition surfaces are a floor→ceiling spectrum, one per archetype (Presenter→Director, Storyteller→Storyboard, Maker→Track, Analyst→Rig, Builder→Stage+Spec); because all are tune-BODIES over the same Anima Scene spec (Stage-1 core), a mode is just how you edit it, so switching is loss-free and cheap. Shared chrome (header · the "Describe a motion scene" front door as the universal low-floor on-ramp · a scrub/poster strip · Save/Export); only the tune body swaps per mode; the Studio shell does not change. v1 = Director Mode (Guided) + Rig Mode (floor + ceiling); Storyboard/Track/Stage+Spec are roadmap modes, no rework. Deliberately called MODE (the author's word) to stay distinct from reader LENSES (@laticent/lente, the audience's). Stage 4 kind:'scene' asset record shape + poster-storage decision: the SPEC is canonical and the stored poster keeps var(--token) (theme-agnostic thumbnail); the export-frozen-vs-rerender choice stays Stage-5 export-sign-off-gated. Build sequencing is foundation-up (Stage 4 asset → Stage 5 host component → Stage 7 faculty); design landed ahead of its build slot. Design only; nothing built.
+summary: Decide the shape of Anima's AUTHORING surface (the 4th "Motion" Fabricate tab, beside Palette · Layout · Finish) — NOT one design but a small set of author-persona MODES over one shared scene spec. The five design-competition surfaces are a floor→ceiling spectrum, one per archetype (Presenter→Director, Storyteller→Storyboard, Maker→Track, Analyst→Rig, Builder→Stage+Spec); because all are tune-BODIES over the same Anima Scene spec (Stage-1 core), a mode is just how you edit it, so switching is loss-free and cheap. Shared chrome (header · the "Describe a motion scene" front door as the universal low-floor on-ramp · a scrub/poster strip · Save/Export); only the tune body swaps per mode; the Studio shell does not change. v1 = Director Mode (Guided) + Rig Mode (floor + ceiling); Storyboard/Track/Stage+Spec are roadmap modes, no rework. Deliberately called MODE (the author's word) to stay distinct from reader LENSES (@laticent/lente, the audience's). Stage 4 kind:'scene' asset record shape + poster-storage decision: the SPEC is canonical and the stored poster keeps var(--token) (theme-agnostic thumbnail); the export-frozen-vs-rerender choice stays Stage-5 export-sign-off-gated. Build sequencing is foundation-up (Stage 4 asset → Stage 5 host layout → Stage 7 faculty); design landed ahead of its build slot. Design only; nothing built.
 companion:
   - ./2026-07-17-anima-animation-library.md
   - ./2026-07-13-lente-reader-lenses.md
@@ -31,9 +31,9 @@ committed (it is a throwaway judging surface, not a source artifact).
 
 ## 1. The question
 
-Anima animations are a *fabricated asset* — created, tuned, saved, and shared like a theme
-or a component (Anima ADR §1, §16). The open question was the **authoring surface**: what
-does the "Motion" faculty (the 4th Fabricate tab, beside Theme · Component · Finish) look
+Anima animations are a *fabricated asset* — created, tuned, saved, and shared like a palette
+or a layout (Anima ADR §1, §16). The open question was the **authoring surface**: what
+does the "Motion" faculty (the 4th Fabricate tab, beside Palette · Layout · Finish) look
 like, and how do you tune a motion scene?
 
 A 5-track design competition produced five distinct *tune surfaces* (Track/timeline,
@@ -69,7 +69,7 @@ So:
 - You build tune-**bodies**, not five apps. The Anima core, the schema/validation, the
   backends, and the poster are shared; a mode adds one editor surface, nothing more.
 
-This is the same relationship the Theme tab already has between its token *tree* and its
+This is the same relationship the Palette tab already has between its token *tree* and its
 *inspector*: two views of one derived palette. We are extending that pattern to motion.
 
 ### 2.2 "Mode" is the author's word; "lens" stays the reader's
@@ -91,7 +91,7 @@ stays shared; only the **tune body** swaps per mode.
 
 **Shared chrome (every mode):**
 - The 50px header — accent dot · a first-class `name` slug the author owns · description
-  disclosure · the faculty toggle (now Theme · Component · Finish · **Motion**) · **Export**
+  disclosure · the faculty toggle (now Palette · Layout · Finish · **Motion**) · **Export**
   + **Save**.
 - The AI **front door** — "Describe a motion scene …" + refine chips. This is the universal
   **low-floor on-ramp**: even a Presenter in Rig Mode can *start by talking*, so a
@@ -166,10 +166,10 @@ stays gated):
 - The **spec is canonical**; the stored **poster is a thumbnail**, always regenerable by
   re-compiling the spec and sampling the hero time. We never treat the poster as the source.
 - The stored poster **keeps `var(--token)` colors** (+ a separate opacity for `reveal`) — it
-  is theme-agnostic, so a scene dropped on another theme still recolors (honoring the §10
+  is theme-agnostic, so a scene dropped on another palette still recolors (honoring the §10
   recolour promise). No theme-frozen `rgb()` literals are baked at save time.
 - **No poster is wired into any export here.** Whether the PDF export re-renders the backend
-  under the deck's theme or embeds a token-styled poster is the **Stage-5, export-sign-off-
+  under the deck's palette or embeds a token-styled poster is the **Stage-5, export-sign-off-
   gated** decision (Anima ADR §15) — untouched by Stage 4. Stage 4 stores a live/preview
   poster only; it cannot change exported bytes.
 
@@ -184,7 +184,7 @@ slice its own branch/PR (HARD RULE #17, Anima ADR §14):
    unit-tested, no export. **Deferred to Stage 5** (tracked, no caller yet at Stage 4): the
    `Library.tsx` import/export UI for scenes + the **ingress `sanitizeSlideHtml`** on the
    faculty-save / Library-import paths (§4) with its #22-gate registration.
-2. **Stage 5 — host `scene` component** (imagery) + poster→PDF path + demo deck +
+2. **Stage 5 — host `scene` layout** (imagery) + poster→PDF path + demo deck +
    **dark/light export sign-off** (the one hard human gate).
 3. **Stage 7 — the Motion faculty**, shared chrome + the v1 modes (Director + Rig), saving
    into Stage 4 and previewing via Stage 5.
@@ -201,9 +201,9 @@ Anima ADR's, unchanged.)
   and the novel mode-switch architecture warrants the **adversarial trio** on what ships.
 - No export bytes change before Stage 5 sign-off.
 
-### 6.1 Stage 5 `scene` component — adversarial-trio outcome
+### 6.1 Stage 5 `scene` layout — adversarial-trio outcome
 
-The host `scene` component (imagery) was built as a **faithful mirror of the adaptive
+The host `scene` layout (imagery) was built as a **faithful mirror of the adaptive
 `image` layout**: the composition auto-resolves from the poster's aspect through image's
 shared brain (`lib/core/image-aspect.js`, now with a shared fs-free `aspectFromSvgTag`), CSS
 keys on the same `data-img-composition` attribute, and the one divergence is contained,
@@ -289,7 +289,7 @@ not regress it.
 **Responsive — mobile · tablet · desktop, all first-class (QUALITY BAR):**
 - The faculty inherits `Fabricate.tsx`'s breakpoint behavior: the 3-column Rig Mode collapses
   gracefully below desktop (the inspector renders inline under the selected element, not a
-  far-below scroll — the pattern the Theme tab already uses); controls go icon-first where
+  far-below scroll — the pattern the Palette tab already uses); controls go icon-first where
   space is tight; the preview + scrub strip stay usable.
 - **Interaction is touch-first on touch devices** — scrub, drag the poster marker, select an
   element — and must be verified on the **real** surface, not emulation (HARD RULE #23).

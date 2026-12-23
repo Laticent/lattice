@@ -177,9 +177,9 @@ is *"can I find what's missing?"*. Measured on the corpus this gate covers:
 | `exemplars/nonprofit/grant-report.md` p3 | 282px | **0** |
 | `exemplars/nonprofit/grant-report.md` p12 | 416px | **0** |
 
-The spill is padding and background. Cross-tabulating the whole ratchet by component:
+The spill is padding and background. Cross-tabulating the whole ratchet by layout:
 **18 of 27 clipping slides are bare `kpi` (excluding `compact`), and all 20 `kpi compact` slides fit** — a perfect
-separation, so this is one component's flex floor (`kpi.styles.css` keeps `min-height: auto`
+separation, so this is one layout's flex floor (`kpi.styles.css` keeps `min-height: auto`
 on the `<ol>` deliberately, for the grid variants — **no longer true as of the #1277 follow-up
 below; the list now declares `min-height: 0`**), not 17 authoring accidents. Four more are
 `wifi`, three are the feature's own demo deck. The remaining two are genuine.
@@ -195,7 +195,7 @@ both key off it and both want the geometric truth. Only the reader treatment yie
 `.content-cut` — see §"One class, not three" below for why that is a single orthogonal
 class rather than a pair of conjunctions.
 
-**The component defects are NOT fixed here** — they are pre-existing and off this change's
+**The layout defects are NOT fixed here** — they are pre-existing and off this change's
 path (HARD RULE #18's log-don't-pull arm), and `kpi.styles.css` already records one failed
 attempt at the same symptom. Fixing the predicate rather than the corpus is also the more
 general answer: it protects a user's own `kpi` deck, which regenerating our PDFs would not.
@@ -209,7 +209,7 @@ export producer. That is a fact about the document, not a heuristic.
 **1. `:root[…]` gates do not survive a Marp render.** The reader treatment already
 existed in `base.fluid-view.css`, gated on `:root[data-lattice-fluid-capable]`, and
 moving it under a `:root[data-lattice-overflow-marker="reader"]` gate looked like a
-one-line change. It rendered with the red ring intact. marp-core scopes a theme rule
+one-line change. It rendered with the red ring intact. marp-core scopes a palette rule
 off its **leftmost compound**: a literal leading `section` is the slide, anything
 else becomes a slide DESCENDANT. The emitted selector was
 
@@ -334,7 +334,7 @@ fixed rather than filed (HARD RULE #18). It now reads **"Content clipped"**, and
    sweep returns), which survives whatever stamps `.overflow` afterwards.
 
 Red team also falsified a claim this change shipped in three places — *"the marker
-never changes the layout"*. `base.finish.css`'s `section.finish > *:not(.backdrop)`
+never changes the layout"*. `base.finish.css`'s `section.finish > *:not(.finish-layer)`
 sets `position: relative` at equal specificity from a later file and won, so on a
 `finish:` deck the "corner flag" rendered as a full-width in-flow band that cost a
 line of copy (measured `x:64 y:593 w:1152 h:23 position:relative`). The reader rule
@@ -458,7 +458,7 @@ console disclosure that names what it did *not* measure.
 
 ## Follow-up (2026-08-02) — #1277: the `kpi` ledger now divides its stage
 
-The section above logged 18 of the 27 clipping slides as "one component's flex floor"
+The section above logged 18 of the 27 clipping slides as "one layout's flex floor"
 and left it, correctly, off #1275's path. This is that follow-up. It is worth reading
 because the mechanism was **not** the one the note above assumed.
 
@@ -480,7 +480,7 @@ matter how many supports were authored. Measured:
 
 Rows resolved to `494.859px 494.859px 494.859px` on **every** bare-`kpi` slide across
 twelve decks by twelve authors. The constant the earlier note flagged is explained:
-the number was a property of the component, not of anyone's content.
+the number was a property of the layout, not of anyone's content.
 
 And the reason it was **three-metric** slides that clipped — every one of the 18 — is
 that the hero spans `grid-row: 1 / -1`, so the explicit row count IS the number of
@@ -539,7 +539,7 @@ so an author had no way to stay inside it. Measured across metric count × suppo
 | **4** | only terse: one status pill, no eyebrow, a one-line title |
 | **5** | never, at any label length |
 
-The model predicts the shipped corpus exactly: the component gallery's 4-metric slides
+The model predicts the shipped corpus exactly: the layout gallery's 4-metric slides
 sit precisely on the terse / no-eyebrow / one-line-title corner, and they fit.
 `adapt.capacity.wide` moves from sweet 4 / soft 4 / hard 5 to **sweet 3 / soft 4 /
 hard 4** — the old `hard: 5` promised a metric the geometry cannot hold.
@@ -562,8 +562,8 @@ measures a `wide` ceiling of 3; the matrix says a fourth metric fits at the ters
 corner — one pill, no eyebrow, a one-line title.
 
 `hard: 4` is the number, for a reason that is about coherence rather than generosity:
-the component's own `sample` and its gallery ship 4-metric slides at exactly that
-corner, and they render clean. Declaring 3 would put the component's own specimen
+the layout's own `sample` and its gallery ship 4-metric slides at exactly that
+corner, and they render clean. Declaring 3 would put the layout's own specimen
 outside its own budget and light up `capacity-overflow` on the gallery it exists to
 demonstrate. Declaring 5 would promise a metric that fits at no label length. So the
 number is 4 and the caveat is carried in the capacity `note`, where `lint-core` inlines
@@ -575,7 +575,7 @@ its job — it measures one point on a surface with four axes, and it says so.
 ### What the independent checker changed (HARD RULE #18)
 
 The first cut of the docs-generator fallback published a Capacity line for **four**
-components. Two of them — `matrix-2x2` and `split-compare` — carry `axisRetired`
+layouts. Two of them — `matrix-2x2` and `split-compare` — carry `axisRetired`
 instead of `axis`, each with a paragraph explaining why they have no countable item
 axis. With no axis, `lint-core`'s `countPrimaryCollection` returns 0 and the capacity
 rule breaks out before it can find anything, so those budgets are **not** enforced; and
@@ -696,7 +696,7 @@ found by measuring the corpus rather than by reasoning about it:
 With those excluded, the sweep found **one genuine, previously-silent content loss**:
 `redline split`'s NEW column ran 31px past its own `overflow:hidden` and dropped the
 closing phrase of a statute clause — "…their personal information." — on
-`lib/components/legal/legal.gallery.md` p29, NOT on `redline.gallery.md` (the branch
+`lib/layouts/legal/legal.gallery.md` p29, NOT on `redline.gallery.md` (the branch
 corrected that attribution in the CHANGELOG and left it standing here for a round; a
 decision record's whole value is being trustworthy later). The `.cell-stage` fit; the section fit; the blockquote was a
 clipping box nothing looked at. Fixed here (tighter leading in a two-column track, which
@@ -804,9 +804,9 @@ at all), and the content probe was 5.7× dearer than the comment beside it claim
 absolute millisecond figures are gone rather than corrected — this machine gives a 3×
 spread on identical code, which is the trap `2026-08-03-performance-guard.md` documents.
 
-**And the `safe` sweep was too narrow.** The first cut fixed the two components with
+**And the `safe` sweep was too narrow.** The first cut fixed the two layouts with
 issue numbers. `stage.css`'s `align-middle` / `fill-center` / `align-bottom` /
-`fill-anchor` are UNIVERSAL modifiers riding on every component, and the inversion
+`fill-anchor` are UNIVERSAL modifiers riding on every layout, and the inversion
 reproduced whole-item loss with a bare `_class: list align-middle`. 34 alignments carry
 `safe` now, including the chart family's `.chart-body` and both mermaid wrappers.
 
@@ -839,7 +839,7 @@ dissolves it: **they do not overlap.**
 
 Clearing the mark **vertically** needs ~80px of drop, which puts a marker a third of
 the way into the slide body — where the block comment two screens up promises no
-component puts content. So the tabs stack to the logo's **left** instead. Every
+layout puts content. So the tabs stack to the logo's **left** instead. Every
 occupant stays inside the top chrome band, and nothing has to rank branding against
 diagnostics.
 

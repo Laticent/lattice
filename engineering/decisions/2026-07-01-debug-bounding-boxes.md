@@ -101,7 +101,7 @@ not named individually; a bare facet name like `debug: identity` is a lint warni
 | token | label shows | source |
 |---|---|---|
 | `outline` | the box outline itself | implied by every profile |
-| `identity` | semantic name — component (`_class` / root class) › Form › tag | element class list, prettified via `dist/docs/components.json` |
+| `identity` | semantic name — layout (`_class` / root class) › Form › tag | element class list, prettified via `dist/docs/layouts.json` |
 | `size` | intrinsic (un-scaled) `W×H` in px | `getBoundingClientRect` ÷ section scale |
 | `layout` | display mode `grid` / `flex` / `flow` (+ gap, track count) | `getComputedStyle` |
 | `class` | raw CSS class list | `attr(class)` |
@@ -232,7 +232,7 @@ FIT/measuring layouts (#20). And CSS `content:` cannot read computed size anyway
   intrinsic size (filmstrip: per-section `scale()`; single-slide: 1 inside the frame).
 
 **Anti-clutter (the inversion "make it useless" guardrails):**
-- **Labels only on structural boxes by default** (section, component roots, form
+- **Labels only on structural boxes by default** (section, layout roots, form
   regions, grid/flex containers) — never every leaf, or a 6×4 grid becomes mush.
   Outlines stay on all boxes (lines are cheap).
 - **Hover a box → isolate it** (reveal its label + immediate children, dim the rest).
@@ -297,8 +297,8 @@ Outline hue encodes **layout mode**, the single most useful fact for layout debu
 
 - **Export choke point:** confirm the exact module for the strip (candidate:
   `lib/core/marp-bundle.js` / the pipeline). Locate during slice 2.
-- **Identity prettification:** components are class-based (no `data-component`); the
-  agent derives the name from the class list, prettified via `dist/docs/components.json`.
+- **Identity prettification:** layouts are class-based (no `data-component`); the
+  agent derives the name from the class list, prettified via `dist/docs/layouts.json`.
   Heuristic — refine if names read poorly.
 - **Perf on huge decks:** only label *rendered* sections (the filmstrip already
   lazy-renders via `content-visibility`); the agent must not walk off-screen slides.

@@ -14,7 +14,7 @@ import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 // `data-state="now"`, so "it moved" is a cue index past 0, not a wait.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 ## Where the quarter turned.

@@ -51,7 +51,7 @@ const SHAPES = {
   'a leading link definition': '---\nx: 1\n---\n\n[a]: /u\n\n---\n\n# A [a]\n',
   'a setext heading': '---\nx: 1\n---\n\nTitle\n---\n\nbody\n',
   // The engine drops one mark, at the start of the file; after the front matter `\uFEFF---` is text, not a break.
-  'a BOM after the front matter': '---\ntheme: indaco\n---\n\uFEFF---\n\n# Two\n',
+  'a BOM after the front matter': '---\npalette: indaco\n---\n\uFEFF---\n\n# Two\n',
   'a BOM after the front matter, then two slides': '---\nx: 1\n---\n\uFEFF# A\n\n---\n\n# B\n',
 };
 

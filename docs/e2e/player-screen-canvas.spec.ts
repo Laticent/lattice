@@ -16,7 +16,7 @@ import { chromium, expect, type Page, test } from '@playwright/test';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: 4k
 ---
 

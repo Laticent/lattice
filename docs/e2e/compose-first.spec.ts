@@ -195,7 +195,7 @@ test('@mobile @webkit-phone the phone bar lists Compose before Source, and Compo
 // heading ink (`--lx-compose`), selected or not; selected, it sits on the light chip, never the ink cell. Measured
 // here in every palette and mode against the color actually behind the word: the plain accent fell to 4.08:1 on
 // the chip (carbone light), and on the phone's ink cell to 1:1 in a monochrome palette.
-const PALETTES = fs.readdirSync(new URL('../../themes/', import.meta.url), { withFileTypes: true })
+const PALETTES = fs.readdirSync(new URL('../../palettes/', import.meta.url), { withFileTypes: true })
 	.filter((d) => d.isDirectory() && !d.name.endsWith('-dark'))
 	.map((d) => d.name);
 

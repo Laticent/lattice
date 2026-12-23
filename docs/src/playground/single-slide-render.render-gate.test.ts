@@ -48,7 +48,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js', scaleImages: true, liveLayout: true };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js', scaleImages: true, liveLayout: true };
 const DECK = '# One\n\n---\n\n# Two';
 const stopFrameLoad = (e: Event) => {
 	if (e.target instanceof HTMLIFrameElement) e.stopImmediatePropagation();

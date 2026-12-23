@@ -41,7 +41,7 @@ untouched deck. The author's only way to learn their edit hadn't happened was to
 at the slide.
 
 The codebase already knew this was a defect elsewhere. `refineSelection` guards
-`next === text`, and `refineComponent` carries the comment *"the model can echo the
+`next === text`, and `refineLayout` carries the comment *"the model can echo the
 input unchanged (applied nothing), and calling that a 'refine' is dishonest."* The
 edit path never got the same treatment.
 
@@ -209,7 +209,7 @@ just did.
 It also moved. The readout owned a full-width strip between the transcript and the
 composer; it now rides the panel header, right-aligned opposite the title, and is portalled
 into the mobile sheet's header rather than reappearing one row lower. `ChatCost` is one
-component for both surfaces — a widget per surface is what HARD RULE #15 forbids.
+layout for both surfaces — a widget per surface is what HARD RULE #15 forbids.
 
 `chatSystemTokens` prices the real system turn via the already-exported `buildChatSystem`.
 It weights a cached prefix at roughly a tenth: after the first turn of a thread the primer

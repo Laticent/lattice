@@ -1,14 +1,14 @@
 // Manifest JSON authoring assist — a schema-aware CodeMirror completion source
-// for the Component tab's raw-JSON manifest view. The matching logic is a PURE
+// for the Layout tab's raw-JSON manifest view. The matching logic is a PURE
 // function (testable without CodeMirror); the CM wrapper just maps it onto the
 // editor's positions. The vocabulary is the SAME enums the gate validates against
 // (layout-core), so completion can only ever suggest a value the gate accepts.
 
 import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
-import { BUCKETS, CSS_ONLY_SUBSTANCES, FORMS, FUNCTIONS } from '@/playground/layout-core.generated.js';
-import MANIFEST_SCHEMA from '../../../../lib/components/manifest.schema.json';
+import { BUCKETS, CSS_ONLY_CONTENTS, FRAMES, PURPOSES } from '@/playground/layout-core.generated.js';
+import MANIFEST_SCHEMA from '../../../../lib/layouts/manifest.schema.json';
 
-// Derived from lib/components/manifest.schema.json, the contract the gate validates against, so a
+// Derived from lib/layouts/manifest.schema.json, the contract the gate validates against, so a
 // key or a value the schema gains is offered without a second edit here. (The hand-listed copy
 // had 9 keys of the schema's 55 and omitted `single-orientation` from `adapt.mode`.)
 type SchemaProp = { enum?: unknown[]; properties?: Record<string, SchemaProp> };
@@ -17,14 +17,14 @@ const enumOf = (p?: SchemaProp): string[] | undefined => (Array.isArray(p?.enum)
 
 // The manifest's top-level keys, in schema order (`$schema` is a pointer, not a field to author).
 export const MANIFEST_KEYS = Object.keys(SCHEMA_PROPS).filter((k) => !k.startsWith('$'));
-// The enum-valued fields → their allowed values. `mode` is `adapt.mode`. `substance` keeps the gate's
-// CSS-only subset: the schema also lists substances a generated component may not claim.
+// The enum-valued fields → their allowed values. `mode` is `adapt.mode`. `content` keeps the gate's
+// CSS-only subset: the schema also lists contents a generated layout may not claim.
 export const MANIFEST_ENUMS: Record<string, string[]> = {
 	...Object.fromEntries(Object.entries(SCHEMA_PROPS).flatMap(([k, p]) => (enumOf(p) ? [[k, enumOf(p) as string[]]] : []))),
 	bucket: BUCKETS as string[],
-	function: FUNCTIONS as string[],
-	form: FORMS as string[],
-	substance: CSS_ONLY_SUBSTANCES as string[],
+	purpose: PURPOSES as string[],
+	frame: FRAMES as string[],
+	content: CSS_ONLY_CONTENTS as string[],
 	mode: enumOf(SCHEMA_PROPS.adapt?.properties?.mode) ?? [],
 };
 

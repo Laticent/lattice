@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/3096
 
 # Design note: how an author cites a source, and what a sources slide gathers
 
-why now   — a sources slide is the next dynamic content component, and the deck has no citation syntax to gather from.
+why now   — a sources slide is the next dynamic content layout, and the deck has no citation syntax to gather from.
 where     — engineering/decisions/ (a new note).
 done when — the note proposes a citation syntax on a slide, how a sources slide fills from it (fill model, last slide),
             and puts the choices to the owner in one round.

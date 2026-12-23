@@ -8,7 +8,7 @@
  *
  * It replaces `@laticent/fluido`'s `planSlide` in the require cache before the engine loads, so a
  * `paginate` move asks for K members a page; the envelope and the plain partition build the pages
- * exactly as they do today. A component with its own split recipe keeps its manifest's pacing, so
+ * exactly as they do today. A layout with its own split recipe keeps its manifest's pacing, so
  * this packs the generic path only.
  */
 const path = require('node:path');

@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 header: Typography concepts
 footer: Lattice · type
 pagination: true

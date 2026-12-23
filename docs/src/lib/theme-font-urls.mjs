@@ -13,7 +13,7 @@ import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 
 const { rewriteCssUrls } = cssTokensLib;
 const BUILD_PREFIX = '/__lattice_theme_font_build__/';
-const BUILD_THEME_BASE = BUILD_PREFIX + 'themes/';
+const BUILD_THEME_BASE = BUILD_PREFIX + 'palettes/';
 
 /** The build-prepared copy of lattice.css, staged beside it under `<themeBase>`. */
 export const PREPARED_THEME_FILE = 'lattice.font-paths.css';
@@ -38,13 +38,13 @@ export const stripPluginFaces = (css, keep = []) => FACED.reduce((out, a) => (ke
 
 /**
  * Resolve a theme's packaged font URLs against `themeBase`. Text faces are staged under
- * `<themeBase>fonts/`; a plugin's under its own staged directory beside `themes/` (the math plugin's `katex/fonts/`, #876).
+ * `<themeBase>fonts/`; a plugin's under its own staged directory beside `palettes/` (the math plugin's `katex/fonts/`, #876).
  * @param {string} css @param {string} themeBase
  */
 export function rewriteThemeFontUrls(css, themeBase) {
-	// A base that does not end in `themes/` has no sibling to point at: its plugin faces resolve under it, wrong but
+	// A base that does not end in `palettes/` has no sibling to point at: its plugin faces resolve under it, wrong but
 	// absolute (theme-fetch.test.ts pins that degradation).
-	const pluginDir = (a) => (/themes\/$/.test(themeBase) ? themeBase.replace(/themes\/$/, a.fonts) : themeBase);
+	const pluginDir = (a) => (/palettes\/$/.test(themeBase) ? themeBase.replace(/palettes\/$/, a.fonts) : themeBase);
 	return rewriteCssUrls(css, (raw) => {
 		if (!raw.startsWith('fonts/')) return undefined;
 		const owner = FACED.find((a) => raw.startsWith(`fonts/${a.faces}`));
@@ -62,9 +62,9 @@ export function prepareThemeFontUrls(css) {
 
 /** Page time: put `themeBase` where the build left its prefix. Equal to `rewriteThemeFontUrls(original, themeBase)`. @param {string} css @param {string} themeBase */
 export function materializeThemeFontUrls(css, themeBase) {
-	if (!css.includes(BUILD_PREFIX) || !themeBase.endsWith('themes/')) throw Error('unprepared');
-	// The prefix stands for themeBase's parent: `themes/` and each plugin's font directory follow it as written.
-	return css.replaceAll(BUILD_PREFIX, () => themeBase.replace(/themes\/$/, ''));
+	if (!css.includes(BUILD_PREFIX) || !themeBase.endsWith('palettes/')) throw Error('unprepared');
+	// The prefix stands for themeBase's parent: `palettes/` and each plugin's font directory follow it as written.
+	return css.replaceAll(BUILD_PREFIX, () => themeBase.replace(/palettes\/$/, ''));
 }
 
 /** Build time: the composed preview sheet may hold only prepared font URLs, data: URIs and fragments; any other

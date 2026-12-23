@@ -1,0 +1,12 @@
+{
+  "$schema": "../theme.schema.json",
+  "name": "laguna-dark",
+  "type": "palette",
+  "format": 1,
+  "role": "variant-dark",
+  "extends": "laguna",
+  "family": "brand",
+  "modes": [
+    "dark"
+  ]
+}

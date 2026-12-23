@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 color-mode: dark
 header: "Lattice · photo hairline"

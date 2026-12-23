@@ -23,11 +23,11 @@ import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { writeSrcdoc } from '../lib/srcdoc-write.js';
 import { windowFor } from '../lib/veduta/core.js';
 import { buildSrcdoc, docStyleText, SCAN_SHELL } from './deck-preview.js';
-import { paneComponentsSig } from './pane-sheet-sig.js';
+import { paneLayoutsSig } from './pane-sheet-sig.js';
 import { splitSections } from './preview-virtual.js';
 import { LV_ATTR, placeholderOf, SLIDE_SELECTOR, virtualHtml, visibleRange, windowRange, withIndex } from './virtual-window.js';
 
-export { paneComponentsSig };
+export { paneLayoutsSig };
 
 // Patch only the <section> nodes whose HTML changed. Returns true on success
 // (a live .lattice was found), false to signal the caller to fall back to a full
@@ -529,7 +529,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	// them, so a deck that gains a pane, or changes what a pane holds or how (a modifier), has a
 	// different sheet. A section-only patch keeps the old one: a list typed into a pane rendered as bare
 	// lines and a chart at the wrong scale until a reload.
-	const paneSig = paneComponentsSig(sections);
+	const paneSig = paneLayoutsSig(sections);
 	const contentSig =
 		sig +
 		(assetsUsed.length ? `A:${assetsUsed.join(',')}|` : '') +

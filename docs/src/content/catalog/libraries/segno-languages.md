@@ -28,7 +28,7 @@ reference:
 
 ## The problem
 
-A Markdown slide deck is one text file. A `---` on a line of its own starts a new slide, front matter at the top sets the theme, and HTML comments carry per-slide settings. Everything that works with the deck needs that structure: the editor's slide list, the preview, the linter, the outline, the "go to slide" command.
+A Markdown slide deck is one text file. A `---` on a line of its own starts a new slide, front matter at the top sets the palette, and HTML comments carry per-slide settings. Everything that works with the deck needs that structure: the editor's slide list, the preview, the linter, the outline, the "go to slide" command.
 
 The easy ways to find it are wrong in ways that only show up on real decks:
 
@@ -60,14 +60,14 @@ Import the Markdown language from its subpath. Make one parser per configuration
 import { BlockParser, deckModel, updateDeckModel } from '@laticent/segno-languages/markdown';
 
 const parser = new BlockParser();
-let model = deckModel('---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n', { parser });
+let model = deckModel('---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n', { parser });
 
 model.text.slice(0, model.bodyStart); // the front matter block
 model.slides.length;                  // 2
 model.boundaries;                     // Int32Array [3]: the body line of each slide break
 
 // After a keystroke, only the edited slide is parsed again.
-model = updateDeckModel(model, '---\ntheme: indaco\n---\n\n# One!\n\n---\n\n# Two\n');
+model = updateDeckModel(model, '---\npalette: indaco\n---\n\n# One!\n\n---\n\n# Two\n');
 ```
 
 Every view on the model is built on its first read, so a reader that wants only the breaks never pays for the rest:

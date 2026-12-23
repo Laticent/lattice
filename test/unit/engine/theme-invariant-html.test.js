@@ -29,15 +29,15 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const THEMES = ['indaco', 'cuoio', 'onyx'];
 // REGISTER THE REAL SHEETS FIRST. With no theme registered the engine renders every name with
 // empty CSS and no stamp, which is how the original measurement fooled itself.
-addThemes(THEMES.map((name) => ({ name, css: fs.readFileSync(path.join(ROOT, 'themes', name, `${name}.css`), 'utf8') })));
+addThemes(THEMES.map((name) => ({ name, css: fs.readFileSync(path.join(ROOT, 'palettes', name, `${name}.css`), 'utf8') })));
 
 const DECKS = [
 	'test/integration/baseline-decks/gallery.md',
 	'examples/pricing.md',
-	'lib/components/chart/chart.gallery.md',
-	'lib/components/diagram/diagram/diagram.gallery.md',
-	'lib/components/imagery/image/image.gallery.md',
-	'lib/components/statement/split-panel/split-panel.gallery.md',
+	'lib/layouts/chart/chart.gallery.md',
+	'lib/layouts/diagram/diagram/diagram.gallery.md',
+	'lib/layouts/imagery/image/image.gallery.md',
+	'lib/layouts/statement/split-panel/split-panel.gallery.md',
 ];
 
 // A path that does not exist would otherwise "pass" as a per-deck ENOENT nobody reads as coverage.

@@ -50,7 +50,7 @@ test('Ctrl-Space where nothing completes says so, and the note goes on the next 
 	await expect(editorText(page)).toContainText('Some prose.');
 });
 
-test('while the component catalog is still loading, an empty Ctrl-Space says so, then the components arrive @crosswidth @gecko @webkit-phone', async ({ page }) => {
+test('while the layout catalog is still loading, an empty Ctrl-Space says so, then the layouts arrive @crosswidth @gecko @webkit-phone', async ({ page }) => {
 	// Hold the catalog until the test lets it go: the editor shows before the catalog lands (StudioShell fetches it).
 	let release: () => void = () => {};
 	const held = new Promise<void>((r) => {
@@ -66,7 +66,7 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
 	// The catalog lands: the editor host says so once the completion holds it (Editor.tsx `data-completion`), and then
-	// ONE press of the same key at the same spot offers the components. The modifier vocabulary can land just after that
+	// ONE press of the same key at the same spot offers the layouts. The modifier vocabulary can land just after that
 	// press; the menu stays open through it (#4120, and the next test).
 	await expect(page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true })).toHaveCount(1);
 	await page.keyboard.press('Control+Space');
@@ -139,7 +139,7 @@ test('Ctrl-Space where a source answers but nothing matches the word also says s
 
 test('Ctrl-Space where something completes opens the menu and no note @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
-	await setEditorContent(page, '---\ntheme: ');
+	await setEditorContent(page, '---\npalette: ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu(page).getByRole('option', { name: /^indaco/ })).toBeVisible();
 	await expect(hint(page)).toHaveCount(0);
@@ -151,15 +151,15 @@ test('Tab accepts a suggestion, and picking a key opens its values @crosswidth @
 	// Seeding by insertText reads as typing, which can open the key menu over the editor on a phone: close it first.
 	await page.keyboard.press('Escape');
 	await watchMenuOpen(page);
-	await appendToEditor(page, 'them');
-	await expect(menu(page).getByRole('option', { name: /^theme/ })).toBeVisible();
+	await appendToEditor(page, 'palet');
+	await expect(menu(page).getByRole('option', { name: /^palette/ })).toBeVisible();
 	await acceptWithTab(page);
-	await expect(editorText(page)).toContainText('theme:');
+	await expect(editorText(page)).toContainText('palette:');
 	// The palettes open without another key: the next thing the author types is the value.
 	await expect(menu(page).getByRole('option', { name: /^indaco/ })).toBeVisible();
 	await page.keyboard.type('indac');
 	await acceptCompletion(page);
-	await expect(editorText(page)).toContainText('theme: indaco');
+	await expect(editorText(page)).toContainText('palette: indaco');
 	// With no menu open, completion does not take Tab: no suggestion is written, and the deck stays as it was.
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toHaveCount(0);
@@ -171,12 +171,12 @@ test('Tab accepts a suggestion, and picking a key opens its values @crosswidth @
 
 test('a front-matter key already set is not offered again @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudio(page);
-	await setEditorContent(page, '---\ntheme: indaco\n');
+	await setEditorContent(page, '---\npalette: indaco\n');
 	await page.keyboard.press('Escape');
-	await appendToEditor(page, 't');
-	// The menu is open (the other `t…` keys are offered) before the absence is read, so the check cannot pass early.
-	await expect(menu(page).getByRole('option', { name: /^title/ })).toBeVisible();
-	await expect(menu(page).getByRole('option', { name: /^theme/ })).toHaveCount(0);
+	await appendToEditor(page, 'pa');
+	// The menu is open (the other `pa…` keys are offered) before the absence is read, so the check cannot pass early.
+	await expect(menu(page).getByRole('option', { name: /^pagination/ })).toBeVisible();
+	await expect(menu(page).getByRole('option', { name: /^palette/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, '---\ntitle: Keys\n');
 	await page.keyboard.press('Escape');
@@ -185,7 +185,7 @@ test('a front-matter key already set is not offered again @crosswidth @webkit-ph
 	await expect(menu(page).getByRole('option', { name: /^title/ })).toHaveCount(0);
 });
 
-test('the editor completes what the Playground does: directive names, a nested backdrop map, map regions @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('the editor completes what the Playground does: directive names, a nested restraint map, map regions @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	// Since the cut the record is the only setting offered after `<!-- `, never an old directive name (the Playground's
 	// own probe in editor-complete.test.ts says the same).
@@ -195,7 +195,7 @@ test('the editor completes what the Playground does: directive names, a nested b
 	await expect(menu(page).getByRole('option', { name: /^_header/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// Inside a nested map, the map's own keys, never the deck's.
-	await setEditorContent(page, '---\nbackdrop:\n  ');
+	await setEditorContent(page, '---\nrestraint:\n  ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu(page).getByRole('option', { name: /^strength/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^title/ })).toHaveCount(0);
@@ -228,13 +228,13 @@ test.describe('on a Mac', () => {
 });
 
 // Slice 3: the slide-body gaps the audit found, each driven by the key an author presses.
-test('Ctrl-Space on a blank body line offers what a line starts with, and a `@meta` layout opens the component menu @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('Ctrl-Space on a blank body line offers what a line starts with, and a `@meta` layout opens the layout menu @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, '---\ntitle: Insert\n---\n\n# A heading\n\n');
 	await watchMenuOpen(page);
 	await page.keyboard.press('Control+Space');
 	// The layout insert is the `@meta` record (the one spelling, owner 2026-11-22), first in the list; inside it the
-	// components come first, each written as its bare word (LFM §2.3).
+	// layouts come first, each written as its bare word (LFM §2.3).
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta\{\} -->/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta{class=""} -->/ })).toHaveCount(0);
 	await expect(menu(page).getByRole('option', { name: /^<!-- @say\{\} -->/ })).toBeVisible();
@@ -297,12 +297,12 @@ test('an image reference completes Lattice’s sample art, from the list the sit
 
 // Slice 4: the CSS fields. CodeField used to replace the CSS language's own completion with nothing; now both run, with
 // the token names inside `var(`.
-test('the Theme CSS field completes CSS properties and the token names @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('the Palette CSS field completes CSS properties and the token names @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudioPage(page);
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
 	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const field = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(field).toBeVisible();
 	await field.click();
 	await toFieldEnd(page);
@@ -327,11 +327,11 @@ test('typing fast into a CSS field loses no characters @crosswidth @webkit-phone
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
 	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const field = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await field.click();
 	await toFieldEnd(page);
 	await page.keyboard.press('Enter');
 	const css = 'x { color: var(--accent); font-size: var(--fs-body); background: var(--bg-alt); }';
 	await page.keyboard.type(css);
-	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.cm-content[aria-label="Theme CSS"] .cm-line')].at(-1)?.textContent)).toBe(css);
+	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.cm-content[aria-label="Palette CSS"] .cm-line')].at(-1)?.textContent)).toBe(css);
 });

@@ -63,7 +63,7 @@ describe('check-viz-render compareCopies', () => {
     assert.equal(pairs.radar, undefined);
   });
 
-  test('pairs count per component, so one missing chart is visible', () => {
+  test('pairs count per layout, so one missing chart is visible', () => {
     const ref = { 1: el(true, {}), 2: { ...el(true, {}), component: 'bar' } };
     const { pairs } = compareCopies('baked', 'dark', ref, { 1: el(true, {}) });
     assert.deepEqual(pairs, { radar: 1 });

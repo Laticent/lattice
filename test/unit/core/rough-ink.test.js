@@ -134,7 +134,7 @@ describe('rough-ink — stroke weight', () => {
 describe('rough-ink — column rules are opt-in at the source', () => {
   test('no shipped structure asks for columns', () => {
     // The measurer gates vLines on `--rough-ink-cols: 1`, and nothing in
-    // base.sketch.css sets it. If a component ever does, this test should be
+    // base.sketch.css sets it. If a layout ever does, this test should be
     // updated deliberately — with a look at the render — not quietly deleted.
     const withCols = ROUGH_INK_STRUCTURES.filter((s) => s.cols);
     assert.deepEqual(withCols, []);

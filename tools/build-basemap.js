@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Basemap generator for the `map` component (lib/plugins/chart-family/kinds/map/).
+ * Basemap generator for the `map` layout (lib/plugins/chart-family/kinds/map/).
  *
  *   us-atlas states-albers-10m TopoJSON  →  map.basemap.json
  *
- * `map`'s geometry is the one large fixed asset in the component catalog
- * (every other component adds < 3 KB; a US-states basemap is ~30-45 KB of
+ * `map`'s geometry is the one large fixed asset in the layout catalog
+ * (every other layout adds < 3 KB; a US-states basemap is ~30-45 KB of
  * baked SVG path data). It is GENERATED, not hand-traced — this script is
  * the recorded provenance. Re-run it to regenerate or to re-simplify.
  *

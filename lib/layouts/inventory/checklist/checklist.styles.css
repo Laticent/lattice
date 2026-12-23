@@ -1,0 +1,229 @@
+/* checklist — extracted from lib/_legacy.css (batch 3).
+ * See lib/layouts/checklist/checklist.manifest.json for the component contract.
+ */
+
+/* ── CHECKLIST ─────────────────────────────────────────────────────────
+ * <!-- _class: checklist -->
+ *
+ * ## Phase 1 acceptance, by item.
+ *
+ * - [x] Scoring policy live across all pilot teams
+ * - [x] Decision Log audit trail readable by Auditor role
+ * - [-] Examiner pack auto-generation — _open, see slide 27_
+ * - [ ] Multi-team calibration cadence — _Phase 2_
+ * - [/] Org-wide adoption — _deferred to Phase 3_
+ *
+ * Each top-level list item carries a state marker (universal grammar):
+ *   [x] → pass + state-full     (check  on --pass        green)
+ *   [-] → warn + state-half     (dash   on --warn        amber)
+ *   [ ] → todo + state-todo     (ring   on --muted-mark  neutral) — "not yet
+ *                                started" is a neutral todo, NOT a red gap;
+ *                                verdict-grid's "not met" keeps the red x
+ *   [/] → skip + state-slashed  (slash  on --muted-mark; row strikethrough)
+ *
+ * Every state is the SAME disc treatment carrying a DISTINCT mark, so the
+ * SHAPE channel is color-blind-safe. The Marp plugin (build) and runtime
+ * transformer (preview) strip the marker and add
+ * `class="state {pass|warn|fail|skip} {state-full|...}"` to the <li>; CSS
+ * paints the disc (::before) + mark (::after). The row background tint and
+ * left rail pick up the same --state-color. The disc style follows the
+ * default (the status solid with an ink rim) or a .checks-* variant; see base.modifiers.css.
+ * A trailing `{status}` pill (inline code) on a row floats right as a status tag. */
+section.checklist > .cell-stage { display:flex; flex-direction:column; }
+section.checklist h2 { font-size:var(--fs-emphasis); }
+section.checklist > .cell-stage > ul,
+section.checklist > .cell-stage > ol {
+  list-style:none; padding:0; margin:0;
+  display:flex; flex-direction:column;
+  gap:var(--sp-sm);
+  /* flex:1 fills the stage; min-height:0 lets the list shrink to the bounded stage
+   * (flex cell-tree §6) instead of overrunning it on a dense (8+-item) deck — its
+   * default min-height:auto floor would otherwise clip the last row. */
+  flex:1; min-height:0;
+  justify-content:center;
+}
+section.checklist > .cell-stage > ul > li,
+section.checklist > .cell-stage > ol > li {
+  position:relative;
+  display:flex;
+  /* center, not baseline: each row stretches to fill its share of the stage, so
+   * its content (and the disc below) sit at the row's vertical midline rather than
+   * stranded at the top of a tall card. */
+  align-items:center;
+  gap:var(--sp-md);
+  /* Rows distribute to fill the bounded stage (flex cell-tree §6) — uniform card
+   * heights that fit the shorter stage instead of natural-height rows that overran
+   * it. min-height:0 lets a dense deck compress gracefully rather than clip. */
+  flex:1; min-height:0;
+  padding:var(--sp-sm) var(--sp-md) var(--sp-sm) calc(2em + var(--sp-md));
+  background:var(--bg-alt);
+  border-left:3px solid var(--border);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  font-size:var(--fs-body);
+  font-weight:500;
+  line-height:var(--lh-snug);
+  color:var(--text-heading);
+  break-inside:avoid;
+}
+/* A row's pill — a status tag written `{blocked}` in inline code, drawn by the pills plugin — rides
+ * the row's far end. The label before it is an anonymous text run, so the push is an auto margin
+ * (the one sanctioned flex push, tools/check-ownership.js SANCTIONED_MARGINS). */
+section.checklist > .cell-stage > :is(ul, ol) > li > .lat-pill {
+  margin-inline-start:auto;
+  align-self:center;
+}
+/* On a slide read in a hand (fit-everywhere-model.md §24's selector) a row's pill takes at most 45% of the row, and a
+ * longer one wraps inside itself. The pill never wrapped (`white-space: nowrap`, the pills plugin) and the text before
+ * it is an anonymous flex item with no floor, so a long pill held its full width and squeezed the text to one word a
+ * line, 1252px tall at x1.4 (system-design-foundations.md 199). A short pill is narrower than the cap and is unchanged:
+ * a first cut that let every pill drop under its text split a checklist that fit (inline-run-labels.md 3). */
+section:where([data-family="square"], [data-family="tall"], [data-family="strip"]):not(.venue-laptop, .venue-huddle, .venue-conference, .venue-hall, .chart-frame, .keeps-laptop).checklist > .cell-stage > :is(ul, ol) > li > .lat-pill {
+  /* Its own width up to the cap, never less: free to wrap, the pill also shrank, one word a line, and words broke
+   * at hyphens ("repu-diation"). */
+  flex-shrink: 0;
+  max-width: 45%;
+  white-space: normal;
+  hyphens: manual;
+  text-align: center;
+}
+section.checklist > .cell-stage > ul > li::marker,
+section.checklist > .cell-stage > ol > li::marker { content:''; }
+
+/* Per-row color token + chrome — rail and background tint pick up the
+ * resolved --state-color via color-mix. The token itself draws via
+ * ::before below. */
+section.checklist > .cell-stage > ul > li.state.pass,
+section.checklist > .cell-stage > ol > li.state.pass {
+  --state-color:var(--state-pass-hue); --state-ink:var(--pass); --state-signal:initial; --state-glyph-mark:var(--state-pass-on-ink); --state-edge:var(--state-pass-edge);
+  border-left-color:var(--state-ink);
+  background:var(--pass-bg, var(--bg-alt));
+}
+section.checklist > .cell-stage > ul > li.state.warn,
+section.checklist > .cell-stage > ol > li.state.warn {
+  --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge);
+  border-left-color:var(--state-ink);
+  background:var(--warn-bg, var(--bg-alt));
+}
+section.checklist > .cell-stage > ul > li.state.fail,
+section.checklist > .cell-stage > ol > li.state.fail {
+  --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge);
+  border-left-color:var(--state-ink);
+  background:var(--fail-bg, var(--bg-alt));
+}
+/* Under `heat` the roles invert (base.modifiers.css § heat): a `[x]` row paints the fail disc and rail, a `[!]` row the
+ * pass ones. The row's GROUND follows the same role, or the row would read green under a red disc. */
+section.checklist.heat > .cell-stage > :is(ul, ol) > li.state.pass { background:var(--fail-bg, var(--bg-alt)); }
+section.checklist.heat > .cell-stage > :is(ul, ol) > li.state.fail { background:var(--pass-bg, var(--bg-alt)); }
+/* todo — `[ ]` is "not yet started", a NEUTRAL state, not a failure: a true
+ * hollow ring (empty center, --state-color edge ring; see `.state.todo` in
+ * base.modifiers.css). No red, no strike — it reads "on the list, not done",
+ * distinct from the red ✕ that verdict-grid keeps for a "not met" criterion.
+ *
+ * --muted-mark, NOT --text-label (#1821). This ring asked for a neutral by
+ * naming a token that was neutral at the time; #1801 restored --text-label to
+ * its accent-hued EMPHASIS contract (design/theming.md), and the ring silently
+ * came with it — saddle gold on cuoio dark, one row under the amber --warn it
+ * then resembled, on all ten palettes that hue --text-label from the accent.
+ * The token was right to move and the ring was right to want a neutral; only
+ * the coupling was wrong, so the fix is here rather than on the token.
+ *
+ * SHARING --muted-mark WITH `skip` BELOW IS DELIBERATE, not a collision. #1715
+ * defines that token as de-emphasized DECORATION — "rules, hairlines,
+ * empty/skipped marks" — and an empty ring is exactly an empty mark, so todo
+ * and skip are one INK tier. They stay unmistakable in the SHAPE channel,
+ * which is the one this component is built on: todo is a hollow ring with no
+ * inner mark at all (--state-fill-pct:0%, ::after display:none), while skip is
+ * a filled disc carrying a slash, its label struck through and dropped to
+ * --text-muted. Giving todo a private neutral token would add a third value
+ * nothing could tell apart from this one. */
+section.checklist > .cell-stage > ul > li.state.todo,
+section.checklist > .cell-stage > ol > li.state.todo,
+section.checklist > .cell-stage > ul > li.state.unknown,
+section.checklist > .cell-stage > ol > li.state.unknown {
+  --state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial;
+  border-left-color:var(--state-ink);
+  background:var(--bg-alt);
+}
+section.checklist > .cell-stage > ul > li.state.skip,
+section.checklist > .cell-stage > ol > li.state.skip {
+  --state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial;
+  border-left-color:var(--state-ink);
+  background:var(--bg-alt);
+  color:var(--text-muted);
+  text-decoration:line-through;
+  text-decoration-color:color-mix(in srgb, var(--muted-mark) 50%, transparent);
+}
+
+/* Universal state token — colored disc + distinct in-disc mark in the
+ * row's left column. ::before paints the disc (fill + ring + lift from
+ * the scalar knobs); ::after masks the per-shape mark (check / dash / x /
+ * slash) on top. Colors are mixed HERE from --state-color (resolved on
+ * the .state row) + the knobs set by the default or a .checks-* variant.
+ * Mirror recipe: verdict-grid.styles.css, obligation-matrix.styles.css. */
+section.checklist > .cell-stage > ul > li.state::before,
+section.checklist > .cell-stage > ol > li.state::before,
+section.checklist > .cell-stage > ul > li.state::after,
+section.checklist > .cell-stage > ol > li.state::after {
+  content:'';
+  position:absolute;
+  left:var(--sp-md);
+  /* Center the disc on the row midline — the row now stretches to fill the stage
+   * and its text is center-aligned, so a top-anchored disc would float above it. */
+  top:50%;
+  transform:translateY(-50%);
+  width:calc(1.15em * var(--state-disc-scale));
+  height:calc(1.15em * var(--state-disc-scale));
+  box-sizing:border-box;
+}
+section.checklist > .cell-stage > ul > li.state::before,
+section.checklist > .cell-stage > ol > li.state::before {
+  border-radius:50%;
+  background:color-mix(in srgb, var(--state-color, var(--muted-mark)) var(--state-fill-pct), transparent);
+  box-shadow:
+    inset 0 0 0 var(--state-ring-signal-w) var(--state-signal, transparent),
+    0 0 0 var(--state-ring-outer-w) color-mix(in srgb, var(--state-edge, var(--state-ink)) var(--state-ring-mix), black),
+    inset 0 0 0 var(--state-ring-inner-w) var(--state-signal, var(--state-ink));
+}
+section.checklist > .cell-stage > ul > li.state::after,
+section.checklist > .cell-stage > ol > li.state::after {
+  background-color:color-mix(in srgb, var(--state-ink) var(--state-mark-pct), var(--state-glyph-mark));
+  -webkit-mask:var(--state-mark) center / 100% 100% no-repeat;
+          mask:var(--state-mark) center / 100% 100% no-repeat;
+}
+/* Inline _em_ tail inside an item — soft annotation. Renders as muted
+ * italic body voice; the eye still reads the label first. */
+section.checklist > .cell-stage > ul > li em,
+section.checklist > .cell-stage > ol > li em {
+  font-style:italic;
+  font-weight:400;
+  color:var(--text-secondary);
+}
+
+/* ── TIGHT ROOM (the text-room rule, base.elements.css) ──────────────────────
+   Under ~35 characters a line, the 2em mark gutter and the side padding leave the row's text
+   about twenty characters a line at story@hall. The mark RUNS IN, as `list` principles' number
+   does: it keeps its place beside the first line, and the lines after it take the row's full
+   width. An earlier form set the mark above the text, so the same checklist changed shape
+   between square and portrait (owner, 2026-11-04; fit-everywhere-model.md §17). The row turns
+   to block flow, the first line indents by the mark and a step, and the mark centers on that
+   line instead of the row. A trailing pill rides the text run. */
+@container lattice (width < 17em) {
+  section.checklist > .cell-stage > :is(ul, ol) > li {
+    display: block;
+    padding: var(--sp-sm) var(--sp-md);
+    text-indent: calc(1.15em * var(--state-disc-scale, 1) + var(--sp-sm));
+  }
+  /* text-indent inherits: a pill's own text must not take it. A loose item (a blank line between
+     items) wraps its text in a <p>, which keeps the indent, or its first line would run under the
+     mark; whatever sits inside that paragraph, and anything after it, does not. */
+  section.checklist > .cell-stage > :is(ul, ol) > li > :not(p:first-child),
+  section.checklist > .cell-stage > :is(ul, ol) > li > p:first-child * { text-indent: 0; }
+  /* The base rule right-anchors the pill with `margin-inline-start: auto`; in a text run it
+     follows the label after a step. */
+  section.checklist > .cell-stage > :is(ul, ol) > li > .lat-pill { margin-inline-start: 0; }
+  section.checklist > .cell-stage > :is(ul, ol) > li.state::before,
+  section.checklist > .cell-stage > :is(ul, ol) > li.state::after {
+    top: calc(var(--sp-sm) + (var(--lh-snug) * 1em - 1.15em * var(--state-disc-scale, 1)) / 2);
+    transform: none;
+  }
+}

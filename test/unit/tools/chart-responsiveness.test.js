@@ -5,7 +5,7 @@
  *   1. findViolations() logic — flags fixed-px layout lengths, and honors the
  *      three legitimate escapes (SVG-viewBox context, clamp() hairlines, and
  *      /* sanctioned: *​/ notes) plus the var()-fallback case.
- *   2. The guard — every real chart component CSS file is clean, so the lint
+ *   2. The guard — every real chart layout CSS file is clean, so the lint
  *      codifies the cqi-first end state the #180 conversions reached.
  */
 
@@ -116,7 +116,7 @@ describe('check-chart-responsiveness — findViolations', () => {
 });
 
 describe('check-chart-responsiveness — guard', () => {
-  test('every chart component CSS file is clean (no unsanctioned fixed-px layout lengths)', () => {
+  test('every chart layout CSS file is clean (no unsanctioned fixed-px layout lengths)', () => {
     const files = execSync('ls lib/plugins/chart-family/kinds/*/*.css lib/plugins/chart-family/chart-family.styles.css lib/plugins/chart-family/chart-family.styles.generated.css', { cwd: ROOT, encoding: 'utf8' })
       .trim().split('\n').filter(Boolean);
     const offenders = [];

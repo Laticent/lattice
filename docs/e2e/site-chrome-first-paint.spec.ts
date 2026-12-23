@@ -9,8 +9,8 @@ import { expect, test } from './studio-fixture';
 // as #1581's Playground toolbar, in chrome that ships on every page of the site.
 //
 // Measured before the fix at 1440x900 with the CPU throttled 6x: empty/Monitor from t≈145ms,
-// correct at t≈1.9s on the component reference, t≈3.8s on the landing, t≈5.1s on the
-// Playground — three different page families, one shared component.
+// correct at t≈1.9s on the layout reference, t≈3.8s on the landing, t≈5.1s on the
+// Playground — three different page families, one shared layout.
 //
 // The oracle is the card's: sample every animation frame from document start and require the
 // control to show ONE value. Absence (the header not parsed yet) is not a value; a wrong
@@ -35,7 +35,7 @@ async function sampleHeader(page: import('@playwright/test').Page) {
 		(window as unknown as { __hdr: typeof log }).__hdr = log;
 		const t0 = performance.now();
 		const tick = () => {
-			const value = document.querySelector('.sh-actions [data-slot="select-trigger"][aria-label="Theme"] [data-slot="select-value"]');
+			const value = document.querySelector('.sh-actions [data-slot="select-trigger"][aria-label="Palette"] [data-slot="select-value"]');
 			const button = document.querySelector('.sh-actions button[aria-label^="Color mode"]');
 			// The label that is actually PAINTED. Every palette's label is in the DOM and CSS
 			// shows one, so `textContent` would answer with all eighteen concatenated — an
@@ -92,10 +92,10 @@ function shown(log: Sample[]) {
 		.filter((s) => s.label !== null || s.icon !== null);
 }
 
-// The header is one component but three page families reach it three different ways (a
-// standalone route with its own head seed, the landing, and the component reference's
+// The header is one layout but three page families reach it three different ways (a
+// standalone route with its own head seed, the landing, and the layout reference's
 // layout), and the defect showed up at a different time on each. So drive all three.
-for (const route of ['/', '/playground/', '/components/']) {
+for (const route of ['/', '/playground/', '/layouts/']) {
 	test(`the header's palette and mode controls show one value each on ${route}`, async ({ page }) => {
 		await throttle(page);
 		// Set the preferences the way the site does, then RELOAD — the reload is the experiment.
@@ -111,7 +111,7 @@ for (const route of ['/', '/playground/', '/components/']) {
 		// throttle it landed as late as 5.1s before this was fixed — an interval long enough to
 		// cover that is a bet, and Astro publishes the answer: it server-renders
 		// `<astro-island … ssr>` and its client runtime REMOVES that attribute once the
-		// component is hydrated.
+		// island component is hydrated.
 		await expect
 			.poll(() => page.evaluate(() => !!document.querySelector('astro-island[component-url*="NavActions"]:not([ssr])')), { timeout: 40_000 })
 			.toBe(true);
@@ -153,11 +153,11 @@ test('the palette and mode controls still drive the site chrome after hydration'
 	});
 	await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
 
-	const trigger = page.locator('.sh-actions [data-slot="select-trigger"][aria-label="Theme"]');
+	const trigger = page.locator('.sh-actions [data-slot="select-trigger"][aria-label="Palette"]');
 	// The VISIBLE label — every palette's is in the DOM (see the sampler above).
 	const shownLabel = () =>
 		page.evaluate(() =>
-			[...document.querySelectorAll<HTMLElement>('.sh-actions [data-slot="select-trigger"][aria-label="Theme"] [data-palette-label]')]
+			[...document.querySelectorAll<HTMLElement>('.sh-actions [data-slot="select-trigger"][aria-label="Palette"] [data-palette-label]')]
 				.filter((n) => getComputedStyle(n).display !== 'none')
 				.map((n) => n.textContent)
 				.join(','),

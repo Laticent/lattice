@@ -286,7 +286,7 @@ are gone from `main`. Disabling them in the Actions tab is tidying only.
 
 | What the PR touched | PRs | Share | Its PR-run job-minutes this month | What an affected-only run could skip |
 |---|---|---|---|---|
-| The engine (`lib/`, `themes/`, fonts, `kit/`, `package.json`) | 134 | 43% | 121,263–127,545 (60–64%) | almost nothing: every package and test reads the engine |
+| The engine (`lib/`, `palettes/`, fonts, `kit/`, `package.json`) | 134 | 43% | 121,263–127,545 (60–64%) | almost nothing: every package and test reads the engine |
 | The docs site and its workspaces only | 98 | 31% | 18,456 (9%) | most of `unit` (7,112); `integration` already skips |
 | Prose, `backlog.d/` or CI config only | 37 | 12% | 2,158 (1%) | `unit` and the stray `integration` runs |
 | Tools and tests only | 15 | 5% | 4,598 (2%) | the render tests the change does not reach |

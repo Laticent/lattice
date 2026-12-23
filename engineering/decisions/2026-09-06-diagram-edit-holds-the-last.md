@@ -269,7 +269,7 @@ A SIXTH pass then mutated the *host thread* rather than the kernel and found the
 one level out: the whole `deckId` path — `StudioShell` composing it, `DeckPreview`
 forwarding it, `renderInto` consuming it — could be deleted with 9157 root and 3901 docs
 tests green, because every arm hand-wrote the id string instead of asserting a host produces
-it. The pattern is now explicit enough to name: **arms that FEED a component its input
+it. The pattern is now explicit enough to name: **arms that FEED a layout its input
 cannot pin the code that PRODUCES that input**, and each round of this change has rediscovered
 that at the next level out. The arms added for it drive the real hosts — `DeckPreview` under
 React with a `renderInto` spy, and the Studio itself through a preview stub that surfaces the

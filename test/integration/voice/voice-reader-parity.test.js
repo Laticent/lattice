@@ -7,14 +7,14 @@
  *
  *   the CLI's    `parsePaletteVars` + `readPaletteToken` (lattice.js): the palette TEXT, resolved offline by
  *                lib/core/resolve-token-expr.js, light-dark() collapsed for the band;
- *   the browser's `openVoiceReader` (lib/theme/voice-reader.js): the live section's cascade, a color probe,
+ *   the browser's `openVoiceReader` (lib/palette/voice-reader.js): the live section's cascade, a color probe,
  *                `srgbToRgba` and `writtenSide` to hand Mermaid the CLI's spelling.
  *
  * So this runs BOTH, unmodified, on the same palettes: the CLI reader lifted out of the shipped lattice.js by its
  * function source (lattice.js renders on require, so it cannot be imported, and a paraphrase would test the
  * paraphrase), and the browser reader in Chromium on the preview's real cascade (lib/engine/css.js `composeCss`, the
  * stylesheet the Studio preview builds). Each side builds the whole Mermaid theme and the design voice, and every key
- * must match: a light slide and a `_class: dark` slide, on every theme in themes/.
+ * must match: a light slide and a `_class: dark` slide, on every theme in palettes/.
  *
  * What it does NOT prove: what Mermaid PAINTS with those values (the rendered-cell matrix's job,
  * engineering/decisions/2026-11-29-check-the-seam.md), or the sketch hand re-point (diagram-font-parity.test.js).
@@ -27,14 +27,14 @@ const path = require('node:path');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 const { buildDiagramTheme, diagramThemeTokens } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
-const { resolveVoice, VOICE_COLOR, VOICE_FACE } = require('../../../lib/theme/voice');
+const { resolveVoice, VOICE_COLOR, VOICE_FACE } = require('../../../lib/palette/voice');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CHROME = resolveChrome();
 const TIMEOUT = 240000;
 
-const THEMES = fs.readdirSync(path.join(ROOT, 'themes'), { withFileTypes: true })
-  .filter((e) => e.isDirectory() && fs.existsSync(path.join(ROOT, 'themes', e.name, `${e.name}.css`)))
+const THEMES = fs.readdirSync(path.join(ROOT, 'palettes'), { withFileTypes: true })
+  .filter((e) => e.isDirectory() && fs.existsSync(path.join(ROOT, 'palettes', e.name, `${e.name}.css`)))
   .map((e) => e.name)
   .sort();
 
@@ -105,15 +105,15 @@ describe('the two real voice readers agree on every theme, light and dark', { ti
       const { composeCss } = require('../../../lib/engine/css.js');
       // The theme CHAIN, parent first, as the CLI reads it (lattice.js `paletteFiles`): a child theme (`*-dark`, the
       // a11y family) imports its parent rather than `lattice`, and both readers must see the whole chain.
-      const { themeChain } = await import('../../../lib/theme/chain.mjs');
-      const { THEME_EDGES } = await import('../../../lib/theme/edges.generated.mjs');
-      const themeCss = themeChain(theme, THEME_EDGES).map((n) => fs.readFileSync(path.join(ROOT, 'themes', n, `${n}.css`), 'utf8')).join('\n');
-      const out = engine.render('---\ntheme: x\n---\n\n# Light\n\n---\n\n<!-- _class: dark -->\n\n# Dark\n', theme, { preview: true });
+      const { themeChain } = await import('../../../lib/palette/chain.mjs');
+      const { THEME_EDGES } = await import('../../../lib/palette/edges.generated.mjs');
+      const themeCss = themeChain(theme, THEME_EDGES).map((n) => fs.readFileSync(path.join(ROOT, 'palettes', n, `${n}.css`), 'utf8')).join('\n');
+      const out = engine.render('---\npalette: x\n---\n\n# Light\n\n---\n\n<!-- _class: dark -->\n\n# Dark\n', theme, { preview: true });
       const css = composeCss({ themeCss, baseLatticeCss: LATTICE_CSS, sizeName: out.sizeName });
       const doc = `<!doctype html><html><head><style>${css}</style></head><body><article class="lattice">${out.html}</article></body></html>`;
       await page.setContent(doc, { waitUntil: 'load' });
       // The browser reader, unmodified: its module source, wrapped as CommonJS in the page.
-      const readerSrc = fs.readFileSync(path.join(ROOT, 'lib', 'theme', 'voice-reader.js'), 'utf8');
+      const readerSrc = fs.readFileSync(path.join(ROOT, 'lib', 'palette', 'voice-reader.js'), 'utf8');
       await page.addScriptTag({ content: `window.__voiceReader = (function () { const module = { exports: {} }; ${readerSrc}\n return module.exports; })();` });
       const browserSides = await page.evaluate((tokens, faceTokens) => {
         const sections = [...document.querySelectorAll('section')];

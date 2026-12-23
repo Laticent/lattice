@@ -53,7 +53,7 @@ because the first readings were quoted in a PR before they were re-checked.
 | Node | v22.22.2 |
 | Chrome | Google Chrome for Testing 131.0.6778.204 |
 | poppler | 24.02.0 (`pdftoppm`, `pdfinfo`, `pdftotext`) |
-| Decks | `examples/gallery-jargon.md` (58 slides), `lib/components/chart/chart.gallery.md` (15), `examples/kpi-stats-lift.md` (~5), a synthetic 1-slide deck |
+| Decks | `examples/gallery-jargon.md` (58 slides), `lib/layouts/chart/chart.gallery.md` (15), `examples/kpi-stats-lift.md` (~5), a synthetic 1-slide deck |
 
 Phase timings come from a non-invasive `--require` hook that wraps
 `puppeteer.launch`, the `page.*` methods and `child_process.*` — the emulator
@@ -283,7 +283,7 @@ a 400 ms timer excludes a 500 ms one, and the deck that needs 500 ms is written
 the day after the budget is published; the budget would also be spent on every
 navigation of every deck, against a class **essentially no shipped deck uses**.
 Measured on this tree: raw `<script>` appears in **4** tracked decks
-(`examples/gallery-jargon.md`, `lib/components/diagram/diagram/diagram.gallery.md`,
+(`examples/gallery-jargon.md`, `lib/layouts/diagram/diagram/diagram.gallery.md`,
 `test/integration/baseline-decks/gallery.md`, `kit/Sample-Deck.md`), and every
 one is parser-blocking `<script src>` scaffolding for the live preview — mermaid
 and `lattice-runtime` — with no deferral of its own. (The issue said "3 of 277";
@@ -422,7 +422,7 @@ diagram against one diagram — a comparison that could not establish scaling, a
 The code says per-fence: `renderMermaidOne` (`lattice-emulator.js:1097`)
 `execSync`s the `mmdc` binary and is invoked once per fence from the `renderOne`
 callback (`:1367`), with no memoization of rendered SVGs in
-`lib/core/render-diagrams.js`. Traced against `lib/components/diagram/diagram.gallery.md`
+`lib/core/render-diagrams.js`. Traced against `lib/layouts/diagram/diagram.gallery.md`
 (**14 fences**):
 
 ```
@@ -436,7 +436,7 @@ Fourteen invocations, **~2.9s each, 92% of the render**. Every diagram boots its
 own Chrome.
 
 **This reranks the whole document.** `mmdc` is not "2.7–3.2s per deck" — it is
-**~2.9s × diagram count**, which on the diagram and component galleries dominates
+**~2.9s × diagram count**, which on the diagram and layout galleries dominates
 every other cost measured here, `page.goto` included. It also shrinks the fix:
 the first pass proposed re-rendering mermaid inside the browser we already
 launched, which touches the theming contract (`engineering/mermaid.md`). Batching
@@ -539,7 +539,7 @@ an accessible /Lang + title (WCAG 2.4.2 / 3.1.1)", which reads the raw bytes for
 Two honesty notes on that figure. It counts only cases that parse PDF bytes
 *inline*; the `pageCount()` helper also shells out to `pdfinfo`, and
 `component-galleries` / `bucket-galleries` / `exemplar-render` call it across
-every enriched component and bucket — dozens of cases, listed one row above but
+every enriched layout and bucket — dozens of cases, listed one row above but
 not in the total. And the count is of *direct byte readers*, not of "tests that
 need a PDF". The load-bearing conclusion is unchanged and narrower than the
 number suggests: **a small, nameable set of capabilities genuinely requires PDF
@@ -569,7 +569,7 @@ Beyond the test suite, PDF earns its keep in two places numbers support:
 | New blob bytes in the last 20 commits — everything else | 114.6 MB |
 | **PDF share of recent history growth** | **65.3%** |
 
-By group: `examples/` 150 files / 57.3 MB · `lib/components/**/*.gallery.pdf`
+By group: `examples/` 150 files / 57.3 MB · `lib/layouts/**/*.gallery.pdf`
 150 files / 58.3 MiB · `exemplars/` 45 files / 13.9 MiB.
 
 **Units:** the group figures above and the commit table below are **MiB**; the
@@ -582,8 +582,8 @@ golden it touches:
 
 | Commit | PDFs rewritten | Bytes added |
 |---|---:|---:|
-| `b842891f` theme(chrome): running header on split-panel | 150 | 61.2 MB |
-| `48b378da` theme(on-dark): bind dark-panel ink | 123 | 51.5 MB |
+| `b842891f` palette(chrome): running header on split-panel | 150 | 61.2 MB |
+| `48b378da` palette(on-dark): bind dark-panel ink | 123 | 51.5 MB |
 | `c4db939b` forms(inset): stage outer inset | 96 | 48.4 MB |
 | `bdadeb7b` chart(inset): charts at the frame inset | 72 | 39.6 MB |
 | `e4ccb158` chart(body): block padding off the chart body | 28 | 12.0 MB |
@@ -740,7 +740,7 @@ divided by a factor that was never measured.
   are `data:` URIs" — only 17 of the 74 were — and after that it was "the other 37
   fail promptly", which was true but was itself the defect. Both are now moot: the
   doomed 37 are gone and all remaining faces resolve locally. The hazard is
-  unchanged and still unguarded — a theme or `--css` override adding one genuinely
+  unchanged and still unguarded — a palette or `--css` override adding one genuinely
   REMOTE `@font-face`, slow rather than local, still breaks it. Nobody has built
   that deck; the invariant is written beside the force-load rather than implied.
 - ~~**37 of 74 declared `@font-face` are in `error` state** on a real sidecar, under

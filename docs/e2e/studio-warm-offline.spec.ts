@@ -177,7 +177,7 @@ test('Foundry opens offline after a deploy-fresh session, for a browser that has
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();
 		await page.getByRole('menuitem', { name: 'Foundry' }).click();
-		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByRole('textbox', { name: 'Palette name' })).toBeVisible({ timeout: 30_000 });
 	} finally {
 		server.closeAllConnections();
 		server.close();
@@ -199,7 +199,7 @@ test('Foundry opens offline for a browser that used it under its old name (Fabri
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();
 		await page.getByRole('menuitem', { name: 'Foundry' }).click();
-		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByRole('textbox', { name: 'Palette name' })).toBeVisible({ timeout: 30_000 });
 	} finally {
 		server.closeAllConnections();
 		server.close();
@@ -321,7 +321,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();
 		await page.getByRole('menuitem', { name: 'Foundry' }).click();
-		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByRole('textbox', { name: 'Palette name' })).toBeVisible({ timeout: 30_000 });
 		await expectLoaded(page, 'Foundry');
 		await page.getByRole('button', { name: 'Back to Compose' }).click();
 

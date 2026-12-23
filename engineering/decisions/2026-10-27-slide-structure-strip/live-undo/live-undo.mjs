@@ -22,7 +22,7 @@ const launch = () => chromium.launch({ ...(executablePath ? { executablePath } :
 const seed = () => localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
-const DECK = '---\ntheme: indaco\n---\n\n' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((t) => `# ${t}\n\nBody of ${t}.`).join('\n\n---\n\n') + '\n';
+const DECK = '---\npalette: indaco\n---\n\n' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((t) => `# ${t}\n\nBody of ${t}.`).join('\n\n---\n\n') + '\n';
 const doc = (pg) => pg.locator('.cm-content').first().evaluate((el) => el.cmTile.root.view.state.doc.toString());
 const headings = async (pg) => [...(await doc(pg)).matchAll(/^# (\w+)/gm)].map((m) => m[1]).join(' ');
 

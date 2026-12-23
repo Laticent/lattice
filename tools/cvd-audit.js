@@ -11,7 +11,7 @@
  * read as distinct to a normal-sighted viewer but collapse to the same color
  * under a condition score near 0 and are flagged.
  *
- * THE ACHROMATOPSIA ARM (#1715 §9). `lib/theme/cvd.js` gained the primitive when
+ * THE ACHROMATOPSIA ARM (#1715 §9). `lib/palette/cvd.js` gained the primitive when
  * `checkSyntaxSeparation` needed it, and this CLI — the one a human runs — could not
  * reach it. It loops `SIMULATED_TYPES` now, not `CVD_TYPES`; `CVD_TYPES` stays the
  * three Machado matrices, because achromatopsia is a monochromacy, not a dichromacy,
@@ -42,14 +42,14 @@
  */
 
 const fs   = require('fs');
-const { themeEntries, themePath } = require('../lib/theme/files.js');
+const { themeEntries, themePath } = require('../lib/palette/files.js');
 const path = require('path');
 
-const { resolveVars } = require('../lib/theme/contrast.js');
-const { simulate, canonicalType, SIMULATED_TYPES } = require('../lib/theme/cvd.js');
+const { resolveVars } = require('../lib/palette/contrast.js');
+const { simulate, canonicalType, SIMULATED_TYPES } = require('../lib/palette/cvd.js');
 const { oklabDistance, normalizeHex } = require('../lib/core/color.js');
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT       = path.join(__dirname, '..');
 /**
@@ -59,13 +59,13 @@ const ROOT       = path.join(__dirname, '..');
  * sharpest rule and the shipped tree can no longer WITNESS it: once the status trio
  * was respaced to clear 0.11 on all 32 palettes, no committed pair sits in the
  * [0.065, 0.11) band that separates the trio floor from the crowded-group one, so a
- * test over `themes/` cannot tell the two apart any more. It passes either way — which
+ * test over `palettes/` cannot tell the two apart any more. It passes either way — which
  * is the shape of a gate that has quietly stopped gating. A synthetic palette in a
  * temp directory is the witness, and this flag is how the test hands it over.
  */
 const THEMES_DIR = (() => {
   const i = process.argv.indexOf('--themes-dir');
-  return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : path.join(ROOT, 'themes');
+  return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : path.join(ROOT, 'palettes');
 })();
 
 // ΔE under a deficiency below this = "these two categories have collapsed".

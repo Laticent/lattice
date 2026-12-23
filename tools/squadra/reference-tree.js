@@ -22,7 +22,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const DIR = path.join(ROOT, '.scratch', 'squadra-reference');
 /** The workspace libraries lint-core loads (segno, ordito, segno-languages, squadra) and the ones its transforms need. */
-const LIBS = ['segno', 'ordito', 'segno-languages', 'mosaico', 'fluido', 'squadra'];
+const LIBS = ['segno', 'ordito', 'segno-languages', 'mosaico', 'fluido', 'squadra', 'cartiglio'];
 const READY = '.squadra-reference-ready';
 /** Every module `loadReference` requires, so the isolation check loads exactly what the diff will. */
 const REFERENCE_MODULES = ['lib/authoring/lint-core.js', 'lib/authoring/lint.js', 'lib/authoring/slide-split.js', 'lib/core/shape-glyphs.js'];

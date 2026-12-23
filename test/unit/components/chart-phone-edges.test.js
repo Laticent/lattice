@@ -16,7 +16,7 @@ const { textWidth } = require('../../../lib/plugins/chart-family/shared/text-mea
 const engine = require('../../../lib/engine');
 
 const SIZES = ['4:5', 'story', 'mobile'];
-const deck = (size, body) => `---\ntheme: indaco\nsize: ${size}\n---\n\n${body}\n`;
+const deck = (size, body) => `---\npalette: indaco\nsize: ${size}\n---\n\n${body}\n`;
 
 /** The first chart drawing on the slide: its viewBox width, the role sizes it stamps, and its text runs. */
 function drawing(size, body) {

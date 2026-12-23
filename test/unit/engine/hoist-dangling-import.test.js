@@ -17,7 +17,7 @@
  * THE ESCAPE ARM IS THE SHARP ONE. The engine resolver matches raw bytes,
  * case-sensitively, so `@import '\61 rdesia'` does not resolve even when `ardesia`
  * IS registered — and the browser, which decodes, then fetches `./ardesia`. Judging
- * the target the resolver's way would re-open exactly the hole `lib/theme/gate.js`
+ * the target the resolver's way would re-open exactly the hole `lib/palette/gate.js`
  * closed on the Studio path, so the judgment here decodes first. This is the
  * "detect with the semantics of the thing that will EXECUTE the CSS, judge with the
  * semantics of the thing that will CONSUME it" rule from lib/core/css-scan.js's
@@ -26,7 +26,7 @@
  * SCOPE. This drops a dangling NAME. It does not judge a real URL: `@import url(…)`
  * and quoted paths still hoist exactly as before, because a theme author may
  * legitimately want one and the engine is not the security boundary for it
- * (`lib/theme/gate.js` is, and it rejects both outright for hand-edited theme CSS).
+ * (`lib/palette/gate.js` is, and it rejects both outright for hand-edited theme CSS).
  * The corpus arm below pins that the 32 shipped themes are untouched.
  *
  * See engineering/decisions/2026-08-25-hand-editing-generated-assets.md
@@ -34,14 +34,14 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { hoistImports, composeCss } = require('../../../lib/engine/css.js');
 const { ThemeStore } = require('../../../lib/engine/themes.js');
 
-const THEMES_DIR = path.join(__dirname, '../../../themes');
+const THEMES_DIR = path.join(__dirname, '../../../palettes');
 
 describe('hoistImports — a dangling theme name is dropped, a URL is hoisted', () => {
   test('drops a bare quoted name and does not hoist it', () => {

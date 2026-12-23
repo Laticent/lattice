@@ -24,7 +24,7 @@ self-label — see the catalog).
 
 ## What was wrong (baseline audit)
 
-One root cause behind every symptom: **the legend was a per-component
+One root cause behind every symptom: **the legend was a per-layout
 afterthought.** Each chart that needs a key shipped its own ad-hoc
 `[figure][gap][legend]` flex row — four different gaps, no separator, the key
 floating in right-edge dead space, the chart shoved off-centre (radar's rim
@@ -122,7 +122,7 @@ Five moves, each answering one line of the brief:
 
 The transform emits a key under the grid **only for the states actually
 present**, reusing the cells' exact disc+masked-glyph recipe (one source of
-truth: a theme tuning `--mark-*` / `--state-color` updates both). It lives
+truth: a palette tuning `--mark-*` / `--state-color` updates both). It lives
 inside `.roadmap-figure`, so the chart-frame body wrap keeps it within the
 body — never spilling to the footer. One variant opts out: `status` already
 prints the labels on every cell, so a key is redundant. (`horizons` once opted

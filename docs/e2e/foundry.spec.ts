@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import { appendToCodeEditor, expect, gotoStudio, raisesNotice, setCodeEditorContent, test } from './studio-fixture';
 
-// Foundry — the Theme / Component studio. Deterministic surfaces: the derived
+// Foundry — the Theme / Layout studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
-// toggles, and the Component tab's gate reports palette-blind/scoped status.
+// toggles, and the Layout tab's gate reports palette-blind/scoped status.
 
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the Foundry opens on the Theme tab with the derived contract and palette audit', async ({ page }) => {
-	await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Palette name' })).toBeVisible();
 	await expect(page.getByText(/Contract . \d+ roles/)).toBeVisible();
 	await expect(page.getByText(/Palette audit/)).toBeVisible();
 });
@@ -27,10 +27,10 @@ test('the theme specimen toggles between light and dark', async ({ page }) => {
 	await expect(light).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the Component tab reports a palette-blind / scoped gate', async ({ page }) => {
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toBeVisible();
-	// The default component is clean → the gate reports it ready.
+test('the Layout tab reports a palette-blind / scoped gate', async ({ page }) => {
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toBeVisible();
+	// The default layout is clean → the gate reports it ready.
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 });
 
@@ -62,9 +62,9 @@ test('returning to Compose restores the editor', async ({ page }) => {
 /**
  * THE SEPARATION ROW, on the real panel (HARD RULE #23).
  *
- * `lib/theme/contrast.js` grew a second predicate — an OKLab distance between two
+ * `lib/palette/contrast.js` grew a second predicate — an OKLab distance between two
  * INKS rather than a WCAG ratio against a canvas — because `checkMutedTierFloors`
- * measures that only over `themes/`, and a theme made in the Foundry never joins that
+ * measures that only over `palettes/`, and a theme made in the Foundry never joins that
  * population. The unit tests prove the predicate; only this proves the AUTHOR sees
  * it, which is the whole point of the change (#1715 §9).
  *
@@ -131,7 +131,7 @@ async function exportedCss(page: import('@playwright/test').Page): Promise<strin
 }
 
 test('a hand-edited theme survives save → reopen, byte-identical apart from the edit', async ({ page }) => {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('handedit');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('handedit');
 
 	// 1. The generated baseline, as a file.
 	const generated = await exportedCss(page);
@@ -139,13 +139,13 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 
 	// 2. Edit it the way the pickers never could: a comment, and a token OUTSIDE the
 	//    107-name contract. A save that re-serialized from the token map would drop
-	//    both — the exact data loss `lib/theme/parse.js` exists to prevent.
+	//    both — the exact data loss `lib/palette/parse.js` exists to prevent.
 	const edited = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #4b2fd6;')}\n/* hand-written note */\n:root { --brand-bright: #4b2fd6; }\n`;
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', edited);
+	await setCodeEditorContent(page, 'Palette CSS', edited);
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 
 	// 3. Save the record, leave, and come back in through the Library — the only
@@ -158,7 +158,7 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 	// "Library") rather than a one-shot `count()`, which reads the page before it has settled.
 	await page.getByRole('button', { name: 'Open Library' }).or(page.getByRole('button', { name: 'Library', exact: true })).first().click();
 	await page.getByRole('button', { name: 'Edit Handedit' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 
 	// 4. THE CLAIM, as bytes.
 	const reopened = await exportedCss(page);
@@ -169,7 +169,7 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 });
 
 /**
- * THE BLOCKING RUNG, on the real preview frame. `lib/theme/gate.js` separates `ok`
+ * THE BLOCKING RUNG, on the real preview frame. `lib/palette/gate.js` separates `ok`
  * from `blocked` so a theme that merely fails the contract stays visible while a
  * theme that reaches OFF THE DEVICE is paused out of a same-origin frame holding the
  * user's OpenRouter key (HARD RULE #24). The unit tests prove the verdict; this
@@ -187,12 +187,12 @@ function paused(page: import('@playwright/test').Page) {
 test('CSS that reaches off the device is paused out of the preview, with a reason', async ({ page }) => {
 	const clean = await exportedCss(page);
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/fetches a remote resource/)).toBeVisible();
 
@@ -218,7 +218,7 @@ test('CSS that reaches off the device is paused out of the preview, with a reaso
 	// …and it is recoverable. A gate you cannot get out of is one authors learn to
 	// route around.
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', clean);
+	await setCodeEditorContent(page, 'Palette CSS', clean);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
@@ -229,41 +229,41 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 	// pauses, the finding names the line, and the author gets out by rewording the comment.
 	const clean = await exportedCss(page);
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
 	const line = clean.split('\n').length + 1;
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see url( for the old icon */\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n/* see url( for the old icon */\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(page.getByText(`L${line}`, { exact: true })).toBeVisible();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see the old icon */\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n/* see the old icon */\n`);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
 
-test('a component draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
-	// The count check on the Component tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
+test('a layout draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
+	// The count check on the Layout tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
 	// `url(` reports `css-count` on the comment's line and Save is held until the comment is reworded.
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	const name = await page.getByRole('textbox', { name: 'Component name' }).inputValue();
-	const cssBox = page.locator('.cm-content[aria-label="Component CSS"]');
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	const name = await page.getByRole('textbox', { name: 'Layout name' }).inputValue();
+	const cssBox = page.locator('.cm-content[aria-label="Layout CSS"]');
 	await expect(cssBox).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	const body = `section.${name} {\n  color: var(--text-body);\n}\n`;
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Component CSS', `${body}/* see url( for the old icon */\n`);
+	await setCodeEditorContent(page, 'Layout CSS', `${body}/* see url( for the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(save).toBeDisabled();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Component CSS', `${body}/* see the old icon */\n`);
+	await setCodeEditorContent(page, 'Layout CSS', `${body}/* see the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toHaveCount(0);
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await expect(save).toBeEnabled();
@@ -315,19 +315,19 @@ async function saveAsset(page: import('@playwright/test').Page) {
  * exactly is the round-trip test's (below).
  */
 async function saveTwoVersions(page: import('@playwright/test').Page, name: string): Promise<{ versionA: string }> {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill(name);
+	await page.getByRole('textbox', { name: 'Palette name' }).fill(name);
 	// A is a CREATE — there is no previous record, so no version is taken.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* version A */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* version A */');
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 	await saveAsset(page);
 	const versionA = await exportedCss(page);
 	expect(versionA).toContain('/* version A */');
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* version B */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* version B */');
 	await saveAsset(page);
 	return { versionA };
 }
@@ -359,7 +359,7 @@ test('@smoke restoring the earlier version brings it back byte-identical', async
 	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).click());
 	// THE CLAIM, as bytes: reopen the record and the file is version A again, without B's edit.
 	await page.getByRole('button', { name: 'Edit Rollback' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 	const restored = await exportedCss(page);
 	expect(restored).not.toContain('/* version B */');
 	expect(restored).toEqual(versionA);
@@ -373,18 +373,18 @@ test('@smoke restoring the earlier version brings it back byte-identical', async
  */
 // @smoke — see the note on the test above; this one saves the same theme twice too.
 test('@smoke restoring checkpoints the current version, so a mis-clicked restore is itself recoverable', async ({ page }) => {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('roundtrip');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('roundtrip');
 
 	// Kept small like the test above: each version is an appended comment, and B's bytes come from ONE export right
 	// after its save, the file the round trip must bring back.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* A */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* A */');
 	await saveAsset(page);
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* B */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* B */');
 	await saveAsset(page);
 	const versionB = await exportedCss(page);
 	expect(versionB).toContain('/* B */');
@@ -406,7 +406,7 @@ test('@smoke restoring checkpoints the current version, so a mis-clicked restore
 	// Restore that one and B comes back — the round trip closes.
 	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).first().click());
 	await page.getByRole('button', { name: 'Edit Roundtrip' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 	expect(await exportedCss(page)).toEqual(versionB);
 });
 
@@ -459,10 +459,10 @@ test('the Finish CSS view shows what Save would write, tracks the recipe, and re
 // X is still armed when the wait runs out.
 test('@crosswidth @webkit-tablet the armed close X and the armed Fields toggle disarm on their own', async ({ page }) => {
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* a hand edit */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* a hand edit */');
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Back to Compose' }).first().click();

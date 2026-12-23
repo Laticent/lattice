@@ -163,7 +163,7 @@ test('MR4c: blank lines around the block never change the verdict', () => {
 test('MR5: an unrelated key never changes the verdict', () => {
 	overCorpus(0x92a3b4c5, (block, key) => {
 		const base = readRenderTargetKey(block, key);
-		assert.equal(readRenderTargetKey(`theme: cuoio\n${block}`, key), base, `a prepended unrelated key changed the verdict:\n${block}`);
+		assert.equal(readRenderTargetKey(`palette: cuoio\n${block}`, key), base, `a prepended unrelated key changed the verdict:\n${block}`);
 		assert.equal(readRenderTargetKey(`${block}\nfooter: x`, key), base, `an appended unrelated key changed the verdict:\n${block}`);
 	});
 });
@@ -192,7 +192,7 @@ test('MR5b: the three keys never answer for each other', () => {
 test('MR6: ON is absorbing — appending any line can never turn a target off', () => {
 	overCorpus(0xb4c5d6e7, (block, key) => {
 		if (!readRenderTargetKey(block, key)) return;
-		for (const suffix of [`${key}: false`, `${key}: ture`, `${key}:`, 'theme: x', `  ${key}: no`]) {
+		for (const suffix of [`${key}: false`, `${key}: ture`, `${key}:`, 'palette: x', `  ${key}: no`]) {
 			assert.equal(readRenderTargetKey(`${block}\n${suffix}`, key), true, `appending ${JSON.stringify(suffix)} turned ${key} OFF:\n${block}`);
 		}
 	});
@@ -260,8 +260,8 @@ test('MR7: reordering is invariant for COMPLETE lines, and folded values are the
 
 	// THE EXCEPTION, pinned. A folded value is read by the legacy arm spanning the newline;
 	// reorder the two lines and there is nothing to span.
-	assert.equal(readRenderTargetKey('fluid:\n  true\ntheme: cuoio', 'fluid'), true);
-	assert.equal(readRenderTargetKey('  true\nfluid:\ntheme: cuoio', 'fluid'), false);
+	assert.equal(readRenderTargetKey('fluid:\n  true\npalette: cuoio', 'fluid'), true);
+	assert.equal(readRenderTargetKey('  true\nfluid:\npalette: cuoio', 'fluid'), false);
 });
 
 test('MR8: the relations COMPOSE — each one alone hid a real asymmetry', () => {

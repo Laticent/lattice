@@ -44,7 +44,7 @@ const RENDER = `function render(f){
 export { render as default };`;
 
 const DECK = `---
-theme: indaco
+palette: indaco
 plugins: [leak-plugin]
 ---
 

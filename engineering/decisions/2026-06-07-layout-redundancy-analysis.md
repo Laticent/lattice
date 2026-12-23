@@ -1,13 +1,13 @@
 ---
 status: shipped
-summary: Re-opens the layout audit's no-cuts verdict and consolidates components that share form and slot grammar into one component plus variants
+summary: Re-opens the layout audit's no-cuts verdict and consolidates layouts that share form and slot grammar into one layout plus variants
 ---
 
 # Layout Redundancy Analysis — prune & consolidate
 
 **Date:** 2026-06-07 · **Branch:** `claude/layout-redundancy-analysis-CUOBY`
 **Goal:** Find layouts that *do the same thing* and collapse them into one
-component + variants. Variants are fine; duplicate components are not — they
+layout + variants. Variants are fine; duplicate layouts are not — they
 are confusing to authors and expensive to maintain across three render paths.
 
 ## Relationship to the 2026-06-06 layout audit
@@ -15,18 +15,18 @@ are confusing to authors and expensive to maintain across three render paths.
 The prior audit (`2026-06-06-layout-audit/`) reached **"NO cuts, NO merges
 (all 58)."** Its reasoning: every overlap cluster is "distinguished by **data
 shape**, which is exactly the design system's own test (§13) for separate
-component vs variant."
+layout vs variant."
 
 **This analysis re-opens that verdict, because the audit overstated
 "data-shape-distinct."** Several clusters it waved through are *not*
 data-shape-distinct — they are the **same** data shape (same DOM, same
 transform, same slot grammar) differing only in (a) a semantic label the
 author types or (b) pure Finish (type weight, dark vs light canvas, counter
-style). The §13 test says those are **variants, not components**.
+style). The §13 test says those are **variants, not layouts**.
 
 The audit's own tell: it recommends writing a *"split family decision guide"*
 and *"tighter whenToUse lines"* so authors can choose among **nine** `split-*`
-components. **If the catalog needs a decision guide to disambiguate components
+layouts. **If the catalog needs a decision guide to disambiguate layouts
 that share a form and chrome, the catalog is too granular.** That is precisely
 the "confusing and hard to maintain" cost the consolidation request names.
 
@@ -53,7 +53,7 @@ the real blast radius for a rename/merge.)
 
 ## Cluster 1 — Co-equal two-item split (the `cards-side` case)
 
-| Component | Bucket | Slot grammar | Decks |
+| Layout | Bucket | Slot grammar | Decks |
 |---|---|---|---|
 | `compare-prose` | comparison | exactly 2 `ul>li`, autobold lead + nested body | 0 |
 | `before-after` | comparison | exactly 2 `ul>li`, autobold lead + nested body | 0 |
@@ -80,7 +80,7 @@ All six render the **same chrome**: a featured left panel + a right-side
 supporting list using the autobold-`li` nested contract. They differ only in
 **what the left panel features**:
 
-| Component | Left feature | Right side | Decks |
+| Layout | Left feature | Right side | Decks |
 |---|---|---|---|
 | `split-list` | `h2` heading | points list | 1 |
 | `split-brief` | eyebrow + `h2` + lede `p` | findings list | 0 |
@@ -100,10 +100,10 @@ two different forms together and is the source of the "which split?" confusion.
 
 **Verdict: 6 → 2 (+ keep 2 as distinct right-side shapes).**
 - Merge `split-list` + `split-brief` + `split-statement` + `split-metric` →
-  one panel component (working name `split-panel`, or keep `split-list`),
+  one panel layout (working name `split-panel`, or keep `split-list`),
   left feature chosen by content or a 3-value variant (`brief`/`quote`/`metric`).
 - `split-compare` (2 options + verdict) and `split-steps` (ordered steps) have
-  genuinely different right-side grammars — keep as components, but re-class to
+  genuinely different right-side grammars — keep as layouts, but re-class to
   `form: panel` and document them as the same family.
 - Fix the `form` field on all six.
 
@@ -113,7 +113,7 @@ two different forms together and is the source of the "which split?" confusion.
 
 ## Cluster 3 — Inventory one-line stacks
 
-| Component | Slot grammar | Differs only by | Decks |
+| Layout | Slot grammar | Differs only by | Decks |
 |---|---|---|---|
 | `list` | flat `ul/ol > li`, no body | — (baseline) | 4 |
 | `tldr` | flat `ul > li`, no body | type weight + "takeaway" framing | 0 |
@@ -130,7 +130,7 @@ markers — different shape), `agenda` (auto-numbered TOC — different behavior
 
 ## Cluster 4 — Progression ordered steps (the `timeline` case)
 
-| Component | Slot grammar | Differs only by | Decks |
+| Layout | Slot grammar | Differs only by | Decks |
 |---|---|---|---|
 | `list-steps` | `ol > li`, lead + nested body | — (baseline; has `vertical`,`phase`,`milestone`,…) | 0 |
 | `timeline` | `ol/ul > li`, lead + nested body | density (dots+short label vs cards+paragraph) | 3 |
@@ -145,7 +145,7 @@ only in **visual density**. This is the variant the user named.
 
 ## Cluster 5 — Anchor divider
 
-| Component | Slot grammar | Differs only by | Decks |
+| Layout | Slot grammar | Differs only by | Decks |
 |---|---|---|---|
 | `divider` | eyebrow `code` + `h2` | dark canvas | 15 |
 | `subtopic` | eyebrow `code` + `h2` | **light canvas** | 1 |
@@ -184,7 +184,7 @@ preserve the 1 deck.)
 | 4 Ordered steps | 2 | 1 | −1 |
 | 5 Anchor divider | 2 | 1 | −1 |
 
-**58 → ~50 components (~8 fewer)**, with the confusing `split-` selection space
+**58 → ~50 layouts (~8 fewer)**, with the confusing `split-` selection space
 cut roughly in half and three "looks-the-same" pairs collapsed to a modifier.
 
 ## Execution contract (per merge)
@@ -214,24 +214,24 @@ Approved scope: clusters **1, 3, 4, 5** (hard break + migrate in-repo decks);
 
 **Shipped (committed + pushed on this branch):**
 
-| Cluster | Change | Components removed |
+| Cluster | Change | Layouts removed |
 |---|---|---|
 | 5 | `subtopic` → `divider light` variant | `subtopic` |
 | 3 | `tldr` → `list takeaway`, `principles` → `list principles` | `tldr`, `principles` |
 | 1a | `cards-side` dropped; authors use `compare-prose` | `cards-side` |
 
-Catalog: **58 → 54 components.** Each merge: source CSS variant + manifest +
+Catalog: **58 → 54 layouts.** Each merge: source CSS variant + manifest +
 deck migration + regenerated artifacts, gated by `check:ownership` + `npm test`
 (green) and visually spot-checked.
 
 **Shipped in the follow-up pass (2026-06-07):**
 
-| Cluster | Change | Components removed |
+| Cluster | Change | Layouts removed |
 |---|---|---|
 | 4 | `timeline` → `list-steps timeline` variant | `timeline` |
 | 1b | `before-after` → `compare-prose transition` variant | `before-after` |
 
-Catalog: **58 → 52 components.** Both required untangling shared/leaked CSS,
+Catalog: **58 → 52 layouts.** Both required untangling shared/leaked CSS,
 done and verified:
 - Cluster 4: the Mermaid timeline-*diagram* overrides (`.timeline-node`,
   `.eventWrapper`) that had been mis-filed in the layout's stylesheet moved to
@@ -261,7 +261,7 @@ done and verified:
      (`.timeline-node.section-N` ×12, `.eventWrapper`) — these must move to
      `lib/integrations/mermaid/mermaid.css`, not be lost.
   2. The legal **`regulatory-update timeline`** variant *deliberately* reuses the
-     `section.timeline` component rules by class-leak (its slides carry both
+     `section.timeline` layout rules by class-leak (its slides carry both
      `.regulatory-update` and `.timeline`), so removing `section.timeline` would
      break it unless those base rules are preserved or grafted into
      `regulatory-update`.
@@ -288,7 +288,7 @@ Two findings decided it:
   lead's line. `takeaway` now stacks that bullet as a muted line under a bold
   lead (`:is(ul,ol):has(> li > :is(ul,ol))` in `list.styles.css`). No existing `takeaway` slide had
   a nested bullet, so the change moved no shipped slide.
-- **The component had drifted into jank.** Its counter was `font-size: 55cqh`
+- **The layout had drifted into jank.** Its counter was `font-size: 55cqh`
   on a `container-type: size` row, so the number grew as the row count fell
   (67.1px in `jank-census.md`). Its main rules targeted a `.crit-body` wrapper
   that no render path emitted any more, so every slide fell through to the

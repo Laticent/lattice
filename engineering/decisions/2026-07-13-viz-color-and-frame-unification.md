@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Consolidates and CLOSES the entire "make chart/diagram color survive old browsers" effort (four abandoned attempts — #908 the @supports fork, #945 widen-the-fork, #943 static-palette-compilation, #953 layered runtime-shim) and REVERTS all of it: this PR removes the #908 machinery from main, restoring themes + build to their pre-#908 state, and the three open branches/PRs (#945/#943/#953) are closed with tip SHAs recorded here for archaeology. Lattice deliberately does NOT chase old-browser (Safari < 16.2 / frozen smart-TV Chromium) color parity — themes stay pure-modern; the exported player's own independent dark-mode flattening is the ONE old-engine concession kept (a reproduced white-deck fix that shares no code with the reverted generator). This doc then ANALYZES the "true visualization unification" the churn kept pointing at — and, guided by an adversarial trio, SPLITS it into two very different questions with opposite answers. (1) A shared `.viz-frame` (one skeleton for the chart + diagram groups, which are the same presentation object) is a real, coherent maintainability win worth doing — it is a LAYOUT unification that leaves color untouched, with known caveats (Mermaid width is a calc() that relocates not deletes; the layout hoist may need export sign-off). (2) A unified color PALETTE / token migration is NOT recommended: the trio proved the premise false — charts, diagrams and Mermaid already share ONE design-system palette contract (chart categoricals are PORTED from each theme's brand `--cat-*` on purpose so they speak the same color language, ratified in 2026-06-18-chart-mermaid-style-separation.md), there are actually THREE token families not two (`--chart-cat-*` 8-slot, `--cat-*`/`--diagram-*` 12-slot, `--state-*` semantic), much viz paint is injected from transform JS (not a clean CSS alias), a collapse would strand logo-wall's 12 slots and flatten deliberately-curated per-theme brand identity to re-solve a CVD problem the a11y palettes already own, and the maintenance pain that motivated it (keeping two systems' OLD-BROWSER FALLBACKS in sync) was just deleted by this very revert. Net: ship the revert + this doc now; recommend the FRAME merge as the next step (pending one owner go-ahead); do NOT migrate the palette. No unification code lands in this PR.
+summary: Consolidates and CLOSES the entire "make chart/diagram color survive old browsers" effort (four abandoned attempts — #908 the @supports fork, #945 widen-the-fork, #943 static-palette-compilation, #953 layered runtime-shim) and REVERTS all of it: this PR removes the #908 machinery from main, restoring palettes + build to their pre-#908 state, and the three open branches/PRs (#945/#943/#953) are closed with tip SHAs recorded here for archaeology. Lattice deliberately does NOT chase old-browser (Safari < 16.2 / frozen smart-TV Chromium) color parity — palettes stay pure-modern; the exported player's own independent dark-mode flattening is the ONE old-engine concession kept (a reproduced white-deck fix that shares no code with the reverted generator). This doc then ANALYZES the "true visualization unification" the churn kept pointing at — and, guided by an adversarial trio, SPLITS it into two very different questions with opposite answers. (1) A shared `.viz-frame` (one skeleton for the chart + diagram groups, which are the same presentation object) is a real, coherent maintainability win worth doing — it is a LAYOUT unification that leaves color untouched, with known caveats (Mermaid width is a calc() that relocates not deletes; the layout hoist may need export sign-off). (2) A unified color PALETTE / token migration is NOT recommended: the trio proved the premise false — charts, diagrams and Mermaid already share ONE design-system palette contract (chart categoricals are PORTED from each palette's brand `--cat-*` on purpose so they speak the same color language, ratified in 2026-06-18-chart-mermaid-style-separation.md), there are actually THREE token families not two (`--chart-cat-*` 8-slot, `--cat-*`/`--diagram-*` 12-slot, `--state-*` semantic), much viz paint is injected from transform JS (not a clean CSS alias), a collapse would strand logo-wall's 12 slots and flatten deliberately-curated per-palette brand identity to re-solve a CVD problem the a11y palettes already own, and the maintenance pain that motivated it (keeping two systems' OLD-BROWSER FALLBACKS in sync) was just deleted by this very revert. Net: ship the revert + this doc now; recommend the FRAME merge as the next step (pending one owner go-ahead); do NOT migrate the palette. No unification code lands in this PR.
 ---
 
 # Visualization frame + color unification — consolidating the old-browser saga and separating the good idea from the costly one
@@ -33,7 +33,7 @@ summary: Consolidates and CLOSES the entire "make chart/diagram color survive ol
 
 ### 1.1 The root problem (real, and unchanged)
 
-Every theme color is authored `--t: light-dark(L, D)`, often through `color-mix()`.
+Every palette color is authored `--t: light-dark(L, D)`, often through `color-mix()`.
 Those CSS Color-5 functions shipped in Chromium 111/123 and Safari 16.2/17.5. An
 engine below that floor — old iOS Safari, a frozen smart-TV/webOS Chromium — treats
 a declaration whose computed value contains an unsupported function as **invalid at
@@ -49,7 +49,7 @@ that never closed.
 
 | # | Branch (tip SHA) | Mechanism in one line | Why it died |
 |---|---|---|---|
-| **#908** | *merged to main* (`fb7f993`) | Per-theme flat-literal twin inside `@supports not (light-dark)`, appended to each `dist/themes/*.min.css`. | **Untestable by construction.** Headless Chromium — the only CI browser — evaluates the guard to *false* and never runs the block, so four regressions (#908→#925→#930→#936) rode through it invisibly. |
+| **#908** | *merged to main* (`fb7f993`) | Per-palette flat-literal twin inside `@supports not (light-dark)`, appended to each `dist/themes/*.min.css`. | **Untestable by construction.** Headless Chromium — the only CI browser — evaluates the guard to *false* and never runs the block, so four regressions (#908→#925→#930→#936) rode through it invisibly. |
 | **#945** | `claude/diagram-group-palette-fix-yqs7ag` (`eea267de`) | Widen the #908 fork's scan to the diagram group (mermaid/legal/decision) via a hand-listed `DIAGRAM_GROUP_FILES`. | Perpetuates the untestable fork; the list has no completeness gate, so acknowledged black-on-old consumers (kpi, actors, logo-wall, …) stay silently uncovered. |
 | **#943** | `claude/session-resolution-p9gge0` (`5afd36bb`) | **Dissolve the fork.** Compile every chart color at build time to flat literals + plain `var()` (a 2016-era feature), scheme-switched by plain cascade, so modern == old and regressions surface where they are testable. Introduced a `--viz-*` token-hygiene invariant. | Carries a **standing per-paint maintenance tax**: a parallel `--viz-*` vocabulary + a `build:check` gate to keep SVG paints off raw core (the gate needed hardening one day after landing). Generalizing engine-wide multiplies the tax. |
 | **#953** | `claude/viz-color-shim` (`61e137a6`) | **Layered.** A runtime JS shim flattens the `:root` tier at load; static compilation stays for the `.chart-frame` tier a `:root` shim provably cannot reach. | Its own PR says **"not mergeable as-is"**: the chart tier is render-UNVERIFIED, the fallback path is JS-only + CI-invisible, it is two mechanisms for one problem, and the player's sha256 CSP refuses the inline shim script. |
@@ -108,16 +108,16 @@ are recorded here because the split *is* the finding.
 
 | Family | Slots | Declared on | Read by |
 |---|---|---|---|
-| **`--chart-cat-*`** | 8, per-theme curated | `.chart-frame` (in `chart-family.css`; print-remapped in `base.modifiers.css`) | funnel, kanban, map, piechart, progress, quadrant, timeline-list, word-cloud, **radar** (via `radar.transform.js`) |
-| **`--cat-*` / `--diagram-*`** | 12, per-theme brand | each theme's `:root` | journey, roadmap, state-chart, decision, kpi, actors, logo-wall, authority-chain, statute-stack, math, **Mermaid** (CSS *and* the JS bridge) |
+| **`--chart-cat-*`** | 8, per-palette curated | `.chart-frame` (in `chart-family.css`; print-remapped in `base.modifiers.css`) | funnel, kanban, map, piechart, progress, quadrant, timeline-list, word-cloud, **radar** (via `radar.transform.js`) |
+| **`--cat-*` / `--diagram-*`** | 12, per-palette brand | each palette's `:root` | journey, roadmap, state-chart, decision, kpi, actors, logo-wall, authority-chain, statute-stack, math, **Mermaid** (CSS *and* the JS bridge) |
 | **`--state-*`** (semantic status) | 5 roles (pass/warn/fail/info/mute) | `.chart-frame` (`chart-family.css`) | gantt, journey, kanban, progress, radar, state-chart |
 
 The correction that changes everything: **these are not "two disconnected systems
 kept in sync by hand." They are one design-system palette contract, by design.**
 
 - `chart-family.style.md` §"Port, don't invent": chart categoricals are *lifted from
-  the theme's own `--cN`/brand spectrum* "so charts speak the same color language as
-  the theme's Mermaid diagrams." The 8-slot chart set is **per-theme curated brand
+  the palette's own `--cN`/brand spectrum* "so charts speak the same color language as
+  the palette's Mermaid diagrams." The 8-slot chart set is **per-palette curated brand
   color**, not a fixed CVD/Wong standard (cuoio = earth triad, onyx = value-not-hue,
   indaco = blue-led). An earlier draft's "Wong-2011, distinct-from-brand" framing was
   wrong.
@@ -173,13 +173,13 @@ everything" half of the ask) failed the inversion on five independent counts:
    (`quadrant` sets `--cell-fill` then paints `var(--cell-fill)`).
 4. **It strands slots and flattens brand.** `logo-wall` cycles **all 12** `--cat-*`
    slots; a `--viz-cat-*` grounded in 8 leaves cells 9–12 uncolored. And collapsing
-   the diagram group onto one disciplined cycle **erases the per-theme brand
+   the diagram group onto one disciplined cycle **erases the per-palette brand
    expression** `chart-family.style.md` is explicitly built to preserve ("don't wear
    someone else's charts"). The CVD benefit it claims is already delivered by the
    dedicated a11y palettes + redundant shape/label encoding
    (`2026-06-16-cvd-redundant-encoding.md`).
-5. **It reverse-couples non-viz components.** kpi, actors, logo-wall, decision are
-   evidence/inventory/legal/comparison components that merely *tint* with `--cat-*`.
+5. **It reverse-couples non-viz layouts.** kpi, actors, logo-wall, decision are
+   evidence/inventory/legal/comparison layouts that merely *tint* with `--cat-*`.
    Putting them "in scope" means a future viz-palette tweak silently repaints a KPI
    tile — conflating "reads `--cat-*`" with "is a visualization."
 
@@ -194,13 +194,13 @@ Two questions, decided independently:
 
 - **Frame:** merge `.chart-frame` + `section.diagram` → one `.viz-frame`? **Rec: yes,
   next PR, after a look.** (Layout win, low color risk, matches the ask.)
-- **Palette:** migrate all components onto one unified color palette? **Rec: no.** The
+- **Palette:** migrate all layouts onto one unified color palette? **Rec: no.** The
   shared-token contract already gives "everyone takes tokens from the theme"; migration
   costs brand identity + a forever gate to fix a sync-pain the revert just removed.
 
 If the owner still wants a palette migration after this analysis, §2.3's five points
 are the spec for doing it *safely* (widen to 12 CVD-audited slots, cover JS-injected
-paints, decide the non-viz components in/out explicitly, keep a per-theme brand
+paints, decide the non-viz layouts in/out explicitly, keep a per-palette brand
 override) — but it is a large, visible, export-signable change, not an overnight one.
 
 ---

@@ -58,7 +58,7 @@ test('the vocabulary the linter offers is the vocabulary the kernel accepts', ()
 test('front matter is read like every other register', () => {
   assert.equal(readFrontMatterInlineCode('---\ninline-code: literal\n---\n'), 'literal');
   assert.equal(isLiteralFromSource('---\ninline-code: literal\n---\n# Deck\n'), true);
-  assert.equal(isLiteralFromSource('---\ntheme: indaco\n---\n# Deck\n'), false);
+  assert.equal(isLiteralFromSource('---\npalette: indaco\n---\n# Deck\n'), false);
   assert.equal(isLiteralFromSource('# No front matter at all\n'), false);
   // A trailing YAML comment must not defeat the match — the `$`-anchor bug the shared
   // `frontMatterName` helper exists to prevent.

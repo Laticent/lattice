@@ -10,7 +10,7 @@ summary: >
   "explicitly not honored", and `reveal`, `highlight` and `slide` had no painting at all. Measured
   against today's tree, five of that note's six target verbs are live and only `fill` is unpainted.
   THE CONSUMER ALSO ALREADY EXISTS, which is the fact that most changes the plan: a ```anima fence
-  on a `scene` slide is lifted to `data-scene-spec` by the component transform and mounted by the
+  on a `scene` slide is lifted to `data-scene-spec` by the layout transform and mounted by the
   live host, so a crafted motion has a real place to land. The old faculty's defect was never the
   idea — it was that it saved to a shelf with no door and never wrote that pair. v1 leads with the
   BRING on-ramp (paste or drop an SVG, auto-id its parts, choreograph, save to the Library, insert
@@ -57,7 +57,7 @@ on an engine that has since been replaced, filed under "no longer applies."
 > order, and you save the pair to the Library — named, previewable, reusable, insertable.
 
 That is what makes it a Fabricate tab. Its three siblings each bring something into existence that
-did not exist before — a theme, a component, a finish — with a live preview and a Library shelf. A
+did not exist before — a palette, a layout, a finish — with a live preview and a Library shelf. A
 motion asset is the same shape. **Adjusting how an existing chart animates is a different job, it is
 a property, and it now lives in the deck Inspector** (`2026-09-06-fabricate-motion-sheet.md`).
 
@@ -164,7 +164,7 @@ The drawing ORDER is the meaning — which a static diagram can only present all
    That is a validation the choreograph surface should enforce as it edits, not discover at save.
 4. **Each part carries its own `color` as a `var(--token)`.** So the faculty needs a token picker,
    never a color picker: the part's paint has to stay palette-blind (#3) or the asset stops being
-   portable across themes the moment it lands in a deck with a different palette.
+   portable across palettes the moment it lands in a deck with a different palette.
 
 `hero: 1` on a draw scene is also deliberate and worth copying: the still the PDF freezes is the
 FINAL frame — the finished drawing — because a half-drawn diagram is not a fallback, it is a defect.
@@ -207,7 +207,7 @@ border at `lg`.
   **window**. This is more legible than a 3-D primitive tree, which is §4.3's point: *you choreograph
   a drawing you can already see.*
 - **Centre — the live preview.** A real `DeckPreview` rendering a `scene` slide built from the
-  asset, so the author sees what the deck will show, in the deck's own theme. **This is the piece
+  asset, so the author sees what the deck will show, in the deck's own palette. **This is the piece
   the retired tab's replacement lacked and every sibling has.**
 - **The generated fence**, read-only, in a `Collapsible` with a Copy button — the same treatment
   `FinishStudio` gives its generated CSS, with the reason stated.
@@ -258,7 +258,7 @@ Median 4, p75 9, p90 20. **So the brief's "3 / 400 / 0" cases are 84% / 5% / 1% 
 v1 should be built for the 84% while refusing the tail honestly rather than pretending to handle it.
 
 **Two caveats, because this corpus is not the user's corpus.** These are *our* SVGs — flags, logos,
-component art — not arbitrary pastes, and the 41+ tail is almost entirely country flags, which
+layout art — not arbitrary pastes, and the 41+ tail is almost entirely country flags, which
 nobody will choreograph. Treat the shape of the distribution as evidence and the exact percentages
 as indicative. And a candidate part is not yet a *named* one: with 0% of groups carrying a title or
 label, every name this pass produces is synthesized from tag and position, which is precisely why
@@ -276,7 +276,7 @@ governs, and the boundary already exists in three places this design must use ra
 - `svg-paint.ts` `STRIP_TAGS` — `script`, `foreignobject`, `style`, `image`, `use`, `animate`,
   `animatetransform`, `animatemotion`, `set` — stripped as defense-in-depth at parse.
 - The preview builder owes **both** channels, markup and stylesheet (`sanitizeStyleText`), per #22's
-  §9 finding that a `</style>` inside theme CSS ends the element and the remainder parses as markup.
+  §9 finding that a `</style>` inside palette CSS ends the element and the remainder parses as markup.
 
 **A dropped file is a new ingest**, so it also owes the line-ending/BOM boundary
 (`2026-08-04-line-endings-lf-boundaries.md` + `SANCTIONED_EOL_BOUNDARIES`).
@@ -303,7 +303,7 @@ on the browser, because that is the surface that ships (#23):
 
 **Two of those are not edge cases, they are default exports.** Illustrator's "Style Elements" CSS
 option puts every fill and stroke in one `<style>` block and references it by `class`; an icon sprite
-or a Figma component with repeated instances is `<symbol>` + `<use>`. Run either through the guard and
+or a Figma layout with repeated instances is `<symbol>` + `<use>`. Run either through the guard and
 the markup is still well-formed and still full of addressable ids — it just paints **nothing**. The
 `<use>` case is the crueler one: the `<defs>`/`<symbol>` survive, so the drawing looks structurally
 intact to any code that counts nodes, and renders as an empty box.
@@ -352,7 +352,7 @@ Three consequences follow and they are not optional:
   The faculty should still refuse a drawing large enough to bloat a deck, and say so at paste time
   rather than at save time.
   **Pick the ceiling from evidence, not a round number.** Across this repo's 82 non-flag SVGs —
-  logos, component art, sample imagery, the kind of thing someone would actually choreograph — the
+  logos, layout art, sample imagery, the kind of thing someone would actually choreograph — the
   median is **1.3 KB**, p90 is **2.7 KB**, and the largest is **28.7 KB**. Nothing real comes close
   to 64 KB. So **warn above ~24 KB** (past the p99 of genuine design assets: still workable, but
   worth telling the author their deck just gained a page-weight problem) and **refuse above 64 KB**
@@ -362,15 +362,15 @@ Three consequences follow and they are not optional:
   a spec never approaches it, so it is not the guard this needs.
 
 "Portable" also constrains the *plan*, not just the drawing: a motion asset must not depend on
-deck-level front matter or a theme token that may not exist where it lands. It carries everything
+deck-level front matter or a palette token that may not exist where it lands. It carries everything
 it needs to render, and it inherits color from the element (#3, #29) rather than freezing it.
 
 ### 10.2 Save saves to the LIBRARY — insert is a separate act
 
 > *"save saves to the library."*
 
-Save is not insert. The faculty's Save button puts a named record on the shelf beside your themes,
-components and finishes — and that is all it does. Placing the asset in the current deck is a
+Save is not insert. The faculty's Save button puts a named record on the shelf beside your palettes,
+layouts and finishes — and that is all it does. Placing the asset in the current deck is a
 separate, explicit action.
 
 This is the more conservative of the two options §10 offered, and it is the right one for a reason
@@ -500,7 +500,7 @@ preview reads as one family where the slide reads as several, and the panel's li
 colors are approximate here — the deck's own are used on the slide"* — is carrying more weight than
 "approximate" suggests.
 
-That is left as it is, deliberately. The fallback mixes the theme's own tokens rather than naming
+That is left as it is, deliberately. The fallback mixes the palette's own tokens rather than naming
 colors, so it cannot drift from the deck's family and it keeps HARD RULE #3. Inventing a hue-varying
 ramp here would look more like the engine's and match it no better — a plausible wrong answer is
 worse than an obviously neutral one, on a surface whose whole job is to be honest about what the

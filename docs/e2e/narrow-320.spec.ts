@@ -10,9 +10,9 @@ import { expect, test } from '@playwright/test';
 // The sweep over every route at five widths is slice 7's; these six hold the fixes until then.
 
 for (const route of [
-	'/components/',
-	'/components/chart/heatmap/',
-	'/components/chart/quadrant/',
+	'/layouts/',
+	'/layouts/chart/heatmap/',
+	'/layouts/chart/quadrant/',
 	'/libraries/segno-languages/learn/',
 	'/libraries/vetrina/',
 	'/plugins/',

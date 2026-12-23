@@ -53,8 +53,8 @@ where     — the 48 new sites (path:line, measured 2026-12-06 on main ea91a4f p
               lib/plugins/mermaid/mermaid.hydrate.js:682
               lib/plugins/pills/pills.inline.js:245
               lib/runtime/index.js:898
-              lib/theme/contrast.js:41
-              lib/theme/contrast.js:75
+              lib/palette/contrast.js:41
+              lib/palette/contrast.js:75
               test/helpers/decks.js:302
               test/integration/export/draw-frame-mermaid.test.js:128
               test/integration/invariants/finish-canvas-matrix.test.js:289

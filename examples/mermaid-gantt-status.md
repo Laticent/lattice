@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: cuoio
+palette: cuoio
 pagination: true
 header: "Lattice · Mermaid gantt status"
 ---

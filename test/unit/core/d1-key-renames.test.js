@@ -8,7 +8,7 @@ const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const { render } = require('../../../lib/engine');
 
 const vocab = buildVocab();
-const deck = (fm, body = '## B.\n\n- One\n  - body\n- Two\n  - body\n') => `---\ntheme: indaco\n${fm}\n---\n\n# A\n\n---\n\n${body}`;
+const deck = (fm, body = '## B.\n\n- One\n  - body\n- Two\n  - body\n') => `---\npalette: indaco\n${fm}\n---\n\n# A\n\n---\n\n${body}`;
 const KEYS = [['tag', 'card-tag', 'bare band'], ['lift', 'card-lift', 'on'], ['corners', 'slide-corners', 'rounded'],
   ['rule', 'heading-rule', 'short'], ['headline', 'headline-align', 'left'], ['stamp', 'stamp-shape', 'seal']];
 

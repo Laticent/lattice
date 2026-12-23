@@ -34,7 +34,7 @@ test('painted levels: pinned to the register, and a level with no CSS rule sets 
   const k = await load();
   const { BACKING_LEVELS } = require(path.join(ROOT, 'lib/core/resolve-image-card.js'));
   assert.deepEqual([...k.PAINTED_LEVELS], BACKING_LEVELS, 'the policy and the register list the same levels');
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.styles.css'), 'utf8');
   for (const n of k.PAINTED_LEVELS) assert.ok(css.includes(`.image-card-${n} {`), `image-card-${n} is painted`);
   assert.equal(k.backingPercent(['image-card-05']), null, 'a zero-padded level matches no rule');
   assert.equal(k.backingPercent(['image-card-080']), null);
@@ -102,7 +102,7 @@ test('coverSourceRect maps a panel box to photo pixels', async () => {
 
 test('the fills and inks restated here are the ones image.styles.css paints', async () => {
   const k = await load();
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.styles.css'), 'utf8');
   const rgb = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
   for (const ink of ['light', 'dark']) {
     const block = css.slice(css.indexOf(`.image-card-${ink} {`));
@@ -118,7 +118,7 @@ test('the fills and inks restated here are the ones image.styles.css paints', as
 
 test('lint: thin-card-no-ink warns on a thin full-bleed card with no ink, and only then', () => {
   const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
-  const deck = (fm, cls) => `---\ntheme: indaco\n${fm}---\n\n<!-- @meta{class=${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)\n`;
+  const deck = (fm, cls) => `---\npalette: indaco\n${fm}---\n\n<!-- @meta{class=${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)\n`;
   const hits = (src) => lintText(src).filter((f) => f.rule === 'thin-card-no-ink');
   const one = hits(deck('', 'image full-bleed image-card-35'));
   assert.equal(one.length, 1, JSON.stringify(one));

@@ -193,7 +193,7 @@ const EXPECTED_OFF = Object.freeze([
 test('every table in every shipped deck resolves as the design says', (t) => {
   // The measurement the design rests on, re-run rather than quoted, over the
   // four roots the docblock names — `examples/`, `exemplars/`,
-  // `test/integration/baseline-decks/` and `lib/components/`. Widen the scope
+  // `test/integration/baseline-decks/` and `lib/layouts/`. Widen the scope
   // and the totals move, which is why the scope is part of the claim.
   //
   // Both arms are asserted. Every table resolves ON except the demo tables
@@ -203,7 +203,7 @@ test('every table in every shipped deck resolves as the design says', (t) => {
   // It deliberately does NOT assert a total — decks come and go, and pinning
   // the count would make this test a chore rather than a guard.
   const files = execSync(
-    "find examples exemplars test/integration/baseline-decks lib/components -name '*.md'",
+    "find examples exemplars test/integration/baseline-decks lib/layouts -name '*.md'",
     { cwd: ROOT, encoding: 'utf8' },
   ).split('\n').filter(Boolean);
 
@@ -380,11 +380,11 @@ test('the CSS fallback is scoped so it cannot reach a judged table', () => {
   assert.match(css, rule, 'the fallback must exclude BOTH verdicts and be scoped to the marker');
 });
 
-test('the fallback selector names no component, so the ownership gate stays quiet', () => {
+test('the fallback selector names no layout, so the ownership gate stays quiet', () => {
   // checkUniversalTableGuard registers a claim for a table-subject rule only when
-  // the selector chains a COMPONENT class. Writing `section.table.lat-raw-tables`
+  // the selector chains a LAYOUT class. Writing `section.table.lat-raw-tables`
   // here would trip it, and the gate's remedy — a `:not(.table)` deny entry —
-  // would cut this component back out of the universal treatment it exists to get.
+  // would cut this layout back out of the universal treatment it exists to get.
   // COMMENTS STRIPPED FIRST. The rule's own docblock spells out
   // `section.table.lat-raw-tables` as the thing not to write, so a naive line scan
   // fails on the warning rather than on a selector — which is exactly what happened.
@@ -394,6 +394,6 @@ test('the fallback selector names no component, so the ownership gate stays quie
   assert.ok(fallback.length > 0, 'the fallback rule must exist');
   for (const line of fallback) {
     assert.doesNotMatch(line, /section\.[a-z-]*\btable\b/,
-      `the fallback must not chain the component name: ${line}`);
+      `the fallback must not chain the layout name: ${line}`);
   }
 });

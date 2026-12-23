@@ -46,7 +46,7 @@
 //     turn on that deck, never by time; a broadcast pill cannot express it.
 //
 // And a surface with no `<Toaster>` mounted on its route — the landing page, the
-// docs, the component reference, and any ErrorBoundary catching the tree that OWNS
+// docs, the layout reference, and any ErrorBoundary catching the tree that OWNS
 // the Toaster — cannot be reached from here at all. Those render their own message.
 // `engineering/decisions/2026-09-13-one-status-pill.md` carries the full census.
 //
@@ -156,9 +156,6 @@ function closeRecord(id: NoticeHandle): void {
 /** Base of each kind's toast id. A `#n` suffix advances when that kind's pill has
  *  closed — see trap 2 in the header. Exported for tests. */
 export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', sticky: 'lx-sticky' } as const;
-
-/** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). */
-export const PHONE_QUERY = '(max-width: 600px)';
 
 /** A transient confirmation's dwell. */
 export const STATUS_DURATION = 2600;

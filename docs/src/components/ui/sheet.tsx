@@ -1,9 +1,11 @@
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
-import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
+import { useFocusHandBack } from "@/components/ui/focus-return"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
+import { useTouchHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -47,6 +49,19 @@ function SheetOverlay({
   )
 }
 
+/** THE PHONE DRAWER'S BOX, shared by the kit's bottom sheet and every phone panel (ui/panel.tsx), so the two cannot drift:
+ *  full width on the bottom edge, rounded top corners, and standing on the software keyboard while a field in it has
+ *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/touch-overlay.ts `useTouchHold`).
+ *  Written out, not composed: inside a variant the class must be a literal for Tailwind's scan. */
+export const PHONE_DRAWER =
+  "inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t"
+
+/** A phone drawer makes room under the toasts (`--toast-reach`, ui/toast-reach.ts) and the home indicator; while a field
+ *  has focus the drawer already stands on the keyboard, and so does the toast, so the keyboard comes off the reach
+ *  (ui/panel.tsx TOAST_ROOM explains both). */
+export const TOAST_ROOM_MOBILE =
+  "pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]"
+
 /** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant.
  *  `lx-sheet` transitions only `translate` and `opacity` (engineering/motion.md §4 rule 7). A transition over
  *  `transition-property`'s initial value, `all`, animated every layout change on an open sheet for 500 ms: a phone
@@ -67,7 +82,22 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] sm:max-w-sm",
     side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
     side === "top" && "inset-x-0 top-0 h-auto border-b",
-    side === "bottom" && "inset-x-0 bottom-0 h-auto border-t"
+    // A BOTTOM SHEET IS THE STUDIO'S PHONE DRAWER (owner, #4421: "why does the drawer not look like and behave like what we
+    // have in Lattice?"). It is built from the same two definitions as every phone panel, below, proven on a real iPhone
+    // (the owner's "ok 28"): rounded top corners, full width on the bottom edge, and while a field in it has focus it
+    // stands on the software keyboard (`bottom: var(--kb)`, published by `useKeyboardInset` while it is open; iOS does not
+    // move the layout viewport for the keyboard, so `bottom: 0` is under it). Keyed off focus, as the panels are: a sheet
+    // with no field focused has no reason to move (an unconditional lift halved the Share sheet on an iPhone, PR #2555).
+    // On top of the panel's box, the kit's drawer is as tall as its content, up to the screen less a 54px band of the page
+    // (`3.375rem`, the app header) or the visible height while typing, and scrolls inside past that; its last row keeps
+    // 16px from the bottom edge or the keyboard (more if the home indicator or a toast needs it). A panel's own height,
+    // padding and overflow come after these and replace them (tailwind-merge), so no panel changes. A short form belongs in
+    // a `dialog`, which floats as a centered card (ui/dialog.tsx DIALOG_BOX).
+    side === "bottom" &&
+      cn(
+        PHONE_DRAWER,
+        "h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)),1rem)]"
+      )
   )
 }
 
@@ -177,21 +207,9 @@ function SheetContent({
   /** Extra classes for the backdrop — e.g. switching its fade-in off. */
   overlayClassName?: string
 }) {
-  // FOCUS GOES BACK TO WHAT OPENED THE SHEET. A modal Radix dialog returns focus only to its
-  // <SheetTrigger>, and most sheets here open from a plain button (the phone's ⋯ Menu, the bar
-  // icons), so closing one dropped focus to <body>: a keyboard or screen-reader user lost their
-  // place. Measured on the phone drawer, Escape left `document.activeElement` on <body>
-  // (e2e/studio-mount-on-open.spec.ts). So remember what held focus when the sheet opened and
-  // return there, when it is still in the page AND nothing else has taken focus since: a click
-  // into the editor that dismissed a non-modal sheet keeps the editor focused (Radix's own
-  // non-modal rule), and a child sheet opened from a drawer row keeps its focus. That is the
-  // `PersistentSurface` rule (persistent-surface.tsx, "only if nothing else took it meanwhile").
-  // A caller that handles the close itself (calls preventDefault) keeps the last word; an opener
-  // that is gone (a drawer row that launched this sheet) falls back to Radix's own behavior.
+  // FOCUS GOES BACK TO WHAT OPENED THE SHEET (focus-return.ts `useFocusHandBack`, shared with dialog).
   const { onOpenAutoFocus, onCloseAutoFocus, onPointerDownOutside, onInteractOutside } = props
-  const returnTo = React.useRef<HTMLElement | null>(null)
-  const caret = React.useRef<Caret | null>(null)
-  const launcher = React.useRef<HTMLElement | null>(null)
+  const handBack = useFocusHandBack({ onOpenAutoFocus, onCloseAutoFocus })
   // A TAP ON THE SCRIM IS AN OUTSIDE TAP FROM THE SHEET'S FIRST FRAME, AND IT IS READ FROM THE POINTER, NOT FROM A CLICK.
   // Radix starts listening for a pointer down outside the dialog only a `setTimeout(0)` after it mounts
   // (@radix-ui/react-dismissable-layer), and on touch it waits for the `click` that follows. A sheet that mounts already in
@@ -250,7 +268,15 @@ function SheetContent({
   }, [contentNode])
   // A phone bottom sheet closes on a swipe down from its header (engineering/motion.md rule 10), through the same
   // hidden Close a scrim tap uses, so Radix decides the close and focus returns as for any other close.
-  useSwipeDismiss(contentNode, side === "bottom", () => closeRef.current?.click())
+  const drawerOpen = side === "bottom" && contentNode !== null
+  useSwipeDismiss(contentNode, drawerOpen, () => closeRef.current?.click())
+  // Publish the keyboard's height while a bottom sheet is open, so the box above can stand clear of it. Open means its
+  // box is in the page: SheetContent's body also runs for a closed sheet (a kept-mounted drawer, a sheet per row), and a
+  // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
+  useKeyboardInset(drawerOpen)
+  // On a touch screen the page holds still while you type in an open bottom drawer (a sheet with no backdrop leaves the page live, so
+  // it is not held), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
+  useTouchHold(drawerOpen, overlay ? "both" : "taps")
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also
@@ -331,36 +357,9 @@ function SheetContent({
         onOpenAutoFocus={(e) => {
           // A tap decided on the scrim that Radix never reported (no click came) is not carried into the next opening.
           decided.current = false
-          const active = document.activeElement
-          returnTo.current = returnTarget(active instanceof HTMLElement && active !== document.body ? active : null)
-          caret.current?.stop()
-          caret.current = caretWithin(returnTo.current)
-          launcher.current = tappedLauncher()
-          onOpenAutoFocus?.(e)
+          handBack.onOpenAutoFocus(e)
         }}
-        onCloseAutoFocus={(e) => {
-          onCloseAutoFocus?.(e)
-          const el = returnTo.current
-          const at = caret.current
-          at?.stop() // every close ends the watch, whichever branch below runs
-          returnTo.current = null
-          caret.current = null
-          if (e.defaultPrevented || !el?.isConnected) return
-          const active = document.activeElement
-          const box = e.currentTarget
-          const unclaimed = !active || active === document.body || (box instanceof Node && box.contains(active))
-          if (!unclaimed) return
-          e.preventDefault()
-          // Not into a text field on a touch screen: it can raise the keyboard. The control that opened the sheet
-          // takes focus instead, when it is still there (focus-return.ts).
-          const from = launcher.current
-          launcher.current = null
-          if (raisesTouchKeyboard(el)) {
-            focusLauncher(from)
-            return
-          }
-          returnFocus(el, at)
-        }}
+        onCloseAutoFocus={handBack.onCloseAutoFocus}
       >
         {children}
         {/* The scrim's close (above): Radix's own Close, so a close it makes is reported as Radix reports any. */}
@@ -401,7 +400,9 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      // No margin to push it down: give the body `flex-1 min-h-0` (a ScrollArea for a long body) and the footer sits at
+      // the sheet's bottom (SKILL.md, Compose it).
+      className={cn("flex flex-col gap-2 p-4", className)}
       {...props}
     />
   )

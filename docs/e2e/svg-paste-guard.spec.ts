@@ -9,7 +9,7 @@ import { ADD_ATTR, ADD_TAGS, FORBID_ATTR, FORBID_TAGS } from '../../lib/core/san
 // Two of the DESTROYED rows are not edge cases, they are DEFAULT EXPORTS:
 //   • Illustrator's "Style Elements" option puts every fill and stroke in one <style> block and
 //     references it by class. The classes survive; the rules do not.
-//   • An icon sprite or a Figma component with repeated instances is <symbol> + <use>. The <defs>
+//   • An icon sprite or a Figma layout with repeated instances is <symbol> + <use>. The <defs>
 //     and <symbol> survive; the <use> that draws them does not.
 // Either one comes out well-formed, still full of addressable ids, and painting NOTHING. That is
 // why the faculty diffs before against after at paste time and names what it lost, instead of

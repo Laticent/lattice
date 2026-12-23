@@ -183,7 +183,7 @@ export function createJpegEncoder({ width, height, quality }: JpegOptions): Jpeg
 	for (let k = 0; k < 64; k++) byte(qY[ZZ[k]]);
 	byte(1);
 	for (let k = 0; k < 64; k++) byte(qC[ZZ[k]]);
-	word(0xffc0); // SOF0: 8-bit, three components, Y 2×2, Cb and Cr 1×1
+	word(0xffc0); // SOF0: 8-bit, three layouts, Y 2×2, Cb and Cr 1×1
 	word(17);
 	byte(8);
 	word(H);

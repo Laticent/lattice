@@ -15,14 +15,14 @@ import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
 
 const mem = installMemoryStorage();
 
 const INDEX = 'lattice-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
 let channels = 0;
-const deckA = '---\ntheme: cuoio\n---\n# Alpha\n\n- one\n- two\n';
+const deckA = '---\npalette: cuoio\n---\n# Alpha\n\n- one\n- two\n';
 const deckB = '# Beta\n\n- three\n';
 let vault: VaultHandle;
 const text = async (path: string) => (await vault.read(path)).text();
@@ -487,6 +487,54 @@ describe('the guard: a save before the shelf has the deck (storage desk must-fix
 		expect(deckLoaded('deck-a')).toBe(true);
 		expect(loadSource('deck-a')).toBe(deckA);
 		expect(deckLoaded('deck-b')).toBe(false);
+	});
+});
+
+describe('the page count stored with a vault deck (#4482 review)', () => {
+	const entry = (id: string) => JSON.parse((mem.get('lattice-studio-list-titles') as string) ?? '{}')[id];
+	it('a count the open deck\'s save stored survives a reload and the boot\'s read of the vault', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await hydrate();
+		// 7 is not what deck B makes (1): the label can only come from the stored count.
+		expect(saveSource('deck-b', deckB, { pages: 7 })).toBe(true);
+		await deckVaultSettled();
+		reload();
+		await hydrate();
+		expect(entry('deck-b')?.[3], 'the hydrate kept the count').toBe(7);
+		expect(deckMetaFor('deck-b')).toBe('7 pages');
+	});
+	it('text from another device of the same length drops the count: the fingerprint, not the length, decides', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await hydrate();
+		expect(saveSource('deck-b', deckB, { pages: 7 })).toBe(true);
+		await deckVaultSettled();
+		// Another device's edit, the same stored length as deck B, and two pages where the stored count says 7.
+		const elsewhere = '# Beta\n---\n# Tw\n';
+		expect(JSON.stringify(elsewhere).length).toBe(JSON.stringify(deckB).length);
+		await vault.write(deckPath('deck-b'), new Blob([elsewhere]));
+		reload();
+		mem.delete(BOOT_SRC_LS);
+		await hydrate();
+		expect(entry('deck-b')?.[3], 'the hydrate dropped a count of other text').toBeUndefined();
+		expect(deckMetaFor('deck-b')).toBe('2 pages');
+	});
+	it('a deck the shelf has not read yet is not counted into the list from its stand-in text', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await hydrate();
+		const twoPages = `${deckB}\n---\n\n# Second\n`;
+		expect(saveSource('deck-b', twoPages)).toBe(true); // no count: an older build's save, or one from outside the open deck
+		await deckVaultSettled();
+		reload();
+		mem.delete(BOOT_SRC_LS);
+		expect(deckLoaded('deck-b')).toBe(false);
+		deckMetaFor('deck-b');
+		expect(entry('deck-b')?.[3], 'no count written for text the shelf does not hold').toBeUndefined();
+		await hydrate();
+		expect(deckMetaFor('deck-b')).toBe('2 pages');
+		expect(entry('deck-b')?.[3]).toBe(2);
 	});
 });
 

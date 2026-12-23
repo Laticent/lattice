@@ -45,12 +45,12 @@ describe('fit-grace: adding a claim to a slide', () => {
 
 describe('fit-grace: the check deck', () => {
   test('`fit: report` replaces any fit line, so page N is slide N (`guards:` is retired and read by nothing)', () => {
-    const fm = g.reportFrontMatter('theme: indaco\nfit: trim\nfitness: x');
-    assert.equal(fm, '---\ntheme: indaco\nfitness: x\nfit: report\n---\n\n');
+    const fm = g.reportFrontMatter('palette: indaco\nfit: trim\nfitness: x');
+    assert.equal(fm, '---\npalette: indaco\nfitness: x\nfit: report\n---\n\n');
   });
   test('the deck is cut where the renderer cuts it (a `---` in a code fence is not a slide break)', () => {
-    const { yaml, slides } = g.deckParts('---\ntheme: x\n---\n\n# A\n\n---\n\n```yaml\n---\n```\n\n---\n\n# C\n');
-    assert.equal(yaml, 'theme: x');
+    const { yaml, slides } = g.deckParts('---\npalette: x\n---\n\n# A\n\n---\n\n```yaml\n---\n```\n\n---\n\n# C\n');
+    assert.equal(yaml, 'palette: x');
     assert.equal(slides.length, 3);
   });
 });
@@ -129,7 +129,7 @@ describe('fit-grace: the trial renders the way the export did', () => {
     for (const v of ['true', '1', 'yes', 'github']) assert.equal(g.inCI({ CI: v }), true, `CI=${v}`);
   });
   test('the export\'s own verdict is used as given: nothing clipped there, nothing rendered here', () => {
-    const p = g.plan('---\ntheme: indaco\n---\n\n# One\n', { dir: '/nonexistent-fit-grace-dir', exportVerdict: { pages: 1, overflow: [], clipped: [], footerOnly: [] } });
+    const p = g.plan('---\npalette: indaco\n---\n\n# One\n', { dir: '/nonexistent-fit-grace-dir', exportVerdict: { pages: 1, overflow: [], clipped: [], footerOnly: [] } });
     assert.deepEqual(p.clipped, []);
     assert.deepEqual(p.perSlide, []);
   });
@@ -151,7 +151,7 @@ describe('fit-grace: reads the deck the way the engine does', () => {
   });
   test('a slide framed through a running class gets no claim (checker on #3362, merge review)', () => {
     for (const running of ['<!-- @meta{class="cards-grid claim-framed", carry} -->', '<!-- @meta{class=cards-grid claim-framed, carry} -->']) {
-      const deck = `---\ntheme: indaco\n---\n\n${running}\n\n## One\n\n---\n\n## Two clips\n`;
+      const deck = `---\npalette: indaco\n---\n\n${running}\n\n## One\n\n---\n\n## Two clips\n`;
       const p = g.plan(deck, { dir: '/nonexistent-fit-grace-dir', exportVerdict: { pages: 2, overflow: [2], clipped: [], footerOnly: [] } });
       assert.deepEqual(p.perSlide, [{ slide: 2, claim: null, had: null, framed: true }], running);
     }
@@ -159,9 +159,9 @@ describe('fit-grace: reads the deck the way the engine does', () => {
   test('a bare CR or CRLF deck keeps its front matter AND its slides', () => {
     // The front matter alone passed while the slides came back empty: the fence and the splitter read different text.
     for (const eol of ['\r', '\r\n']) {
-      const deck = ['---', 'theme: indaco', '---', '', '# A', '<!-- @meta{class=kpi, carry} -->', '', '---', '', '# B', ''].join(eol);
+      const deck = ['---', 'palette: indaco', '---', '', '# A', '<!-- @meta{class=kpi, carry} -->', '', '---', '', '# B', ''].join(eol);
       const parts = g.deckParts(deck);
-      assert.equal(parts.yaml, 'theme: indaco', JSON.stringify(eol));
+      assert.equal(parts.yaml, 'palette: indaco', JSON.stringify(eol));
       assert.equal(parts.slides.length, 2, JSON.stringify(eol));
       assert.match(parts.slides[1], /# B/, JSON.stringify(eol));
     }
@@ -171,7 +171,7 @@ describe('fit-grace: reads the deck the way the engine does', () => {
   });
   test('pages map onto the SHOWN slides, and a claim-framed slide gets no claim', () => {
     // Slide 1 is hidden, so the export's page 1 is slide 2. Slide 2 is claim-framed, so nothing is rendered.
-    const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{hide} -->\n\n# Hidden\n\n---\n\n<!-- @meta{class=list claim-framed} -->\n\n## Framed\n';
+    const deck = '---\npalette: indaco\n---\n\n<!-- @meta{hide} -->\n\n# Hidden\n\n---\n\n<!-- @meta{class=list claim-framed} -->\n\n## Framed\n';
     const p = g.plan(deck, { dir: '/nonexistent-fit-grace-dir', exportVerdict: { pages: 1, overflow: [1], clipped: [], footerOnly: [] } });
     assert.deepEqual(p.clipped, [2]);
     assert.equal(p.perSlide[0].framed, true);

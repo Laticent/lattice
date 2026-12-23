@@ -2,7 +2,7 @@
 
 > Bars split into parts, so one chart carries both the total for each category and the mix inside it.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Plot, stack and key are one `<svg>` in one viewBox. A stack is a cumulative geometry — every segment's position depends on the ones below it and on the value axis both bars share — so it has to be drawn in one coordinate system rather than assembled from boxes that happen to line up, and the key has to scale with the plot it names.
 
@@ -94,7 +94,7 @@ Use when the claim is that a total DECOMPOSES — revenue by product line across
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `share` — share
 
@@ -144,9 +144,9 @@ The stack runs horizontally, so long category names sit in a left column instead
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`piechart`](../piechart/piechart.docs.md) — one total to decompose, with no comparison across categories
 - [`progress`](../progress/progress.docs.md) — independent attainment bars with no parts and no shared value axis

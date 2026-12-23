@@ -199,17 +199,17 @@ test('@mobile below the tab breakpoint the split is inert and tabs own the layou
 	await expect(page.locator('#pg-pane-preview')).toBeHidden();
 });
 
-test('a component pick auto-expands a collapsed preview and really renders', async ({ page }) => {
+test('a layout pick auto-expands a collapsed preview and really renders', async ({ page }) => {
 	await gotoPlayground(page);
 
 	await page.getByRole('button', { name: 'Collapse preview' }).click();
 	await expect(splitContainer(page)).toHaveAttribute('data-split-collapsed', 'b');
 	await expect(statusLine(page)).toHaveText(/Preview collapsed/);
 
-	// Pick a component through the real picker UI (combobox → cmdk option).
+	// Pick a layout through the real picker UI (combobox → cmdk option).
 	// `toPreview` is intent — "ensure the preview is visible" — so the pick must
 	// expand the collapsed pane and run the one authoritative deferred render.
-	await page.getByRole('combobox', { name: 'Pick a component' }).click();
+	await page.getByRole('combobox', { name: 'Pick a layout' }).click();
 	await page.getByRole('option').first().click();
 
 	await expect(splitContainer(page)).not.toHaveAttribute('data-split-collapsed');

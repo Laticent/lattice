@@ -1,29 +1,29 @@
 ---
 status: shipped
-summary: AI component generation that produces components which feel native to Lattice's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the component analog of THEME_CANON) that teaches the model Lattice's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container lattice` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the component catalog (dist/docs/components.json), SUGGEST the top similar components with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateComponent + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE components only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing components (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped components (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
+summary: AI layout generation that produces layouts which feel native to Lattice's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the layout analog of THEME_CANON) that teaches the model Lattice's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container lattice` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the layout catalog (dist/docs/layouts.json), SUGGEST the top similar layouts with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateLayout + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE layouts only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing layouts (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped layouts (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
 ---
 
-# AI component generation — native-feeling components, not generic CSS
+# AI layout generation — native-feeling layouts, not generic CSS
 
 ## 1. The problem
 
-The Component Studio can save, share, and (soon) AI-generate components. A model
+The Layout Studio can save, share, and (soon) AI-generate layouts. A model
 asked to "make me a component" with no grounding produces *generic* CSS — it does
 not know that Lattice slides compose as **Frame → Cell → Tile**, that the body
 lives in `section.<name> > .cell-stage`, that there is **no `margin`** (space is
 `gap`/`padding`), that every color is a `var(--token)`, that type is the 12-token
 `--fs-*` role system, that a card is a `<li>` whose title auto-bolds, that an
 eyebrow is an inline-code paragraph above the heading. The result looks foreign
-next to the 53 shipped components — the "ugly as sin" failure mode.
+next to the 53 shipped layouts — the "ugly as sin" failure mode.
 
-The fix is the same shape that made the **Theme AI** work (#613): the model never
+The fix is the same shape that made the **Palette AI** work (#613): the model never
 owns correctness; it **proposes within a tight, concrete contract** and
-**deterministic code disposes** (derive → audit → AA-repair). For themes the
-contract is `THEME_CANON` + `deriveTheme` + `auditBoth`. For components the
+**deterministic code disposes** (derive → audit → AA-repair). For palettes the
+contract is `THEME_CANON` + `deriveTheme` + `auditBoth`. For layouts the
 contract is a **knowledge file** + **dedup** + **gate/repair**, all grounded in a
-profile of what the existing components actually do.
+profile of what the existing layouts actually do.
 
-This doc is grounded in a read-only **profile of all 53 shipped components** (the
+This doc is grounded in a read-only **profile of all 53 shipped layouts** (the
 "what good looks like" pass) and the distilled **semantic contract** from the
 design docs. It **extends** the #618 transform-DSL knowledge-file outline (§10),
 which is DSL-and-safety-centric; this supplies the structural + aesthetic backbone
@@ -31,11 +31,11 @@ the model needs *before* it ever reaches the DSL.
 
 ## 2. What "good" looks like — the universal DNA (profiled, not invented)
 
-Every shipped component, across all 12 buckets obeys the same skeleton. These are
+Every shipped layout, across all 12 buckets obeys the same skeleton. These are
 the patterns the knowledge file must teach as *defaults*, because they are what
-makes a component read as native Lattice:
+makes a layout read as native Lattice:
 
-1. **Root = `section.<name> > .cell-stage`, a flex column.** The component never
+1. **Root = `section.<name> > .cell-stage`, a flex column.** The layout never
    styles its own title — the eyebrow + `h2` auto-lift into the masthead band
    (`.cell-masthead`). The body lives in the bounded `.cell-stage` (which clips +
    reports overflow). *Exception:* sovereign **split** forms (split-compare,
@@ -47,7 +47,7 @@ makes a component read as native Lattice:
 3. **Zero non-reset `margin`.** Universal across all 53 — a bare `margin:0` reset
    only; all real spacing is `gap`/`padding` + `--sp-*`. Push idioms use
    `justify-content:space-between`, a `flex:1` spacer item, or absolute
-   positioning — never `margin:auto`. (HARD RULE #20; the components document the
+   positioning — never `margin:auto`. (HARD RULE #20; the layouts document the
    *why* — `margin` is invisible to the height math the stage/Fit-Spine depend on.)
 4. **Multi-column = real CSS grid (labeled columns, `display:contents` field
    grids) OR the flex-wrap "matrix" idiom** (`width:calc(100%/N - (N-1)/N·gap)` +
@@ -74,26 +74,26 @@ makes a component read as native Lattice:
 11. **The manifest is the contract**: `function`/`form`/`substance`/`bucket`,
     `slots` (selector + required + description), `capacity`
     (`sweet`/`soft`/`hard`/`escalateTo`), `antiPatterns`, `adapt.priority`, `tags`,
-    `variants` (Tier-4 only). Each component knows its own legible ceiling.
+    `variants` (Tier-4 only). Each layout knows its own legible ceiling.
 12. **Labels/citations** (chrome): chrome-stripped inline `code`, mono `--fs-meta`,
     uppercase tracked, colored by a rotating `--cat-N` hue — color-codes a set
     without a legend.
 
-## 3. Architecture — mirror the Theme AI
+## 3. Architecture — mirror the Palette AI
 
-| Theme AI (shipped #613) | Component AI (this design) |
+| Palette AI (shipped #613) | Layout AI (this design) |
 |---|---|
 | `THEME_CANON` fed as model context | **knowledge file** (§4) — the whole design language |
 | model proposes 10 essentials + ramp | model proposes **manifest + scoped CSS + skeleton**, grounded in the knowledge file |
 | — | **dedup-first** (§5): embed → rank vs catalog → suggest reuse → proceed |
-| `deriveTheme` → `auditBoth` → AA-repair | `gateComponent` + `findCssExfil` + **design-audit** (§6) |
+| `deriveTheme` → `auditBoth` → AA-repair | `gateLayout` + `findCssExfil` + **design-audit** (§6) |
 | honesty contract (show a failing pair) | honesty contract (show the design findings; never fake a pass) |
 
 **The analogy is load-bearing but NOT total — and the difference is the whole risk.**
-Themes work because the contract is *closed*: `coerceEssentials` snaps the model's
+Palettes work because the contract is *closed*: `coerceEssentials` snaps the model's
 reply onto exactly the essential keys and `deriveTheme` generates the other ~70
 tokens deterministically, so the model **cannot** emit a foreign value that
-survives, and `auditBoth` proves AA. Component CSS is **open-ended** — there is no
+survives, and `auditBoth` proves AA. Layout CSS is **open-ended** — there is no
 equivalent closure. So the disposes step splits in two:
 
 - **The STRUCTURAL contract IS gateable** (and that is most of "feels native"): the
@@ -108,29 +108,29 @@ equivalent closure. So the disposes step splits in two:
   design does **not** claim an automated 10/10 gate; it claims a strong structural
   gate plus disciplined human review. (This is the honest read of red-team B1.)
 
-## 4. The knowledge file (the component analog of `THEME_CANON`)
+## 4. The knowledge file (the layout analog of `THEME_CANON`)
 
 A curated, **concrete** spec injected as model context — concrete the way
 `THEME_CANON` is (exact counts, literal identifiers, a fully-worked example),
-because that concreteness is *why* the theme AI worked. Lives next to the bridge
+because that concreteness is *why* the palette AI worked. Lives next to the bridge
 (a generated module the Studio imports, like `theme-core.generated.js`). Its
 sections, each backed by the §2 profile:
 
 ### 4.1 The Form vocabulary (how a slide composes)
 Frame · Cell · Tile (one sentence: *a Frame divides a box into Cells; each Cell
-holds a Tile; the content Cell hosts the component*). The `section.<name> >
+holds a Tile; the content Cell hosts the layout*). The `section.<name> >
 .cell-stage` skeleton as the default root. The masthead band / footer / progress
-rail as auto-supplied chrome the component must NOT re-implement. Sovereign/split
+rail as auto-supplied chrome the layout must NOT re-implement. Sovereign/split
 forms as the one exception. CSS identifier families: `--frame-*` / `.cell-*` /
 `.tile-*`. *(Owner doc: `design/forms.md`.)*
 
 ### 4.2 The named slots
 The full table — each with what it IS, where it sits, its selector, and *when to
 use it*. The author never hand-bolds or hand-numbers; the engine lifts/counts. The
-**chrome slots are auto-supplied by the Frame — a component must NOT re-implement
-them**; the **content slots** are what the component authors:
+**chrome slots are auto-supplied by the Frame — a layout must NOT re-implement
+them**; the **content slots** are what the layout authors:
 - **header / masthead** — the masthead band (`.cell-masthead`) the Frame lifts the
-  eyebrow + title into; the component never styles it.
+  eyebrow + title into; the layout never styles it.
 - **eyebrow** (`p > code:only-child` above `h2`) · **title** (`h2`,
   masthead-lifted) · **subtitle** (inline-code below the heading).
 - **footer · pagination · progress** — the footer band's three marks (running
@@ -140,15 +140,15 @@ them**; the **content slots** are what the component authors:
   **below-note** (em-dash `<p>`).
 - **rail — disambiguate (it is not one slot).** Three distinct things share the
   word: (a) the **progress rail** = the footer's section-progress mark, *auto-chrome*
-  the component must not draw; (b) a **split-panel/sovereign rail** = a dark side
-  column a *split-form* component owns (split-compare's `.compare-left`); (c) an
-  **agenda-style `.rail`** = a per-component *variant* class. The knowledge file
+  the layout must not draw; (b) a **split-panel/sovereign rail** = a dark side
+  column a *split-form* layout owns (split-compare's `.compare-left`); (c) an
+  **agenda-style `.rail`** = a per-layout *variant* class. The knowledge file
   must name all three so the model never hand-authors the progress rail (a) and
   knows a side rail is a (b) split-form or (c) variant concern, not a universal slot.
 
 ### 4.3 THE TOKEN SYSTEM — the composition vocabulary *(the user's point, first-class)*
 The complete, role-organized palette the model selects from. **Compose only from
-these; never invent a value.** Profiled as universal across all 53 components:
+these; never invent a value.** Profiled as universal across all 53 layouts:
 - **Surface/ink**: `--bg`, `--bg-alt`, `--border`, `--text-heading`,
   `--text-body`, `--text-secondary`, `--text-muted`, `--text-label`.
 - **Accent**: `--accent`, `--accent-soft`, `--on-accent`, `--on-accent-soft`
@@ -166,20 +166,20 @@ these; never invent a value.** Profiled as universal across all 53 components:
 - **Radius/chrome**: `--radius-sm/-md`; the `--pill-*` family (`-font/-fs/-weight/
   -tracking/-radius/-pad-x/-pad-y/-bg/-fg/-border`).
 The model picks a token by **role** ("the body of a dense table" → `--fs-body-compact`),
-never by feel — exactly the discipline the components show.
+never by feel — exactly the discipline the layouts show.
 
 ### 4.4 The hard invariants — with the WHY (so the model reasons, not pattern-matches)
 no `margin` → `gap`/`padding` (#20: margin is invisible to the height math);
-`var(--token)` only, no hex (#3: layouts are palette-blind so a theme swap +
-a11y/CVD themes work); the `--fs-*` role system (#4: size is a one-step role
+`var(--token)` only, no hex (#3: layouts are palette-blind so a palette swap +
+a11y/CVD palettes work); the `--fs-*` role system (#4: size is a one-step role
 decision); card nesting `- Title` / `  - body` (#5: the title is a structural slot
 label the CSS bolds, not editorial `**`); selector scoping `section.<name> …`
 inside `@layer components` (#7); US English (#21).
 
 ### 4.5 The taxonomy
-Function · Form · Substance axes; the 12 buckets (anchor/statement/inventory/
+Purpose · Frame · Content fields; the 12 buckets (anchor/statement/inventory/
 comparison/progression/evidence/imagery/chart/diagram/math/code/legal) with what
-each is *for*, so a new component is **classified correctly** (drives both the
+each is *for*, so a new layout is **classified correctly** (drives both the
 manifest and the dedup ranking).
 
 ### 4.6 The operationalized 10/10 rubric
@@ -204,18 +204,18 @@ ledger/list, and one that *reuses* an existing pattern rather than inventing.
 Before generating, **rank the request against the catalog** and surface near
 neighbors so the user reuses rather than duplicates:
 - **Signal**: the architect model already ships a `bge-small` embedder
-  (`architect-model.js` `embed()`); embed the request + each component's
-  **top-level** `description/purpose/tags` from `dist/docs/components.json`
+  (`architect-model.js` `embed()`); embed the request + each layout's
+  **top-level** `description/purpose/tags` from `dist/docs/layouts.json`
   (extract the top-level fields explicitly — `name` recurs on slots/members, a
   footgun), cosine-rank. **`purpose` is not a manifest-required field** — require it
-  for AI-authored components (or drop it from the vector) so the signal can't rot.
+  for AI-authored layouts (or drop it from the vector) so the signal can't rot.
 - **Fallback is the SHIPPED lexical path, not a new one.** `embed()` returns `null`
   on Safari/mobile/no-CDN **and when the model is toggled off** — so dedup must fall
   back to the existing `fuse.js` lexical retrieval (`docs/src/playground/architect-retrieval.js`),
   not an invented "keyword overlap." Bucket/function/tag overlap is a cheap re-rank
   on top.
 - **Behavior** (your decision): **suggest, then proceed.** Show the top ~3 similar
-  components with a "reuse this instead?" nudge and a one-line why; the user can
+  layouts with a "reuse this instead?" nudge and a one-line why; the user can
   open one, or proceed to generate. **Default-on; Workspace toggle to disable.**
 - Honest scope: because it never *blocks*, dedup **surfaces** near-duplicates and
   nudges reuse — it does not *prevent* catalog bloat (a determined user still
@@ -233,7 +233,7 @@ auto-fix only for provably-safe textual/structural edits; everything spatial is
 flagged and fed back to the model to regenerate — never silently mutated.**
 
 Three layers, reusing what exists plus one new audit:
-- **Existing gates**: `gateComponent` (manifest validity, CSS scoping, no-hex,
+- **Existing gates**: `gateLayout` (manifest validity, CSS scoping, no-hex,
   skeleton coherence — `lib/layout/gate.js`) + `findCssExfil` (#616 — no `@import`/
   remote `url()`/`expression()`).
 - **New design-audit**: the *native-ness* checks the gate doesn't cover —
@@ -242,7 +242,7 @@ Three layers, reusing what exists plus one new audit:
   `> .cell-stage` root, **and manifest `adapt`/`capacity` coherence** (a manifest
   can pass `validateManifest` with no `adapt` block and then never reflow for
   portrait/tall — §2 item 6, a core native-DNA property; the audit must require it
-  for AI output). Advisory findings + hard failures, like the theme audit.
+  for AI output). Advisory findings + hard failures, like the palette audit.
 - **Repair, split by safety**:
   - **Deterministic auto-fix — only the spatially-neutral cases**: strip
     `**Title**` card markup to the nested `- Title` form, add a missing
@@ -269,7 +269,7 @@ This still front-loads the cheap fixes (your UX goal) while keeping the gate
 describe → [dedup: embed/fuse → suggest similar → reuse? or proceed]
         → model proposes {manifest, css, skeleton}  (knowledge file in context)
         → safe auto-fix (text/structure only)
-        → gateComponent + findCssExfil + design-audit (incl. adapt/capacity)
+        → gateLayout + findCssExfil + design-audit (incl. adapt/capacity)
             ├─ clean → preview → human review (the aesthetic gate) → accept (§7.1)
             └─ fail  → show findings → regenerate with the failures fed back
 ```
@@ -279,7 +279,7 @@ describe → [dedup: embed/fuse → suggest similar → reuse? or proceed]
   `sanitizeSlideHtml` (DOMPurify) at the preview frame;
 - the **CSS** (`styles.css`) is guarded by `findCssExfil` — a *denylist* regex
   (`@import`/remote `url()`/`expression()`), now facing adversarially-fuzzable
-  *generated* input rather than human shared components. It allows inline `data:`
+  *generated* input rather than human shared layouts. It allows inline `data:`
   URIs, so AI output should additionally be **size-capped** (a multi-MB `data:`
   payload passes the denylist). Treat CSS safety as a denylist that may need
   tightening as generation lands, not a solved envelope.
@@ -289,16 +289,16 @@ no model connected the Studio says so (no fake generation), like the architect's
 `offline` outcome. **The human review step is load-bearing** — it is the aesthetic
 gate the machine can't be (§3).
 
-### 7.1 Accept → edit → graduate (how a generated component reaches the set)
+### 7.1 Accept → edit → graduate (how a generated layout reaches the set)
 
-Generation ends at a *local* component, not a shipped one:
+Generation ends at a *local* layout, not a shipped one:
 1. **Review + edit** — the generated `manifest`/`css`/`skeleton` land in the
-   Component Studio editor (the same surface that gates + previews local
-   components today); the user edits any of the three and re-gates live.
-2. **Save to library** — accepted, it joins the user's local component library
+   Layout Studio editor (the same surface that gates + previews local
+   layouts today); the user edits any of the three and re-gates live.
+2. **Save to library** — accepted, it joins the user's local layout library
    (the existing `kind:component` asset store) and is usable in their decks +
    shareable via the `.lattice-component.zip`.
-3. **Graduate into the gallery** — promoting a component into the shipped set is a
+3. **Graduate into the gallery** — promoting a layout into the shipped set is a
    **deliberate, human, post-review step**, never automatic: it follows HARD RULE
    #8 (graduate in a separate post-review commit, isolated from the six galleries)
    and HARD RULE #9 (ship a demo deck). AI authorship does not bypass either gate.
@@ -312,20 +312,20 @@ later without reworking the flow.
 
 ## 9. Scope — the transform-free subset only (red-team B3)
 
-**This design covers only components a model can fully author as
+**This design covers only layouts a model can fully author as
 `manifest + CSS + skeleton` with NO `transform.js`.** That boundary is real and
-load-bearing: a `substance: structure` component whose markdown shape is not a
+load-bearing: a `substance: structure` layout whose markdown shape is not a
 plain `ul>li` (journey, roadmap, timeline-list, compare-code …) ships a
 `transform.js` that parses the nested markdown into the DOM the CSS targets — and
 that transform must be **triplicated for three-renderer parity**
 (`lattice-emulator.js` / `lattice-runtime.js` / `lib/engine`). The model emits no
-transform, so those components are **out of scope here**. (Note: `lib/layout/gate.js`
+transform, so those layouts are **out of scope here**. (Note: `lib/layout/gate.js`
 currently calls `structure`/`prose` "the two no-transform substances" — that
-comment is wrong; three shipped `structure` components have transforms. The gate
+comment is wrong; three shipped `structure` layouts have transforms. The gate
 text is a tracked nit, not a blocker for this design — see #18 off-path log.)
 
 In scope is the **large transform-free subset**: the pure-CSS-over-native-DOM
-components — most of `inventory`, `comparison`, `legal`, `evidence`, plus `code`,
+layouts — most of `inventory`, `comparison`, `legal`, `evidence`, plus `code`,
 `math` (the profile found these ship no `transform.js`). The knowledge file's §4.5
 classification must therefore steer the model to a transform-free `form`/`substance`
 and **decline** (route to "this needs the DSL / a first-party build") when a request
@@ -335,12 +335,12 @@ implies codegen, a chart, a Mermaid diagram, or non-`ul>li` structure.
 the #618 transform **DSL** is the *behavioral* layer (safe `match→do` rules + the
 closed capability registry for charts/codegen). **This backbone lands first** — it
 is a prerequisite the model needs before it can author even the declarative parts,
-and the DSL's §10 knowledge-file outline references it. A future component that
+and the DSL's §10 knowledge-file outline references it. A future layout that
 needs behavior reaches the DSL *through* this contract; the safety envelope
 (declarative only, no user JS, the #616 sanitizer on preview) is inherited.
 
 **Also out of scope here**: building the DSL interpreter (its own slice, #618
-PROTOTYPE-FIRST); the Component AI *chat UI* (a thin layer over this contract once
+PROTOTYPE-FIRST); the Layout AI *chat UI* (a thin layer over this contract once
 it exists).
 
 ## 10. PROTOTYPE-FIRST
@@ -358,7 +358,7 @@ easy, templated case and would pass on cherry-picked prompts, proving little):
    (incl. `adapt`/`capacity`).
 3. Run a **frozen, held-out, adversarial prompt set** — not author-chosen at bench
    time — that *must* include: (a) a prompt that should route to an **existing**
-   component (tests dedup actually fires); (b) a prompt needing **portrait reflow**
+   layout (tests dedup actually fires); (b) a prompt needing **portrait reflow**
    (tests the `adapt`/`capacity` + reflow audit); (c) a request implying a
    **non-`ul>li` structure or a chart** (tests that the model correctly **declines**
    and routes to the DSL rather than emitting a broken transform-free fake).
@@ -381,11 +381,11 @@ All three pillars landed, faithful to the design above:
   what-each-is-for, the 10/10 rubric, the `@container lattice` doubled-class reflow recipe
   written concretely, and **three fully-worked examples** (card-grid, ledger, and a REUSE
   case) — each **gate-verified by a unit test** (`test/unit/layout/component-ai.test.js`).
-- **§5 dedup** — `dedupComponents` (`architect.ts`): bge-small **embeddings** (`model.embed`
+- **§5 dedup** — `dedupLayouts` (`architect.ts`): bge-small **embeddings** (`model.embed`
   → `cosineRank`) as the primary signal, the **shipped fuse.js** lexical path as the
   fallback, and the pure `rankSimilar` token-overlap as the final floor. Suggest-then-proceed
   in the UI; **default-on with a Workspace toggle** (§8, `readDedupEnabled`).
-- **§6/§7 guardrails** — `gateComponent` + `findCssExfil` + the margin/typography design-audit,
+- **§6/§7 guardrails** — `gateLayout` + `findCssExfil` + the margin/typography design-audit,
   PLUS `auditComponentDesign` (adapt/capacity coherence) and a **data:-URI size cap**. Repair
   is split by safety: card-nesting + scope-prefix auto-apply (spatially-neutral, the
   scope-prefix self-verifies); every spatial violation is flagged, never mutated.
@@ -404,14 +404,14 @@ All three pillars landed, faithful to the design above:
 - **Code + math buckets locked in (the full transform-free set now covered).** With fenced code and
   `$$…$$` math already taught as in-scope structures (the engine highlights/renders them universally),
   a probe confirmed the model already generates transform-free **code** (`code/canvas`, `code/split`)
-  and **math** (`math/canvas`) components gate-clean with REAL fenced/math content — no over-decline,
+  and **math** (`math/canvas`) layouts gate-clean with REAL fenced/math content — no over-decline,
   so no new worked example was needed (the §10 discipline: add an example only where a falsification
   shows a gap). The frozen set gained a `mustFence` code case and a `mustMath` math case (assert a real
   ```fence / `$$…$$`, never faked as prose) and runs **18/18**. The boundary holds: a plain fenced
   block is in scope, but `decline-code` (a highlighted render WITH line numbers — a transform) still
   routes to the code bucket. The remaining work is the transform-bearing buckets (charts/diagrams/
   journey/roadmap → the #618 DSL).
-- **Markdown-structure literacy (the canon now teaches the DOM, not just the CSS).** A component must
+- **Markdown-structure literacy (the canon now teaches the DOM, not just the CSS).** A layout must
   be authored as **valid markdown** in the structure that fits the data, so the canon teaches the
   full menu — **lists** (sets), **GFM tables** (a matrix read across columns — styled `section.<name>
   table/thead th/td` with tokens + `border-collapse`, never faked with divs), **prose**, **fenced
@@ -425,7 +425,7 @@ All three pillars landed, faithful to the design above:
   `::before` bullet marker with `margin-right` — closed by a targeted no-margin reinforcement
   (markers space with `padding`/`gap`; self-scan the CSS before returning).
 - **The skeleton is pure markdown — raw HTML is gated out (generation-time complement to HARD RULE
-  #22).** `gateComponent` now rejects ANY raw HTML tag in the skeleton (`findSkeletonHtml`) — not
+  #22).** `gateLayout` now rejects ANY raw HTML tag in the skeleton (`findSkeletonHtml`) — not
   just the XSS set (`<script>`/`<style>`/`<iframe>`/`<img onerror>`) the preview sanitizer forbids,
   but benign tags too (`<div>`/`<span>`/`<br>`) — because the engine renders structure from the
   markdown DOM and a tag only smuggles presentation past the palette-blind token contract. Code shown
@@ -441,7 +441,7 @@ All three pillars landed, faithful to the design above:
   CommonMark recognizes a tag.
 - **Embeddings need the on-device CDN** (Transformers.js); without it, dedup runs the fuse/lexical
   fallback (noisier, by design — §5).
-- **Transform-bearing components** (charts/diagrams/journey/roadmap) remain out of scope here and
+- **Transform-bearing layouts** (charts/diagrams/journey/roadmap) remain out of scope here and
   wait on the #618 DSL (§9) — the model declines them.
 - The flag-and-regenerate loop is **human-mediated** (findings shown in the editor; the author
   re-runs), not an automatic model feedback loop — consistent with §7.1's human-review framing.
@@ -470,7 +470,7 @@ All three pillars landed, faithful to the design above:
   for only with a proven two-dimensional-alignment need, and a true matrix is usually tabular data
   routed to a `<table>` — so the two-column comparison worked example was rebuilt on flex. All still
   bound by the token/no-hex/no-margin/scoping rails;
-  no gate or runtime change for existing components. ~~**Live re-validation of this slice is pending an
+  no gate or runtime change for existing layouts. ~~**Live re-validation of this slice is pending an
   OpenRouter budget refill**~~ — **done (#639, key refilled).**
 - **Live re-validation (#639) — the canon is structurally sound and creatively strong; one gate-survival
   gap closed.** With a live key, the frozen set ran **18/18** and a 20-prompt creative stress pass
@@ -481,7 +481,7 @@ All three pillars landed, faithful to the design above:
   prefix is billed full on call 1 (cache WRITE) then read at ~0.1× on calls 2..N — a **91.9% prefix-input
   cost drop** on a real fan-out. The one gap the renders exposed: **gate-*survival* collapsed under creative
   pressure** — ~60% of distinctive prompts emitted a non-zero `margin` or a raw `hex`, so a visually-excellent
-  component was rejected by the gate before it could ship (the prior "boarding pass broke once" defect,
+  layout was rejected by the gate before it could ship (the prior "boarding pass broke once" defect,
   precisely diagnosed: gate-survival variance, not visual variance). Both were already forbidden but the
   canon gave no *token path* to the creative need. Closed by strengthening the DARE bullet: **all positional
   play is a `transform`** (`rotate()`/`translate()` to scatter/overlap/hang/tilt — never a `margin`), and
@@ -491,7 +491,7 @@ All three pillars landed, faithful to the design above:
   adversarial eval stays **18/18**.
   - **Evidence — a controlled old-vs-new trial, after a red-team pass corrected the first draft's overclaim.**
     The *mechanism* is established **deterministically** (no sampling): when the model follows the new canon it
-    adopts the exact taught idioms in the components that previously failed — terminal hex → 0 (via
+    adopts the exact taught idioms in the layouts that previously failed — terminal hex → 0 (via
     `--fail`/`--warn`/`--pass` + the inverted-token surface), stickynotes hex → 0 (via `color-mix`),
     boarding-pass/luggage-tag margin → `transform`. The *rate* is now measured by a **controlled K=4 trial**
     (`.scratch/stress/redteam.mjs`, 32 hot-prompt trials per arm, OLD canon vs NEW canon, same model/temp — the
@@ -500,7 +500,7 @@ All three pillars landed, faithful to the design above:
     (decisive: `terminal` and `stickynotes` each flip **0/4 → 4/4**; zero hex across 32 NEW trials), while
     **`margin` failures are flat — 12 → 11, inside the noise band** (`receipt`/`polaroid` stay margin-stubborn;
     `boardingpass`/`nowplaying` improve; `ticketstub` regresses). **Conclusion: the proven, causal win is the
-    concept-color token path** (a terminal/sticky/traffic-light component that was *always* rejected on hex now
+    concept-color token path** (a terminal/sticky/traffic-light layout that was *always* rejected on hex now
     ships); the **transform-for-offset half is correct and harmless but statistically neutral** — it doesn't
     reliably reduce margin failures, and the canon-diet spike confirmed the canon is otherwise near-minimal
     (a careful 7% trim landed inside the noise band, not worth shipping). The earlier single before/after

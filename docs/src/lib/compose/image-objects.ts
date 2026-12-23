@@ -6,7 +6,7 @@
 // state a pill uses (`objectsKey`, inline-objects.ts), so a tap, Enter, Undo and Done behave the same on both.
 //
 // Design: engineering/decisions/2026-10-21-compose-point-and-click.md §6. Pure ProseMirror and strings: the part that
-// knows about the Library (which photos exist, what URL draws one) lives in the component layer.
+// knows about the Library (which photos exist, what URL draws one) lives in the layout layer.
 //
 //   · A pick is its own undo step, and replaces the node rather than patching it, for the reason `editObject` does:
 //     the open editor's position is mapped through the edit, and a replaced range maps cleanly.
@@ -25,8 +25,8 @@ import { CLASS_VOCAB } from '../../../../lib/core/meta-keys.mjs';
 import { backgroundImagePlaces, headingPartStarts, placedPictureInSlide, slidePictureCount } from '../../../../lib/core/placed-picture.mjs';
 import { resolveSplitMode } from '../../../../lib/core/resolve-split.mjs';
 import { slidesCarried } from '../../../../lib/core/slide-carried.mjs';
-// The component names (the stage catalog's keys, as reserved-names.ts reads them): a slide's LAYOUT is its first class word
-// that names a component, so a modifier-only slide (`_class: dark`) is a content slide (inversion, F7).
+// The layout names (the stage catalog's keys, as reserved-names.ts reads them): a slide's LAYOUT is its first class word
+// that names a layout, so a modifier-only slide (`_class: dark`) is a content slide (inversion, F7).
 import STAGE_CATALOG from '../../../../lib/forms/cell/masthead/stage-catalog.generated.js';
 import { deckClassWords, deckPlacingClasses } from '../deck-placing-classes';
 import { partPlacings, type SlidePlacing } from '../slide-carried';
@@ -52,7 +52,7 @@ export function imageSourceKind(src: string): ImageSourceKind {
 	// A data URI is the author's own bytes, in the document already: drawing it fetches nothing. The types are the engine's own
 	// allowlist: a type it refuses draws as literal text on the slide, and Compose must not show a picture there.
 	if (/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(src)) return 'data';
-	// The Studio's own sample art (the portraits and photos a component's example ships with): served from the Studio's own
+	// The Studio's own sample art (the portraits and photos a layout's example ships with): served from the Studio's own
 	// folder, so drawing it reaches no other site. Without it every example with a photo slot showed boxes in Compose
 	// (owner's iPhone, 2026-11-17, `team-profile`).
 	if (sampleNameOf(src) !== null) return 'sample';
@@ -453,7 +453,7 @@ export function placementAt(state: EditorState, pos: number): { placement: Place
 	const carriedBackground = carriedBackgroundPlaces(state, $at.index(0));
 	const inherited = deck.length > 0 || carried !== null || carriedBackground;
 	const effective = own.length ? own : (carried ?? []);
-	// The classes the engine resolves for the slide: its own (or the carried one), plus the deck's without its component names.
+	// The classes the engine resolves for the slide: its own (or the carried one), plus the deck's without its layout names.
 	const classes = [...effective, ...deckPlacingClasses(frontMatter)];
 	const alt = (node.attrs.alt as string | null) ?? '';
 	// A picture is placed only when the engine places it. An old `![bg …]` one never is since the engine break (2026-11-13): the

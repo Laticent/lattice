@@ -3,13 +3,13 @@
  * Chromium against the real bundle, across bookends × canvas modifiers.
  *
  * #1656 fixed a finish washing out the three inverse bookends by naming the surface the
- * backdrop composites against. The first cut of that fix declared:
+ * finish layer composites against. The first cut of that fix declared:
  *
  *     section:is(.title, .closing, .divider:not(.light)) { --fin-canvas: var(--bg-inverse) }
  *
  * which asserts those bookends ALWAYS paint `--bg-inverse`. They do not. `dark` and
  * `print` set `background` themselves at equal (0,1,1) specificity from
- * `base.modifiers.css`, and the bundle loads that AFTER the component sheets — so on
+ * `base.modifiers.css`, and the bundle loads that AFTER the layout sheets — so on
  * `title dark` the MODIFIER wins and the surface is the dark `--bg`, not the inverse
  * panel. The fix inverted its own bug on four combinations: an opaque `--bg-inverse`
  * wash over a darker `dark` slide, and a full-page `--print-bg-inverse` gray flood
@@ -36,13 +36,13 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
-// The canvas modifiers a slide can carry alongside a component class. `''` = none.
+// The canvas modifiers a slide can carry alongside a layout class. `''` = none.
 // `cover-light` is the light cover (`cover-layout: light`, lib/core/resolve-cover-layout.js): unlike `light` it
 // REPLACES the title and closing canvas with `var(--bg)`, as `divider light` does. Its pairs with the
 // scheme registers are listed so a dark deck's light cover is measured too.
 const MODIFIERS = ['', 'dark', 'light', 'print', 'color-light', 'color-system', 'cover-light', 'cover-light dark', 'cover-light print', 'cover-light color-system'];
 // The three inverse bookends plus an ordinary prose control that must never move.
-const COMPONENTS = ['title', 'closing', 'divider', 'content'];
+const LAYOUTS = ['title', 'closing', 'divider', 'content'];
 
 let browser;
 let page;
@@ -52,9 +52,9 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
     browser = await puppeteer.launch({ executablePath: resolveChrome(), args: ['--no-sandbox'] });
     page = await browser.newPage();
     const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-    const theme = fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8');
+    const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const cases = [];
-    for (const c of COMPONENTS) for (const m of MODIFIERS) cases.push(m ? `${c} ${m}` : c);
+    for (const c of LAYOUTS) for (const m of MODIFIERS) cases.push(m ? `${c} ${m}` : c);
     // Each section gets a PROBE painted `var(--fin-canvas)`. Comparing the probe's
     // computed color to the section's own background is the whole assertion — it needs
     // no knowledge of which token either side resolved through.
@@ -63,7 +63,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
       cases
         .map(
           (cls, i) =>
-            `<section id="s${i}" class="${cls} finish finish-atrium"><div class="backdrop"></div>` +
+            `<section id="s${i}" class="${cls} finish finish-atrium"><div class="finish-layer"></div>` +
             `<span id="p${i}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span></section>`,
         )
         .join('') +
@@ -86,7 +86,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
         })),
       page.__cases,
     );
-    assert.equal(rows.length, COMPONENTS.length * MODIFIERS.length, 'every case rendered');
+    assert.equal(rows.length, LAYOUTS.length * MODIFIERS.length, 'every case rendered');
     const mismatches = rows.filter((r) => r.surface !== r.canvas);
     assert.deepEqual(
       mismatches,
@@ -367,7 +367,7 @@ function shapesFor(frame, census) {
  * `section.topic.fact`, `section.split-panel.metric`, `section.divider.light`.
  *
  * These are not modifiers, and the difference is what round five found. A modifier is
- * stamped by a register and sits beside the frame; a VARIANT is part of the component's
+ * stamped by a register and sits beside the frame; a VARIANT is part of the layout's
  * own canvas statement and RESTATES it at a specificity a register cannot reach.
  * `section.topic.fact` (0,2,1) out-specifies `section.print` (0,1,1), so a fact slide
  * KEEPS its inverse canvas under print while plain topic correctly gives it up — and an
@@ -529,7 +529,7 @@ function deriveSubjectAttributes(css) {
  *
  * `--fin-canvas: var(--panel-fill)` on `section.split-panel-cover:is([data-split-mods~=
  * "cat-N"])` is only meaningful where `--panel-fill` is DEFINED, and it is defined one
- * component over, on `section.split-panel-split[data-split-mods~="cat-N"]` — a class the
+ * layout over, on `section.split-panel-split[data-split-mods~="cat-N"]` — a class the
  * splitter stamps on the same section (`content split-panel-split split-panel-cover form`)
  * and that none of the other derivations here has any reason to find. Without it both
  * sides of the comparison are an unresolved `var()`, so the surface is `rgba(0,0,0,0)`,
@@ -694,7 +694,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
 
   before(async () => {
     const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
-    const theme = fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8');
+    const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const mods = deriveModifiers(bundle);
     assert.ok(mods.length > 20, `expected the bundle to yield a real modifier list, got ${mods.length}`);
 
@@ -936,7 +936,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
             .map(
               ({ cls, child, attr }, j) =>
                 `<section id="x${j}" class="${cls} finish finish-atrium"${attr ? ` ${attr}` : ''}>` +
-                `<div class="backdrop"></div>${child}` +
+                `<div class="finish-layer"></div>${child}` +
                 `<span id="y${j}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span></section>`,
             )
             .join('') +

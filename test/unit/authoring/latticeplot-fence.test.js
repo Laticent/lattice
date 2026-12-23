@@ -8,7 +8,7 @@ const core = require('../../../lib/authoring/lint-core.js');
 const { buildVocab } = require('../../../lib/authoring/lint');
 
 const vocab = buildVocab();
-const deck = (body) => `---\ntheme: indaco\n---\n\n## Growth bends after the second quarter\n\n${body}\n`;
+const deck = (body) => `---\npalette: indaco\n---\n\n## Growth bends after the second quarter\n\n${body}\n`;
 const found = (src) => core.lintTextWith(src, vocab).filter((f) => f.rule === 'latticeplot-fence');
 
 test('a ```latticeplot fence is an error the fix renames to ```functionplot', () => {

@@ -56,8 +56,9 @@ function DropdownMenuContent({
         // The trigger gets focus back only if the person has not put it elsewhere (tap-away.tsx `withClaimedFocus`).
         onCloseAutoFocus={withClaimedFocus(onCloseAutoFocus)}
         className={cn(
-          // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
-          "z-(--z-popup) max-h-(--radix-dropdown-menu-content-available-height) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-md) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING). box-border: the portal sits outside
+          // `.lx-ui`, so without Preflight it was content-box and 10px wider than with it (the code review of #4421).
+          "box-border z-(--z-popup) max-h-(--radix-dropdown-menu-content-available-height) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-md) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}
@@ -182,10 +183,14 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+  // NO MARGIN (owner, 2026-12-12: "we banned margins"). The separator is a 9px box with no height of its own (4px padding
+  // above, 4px padding and a 1px transparent border below), so it is 9px under either box model: the site's global
+  // `border-box` beat a `box-content` utility and left it 8px. Its ::before draws the 1px line 4px down and out to the
+  // menu's edges by the padding token: the exact line the old negative side margin and 4px vertical margins drew.
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("lx-menu-separator", className)}
       {...props}
     />
   )
@@ -199,7 +204,8 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
+        // It grows into the row's free space and sets its text at the end, so it sits at the right edge with no margin.
+        "grow text-right text-xs tracking-widest text-muted-foreground",
         className
       )}
       {...props}
@@ -232,7 +238,9 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-(--ctl-icon)" />
+      {/* The free space, so the chevron sits at the row's end with no margin. */}
+      <span aria-hidden="true" className="grow" />
+      <ChevronRightIcon className="size-(--ctl-icon)" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }
@@ -246,7 +254,7 @@ function DropdownMenuSubContent({
       data-slot="dropdown-menu-sub-content"
       className={cn(
         // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
-        "z-(--z-popup) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+        "box-border z-(--z-popup) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
         className
       )}
       {...props}

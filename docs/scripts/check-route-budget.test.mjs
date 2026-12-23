@@ -493,7 +493,7 @@ describe('route-budget.json', () => {
 // because it summed Lighthouse network records — it measured what happened to LOAD
 // during a visit, not what the build produced, and 35% of 140 repeat readings of an
 // IDENTICAL commit moved past its own 3% tolerance. The three routes generating that
-// noise (`/`, `/components/`, `/getting-started/`) joined this ledger in the same
+// noise (`/`, `/layouts/`, `/getting-started/`) joined this ledger in the same
 // change, so the deterministic per-PR gate covers what the nightly stopped watching.
 //
 // That coverage is only true on the day it is written. A route added to the Lighthouse
@@ -508,7 +508,7 @@ describe('route-budget.json', () => {
 describe('ledger coverage of the perf-nightly url list', () => {
 	const ledger = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'route-budget.json'), 'utf8'));
 
-	// '/components/' -> 'components/index.html'; '/' -> 'index.html'.
+	// '/layouts/' -> 'layouts/index.html'; '/' -> 'index.html'.
 	// A path that already names a FILE ('/404.html') maps to itself, not to
 	// '404.html/index.html' — which would be a ledger entry the test accepts and
 	// measure() then dies on with a bare ENOENT instead of its own "the build is
@@ -536,14 +536,14 @@ describe('ledger coverage of the perf-nightly url list', () => {
 
 	it('maps every URL shape the config could carry', () => {
 		expect(htmlForUrl('http://h/')).toBe('index.html');
-		expect(htmlForUrl('http://h/components/')).toBe('components/index.html');
-		expect(htmlForUrl('http://h/components')).toBe('components/index.html');
+		expect(htmlForUrl('http://h/layouts/')).toBe('layouts/index.html');
+		expect(htmlForUrl('http://h/layouts')).toBe('layouts/index.html');
 		expect(htmlForUrl('http://h/a/b/')).toBe('a/b/index.html');
 		expect(htmlForUrl('http://h/x/?q=1')).toBe('x/index.html');
 		expect(htmlForUrl('http://h/x#frag')).toBe('x/index.html');
 		// The shapes the first cut got wrong: a path that already names a file.
 		expect(htmlForUrl('http://h/404.html')).toBe('404.html');
-		expect(htmlForUrl('http://h/components/index.html')).toBe('components/index.html');
+		expect(htmlForUrl('http://h/layouts/index.html')).toBe('layouts/index.html');
 	});
 
 	it('gives every budgeted route at least one metric to enforce', () => {

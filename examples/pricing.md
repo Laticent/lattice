@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · pricing"
 ---
@@ -10,7 +10,7 @@ header: "Lattice · pricing"
 
 # Plans, priced, with one to pick.
 
-`New component · comparison · grid · structure`
+`New layout · comparison · grid · structure`
 
 The plans / packages slide every commercial, membership, and procurement deck needs — tiers compared on price and features, with one column elevated as the recommendation. The recommended tier is marked explicitly, because it is usually the middle one.
 

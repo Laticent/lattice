@@ -3,7 +3,7 @@
 // the loading audit's reason for serving the catalog the same way:
 // engineering/decisions/2026-08-17-studio-dynamic-loading-audit.md §5). Prerendered by
 // `astro build` to `dist/studio/modifier-vocab.json`; StudioShell fetches it beside the
-// component catalog. Until it arrives, completion falls back to the flat universal list.
+// layout catalog. Until it arrives, completion falls back to the flat universal list.
 // See engineering/decisions/2026-09-24-positional-class-completion.md.
 import { createRequire } from 'node:module';
 import { join } from 'node:path';

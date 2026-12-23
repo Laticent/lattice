@@ -1,5 +1,5 @@
 {
-	"$schema": "../../../../components/manifest.schema.json",
+	"$schema": "../../../../layouts/manifest.schema.json",
 	"name": "heatmap",
 	"plugins": { "optional": ["legend"] },
 	"focusAxes": [
@@ -14,9 +14,9 @@
 			"eyebrow"
 		]
 	},
-	"function": "evidence",
-	"form": "canvas",
-	"substance": "series",
+	"purpose": "evidence",
+	"frame": "canvas",
+	"content": "series",
 	"bucket": "chart",
 	"stage": "canvas",
 	"render": "svg",
@@ -58,7 +58,6 @@
 	],
 	"searchTerms": ["heatmap", "matrix", "intensity", "density", "risks", "regions", "data"],
 	"description": "A numeric matrix read as intensity — where the value concentrates across two dimensions.",
-	"purpose": "Use when the question is 'where does this concentrate', not 'how do these compare'. Every row-by-column crossing carries a number, and one sequential ramp turns the whole grid into a shape a reader takes in at once — a retention cliff, a risk cluster, a quiet quarter.",
 	"slots": {
 		"title": {
 			"selector": "h2",
@@ -90,6 +89,9 @@
 		"diverging"
 	],
 	"whenToUse": [
+		{
+			"body": "Use when the question is 'where does this concentrate', not 'how do these compare'. Every row-by-column crossing carries a number, and one sequential ramp turns the whole grid into a shape a reader takes in at once — a retention cliff, a risk cluster, a quiet quarter."
+		},
 		{
 			"title": "Two dimensions, one measure",
 			"body": "A number exists at every crossing of two categorical axes — cohort by month, region by quarter, hour by weekday — and the finding is a PATTERN across the grid rather than any single value."

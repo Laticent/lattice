@@ -8,8 +8,11 @@
 // change that takes them off the conflict path
 // (engineering/decisions/2026-10-06-goldens-bot-blessed.md §2.3, owner decision 2026-10-07).
 //
-// What counts: a PDF the PR adds, modifies, copies or renames. DELETING one is allowed, so
-// a PR that removes a deck can remove its PDF too. The bless PR itself is exempt: its
+// What counts: a PDF the PR adds, modifies, copies or renames with any change. DELETING one is allowed,
+// so a PR that removes a deck can remove its PDF too. So is a byte-identical rename: a rename
+// whose old and new blob ids are equal (git's `R100` score alone does not prove it, since chunks
+// moved inside a file still score 100). Moving a folder moves no pixels and writes no new bytes
+// (the owner's call, 2026-12-22, #4403, when the vocabulary rename moved 137 goldens).
 // branch is `chore/golden-bless` IN THIS REPOSITORY (a fork can name a branch anything).
 // So are the families the bless never writes, which a person still commits by hand: the
 // rows of PDF_OWNERSHIP (tools/check-ownership.js) flagged `prCommitted` — decision-record
@@ -33,14 +36,27 @@ export const prCommitted = (f) => PDF_OWNERSHIP.some((r) => r.prCommitted && r.t
 
 export const BLESS_BRANCH = 'chore/golden-bless';
 /**
- * @param {{ status: string, path: string }[]} changes  `git diff --name-status` rows, PDFs only
+ * @param {{ status: string, path: string, same?: boolean }[]} changes  `git diff --raw` rows, PDFs only
+ *   (`same`: the old and new blob ids are equal)
  * @param {{ headRef?: string, sameRepo?: boolean }} ctx
  * @returns {{ ok: boolean, exempt: boolean, offending: string[] }}
  */
 export function judge(changes, { headRef = '', sameRepo = false } = {}) {
   const exempt = headRef === BLESS_BRANCH && sameRepo;
-  const offending = changes.filter((c) => !c.status.startsWith('D') && !prCommitted(c.path)).map((c) => c.path);
+  const offending = changes.filter((c) => !c.status.startsWith('D') && !(c.status.startsWith('R') && c.same) && !prCommitted(c.path)).map((c) => c.path);
   return { ok: exempt || offending.length === 0, exempt, offending };
+}
+
+/**
+ * Parse `git diff --raw` output (`:<mode> <mode> <old blob> <new blob> <status>\t<path>[\t<new path>]`);
+ * a rename row's new path is the one that counts, and `same` says its bytes did not change.
+ */
+export function parseRaw(text) {
+  return text.split('\n').filter(Boolean).map((line) => {
+    const [meta, ...paths] = line.split('\t');
+    const [, , oldBlob, newBlob, status] = meta.split(' ');
+    return { status, path: paths[paths.length - 1], same: oldBlob === newBlob && !/^0+$/.test(oldBlob) };
+  });
 }
 
 /** Parse `git diff --name-status` output; a rename row's new path is the one that counts. */
@@ -56,7 +72,7 @@ function main() {
   const i = args.indexOf('--base');
   const base = i >= 0 ? args[i + 1] : 'HEAD^1';
   const git = (a) => execFileSync('git', a, { encoding: 'utf8' });
-  const changes = parseNameStatus(git(['diff', '--name-status', '-M', base, 'HEAD', '--', ':(icase)*.pdf']));
+  const changes = parseRaw(git(['diff', '--raw', '--abbrev=40', '-M', base, 'HEAD', '--', ':(icase)*.pdf']));
   const r = judge(changes, {
     headRef: process.env.GITHUB_HEAD_REF || '',
     sameRepo: process.env.PR_FROM_SAME_REPO === 'true',

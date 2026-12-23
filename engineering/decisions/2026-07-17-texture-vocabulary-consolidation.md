@@ -74,7 +74,7 @@ equality — so byte-identity was not actually locked.
    subsystem's unrelated "motif" copy is left alone. **No word-ban gate.**
 2. **A canonical living doc — `engineering/textures.md`.** The model, the two families /
    four sets, why two builders, why onyx's ink differs, why the chart set is 8, how a
-   theme adopts (`--cat-N-texture` tokens), and how to add a tile/family. It describes the
+   palette adopts (`--cat-N-texture` tokens), and how to add a tile/family. It describes the
    model and **points at the arrays as source of truth** — it never enumerates tiles (that
    would recreate the two-sources split it cures). Linked from the CLAUDE.md index and
    cross-linked from `treatments.md`.

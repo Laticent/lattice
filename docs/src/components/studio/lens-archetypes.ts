@@ -11,7 +11,7 @@ import type { LensBase, LensKind } from '@/lib/lente-host';
 // the deck's one containment-checked ladder (each contains the one below, so a reader climbing never
 // loses a slide), a CUT is a standalone slice with no altitude above it. The four values below are not
 // a taste call — they are what `lens-containment.test.ts` proves the shipped suggester actually does
-// over the real component catalog: `brief ⊂ evidence ⊂ full` nests, while `story` (which keeps the
+// over the real layout catalog: `brief ⊂ evidence ⊂ full` nests, while `story` (which keeps the
 // chapter dividers `evidence` drops) and `ask` (one slide) nest with nothing. Change one here and that
 // test is the thing that should stop you.
 export type Archetype = { id: string; label: string; base: LensBase; single?: boolean; kind: LensKind; blurb: string };

@@ -8,7 +8,7 @@ import { expect, gotoStudio, openInspector, persistedSource, setEditorContent, t
 
 const deck = (...lines: string[]) => `---\ntitle: Finish\n${lines.join('\n')}\n---\n\n# Finish\n\n## One\n\nBody.\n`;
 // The Studio writer quotes a value with a space (`chart-finish: "tone ink"`) and the engine unquotes it, so either
-// spelling is the same key (the backdrop row's test says the same).
+// spelling is the same key (the finish layer row's test says the same).
 const line = (key: string, value: string) => new RegExp(`\\\\n${key}: (\\\\"${value}\\\\"|${value})\\\\n`);
 
 test.beforeEach(async ({ page }) => {

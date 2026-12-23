@@ -1,7 +1,7 @@
 # Comparison bucket — checker adjudication
 
 Checker independently rasterized all eight galleries (light + dark spot-checks)
-and read component CSS, manifests, docs, and design-system.md §6.5 before
+and read layout CSS, manifests, docs, and design-system.md §6.5 before
 adjudicating each maker finding. All PNG paths are under
 `.scratch/audit/png/`.
 
@@ -36,7 +36,7 @@ Pages viewed: light p1–p8 (+dark spot via comparison.gallery.dark.pdf overview
 
 MISSED:
 - `before-after.styles.css` lines ~80–195 contain `section.decision` and
-  `section.compare-prose` selectors — rules for three separate components live
+  `section.compare-prose` selectors — rules for three separate layouts live
   in one file. This is intentional sharing documented in a header comment
   ("before-after, decision, and compare-prose lift the leading text") but it
   is undocumented coupling: anyone editing before-after CSS is silently
@@ -71,17 +71,17 @@ Pages viewed: light p1–p13 (+dark p4, p9)
 - Readability: CONFIRM — hierarchy clean. Dark mode readable.
 - Doc-align: REVISE — Anatomy labels say "Before / Option A → After / Option B"
   (with `→` glyph). Rendered connector is `❯`. Both the glyph (`→` vs `❯`)
-  AND the label ("Before/After" echoing the before-after component's vocabulary)
+  AND the label ("Before/After" echoing the before-after layout's vocabulary)
   are wrong. The maker identified both issues but described the label problem
   only as "creating confusion" — it actually conflates two different components'
   semantics in the docs, which is misleading to new authors.
 - **DS: REFUTE the mirror violation claim.** The maker states: "mirror
   re-listed in manifest variants — violates the rule that universal variants
-  must not appear in component variants." This is **wrong**. Per
+  must not appear in layout variants." This is **wrong**. Per
   `design/design-system.md §6.5`, `mirror` is explicitly called out as a
   Tier-3 layout-specific variant: "Things like `mirror`, `numbered`, `four`,
   `chosen`, `donut`, etc. Specific to one or a few layouts." The code confirms
-  this: `lib/components/index.js` `UNIVERSAL_VARIANTS` does not include
+  this: `lib/layouts/index.js` `UNIVERSAL_VARIANTS` does not include
   `mirror`; `SEMI_UNIVERSAL_VARIANTS` does not include `mirror`; the validator
   at line 419 would only flag a variant that IS in `UNIVERSAL_VARIANTS` or
   `SEMI_UNIVERSAL_VARIANTS`. The CSS comment in `lib/base/base.modifiers.css`
@@ -139,14 +139,14 @@ Pages viewed: light p1–p7 (+dark p2, p5)
   `--bg-alt` card backgrounds used throughout the rest of the bucket.
 
 MISSED:
-- The table background is `var(--bg)` (white in light theme) with no card
+- The table background is `var(--bg)` (white in light palette) with no card
   container — it renders as floating text on the slide background, not as a
-  contained card. All other comparison components wrap content in
+  contained card. All other comparison layouts wrap content in
   `--bg-alt`-backgrounded cards. This inconsistency means compare-table looks
   like a different design system from its siblings.
 - The maker recommended zebra-striping but omitted the more fundamental fix:
   add a card container (`background:var(--bg-alt); border-radius:var(--radius-md);
-  padding:var(--sp-md)`) around the table to match sibling component styling.
+  padding:var(--sp-md)`) around the table to match sibling layout styling.
 
 Adjudicated scores: Styling 5 (severe row inflation on sparse tables) |
 Aesthetics 6 | Readability 7 | Doc-align 8 | DS 8 | Consistency 5 (no card
@@ -158,7 +158,7 @@ Final top fixes:
      table container.
   2. `compare-table.styles.css`: Wrap the table in a `var(--bg-alt)` card
      container (`border-radius:var(--radius-md); padding:var(--sp-md)`) to
-     match sibling component card aesthetics.
+     match sibling layout card aesthetics.
   3. `compare-table.styles.css`: Add
      `tr:nth-child(even) td { background:var(--bg); }` zebra-striping for
      scannability on dense tables.
@@ -280,7 +280,7 @@ Pages viewed: light p1–p11 (+dark p4, p8); detail crop of p4 right region
   is a prose note that authors will see doubled selectors and why. The KEY
   INSIGHT interaction is also undocumented in `docs.md`. The fix remains valid
   but the severity is "authors don't know why the CSS looks weird," not
-  "authors can't use the component."
+  "authors can't use the layout."
 - DS: CONFIRM — specificity-bump hack is documented transitional debt.
   Palette-blind otherwise.
 - Consistency: CONFIRM — annotation counter pill design consistent with
@@ -324,8 +324,8 @@ Pages viewed: light p1–p7 (+dark p3, p6)
   Verdict bar in accent colour is conclusive.
 - Readability: CONFIRM — type tokens correct. REVISE the contrast concern:
   on the verdict bar (p2), "RECOMMENDATION" label is `var(--on-dark-secondary)`
-  on an `var(--accent)` background. In the Indaco theme (blue accent, p2), this
-  renders as light-grey-on-blue — contrast is adequate but marginal. In themes
+  on an `var(--accent)` background. In the Indaco palette (blue accent, p2), this
+  renders as light-grey-on-blue — contrast is adequate but marginal. In palettes
   with lighter accent colours this will fail. The maker correctly flagged this.
 - Doc-align: CONFIRM — anatomy and slots match render.
 - DS: CONFIRM — `padding:12px var(--sp-md)` in `split-compare.styles.css`
@@ -347,7 +347,7 @@ MISSED:
 - The `✦` preferred-option indicator (line 22) uses `font-size:var(--fs-meta)`
   — this is token-correct, but the glyph is `✦` (four-pointed star), while
   verdict-grid's focal-card indicator uses `✧` (white four-pointed star). Same
-  semantic role, different glyphs — minor but real cross-component inconsistency.
+  semantic role, different glyphs — minor but real cross-layout inconsistency.
 
 Adjudicated scores: Styling 7 | Aesthetics 8 | Readability 8 | Doc-align 8 |
 DS 7 (12px hardcode confirmed) | Consistency 7 (✦ vs ✧, `on-dark-secondary`
@@ -369,7 +369,7 @@ Maker overall: 9 → Checker overall: 9/10 — KEEP (confirmed)
 
 Pages viewed: light p1–p7 (+dark p2, p5)
 
-- Styling: CONFIRM — grid clean in both themes. Badge disc+mask system renders
+- Styling: CONFIRM — grid clean in both palettes. Badge disc+mask system renders
   precisely. Focal card accent ring and `✧` glyph position correctly. Dark
   mode (p2 dark): badge colours (pass/warn/fail) maintain high contrast;
   focal card `--accent-soft` tint distinguishable.
@@ -380,7 +380,7 @@ Pages viewed: light p1–p7 (+dark p2, p5)
 - Doc-align: CONFIRM — anatomy matches. Focal card placement correct.
 - DS: CONFIRM — palette-blind. `--pill-fs` token routes correctly.
   MINOR: The `✧` glyph is `font-size:2.75cqi` (noted by maker) — this is the
-  one off-scale cqi value in the component. Acceptable as a display glyph
+  one off-scale cqi value in the layout. Acceptable as a display glyph
   but should be documented as an intentional exception.
 - Consistency: CONFIRM — badge pill design consistent with checklist and
   obligation-matrix (same disc+mask recipe per CSS comment).
@@ -419,7 +419,7 @@ Final top fixes:
    rule against re-listing universal variants. This is wrong. `mirror` is
    explicitly named in `design-system.md §6.5` as a Tier-3 layout-specific
    example. The code confirms: it is absent from `UNIVERSAL_VARIANTS` and
-   `SEMI_UNIVERSAL_VARIANTS` in `lib/components/index.js`; the validator would
+   `SEMI_UNIVERSAL_VARIANTS` in `lib/layouts/index.js`; the validator would
    not flag it. The CSS comment in `base.modifiers.css` calls it a
    "Cross-cutting modifier" scoped to four specific layouts. Listing it in
    `compare-prose.manifest.json` is correct. Maker top fix #1 for compare-prose
@@ -445,7 +445,7 @@ Final top fixes:
 5. **compare-table scored 7 — TOO GENEROUS.** The sparse-table row inflation
    on p2 is severe (3 rows fill the entire slide, each row ~200px tall with
    one line of text), and the floating-text styling (no `--bg-alt` card
-   container) is a substantial consistency departure from every other component
+   container) is a substantial consistency departure from every other layout
    in the bucket. Checker scores it 6/10.
 
 6. **matrix-2x2 scored 9 — SLIGHTLY GENEROUS.** The sparse-content dead lower
@@ -461,7 +461,7 @@ Final top fixes:
    box; render shows a multi-card categorical strip. Highest doc↔render failure
    in bucket. One-paragraph docs rewrite.
 
-3. **Dead lower half across all four two-card components** (before-after,
+3. **Dead lower half across all four two-card layouts** (before-after,
    compare-prose, split-compare, matrix-2x2, verdict-grid) — a shared CSS
    pattern: `flex:1` cards with `align-content:center` (or default stretch)
    leave large empty regions when content is short. Fix: `align-content:start`
@@ -482,21 +482,21 @@ Final top fixes:
    Option A → After / Option B" anatomy misleads authors. `→` vs `❯` glyph
    mismatch in docs vs render.
 
-8. **Cross-component glyph inconsistency** — before-after `→` (accent-coloured)
+8. **Cross-layout glyph inconsistency** — before-after `→` (accent-coloured)
    vs compare-prose `❯` (muted). Should be normalised to one glyph, one colour
    weight.
 
 ### Independent take: two-column redundancy cluster
 
-The four two-card components (before-after, compare-prose, split-compare,
+The four two-card layouts (before-after, compare-prose, split-compare,
 decision) are all KEEP. They occupy distinct semantic roles:
 - `before-after`: temporal (locked Before/After labels, `→` arrow)
 - `compare-prose`: deliberation (open labels, verdict modifiers, `❯`)
 - `split-compare`: closed decision with framing (left dark panel + verdict bar)
 - `decision`: post-deliberation verdict with N justifications (categorical strip)
 
-The risk is not redundancy — it is **author confusion at component selection
-time**. The four components should cross-link `antiPatterns` to each other, and
+The risk is not redundancy — it is **author confusion at layout selection
+time**. The four layouts should cross-link `antiPatterns` to each other, and
 the docs portal ordering should place them in deliberation sequence
 (compare-prose → split-compare → decision) with before-after as a separate
 temporal track.
@@ -505,12 +505,12 @@ The `before-after.styles.css` shared-rules file (which implements CSS for
 `section.decision` and `section.compare-prose` selectors alongside
 `section.before-after`) is a hidden coupling that will surprise maintainers.
 This should either be promoted to an explicit shared partial
-(`_card-banner-tag-shared.css`) or each component should own its own banner-tag
+(`_card-banner-tag-shared.css`) or each layout should own its own banner-tag
 rules.
 
 ### Ranked worst→best by checker score
 
-| Rank | Component | Overall | Verdict |
+| Rank | Layout | Overall | Verdict |
 |------|-----------|---------|---------|
 | 1 (worst) | compare-table | 6/10 | POLISH |
 | 2 | before-after | 7/10 | POLISH |

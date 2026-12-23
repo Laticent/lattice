@@ -36,7 +36,7 @@ test('terms: the flow and block object forms carry expansion and a comma-safe de
 });
 
 test('terms: last duplicate wins; a dedented sibling key ends the block', () => {
-  const spoken = termsSpokenMap(fm('theme: indaco\nterms:\n  X: first\n  X: second\ncolor-mode: dark'));
+  const spoken = termsSpokenMap(fm('palette: indaco\nterms:\n  X: first\n  X: second\ncolor-mode: dark'));
   assert.equal(spoken.get('X'), 'second');
   assert.equal(spoken.size, 1);
 });
@@ -52,7 +52,7 @@ test('tolerates trailing whitespace after the opening/closing fence (parity with
 });
 
 test('absent key → empty map; non-string input is safe (never throws)', () => {
-  assert.equal(termEntries(fm('theme: indaco')).size, 0);
+  assert.equal(termEntries(fm('palette: indaco')).size, 0);
   assert.equal(termEntries('# no front matter\n').size, 0);
   for (const v of [null, undefined, 42, {}]) {
     assert.equal(termEntries(v).size, 0);
@@ -85,8 +85,8 @@ test('the front-matter say: map is NOT read: a slide\'s say line lives on the sl
 test('frontMatterLang reads the Marp lang: directive, lowercased; absent → null', () => {
   assert.equal(frontMatterLang(fm('lang: fr')), 'fr');
   assert.equal(frontMatterLang(fm('lang: en-US')), 'en-us'); // lowercased for the isEnglishLang test
-  assert.equal(frontMatterLang(fm('theme: indaco\nlang: "de"')), 'de'); // quoted, among other keys
-  assert.equal(frontMatterLang(fm('theme: indaco')), null); // absent → null (English default)
+  assert.equal(frontMatterLang(fm('palette: indaco\nlang: "de"')), 'de'); // quoted, among other keys
+  assert.equal(frontMatterLang(fm('palette: indaco')), null); // absent → null (English default)
 });
 
 test('frontMatterLang: bad input and a language: look-alike key never mis-fire', () => {

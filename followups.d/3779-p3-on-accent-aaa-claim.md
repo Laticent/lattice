@@ -9,7 +9,7 @@ swimlane: engineering/decisions/2026-12-02-design-kit.md
 source: https://github.com/Laticent/lattice/pull/3779
 ---
 
-# design/theming.md says each theme tunes --on-accent for AAA; indaco measures AA
+# design/theming.md says each palette tunes --on-accent for AAA; indaco measures AA
 
 ```text
   P3 · [no ticket] make theming.md's on-accent claim match the palettes, or retune them
@@ -19,9 +19,9 @@ source: https://github.com/Laticent/lattice/pull/3779
                    theme tunes it for AAA contrast against its --accent in both modes", and says
                    --on-accent-soft "reads AAA on the pale tint"; indaco's own comment puts that
                    pair at 5.02:1. indaco's comment also puts white on #006FA8 at 5.83:1, but WCAG's
-                   formula gives 5.47:1. lib/theme/contract.js gates AA, so nothing is broken; the
+                   formula gives 5.47:1. lib/palette/contract.js gates AA, so nothing is broken; the
                    doc overstates. The kit (#3779) now states 4.5:1 and no longer repeats the claim.
-       where     — design/theming.md lines 110 and 121; themes/indaco/indaco.css lines 113-115
+       where     — design/theming.md lines 110 and 121; palettes/indaco/indaco.css lines 113-115
        done when — theming.md states the floor the contract gates (AA) and, if AAA is the aim,
                    says which palettes reach it, measured across all of them; indaco's comment
                    carries the WCAG ratio.

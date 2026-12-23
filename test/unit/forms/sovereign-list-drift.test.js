@@ -2,7 +2,7 @@
  * NO PROSE LIST OF THE SOVEREIGN FRAMES MAY BE SHORT ONE.
  *
  * This repo has drifted that list three times, and the third time was the change whose
- * whole subject was the first two. `lib/components/manifest.schema.json` carried the
+ * whole subject was the first two. `lib/layouts/manifest.schema.json` carried the
  * warning "Do NOT re-derive this list by hand — it is the `exemptFromChrome: true` set,
  * and this sentence has already drifted once", and the edit correcting it omitted
  * `topic`. Two more copies were found by hand after that, then two more after THAT — a
@@ -43,7 +43,7 @@ const FILES = [
   'lib/integrations/markdown-it/plugins.js',
   'lib/authoring/lint-core.js',
   'lib/forms/form-default.js',
-  'lib/components/manifest.schema.json',
+  'lib/layouts/manifest.schema.json',
   'docs/src/content/docs/model/form-model.mdx',
   'docs/src/content/docs/craft/components/anatomy.mdx',
   'docs/src/content/docs/craft/components/css-rules.mdx',
@@ -60,7 +60,7 @@ const namesIn = (text) => SOVEREIGN_FRAMES.filter((id) => word(id).test(text));
 // A passage is only CLAIMING to name this set if it says so. Every list that drifted
 // sits within a line or two of the word: "ten sovereign Frames (`title`, …)", "the
 // SOVEREIGN Frames (title/divider/…)", "compose as a sovereign Frame … if you are
-// styling one of". Passages that merely happen to mention several of these components
+// styling one of". Passages that merely happen to mention several of these layouts
 // do not — `design-system.md`'s Function axis puts `title`/`divider`/`closing` under
 // Anchor and `split-panel` under Statement, and `architecture.md` splits the catalog
 // into structured and unstructured. Neither claims to be the Frame catalog, and judging

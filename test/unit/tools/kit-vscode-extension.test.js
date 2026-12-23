@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
 const { classContext } = require('../../../kit/vscode/extension.js');
 const { buildVsix, vsixEntries, FILE_NAME } = require('../../../kit/vscode/vsix.js');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 describe('classContext — where the menu may open', () => {
   test('inside a class directive it returns the partial word', () => {

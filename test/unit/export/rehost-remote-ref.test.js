@@ -52,7 +52,7 @@ const KEPT = [
 	"url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>\")",
 	"url(data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>)",
 	'url(a.png)',
-	'url(../themes/x.svg)',
+	'url(../palettes/x.svg)',
 	'url(#clip)',
 	'"Note: read the http://x.test link"',
 	'"Note: x"',
@@ -100,7 +100,7 @@ describe('namesRemoteResource reads with cssRefSpans', () => {
 });
 
 // The only declarations in the tree the two read differently. Each is a drop the regex missed.
-const KNOWN_DIFFERENCES = new Set(['spec/conformance/theme/script-url.css --x url(javascript:alert(1))']);
+const KNOWN_DIFFERENCES = new Set(['spec/conformance/palette/script-url.css --x url(javascript:alert(1))']);
 
 describe('on every tracked stylesheet, the reader drops what the regex dropped', () => {
 	test('and differs only by dropping more, where listed', () => {

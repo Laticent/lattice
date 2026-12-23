@@ -25,7 +25,7 @@ browser-tab favicon is `favicon.svg` and the in-page header/footer logo is an
 `<img>` pointing at `lattice-mark-min.svg`. Both adapt to light/dark via
 `@media (prefers-color-scheme: dark)`. (The former `docs/public/lattice-logo.png`
 — a 512² raster downscaled to a ~30px header logo, ~20× the bytes of the vector
-and unable to theme — was retired.)
+and unable to palette — was retired.)
 
 ## Palette (brand axis)
 

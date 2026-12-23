@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 delivery: restrained   # try expressive (the cursor leads and inks every act) and somber (one gesture, on the key beat)
 pace: natural

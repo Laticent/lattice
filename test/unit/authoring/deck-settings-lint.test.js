@@ -14,9 +14,9 @@ const rules = (src) => lintText(src, { vocab }).map((f) => `${f.rule} ${f.classT
 describe('the six probes warn, and their twins do not', () => {
   const cases = [
     ['finsh: halo', 'finish: halo', 'unknown-key finsh'],
-    ['themee: cuoio', 'theme: cuoio', 'unknown-key themee'],
+    ['themee: cuoio', 'palette: cuoio', 'unknown-key themee'],
     ['size: huge', 'size: square', 'unknown-size huge'],
-    ['theme: nosuchtheme', 'theme: cuoio', 'unknown-theme nosuchtheme'],
+    ['palette: nosuchtheme', 'palette: cuoio', 'unknown-palette nosuchtheme'],
   ];
   for (const [bad, good, want] of cases) {
     test(bad, () => {
@@ -25,13 +25,13 @@ describe('the six probes warn, and their twins do not', () => {
     });
   }
   test('tint-bogus', () => {
-    assert.ok(rules(deck('theme: indaco', 'tint-bogus')).includes('unknown-treatment tint-bogus'));
-    assert.ok(!rules(deck('theme: indaco', 'tint-sweep')).some((r) => r.startsWith('unknown-treatment')));
+    assert.ok(rules(deck('palette: indaco', 'tint-bogus')).includes('unknown-treatment tint-bogus'));
+    assert.ok(!rules(deck('palette: indaco', 'tint-sweep')).some((r) => r.startsWith('unknown-treatment')));
   });
   test('bare tint-corner', () => {
-    assert.ok(rules(deck('theme: indaco', 'tint-corner')).includes('treatment-placement tint-corner'));
-    for (const p of ['at-tl', 'top-left', 'tint-at-tl']) assert.ok(!rules(deck('theme: indaco', `tint-corner ${p}`)).some((r) => r.startsWith('treatment-placement')), p);
-    assert.ok(rules(deck('theme: indaco', 'tint-corner at-top')).includes('treatment-placement tint-corner'), 'an edge placement on a corner tint paints nothing');
+    assert.ok(rules(deck('palette: indaco', 'tint-corner')).includes('treatment-placement tint-corner'));
+    for (const p of ['at-tl', 'top-left', 'tint-at-tl']) assert.ok(!rules(deck('palette: indaco', `tint-corner ${p}`)).some((r) => r.startsWith('treatment-placement')), p);
+    assert.ok(rules(deck('palette: indaco', 'tint-corner at-top')).includes('treatment-placement tint-corner'), 'an edge placement on a corner tint paints nothing');
   });
 });
 

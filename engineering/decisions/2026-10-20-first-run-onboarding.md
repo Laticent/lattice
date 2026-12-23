@@ -86,7 +86,7 @@ The Playground tour moved to Vetrina in the same change, and `driver.js` left th
   `button[aria-label="Theme"]`.
 - Measured at 1440×900 and 390×844 against the dev server: 10 clips played; pans -0.46 (mode toggle),
   -0.35 (picker), 0 (the walk bar, centered), -0.21, -0.27 (editor), +0.45 (Galleries), +0.37
-  (Deck settings), +0.34 (Theme). About 95 seconds. The phone tour switched to the editor pane on its own.
+  (Deck settings), +0.34 (Palette). About 95 seconds. The phone tour switched to the editor pane on its own.
 
 ## The course (added the same day, on the owner's review)
 

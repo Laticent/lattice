@@ -2,7 +2,7 @@
  * Every shipped transform, exported as a code package, renders in the CLI's locked page exactly as
  * the in-repo render does (portable-packages phase 6, step 2; contract note §8).
  *
- * For each package `bundleCodePackage` builds (lib/packages/code-bundle.js): render the component's
+ * For each package `bundleCodePackage` builds (lib/packages/code-bundle.js): render the layout's
  * own gallery deck with the engine, capture the HTML its registry adapter was handed, and run every
  * slide that adapter owns, with its deck position and the render's id prefix, through two paths —
  *   IN-REPO  the adapter itself, in Node, with the whole engine loaded;
@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { codePackages, bundleCodePackage } = require('../../../lib/packages/code-bundle.js');
-const { componentDir } = require('../../../lib/components');
+const { layoutDir } = require('../../../lib/layouts');
 const { launchSandboxBrowser, openPackageSandbox, workerScript, runPackage } = require('../../../lib/core/code-sandbox.js');
 const { WORKER_NETWORK } = require('../../../lib/core/code-shape.mjs');
 const { splitSections } = require('@laticent/ordito');
@@ -41,13 +41,13 @@ const { doorFilterAttr, handedOf } = require('../../../lib/core/door-attr.mjs');
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const TIMEOUT = 600000;
 
-/** The deck that shows a package off: its component's gallery, or the `qr` variant's example. */
+/** The deck that shows a package off: its layout's gallery, or the `qr` variant's example. */
 // Where a render resolves `sample:<file>` pictures (lib/samples/); the Studio's own shape.
 const SAMPLES_URL = 'https://studio.example/samples/';
 
 function sampleDeck(name) {
   if (name === 'qr') return path.join(ROOT, 'examples', 'qr.md');
-  const deck = path.join(componentDir(name), `${name}.gallery.md`);
+  const deck = path.join(layoutDir(name), `${name}.gallery.md`);
   assert.ok(fs.existsSync(deck), `no gallery deck for ${name}`);
   return deck;
 }
@@ -169,8 +169,8 @@ describe('code packages: every shipped transform runs in the locked page and mat
     if (table.length) console.log(`\n${table.join('\n')}`);
   });
 
-  test('every component transform file is frozen into a package, and a chart carries only its own kernel', async () => {
-    const files = fs.globSync(['lib/components/*/*/*.transform.js', 'lib/plugins/*/kinds/*/*.transform.js'], { cwd: ROOT }).sort();
+  test('every layout transform file is frozen into a package, and a chart carries only its own kernel', async () => {
+    const files = fs.globSync(['lib/layouts/*/*/*.transform.js', 'lib/plugins/*/kinds/*/*.transform.js'], { cwd: ROOT }).sort();
     const pkgs = codePackages();
     const inputsOf = new Map();
     for (const p of pkgs) inputsOf.set(p.name, (await bundled(p.name)).inputs);

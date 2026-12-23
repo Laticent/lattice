@@ -399,7 +399,7 @@ describe('placing a picture writes the SLIDE\'s class, never `![bg]` (owner, 202
 	it('a slide split on its headings: a picture is placed by its own part, and only the first part may be placed from here', () => {
 		// A spot class written before the second heading governs that part only; Compose keeps it at the slide node's head, so the
 		// reader puts it back where the source has it (the checker on #3239: the first part's picture read as placed, its control open).
-		const deck = (lead: string, second: string) => `---\ntheme: indaco\n---\n\n${lead}## One\n\n![A](https://x.test/a.jpg)\n\n${second}## Two\n\n![B](https://x.test/b.jpg)\n`;
+		const deck = (lead: string, second: string) => `---\npalette: indaco\n---\n\n${lead}## One\n\n![A](https://x.test/a.jpg)\n\n${second}## Two\n\n![B](https://x.test/b.jpg)\n`;
 		const read = (md: string) => {
 			const view = mount(md);
 			return images(view).map((p) => placementAt(view.state, p.pos));
@@ -455,7 +455,7 @@ describe('placing a picture writes the SLIDE\'s class, never `![bg]` (owner, 202
 	});
 
 	it('a deck-wide class decides the placement and is not overridden from here', () => {
-		const view = new EditorView(document.createElement('div'), { state: EditorState.create({ doc: deckToDoc('---\ntheme: indaco\nclass: bleed\n---\n\n' + one('content', '![A](a.jpg)')) }) });
+		const view = new EditorView(document.createElement('div'), { state: EditorState.create({ doc: deckToDoc('---\npalette: indaco\nclass: bleed\n---\n\n' + one('content', '![A](a.jpg)')) }) });
 		expect(placementAt(view.state, images(view)[0].pos)).toEqual({ placement: 'full', canPlace: false });
 		expect(placeImage(view, images(view)[0].pos, 'none')).toBe(false);
 	});
@@ -475,7 +475,7 @@ describe('placing a picture writes the SLIDE\'s class, never `![bg]` (owner, 202
 	it('a carried class reaches the badge, and a bracketed deck class places nothing, as in the engine (inversion, F6)', () => {
 		const carried = mount(['<!-- @meta{layout=image, carry} -->', '', '## One', '', '---', '', '## Two', '', '![A](https://x.test/a.jpg)'].join('\n'));
 		expect(placementAt(carried.state, images(carried)[0].pos)).toEqual({ placement: 'right', canPlace: false });
-		const bracket = new EditorView(document.createElement('div'), { state: EditorState.create({ doc: deckToDoc('---\ntheme: indaco\nclass: [bleed]\n---\n\n' + one('content', '![A](https://x.test/a.jpg)')) }) });
+		const bracket = new EditorView(document.createElement('div'), { state: EditorState.create({ doc: deckToDoc('---\npalette: indaco\nclass: [bleed]\n---\n\n' + one('content', '![A](https://x.test/a.jpg)')) }) });
 		expect(placementAt(bracket.state, images(bracket)[0].pos).placement).toBe('none');
 	});
 

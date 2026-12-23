@@ -104,7 +104,7 @@ fold that is already present, so a reader with no normalization at all is invisi
 one of them — and #1349 and #1388 were both exactly that. An independent checker ran the
 probe on this diff and found the gate green over `tools/export-chart-svg.js:78`, a
 user-facing CLI reading an author's deck raw while `frontmatterTheme` anchored on `/^---\n/`,
-**stricter than the reader #1349 was about**. A `theme: cuoio` deck saved by Notepad exported
+**stricter than the reader #1349 was about**. A `palette: cuoio` deck saved by Notepad exported
 every chart SVG in `indaco`. So the sixth arm asks a different question — does this file read
 `utf8` text AND anchor front matter on a fence that admits exactly one byte after it — and it
 is narrow on purpose: its first cut fired on four slide-separator splits (`/^---\s*$/m`) that
@@ -119,12 +119,12 @@ be seeded into the list, and it had no normalization to seed. Fixed at the inges
 as a named `readDeckSource` so the guard can drive the real boundary rather than a copy of it —
 which closes **#1388's instance** as well as its class.
 
-Measured on the real surface, one deck declaring `theme: cuoio`, exported twice per build:
+Measured on the real surface, one deck declaring `palette: cuoio`, exported twice per build:
 
 | deck as authored | bundle BEFORE | bundle AFTER |
 |---|---|---|
-| LF | `themes/cuoio.css`, `cuoio-dark.css` | same |
-| **BOM + CRLF** | **`themes/indaco.css`, `indaco-dark.css`** | `themes/cuoio.css`, `cuoio-dark.css` |
+| LF | `palettes/cuoio.css`, `cuoio-dark.css` | same |
+| **BOM + CRLF** | **`palettes/indaco.css`, `indaco-dark.css`** | `palettes/cuoio.css`, `cuoio-dark.css` |
 
 After the fix the two bundles are byte-identical apart from the deck's own filename (which
 appears in `README.md` and `package.json`). Before it, a Notepad-saved deck shipped a Marp

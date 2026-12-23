@@ -219,7 +219,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
    the token lacks Contents: write.
 4. **Previews** — confirm a `*.pages.dev` comment appears. Its absence is the
    silent failure; nothing will go red.
-5. **Production docs** — merge anything touching `docs/`, `dist/`, `themes/` or
+5. **Production docs** — merge anything touching `docs/`, `dist/`, `palettes/` or
    `lib/` and confirm `lattice.style` serves it. If assets 404 while HTML loads,
    the custom domain is detached and Astro is serving from
    `<neworg>.github.io/lattice/` with `base: '/'`.

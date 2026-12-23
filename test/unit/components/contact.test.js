@@ -1,5 +1,5 @@
 /**
- * contact — the card's payload and ledger (lib/components/connect/contact/contact.transform.js).
+ * contact — the card's payload and ledger (lib/layouts/connect/contact/contact.transform.js).
  *
  * Telephone is a first-class field: each phone key is its own vCard TEL line with a TYPE, the
  * ledger lists lines in the order the author wrote them, and `qr:` picks what the code carries
@@ -9,7 +9,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { vcardPayload, qrPayload, renderCard } = require('../../../lib/components/connect/contact/contact.transform');
+const { vcardPayload, qrPayload, renderCard } = require('../../../lib/layouts/connect/contact/contact.transform');
 
 const f = (...pairs) => pairs.map(([key, value]) => ({ key, value }));
 const slide = (...pairs) => `<ul>${pairs.map(([k, v]) => `<li>${v} <code>${k}</code></li>`).join('')}</ul>`;

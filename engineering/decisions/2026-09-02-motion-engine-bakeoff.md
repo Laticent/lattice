@@ -94,7 +94,7 @@ second round over the three categories the first one missed.
 Anima is real and reachable — no dead code. The pure core (`docs/src/lib/anima/`, 2,124 source
 lines) compiles a scene spec into a timeline whose `at(t)` returns an engine-neutral snapshot.
 Two backends paint it: `backends/zdog.ts` for `source:'built'` primitives, `backends/vivus.ts`
-for `source:'svg'` line art. A `scene` component (`lib/components/imagery/scene/`) frames the
+for `source:'svg'` line art. A `scene` layout (`lib/layouts/imagery/scene/`) frames the
 still, and a Motion faculty (`docs/src/components/studio/MotionStudio.tsx`, 667 lines) authors it.
 
 Both engine dependencies are MIT and both are abandoned: **vivus 0.4.6 last published
@@ -397,8 +397,8 @@ Twenty candidate features were sorted against the primitives the bake-off actual
 Two facts frame the sort. **Input-verb parity is shipped** — every surface showing a slide takes
 keyboard, wheel and touch through `lib/core/present-transport.mjs`, which also holds `zoomStep`
 and `createZoomGesture` — but the **exported HTML player is deliberately one verb short**
-(2026-08-10-input-verb-parity.md; export bytes need sign-off). And **no component has any
-interactive chrome**: zero `tabindex` / `role="button"` / `aria-expanded` across every component
+(2026-08-10-input-verb-parity.md; export bytes need sign-off). And **no layout has any
+interactive chrome**: zero `tabindex` / `role="button"` / `aria-expanded` across every layout
 transform, so a scene's whole interaction surface is one play/pause button (`hydrate.ts:203`).
 Every hover, click, drag and toggle below is therefore a new surface, not a wiring job.
 
@@ -408,7 +408,7 @@ Every hover, click, drag and toggle below is therefore a new surface, not a wiri
 | 5 | Exploded views | `explode` ✅ | A **migration**: the verb is `built`-only today, so it moves to SVG groups |
 | 15 | Step-by-step build | `draw`+`reveal-text`+`sequence` ✅ + slide-advance clock | Painting is done; the clock is the narrative step model (proposed, unbuilt) |
 | 1 | 360 swapper | `angle-set` ✅ + `morph` ✅ + drag-scrub ✚ | Buildable now; drag-scrub follows the `createZoomGesture` pattern |
-| 11 | Dark-mode inversion | — | **Already shipped** — HARD RULE #3 + `resolveColor` re-resolves on theme switch |
+| 11 | Dark-mode inversion | — | **Already shipped** — HARD RULE #3 + `resolveColor` re-resolves on palette switch |
 | 9 | Material injection | color ✅ / texture ✚ | Color half free; texture half reuses `--cat-N-texture`, never an injected `<image>` |
 | 13 | Text-triggered highlight | `highlight` ✅ + term→part binding ✚ | Precedent in `chart-narration.js`, `svg-a11y-names.js`; authored version is print-safe |
 | 12 | Measurement overlay | `getBBox` ✅ + line injection ✚ | Authored beats hover — then it survives print |
@@ -482,6 +482,6 @@ poster serializes to **5,470 bytes of vector**, which is what a PDF bakes.
 **And one finding for the sanitizer.** The mark's own dark-mode mechanism is a `<style>` block with
 `prefers-color-scheme`, and the #22 inert parse **strips `<style>` wholesale** — deliberately, as
 an `@import` beacon vector. So a supplied logo silently loses its dark-mode swap. The mark still
-renders because every element also carries a hardcoded `stroke`/`fill` attribute, but the theme
+renders because every element also carries a hardcoded `stroke`/`fill` attribute, but the palette
 response is gone. Any Bring path needs to either recover those rules into our own token mapping or
 tell the author their asset's theming will not survive.

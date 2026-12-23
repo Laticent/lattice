@@ -15,7 +15,7 @@ why now   — the owner asked for the demo page to show the capabilities thought
             no education section, and Vetrina has no Starlight page.
 where     — docs/src/pages/vetrina.astro; docs/astro.config.mjs sidebar; docs/src/content/docs/;
             engineering/decisions/2026-09-25-vetrina-delivery-presets.md §8 step 9.
-done when — /vetrina plays a deck under a preset switcher with one slide per capability (presets,
+done when — /vetrina plays a deck under a theme switcher with one slide per capability (presets,
             salience, content marks, chart marks, read-along once it lands), and a "Vetrina" docs
             section covers presets, gestures, cues and sending a deck.
 evidence  — tools/screenshot.js at 1440, 820 and 390.

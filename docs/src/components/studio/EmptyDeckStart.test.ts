@@ -11,7 +11,7 @@ describe('the empty deck start grid', () => {
 		expect(startPicks(items).map((i) => i.name)).toEqual([...START_SLIDES]);
 	});
 
-	it('never lets a saved local component stand in for a starting slide', () => {
+	it('never lets a saved local layout stand in for a starting slide', () => {
 		const items = [item('title', 'local'), item('content', 'local'), item('title'), item('content', 'statement'), item('cards-grid', 'inventory'), item('big-number', 'evidence')];
 		const picks = startPicks(items);
 		expect(picks.map((i) => i.bucket)).not.toContain('local');

@@ -10,7 +10,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { readLatticeFile } from './lattice-file';
 
-type Expect = { ok: boolean; source?: string; title?: string; comments?: number; themes?: string[]; refused?: string };
+type Expect = { ok: boolean; source?: string; title?: string; comments?: number; palettes?: string[]; refused?: string };
 type Case = { name: string; title: string; section: string; entries: Record<string, unknown>; expect: Expect };
 
 const dir = join(__dirname, '../../../../spec/conformance/lattice-file');
@@ -33,7 +33,7 @@ async function read(c: Case): Promise<Expect> {
 	const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 	try {
 		const r = await readLatticeFile(bytes);
-		return { ok: true, source: r.source, title: r.title, comments: r.comments.length, themes: r.packages.themes.map((t) => t.name) };
+		return { ok: true, source: r.source, title: r.title, comments: r.comments.length, palettes: r.packages.themes.map((t) => t.name) };
 	} catch (e) {
 		const message = String((e as Error).message);
 		return { ok: false, refused: REASONS.find(([re]) => re.test(message))?.[1] ?? `unmapped: ${message}` };

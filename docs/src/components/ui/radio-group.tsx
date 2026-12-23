@@ -35,7 +35,7 @@ const radioGroupItemVariants = cva(
         chip: [
           INSET_RING,
           "rounded-full border border-border px-3 py-1 text-(length:--ctl-font-size-xs) text-muted-foreground",
-          "data-[state=checked]:border-(--accent) data-[state=checked]:bg-(--accent-soft) data-[state=checked]:text-(--text-heading)",
+          "data-[state=checked]:border-(--accent) data-[state=checked]:bg-accent-soft data-[state=checked]:text-heading",
         ],
         radio: [
           "size-(--ctl-indicator) shrink-0 rounded-full border border-border bg-background",

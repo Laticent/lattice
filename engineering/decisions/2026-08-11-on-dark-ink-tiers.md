@@ -8,7 +8,7 @@ summary: A user reported indaco's dark bookends and split rails reading washed o
 **2026-08-11 · PR on `claude/indeco-contrast-issues-yuj6px`**
 
 **Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`,
-`lib/components/statement/split-panel/`, `themes/indaco.css`, `themes/cuoio.css`,
+`lib/layouts/statement/split-panel/`, `palettes/indaco.css`, `palettes/cuoio.css`,
 `tools/check-slide-contrast.js`, `tools/contrast-audit.js`
 
 ## The report
@@ -44,7 +44,7 @@ kept its own **hardcoded copy** of the base ramp's alphas, and the table's
 documented 4th element (`minRatio`) was never read: every pair was scored at 4.5
 regardless, which is why no 3:1 graphical pair could be listed without reporting a
 false failure on all 14 palettes. So the whole non-text class stayed out of the
-gate. Result: `0 contrast failures · 704 pairs checked across 32 themes`, while the
+gate. Result: `0 contrast failures · 704 pairs checked across 32 palettes`, while the
 rendered deck carried a 2.49:1 label and a 1.40:1 rule.
 
 The shape of this is a repeat of #1207's own lesson, one level down: a gate that
@@ -77,7 +77,7 @@ Three tells that these are bindings, not values:
   was a mistake.
 - **`metric`** drew a 2px row accent and a heading hairline in the *"large-glyph
   backdrop, near-invisible"* tier. The mirror rule on the **light half of the same
-  component** sits at 5.47:1, so the dark half was the outlier, not the target.
+  layout** sits at 5.47:1, so the dark half was the outlier, not the target.
   Watermark keeps its correct consumer, the oversized decorative open-quote glyph.
 - **`--on-accent-secondary`** is a 70% derivation of a rung each palette curates for
   AA against *its own* accent. The derivation spends exactly the margin the
@@ -99,7 +99,7 @@ lift is safe precisely because ghost no longer inks any text.
 
 ### B. Indaco's panel is a luminance outlier — one palette
 
-Distinct from A, and the reason this user noticed on this theme. `--surface-inverse:
+Distinct from A, and the reason this user noticed on this palette. `--surface-inverse:
 #003D66` is **L\* 24.6**; every other palette's inverse surface sits at **L\* 0–15.4**.
 
 | | panel | L\* | eyebrow / subtitle / dek |
@@ -136,15 +136,15 @@ describe the wrong surface.) The curation targets the canvas, not this panel.
 
 **Chosen: curate the ink, the way `--cat-N-ink` is curated.** `derive-cat-ink.js`
 had already articulated this exact failure — *"The cycle it derives from is
-hand-curated per theme; its ink was not, and it showed"* — and its recipe is: hold
+hand-curated per palette; its ink was not, and it showed"* — and its recipe is: hold
 hue and chroma, move only lightness, solve against the real surface. Applied here
-via `ensureContrast` (`lib/theme/color.js`), seeded from `#ADC1CE` (the hex 68%
+via `ensureContrast` (`lib/palette/color.js`), seeded from `#ADC1CE` (the hex 68%
 white composites to over `#003D66`, i.e. the color already on screen):
 
     indaco  --on-dark-secondary  #ADC1CE 6.08:1  →  #BDD1DE 7.17:1
                                  ΔL +5.0 OKLCH points · Δhue 0.04°
 
-Run over all 14 palettes, **13 already clear 7:1 and are untouched**. One theme, one
+Run over all 14 palettes, **13 already clear 7:1 and are untouched**. One palette, one
 tier, five points of lightness. No curated hex in any palette changes; nothing
 downstream of `--surface-inverse` moves.
 
@@ -180,7 +180,7 @@ to, and a named color is inspectable and hand-tunable like the rest of the file.
   skipping a rung (a skipped pair reads as a pass). `minRatio` is honored, which
   admits the first non-text pair: `on-dark-ghost` vs `surface-inverse` at 3:1.
 
-`736 pairs across 32 themes, 0 failures` — now including the rungs that were
+`736 pairs across 32 palettes, 0 failures` — now including the rungs that were
 failing.
 
 ## A per-palette solver was built, measured, and DROPPED
@@ -240,7 +240,7 @@ Verifying the solver surfaced a separate defect worth recording, since it is why
 solver could not be seen at all. `lattice-emulator.js` composed
 `paletteCSS + layoutCSS`, so `base.tokens.css`'s universal defaults overrode every
 value a palette curated — in the path that builds every committed PDF. The engine's
-own `composeCss` inlines the base at the theme's `@import` site (correct), and the
+own `composeCss` inlines the base at the palette's `@import` site (correct), and the
 emulator's mermaid token parse at `:890` already used the correct order too, so the
 emulator's document shell was the single wrong site.
 
@@ -287,7 +287,7 @@ reaches the page, which the tool's docstring now states as a known limitation.
 ## Verification
 
 - `npm run lint` clean · `npm test` 5968 pass · `npm run build:check` clean
-- `node tools/contrast-audit.js` — 736 pairs, 32 themes, 0 failures
+- `node tools/contrast-audit.js` — 736 pairs, 32 palettes, 0 failures
 - `node tools/check-slide-contrast.js` on a 9-layout indaco probe — every one of the
   four content defects gone; remaining rows are the WCAG-exempt muted-chrome tier
   and the occluded header above

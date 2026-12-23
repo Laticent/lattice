@@ -92,7 +92,7 @@ describe('the engine marks a fence whose plugin the deck did not load', () => {
     // the whole-deck render. Rendered alone (the Studio's slice route), slide 2 would admit on
     // itself and mark the fence — unless it is handed the deck's admission (inversion lens, P1).
     const { default: api } = await import('../../../lib/playground/index.js');
-    const fm = '---\ntheme: indaco\n---\n';
+    const fm = '---\npalette: indaco\n---\n';
     const slide2 = '# Two\n\n```mermaid\ngraph LR; A-->B\n```\n';
     const deck = `${fm}<!-- @meta{layout=diagram} -->\n\n# One\n\n\`\`\`mermaid\ngraph LR; C-->D\n\`\`\`\n\n---\n\n${slide2}`;
     try {

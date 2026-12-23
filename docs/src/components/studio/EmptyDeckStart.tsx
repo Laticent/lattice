@@ -17,7 +17,7 @@ export const START_SLIDES = ['title', 'content', 'cards-grid', 'big-number'] as 
 
 const noDetail = () => {};
 
-/** The four tiles, from the CATALOG only: a saved local component named `title` or `content` is the author's own layout,
+/** The four tiles, from the CATALOG only: a saved local layout named `title` or `content` is the author's own layout,
  *  not the starting slide this grid promises (the checker on #3273). Local entries come first in the insert list, so a
  *  plain `find` let one shadow the catalog's. */
 export function startPicks(items: readonly PickerItem[]): PickerItem[] {

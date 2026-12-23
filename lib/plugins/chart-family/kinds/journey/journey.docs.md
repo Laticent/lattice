@@ -2,7 +2,7 @@
 
 > Native user-journey chart — sections of tasks, each tagged with actor(s) and a 1-5 mood. Renders as section bars, task chips, plumb lines, and mood faces.
 
-**Function** progression · **Form** timeline · **Substance** structure
+**Purpose** progression · **Frame** timeline · **Content** structure
 
 **Drawn with** `hybrid` — The board — stages, lanes, actors and task labels — is an HTML/CSS grid, because a journey map is fundamentally a table of text that must wrap and reflow. Drawn across it in inline `<svg>`: the mood curve and the mood faces, the only parts with real geometry. Neither side animates today — journey emits no motion roles, so chart-motion skips it.
 
@@ -83,7 +83,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `heatmap` — heatmap
 
@@ -167,11 +167,11 @@ Stage size carries weight.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — process needs descriptive body per step, no chart
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — process needs descriptive body per step, no chart
 - [`gantt`](../gantt/gantt.docs.md) — schedule of overlapping tasks across lanes
 - [`kanban`](../kanban/kanban.docs.md) — current status by stage rather than sequence over time
 

@@ -32,14 +32,14 @@ Put these three slides in one deck:
 
 The first card gets a solid accent block reading `1`. The second gets a categorical block
 reading `BUILD`, tracked 0.08em. The third gets no block at all: bare `STEP 01` text in the
-theme's label ink, tracked 0.12em. All three do the same job, which is naming a card, and an author can
+palette's label ink, tracked 0.12em. All three do the same job, which is naming a card, and an author can
 change none of them from the deck. Give a decision card a long label and the tag wraps: at
 two lines it barely clears the body text, and at three it covers the body's first line,
 because the space reserved above the body is sized for one (rendered, §2.3.2).
 
 ## 2. Audit — every card marker in the tree
 
-Two read-only scouts swept all 13 buckets, `lib/base` and `themes/`. A **card tag** here
+Two read-only scouts swept all 13 buckets, `lib/base` and `palettes/`. A **card tag** here
 means a short label that names or numbers one card among its siblings. The table shows
 what qualifies.
 
@@ -52,11 +52,11 @@ what qualifies.
 | `compare-prose` and `decision` (`compare-prose.styles.css:217-267`) | Lifted `<strong>` slot label (`lib/core/slot-label-lift.js`) | Flush top-left | compare-prose: `--accent` · `--on-accent`. decision: `--cat-N-mark` 8-slot cycle · `--cat-on-mark` | Uppercase at 0.08em. The only tag re-pegged per deck shape. decision's own `strong` rule (`decision.styles.css:100-109`) is outranked for the lifted label |
 | `banner-tag` modifier (`compare-prose.styles.css:284-336`) | `_class: … banner-tag`, decision and compare-prose only | Full-width band across the card top, in flow | As above | A wrapped band is taller than its neighbors' |
 | `split-compare` verdict (`split-compare.styles.css:88`) | Always, text from `--insight-label` | Flush top-left | `--accent` · `--on-accent` with no fallback | Smaller padding (`0.3125/0.9375cqi`), 0.12em tracking, `sketch` leaves it crisp |
-| `list-steps` default (`list-steps.styles.css:41`) | `ol` source, a literal `STEP ` prefix (`phase`, `stage`, `milestone`, `rank`, `tier` swap it through `--step-prefix`) | In flow above the title, no box | No fill · `--text-label` (brand-tinted in most themes) | Not called a tag. No `nowrap`, so `MILESTONE 01` can wrap in a narrow card |
+| `list-steps` default (`list-steps.styles.css:41`) | `ol` source, a literal `STEP ` prefix (`phase`, `stage`, `milestone`, `rank`, `tier` swap it through `--step-prefix`) | In flow above the title, no box | No fill · `--text-label` (brand-tinted in most palettes) | Not called a tag. No `nowrap`, so `MILESTONE 01` can wrap in a narrow card |
 | `list-steps capsule` (`list-steps.styles.css:144-189`) | `capsule` modifier | Floating pill centered above the title | `--cat-N-fill` cycle · `--cat-on-fill` | Pads with `--sp-*`. The `--accent-soft` fill at `:149-150` never applies, because the cycle overrides it |
 
 That is **five recipes** (flush corner, band, bare text, pill, and the verdict's own flush
-corner) spread over **six components** (two of the recipes are modifiers), with **three** color semantics (accent,
+corner) spread over **six layouts** (two of the recipes are modifiers), with **three** color semantics (accent,
 categorical mark, categorical fill) plus bare ink.
 
 ### 2.2 These do not qualify, and why
@@ -86,11 +86,11 @@ categorical mark, categorical fill) plus bare ink.
    `hall` the tag reads tighter than at `laptop`. Rendered `cards-grid` and `decision` at
    `hall`: nothing overflows and the body still clears the tag, so this is a proportion
    issue, not a collision.
-4. **Author levers are per-component and partial.** `banner-tag` works on two layouts,
+4. **Author levers are per-layout and partial.** `banner-tag` works on two layouts,
    `capsule` on one, and nothing works deck-wide.
 5. **The existing color pairs are pinned; a neutral one does not exist.** Tests pin
    `--cat-on-mark` on `--cat-N-mark` and `--cat-on-fill` on `--cat-N-fill`
-   (`test/unit/palette/contrast.test.js`), and `--on-accent` on `--accent` on every theme
+   (`test/unit/palette/contrast.test.js`), and `--on-accent` on `--accent` on every palette
    (`tools/contrast-audit.js:230`, asserted by `test/unit/palette/theme-surface-aa.test.js`).
    There is no neutral tag pair, because no tag is neutral today.
 6. **`sketch` roughens some tags and not others.** It roughens the cards-grid and
@@ -106,7 +106,7 @@ phase 1); the element described here lands in phase 3, beside the measurement th
 needs it. A code map for phase 1 found three costs the element carries and the CSS
 does not: list-steps' number formats (`upper-alpha`, `upper-roman`, `--step-prefix`)
 and the verdict word (`--insight-label`) are resolved in CSS, so the element keeps a
-`::before` for its text; eight component sheets and three runtime checks key on the
+`::before` for its text; eight layout sheets and three runtime checks key on the
 lifted label being `strong:first-child`, so a label tag is the `<strong>` itself with
 the class, not a wrapper; and a page with no runtime needs a CSS fallback.
 
@@ -117,13 +117,13 @@ cannot:
 
 - the runtime can **measure** it, which the equal-height rule in §3.4 needs;
 - it can sit in the card's layout flow for the `band`, `foot` and `inline` placements
-  without per-component rewiring;
+  without per-layout rewiring;
 - `sketch`, print textures and every future treatment hit one selector.
 
 A number tag is marked `aria-hidden="true"`, because the `ol` already tells a screen
 reader the order. A text tag (a slot label or the verdict word) stays readable.
 
-One CSS file, `lib/base/base.card-tag.css`, owns the geometry. Components stop styling
+One CSS file, `lib/base/base.card-tag.css`, owns the geometry. Layouts stop styling
 the tag. They declare only their **native defaults** (§3.3) as custom properties.
 
 #### 3.1.1 Phase 3 as built: placements on the existing tags, no new element (2026-09-29)
@@ -144,7 +144,7 @@ reasons, each checked while building:
 - **The span still needs the pseudo-element as its fallback.** The export-to-Marp bundle renders
   the markdown with Marp's own parser, which never runs our plugins, so every number tag there
   is still a `::before`. Adding a span means keeping both, and every rule written twice.
-- **The span moves structural selectors.** In `lib/base` and the three number-tag components,
+- **The span moves structural selectors.** In `lib/base` and the three number-tag layouts,
   14 rules key on a list item's first or last child
   (`grep -rnE "li\s*>\s*(p|strong|code|\*)?:(first|last)-child|li:(first|last)-child"`). An
   element emitted first in every `<li>` changes what those match, on every deck.
@@ -176,7 +176,7 @@ exists and means the spectrum duo partner, so the new tokens stay clear of it.
 One deck key, several one-word axes. **Each word belongs to exactly one axis**, so the
 order does not matter and the parser needs no keys. Per slide, the same words take a
 `tag-` prefix, and a slide's word on one axis replaces the deck's word **on that axis
-only**, exactly as `backdrop:` does (`lib/core/resolve-backdrop.js`).
+only**, exactly as `backdrop:` does (`lib/core/resolve-finish.js`).
 
 ```markdown
 ---
@@ -192,8 +192,8 @@ cycle.
 
 | Axis | Words | Effect |
 |---|---|---|
-| **Color** | `color` | The component's native color: accent for a sequence (cards-grid, compare-prose), the categorical cycle for independent slots (decision, capsule). **The default** |
-| | `plain` | Neutral: a `--bg` fill with `--text-body` ink and a hairline edge (the pill look), for decks where color is already busy. Not `--bg-alt`, which is the card's own fill, so a tag in it vanished (found building phase 2); not `--text-label`, which most themes tint with the brand |
+| **Color** | `color` | The layout's native color: accent for a sequence (cards-grid, compare-prose), the categorical cycle for independent slots (decision, capsule). **The default** |
+| | `plain` | Neutral: a `--bg` fill with `--text-body` ink and a hairline edge (the pill look), for decks where color is already busy. Not `--bg-alt`, which is the card's own fill, so a tag in it vanished (found building phase 2); not `--text-label`, which most palettes tint with the brand |
 | | `none` | No fill and no box. The label stays, as bare `--text-secondary` ink |
 | **Placement** (relative to the card) | `corner` | Flush into the top-left corner. **The default for card grids** |
 | | `foot` | Flush into the bottom-left corner |
@@ -204,8 +204,8 @@ cycle.
 | **Size** | `small` `regular` `large` | `--card-tag-scale` at 0.85, 1 or 1.2, with padding following because it is in em. **Default `regular`** |
 
 **Most specific wins:** a slide `tag-*` class, then the deck's `tag:`, then the
-component's native default. That is the same three tiers as `backdrop:`, with the
-component standing where the baked finish stands.
+layout's native default. That is the same three tiers as `backdrop:`, with the
+layout standing where the baked finish stands.
 
 **`tag: none` is not "hide".** A slot label (`BUILD`, `BEFORE`) is content; hiding it
 would silently drop words from the slide. A separate `hidden` word (placement axis) is
@@ -268,7 +268,7 @@ or will get, a contrast test:
 
 | Word | Fill | Ink | Contrast pin |
 |---|---|---|---|
-| `color`, sequence | `--accent` | `--on-accent` | Exists: `tools/contrast-audit.js:230` via `theme-surface-aa.test.js`. Phase 1 confirms it covers dark mode on every theme |
+| `color`, sequence | `--accent` | `--on-accent` | Exists: `tools/contrast-audit.js:230` via `theme-surface-aa.test.js`. Phase 1 confirms it covers dark mode on every palette |
 | `color`, categorical | `--cat-N-mark` | `--cat-on-mark` | Exists: `contrast.test.js:156` |
 | `plain` | `--bg` | `--text-body` | **New**, pinned light and dark in `contrast.test.js` (phase 2) |
 | `none` | transparent | `--text-secondary` on the card's own `--bg-alt` | **New**, pinned light and dark in `contrast.test.js` (phase 2) |
@@ -304,7 +304,7 @@ one short item at conference and hall, re-measured with `tools/calibrate-capacit
 ## 5. Surfaces
 
 - **Engine:** `lib/core/resolve-card-tag.js` (the resolver, modeled on
-  `resolve-backdrop.js`), the element emission in `lib/integrations/markdown-it/plugins.js`
+  `resolve-finish.js`), the element emission in `lib/integrations/markdown-it/plugins.js`
   and `lib/runtime/index.js` (next to the slot-label lift), and the measure pass.
 - **CSS:** `lib/base/base.card-tag.css`. The copies in cards-grid, cards-stack,
   compare-prose, decision, split-compare and list-steps are deleted.
@@ -312,9 +312,9 @@ one short item at conference and hall, re-measured with `tools/calibrate-capacit
   the owner reversed the `capsule` hint; only `banner-tag` keeps one.)*
 - **Docs:** `lib/base/base.registers.docs.md` gains a `tag:` section. The Labeled Corner
   Tag and Auto-Numbered sections of `lib/base/base.docs.md` merge into one Card tag
-  section. Each affected component's `.docs.md` names its native default.
+  section. Each affected layout's `.docs.md` names its native default.
 - **Studio:** a Tag row in deck settings and in the slide drawer, with the same
-  provenance badge `backdrop:` shows (slide, deck or component).
+  provenance badge `backdrop:` shows (slide, deck or layout).
 - **Demo deck:** `examples/card-tags.md` (HARD RULE #9), with each placement, each color
   word, a wrapped label in a row to show equal heights, and a `venue: hall` slide.
 
@@ -325,7 +325,7 @@ and renders every shipped deck unchanged unless the phase says otherwise.
 
 | Phase | What lands | Visible change | Proof |
 |---|---|---|---|
-| **1. Kernel (CSS only)** | `base.card-tag.css` and the `--card-tag-*` tokens; the seven recipes move onto it at their current look, each component keeping only its counter or label and which fill/ink pair it wears; `sketch` reaches every tag through two token re-points; a light-and-dark pin for the `--on-accent` pair. **No markup changes** (owner decision, §7 Q6) | The drift fixes: one padding (in em, so it follows venue and orientation), one tracking, one reserve formula, `sketch` everywhere. A two- and three-line corner label now clears the body | Pixel diff of the affected galleries before and after, with every changed slide listed and explained |
+| **1. Kernel (CSS only)** | `base.card-tag.css` and the `--card-tag-*` tokens; the seven recipes move onto it at their current look, each layout keeping only its counter or label and which fill/ink pair it wears; `sketch` reaches every tag through two token re-points; a light-and-dark pin for the `--on-accent` pair. **No markup changes** (owner decision, §7 Q6) | The drift fixes: one padding (in em, so it follows venue and orientation), one tracking, one reserve formula, `sketch` everywhere. A two- and three-line corner label now clears the body | Pixel diff of the affected galleries before and after, with every changed slide listed and explained |
 | **2. Register: color and size; equal size** | `resolve-card-tag.js`; `tag:` and `tag-*` on the engine and the runtime, per-axis eviction, split pages, lint (`unknown-tag`), the modifier vocabulary, the Studio's value completion, docs. The color axis (`color` · `plain` · `none`) and the size axis (`small` · `regular` · `large`). Placement and alignment wait for phase 3 so every word works on every layout; until then the linter names them as not yet available. **Added on the owner's call (§7 Q9):** the equal-size pass (§3.4) and the `tag-budget` lint | Every boxed tag on a slide matches the widest and tallest; otherwise none unless a deck opts in | Unit: resolver, slide-over-deck per axis on the engine AND the runtime bundle, lint, CSS contract; `plain`/`none` pairs AA-pinned light and dark. Demo deck extended, light and dark |
 | **3. The element and placements** *(placements and alignment built 2026-09-29; the element deferred, §3.1.1)* | The real `card-tag` element on every render path (§3.1, with a CSS fallback for script-less pages), then `foot`, `notch`, `band` on every qualifying layout, `inline`, and text alignment. The measure pass already runs (phase 2) and extends to each new placement | None unless a deck opts in; wrapped tags stop colliding with the body | A row with one wrapped label at each placement, measured: every tag in the row the same height to the pixel, at `laptop` and `hall` |
 | **4. Aliases** *(built 2026-09-29)* | `banner-tag` and `capsule` as aliases with lint hints. The legal inline-eyebrow layouts stay out (§7 Q5) | capsule moves to the saturated tier (§3.5) | Gallery pixel diff |
@@ -380,14 +380,14 @@ use, with a word to keep one primary color. What changed:
   title no longer sits under a label line, so no capacity figure moves.
 - **Color.** Every list-steps tag wears the categorical cycle that `capsule` already wore: the
   solid `--cat-N` fill with `--on-cat` ink, the pair the chart family draws a series in and
-  the theme gate pins at 4.5:1 in both modes. Not the bare `--cat-N-edge` mark, a pale tint on a
+  the palette gate pins at 4.5:1 in both modes. Not the bare `--cat-N-edge` mark, a pale tint on a
   dark canvas that washed tags out (PR #3937). The pair is gated by `test/unit/palette/chart-solids.test.js`. A list that starts past 1 (`ol[start]`, a
   page of a split run or an author's `4.`) rotates the cycle, so a step keeps its color across
   pages. The rotation keys on `start`, not on the `--lat-split-offset` inline style: a `:` or `;`
   inside a quoted attribute selector is mangled by the slide scoper (`lib/engine/css.js`), which
   dropped the rest of the sheet when this was first built.
 - **A new color word, `accent`** (`card-tag: accent`, `card-tag-accent`): `--accent` with
-  `--on-accent` on every tag, whatever the component's own pair. It also lets a decision deck
+  `--on-accent` on every tag, whatever the layout's own pair. It also lets a decision deck
   drop its categorical cycle.
 
 ## 8. How this note was checked
@@ -400,7 +400,7 @@ use, with a word to keep one primary color. What changed:
   narrower card than that).
 - **Independent fact-check.** A fact-checker agent verified the file:line and token claims:
   24 confirmed; three refuted (the `sketch` coverage, the "no `--on-accent` pin" claim, and a
-  component count) and six imprecise (line offsets, the `STEP` prefix mechanism, the
+  layout count) and six imprecise (line offsets, the `STEP` prefix mechanism, the
   brand-tinted `--text-label`, a fourth reserve sum, and "dead" for decision's rule). All
   nine are corrected above. The `--text-label` finding moved `plain` and `none` to
   `--text-secondary`.

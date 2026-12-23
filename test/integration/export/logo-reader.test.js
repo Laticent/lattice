@@ -3,7 +3,7 @@
  *
  * A color word on `logo:` injects `<svg class="deck-logo-tint">` beside the mark. The reader projection
  * lifted it as an empty figure, and — because the logo's own words ride every section ahead of the
- * default component — read `logo-top-left` / `no-logo` as the slide's LAYOUT ("This slide's `logo-top-left`
+ * default layout — read `logo-top-left` / `no-logo` as the slide's LAYOUT ("This slide's `logo-top-left`
  * is a visual layout"). Found by the independent checker on the branch that introduced the logo's color words.
  */
 
@@ -21,7 +21,7 @@ test('the reader article carries no tint svg and names no logo word as a slide l
   const md = path.join(dir, 'deck.md');
   const out = path.join(dir, 'deck.html');
   fs.writeFileSync(md, [
-    '---', 'marp: true', 'theme: indaco', 'logo: lattice top-left accent', '---', '',
+    '---', 'marp: true', 'palette: indaco', 'logo: lattice top-left accent', '---', '',
     '<!-- @meta{layout=title} -->', '', '# Cover', '', '---', '', '## A plain slide', '',
     'Some words.', '', '---', '', '<!-- @meta{class=no-logo} -->', '', '## No mark here', '', 'More words.', '',
   ].join('\n'));

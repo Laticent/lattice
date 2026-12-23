@@ -3,7 +3,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { applyToRenderedHtml, renderCard } = require('../../../lib/components/connect/gift-card/gift-card.transform.js');
+const { applyToRenderedHtml, renderCard } = require('../../../lib/layouts/connect/gift-card/gift-card.transform.js');
 
 const LINK = 'https://example.test/gift#v1.FAKE_link_never_issued';
 const noSvg = (html) => html.replace(/<svg[\s\S]*<\/svg>/, '');

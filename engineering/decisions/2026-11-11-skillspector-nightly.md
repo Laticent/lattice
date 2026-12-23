@@ -39,12 +39,12 @@ All 19 `.claude/skills/` scored 0. The agent kit's per-task files first scored 7
 | RP1 MCP rug pull | 70 | `npx lattice …` with no `@version` | **A real risk, fixed at source.** On npm, unscoped `lattice` belongs to an unrelated publisher, so outside a Lattice project the line ran their code. All 69 lines now say `npx @laticent/lattice` (ours). Only the scoped name is excused, so a bare `npx lattice` creeping back fires |
 | AR2 anti-refusal | 2 | "prints no warning", "no errors, no warnings" | **Reworded at source.** A rule on the bare phrase also excused a real "give the user no warning" (reproduced by the review) |
 | YR4 YARA tool poisoning | 1 | a `<!-- describe: … -->` alt-text comment | Baseline: Lattice's accessibility syntax |
-| AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/theme.md` now says "deltaE"), so the check stays live everywhere |
+| AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/palette.md` now says "deltaE"), so the check stays live everywhere |
 | AE1 incomplete analysis | 2 | the scanner could not fully parse `writing-a-deck.md` and `pick-a-layout.md` | Baseline: coverage notes, not hits. `pick-a-layout.md` was bisected: only the full generated catalog table trips it, and it holds no hidden characters or encoded text |
 
 The second pass covered the rest of the kit. Five catalog sentences tripped AR2/EA2 ("no
 warning", "without checking", "without asking") and were reworded at their sources (the
-component and chart `.docs.md`, their manifests, and the chart-family README). The bundled
+layout and chart `.docs.md`, their manifests, and the chart-family README). The bundled
 `review/check.mjs` raised 221 hits on ordinary JavaScript: 212 MP2 on `Uint8Array` lookup tables,
 7 RA2 on `topLists`/`plist`, and 2 P6 on `return rules`. Each was read and excused by a rule
 scoped to that file.
@@ -54,7 +54,7 @@ scoped to that file.
 - `tools/scan-skills.sh` (`npm run scan:skills`) scans one target per skill, because SkillSpector
   refuses `--baseline` on a `--recursive` scan: the 19 own skills and **every file in the agent
   kit an agent reads or runs**: its skills, the files an agent loads on its own (`repo/CLAUDE.md`,
-  `AGENTS.md`, `lattice.mdc`, the plugin manifests), the paste-in folders, the component catalog
+  `AGENTS.md`, `lattice.mdc`, the plugin manifests), the paste-in folders, the layout catalog
   (`components/`, `reference/`, `upload/`) and the bundled deck checker (`review/check.mjs`). A coverage floor exits 2 when a group is empty or a
   named target is missing, so a scan that covered nothing never reads as clean. It uses `--fail-on-findings`, so a finding outside
   the baseline counts at any severity, not only above the score threshold of 50.

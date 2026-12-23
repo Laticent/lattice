@@ -8,7 +8,7 @@
  * the visual-output tests don't pin and pure-structure tests don't notice.
  *
  * Algorithm:
- *   1. Walk every .css and .js source file under lib/, src/, themes/,
+ *   1. Walk every .css and .js source file under lib/, src/, palettes/,
  *      plus the top-level lattice.css and lattice.js
  *      so author-set inline tokens count as defined.
  *   2. Collect every `var(--token)` reference (with file:line provenance).
@@ -75,7 +75,7 @@ const KNOWN_UNRESOLVED_BASELINE = new Set([
 // excluded — it's a build artifact; we want to catch issues at the source.
 const SOURCE_DIRS = [
   path.join(ROOT, 'lib'),
-  path.join(ROOT, 'themes'),
+  path.join(ROOT, 'palettes'),
 ];
 
 const SOURCE_FILES = [

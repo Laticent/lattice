@@ -13,7 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const own = require('../../../tools/check-ownership.js');
 
-const LIST = 'lib/components/inventory/list/list.styles.css';
+const LIST = 'lib/layouts/inventory/list/list.styles.css';
 const sanctions = [{ file: LIST, role: 'body-compact', count: 1, why: 'E7 support line' }];
 
 test('the real tree passes, every sanction consumed', () => {

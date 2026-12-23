@@ -53,7 +53,7 @@ function deck(dark) {
 		slide('obligation-matrix pills', [`## Pills ${i}`, '', ...table]);
 		slide('obligation-matrix', [`## Cells ${i}`, '', ...table]);
 	});
-	return ['---', 'theme: indaco', ...(dark ? ['color-mode: dark'] : []), '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
+	return ['---', 'palette: indaco', ...(dark ? ['color-mode: dark'] : []), '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
 }
 
 /** A binary PNM (P5 gray / P6 color) as { w, h, ch, px }. */
@@ -131,7 +131,7 @@ describe('pdf-check-vectors (what stays in the photo)', () => {
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));
 	const render = (name, body) => {
 		const md = path.join(dir, `${name}.md`), report = path.join(dir, `${name}.json`);
-		fs.writeFileSync(md, ['---', 'theme: indaco', '---', '', body, ''].join('\n'));
+		fs.writeFileSync(md, ['---', 'palette: indaco', '---', '', body, ''].join('\n'));
 		const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, `${name}.pdf`)], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
 		return JSON.parse(fs.readFileSync(report, 'utf8')).refusedShapes || {};

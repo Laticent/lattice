@@ -67,7 +67,7 @@ describe('robotsTxt', () => {
 			return !hits.length || hits[0].kind === 'Allow';
 		};
 		for (const path of [
-			'/playground/v/0e339376edfc/themes/',
+			'/playground/v/0e339376edfc/palettes/',
 			'/playground/v/f2ea58ec9f09/newcomer/',
 			'/playground/v/f2ea58ec9f09/studio-newcomer/',
 			'/playground/v/f2ea58ec9f09/home-bake/',
@@ -79,8 +79,8 @@ describe('robotsTxt', () => {
 			'/',
 			'/playground/',
 			'/playground/?c=table&view=read',
-			'/playground/v/0e339376edfc/themes/cuoio.css',
-			'/playground/v/0e339376edfc/themes/fonts/inter.woff2',
+			'/playground/v/0e339376edfc/palettes/cuoio.css',
+			'/playground/v/0e339376edfc/palettes/fonts/inter.woff2',
 			'/playground/v/f2ea58ec9f09/newcomer/light/index.html',
 			'/playground/v/f2ea58ec9f09/newcomer/light/',
 			'/playground/v/f2ea58ec9f09/newcomer/dark/',
@@ -105,7 +105,7 @@ describe('llmsTxt', () => {
 		expect(txt.startsWith('# Lattice\n\n> ')).toBe(true);
 		// Article pages link their Markdown copy; a page with no copy links the page.
 		expect(txt).toContain('(https://lattice.style/getting-started.md)');
-		expect(txt).toContain('(https://lattice.style/components.md)');
+		expect(txt).toContain('(https://lattice.style/layouts.md)');
 		expect(txt).toContain('(https://lattice.style/features/)');
 		expect(new TextEncoder().encode(txt).length).toBeLessThan(4096);
 	});
@@ -157,10 +157,10 @@ describe('llmsFullTxt', () => {
 });
 
 describe('twinPath', () => {
-	it('puts a page\'s Markdown copy at its path plus .md, and keeps the portal file for /components/', () => {
+	it('puts a page\'s Markdown copy at its path plus .md, and keeps the portal file for /layouts/', () => {
 		expect(twinPath('/guides/cli/')).toBe('/guides/cli.md');
 		expect(twinPath('/')).toBe('/index.md');
-		expect(twinPath('/components/')).toBe('/components.md');
+		expect(twinPath('/layouts/')).toBe('/layouts.md');
 	});
 });
 

@@ -89,7 +89,7 @@ bundle imports the slim one.
   are removed; everything in the section primitive still ships).
 
 **C. Split each engine module.** Refactor each
-`lib/components/<n>/<n>.transform.js` into
+`lib/layouts/<n>/<n>.transform.js` into
 `<n>.section.js` (the per-section kernel, what `transformXSection`
 needs) plus `<n>.html-walker.js` (the regex-based full-HTML
 iterator). `lib/transformers/<n>.js`'s `applyToDom` imports only

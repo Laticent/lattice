@@ -8,10 +8,10 @@ export type Family = 'wide' | 'square' | 'tall' | 'strip';
 export interface SlideFacts {
 	/** The author opted the slide out: a specimen that exists to show overflow, or `fit: report`. */
 	optOut?: 'specimen' | 'report' | null;
-	/** The slide is built on a component that declares a seam (a capacity axis or a recipe). */
+	/** The slide is built on a layout that declares a seam (a capacity axis or a recipe). */
 	enrolled: boolean;
 	/**
-	 * The component's own page recipe, when it has one. `shapeReader` says what the recipe's
+	 * The layout's own page recipe, when it has one. `shapeReader` says what the recipe's
 	 * refusal means: true, "this is not my shape", so the derived seam may be asked instead;
 	 * false, a veto, so the slide stays whole.
 	 */
@@ -48,7 +48,7 @@ export type WholeReason = 'opt-out' | 'not-enrolled' | 'recipe-veto' | 'no-seam'
 /**
  * What to do with one slide. The host builds the pages; Fluido only decides.
  * - `whole`: leave it as one page.
- * - `recipe`: run the component's recipe; if it declines and `recipe.shapeReader`, ask again
+ * - `recipe`: run the layout's recipe; if it declines and `recipe.shapeReader`, ask again
  *   with `recipeDeclined: true`.
  * - `paginate`: cut along `seam`, `perPage` members to a page. `envelope` is true for a first cut,
  *   which may open on a cover (when the slide has a heading) and may close on a closing page (when

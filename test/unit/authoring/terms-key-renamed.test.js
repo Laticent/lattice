@@ -18,7 +18,7 @@ test.before(async () => {
 describe('terms-key-renamed', () => {
   test('a terms: block, or no block, is silent', () => {
     assert.deepEqual(findings('---\nterms:\n  Derby: Darby\n---\n\n# Deck\n'), []);
-    assert.deepEqual(findings('---\ntheme: indaco\n---\n\n# Deck\n'), []);
+    assert.deepEqual(findings('---\npalette: indaco\n---\n\n# Deck\n'), []);
   });
 
   test('each old key is an ERROR that names terms:, and the engine reads neither', () => {
@@ -44,7 +44,7 @@ describe('terms-key-renamed', () => {
   test('acronyms: keeps each plain value as the expansion, quoting one the flow form would split', () => {
     const src = [
       '---',
-      'theme: indaco # kept',
+      'palette: indaco # kept',
       'acronyms:',
       '  CRO: chief revenue officer',
       '  EMEA: Europe, the Middle East and Africa',
@@ -60,7 +60,7 @@ describe('terms-key-renamed', () => {
     const fixed = fix(src);
     assert.equal(fixed, [
       '---',
-      'theme: indaco # kept',
+      'palette: indaco # kept',
       'terms:',
       '  CRO: { expansion: chief revenue officer }',
       '  EMEA: { expansion: "Europe, the Middle East and Africa" }',
@@ -86,18 +86,18 @@ describe('terms-key-renamed', () => {
   });
 
   test('both blocks become one terms: block; an acronym still replaces a lexicon entry of the same term', () => {
-    const src = '---\nacronyms:\n  CRO: chief revenue officer\nlexicon:\n  CRO: crow\n  Derby: Darby\ntheme: x\n---\n\n# Deck\n';
+    const src = '---\nacronyms:\n  CRO: chief revenue officer\nlexicon:\n  CRO: crow\n  Derby: Darby\npalette: x\n---\n\n# Deck\n';
     const fixed = fix(src);
-    assert.equal(fixed, '---\nterms:\n  Derby: Darby\n  CRO: { expansion: chief revenue officer }\ntheme: x\n---\n\n# Deck\n');
+    assert.equal(fixed, '---\nterms:\n  Derby: Darby\n  CRO: { expansion: chief revenue officer }\npalette: x\n---\n\n# Deck\n');
     assert.deepEqual(findings(fixed), []);
     // The old reader layered acronyms over lexicon, so CRO said its expansion.
     assert.deepEqual([...termsSpokenMap(fixed)], [['Derby', 'Darby'], ['CRO', 'chief revenue officer']]);
   });
 
   test('the entries join an existing terms: block, at its indent', () => {
-    const src = '---\nterms:\n    Yearn: yurn\ntheme: x\nacronyms:\n  CRO: chief revenue officer\n---\n\n# Deck\n';
+    const src = '---\nterms:\n    Yearn: yurn\npalette: x\nacronyms:\n  CRO: chief revenue officer\n---\n\n# Deck\n';
     const fixed = fix(src);
-    assert.equal(fixed, '---\nterms:\n    Yearn: yurn\n    CRO: { expansion: chief revenue officer }\ntheme: x\n---\n\n# Deck\n');
+    assert.equal(fixed, '---\nterms:\n    Yearn: yurn\n    CRO: { expansion: chief revenue officer }\npalette: x\n---\n\n# Deck\n');
     assert.deepEqual([...termsSpokenMap(fixed)], [['Yearn', 'yurn'], ['CRO', 'chief revenue officer']]);
   });
 

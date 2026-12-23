@@ -29,7 +29,7 @@ don't use Vetrina's newer abilities or a voice, and have jank.
   gesture out of twelve.
 - **No voice.** The voice ladder (`playground/voice-model.js`), Suono playback and Vetrina's
   `Narrator` port all exist; nothing connects them to a tour.
-- **Jank.** On a phone the "change theme" step points at nothing (the theme sheet is portalled
+- **Jank.** On a phone the "change theme" step points at nothing (the palette sheet is portalled
   outside the Studio root, `tour-kit.ts` `SEL.theme`). The Share step's caption says "export a PDF"
   and only opens and closes the sheet. Present opens for two seconds.
 - **No shared action list.** The palette's props, `StudioActions` (13 setters) and
@@ -150,7 +150,7 @@ contract asks. A page that uses both has two contexts, well under Chromium's per
 
 | Track | Lessons |
 |---|---|
-| **Basics** (slice 1) | Start a new deck · Write a slide · Add a slide · Change the theme · Present · Export a PDF |
+| **Basics** (slice 1) | Start a new deck · Write a slide · Add a slide · Change the palette · Present · Export a PDF |
 | **Building** (slice 3) | Charts · Tables · Comparisons · Images · Speaker notes |
 | **Polish** (slice 3) | Coach · Fix all · Reshape · Light and dark |
 | **Sharing** (slice 5) | The HTML player · PowerPoint |

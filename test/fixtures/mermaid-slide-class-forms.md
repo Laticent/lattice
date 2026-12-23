@@ -1,7 +1,7 @@
 ---
 marp: true
 size: hd
-theme: indaco
+palette: indaco
 split: headings
 ---
 

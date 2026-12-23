@@ -80,9 +80,9 @@ describe('round-trip — parse(upsert(x)) preserves the registry', () => {
 	});
 	it('preserves unrelated front-matter keys and emits a canonical block', () => {
 		const reg = cases[1];
-		const fm = upsertLensRegistry('title: Deck\ntheme: indaco', reg);
+		const fm = upsertLensRegistry('title: Deck\npalette: indaco', reg);
 		expect(fm).toContain('title: Deck');
-		expect(fm).toContain('theme: indaco');
+		expect(fm).toContain('palette: indaco');
 		expect(fm).toContain('lens-default: brief');
 		expect(emitRegistry(reg)).toContain('brief: { label: "Bottom line", base: none, order: 1, approved: "sha256:deadbeef" }');
 	});
@@ -132,9 +132,9 @@ describe('workspace-inherited registry — upsert emits only the deck DELTA', ()
 	});
 
 	it('preserves unrelated front matter while writing no block for a pristine deck', () => {
-		const fm = upsertLensRegistry('title: Deck\ntheme: indaco', pristine(), WORKSPACE);
+		const fm = upsertLensRegistry('title: Deck\npalette: indaco', pristine(), WORKSPACE);
 		expect(fm).toContain('title: Deck');
-		expect(fm).toContain('theme: indaco');
+		expect(fm).toContain('palette: indaco');
 		expect(fm).not.toContain('lenses:');
 	});
 

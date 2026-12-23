@@ -2,7 +2,7 @@
 import re, json, os, statistics
 DIST = '/workspace/lattice/docs/dist'
 twins = [l.strip() for l in open('/tmp/twins.txt') if l.strip()]
-twins = [t for t in twins if not t.startswith('agents/') and not t.startswith('flags/') and t != 'components.md']
+twins = [t for t in twins if not t.startswith('agents/') and not t.startswith('flags/') and t != 'layouts.md']
 def syll(w):
     w = w.lower(); w = re.sub(r'[^a-z]', '', w)
     if not w: return 0

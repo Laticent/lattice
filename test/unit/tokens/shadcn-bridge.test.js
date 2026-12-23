@@ -15,7 +15,10 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const TAILWIND = path.join(ROOT, 'docs/src/styles/tailwind.css');
-const css = fs.readFileSync(TAILWIND, 'utf8');
+// The bridge and the .lx-ui reset live in the kit's tokens.css, which tailwind.css imports; read the kit's file
+// first, so the first `@layer base` block below is the kit's reset, then the site's own entry.
+const KIT_TOKENS = path.join(ROOT, 'docs/src/components/ui/tokens.css');
+const css = `${fs.readFileSync(KIT_TOKENS, 'utf8')}\n${fs.readFileSync(TAILWIND, 'utf8')}`;
 
 describe('shadcn bridge: Tailwind Preflight is OFF', () => {
 	test('imports the theme + utilities layers only, never preflight', () => {

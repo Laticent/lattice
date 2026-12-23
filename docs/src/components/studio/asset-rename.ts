@@ -1,10 +1,10 @@
 // Renaming a saved asset, propagated into the decks that use it.
 //
 // WHY THIS EXISTS. A saved asset is referenced by NAME, and the name is the wiring,
-// not a label: a deck says `theme: midnight` in its front matter, `<!-- _class:
+// not a label: a deck says `palette: midnight` in its front matter, `<!-- _class:
 // finish-velvet -->` on a slide, `<!-- _class: scorecard -->` for a component. Rename
 // the asset and every one of those references points at something that no longer
-// exists — the deck renders unstyled, the linter reports an unknown component, and
+// exists — the deck renders unstyled, the linter reports an unknown layout, and
 // for a theme it is worse than that: the Studio remembers the active palette by name
 // too, so the shell finds a dead pointer and heals it by resetting to the default.
 // The author sees their theme silently vanish from a deck they did not touch.
@@ -74,9 +74,9 @@ export function renameAssetInSource(source: string, kind: RenamableKind, from: s
 	let out = text;
 	let hits = 0;
 
-	// Deck-wide front matter: `theme:` for a theme, `finish:` for a finish. A
+	// Deck-wide front matter: `palette:` for a theme, `finish:` for a finish. A
 	// component is never a deck-wide key.
-	const fmKey = kind === 'theme' ? 'theme' : kind === 'finish' ? 'finish' : null;
+	const fmKey = kind === 'theme' ? 'palette' : kind === 'finish' ? 'finish' : null;
 	if (fmKey && getFrontMatter(out, fmKey)?.trim() === from) {
 		out = writeFrontMatterLine(out, fmKey, to);
 		hits += 1;
@@ -92,7 +92,7 @@ export function renameAssetInSource(source: string, kind: RenamableKind, from: s
 
 	// NOTE, because it looks like it should be here and is not: `finish-override:` is
 	// NOT keyed on the finish name. It is keyed on the LAYER names of whichever finish
-	// is active (`backdrop`, `wash`, `mark`, `edge` — see parseFinishOverride), so a
+	// is active (`restraint`, `wash`, `mark`, `edge` — see parseFinishOverride), so a
 	// rename leaves it correct as it stands. An earlier draft "moved" it and would have
 	// renamed a layer key to the new finish name, silently voiding the author's tuning.
 

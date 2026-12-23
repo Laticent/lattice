@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/3832
        why now   — The chat reads the deck skills through read_guide, but has no tool to apply
                    lint fixes, create a theme/finish/component/lens, export a deck, or audit
                    contrast. It cannot read the mermaid, math or chart-family plugin docs
-                   (agent-library.ts globs only component and chart-kind docs), nor most canon
+                   (agent-library.ts globs only layout and chart-kind docs), nor most canon
                    docs. Five skills are not read_guide topics while studio.md:164 points at one.
        where     — docs/src/components/studio/{chat-tools,agent-library,architect-agent}.ts;
                    design/skills/index.json (studio:)

@@ -2,7 +2,7 @@
 //
 // Unlike bakeoff.mjs — which asks "can you find the component" — this asks the
 // question #1440 actually poses: given a described task, does the right
-// component come FIRST, and does the wrong one stay behind? The second half is
+// layout come FIRST, and does the wrong one stay behind? The second half is
 // the precision test, and it is why this file exists separately.
 //
 // Usage: npm run intent:fit            (test split)
@@ -18,17 +18,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const DEV = process.argv.includes('--dev');
 
-const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 const CATALOG = raw.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function || '',
-	form: c.form || '',
-	substance: c.substance || '',
+	purpose: c.purpose || '',
+	frame: c.frame || '',
+	content: c.content || '',
 	family: '',
 	familyLabel: '',
 	description: c.description || '',
-	purpose: c.purpose || '',
+	lead: c.lead || '',
 	tags: Array.isArray(c.tags) ? c.tags : [],
 	whenToUse: c.whenToUse ?? [],
 	antiPatterns: c.antiPatterns ?? [],

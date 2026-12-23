@@ -10,7 +10,7 @@ describe('checkedBlocks: finding the fences a plugin checks', () => {
 	const T = '`'.repeat(3);
 
 	it('addresses diagrams by the same 1-based REAL slide number everything else uses', () => {
-		const deck = `---\ntheme: cuoio\n---\n\n# Title\n\n---\n\n## Flow\n\n${T}mermaid\nflowchart TD\n  A --> B\n${T}\n`;
+		const deck = `---\npalette: cuoio\n---\n\n# Title\n\n---\n\n## Flow\n\n${T}mermaid\nflowchart TD\n  A --> B\n${T}\n`;
 		const found = checkedBlocks(deck);
 		expect(found).toHaveLength(1);
 		expect(found[0].plugin).toBe('mermaid'); // the plugin whose fence it is, from the registry

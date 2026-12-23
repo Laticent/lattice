@@ -87,7 +87,7 @@ Vocabulary 2 is invisible to vocabulary 1's parser, and **more invisible than it
 `KNOWN_DIRECTIVES` filters only what gets applied as a section attribute. Reproduced:
 
 ```js
-parseFrontMatter('---\ntheme: indaco\ncolor-mode: dark\nspectrum-edge: left\nfoo: bar\n---')
+parseFrontMatter('---\npalette: indaco\ncolor-mode: dark\nspectrum-edge: left\nfoo: bar\n---')
 → { theme: 'indaco', foo: 'bar' }        // color-mode and spectrum-edge are GONE
 ```
 
@@ -101,7 +101,7 @@ certify a deck full of unregistered hyphenated keys as clean.
 `spectrum:` is not a "directive" by the engine's own definition, yet:
 
 ```
-render('---\ntheme: indaco\nspectrum: off\nstamp: dot\n---\n\n# T')
+render('---\npalette: indaco\nspectrum: off\nstamp: dot\n---\n\n# T')
   base       →  <section id="1" class="content form">
   with keys  →  <section id="1" class="stamp-dot spectrum-off content form">
 ```
@@ -213,7 +213,7 @@ RENDERER may legitimately ignore while a PLAYER must not.
 | `acronyms:` | `AcronymEditor.tsx:45` → `StudioShell.tsx:1252` | acronym editor | glossary expansion source | `glossary-auto.mjs`, `resolve-captions.mjs` | render + narration |
 | `lexicon:` | `StudioShell.tsx:1248` | narration settings | pronunciation overrides | `resolve-captions.mjs:236 parseLexicon` | narration |
 | `class:` | `front-matter.ts:304` | deck-wide class | deck-level component/modifier | `deckClassPropagate` | every path |
-| `<!-- _class: … -->` | `slide-directives.ts:203 setClassTokens` | component picker / library | names the slide's layout | `directives.js` `parseCommentDirectives` → `applyDirectives`; `resolve-component.js` supplies the `content` default when none is named | every path |
+| `<!-- _class: … -->` | `slide-directives.ts:203 setClassTokens` | layout picker / library | names the slide's layout | `directives.js` `parseCommentDirectives` → `applyDirectives`; `resolve-component.js` supplies the `content` default when none is named | every path |
 | `<!-- caption: … -->` | `slide-caption.ts:39 setCaption` (emits at `:51`) | Slide Context → caption field | the slide's read-as line, top of the narration chain | `notes-core` → `share-export.ts` read-along, WebVTT | export + Present |
 | `<!-- describe: … -->` | `slide-descriptions.ts:33 setDescription` (emits at `:43`) | Slide Context → description field | accessibility: what the slide shows | `notes-core` → PPTX alt text | export |
 
@@ -254,7 +254,7 @@ dossier, teaches only `<!-- _class: NAME -->` and base modifiers, so generated d
    `"tier: short\n\ntier: short\n\ntier: standard\n…"`. 553 markers across the corpus, and
    `lib/export/pptx-export.js` defers to `notes-core` for the boundary, so this ships.
    **Not a one-line fix, as an earlier draft claimed:** `galleryAuthored:` leaks the same way
-   (`lib/components/diagram/diagram.gallery.md:1` and `legal.gallery.md:10` both export their
+   (`lib/layouts/diagram/diagram.gallery.md:1` and `legal.gallery.md:10` both export their
    "do not overwrite" note as a presenter note), and so does the comment form of any hyphenated
    register — `<!-- color-mode: dark -->` silently does nothing AND lands in the notes field. The
    allowlist needs the structured pragmas as a set, and `galleryAuthored` is camelCase, which breaks
@@ -291,7 +291,7 @@ place**, and every entry names its consumer.
    `Speaker` collapse into one real key with the prefix stripped from the note body.
 3. **Gate it** — `checkAuthoringVocabulary` in `tools/check-ownership.js`, via `build:check`, in the
    shape of the existing `SANCTIONED_*` gates: every `key:` in front matter or a `<!-- key: -->`
-   across `examples/`, `exemplars/`, `lib/components/**` must be registered, **and** every
+   across `examples/`, `exemplars/`, `lib/layouts/**` must be registered, **and** every
    registered key must have a live consumer — so the registry cannot rot in either direction.
 4. **Lint it** in `lib/authoring/lint-core.js` (HARD RULE #7 — one place), so an author writing
    `pagniate:` is told rather than ignored.

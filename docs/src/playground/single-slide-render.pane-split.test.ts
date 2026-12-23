@@ -20,7 +20,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const mock = () => renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 
 const section = (n: number, total: number, body: string) =>
@@ -146,16 +146,16 @@ describe('author CSS reaches a pane (extraCss)', () => {
 	const paneCss = require('../../../lib/core/pane-css.js') as {
 		widenForPanes: (css: string, classes: string[], components?: string[]) => string;
 		paneClasses: (html: string) => string[];
-		paneComponents: (html: string) => string[];
+		paneLayouts: (html: string) => string[];
 	};
 	// The playground bundle's `widenPaneCss`, built from the same kernel.
 	const widenPaneCss = (css: string, html: string) => {
 		const classes = paneCss.paneClasses(html);
-		return classes.length ? paneCss.widenForPanes(css, classes, paneCss.paneComponents(html)) : css;
+		return classes.length ? paneCss.widenForPanes(css, classes, paneCss.paneLayouts(html)) : css;
 	};
 	const PANED = `<article class="lattice">\n<section class="lat-pane-host"><div class="cell-stage"><lat-pane class="my-card form"><ul><li>a</li></ul></lat-pane></div></section>\n</article>`;
 
-	it('a saved component\'s rule gains its pane twin in the frame; a deck without panes keeps it as written', async () => {
+	it('a saved layout\'s rule gains its pane twin in the frame; a deck without panes keeps it as written', async () => {
 		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {}, widenPaneCss };
 		mock().mockImplementation(async (_pg: unknown, md: string) => ({ html: md === 'PANES' ? PANED : DECK4, css: '' }));
 		const css = 'section.my-card li { letter-spacing: 1px; }';

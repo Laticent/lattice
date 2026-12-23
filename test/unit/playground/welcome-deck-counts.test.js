@@ -29,18 +29,18 @@ const DECKS_TS = path.join(__dirname, '..', '..', '..', 'docs', 'src', 'componen
 const source = fs.readFileSync(DECKS_TS, 'utf8');
 
 /**
- * A component's family is the catalog folder it lives in: a chart kind under the chart family plugin,
- * anything else under `lib/components/<family>/<name>/`. Manifests don't all carry a `bucket` field.
+ * A layout's family is the catalog folder it lives in: a chart kind under the chart family plugin,
+ * anything else under `lib/layouts/<family>/<name>/`. Manifests don't all carry a `bucket` field.
  */
 const ROOT = path.join(__dirname, '..', '..', '..');
 const FAMILIES = fs
-	.readdirSync(path.join(ROOT, 'lib', 'components'), { withFileTypes: true })
+	.readdirSync(path.join(ROOT, 'lib', 'layouts'), { withFileTypes: true })
 	.filter((d) => d.isDirectory())
 	.map((d) => d.name);
 function familyOf(name) {
 	if (fs.existsSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'kinds', name))) return 'chart';
-	const family = FAMILIES.find((f) => fs.existsSync(path.join(ROOT, 'lib', 'components', f, name, `${name}.manifest.json`)));
-	assert.ok(family, `no catalog folder holds the component "${name}"`);
+	const family = FAMILIES.find((f) => fs.existsSync(path.join(ROOT, 'lib', 'layouts', f, name, `${name}.manifest.json`)));
+	assert.ok(family, `no catalog folder holds the layout "${name}"`);
 	return family;
 }
 
@@ -50,7 +50,7 @@ describe('studio welcome deck — stated counts', () => {
 		const hit = source.match(/\| (\d+) layouts, charts included \|/);
 		assert.ok(hit, 'could not find the "<n> layouts, charts included" cell in decks.ts — did the slide change shape?');
 
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const live = loadAll().length;
 
 		assert.equal(
@@ -67,13 +67,13 @@ describe('studio welcome deck — stated counts', () => {
 		const hit = source.match(/\| (\d+) kinds, drawn from your numbers \|/);
 		assert.ok(hit, 'could not find the "<n> kinds, drawn from your numbers" cell in decks.ts — did the slide change shape?');
 
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const live = loadAll().filter((c) => familyOf(c.name) === 'chart').length;
 
 		assert.equal(Number(hit[1]), live, `the welcome deck says ${hit[1]} chart kinds but the engine ships ${live}.`);
 	});
 
-	test('the catalog bar chart plots the live components per family', () => {
+	test('the catalog bar chart plots the live layouts per family', () => {
 		// The columns slide shows the same six rows twice: once as source in a fence, once as the chart.
 		// Lists is `inventory`, Compare is `comparison`, Text is `statement`; the last row is the rest.
 		const families = [
@@ -83,7 +83,7 @@ describe('studio welcome deck — stated counts', () => {
 			['Legal', 'legal'],
 			['Text', 'statement'],
 		];
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const all = loadAll();
 		const count = (fn) => all.filter((c) => familyOf(c.name) === fn).length;
 		const named = families.reduce((sum, [, fn]) => sum + count(fn), 0);

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { slideClassDirectives } from '../../lib/core/class-directive-scan.mjs';
 import paneSpec from '../../lib/core/pane-spec.js';
-import { usedComponents } from '../src/lib/deck-lint';
+import { usedLayouts } from '../src/lib/deck-lint';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
 import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
@@ -17,7 +17,7 @@ import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, 
  * WHY THE UNIT TIER MISSED ALL OF IT — and the honest answer is not the one this file was
  * first written with. It used to say `Editor.tsx` degrades to a `<textarea>` because
  * CodeMirror cannot construct in jsdom, so that tier could only ever exercise the fallback.
- * **That is false, measured**: rendering this component under the docs vitest environment
+ * **That is false, measured**: rendering this React component under the docs vitest environment
  * gives `textarea: false, .cm-content: true` — `docs/vitest.setup.ts` stubs the rect APIs
  * CodeMirror measures with, precisely so it CAN construct.
  *
@@ -27,7 +27,7 @@ import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, 
  * change ships it, `lint.test.ts`), and so do the history and BOM defects. What genuinely is
  * not is a real clipboard `paste` event, and invariant 2 as an in-page assertion against the
  * preview iframe. Reach for THIS tier when the question is "what does a real browser do with
- * this input"; reach for that one for anything you can ask a component and the engine
+ * this input"; reach for that one for anything you can ask a layout and the engine
  * directly. See the findings note §9.
  *
  * WHAT THE WALK DID. Eleven op families, and FIVE of them can decline to act: `dropSeparator`
@@ -66,7 +66,7 @@ import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, 
  *   1. The editor document equals the persisted source. CodeMirror's own `EditorState`
  *      against the shell's React state → debounce → `localStorage`. What survives a reload
  *      is what you typed.
- *   2. The rail's component label equals the class the ENGINE painted on the slide. A
+ *   2. The rail's layout label equals the class the ENGINE painted on the slide. A
  *      source-side scan in `lint.ts` against markdown-it's rendered `<section class>` inside
  *      the preview iframe. THIS IS THE ONE THAT FIRED, on a keystroke as ordinary as a stray
  *      `.`. Read the note at the rail-names oracle before trusting it too far: the two sides
@@ -199,7 +199,7 @@ async function persistedDeck(page: Page): Promise<string> {
 	}
 }
 
-/** The rail: how many slides it holds, which one is current, and the component it names.
+/** The rail: how many slides it holds, which one is current, and the layout it names.
  *  The label is the tail of the button's accessible name (`Slide 3 — big-number`). */
 function railState(page: Page): Promise<{ count: number; index: number; cls: string }> {
 	return page.evaluate(() => {
@@ -210,7 +210,7 @@ function railState(page: Page): Promise<{ count: number; index: number; cls: str
 	});
 }
 
-/** The classes the ENGINE put on the painted slide — its answer to "what component is
+/** The classes the ENGINE put on the painted slide — its answer to "what layout is
  *  this?", derived from markdown-it's own parse rather than from anything in `docs/src`. */
 function paintedClasses(page: Page): Promise<string[]> {
 	return page
@@ -597,7 +597,7 @@ async function revealEditor(page: Page): Promise<void> {
 // heading instead. Measured on the pre-fix build with the SAME deck pasted twice:
 //
 //   clean  slide 1 renders `One body`, and the deck's `pagination: true` paints its mark
-//   BOM    slide 1 renders `theme: indaco paginate: true` — the YAML itself, set as the
+//   BOM    slide 1 renders `palette: indaco paginate: true` — the YAML itself, set as the
 //          slide — and no pagination mark, because `paginate:` was never read
 //
 // It then persisted and survived a reload, so this was durable corruption of the author's
@@ -605,7 +605,7 @@ async function revealEditor(page: Page): Promise<void> {
 // exact defect class (#1349/#1388) and lists the boundaries that guard against it; the
 // Studio's file-open door was on that list and its PASTE door was not.
 test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
-	const DECK = '---\ntheme: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
+	const DECK = '---\npalette: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
 	await pasteDeck(page, BOM + DECK);
 
 	// 1. The document is canonical.
@@ -615,7 +615,7 @@ test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
 	await expect(railButtons(page)).toHaveCount(2);
 	await railClick(page, 0);
 	await expect.poll(() => paintedText(page)).toContain('One');
-	expect(await paintedText(page), 'the front matter must not be set as the slide').not.toContain('theme:');
+	expect(await paintedText(page), 'the front matter must not be set as the slide').not.toContain('palette:');
 	// 3. And what persists — the thing a reload and every export read — is canonical too.
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 	// 4. And ⌘Z cannot put it back. `undo` dispatches with `filter: false`, so no transaction
@@ -638,7 +638,7 @@ test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
 // and this is the arm that fails without the seed-time strip.
 test('a deck already STORED with a BOM opens canonical', async ({ page }) => {
 	test.setTimeout(120_000); // two first paints
-	const DECK = '---\ntheme: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
+	const DECK = '---\npalette: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
 	await setDeck(page, DECK);
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 
@@ -663,7 +663,7 @@ test('a deck already STORED with a BOM opens canonical', async ({ page }) => {
 	// POLLED. The preview repaints asynchronously after a reload, so a single read here is a
 	// race — and it read stale content once, which sent an earlier pass chasing a defect that
 	// was not there.
-	await expect.poll(() => paintedText(page), { message: 'the front matter was set as the slide' }).not.toContain('theme:');
+	await expect.poll(() => paintedText(page), { message: 'the front matter was set as the slide' }).not.toContain('palette:');
 });
 
 // The other half of the same canonicalization contract, and it is a claim about a
@@ -696,7 +696,7 @@ test('CodeMirror folds CRLF and a lone CR at the same door', async ({ page }) =>
 	}
 });
 
-// ── The rail names the component the engine renders ─────────────────────────
+// ── The rail names the layout the engine renders ─────────────────────────
 // `lint.ts`'s `_class` regex was unanchored, so it matched a directive comment anywhere on
 // any line — and the rail then labeled slides by a directive the render ignores. The walk
 // reached it with one keystroke: a `.` typed at the end of the directive line, after which
@@ -723,7 +723,7 @@ test('CodeMirror folds CRLF and a lone CR at the same door', async ({ page }) =>
 // taken deliberately — one parse means the rows 2–5 disagreement cannot RECUR rather than
 // being detected — but a differential over a shared producer is the shape the Compose note's
 // finding 11 warns about, and it is better written down here than rediscovered.
-test('@smoke the rail names the component the engine actually renders', async ({ page }) => {
+test('@smoke the rail names the layout the engine actually renders', async ({ page }) => {
 	const CASES: Array<[what: string, source: string, rail: string, painted: string]> = [
 		['the plain shape', '<!-- @meta{layout=kpi} -->\n\n# One\n', 'kpi', 'kpi'],
 		// One stray character after the close. The engine stops seeing a directive; so must the rail.
@@ -835,7 +835,7 @@ test('the inline Quick fix applies the repair its underline promised', async ({ 
 	await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0);
 	await marker.hover();
 	await expect(action).toBeVisible();
-	expect(await action.textContent(), 'the action must name the component it will write').toContain('kpi');
+	expect(await action.textContent(), 'the action must name the layout it will write').toContain('kpi');
 	await action.click();
 	await expect
 		.poll(() => editorDoc(page), { message: 'the Quick fix did not repair the directive' })
@@ -872,25 +872,25 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 });
 
 // ── "Fix all issues" is offered exactly when something can be fixed ─────────
-// The shell gated the button on its own `unknownComponents` count while the button runs
+// The shell gated the button on its own `unknownLayouts` count while the button runs
 // lint-core's `applyAllFixes`, which repairs a DIFFERENT set. Wrong in both directions, and
 // both were reproduced on the built Studio:
-//   · an unknown component too far from any real name for a suggestion → the button was
+//   · an unknown layout too far from any real name for a suggestion → the button was
 //     ENABLED and pressing it did nothing, silently;
-//   · a card-style `- **Title.** body` on a `cards-grid` slide, with no unknown component →
+//   · a card-style `- **Title.** body` on a `cards-grid` slide, with no unknown layout →
 //     the button was DISABLED while the underline beside it offered that very Quick fix.
 // The editor now reports what its own lint pass found, and the gate is the FIXABLE count —
 // so the toolbar offers precisely the batch of fixes the author can already see underlined.
 test('Fix all is offered exactly when something can be fixed, and then it fixes it', async ({ page }) => {
 	const fixAll = page.getByRole('button', { name: 'Fix all issues' }).first();
 
-	// A finding with a machine fix and NO unknown component: offered, and it lands.
+	// A finding with a machine fix and NO unknown layout: offered, and it lands.
 	await setDeck(page, '<!-- @meta{layout=cards-grid} -->\n\n# Cards\n\n- **Alpha.** the body text\n');
 	await expect.poll(() => fixAll.isEnabled(), { message: 'a fixable finding must offer Fix all' }).toBe(true);
 	await fixAll.click();
 	await expect.poll(() => editorDoc(page)).toContain('- Alpha\n  - the body text');
 
-	// An unknown component with no near candidate: nothing to apply, so nothing is offered. In a `@meta` record, because
+	// An unknown layout with no near candidate: nothing to apply, so nothing is offered. In a `@meta` record, because
 	// an old `<!-- _class: … -->` comment is itself fixable now (`legacy-directive-comment`, record note §15).
 	await setDeck(page, '<!-- @meta{class=zzznotacomponent} -->\n\n# Stray\n');
 	// Witness that the deck really is flagged — otherwise "disabled" would be true for the
@@ -937,7 +937,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 	// Payloads an author really pastes, plus the two that carry the ingest hazards.
 	const PAYLOADS = [
 		'hello\r\nworld\r\n',
-		`${BOM}---\ntheme: cuoio\n---\n\n# Pasted deck\n`,
+		`${BOM}---\npalette: cuoio\n---\n\n# Pasted deck\n`,
 		`${'x'.repeat(900)}\n`,
 		'\n\n---\n\n<!-- @meta{class=statement} -->\n\n# Pasted slide\n',
 		'| a | b |\n|---|---|\n| 1 | 2 |\n',
@@ -949,7 +949,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 	const ops: Record<string, () => Promise<void>> = {
 		async type() {
 			const line = int(40);
-			// `zzznope` is unknown and UNFIXABLE — too far from any component for a suggestion —
+			// `zzznope` is unknown and UNFIXABLE — too far from any layout for a suggestion —
 			// and `kpii` is unknown and FIXABLE, one character off `kpi`. Keeping BOTH walks the
 			// linter's two branches: a finding with a machine fix and one without. (The pair was
 			// originally added for the Quick-fix op, which no longer exists; the payloads earn
@@ -1001,7 +1001,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 		async frontMatter() {
 			await focusEditor(page);
 			await page.keyboard.press('ControlOrMeta+Home');
-			await page.keyboard.type(pick(['---\ntheme: cuoio\n---\n', 'pagination: true\n', '---\n']));
+			await page.keyboard.type(pick(['---\npalette: cuoio\n---\n', 'pagination: true\n', '---\n']));
 		},
 		async dropSeparator() {
 			// Delete a `---` line, merging two slides. The direction no spec covered: every
@@ -1112,8 +1112,8 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					const chunk = at ? partText(ix, at.unit, at.part) : undefined;
 					if (chunk === undefined) return 'ok'; // the deck moved under us; the next step re-checks
 					if (headingsIn(chunk) > 1) return 'ok'; // the chunk holds more than one engine slide — see above
-					const names = usedComponents(chunk);
-					// A PANE LAYOUT names no component: its panes do (deck-lint `componentOf`). Which classes are
+					const names = usedLayouts(chunk);
+					// A PANE LAYOUT names no layout: its panes do (deck-lint `layoutOf`). Which classes are
 					// pane layouts is the engine's own rule, `classLayout` (lib/core/pane-spec.js), read here so a
 					// new pane layout needs no edit. The engine paints such a slide as a pane host when its panes
 					// form, and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as
@@ -1129,7 +1129,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 						? 'ok'
 						: `slide #${now.index}/${now.count} names [${allowed.join(' ')}], the engine painted [${painted.join(' ')}]`;
 				},
-				{ message: `after "${op}": the engine painted a component the slide does not name` },
+				{ message: `after "${op}": the engine painted a layout the slide does not name` },
 			)
 			.toBe('ok');
 
@@ -1151,7 +1151,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 // store and not the other would have gone unnoticed.
 test('the deck source survives a reload byte for byte', async ({ page }) => {
 	test.setTimeout(120_000); // two first paints
-	const DECK = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n# One\n\n- 42\n  - answers\n\n---\n\n# Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+	const DECK = '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n# One\n\n- 42\n  - answers\n\n---\n\n# Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
 	await setDeck(page, DECK);
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 	await expect(railButtons(page)).toHaveCount(2);
@@ -1221,7 +1221,7 @@ test('@smoke a new deck does not inherit the previous deck’s undo history', as
 
 // ── A DECK SWITCH LEAVES NO CONTROL POINTING AT THE DECK YOU LEFT ──────────
 // The second defect the per-deck rebuild introduced, and the first one's twin: the editor's
-// latest-refs belong to the COMPONENT, not the view, so a rebuild left them holding the OLD
+// latest-refs belong to the LAYOUT, not the view, so a rebuild left them holding the OLD
 // view's answers — and the update listener only emits on a CHANGE, so nothing corrected them.
 // Select text in one deck, create another, and "Refine" is still offered over a deck with
 // nothing selected; pressing it answers "Select some text in the editor to refine first."

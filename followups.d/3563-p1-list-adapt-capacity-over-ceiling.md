@@ -17,7 +17,7 @@ why now   — `node tools/calibrate-capacity.js list` reports two declared value
             two findings appear on clean `main` (89405b4), so the cut did not cause them; it surfaced
             while re-running the tool after its probe deck moved to records. The adapt lint therefore
             stays quiet on a portrait list that clips.
-where     — lib/components/inventory/list/list.manifest.json (`adapt.capacity.tall` and
+where     — lib/layouts/inventory/list/list.manifest.json (`adapt.capacity.tall` and
             `adapt.capacity.square`); or the list layout at that size, if the ceiling fell because of a regression
             rather than a stale number.
 done when — `node tools/calibrate-capacity.js list` exits 0, with each declared `hard` at or below its

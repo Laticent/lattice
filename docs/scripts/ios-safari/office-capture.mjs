@@ -1,6 +1,6 @@
 /**
  * The office probe (run.sh, PROBE=office): each one-slide editable .pptx that tools/office-quicklook.mjs cut, shown by
- * QLProbe (QLProbe.swift), a test app that hands one file to Apple's Quick Look viewer, the component the Files app's
+ * QLProbe (QLProbe.swift), a test app that hands one file to Apple's Quick Look viewer, the layout the Files app's
  * Preview uses, and captured from the DEVICE's screen (`simctl io screenshot`).
  *
  * Not Safari: iOS Safari asks "Do you want to download …? View / Download" for a .pptx, even served inline, and waits

@@ -12,7 +12,7 @@ const { splitTopLevel, separatorLines } = require('../../../lib/authoring/slide-
 const { fencedLines } = require('../../../lib/core/shape-glyphs');
 
 const vocab = buildVocab();
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 // The `@meta` spelling, so these passes count the fix under test and not the meta migration (record note §15).
 const CARDS = '<!-- @meta{layout=cards-grid} -->\n\n## H\n\n';
 const slides = (t) => splitTopLevel(t).length - core.fmChunks(t);
@@ -48,7 +48,7 @@ describe('Fix all through the Squadra driver', () => {
   test('fixAllDetailed with a pause runs the same passes to the same result, one task per pass', async () => {
     // The Studio's Fix all awaits this so a click does not freeze the page (editor-lint.spec.ts, the
     // 501-card deck). The deck needs one pass per card: the card rule reports one card per slide per lint.
-    const deck = ['---', 'theme: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '', ...Array.from({ length: 12 }, (_, i) => `- **Bet ${i}.** body ${i}`), ''].join('\n');
+    const deck = ['---', 'palette: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '', ...Array.from({ length: 12 }, (_, i) => `- **Bet ${i}.** body ${i}`), ''].join('\n');
     const sync = core.fixAllDetailed(deck, vocab);
     let pauses = 0;
     const res = await core.fixAllDetailed(deck, vocab, async () => { pauses++; });

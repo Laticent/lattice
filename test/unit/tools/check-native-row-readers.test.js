@@ -11,7 +11,7 @@ const run = (manifests, read) => { const errors = []; checkNativeRowReaders(mani
 describe('checkNativeRowReaders', () => {
   test('the repo\'s own count equals the budget', () => {
     const errors = [];
-    checkNativeRowReaders(require('../../../lib/components').loadAll(require('node:path').join(__dirname, '../../../lib/components')), errors);
+    checkNativeRowReaders(require('../../../lib/layouts').loadAll(require('node:path').join(__dirname, '../../../lib/layouts')), errors);
     assert.deepEqual(errors, []);
   });
   test('a budget-sized fleet passes', () => {

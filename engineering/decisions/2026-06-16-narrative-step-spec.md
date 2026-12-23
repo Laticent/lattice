@@ -115,7 +115,7 @@ gated, may-be-cut experiment (§3 there); this spec is reveal-only.**
 
 ## 8. Open questions (resolve in increment 2)
 
-- Per-component default step granularity (a 6-card grid: 6 steps, or 1 group?).
+- Per-layout default step granularity (a 6-card grid: 6 steps, or 1 group?).
   Lean: one step per top-level unit; authors group down with the spec.
 - Whether `build: on` deck default is worth shipping before per-slide proves out
   (probably per-slide first, matching how masthead-lift graduated).

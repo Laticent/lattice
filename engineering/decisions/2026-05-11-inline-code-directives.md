@@ -397,7 +397,7 @@ doesn't backtrack.
 
 Lattice's 8 categorical tokens are stable engine identifiers — but
 the *actual rendered colors* are theme-dependent and the token names
-are not honest color claims. Survey (`themes/*.css`):
+are not honest color claims. Survey (`palettes/*.css`):
 
 - `--cat-blue` is sky blue on `indaco`, **deep red** on `burgundy`,
   **green** on `carbone`, **olive** on `mustard`, **mauve** on
@@ -429,7 +429,7 @@ contrast pick a slot.
 
 Text-on-color contrast comes for free: the existing categorical
 contrast policy in `lattice.css:61-78` derives `--cat-<name>-deep`
-variants per theme for AA-passing text-on-color. Pill CSS consumes
+variants per palette for AA-passing text-on-color. Pill CSS consumes
 those automatically — no per-modifier contrast math.
 
 #### Size modifier (axis 2)
@@ -465,7 +465,7 @@ they belong to (color vs size).
 
 CSS in `lattice.css` consumes `data-shape` for geometry and `data-c`
 for color (`.pill[data-c="c4"] { --pill-bg: var(--cat-orange); }`).
-No inline styles needed; themes can repaint by overriding `--cat-*`.
+No inline styles needed; palettes can repaint by overriding `--cat-*`.
 
 #### What this lets us delete
 

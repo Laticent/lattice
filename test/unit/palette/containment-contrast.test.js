@@ -136,10 +136,10 @@ const BASE_VARS = rawRootVars(fs.readFileSync(path.join(ROOT, 'dist', 'lattice.c
 
 /** Every containment token in `theme`, resolved for one color scheme. */
 function resolveTier(theme, isDark) {
-  const themeCss = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+  const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
   const vars = { ...BASE_VARS, ...rawRootVars(themeCss) };
   const get = (token) => {
-    assert.ok(vars[token], `themes/${theme}/${theme}.css does not define --${token}`);
+    assert.ok(vars[token], `palettes/${theme}/${theme}.css does not define --${token}`);
     return resolveTokenExpr(vars[token], vars, isDark);
   };
   // Both rungs are a see-through wash (`rgba`) since token system 1.0 (#3562): a cluster over the
@@ -174,7 +174,7 @@ describe('containment-contrast', () => {
       });
 
       test(`${theme} / ${scheme}: a kanban ticket's ink clears AA on its card`, () => {
-        const themeCss = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+        const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
         const vars = { ...BASE_VARS, ...rawRootVars(themeCss) };
         const get = (token) => resolveTokenExpr(vars[token], vars, isDark);
         const ratio = contrast(get('mermaid-on-ticket'), get('mermaid-ticket'));
@@ -187,7 +187,7 @@ describe('containment-contrast', () => {
         // and every state-composite rect with `stateBorder`/`nodeBorder`, so a sub-container token that
         // no rule paints is a promise nobody keeps (the checker's finding, 2026-12-04).
         const t = resolveTier(theme, isDark);
-        const themeCss = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+        const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
         const vars = { ...BASE_VARS, ...rawRootVars(themeCss) };
         const get = (token) => resolveTokenExpr(vars[token], vars, isDark);
         for (const { where, depth, token } of PAINTED_EDGES) {
@@ -227,7 +227,7 @@ describe('containment-contrast', () => {
       for (const isDark of [false, true]) {
         const scheme = isDark ? 'dark' : 'light';
         const t = resolveTier(theme, isDark);
-        const vars = { ...BASE_VARS, ...rawRootVars(fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8')) };
+        const vars = { ...BASE_VARS, ...rawRootVars(fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')) };
         const canvas = resolveTokenExpr(vars.bg, vars, isDark);
         const [lc, l1, l2] = [
           [canvas, `${theme}/${scheme} --bg`],

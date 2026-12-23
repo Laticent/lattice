@@ -22,7 +22,7 @@
  * out of the same rule it reads the ink out of cannot fail, because re-pointing the
  * ink also re-points what it is judged against. WHERE the label is drawn — on
  * `--journey-stage-bg`, in both the landscape ribbon and the portrait stage name — is
- * a fact about the component, so it is asserted independently below and the recipe is
+ * a fact about the layout, so it is asserted independently below and the recipe is
  * pinned. The ink is then read from the real stylesheet and scored against it.
  *
  * THE FLOOR IS AA 4.5:1, AND THE RENDERED PROBER NOW AGREES — it did not always, and the
@@ -42,14 +42,14 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries } = require('../../../lib/theme/files.js');
+const { themeEntries } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(REPO, 'themes');
+const THEMES_DIR = path.join(REPO, 'palettes');
 const JOURNEY_CSS = path.join(REPO, 'lib', 'plugins', 'chart-family', 'kinds', 'journey', 'journey.styles.css');
 const AA = 4.5;
 
@@ -75,8 +75,8 @@ function tokenMap(css) {
   return vars;
 }
 
-/** The component's own `:root` block — the stage tokens are declared there, not by a palette. */
-function componentRoot() {
+/** The layout's own `:root` block — the stage tokens are declared there, not by a palette. */
+function layoutRoot() {
   const at = CSS.indexOf(':root {');
   assert.notEqual(at, -1, 'journey.styles.css has no :root block');
   return tokenMap(CSS.slice(at, CSS.indexOf('\n}', at)));
@@ -104,19 +104,19 @@ const contrast = (a, b) => {
 };
 
 /**
- * Composite a possibly-translucent ink over its opaque backdrop, in sRGB — what the
+ * Composite a possibly-translucent ink over its opaque background, in sRGB — what the
  * browser does. `--on-bg-inverse` is `color-mix(in srgb, white 92%, transparent)`,
  * and scoring it as if it were opaque white would have UNDER-reported the very defect
  * this file covers.
  */
-function flatten(inkExpr, vars, dark, backdropHex) {
+function flatten(inkExpr, vars, dark, backgroundHex) {
   const raw = String(resolveTokenExpr(inkExpr, vars, dark)).trim();
   const rgba = /^rgba?\(([^)]+)\)$/i.exec(raw);
   if (rgba) {
     const p = rgba[1].split(/[,\s/]+/).filter(Boolean).map(Number);
     if (p.length >= 3 && !p.some(Number.isNaN)) {
       const a = p.length > 3 ? p[3] : 1;
-      const b = backdropHex.replace('#', '').match(/../g).map((h) => parseInt(h, 16));
+      const b = backgroundHex.replace('#', '').match(/../g).map((h) => parseInt(h, 16));
       return `#${p.slice(0, 3).map((c, i) => Math.round(c * a + b[i] * (1 - a)).toString(16).padStart(2, '0')).join('')}`;
     }
   }
@@ -155,7 +155,7 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     const printAt = CSS.indexOf('section.print.journey {');
     assert.notEqual(printAt, -1, 'could not find the section.print.journey block');
     const printBlock = CSS.slice(printAt, CSS.indexOf('\n}', printAt));
-    const root = componentRoot();
+    const root = layoutRoot();
     const print = tokenMap(printBlock);
     for (const tok of ['journey-stage-bg', 'journey-stage-fg']) {
       assert.ok(root[tok], `--${tok} is not declared at :root`);
@@ -171,13 +171,13 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     // changes with it — the assertion should be re-argued, not silently re-passed.
     // Token system T5 (#3562): a 32% see-through wash of the inverse surface over the slide, where it was 30% of it
     // mixed into --bg-alt. Still canvas-derived, so the canvas-derived ink below still belongs on it.
-    assert.equal(componentRoot()['journey-stage-bg'],
+    assert.equal(layoutRoot()['journey-stage-bg'],
       'color-mix(in srgb, var(--bg-inverse) 32%, transparent)',
       'the stage fill recipe changed — re-derive which ink tier belongs on it (#1702)');
   });
 
   test(`stage label ink clears ${AA}:1 on every palette, both schemes`, () => {
-    const root = componentRoot();
+    const root = layoutRoot();
     const inkExpr = root['journey-stage-fg'];
     const bgExpr = root['journey-stage-bg'];
     assert.ok(inkExpr && bgExpr, 'the stage token pair is not declared at :root');

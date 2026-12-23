@@ -136,7 +136,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lattice.js',
     'docs/package.json',
     'docs/src/components/studio/Studio.tsx',
-    'themes/indaco/indaco.css',
+    'palettes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
     'engineering/workflow/merging.md',
@@ -149,7 +149,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lib/authoring/lint-core.js',
     'lib/core/sanitize-style-text.mjs',
     'lib/export/marp-bundle.js',
-    'lib/components/chart/bar/bar.css',
+    'lib/layouts/chart/bar/bar.css',
     'lib/engine/x.css',
     'test/fixtures/golden.png',
     'test/unit/tools/owner-merge-gate.test.js',
@@ -329,7 +329,7 @@ test('a HIGH card merges without the owner only when its ceiling names the owner
   // Without --allow-high (the gate always passes it) the same card waits.
   assert.match(reasons(good({ comments: [comment(CEILED('owner'))] })).join(' | '), /not VERY HIGH/);
   // A visual HIGH is refused by the path rule, ceiling or not.
-  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/components/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
+  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/layouts/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
   // Every other rule still holds.
   assert.match(high(CEILED('owner').replace('checker agent (Opus), 2 rounds', 'the maker')), /not graded by a checker/);
 });
@@ -490,6 +490,10 @@ describe('a small size-limit raise', () => {
     const docs = await import(path.join(__dirname, '..', '..', '..', 'docs', 'scripts', 'check-route-budget.mjs'));
     const dir = path.join(__dirname, '..', '..', '..', 'docs', 'route-budget.d');
     const texts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    // A reset folds the pending files into the history, one bullet each, so the real corpus is
+    // both: the folder alone can be empty right after a reset.
+    const history = fs.readFileSync(path.join(dir, '..', 'route-budget.history.md'), 'utf8');
+    for (const m of history.matchAll(/^- \*\*[^*]+\.md\*\* — (.*)$/gm)) texts.push(m[1]);
     texts.push('studio: +5', 'studio: +5\nwhy', '- `studio: +7`\nwhy', 'plan: https://github.com/a/b/pull/1#issuecomment-2\nallowance: studio +5 of 9\nstudio: +5', 'plan: none yet\nstudio: +5', 'studio: +1\nstudio: +2\nr');
     assert.ok(texts.length > 10);
     for (const t of texts) assert.deepEqual(parseDeclarations(t), docs.parseDeclarations(t), t.slice(0, 60));

@@ -5,88 +5,88 @@
     "studio": {
       "html": "studio/index.html",
       "eagerJsGz": {
-        "soft": 571778,
-        "hard": 651692
+        "soft": 656219,
+        "hard": 721841
       },
       "htmlRaw": {
-        "soft": 226628,
-        "hard": 256000
+        "soft": 251353,
+        "hard": 276488
       },
       "engineJsGz": {
-        "soft": 648151,
-        "hard": 713990
+        "soft": 713469,
+        "hard": 784816
       },
       "chartKernelGz": {
-        "soft": 82236,
-        "hard": 91460
+        "soft": 85096,
+        "hard": 93606
       },
       "lintCoreGz": {
-        "soft": 177055,
-        "hard": 202924
+        "soft": 203767,
+        "hard": 224144
       },
       "chartKernelsGz": {
-        "soft": 231477,
-        "hard": 267981
+        "soft": 264041,
+        "hard": 290445
       }
     },
     "playground": {
       "html": "playground/index.html",
       "eagerJsGz": {
-        "soft": 377244,
-        "hard": 414968
+        "soft": 383491,
+        "hard": 421840
       },
       "htmlRaw": {
-        "soft": 471849,
-        "hard": 526714
+        "soft": 518996,
+        "hard": 570896
       },
       "engineJsGz": {
-        "soft": 648151,
-        "hard": 713990
+        "soft": 713469,
+        "hard": 784816
       }
     },
     "home": {
       "html": "index.html",
       "eagerJsGz": {
-        "soft": 148421,
-        "hard": 163263
+        "soft": 156169,
+        "hard": 171786
       },
       "htmlRaw": {
-        "soft": 72679,
-        "hard": 79947
+        "soft": 77401,
+        "hard": 85141
       },
       "engineJsGz": {
-        "soft": 648151,
-        "hard": 713990
+        "soft": 713469,
+        "hard": 784816
       }
     },
     "components": {
-      "html": "components/index.html",
+      "html": "layouts/index.html",
       "eagerJsGz": {
-        "soft": 167908,
-        "hard": 184139
+        "soft": 171626,
+        "hard": 188789
       },
       "htmlRaw": {
-        "soft": 599431,
-        "hard": 659374
+        "soft": 644359,
+        "hard": 708795
       },
       "engineJsGz": {
-        "soft": 648151,
-        "hard": 713990
+        "soft": 713469,
+        "hard": 784816
       }
     },
     "getting-started": {
       "html": "getting-started/index.html",
       "eagerJsGz": {
-        "soft": 142643,
-        "hard": 156907
+        "soft": 155433,
+        "hard": 170976
       },
       "htmlRaw": {
-        "soft": 85352,
-        "hard": 93887
+        "soft": 90702,
+        "hard": 99772
       },
       "engineJsGz": {
-        "soft": 310700,
-        "hard": 361877
+        "soft": 360878,
+        "hard": 396966
       }
     }
   }

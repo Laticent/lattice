@@ -30,6 +30,7 @@ import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-a
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
+import { finishLineValue, finishWords } from './deck-axes';
 import { assetOpts, buildDeckRender, type DeckRender, type ExtraTheme, ensureReady, ensureTheme, type PG, type StepBound, withoutStampNonce } from './deck-render';
 import { exportSourceFor } from './export/images-override.js';
 import type { StudioFinish } from './finish-library';
@@ -93,8 +94,8 @@ export async function exportStep<T>(step: string, work: () => Promise<T>, clock:
 	}
 }
 
-/** A saved component the deck uses: its class name and its CSS. */
-export type LocalComponentCss = { name: string; css: string };
+/** A saved layout the deck uses: its class name and its CSS. */
+export type LocalLayoutCss = { name: string; css: string };
 /** The saved Library records a deck uses — what a `.lattice` project carries along. */
 export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[]; finishes: StudioFinish[] };
 
@@ -872,7 +873,7 @@ export async function shareHtmlPlayer(
 	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
 	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
 	// `cleanDocHtml`. So un-scope the deck CSS to the CLI's shape with the CLI's own
-	// `unwrapFlatSheet`, so `section.title{…}`, tokens, and every component rule actually
+	// `unwrapFlatSheet`, so `section.title{…}`, tokens, and every layout rule actually
 	// match the exported slides. It unwraps rather than strips: `article.lattice > section`
 	// becomes `section:where(:not(section *))`, so a `<section>` an author nests inside a
 	// slide is not styled as a slide (lib/export/unwrap-flat-sheet.mjs). Without this the file ships the full CSS but
@@ -1026,6 +1027,12 @@ export async function renderThemeShowcase(options: SingleSlideOptions, theme: { 
  * No-op when the deck references no saved finish. Pure string surgery — the user's
  * editable source stays untouched (this is applied only to the exported copy).
  */
+/** A `finish:` value with its name dropped: its strength and mask words, or null when it carries neither. */
+function finishAxesLine(value: string | null | undefined): string | null {
+	const { strength, mask } = finishWords(value);
+	return finishLineValue({ strength, mask });
+}
+
 export function embedFinishInMarkdown(source: string, finishClass?: string, finishCss?: string): string {
 	if (!finishCss) return source;
 	// Deck-wide saved finish: merge its `finish finish-<slug>` class into `class:` AND
@@ -1038,7 +1045,9 @@ export function embedFinishInMarkdown(source: string, finishClass?: string, fini
 	// OUTBOUND path, so a whole-block rebuild here shipped the recipient a corrupted `.md` —
 	// the sender's YAML comments, `_class:`, `style: |` body and flow sequences deleted from a
 	// copy they never see, with no Undo on the far side (#1256).
-	const classed = finishClass ? writeFrontMatterLine(mergeClassTokens(source, finishClass), 'finish', null) : source;
+	// The strip takes the NAME word only: the strength and mask on the same line (`finish: finish-myslug 40 clear`) are
+	// words every engine reads, so they stay, and the line goes only when nothing is left on it.
+	const classed = finishClass ? writeFrontMatterLine(mergeClassTokens(source, finishClass), 'finish', finishAxesLine(getFrontMatter(source, 'finish'))) : source;
 	// #22 stylesheet channel — a SAVED FINISH is user- or model-authored CSS, and this
 	// splices it into a `<style>` in the markdown handed to a RECIPIENT. A `</style>` in it
 	// would end the element on their machine.
@@ -1053,8 +1062,8 @@ export type SavedLooks = { theme?: string; finish?: boolean; components?: Readon
 
 /**
  * The deck's Markdown, exactly as Source shows it (2026-11-16-markdown-export-is-the-source.md). Nothing is added:
- * no theme stylesheet, no finish or component CSS. The photos the deck names ride beside the `.md` in a `.zip`.
- * A deck that uses a SAVED theme, finish or component names it but does not carry it; the returned sentence says
+ * no theme stylesheet, no finish or layout CSS. The photos the deck names ride beside the `.md` in a `.zip`.
+ * A deck that uses a SAVED theme, finish or layout names it but does not carry it; the returned sentence says
  * so and points at the `.lattice` file, which carries them as packages.
  */
 export async function shareMarkdown(source: string, name: string, deckId?: string, saved: SavedLooks = {}): Promise<string | undefined> {
@@ -1066,7 +1075,7 @@ export async function shareMarkdown(source: string, name: string, deckId?: strin
 
 /** The toast's sentence about saved looks a Markdown file names but cannot carry, or undefined when there are none. */
 export function savedLooksNote(saved: SavedLooks): string | undefined {
-	const parts = [saved.theme && `the saved theme “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved component “${c}”`)].filter(Boolean) as string[];
+	const parts = [saved.theme && `the saved palette “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved layout “${c}”`)].filter(Boolean) as string[];
 	if (!parts.length) return undefined;
 	const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 	return `it uses ${list}, which a Markdown file names but does not carry; share a Lattice project (.lattice) to bring ${parts.length > 1 ? 'them' : 'it'} along`;
@@ -1182,7 +1191,7 @@ export function marpExportNote(removed?: {
 /** The self-contained Marp ZIP bundle (renders anywhere). Resolves to a reason for the toast
  *  when the bundle dropped the deck's own executable HTML, which marp-cli would otherwise run on
  *  the recipient's machine (theme-css-is-a-preview-sink.md § 11). */
-export async function shareMarp(options: SingleSlideOptions, source: string, name: string, palette: string, finishClass?: string, finishCss?: string, overflowMarker?: OverflowMarker, extra?: ExtraTheme, components: ReadonlyArray<LocalComponentCss> = [], deckId?: string): Promise<string | undefined> {
+export async function shareMarp(options: SingleSlideOptions, source: string, name: string, palette: string, finishClass?: string, finishCss?: string, overflowMarker?: OverflowMarker, extra?: ExtraTheme, components: ReadonlyArray<LocalLayoutCss> = [], deckId?: string): Promise<string | undefined> {
 	await ensureReady(options); // PG.marp must be present
 	const { named, photos } = await photosBesideDeck(source, deckId);
 	const ex = await exporters();
@@ -1195,7 +1204,7 @@ export async function shareMarp(options: SingleSlideOptions, source: string, nam
 	// clipped slide.
 	const { loadSettings } = await import('./studio-store');
 	// A saved theme has no file on the site, so it rides in as `extraTheme` and the
-	// bundle writes its CSS itself; a saved component rides as an embedded `<style>`,
+	// bundle writes its CSS itself; a saved layout rides as an embedded `<style>`,
 	// the component bridge's own block. Without both, the bundle fell back to
 	// `indaco` and dropped the component's styling without a word.
 	// The plugins this deck's admission leaves off under the playground bundle's host (none on the
@@ -1220,8 +1229,24 @@ function withSteps<T extends object>(render: T, steps: boolean): T {
  *  (PNG lossless / JPEG fast) is the Workspace › General preference. `annotations`
  *  (opt-in via the export panel) is the per-page comment sticky-note payload —
  *  index-aligned to the deck's slides; absent → a clean, comment-free PDF. */
-export async function sharePdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, annotations?: { title: string; contents: string }[][], embedSource?: Uint8Array, steps = false): Promise<string | undefined> {
-	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss)), steps);
+/** The slides in a render's markup: its top-level `<section>`s, so a hand-authored one nested in a slide is no page. */
+export function slideTotal(html: string): number {
+	let depth = 0;
+	let n = 0;
+	for (const m of html.matchAll(/<(\/?)section\b/gi)) {
+		if (m[1]) depth--;
+		else if (depth++ === 0) n++;
+	}
+	return n;
+}
+
+export async function sharePdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, annotations?: { title: string; contents: string }[][], embedSource?: Uint8Array, steps = false, deck?: string): Promise<string | undefined> {
+	const built = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
+	// The deck's page total, as this render drew it (one page per slide, before any step builds), stored under the deck's
+	// own text `deck` so the deck chip and the switcher name it (studio-store `deckRendered`; owner, 2026-12-22, event
+	// bad7dac7).
+	if (deck) (await import('./studio-store')).deckRendered(deck, slideTotal(built.html));
+	const render = withSteps(built, steps);
 	// Review comments are keyed by AUTHORED slide (`---` block, ShareSheet's `splitSlides` count): drop a hidden slide's
 	// with the slide, by the blocks the source hides, not by rendered-section position (the two differ in a split deck).
 	annotations = hiddenSlides.shownOnly(annotations, hiddenAuthoredSlides(source));

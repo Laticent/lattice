@@ -18,7 +18,7 @@
  *
  * Each move keeps a seed's hue and moves lightness (and chroma, only down, when a hue leaves the sRGB gamut). The
  * category and neutral hues are the theme's own; the status hues are the theme's own status inks (`--pass` …), with
- * each held to its band (lib/theme/chart-solids.js `HUE_BAND`; cyan is reserved for info). The a11y palettes share one
+ * each held to its band (lib/palette/chart-solids.js `HUE_BAND`; cyan is reserved for info). The a11y palettes share one
  * design: on the dark face every chart fill is BRIGHT under a near-black ink (still one ink per slide), and they solve
  * their status fills as a trio that clears every colorblind floor (test/unit/palette/cvd-trio-floor.test.js).
  *
@@ -42,17 +42,17 @@ const path = require('node:path');
 const { resolveTokenExpr } = require('../lib/core/resolve-token-expr');
 const { contrastRatio, ensureContrast, hexToOklch, oklchToHex, oklabDistance, relativeLuminance, hexToRgb } = require('../lib/core/color.js');
 const lum = (hex) => relativeLuminance(hexToRgb(hex));
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { simulate, SIMULATED_TYPES, ACHROMATOPSIA } = require('../lib/theme/cvd.js');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { simulate, SIMULATED_TYPES, ACHROMATOPSIA } = require('../lib/palette/cvd.js');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const FAMILY = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'chart-family.styles.css');
 
-/** The solvers and their bars are shared with the Studio's generator (lib/theme/chart-solids.js). */
-const { deepFill, midFill, brightFill, solveStatusSet, DARK_INK, TEXT_ON_SOLID, CAT_DARK } = require('../lib/theme/chart-solids.js');
-const { rampsFor, divergingEnds, ALL_VIEWS, RAMP_STEPS } = require('../lib/theme/ramps.js');
+/** The solvers and their bars are shared with the Studio's generator (lib/palette/chart-solids.js). */
+const { deepFill, midFill, brightFill, solveStatusSet, DARK_INK, TEXT_ON_SOLID, CAT_DARK } = require('../lib/palette/chart-solids.js');
+const { rampsFor, divergingEnds, ALL_VIEWS, RAMP_STEPS } = require('../lib/palette/ramps.js');
 const { rampPalettes, heatmapAnchor, END: INK_END } = require('./derive-chart-cat-ink.js');
 
 /** Twelve category solids (token note §8.2): slots 1-8 were curated first; 9-12 are seeded once by `slotSeed` below. */
@@ -289,7 +289,7 @@ function solveTheme(theme) {
   };
 
   // Categories and the neutral: deep under white on the light face, the matching mid-tone on the dark face. A colorblind
-  // palette's dark face is BRIGHT under the near-black ink (lib/theme/chart-solids.js `DARK_INK`): its own hue at 7:1,
+  // palette's dark face is BRIGHT under the near-black ink (lib/palette/chart-solids.js `DARK_INK`): its own hue at 7:1,
   // and a gray mirrored in lightness, so a monochrome palette's grays keep their spacing.
   const a11y = theme.startsWith('a11y-');
   const brightFace = (light) => {
@@ -365,7 +365,7 @@ function dropSeed(css, seed) {
 
 /* ── The ramps ───────────────────────────────────────────────────────────────
  * Every base palette's two nine-step ramps and its four text tiers (THEME 1.0 §4.1; token note §9.12), built by ONE
- * algorithm (lib/theme/ramps.js) and committed here as hex, so nothing mixes at render time. This is the one place it
+ * algorithm (lib/palette/ramps.js) and committed here as hex, so nothing mixes at render time. This is the one place it
  * runs for a shipped palette; `--ramps` re-runs it. Inputs per canvas: the ramp hue (`--ramp-hue`, else `--cat-1`), the
  * page and the alternate page, the theme's two text inks (`--text-heading` on each face), the diverging ends (the
  * theme's own hues `divergingEnds` picks: two categories, else its fail and pass marks, else none and the lightness
@@ -421,7 +421,7 @@ function renderRamps({ faces, ends }) {
   const lines = [
     `  ${RAMPS_BEGIN}`,
     '   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by',
-    '   * lib/theme/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the',
+    '   * lib/palette/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the',
     ends.low
       ? `   * two ends (--${ends.low} and --${ends.high}), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.`
       : '   * neutral middle to both ends in lightness alone (no two hues to give); --div-N-mark: the diverging marks\' ink.'
@@ -439,7 +439,7 @@ function renderRamps({ faces, ends }) {
   }
   lines.push(`  --seq-empty: ${pair(L.seqEmpty, D.seqEmpty)};`);
   lines.push(`  --div-empty: ${pair(L.divEmpty, D.divEmpty)};`);
-  // A gray diverging ramp names the ink its marks draw in (spec/THEME-1.0.md §4.1); a ramp with two hues names none.
+  // A gray diverging ramp names the ink its marks draw in (spec/PALETTE-1.0.md §4.1); a ramp with two hues names none.
   for (let i = 0; i < RAMP_STEPS; i += 1) {
     if (L.div[i].mark) lines.push(`  --div-${i + 1}-mark: ${pair(L.div[i].mark, D.div[i].mark)};`);
   }

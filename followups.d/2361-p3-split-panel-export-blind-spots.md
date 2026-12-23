@@ -20,7 +20,7 @@ why now   — found by the checker on font-scale-fit.md Amendment (10). Both are
             • `metric`: on a deck with a `header:` the LEFT panel clips by 17 to 38 px on every
               `metric` slide (the checker's p-metric probes; `gallery.md` 98 is one of them).
 where     — lib/core/overflow-probe.js (`probeSectionOverflow`'s squeezed path);
-            lib/components/statement/split-panel/split-panel.styles.css (the `metric` panel
+            lib/layouts/statement/split-panel/split-panel.styles.css (the `metric` panel
             under `:has(> header)`, line 842)
 done when — the export flags a `proof` signal that spills under the cards, and a `metric` slide
             under a header renders whole or is flagged; lint's points model then reads its

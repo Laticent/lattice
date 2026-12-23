@@ -1,0 +1,120 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "settings-window",
+  "kind": "component",
+  "purpose": "An app's settings: a section list beside the open section from 768px up, and a list that pushes one section with Back on a phone.",
+  "whenToUse": [
+    {
+      "title": "Settings with more than one section",
+      "body": "Group the sections (Account, Notifications, Advanced), keep the open section in state, and pass phone={usePhone()}. Put it inside a dialog from 768px up and a full-height sheet on a phone."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Tabs for settings",
+      "body": "tabs crowd past four sections and do not push on a phone; a settings window scales and reads as one place."
+    },
+    {
+      "title": "One long scrolling page of every setting",
+      "body": "A reader cannot see where anything is; group them into sections."
+    }
+  ],
+  "related": [
+    {
+      "name": "use-phone",
+      "when": "tells it which layout to draw"
+    },
+    {
+      "name": "dialog",
+      "when": "holds it from 768px up"
+    },
+    {
+      "name": "sheet",
+      "when": "holds it on a phone"
+    }
+  ],
+  "exports": [
+    "SettingsGroup",
+    "SettingsSection",
+    "SettingsSectionTitle",
+    "SettingsWindow"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "accent",
+    "border",
+    "card",
+    "heading",
+    "muted-foreground",
+    "primary",
+    "primary-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "groups",
+      "type": "SettingsGroup[]",
+      "description": "Each group's label and its sections: { id, label, status? }."
+    },
+    {
+      "name": "value / onValueChange",
+      "type": "string | null",
+      "description": "The open section; on a phone null shows the list, and Back sets it to null."
+    },
+    {
+      "name": "phone",
+      "type": "boolean",
+      "description": "Pass usePhone(): the list and the section take turns below 768px."
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "default": "\"Settings\"",
+      "description": "The list's label and the Back button's text."
+    },
+    {
+      "name": "search",
+      "type": "ReactNode",
+      "description": "A field over the list, docked below it on a phone; filter groups yourself."
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "description": "Shown when groups is empty, as after a search with no match."
+    },
+    {
+      "name": "SettingsSectionTitle",
+      "type": "component",
+      "description": "The section's h2 at the top of its pane; on a phone it takes focus when the section opens."
+    }
+  ],
+  "a11y": {
+    "role": "navigation",
+    "keyboard": [
+      {
+        "keys": "Tab / Shift+Tab",
+        "action": "moves through the section list, then the pane"
+      },
+      {
+        "keys": "Enter / Space",
+        "action": "opens a section"
+      }
+    ],
+    "notes": [
+      "The open row carries aria-current=\"page\".",
+      "On a phone, focus moves to the section's title when it opens and back to its row on Back."
+    ]
+  },
+  "states": [
+    "list and section (768px and up)",
+    "list (phone)",
+    "section with Back (phone)"
+  ]
+}

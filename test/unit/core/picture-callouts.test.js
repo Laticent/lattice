@@ -112,13 +112,13 @@ test('a crop position reads as a fraction', () => {
 
 // ── lint (lib/authoring/lint-core.js `pictureCalloutFindings`) ─────────────────────────────────────────────────────────
 const { findLegendSpans } = require('../../../lib/authoring/lint-core.js');
-const deck = (body, meta = '<!-- @meta{image} -->') => `---\ntheme: indaco\n---\n\n${meta}\n\n## A\n\n![A lake](sample:photo-wide.jpg)\n\n${body}\n`;
+const deck = (body, meta = '<!-- @meta{image} -->') => `---\npalette: indaco\n---\n\n${meta}\n\n## A\n\n![A lake](sample:photo-wide.jpg)\n\n${body}\n`;
 const rules = (src) => findLegendSpans(src).map((f) => f.rule);
 
 test('lint reads a picture’s callouts the way the render does, and is silent on good ones', () => {
   assert.deepEqual(rules(deck('`@callout{[{Present, x=82.9, y=3}, {Preview, x=49-99, y=29-73, spotlight}], style=chip}`')), []);
   // The failing arm: on a slide with no picture the same span is still a chart reader's, which takes no `x=`.
-  assert.deepEqual(rules('---\ntheme: indaco\n---\n\n## A\n\n`@callout{{Present, x=82.9, y=3}}`\n'), ['legend-span']);
+  assert.deepEqual(rules('---\npalette: indaco\n---\n\n## A\n\n`@callout{{Present, x=82.9, y=3}}`\n'), ['legend-span']);
 });
 
 test('lint names each mistake the render would quietly drop', () => {

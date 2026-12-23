@@ -18,9 +18,9 @@ vi.mock('../lib/theme-fetch', () => ({
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
-const DECK_4K = '---\ntheme: indaco\nsize: 4k\n---\n\n# Four K\n';
-const DECK_HD = '---\ntheme: indaco\n---\n\n# Newer\n';
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
+const DECK_4K = '---\npalette: indaco\nsize: 4k\n---\n\n# Four K\n';
+const DECK_HD = '---\npalette: indaco\n---\n\n# Newer\n';
 
 type Mod = typeof import('./single-slide-render');
 /** Every ResizeObserver callback the renderer registered: calling one is a resize of the host it observes. */

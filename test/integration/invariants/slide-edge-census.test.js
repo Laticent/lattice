@@ -129,7 +129,7 @@ test('the engine keyline yields to the spectrum bar on exactly the sides the bar
 	for (const reg of REGISTERS) {
 		const name = `registers-${reg.replace(/[^a-z]+/g, '-') || 'default'}`;
 		const md = path.join(dir, `${name}.md`);
-		fs.writeFileSync(md, `---\nmarp: true\ntheme: indaco\n${reg ? `${reg}\n` : ''}---\n\n${REGISTER_SLIDES.join('\n\n---\n\n')}\n`);
+		fs.writeFileSync(md, `---\nmarp: true\npalette: indaco\n${reg ? `${reg}\n` : ''}---\n\n${REGISTER_SLIDES.join('\n\n---\n\n')}\n`);
 		decks.push([name, md]);
 	}
 	const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox'] });

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 drawing: sketch
 header: "Lattice · hub-spoke in sketch"

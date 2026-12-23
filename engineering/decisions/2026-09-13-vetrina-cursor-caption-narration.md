@@ -453,7 +453,7 @@ apply, rather than passing vacuously. The bubble cannot intercept a real click (
 `pointer-events:none` mid-typing, with Exit painted above it). The live region survives hiding —
 CDP `Accessibility.getFullAXTree` at `opacity:0` shows the `role=status` node present and
 un-ignored, and Exit exposed as a button named "Exit the demo". No string-injection path into any
-inline style (every value is numeric or a `var()` reference; theme values go through
+inline style (every value is numeric or a `var()` reference; palette values go through
 `setProperty`, which CSSOM-validates). A hostile `plan()` returning `NaN`, `Infinity`, out-of-order
 or 10,000 words does not hang or throw. A hostile `speak()` that throws, rejects, or never resolves
 leaves Exit and take-over working. And the `structuredClone` removal from the third pass was

@@ -204,8 +204,8 @@ describe('export-formats', () => {
     const body = '\n<!-- @meta{layout=title} -->\n\n# Dark\n\n---\n\n<!-- @meta{layout=content} -->\n\n## A content slide\n\nIts canvas follows the mode.\n';
     const plain = path.join(dir, 'plain.md');
     const declared = path.join(dir, 'declared.md');
-    fs.writeFileSync(plain, `---\ntheme: cuoio\n---\n${body}`);
-    fs.writeFileSync(declared, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${body}`);
+    fs.writeFileSync(plain, `---\npalette: cuoio\n---\n${body}`);
+    fs.writeFileSync(declared, `---\npalette: cuoio\ncolor-mode: dark\n---\n${body}`);
     const render = (md, out, extra = []) => {
       const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
       assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
@@ -226,8 +226,8 @@ describe('export-formats', () => {
     const body = '\n<!-- @meta{layout=title} -->\n\n# Light\n\n---\n\n<!-- @meta{layout=content} -->\n\n## A content slide\n\nIts canvas follows the mode.\n';
     const dark = path.join(dir, 'dark.md');
     const light = path.join(dir, 'light.md');
-    fs.writeFileSync(dark, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${body}`);
-    fs.writeFileSync(light, `---\ntheme: cuoio\ncolor-mode: light\n---\n${body}`);
+    fs.writeFileSync(dark, `---\npalette: cuoio\ncolor-mode: dark\n---\n${body}`);
+    fs.writeFileSync(light, `---\npalette: cuoio\ncolor-mode: light\n---\n${body}`);
     const render = (md, out, extra = []) => {
       const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
       assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
@@ -497,7 +497,7 @@ describe('export-formats', () => {
   function writeFinishFixture(dir) {
     const src = path.join(dir, 'finish.md');
     fs.writeFileSync(src, [
-      '---', 'marp: true', 'theme: indaco', 'finish: atrium', 'backdrop: clear', '---', '',
+      '---', 'marp: true', 'palette: indaco', 'finish: atrium', '---', '',
       '# Baked finish one', '', 'Body text stays vector.', '', '---', '',
       '<!-- @meta{class=no-finish} -->', '', '# Opted out', '', '---', '',
       '# Baked finish two', '',
@@ -528,13 +528,13 @@ describe('export-formats', () => {
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.match(r.stdout, /PDF writer: \d+ words/, `the shared writer must run, not fall back to Chrome:\n${r.stdout}`);
-    // The finish pages (1 and 3) draw their backdrop (read-slide.mjs `readBackdrop`): no slide-sized photo, and the glow
+    // The finish pages (1 and 3) draw their finish layer (read-slide.mjs `readFinishLayer`): no slide-sized photo, and the glow
     // as one opaque quarter-resolution picture with no soft mask. The opted-out page keeps its one opaque 1x photo.
     const rows = pdfImageRows(out);
     const cols = rows.map((row) => row.trim().split(/\s+/));
     const onPage = (n) => cols.filter((c) => Number(c[0]) === n);
     for (const page of [1, 3]) {
-      assert.deepEqual(onPage(page).filter((c) => c[2] === 'image' && Number(c[3]) >= 1200).map((c) => c.join(' ')), [], `page ${page}: no slide photo over a drawn backdrop:\n${rows.join('\n')}`);
+      assert.deepEqual(onPage(page).filter((c) => c[2] === 'image' && Number(c[3]) >= 1200).map((c) => c.join(' ')), [], `page ${page}: no slide photo over a drawn finish layer:\n${rows.join('\n')}`);
       assert.ok(onPage(page).some((c, i, all) => c[2] === 'image' && c[3] === '320' && all[i + 1]?.[2] !== 'smask'), `page ${page}: the glow is one opaque picture:\n${rows.join('\n')}`);
     }
     const plain = onPage(2);
@@ -562,7 +562,7 @@ describe('export-formats', () => {
     const src = writeFinishFixture(dir);
     const rich = path.join(dir, 'rich.pdf');
     assert.equal(runNodeSync(EMULATOR, [src, rich, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH }).status, 0);
-    fs.writeFileSync(src, fs.readFileSync(src, 'utf8').replace('backdrop: clear', 'backdrop: clear\ncolor-mode: print'));
+    fs.writeFileSync(src, fs.readFileSync(src, 'utf8').replace('finish: atrium', 'finish: atrium\ncolor-mode: print'));
     const out = path.join(dir, 'deck.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -578,7 +578,7 @@ describe('export-formats', () => {
   test('card borders are drawn as vectors, not left in the photo to blur on a big screen', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'cards.md');
-    fs.writeFileSync(src, '---\ntheme: cuoio\ncolor-mode: dark\n---\n\n<!-- @meta{layout=stats} -->\n\n## Four cards\n\n1. $14.2M\n   - revenue\n2. 118%\n   - retention\n3. 3.1%\n   - churn\n4. 41\n   - logos\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\ncolor-mode: dark\n---\n\n<!-- @meta{layout=stats} -->\n\n## Four cards\n\n1. $14.2M\n   - revenue\n2. 118%\n   - retention\n3. 3.1%\n   - churn\n4. 41\n   - logos\n');
     const out = path.join(dir, 'cards.pdf'), rep = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -594,7 +594,7 @@ describe('export-formats', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'refuse.md');
     const slides = [
-      // A see-through group: the border blends over the backdrop, not the box's own fill.
+      // A see-through group: the border blends over the background, not the box's own fill.
       '<div style="background:#f00;padding:40px;width:600px"><div style="opacity:0.5"><div style="background:#fff;border:20px solid #000;height:100px"></div></div></div>',
       // An inline box that wraps: one border piece per line, not one box around them all.
       '<p style="font-size:40px;width:500px">Lead text and then <span style="border:3px solid #e00;padding:0 4px">a bordered inline span that wraps across several lines here</span> and more.</p>',
@@ -603,7 +603,7 @@ describe('export-formats', () => {
       // An overlay with pointer-events:none still paints over the border.
       '<div style="position:relative;width:400px;height:200px"><div style="border:8px solid #0a0;width:300px;height:150px"></div><div style="position:absolute;left:0;top:0;width:400px;height:40px;background:#fc0;pointer-events:none"></div></div>',
     ];
-    fs.writeFileSync(src, `---\ntheme: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
+    fs.writeFileSync(src, `---\npalette: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
     const out = path.join(dir, 'refuse.pdf'), rep = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -621,7 +621,7 @@ describe('export-formats', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'overlay.md');
     fs.writeFileSync(src, [
-      '---\ntheme: cuoio\n---\n',
+      '---\npalette: cuoio\n---\n',
       '## Overlay\n\n<div style="position:relative"><p>Quartzite halyard zephyr marmot.</p><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></div>\n',
       '---\n\n## Escape\n\n<div style="overflow:hidden;width:200px;height:100px"><div style="position:absolute;left:600px;top:250px"><svg width="80" height="80"><rect width="80" height="80" fill="#c00"/></svg></div></div>\n',
     ].join('\n'));
@@ -646,7 +646,7 @@ describe('export-formats', () => {
     // that as NaN, and poppler then stopped drawing the rest of the slide: a blank page.
     const dir = tmpDir();
     const src = path.join(dir, 'matrix.md');
-    fs.writeFileSync(src, '---\ntheme: cuoio\nmath: katex\n---\n\n## Matrix\n\n$$X = \\begin{pmatrix} 1 & x_{11} \\\\ 1 & x_{21} \\\\ \\vdots & \\vdots \\\\ 1 & x_{n1} \\end{pmatrix}$$\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\nmath: katex\n---\n\n## Matrix\n\n$$X = \\begin{pmatrix} 1 & x_{11} \\\\ 1 & x_{21} \\\\ \\vdots & \\vdots \\\\ 1 & x_{n1} \\end{pmatrix}$$\n');
     const out = path.join(dir, 'matrix.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -659,7 +659,7 @@ describe('export-formats', () => {
     // photo, or it buries the card (scene.gallery slide 5, found by the thin-line sweep).
     const dir = tmpDir();
     const src = path.join(dir, 'stack.md');
-    fs.writeFileSync(src, '---\ntheme: cuoio\n---\n\n## Stack\n\n<div style="position:relative;width:600px;height:300px"><svg width="400" height="200"><rect x="0" y="0" width="400" height="200" fill="#c00"/></svg><div style="position:absolute;left:0;top:100px;width:600px;height:200px;background:#fff"></div></div>\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\n---\n\n## Stack\n\n<div style="position:relative;width:600px;height:300px"><svg width="400" height="200"><rect x="0" y="0" width="400" height="200" fill="#c00"/></svg><div style="position:absolute;left:0;top:100px;width:600px;height:200px;background:#fff"></div></div>\n');
     const out = path.join(dir, 'stack.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -690,7 +690,7 @@ describe('export-formats', () => {
       // A badge smaller than a grid cell over a big SVG rect: the rect stays in the photo.
       '<div style="position:relative;width:800px;height:400px"><svg width="800" height="400"><rect width="800" height="400" fill="#36c"/></svg><div style="position:absolute;left:130px;top:60px;width:40px;height:20px;background:#e00"></div></div>',
     ];
-    fs.writeFileSync(src, `---\ntheme: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
+    fs.writeFileSync(src, `---\npalette: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
     const out = path.join(dir, 'fourth.pdf'), rep = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -712,7 +712,7 @@ describe('export-formats', () => {
     // span; the writer once ignored both and ran the bar to the edge of the page.
     const dir = tmpDir();
     const src = path.join(dir, 'root.md');
-    fs.writeFileSync(src, '---\ntheme: cuoio\nmath: katex\n---\n\n## Root\n\n$$\\sqrt{x^2+1}$$\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\nmath: katex\n---\n\n## Root\n\n$$\\sqrt{x^2+1}$$\n');
     // Dark pixels in the right quarter of the page, where the formula does not reach.
     const inkRight = (pdf) => {
       const base = pdf.replace(/\.pdf$/, '-g');
@@ -736,7 +736,7 @@ describe('export-formats', () => {
   test('a Mermaid flowchart keeps its edges and arrowheads', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'flow.md');
-    fs.writeFileSync(src, '---\ntheme: indaco\n---\n\n## Flow\n\n```mermaid\nflowchart LR\n  A[Start] --> B[Middle] --> C[End]\n```\n');
+    fs.writeFileSync(src, '---\npalette: indaco\n---\n\n## Flow\n\n```mermaid\nflowchart LR\n  A[Start] --> B[Middle] --> C[End]\n```\n');
     // Ink on the page, 0-255 gray below 160: the edges and arrowheads are most of a small
     // diagram's dark pixels beyond its labels. Mermaid's `stroke-dasharray: 0` once went into
     // the PDF as `[0] 0 d`, which poppler draws as nothing, and every edge vanished.
@@ -776,17 +776,17 @@ describe('export-formats', () => {
     const src = path.join(dir, 'covered.md');
     // A redaction bar over the title band. Chrome's printer hides the title; a writer that drew
     // every word on top of the photo would show it — and let a reader copy it out.
-    fs.writeFileSync(src, '---\nhtml: true\ntheme: indaco\n---\n\n# Classified title\n\n<div style="position:absolute;top:0;left:0;width:100%;height:150px;background:#c0392b;z-index:9"></div>\n');
+    fs.writeFileSync(src, '---\nhtml: true\npalette: indaco\n---\n\n# Classified title\n\n<div style="position:absolute;top:0;left:0;width:100%;height:150px;background:#c0392b;z-index:9"></div>\n');
     const out = path.join(dir, 'covered.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.doesNotMatch(execFileSync('pdftotext', [out, '-'], { encoding: 'utf8' }), /Classified/, 'covered text must not reach the text layer');
   });
 
-  test('a spotlight backdrop fades softly in the PDF (the hard-arc bug this writer began from)', () => {
+  test('a spotlight restraint fades softly in the PDF (the hard-arc bug this writer began from)', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'spot.md');
-    fs.writeFileSync(src, '---\ntheme: cuoio\nfinish: nimbus\nbackdrop: "full spot-tr"\n---\n\n## A spotlight slide\n\nText.\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\nfinish: nimbus full spot-tr\n---\n\n## A spotlight slide\n\nText.\n');
     // The largest step between neighboring pixels below the heading, right of center, where
     // the spotlight's edge crosses: a soft fade moves a level or two, a drawn arc jumps.
     const maxStep = (pdf) => {
@@ -802,7 +802,7 @@ describe('export-formats', () => {
     };
     // A control the writer draws itself: a black box across the measured band, a hard vector edge on every platform.
     const edgeSrc = path.join(dir, 'edge.md');
-    fs.writeFileSync(edgeSrc, '---\nhtml: true\ntheme: cuoio\n---\n\n## A hard edge\n\nText.\n\n<div style="position:absolute;left:68%;top:38%;width:22%;height:14%;background:#000"></div>\n');
+    fs.writeFileSync(edgeSrc, '---\nhtml: true\npalette: cuoio\n---\n\n## A hard edge\n\nText.\n\n<div style="position:absolute;left:68%;top:38%;width:22%;height:14%;background:#000"></div>\n');
     const mine = path.join(dir, 'writer.pdf'), chrome = path.join(dir, 'chrome.pdf'), edge = path.join(dir, 'edge.pdf');
     for (const [from, out, extra] of [[src, mine, []], [src, chrome, ['--chrome-pdf']], [edgeSrc, edge, []]]) {
       const r = runNodeSync(EMULATOR, [from, out, '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
@@ -1423,12 +1423,12 @@ describe('export-formats', () => {
     const manifest = JSON.parse(await zip.file('deck/manifest.json').async('string'));
     assert.equal(manifest.colorMode, 'dark');
     assert.equal(manifest.svgBackground, 'dark');
-    // Every extracted SVG carries the full-bleed dark backdrop rect.
+    // Every extracted SVG carries the full-bleed dark background rect.
     const svgNames = Object.keys(zip.files).filter((n) => /assets\/.+\.svg$/.test(n));
     assert.ok(svgNames.length >= 1, 'expected at least one SVG asset');
     for (const n of svgNames) {
       const svg = await zip.file(n).async('string');
-      assert.match(svg, /<rect x="0" y="0" width="100%" height="100%" fill="#111317"\/>/, `${n} missing dark backdrop`);
+      assert.match(svg, /<rect x="0" y="0" width="100%" height="100%" fill="#111317"\/>/, `${n} missing dark background`);
     }
   });
 
@@ -1459,7 +1459,7 @@ describe('export-formats', () => {
 
     // Same deck, same slide mode (light) — but the print-look chart is RE-RENDERED B&W, so it
     // differs from the as-slides (inherit) chart. This is the whole point of the look.
-    assert.notEqual(printLook.svg, inheritLook.svg, 'print look should re-render the chart, not just re-backdrop it');
+    assert.notEqual(printLook.svg, inheritLook.svg, 'print look should re-render the chart, not just repaint its background');
     // Print charts reference the B&W texture patterns (accessibility-textures `latt-*` ids);
     // the color as-slides chart does not.
     assert.match(printLook.svg, /latt-/, 'print-look chart should carry the B&W texture refs');
@@ -1482,7 +1482,7 @@ describe('export-formats', () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(out));
     const manifest = JSON.parse(await zip.file('deck/manifest.json').async('string'));
     assert.equal(manifest.colorMode, 'print');
-    // transparent background by default → no backdrop rect baked
+    // transparent background by default → no background rect baked
     const svgNames = Object.keys(zip.files).filter((n) => /assets\/.+\.svg$/.test(n));
     for (const n of svgNames) {
       assert.doesNotMatch(await zip.file(n).async('string'), /<rect [^>]*width="100%"[^>]*fill=/);
@@ -1495,7 +1495,7 @@ describe('export-formats', () => {
     // diagram print-safe. Assert the standalone diagram carries dark ink, not the dark-scheme light text.
     const dir = tmpDir();
     const src = path.join(dir, 'darkdeck.md');
-    fs.writeFileSync(src, '---\ntheme: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
+    fs.writeFileSync(src, '---\npalette: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
     const out = path.join(dir, 'deck.zip');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet', '--image-mode', 'dark', '--svg-background', 'print'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -1528,7 +1528,7 @@ describe('export-formats', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'multi.md');
     fs.writeFileSync(src,
-      '---\ntheme: indaco\ncolor-mode: dark\n---\n\n' +
+      '---\npalette: indaco\ncolor-mode: dark\n---\n\n' +
       '# One\n\n```mermaid\nflowchart LR\n  A[Alpha] --> B[Beta]\n```\n\n' +
       '---\n\n# Two\n\n```mermaid\nflowchart LR\n  C[Gamma] --> D[Delta]\n```\n\n' +
       "---\n\n# Three\n\n```mermaid\n%%{init: {'theme':'forest'}}%%\nflowchart LR\n  E[Epsilon] --> F[Zeta]\n```\n");
@@ -1561,7 +1561,7 @@ describe('export-formats', () => {
     // dark ink on light — matching a natively light-rendered diagram, not the dark bake.
     const dir = tmpDir();
     const src = path.join(dir, 'darkdeck.md');
-    fs.writeFileSync(src, '---\ntheme: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
+    fs.writeFileSync(src, '---\npalette: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
     const out = path.join(dir, 'deck.zip');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet', '--image-mode', 'dark', '--svg-background', 'light'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -1586,7 +1586,7 @@ describe('export-formats', () => {
     // shipping the dark-baked diagram (white text) on a white canvas. It must still re-render to light.
     const dir = tmpDir();
     const src = path.join(dir, 'darkdeck.md');
-    fs.writeFileSync(src, '---\ntheme: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
+    fs.writeFileSync(src, '---\npalette: indaco\ncolor-mode: dark\n---\n\n# Dark deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
     const out = path.join(dir, 'deck.zip');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet', '--svg-background', 'light'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -1610,7 +1610,7 @@ describe('export-formats', () => {
     // re-renders it with the dark palette's theme vars, so it exports as light text on a dark scheme.
     const dir = tmpDir();
     const src = path.join(dir, 'lightdeck.md');
-    fs.writeFileSync(src, '---\ntheme: indaco\n---\n\n# Light deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
+    fs.writeFileSync(src, '---\npalette: indaco\n---\n\n# Light deck\n\n```mermaid\nflowchart LR\n  A[Start] --> B{Go}\n  B -->|yes| C[Ship]\n```\n');
     const out = path.join(dir, 'deck.zip');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet', '--svg-background', 'dark'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
@@ -1816,7 +1816,7 @@ describe('export-formats', () => {
   test('the exported PDF carries an accessible /Lang + title (WCAG 2.4.2 / 3.1.1)', async () => {
     const dir = tmpDir();
     const src = path.join(dir, 'titled.md');
-    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nlang: fr\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nlang: fr\npalette: indaco\n---\n\n# Hello\n\nSome text.\n');
     const out = path.join(dir, 'titled.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -1833,10 +1833,10 @@ describe('export-formats', () => {
   test('the deck author reaches every PDF writer and the HTML shells, and only when set', async () => {
     const dir = tmpDir();
     const src = path.join(dir, 'authored.md');
-    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nauthor: "Ada  Lovelace & Co"\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nauthor: "Ada  Lovelace & Co"\npalette: indaco\n---\n\n# Hello\n\nSome text.\n');
     const bare = path.join(dir, 'bare.md');
     // A `<meta name="author">` written inside a slide is content, not the deck's author: no writer may take it.
-    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\ntheme: indaco\n---\n\n# Hello\n\n<meta name="author" content="Mallory">\n\nSome text.\n');
+    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\npalette: indaco\n---\n\n# Hello\n\n<meta name="author" content="Mallory">\n\nSome text.\n');
     const { PDFDocument } = require('pdf-lib');
     const render = (input, name, flags) => {
       const out = path.join(dir, name);

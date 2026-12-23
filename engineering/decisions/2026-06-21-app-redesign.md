@@ -28,7 +28,7 @@ the contract; everything else in this doc serves them.**
    yet), so "try it" and "build it" stop being a fork.
 2. **Settings split by scope: deck vs workspace.** A non-modal **Deck Inspector**
    (right side, **collapsed-by-default — the preview is sacred, see PM-4**) owns
-   *this deck* (theme, size, pagination, header/footer, reader/voice prefs,
+   *this deck* (palette, size, pagination, header/footer, reader/voice prefs,
    lenses). One global **Workspace Settings** surface owns *your setup* (AI model +
    tier, cloud auth, spend/budget, standing instructions, prompt caching, deck
    storage). Location encodes scope — the user never wonders "is this per-deck or
@@ -54,7 +54,7 @@ internal migration."
 
 **Carry-over constraints from the shadcn migration (still binding):**
 
-- **No engine touch.** No PR under this effort edits `lib/`, `themes/`, or
+- **No engine touch.** No PR under this effort edits `lib/`, `palettes/`, or
   `dist/`. The slide engine and `lattice.css` are untouched; this is *chrome and
   app IA only*.
 - **Docs-site changes get NO `CHANGELOG.md` entry** — the changelog drives the
@@ -152,7 +152,7 @@ the *recipient*, is the one today's app has no front door for — and the one th
   Markdown, versioned, portable.
 - **Frustrates today:** export mixes source and artifact; no clean "give me the
   Markdown / a portable bundle"; wants to mark up a printout.
-- **Journey:** **Compose** with the editor primary, ⌘K to insert components,
+- **Journey:** **Compose** with the editor primary, ⌘K to insert layouts,
   **Inspector** for size/pagination/header-footer → **Share → Markdown / Marp
   bundle** (the developer group) and **Print source** to red-pen a draft →
   checkpoints in the Inspector history.
@@ -163,9 +163,9 @@ the *recipient*, is the one today's app has no front door for — and the one th
   the layout vocabulary, and she enforces WCAG.
 - **Frustrates today:** the Workbench is a separate destination disconnected from
   where decks are actually made; no shared chrome.
-- **Journey:** **Fabricate** → Theme Studio crafts a palette (live WCAG audit) and
-  Layout Studio authors a CSS-only component → it flows straight into every
-  author's **Inspector** theme list. Rarely authors a full deck; governs the look.
+- **Journey:** **Fabricate** → Palette Studio crafts a palette (live WCAG audit) and
+  Layout Studio authors a CSS-only layout → it flows straight into every
+  author's **Inspector** palette list. Rarely authors a full deck; governs the look.
 - **Lives in:** Fabricate + Workspace Settings (storage/governance).
 
 ### P4 — Marcus, the consultant (client-facing storyteller)
@@ -202,7 +202,7 @@ case for the redesign in one line.
 ## 2. The model — one Studio, three intents
 
 A deck has a lifecycle. You **Compose** it, you **Present/Read** it, and sometimes
-you **Fabricate** the parts it is built from (themes, layouts). Today those are
+you **Fabricate** the parts it is built from (palettes, layouts). Today those are
 three routes; the redesign makes them three *intents* of one workspace, sharing
 identity, chrome, and the deck under the cursor.
 
@@ -221,7 +221,7 @@ identity, chrome, and the deck under the cursor.
 - **One lean top bar (PM-5 → v3 / §16, refined by the §17 red-team).** **Compose
   is home; `▶ Present` is a verb** — a button that enters the full-screen
   reader/presentation and exits (not a persistent toggle, §17 W-4). The **brand is
-  a launcher** opening Decks · **Fabricate (Theme & Layout Studio)** · New — so
+  a launcher** opening Decks · **Fabricate (Palette & Layout Studio)** · New — so
   Fabricate stays discoverable without being a false deck-mode peer (§17 W-2). One
   ~54px bar, same on desktop/tablet/mobile (no top↔bottom relocation). This
   *replaces* the nav "Tools" disclosure and every per-app navigation idiom.
@@ -233,8 +233,8 @@ identity, chrome, and the deck under the cursor.
     switch / new / rename (replaces the Drawing Board's Decks-drawer gateway).
   - **Center = the active intent's primary actions** — this is the
     "context-sensitive menu bar." It re-fills by intent: Compose → Architect
-    toggle · insert component · preview toggle; Present → play · rehearse · voice;
-    Fabricate → Theme ⇄ Layout faculty switch · validate. One bar, content
+    toggle · insert layout · preview toggle; Present → play · rehearse · voice;
+    Fabricate → Palette ⇄ Layout faculty switch · validate. One bar, content
     swapped — not N bespoke bars.
   - **Right = always-present shared chrome** — palette/theme · **Share** ·
     Workspace Settings · account. Constant across every intent, so the
@@ -254,7 +254,7 @@ identity, chrome, and the deck under the cursor.
 
 The universal command palette already exists (`CommandMenu.tsx`). Elevate it from
 "navigate + search docs" to the **"type what you want"** spine: insert a
-component, change theme, run an export, jump to a deck, switch intent, start
+layout, change palette, run an export, jump to a deck, switch intent, start
 read-aloud. Every AppBar action is *also* a palette command. This is the deepest
 click-minimizer: power users never touch a toolbar.
 
@@ -264,12 +264,12 @@ click-minimizer: power users never touch a toolbar.
 |---|---|---|
 | Playground | **Compose, zero-setup entry state** | No deck saved yet; fast, no commitment. Save/name → it joins your Library and is just "a deck in Compose." Kills the Playground-vs-Drawing-Board fork. |
 | Drawing Board | **Compose, full state** (+ feeds Present) | Its 3-pane editor/preview is the Compose work surface; Architect → left aside; Present/Practice → the Present intent. |
-| Workbench | **Fabricate** intent | Theme Studio + Layout Studio become the Fabricate work surface, faculty switch in the AppBar center. |
+| Workbench | **Fabricate** intent | Palette Studio + Layout Studio become the Fabricate work surface, faculty switch in the AppBar center. |
 | Decks drawer | **Library** (a future 4th tab + AppBar deck switcher) | Space axis (switch/new) in the switcher; time axis (checkpoints) in the Inspector's history. |
 | Deck-Setup drawer | **Deck Inspector** | Non-modal, persistent. |
 | Settings drawer (AI/cloud/spend) | **Workspace Settings** | One global surface (§4). |
 | Export dropdown | **Share** surface (§5) | Two intents, both print targets. |
-| Components reference, Landing, Docs | **unchanged** | Landing's visual language is the *source* the Studio extends (§8); the reference and Starlight docs stay as they are. |
+| Layouts reference, Landing, Docs | **unchanged** | Landing's visual language is the *source* the Studio extends (§8); the reference and Starlight docs stay as they are. |
 
 ## 2.4 Mockups (high-fidelity — real tokens, real type)
 
@@ -287,7 +287,7 @@ Full index + rebuild steps: [`mockups/README.md`](./2026-06-21-app-redesign/mock
 | Mockup (v2-tabs) | Shows | Width / mode |
 |---|---|---|
 | [`compose.png`](./2026-06-21-app-redesign/mockups/v2-tabs/compose.png) | Compose: top-tab intents · context bar · Architect aside · editor + preview · Deck Inspector (Look / Read / **Lenses**) | 1440 · light |
-| [`fabricate.png`](./2026-06-21-app-redesign/mockups/v2-tabs/fabricate.png) | Fabricate (Workbench): Theme Studio — 4 core colours → 18-token derived contract → live WCAG audit → live specimen + auto dark | 1440 · light |
+| [`fabricate.png`](./2026-06-21-app-redesign/mockups/v2-tabs/fabricate.png) | Fabricate (Workbench): Palette Studio — 4 core colours → 18-token derived contract → live WCAG audit → live specimen + auto dark | 1440 · light |
 | [`present.png`](./2026-06-21-app-redesign/mockups/v2-tabs/present.png) | Present: the reader — **read-aloud with synchronized highlight**, reader-facing **lens switch**, the play/scrub dock | 1440 · dark |
 | [`share.png`](./2026-06-21-app-redesign/mockups/v2-tabs/share.png) | The Share sheet: **hand off the deck** (Present link · PDF · PPTX · Print deck) vs **hand off the source** (Markdown · Marp bundle · **Print source**) | 1440 · light |
 | [`settings.png`](./2026-06-21-app-redesign/mockups/v2-tabs/settings.png) | Workspace Settings ("your setup"): generation tier · OpenRouter connect · spend + budget — distinct from the deck Inspector ("this deck") | 1440 · light |
@@ -330,7 +330,7 @@ tablet/mobile are layout-identical and were not re-cut (PM-14).
 
 ## 3. The chrome contract — the `StudioShell`
 
-One component, `StudioShell`, owns the top-tab intent bar + slotted AppBar +
+One layout, `StudioShell`, owns the top-tab intent bar + slotted AppBar +
 collapsible Inspector and renders `{children}` as the work surface. Every intent
 mounts inside it; the irreducible engine pieces are *wrapped*, slotted into the
 surface, never reimplemented (carry-over rule).
@@ -398,9 +398,9 @@ The palette control inside the Inspector keeps the Drawing Board's
 deck-theme-writing semantics (a pick writes the deck's `theme:` line via the
 existing `window.__dbChrome` bus) — distinct from the *site* palette control in
 the right chrome, which restyles the app. Both can coexist: app chrome vs deck
-theme are genuinely different objects. (We make the distinction legible rather
+palette are genuinely different objects. (We make the distinction legible rather
 than hiding it: the right-chrome palette restyles the Studio; the Inspector's
-theme field restyles the *deck*.)
+palette field restyles the *deck*.)
 
 ### 4.2 Workspace Settings (one global surface)
 
@@ -525,7 +525,7 @@ Studio does **not** require an SPA rewrite, and forcing one would violate
    established).
 3. **Nav change:** the "Tools" disclosure (Playground/Drawing Board/Workbench)
    collapses to a single **"Open Studio"** primary entry in `nav.mjs`. Docs,
-   Components, Features, Comparison are unchanged.
+   Layouts, Features, Comparison are unchanged.
 4. **Landing is untouched** in structure — it is the funnel and the visual
    source-of-truth (§8). Its CTAs simply point at the Studio.
 
@@ -540,7 +540,7 @@ not introduce a second language (HARD RULES 3, 11, 15).
   it to the local faces too.
 - **Color:** the palette token bridge only (`var(--token)`), all 14 palettes ×
   light/dark; zero hex in chrome CSS.
-- **Primitives & icons:** the 16 shadcn `ui/` components + lucide only. No new
+- **Primitives & icons:** the 16 shadcn `ui/` components + lucide only. No new <!-- rename-vocabulary: keep (a React component) -->
   widget, no new icon set.
 - **Density:** marketing uses generous `clamp()` spacing; apps need a tighter
   tier. Introduce **app-density spacing tokens** (`--app-gap-*`) as the compact
@@ -584,7 +584,7 @@ change is done without `tools/screenshot.js` evidence at all three widths).
 
 | Redesign piece | Built from (reuse) | Net-new |
 |---|---|---|
-| StudioShell | layout CSS + `.lx-ui` scope | the shell component (slots) |
+| StudioShell | layout CSS + `.lx-ui` scope | the shell layout (slots) |
 | Intent tabs (top; bottom bar on mobile) | `Tabs`/`Button` + lucide | the tab strip + mobile bottom bar |
 | AppBar (slotted) | `Button`/`DropdownMenu`/`Tabs` | the 3-slot contract |
 | Deck switcher | `Popover` + `Command` | — |
@@ -706,7 +706,7 @@ win re-gates.**
 - **Win 0 — The de-risking spike (buy evidence, not a shell).** Prove the
   *hardest* assumption cheaply: wrap the **simplest** surface (Playground, the
   `LatticePlayground` bus) in a throwaway `StudioShell` + adapter, behind a
-  **written kill-criterion** (e.g. "the adapter drives render + theme + export
+  **written kill-criterion** (e.g. "the adapter drives render + palette + export
   without forking the bus, in < N days; preview stays legible at 1280px"). Also
   spike PM-7 (can Kokoro/OpenRouter emit timing marks?) on paper. **Exit:** either
   a green light to start Win 1 with the adapter pattern proven, or a documented
@@ -763,8 +763,8 @@ merge-authorization gate (CLAUDE.md), then post the standup.
    updating internal references in-PR (PM-9) and pinning the OAuth path first
    (PM-8). Say if you'd rather pull it forward.
 5. **Does the right-chrome (app) palette stay, given the Inspector owns deck
-   theme?** Plan keeps both (app chrome vs deck theme are different objects); say
-   if you'd rather the Studio chrome simply follow the deck theme.
+   palette?** Plan keeps both (app chrome vs deck palette are different objects); say
+   if you'd rather the Studio chrome simply follow the deck palette.
 6. **Scope of approval (PM-2).** Confirm that merging this plan authorizes only
    **Win 0 (the spike)**, with each later win re-gated — not the full 8-win program.
 
@@ -805,7 +805,7 @@ merge-authorization gate (CLAUDE.md), then post the standup.
   PM-I / Win 1 / §13-4 reworded.
 - 2026-06-21 — **Mockups v2 + v1/v2 organisation (author: "I love it").** Refreshed
   the set to the recommended **top-tab** shell (Playfair wordmark + avatar; PM-5),
-  added the missing **Fabricate / Theme Studio** screen, and kept the **v1 rail**
+  added the missing **Fabricate / Palette Studio** screen, and kept the **v1 rail**
   set for the open fork. Reorganised `mockups/` into `v1-rail/`, `v2-tabs/`,
   `compare/` (annotated side-by-side), and `src/` (rebuildable); §2.4 repointed.
 - 2026-06-21 — **Full mobile mockups (v1 + v2).** Added complete 390×844 mobile
@@ -907,7 +907,7 @@ amend it:
 - **V-3 — Tabs imply peers; the intents are a pipeline.** Compose→Present→Fabricate
   is a lifecycle, not parallel sections you bounce between.
 - **V-4 — Fabricate isn't a deck mode.** Compose/Present are about *a deck*;
-  Fabricate is about *themes/components* (no deck). v2's deck-context row sits,
+  Fabricate is about *palettes/components* (no deck). v2's deck-context row sits,
   contradictorily, under a non-deck tab.
 - **V-5 — Two metaphors for one control:** top tabs on desktop, bottom bar on
   mobile — the switch relocates top↔bottom across devices.
@@ -976,7 +976,7 @@ inversion loop itself had become the risk.
   Removes the false-sibling toggle and a bar element. (Refines §16's
   `Compose|Present` toggle.)
 - **W-2 → Fabricate gets a discoverable, labelled home in the brand *launcher*
-  menu** (Decks · **Fabricate — Theme & Layout Studio** · New), *not* the settings
+  menu** (Decks · **Fabricate — Palette & Layout Studio** · New), *not* the settings
   gear. Discoverable for the brand steward; still not a false deck-mode peer.
 - **W-1, W-3, W-5, W-6, W-7 → Win-0 / early-build validation gates, not redesigns:**
   bar must not overflow at 1280px + 40-char title (W-1); Inspector default +

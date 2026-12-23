@@ -58,7 +58,7 @@ function withAssets(md) {
 // writes each reference shape the engine resolves: markdown image, background image, `<img>`,
 // a CSS `url(asset:…)` in a directive, an SVG value, and a name the map does not hold.
 const SHAPES = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{layout=content} -->

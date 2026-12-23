@@ -12,7 +12,7 @@
  * soft 4 / hard 6 at square and overflows at 4.
  *
  * The experiment is calibrate-density's, with the variable swapped: hold the
- * words per element at the component's declared `density.soft` (its editorial
+ * words per element at the layout's declared `density.soft` (its editorial
  * target — the shape an author is told to write), and grow the element COUNT
  * one slide at a time. The first count that trips the overflow probe is the
  * geometric break point; the capacity ceiling is the count below it.
@@ -24,12 +24,12 @@
  * them. It prints the bound and flags any declared value that exceeds it.
  *
  * Usage:
- *   node tools/calibrate-capacity.js <component> [--family wide,square,tall,strip]
+ *   node tools/calibrate-capacity.js <layout> [--family wide,square,tall,strip]
  *                                    [--words N|soft|hard] [--max N] [--scale l|xl|2xl] [--eyebrow] [--json]
  *                                    [--variant "takeaway"] [--insight] [--heading-lines N] [--size 4k]
  *
  *   --variant  appends class tokens to every probe slide (`list takeaway`), so a register that
- *              holds more or less than the bare component gets its own row.
+ *              holds more or less than the bare layout gets its own row.
  *   --heading-lines N  writes each probe's heading as a sentence lint wraps to N lines at the
  *              measured venue (lint-core `wrapLines`), instead of the rig's one-line heading. For
  *              `code`, whose pane loses one to two lines to each extra heading line: the manifest's
@@ -47,7 +47,7 @@
  *              each register's point roles, the cost of a point and the column's budget, at all four
  *              venues in one run (tools/lib/calibrate-points.js). It is the manifest's
  *              `venueCapacity.points`; only `--json` applies.
- *   --rows     measures the LINE GEOMETRY of a list or card component (list, cards-grid,
+ *   --rows     measures the LINE GEOMETRY of a list or card layout (list, cards-grid,
  *              list-steps and its badge, `vertical` and `capsule` registers, compare-prose, cycle)
  *              instead of its element count: each register's item roles (title, body)
  *              in characters a line and px a line, the cost of a row, and the slide's budget, at
@@ -55,14 +55,14 @@
  *              `venueCapacity.rows`; only `--json` applies.
  *   node tools/calibrate-capacity.js --all [--family square]
  *
- *   node tools/calibrate-capacity.js <component>|--all --pane side|stack [--share N]
+ *   node tools/calibrate-capacity.js <layout>|--all --pane side|stack [--share N]
  *
  * PANE MODE (`--pane`) measures the same ceiling inside a PANE (lib/core/panes.js) instead
- * of a whole slide: each step is a 16:9 panes slide with the component in the first pane at
+ * of a whole slide: each step is a 16:9 panes slide with the layout in the first pane at
  * its basis share (`--share`, default its `pane.budget.at`, else 50; a stack splits
  * 50/50) and one short line of `content` in the second. The overflow probe already treats a
  * pane's inner `.cell-stage` as a clipping cell, so a clipped pane flags its page. Each element
- * is held at HALF the component's `density.soft` (a pane's content is written tighter). The
+ * is held at HALF the layout's `density.soft` (a pane's content is written tighter). The
  * number it bounds is the manifest's `pane.budget.<side|stack>.hard`.
  *
  * THE SIGNAL. A step fails when it clips (the OVERFLOW line, or CONTENT CLIPPED for a box that
@@ -134,8 +134,8 @@ for (const f of TARGET_FAMILIES) {
 }
 
 /**
- * Every component this rig can author elements for. Deliberately NOT limited to
- * those already declaring a capacity — a component with no `capacity` block is
+ * Every layout this rig can author elements for. Deliberately NOT limited to
+ * those already declaring a capacity — a layout with no `capacity` block is
  * exactly the one whose ceiling nobody has measured, so it is the most useful to
  * report, and the backfill (contract §5 step 10) needs the number.
  */
@@ -143,11 +143,11 @@ function calibratable() {
   return Object.keys(BUILDERS).filter((name) => findManifest(name)).sort();
 }
 
-// A value that belongs to a flag (`--scale xl`, `--words 12`) is not a component name.
+// A value that belongs to a flag (`--scale xl`, `--words 12`) is not a layout name.
 const VALUE_FLAGS = new Set(['--family', '--words', '--max', '--scale', '--variant', '--heading-lines', '--size']);
 const named = argv.find((a, i) => !a.startsWith('--') && !FAMILIES.includes(a) && !VALUE_FLAGS.has(argv[i - 1]));
 if (!has('all') && !named) {
-  die('Usage: node tools/calibrate-capacity.js <component> [--family square] [--all]');
+  die('Usage: node tools/calibrate-capacity.js <layout> [--family square] [--all]');
 }
 const components = has('all') ? calibratable() : [named];
 
@@ -175,7 +175,7 @@ if (has('points')) {
 
 // ── ROWS MODE ────────────────────────────────────────────────────────────────────
 // A word row cannot see where a line breaks: a title over a body takes two lines whatever its
-// length (Amendment (7)). `--rows` measures a list or card component's line geometry —
+// length (Amendment (7)). `--rows` measures a list or card layout's line geometry —
 // tools/lib/calibrate-rows.js, its own process for the same reason as `--panel`.
 if (has('rows')) {
   if (VARIANT || SCALE || has('max')) die('--rows measures every register at every venue in one run; drop --variant / --scale / --max.');
@@ -183,7 +183,7 @@ if (has('rows')) {
   process.exit(r.status ?? 1);
 }
 
-// No silent caps: an `--all` run that quietly omits four components reads as
+// No silent caps: an `--all` run that quietly omits four layouts reads as
 // "everything is covered". Say what was dropped and why, before the numbers.
 if (has('all') && !JSON_OUT) {
   const skipped = Object.entries(NOT_COUNT_CALIBRATABLE).filter(([n]) => findManifest(n));
@@ -194,7 +194,7 @@ if (has('all') && !JSON_OUT) {
 }
 
 /**
- * The declared per-family capacity, falling back to the component-level block.
+ * The declared per-family capacity, falling back to the layout-level block.
  * `adapt.capacity.<family>` is the finer form (the box shape decides how much
  * fits); the flat `capacity` is the legacy single number.
  */
@@ -215,7 +215,7 @@ function scaleDeclared(manifest, wordsPer) {
   return v == null ? null : { hard: v, source: `venueCapacity.byWords[${wordsPer}].${venue}` };
 }
 
-/** The pane share a component is budgeted at: its `pane.budget.at` (default 50), or `--share`. */
+/** The pane share a layout is budgeted at: its `pane.budget.at` (default 50), or `--share`. */
 function paneShare(manifest) {
   if (PANE === 'stack') return 50;
   if (SHARE_OVERRIDE) return parseInt(SHARE_OVERRIDE, 10);
@@ -296,13 +296,13 @@ for (const comp of components) {
   if (!BUILDERS[comp]) {
     die(`No element builder for '${comp}'. Add one to tools/lib/calibrate-core.js BUILDERS (covers: ${Object.keys(BUILDERS).sort().join(', ')}).`);
   }
-  // Hold the body at the component's editorial target — the shape authors are
+  // Hold the body at the layout's editorial target — the shape authors are
   // told to write. Calibrating at a longer body would measure a stricter
   // ceiling than the contract actually promises.
-  // `--words soft|hard` reads the component's own density block, so one `--all` run can
-  // measure every component at the same point of ITS budget rather than one global count.
+  // `--words soft|hard` reads the layout's own density block, so one `--all` run can
+  // measure every layout at the same point of ITS budget rather than one global count.
   // A PANE is half a slide, and its content is written tighter than a whole slide's: pane mode
-  // holds each element at HALF the component's density (rounded up), the shape a pane's author
+  // holds each element at HALF the layout's density (rounded up), the shape a pane's author
   // is told to write (lib/base/base.docs.md § Panes).
   const slideWords = parseInt(manifest.density?.soft || 12, 10);
   const wordsPer = parseInt((WORDS_OVERRIDE === 'soft' || WORDS_OVERRIDE === 'hard'

@@ -14,7 +14,7 @@ import { expect, gotoStudio, persistedSource, setEditorContent, test } from './s
 const COMPOSE = 'Compose — rich editor';
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=obligation-matrix} -->', '', '## Duties by regime.', '',
 	'| Regime | Notice | Export |', '| --- | :---: | :---: |',
 	'| GDPR | [x] | [!] |', '| CCPA | [?] | [ ] |', '| LGPD | [-] | [/] |', '',

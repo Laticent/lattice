@@ -82,7 +82,7 @@ export const ARTICLE_ROOT = '.st-read-article';
  * TWO markers, not three, and the two omissions are deliberate.
  *
  * `data-sc-model` (state-chart) is NOT here. A state-chart is in
- * `SPATIAL_PLACEHOLDER_COMPONENTS`, and `projectDeckToProse` takes that branch first — so the
+ * `SPATIAL_PLACEHOLDER_LAYOUTS`, and `projectDeckToProse` takes that branch first — so the
  * slide projects to its placeholder (plus the description the transform already wrote into
  * the static render) whether or not anything was baked. Gating on it bought a byte-identical
  * article for the full bake cost, on 8 of the shipped example decks. An independent checker

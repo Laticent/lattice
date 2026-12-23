@@ -181,8 +181,8 @@ list and budget as the others. Adding one changes a canonical doc's contract, so
 
 | Desk (as first proposed) | Owns | Builds on | First pass |
 |---|---|---|---|
-| 🚀 Frontier | new product work run as **missions**: a multi-PR feature with a goal, waves and a definition of done (the Studio presets work is today's example) | the presets coordinator's plan-then-waves shape; the `design-competition` workflow for wide design forks | write each live mission's plan as a note, give every wave an owner, report progress on the board |
-| ✨ Polish | the 10/10 boardroom bar on what already ships: the gallery, themes, the docs site at three widths | CLAUDE.md QUALITY BAR, `engineering/visual-review.md`, `tools/pixel-check.js`, `tools/screenshot.js` | sweep one surface, file each shortfall with a screenshot, start fix sessions for the worst |
+| 🚀 Frontier | new product work run as **missions**: a multi-PR feature with a goal, waves and a definition of done (the Studio themes work is today's example) | the themes coordinator's plan-then-waves shape; the `design-competition` workflow for wide design forks | write each live mission's plan as a note, give every wave an owner, report progress on the board |
+| ✨ Polish | the 10/10 boardroom bar on what already ships: the gallery, palettes, the docs site at three widths | CLAUDE.md QUALITY BAR, `engineering/visual-review.md`, `tools/pixel-check.js`, `tools/screenshot.js` | sweep one surface, file each shortfall with a screenshot, start fix sessions for the worst |
 | 〰️ Jank | layouts that move when content grows: drift, collision, crowding | `engineering/jank.md`, `npm run check:jank` | run it across the catalog, rank by how often a real deck hits it, own each fix |
 | 🔥 Torture (built, below, beside a separate stress desk) | breaking things on purpose: huge decks, hostile input, memory and long sessions, slow devices | `tools/perf-torture/`, the fuzz tests, the iOS and Windows platform suites, the warm `/harness` runner | torture one Studio cycle per pass and route each break to its lane |
 

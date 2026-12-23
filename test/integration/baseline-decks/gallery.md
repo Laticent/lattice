@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: mustard
+palette: mustard
 pagination: true
 header: "Lattice · Layout Gallery"
 ---

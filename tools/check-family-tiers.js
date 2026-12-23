@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * check-family-tiers — does each adaptive family tier actually FIRE at each deck
- * size, and reflow the way the component intends?
+ * size, and reflow the way the layout intends?
  *
  * This is the gate #1218 needed and did not have. The old
  * `check-adaptive-families.js` compared two CLASSIFIERS (the JS verdict against a
@@ -15,28 +15,28 @@
  * here, whatever the cause — a bad selector, a lost stamp, a cascade change.
  *
  * TWO HALVES, because the first one alone is not enough. The probe half above
- * reads three components at four sizes, so it proves the MECHANISM works — but
- * it cannot see a clip, and it says nothing about the other 27 components whose
+ * reads three layouts at four sizes, so it proves the MECHANISM works — but
+ * it cannot see a clip, and it says nothing about the other 27 layouts whose
  * square tier fired for the first time in #1218. A red-team pass found exactly
  * that hole: `cycle`, `authority-chain` and `regulatory-update` rendered clean on
  * `main` and CLIPPED on the branch, with this gate, `build:check`, `npm test` and
  * `lint:deck` all green.
  *
  * So the second half is an OVERFLOW ORACLE. It renders one gallery slide per
- * family-reflowing component at every family size and records which components
+ * family-reflowing layout at every family size and records which layouts
  * clip, against a committed baseline (`test/oracle/family-overflow.json`). A NEW
  * clip fails; a clip that disappears fails too, asking to be re-blessed, so the
- * record cannot rot. Keyed on component NAME, not page number, so inserting a
+ * record cannot rot. Keyed on layout NAME, not page number, so inserting a
  * slide does not churn the record.
  *
  * The baseline is not "zero" — several gallery slides already overflow at square
  * on `main`. The oracle's job is to freeze that set, not to assert it is empty.
  *
  * A THIRD half, added for #1234 group E: the CONFORMANCE pass. The probe above reads
- * three hand-picked components, and the oracle covers all 33 but records only whether
- * they CLIP — so for 30 of 33 components nothing checked that their `[data-family]`
+ * three hand-picked layouts, and the oracle covers all 33 but records only whether
+ * they CLIP — so for 30 of 33 layouts nothing checked that their `[data-family]`
  * rules do anything at all. That is the same shape of hole as the one in the first
- * paragraph. `--conformance` derives, per (component × @size), whether the tier MATCHED
+ * paragraph. `--conformance` derives, per (layout × @size), whether the tier MATCHED
  * and whether it CHANGED a computed value against the `wide` baseline, and freezes the
  * result in `test/oracle/family-conformance.json`.
  *
@@ -46,7 +46,7 @@
  *        node tools/check-family-tiers.js --presets   # what differs per @size:
  *          family, orientation, --canvas-scale, measured body/h2 px (report only)
  *        node tools/check-family-tiers.js --conformance [--bless]
- *          does every component's family tier actually fire? 165 derived cells from the
+ *          does every layout's family tier actually fire? 165 derived cells from the
  *          same five sweep renders the clip oracle needs (npm run check:family-conformance)
  * Exit 1 on any disagreement; skips loudly with no Chromium.
  */
@@ -70,7 +70,7 @@ const ROOT = process.cwd();
 // Without the stats probe, decision and matrix-2x2 now expect the same thing at
 // wide and square, so the harness would pass even with the stamp broken.
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=decision} -->
@@ -114,7 +114,7 @@ theme: indaco
 // One entry per registered non-landscape @size, not one per FAMILY — `portrait`
 // and `story` are both `tall`, and covering only one of them was a real hole.
 // A clip is a function of the BOX, not the family: `story` is 570px taller than
-// `portrait` at the same width, so the same component can clip in one and not the
+// `portrait` at the same width, so the same layout can clip in one and not the
 // other. Measured while auditing this note — `kpi` clips 7 gallery slides at
 // portrait and 0 at story. Family-KEYED behavior must be identical across the two
 // (that is the model's whole claim, and the probe below asserts it); OVERFLOW must
@@ -132,7 +132,7 @@ const ORACLE = path.join(ROOT, 'test', 'oracle', 'family-overflow.json');
 const SPLIT_ORACLE = path.join(ROOT, 'test', 'oracle', 'split-oracle.json');
 
 /**
- * `{ <component>: { enrolled } }` — which components paginate instead of clipping once
+ * `{ <layout>: { enrolled } }` — which layouts paginate instead of clipping once
  * `autosplit: on`. Read by BOTH the verdict below and `--ladder`, because they are asking
  * the same question and a second copy of the path is a second thing to drift.
  */
@@ -141,18 +141,18 @@ function splitEnrollment() {
 }
 const BLESS = process.argv.includes('--bless');
 
-/** Every component whose stylesheet carries a box-reflow rule: a `[data-family]` selector, or a
+/** Every layout whose stylesheet carries a box-reflow rule: a `[data-family]` selector, or a
  *  text-room `@container lattice (width < …)` query (base.elements.css), which is where a
- *  component's family rules moved to on 2026-10-29. Without the second, a component that moved
+ *  layout's family rules moved to on 2026-10-29. Without the second, a layout that moved
  *  would silently leave this roster. */
-function familyReflowingComponents() {
+function familyReflowingLayouts() {
   const out = new Set();
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) { walk(p); continue; }
       if (!p.endsWith('.css')) continue;
-      // Comment-stripped: a `[data-family]` quoted in prose is not a rule. Two mechanisms reflow a component by the
+      // Comment-stripped: a `[data-family]` quoted in prose is not a rule. Two mechanisms reflow a layout by the
       // page: the deck's `data-family` stamp, and a `@container lattice` query on the room the slide has (#2988's
       // text-room threshold), which #3131 moved kanban and roadmap onto. Reading only the first dropped both from the
       // roster as if they had stopped reflowing, and never saw journey, which has only ever used the second.
@@ -161,12 +161,12 @@ function familyReflowingComponents() {
       }
     }
   };
-  // Every component root, the plugins' kinds (the chart kinds) included.
-  for (const root of require('../lib/packages/fs.js').componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
-  // Real components only. `_chart-family` is a SHARED stylesheet directory, not a
-  // component — it has no manifest and no slide, so rostering it was a phantom
+  // Every layout root, the plugins' kinds (the chart kinds) included.
+  for (const root of require('../lib/packages/fs.js').layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
+  // Real layouts only. `_chart-family` is a SHARED stylesheet directory, not a
+  // layout — it has no manifest and no slide, so rostering it was a phantom
   // entry the record then claimed coverage for.
-  const real = new Set(require('../lib/components').loadAll().map((m) => m.name));
+  const real = new Set(require('../lib/layouts').loadAll().map((m) => m.name));
   return [...out].filter((c) => real.has(c)).sort();
 }
 
@@ -174,7 +174,7 @@ function familyReflowingComponents() {
 /**
  * Read the `_class:` directive's TOKENS out of a slide body.
  *
- * By value, not by substring. An earlier cut built a RegExp per component from its name
+ * By value, not by substring. An earlier cut built a RegExp per layout from its name
  * with only `-` hand-escaped, which CodeQL flagged (incomplete escaping) and which would
  * misfire on any name carrying a regex metacharacter. Comparing tokens has no escaping
  * problem to get wrong, and it is also more accurate: a substring match would let `list`
@@ -191,33 +191,33 @@ function classTokens(slide) {
 
 let CANDIDATE_CACHE = null;
 /**
- * Every gallery slide that names component `c`, in preference order: the shared baseline
- * deck first, then the component's own `<c>.gallery.md`.
+ * Every gallery slide that names layout `c`, in preference order: the shared baseline
+ * deck first, then the layout's own `<c>.gallery.md`.
  *
  * The baseline deck leads because HARD RULE #8 keeps feature work out of the six
  * long-running galleries, so a slide there is the stable choice — and it is the slide an
  * author following the docs writes first.
  *
- * The component's own gallery is a FALL BACK rather than a reason to add slides to the
- * baseline deck (again #8), and a component with neither is a hard error. Silently
- * skipping is how the record came to claim 34 components while rendering 31: `premise`
- * and `video` have no baseline slide, so the two components a change gave new reflows
+ * The layout's own gallery is a FALL BACK rather than a reason to add slides to the
+ * baseline deck (again #8), and a layout with neither is a hard error. Silently
+ * skipping is how the record came to claim 34 layouts while rendering 31: `premise`
+ * and `video` have no baseline slide, so the two layouts a change gave new reflows
  * were the two it never measured — which is exactly why a regression that put premise's
  * own `<h2>` off the top of the frame passed every gate.
  */
 function galleryCandidates(c) {
   if (!CANDIDATE_CACHE) {
     CANDIDATE_CACHE = new Map();
-    const { componentDir, loadAll } = require('../lib/components');
+    const { layoutDir, loadAll } = require('../lib/layouts');
     const gallery = fs.readFileSync(path.join(ROOT, 'test', 'integration', 'baseline-decks', 'gallery.md'), 'utf8');
     const baseline = writtenSlides(gallery).map((s) => ({ s, tokens: classTokens(s) }));
     for (const m of loadAll()) {
       const own = [];
-      const p = path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${m.name}.gallery.md`);
+      const p = path.join(layoutDir(m, path.join(ROOT, 'lib', 'layouts')), `${m.name}.gallery.md`);
       if (fs.existsSync(p)) {
         for (const s of writtenSlides(fs.readFileSync(p, 'utf8'))) {
           const tokens = classTokens(s);
-          // `title` slides are the gallery's own chapter headings, not the component.
+          // `title` slides are the gallery's own chapter headings, not the layout.
           if (tokens.has(m.name) && !tokens.has('title')) own.push({ s, tokens });
         }
       }
@@ -236,21 +236,21 @@ function deckSource(size, bodies) {
   // `--no-split` flag at the call site below rather than with a line in the deck. Without
   // it the sweep would paginate, the 1:1 page↔slide mapping would break, and the record
   // would quietly start measuring something else entirely.
-  return `---\nmarp: true\ntheme: indaco\nsize: ${size}\npagination: true\n---\n\n`
+  return `---\nmarp: true\npalette: indaco\nsize: ${size}\npagination: true\n---\n\n`
     + bodies.join('\n\n---\n\n') + '\n';
 }
 
 /**
- * THE CLIP ROSTER — one gallery slide per component, the FIRST candidate.
+ * THE CLIP ROSTER — one gallery slide per layout, the FIRST candidate.
  *
- * The question this deck answers is "does this component's canonical slide overflow at
+ * The question this deck answers is "does this layout's canonical slide overflow at
  * this @size", so it wants the slide an author is most likely to write, held STABLE
  * across unrelated edits. `galleryCandidates` already orders baseline-first for exactly
  * that reason, so first-wins is the answer — not a score.
  *
  * A previous cut had this roster follow the CONFORMANCE score below, on the theory that
  * both passes want "the slide that exercises the reflow". They do not, and the cost was
- * concrete: it moved seven components off the #8-protected baseline deck onto their own
+ * concrete: it moved seven layouts off the #8-protected baseline deck onto their own
  * galleries (which ordinary feature work edits freely), dropped four verified true
  * positives from the record, and blessed four new ones — including `math`, whose hero
  * equation runs 1884px off a portrait canvas with `enrolled: false`, i.e. no split
@@ -266,8 +266,8 @@ function clipDeck(size, comps) {
   if (unrenderable.length) {
     throw new Error(
       `family-overflow oracle: no slide to render for ${unrenderable.join(', ')} — neither the `
-      + 'baseline gallery nor the component\'s own gallery deck has one. The record must not claim '
-      + 'coverage it does not have; give the component a gallery slide or remove it from the roster.',
+      + 'baseline gallery nor the layout\'s own gallery deck has one. The record must not claim '
+      + 'coverage it does not have; give the layout a gallery slide or remove it from the roster.',
     );
   }
   return { src: deckSource(size, picked.map((p) => p.body)), slides: picked };
@@ -277,8 +277,8 @@ function clipDeck(size, comps) {
  * THE CONFORMANCE ROSTER — EVERY gallery slide a family rule could reach.
  *
  * The conformance question is different from the clip question: "does every rule this
- * component ships for this family actually do something", which one slide cannot answer.
- * A component whose reflow is scoped to a variant (`q-and-a`'s rules are scoped `.grid`)
+ * layout ships for this family actually do something", which one slide cannot answer.
+ * A layout whose reflow is scoped to a variant (`q-and-a`'s rules are scoped `.grid`)
  * or scoped AGAINST one (`list-steps`' are `:not(.timeline)`) has rules that the first
  * candidate cannot match — so a one-slide roster reported `unexercised` for a live tier,
  * or worse, let a matched sibling rule vote green for it.
@@ -288,7 +288,7 @@ function clipDeck(size, comps) {
  * the roster is not a judgment call any more, and `unexercised` recovers its real
  * meaning: NO gallery slide anywhere carries what this rule targets.
  *
- * Deduped by slide BODY, because one baseline slide can name two components (the
+ * Deduped by slide BODY, because one baseline slide can name two layouts (the
  * `compare-prose decision` slide is one page serving both) and rendering it twice would
  * measure the same pixels twice.
  */
@@ -302,7 +302,7 @@ function conformanceDeck(size, comps) {
     }
   }
   const slides = [...byBody.values()];
-  if (!slides.length) throw new Error('family-conformance: no gallery slides for any rostered component.');
+  if (!slides.length) throw new Error('family-conformance: no gallery slides for any rostered layout.');
   return { src: deckSource(size, slides.map((s) => s.body)), slides };
 }
 
@@ -353,33 +353,33 @@ function renderSweep(size, deck, tag, { split = false } = {}) {
   return { log, html: pdf.replace(/\.pdf$/, '.html'), slides };
 }
 
-/** The component names whose slide overflowed in one sweep. */
+/** The layout names whose slide overflowed in one sweep. */
 function clippedAt(size, comps) {
   const { log, slides } = renderSweep(size, clipDeck(size, comps), 'clip');
   // The emitted line wraps, so match across it: "⚠ OVERFLOW … pages 3, 7, 11."
   const m = log.match(/OVERFLOW[\s\S]*?pages?\s+([\d,\s]+)/);
   if (!m) return [];
   // Page N is slide N — the front matter emits no slide, and the sweep sets no
-  // `autosplit`, so the 1:1 page↔component mapping holds. A component that split
+  // `autosplit`, so the 1:1 page↔layout mapping holds. A layout that split
   // would break it, which is why a page number past the roster is a hard error.
   return m[1].split(',').map((n) => parseInt(n.trim(), 10)).filter(Boolean).map((n) => {
     const s = slides[n - 1];
-    if (!s) throw new Error(`family-overflow oracle: page ${n} has no component (a slide split?) — the page↔component mapping is broken; fix the sweep before trusting this record.`);
+    if (!s) throw new Error(`family-overflow oracle: page ${n} has no layout (a slide split?) — the page↔layout mapping is broken; fix the sweep before trusting this record.`);
     return s.comps[0];
   }).sort();
 }
 
 function overflowOracle() {
-  const comps = familyReflowingComponents();
+  const comps = familyReflowingLayouts();
   const fresh = {};
   for (const s of SIZES) fresh[s.size] = clippedAt(s.size, comps);
 
   if (BLESS) {
     fs.mkdirSync(path.dirname(ORACLE), { recursive: true });
     // The record carries its own semantics. Without this the `clipped` lists read
-    // as "these components are broken at this size", and they do not mean that: the
+    // as "these layouts are broken at this size", and they do not mean that: the
     // sweep deliberately sets NO `autosplit`, so a clip here is "overflows when the
-    // author has not opted into splitting". Many of these entries are components
+    // author has not opted into splitting". Many of these entries are layouts
     // `split-oracle.json` records as enrolled and splittable — i.e. two blessed
     // records appearing to disagree, reconciled only by a comment in this file. A
     // record that needs an out-of-band comment to read correctly is a trap for
@@ -401,7 +401,7 @@ function overflowOracle() {
       'not run at a landscape @size, so a clip recorded there is the real terminal a reader sees — an',
       'authoring or layout defect to fix, not a baseline. (There is no 4K row: 4K and hd are the same box,',
       'so sweeping both would measure the same thing twice.) WHAT THIS FILE DOES NOT COVER: it renders one',
-      'synthetic per-component slide, not the real galleries, so `hd: []` means "no skeleton clips", NOT',
+      'synthetic per-layout slide, not the real galleries, so `hd: []` means "no skeleton clips", NOT',
       '"nothing clips at landscape" — four galleries and four example decks do. See the wide-clip ratchet',
       'named in engineering/decisions/2026-07-29-autosplit-is-not-a-toggle.md Risks.',
       'Run `node tools/check-family-tiers.js --ladder` for the overlap per @size, and for which',
@@ -410,7 +410,7 @@ function overflowOracle() {
       '570px taller at the same width, and the two clip sets differ substantially.',
     ].join(' ');
     fs.writeFileSync(ORACLE, `${JSON.stringify({ note, components: comps, clipped: fresh }, null, 2)}\n`);
-    console.log(`\nblessed ${path.relative(ROOT, ORACLE)} — ${comps.length} components across ${SIZES.length} families.`);
+    console.log(`\nblessed ${path.relative(ROOT, ORACLE)} — ${comps.length} layouts across ${SIZES.length} families.`);
     return 0;
   }
 
@@ -433,7 +433,7 @@ function overflowOracle() {
       // NOT every new clip is a defect, and saying so flatly cost fifteen nights of
       // #1529 being read as a layout regression it was not. This sweep sets no
       // `autosplit`, so a clip here means "overflows when the author has not opted in"
-      // — and at a PRESENTATION @size an ENROLLED component paginates instead, which is
+      // — and at a PRESENTATION @size an ENROLLED layout paginates instead, which is
       // the ORACLE's own note ("most of that set paginates in a real export"). What is
       // always a defect is a clip that RINGS: no reflow fits it and no split is
       // available, so the export shows it clipped. At a LANDSCAPE @size the split move
@@ -460,14 +460,14 @@ function overflowOracle() {
     bad++;
     const added = comps.filter((c) => !roster.includes(c));
     const gone = roster.filter((c) => !comps.includes(c));
-    console.log(`  roster    CHANGED — ${added.length ? `+${added.join(', ')} ` : ''}${gone.length ? `-${gone.join(', ')}` : ''}. A component gaining or losing family reflow is a decision; re-bless and justify it.`);
+    console.log(`  roster    CHANGED — ${added.length ? `+${added.join(', ')} ` : ''}${gone.length ? `-${gone.join(', ')}` : ''}. A layout gaining or losing family reflow is a decision; re-bless and justify it.`);
   }
   return bad;
 }
 
 // ── Does it actually paginate? ─────────────────────────────────────────────
 /**
- * Render each `<component>@<size>` with splitting ON and report whether it still
+ * Render each `<layout>@<size>` with splitting ON and report whether it still
  * overflows. Exit 1 on any that does.
  *
  * WHY THIS EXISTS. The verdict above can say a new clip "may paginate", on the strength
@@ -475,7 +475,7 @@ function overflowOracle() {
  * from the manifest (`tools/bless-split-oracle.js`), NOT a promise that a seam exists for
  * this content in this box: `lib/core/auto-split.js` bails to the ring on a specimen
  * slide, a null carousel recipe, an underivable axis, `count <= 1`, `perSlide >= count`,
- * and `parts.length <= 1`. An enrolled component CAN still clip a real export — measured,
+ * and `parts.length <= 1`. An enrolled layout CAN still clip a real export — measured,
  * not supposed.
  *
  * An earlier cut of the verdict asked the author to prove the bless by showing
@@ -490,7 +490,7 @@ function verifyPaginates(spec) {
   const pairs = String(spec || '').split(',').map((t) => t.trim()).filter(Boolean)
     .map((t) => { const [c, size] = t.split('@'); return { c, size }; });
   if (!pairs.length) {
-    console.log('usage: --verify-paginates <component>@<size>[,<component>@<size>…]');
+    console.log('usage: --verify-paginates <layout>@<size>[,<layout>@<size>…]');
     return 2;
   }
   const known = new Set(SIZES.map((s) => s.size));
@@ -522,11 +522,11 @@ function verifyPaginates(spec) {
 /**
  * Reconcile the TWO blessed records against each other, per @size.
  *
- * They look like they contradict: `family-overflow.json` names components as CLIPPED
+ * They look like they contradict: `family-overflow.json` names layouts as CLIPPED
  * at a size, while `split-oracle.json` records many of the same ones as ENROLLED and
  * splittable. They do not. They measure two different terminals of the same Fit
  * Ladder — this sweep sets NO `autosplit`, so a clip here means "overflows when the
- * author has not opted in", and an enrolled component paginates instead once
+ * author has not opted in", and an enrolled layout paginates instead once
  * `autosplit: on` is set.
  *
  * That reconciliation used to live in a COMMENT in this file, quoting "16 of the 22
@@ -542,8 +542,8 @@ function ladderReport() {
   const fam = JSON.parse(fs.readFileSync(ORACLE, 'utf8'));
   const split = splitEnrollment();
   console.log('The Fit Ladder, per @size — REFLOW\'s clipped set against SPLIT\'s enrolled set.');
-  console.log('A component in both columns clips un-split and paginates once `autosplit: on`.\n');
-  console.log('size      clipped  enrolled  rings  components that still ring (no opt-in)');
+  console.log('A layout in both columns clips un-split and paginates once `autosplit: on`.\n');
+  console.log('size      clipped  enrolled  rings  layouts that still ring (no opt-in)');
   for (const s of SIZES) {
     const clipped = (fam.clipped?.[s.size] || []).slice().sort();
     const enrolled = clipped.filter((c) => split[c]?.enrolled);
@@ -560,11 +560,11 @@ function ladderReport() {
   return 0;
 }
 
-// ── The CONFORMANCE pass — does every component's family tier actually FIRE? ──
+// ── The CONFORMANCE pass — does every layout's family tier actually FIRE? ──
 /**
  * The hole this closes is the one this file's own header confesses: the probe half
- * asserts a tier fires for THREE hand-picked components, and the overflow oracle covers
- * all 33 but records only whether they CLIP. So for 30 of 33 components, nothing checks
+ * asserts a tier fires for THREE hand-picked layouts, and the overflow oracle covers
+ * all 33 but records only whether they CLIP. So for 30 of 33 layouts, nothing checks
  * that their `[data-family]` rules do anything at all — which is exactly the failure that
  * killed the gate this one replaced, where the square tier was inert for its entire life
  * while every check stayed green.
@@ -574,12 +574,12 @@ function ladderReport() {
  * gone. Re-marking it by hand would rebuild the very thing the issue is about: an
  * assertion written down once and never re-derived. So the cells are DERIVED here instead,
  * and the budget turned out to be small: one deck per @size carrying every gallery slide of
- * every rostered component renders in about ten seconds, so the pass reads the DOM of five
+ * every rostered layout renders in about ten seconds, so the pass reads the DOM of five
  * renders rather than adding 165.
  *
- * A cell is an aggregate of PER-RULE facts, and every rule the component ships for that
+ * A cell is an aggregate of PER-RULE facts, and every rule the layout ships for that
  * family is in the denominator. `fires` means all of them had an effect — matched on at
- * least one of the component's own gallery slides, and moved a property they declare when
+ * least one of the layout's own gallery slides, and moved a property they declare when
  * the family stamp came off THAT render. Anything less prints as `n/m` plus tags that name
  * the shortfall: `inert` (element present, predicate did not match — the #1218 bug this
  * pass exists to catch), `unexercised` (no gallery slide anywhere carries what the rule
@@ -632,7 +632,7 @@ function descopeFamily(sel) {
  * From the PAGE rather than from `dist/lattice.css`, deliberately: what matters is the
  * rule set the browser actually resolved, after the bundle, the theme and any `@media`
  * nesting. Reading the source file would be measuring a different artifact from the one
- * the components are laid out by.
+ * the layouts are laid out by.
  */
 async function readFamilyRules(browser, html) {
   const page = await browser.newPage();
@@ -747,7 +747,7 @@ async function measureSweep(browser, html, rules) {
 
 /**
  * The conformance pass. Renders one sweep per @size (the same five the clip oracle
- * needs), and returns `{ [size]: { [component]: verdict } }`.
+ * needs), and returns `{ [size]: { [layout]: verdict } }`.
  */
 async function conformanceSweep(browser, comps) {
   // `hd` is rendered like any other size, not treated as a baseline. It USED to be the
@@ -772,9 +772,9 @@ async function conformanceSweep(browser, comps) {
     );
   }
 
-  // Only the rules that NAME a component are its promise. A rule matching inside its slide
+  // Only the rules that NAME a layout are its promise. A rule matching inside its slide
   // but belonging to shared chrome (the masthead carries family rules too) is not that
-  // component's tier, and counting it would let a component inherit a green it never earned.
+  // layout's tier, and counting it would let a layout inherit a green it never earned.
   // Negations are stripped first: `:not(.stats)` inside a `math` selector is not `stats`
   // promising anything — it is `math` promising to exclude it.
   const positive = (sel) => sel.replace(/:not\([^()]*\)/g, ' ');
@@ -795,10 +795,10 @@ async function conformanceSweep(browser, comps) {
       throw new Error(
         `family-conformance: rendered ${r.slides.length} slides at ${s.size} but measured ${per.length} `
         + '— the page↔slide mapping is broken and every verdict below it would be attributed to the '
-        + 'wrong component. Fix the sweep before trusting this record.',
+        + 'wrong layout. Fix the sweep before trusting this record.',
       );
     }
-    // Which probe slides serve which component. A component is judged ONLY on its own
+    // Which probe slides serve which layout. A layout is judged ONLY on its own
     // slides — a rule naming `list` is not tested against a `kpi` page.
     const probesOf = new Map(comps.map((c) => [c, []]));
     r.slides.forEach((sl, i) => { for (const c of sl.comps) probesOf.get(c)?.push(per[i]); });
@@ -807,16 +807,16 @@ async function conformanceSweep(browser, comps) {
     for (const comp of comps) {
       const probes = probesOf.get(comp) || [];
       if (!probes.length) { table[s.size][comp] = 'unrendered'; continue; }
-      // Every probe of a component sits in the same deck at the same @size, so they all carry
+      // Every probe of a layout sits in the same deck at the same @size, so they all carry
       // the same family stamp; read it off the first.
       const family = probes[0].family;
       const forFamily = (rulesFor.get(comp) || []).filter((x) => x.sel.includes(`"${family}"`));
       if (!forFamily.length) { table[s.size][comp] = 'n/a'; continue; }
 
       // PER RULE, ACROSS EVERY PROBE. This is what the full roster buys. Before it, the sweep
-      // rendered ONE slide per component and a rule scoped to a variant that slide did not
+      // rendered ONE slide per layout and a rule scoped to a variant that slide did not
       // carry read as `unexercised` — a coverage gap in the instrument reported as a fact
-      // about the component. Now a rule is `unexercised` only when NO gallery slide anywhere
+      // about the layout. Now a rule is `unexercised` only when NO gallery slide anywhere
       // carries what it targets, which is a real finding worth a human.
       const tally = { effect: 0, 'no-effect': 0, 'no-baseline': 0, inert: 0, unexercised: 0 };
       const note = (k, sel) => { tally[k] += 1; if (k !== 'effect') shortfall.push({ size: s.size, comp, kind: k, sel }); };
@@ -845,12 +845,12 @@ async function conformanceSweep(browser, comps) {
         // No probe moved. Distinguish "measured, nothing changed" from "could not measure":
         // a selector that de-scopes to nothing cannot be switched off without also losing the
         // element, and that is the instrument admitting it is blind, not a verdict about the
-        // component. An earlier pass called this `no-effect` and published a diagnosis
+        // layout. An earlier pass called this `no-effect` and published a diagnosis
         // ("redundant, or losing a cascade fight") that was false for all three instances.
         note(hits.some((p) => p.withoutStamp[x.sel]) ? 'no-effect' : 'no-baseline', x.sel);
       }
 
-      // EVERY rule the component ships for this family must earn its own green — and the
+      // EVERY rule the layout ships for this family must earn its own green — and the
       // denominator is `forFamily`, not "the ones that happened to match". Excusing the
       // unmatched ones is how a cell read `fires` while 4 of 7 rules were never tested.
       const m = forFamily.length;
@@ -873,12 +873,12 @@ async function conformanceSweep(browser, comps) {
  *
  * Exceed-only would be the wrong shape here. A cell going `fires` → `inert` is the
  * regression this exists to catch, but `inert` → `fires` is someone FIXING a dead tier
- * and the record has to move with it; and `fires` → `n/a` means a component quietly
+ * and the record has to move with it; and `fires` → `n/a` means a layout quietly
  * dropped a family rule it used to ship. So the check is EXACT, and any drift asks for a
  * re-bless with the diff in front of you.
  */
 async function conformanceReport(browser) {
-  const comps = familyReflowingComponents();
+  const comps = familyReflowingLayouts();
   const { table, shortfall, ruleCount, probeCount } = await conformanceSweep(browser, comps);
   const sizes = Object.keys(table);
   const tally = {};
@@ -886,7 +886,7 @@ async function conformanceReport(browser) {
 
   const w = Math.max(...comps.map((c) => c.length), 9);
   const cw = Math.max(...Object.values(table).flatMap((r) => Object.values(r)).map((v) => v.length), 8) + 2;
-  console.log(`\nfamily-tier CONFORMANCE — ${comps.length} components x ${sizes.length} @sizes `
+  console.log(`\nfamily-tier CONFORMANCE — ${comps.length} layouts x ${sizes.length} @sizes `
     + `= ${comps.length * sizes.length} cells, from ${ruleCount} family-scoped rules `
     + `measured across ${probeCount} gallery slides per @size\n`);
   console.log(`${'component'.padEnd(w)}  ${sizes.map((s) => s.padEnd(cw)).join('')}`);
@@ -894,17 +894,17 @@ async function conformanceReport(browser) {
     console.log(`${c.padEnd(w)}  ${sizes.map((s) => String(table[s][c] || '—').padEnd(cw)).join('')}`);
   }
   console.log(`\n  ${Object.entries(tally).sort().map(([k, v]) => `${k}: ${v}`).join(' · ')}`);
-  console.log('  fires     = EVERY rule the component ships for this family had an effect: it matched on');
+  console.log('  fires     = EVERY rule the layout ships for this family had an effect: it matched on');
   console.log('              at least one of its gallery slides, and removing the stamp IN THAT RENDER');
   console.log('              moved a property that rule declares — same element, same box, rule on vs off');
-  console.log('  n/m tags  = only n of the m rules the component ships for this family had an effect, and');
+  console.log('  n/m tags  = only n of the m rules the layout ships for this family had an effect, and');
   console.log('              the tags say what the other m-n are. The denominator is EVERY rule it ships,');
   console.log('              not just the ones that matched — excusing an unmatched rule is how a cell');
   console.log('              read green while 4 of 7 rules had never been tested at all:');
   console.log('    inert:k       ships the rule, the target element IS present, the family predicate did');
   console.log('                  not match — the #1218 bug, and the state this pass exists to catch');
   console.log('    unexercised:k no slide in this sweep carries what the rule targets, so it could not be');
-  console.log('                  tested — a COVERAGE gap, not a defect in the component. Usually that means');
+  console.log('                  tested — a COVERAGE gap, not a defect in the layout. Usually that means');
   console.log('                  no gallery slide exercises the variant. But these decks render --no-split,');
   console.log('                  so a rule scoped to a marker the SPLITTER emits is out of this instrument\'s');
   console.log('                  reach altogether; the listing below flags which ones those are');
@@ -973,16 +973,16 @@ async function conformanceReport(browser) {
 }
 
 const CONFORMANCE_NOTE = [
-  'Does each family-reflowing component\'s [data-family] tier actually FIRE at each @size?',
+  'Does each family-reflowing layout\'s [data-family] tier actually FIRE at each @size?',
   'DERIVED, never hand-marked: `node tools/check-family-tiers.js --conformance` renders EVERY gallery',
-  'slide of every rostered component, at each @size, and reads the rendered DOM. `fires` = every rule',
-  'naming this component for this family matched on at least one of its slides, and removing the',
+  'slide of every rostered layout, at each @size, and reads the rendered DOM. `fires` = every rule',
+  'naming this layout for this family matched on at least one of its slides, and removing the',
   'data-family stamp FROM THAT SAME RENDER changed one of the properties THAT RULE declares — same',
   'element, same viewport, rule on vs rule off. An earlier cut compared against the `hd` render',
   'instead, which was confounded: every --sp-* rides --canvas-scale and every --fs-* rides cqi, so any',
   'scale-derived length differs between boxes whatever the family predicate does — three deliberately',
   'reverted tiers passed it. Anything short of every rule is reported as `n/m` plus tags naming the',
-  'shortfall, and the DENOMINATOR is every rule the component ships for that family, not just the ones',
+  'shortfall, and the DENOMINATOR is every rule the layout ships for that family, not just the ones',
   'that matched: `inert:k` = the element IS present but the family predicate did not match, the #1218',
   'defect this pass exists to catch; `unexercised:k` = no slide in the sweep carries what the rule',
   'targets, a coverage gap rather than a defect — usually no gallery slide exercises the variant, but',
@@ -991,8 +991,8 @@ const CONFORMANCE_NOTE = [
   '`no-effect:k` = matched, off-state',
   'readable, nothing it declares moved (redundant, or losing a cascade fight); `no-baseline:k` = matched',
   'but not switchable off without losing the element too, so the pass is blind there rather than making',
-  'a claim. Sweeping every slide rather than one picked per component is deliberate — with one slide,',
-  'a rule scoped to a variant that slide did not carry read as a fact about the component when it was',
+  'a claim. Sweeping every slide rather than one picked per layout is deliberate — with one slide,',
+  'a rule scoped to a variant that slide did not carry read as a fact about the layout when it was',
   'really a gap in the instrument, and a matched sibling rule could vote green for it. `n/a` = nothing',
   'promised. Every hd cell is n/a by construction: `wide` is the ABSENCE of the stamp, so no',
   '[data-family=] rule can match there — that is what makes it the baseline. The check is EXACT in both',
@@ -1013,7 +1013,7 @@ const CONFORMANCE_ONLY = process.argv.includes('--conformance');
 const IS_CLI = require.main === module;
 
 module.exports = {
-  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingComponents, SPLIT_ONLY_MARKER,
+  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingLayouts, SPLIT_ONLY_MARKER,
 };
 
 if (IS_CLI && process.argv.includes('--ladder')) process.exit(ladderReport());
@@ -1053,7 +1053,7 @@ async function presetReport() {
   for (const s of SIZES) {
     const src = path.join(ROOT, '.scratch', `preset-${s.size}.md`);
     fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\nsize: ${s.size}\n---\n\n${PRESET_DECK}`);
+    fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\nsize: ${s.size}\n---\n\n${PRESET_DECK}`);
     const base = path.join(os.tmpdir(), `preset-${s.size}-${process.pid}`);
     execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck'],
       { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
@@ -1111,7 +1111,7 @@ const PRESETS_ONLY = process.argv.includes('--presets');
     // undeclared ordering dependency that the new nightly workflow step would
     // have inherited.
     fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.writeFileSync(src, `---\nsize: ${s.size}\ntheme: indaco\n---\n\n` + DECK.split('---\ntheme: indaco\n---\n\n')[1]);
+    fs.writeFileSync(src, `---\nsize: ${s.size}\npalette: indaco\n---\n\n` + DECK.split('---\npalette: indaco\n---\n\n')[1]);
     const base = path.join(os.tmpdir(), `vf-${s.size}-${process.pid}`);
     // `--no-split`, like the oracle sweep. Since the split became STRUCTURAL (2026-09-01,
     // `splitDoc` in lib/core/auto-split.js), an enrolled multi-member slide at a non-`wide`
@@ -1163,7 +1163,7 @@ const PRESETS_ONLY = process.argv.includes('--presets');
   SIZES.forEach((s, i) => {
     const r = rows[i];
     const stampOk = r.stamp === s.family || (s.family === 'wide' && r.stamp === '(none → wide)');
-    // Both components keep their side-by-side set at SQUARE and collapse only on
+    // Both layouts keep their side-by-side set at SQUARE and collapse only on
     // tall/strip. That is the deliberate #1218 outcome, not a loosened assertion:
     // square is the `balanced` family, and a decision read side by side is the
     // point of the layout. As shipped, `node tools/calibrate-capacity.js decision

@@ -1,9 +1,9 @@
 ---
 status: shipped
-summary: #1440 asked for on-device intent routing for component selection, and specified wink-nlp + wink-eng-lite-web-model (self-hosted, lazily downloaded) with a wink-naive-bayes-text-classifier scoring confidence via computeOdds(). A bake-off across three corpora rejected the library and kept the requirement: wink's 1.03 MB (gzipped) English model won one cell of four by two queries and lost the rest — worst of all on the adversarial set a lemmatizer should own — while the naive Bayes variant the issue specified came last of every NLP option tried, because one training document per class is a degenerate classifier. What shipped is docs/src/lib/intent-search.ts — field-weighted Okapi BM25 over the component manifest, plus edit-distance typo repair and a 17-entry synonym lexicon, ~4 KB gzipped, no download, no network, offline on first paint. It lands in the SHARED search core as a third pass (substring → intent → fuzzy), so the Studio add-slide gallery, the Playground picker and the /components index all gain it without forking. Measured lift over the shipped ranker on natural language: 16.0% → 86.0% top-1 on intent phrasings, 12.0% → 84.0% on adversarial ones (typos, British spellings, synonyms), 0.4% → 31.2% on real slide prose. The honest ceiling (~30% top-1 / ~45% top-5 on prose) is why the UI shows a ranked shortlist with a RELATIVE match meter and never a single confident answer. Rejecting wink deleted requirement 2 of the issue entirely: nothing to self-host, nothing to background-download, no TTI risk. Requirement 4's LLM investigation is §6 — which also records the RECOMMENDER attempt and its refutation: a deterministic facet scorer over whenToUse/antiPatterns/function/capacity was built, benchmarked against 128 held-out cases derived from the manifest's own authored notes, and a weight tuner independently zeroed every facet signal in favor of plain BM25. It is committed but wired into nothing. The corrected division of labor is retrieve-then-judge: retrieval is local and good (74.1% top-1), fit judgment is semantic and unsolved locally (27% redirect precision), and the model tier that would fix it is MEASURED BUT INCOMPLETE — the key ran dry mid-run.
+summary: #1440 asked for on-device intent routing for layout selection, and specified wink-nlp + wink-eng-lite-web-model (self-hosted, lazily downloaded) with a wink-naive-bayes-text-classifier scoring confidence via computeOdds(). A bake-off across three corpora rejected the library and kept the requirement: wink's 1.03 MB (gzipped) English model won one cell of four by two queries and lost the rest — worst of all on the adversarial set a lemmatizer should own — while the naive Bayes variant the issue specified came last of every NLP option tried, because one training document per class is a degenerate classifier. What shipped is docs/src/lib/intent-search.ts — field-weighted Okapi BM25 over the layout manifest, plus edit-distance typo repair and a 17-entry synonym lexicon, ~4 KB gzipped, no download, no network, offline on first paint. It lands in the SHARED search core as a third pass (substring → intent → fuzzy), so the Studio add-slide gallery, the Playground picker and the /components index all gain it without forking. Measured lift over the shipped ranker on natural language: 16.0% → 86.0% top-1 on intent phrasings, 12.0% → 84.0% on adversarial ones (typos, British spellings, synonyms), 0.4% → 31.2% on real slide prose. The honest ceiling (~30% top-1 / ~45% top-5 on prose) is why the UI shows a ranked shortlist with a RELATIVE match meter and never a single confident answer. Rejecting wink deleted requirement 2 of the issue entirely: nothing to self-host, nothing to background-download, no TTI risk. Requirement 4's LLM investigation is §6 — which also records the RECOMMENDER attempt and its refutation: a deterministic facet scorer over whenToUse/antiPatterns/function/capacity was built, benchmarked against 128 held-out cases derived from the manifest's own authored notes, and a weight tuner independently zeroed every facet signal in favor of plain BM25. It is committed but wired into nothing. The corrected division of labor is retrieve-then-judge: retrieval is local and good (74.1% top-1), fit judgment is semantic and unsolved locally (27% redirect precision), and the model tier that would fix it is MEASURED BUT INCOMPLETE — the key ran dry mid-run.
 ---
 
-# On-device intent routing for component selection
+# On-device intent routing for layout selection
 
 **Date:** 2026-08-09
 **Status:** decided, implemented
@@ -34,7 +34,7 @@ The failure is structural, not a tuning miss. A sentence never appears as a
 substring of a manifest, so every natural-language query falls through to Fuse,
 which fuzzy-matches a long string against short names and returns noise. It is
 also slow on the way to being wrong: 62 ms per query on a long paste, because
-the substring pass rebuilds a haystack string per component per keystroke.
+the substring pass rebuilds a haystack string per layout per keystroke.
 
 ## 2 · What #1440 proposed, and why it was rejected
 
@@ -92,8 +92,8 @@ Three corpora, deliberately of different provenance:
 
 - **harvested-heading / harvested-full** — every slide in 154 committed decks
   (`examples/`, the baseline galleries, `test/fixtures/`) pairs real prose with
-  the component that actually renders it, read off its `<!-- _class: X -->`
-  directive. 513 pairs covering all 61 components, capped at 12 per component so
+  the layout that actually renders it, read off its `<!-- _class: X -->`
+  directive. 513 pairs covering all 61 layouts, capped at 12 per layout so
   `title` and `content` cannot dominate. **Nobody wrote these for this test**,
   which is the point — they are the only bias-free evidence here.
 - **authored-intent / authored-adversarial** — 75 phrasings written by hand: 50
@@ -122,7 +122,7 @@ library that was given no equivalent query-side treatment should quote 76.0%.
 1. **The harvested corpora are a robustness check, not a user-behavior model.**
    A slide's prose is what the author *wrote on it*, not what they would *type
    to find it*. An oracle check found only 53.5% of harvested headings share any
-   term at all with their own component's index text, so ~30% top-1 sits against
+   term at all with their own layout's index text, so ~30% top-1 sits against
    a ~53% ceiling, not against 100%.
 2. **Their labels are genuinely ambiguous.** `compare-prose`, `compare-table`
    and `split-compare` are all correct for the same two-options text; the corpus
@@ -138,7 +138,7 @@ A field ablation set the weights. `description` is load-bearing (removing it
 costs ~15 points of top-1 on intent phrasings); `purpose` is second (~7 points
 of recall on prose) and is now carried to the client by `buildCatalog` for this
 reason; `tags` and `facets` contribute within noise and are kept only at low
-weight, because they are the sole signal for a component whose prose is terse.
+weight, because they are the sole signal for a layout whose prose is terse.
 
 ## 4 · What shipped
 
@@ -161,7 +161,7 @@ substring  →  ≥2 words: intent → fuzzy
 Substring stays first because when it fires it is nearly always exactly right.
 The split behind it was NOT in the first cut of this change, and its absence was
 a real regression caught in review: with intent unconditionally second, a
-one-character typo in a component name went from 96.0% to **82.1%** top-1 across
+one-character typo in a layout name went from 96.0% to **82.1%** top-1 across
 every single-character deletion of every name (n=520, 73 names regressed —
 `tabel` returned `compare-code`). A lone token is nearly always a half-remembered
 name, which is Levenshtein's job, not BM25's. Routing by whitespace-delimited
@@ -175,7 +175,7 @@ misspelled hyphenated name down the intent path, which alone accounted for 60 of
 those 73 regressions.
 
 Four tests pin the composed behavior — every one of the 61 names ranks itself
-first, every tag finds a component carrying it, a one-character typo in any name
+first, every tag finds a layout carrying it, a one-character typo in any name
 still resolves (rate pinned under 5% miss), and each query shape reaches the
 pass it is supposed to.
 
@@ -203,7 +203,7 @@ result set**, the tile renders it as a bar plus a percentage, and the line above
 the grid states what it is: *"Percentages are relative to the closest match."*
 
 That is also the honest response to the measured ceiling. At ~30% top-1 and
-~45% top-5 on real prose, this ranker's job is to put the right component in a
+~45% top-5 on real prose, this ranker's job is to put the right layout in a
 shortlist the author scans — not to pick for them. The relative meter answers
 the question the shortlist actually poses: *is the top one a clear winner, or is
 this a toss-up worth reading?*
@@ -238,21 +238,21 @@ nothing to leave on.
 ## 6 · The recommender, and the deterministic dead end
 
 #1440 asks for **fit judgment**, not findability: describe the task, get ranked
-components with confidence. §1–§5 deliver retrieval. This section records the
+layouts with confidence. §1–§5 deliver retrieval. This section records the
 attempt at the judgment half, because it failed and the failure is the useful
 part.
 
 ### 6.1 · The fit benchmark
 
 The deck-harvested corpora cannot measure fit — they have no notion of a
-component being the *wrong* answer. The manifest can. Every component ships
+layout being the *wrong* answer. The manifest can. Every layout ships
 `whenToUse` (190 authored fit rules) and `antiPatterns` (190 anti-fit rules),
 and 74 anti-patterns name a better alternative in backticks. That yields two
 kinds of held-out case (`tools/intent-bakeoff/fit-corpus.mjs`):
 
-- **positive** — a `whenToUse` body is a described task; its own component
+- **positive** — a `whenToUse` body is a described task; its own layout
   should rank first.
-- **redirect** (74 cases) — an `antiPattern` body must surface the component it points to
+- **redirect** (74 cases) — an `antiPattern` body must surface the layout it points to
   and keep the warned-against one *behind* it. The first precision test in this
   project; everything before it measured recall only.
 
@@ -262,7 +262,7 @@ anything, and each would have quietly corrupted the result:
 1. **Detection.** Bare-word matching found 66 "alternatives", most of them
    wrong — `\blist\b` matches inside `list-criteria` (a hyphen is a word
    boundary) and "Unnumbered list" means a bulleted list, not the `list`
-   component. Detection is now backtick-only, the convention the authors
+   layout. Detection is now backtick-only, the convention the authors
    actually use.
 2. **Leakage — fixed for redirect cases, and NOT for positive ones.** Redirect
    queries named their own answers ("…use `list-steps`"), so any name-matching
@@ -336,7 +336,7 @@ The first draft of this section claimed a clean split — local NLP owns
 SELECTION because it is "a ranking problem needing no world knowledge", the LLM
 owns CONTENT. §6.2 refutes the first half. Selection splits further:
 
-- **Retrieval is local.** Narrowing 61 components to ~10 is genuinely a ranking
+- **Retrieval is local.** Narrowing 61 layouts to ~10 is genuinely a ranking
   problem, and BM25 does it well: **74.1% top-1, 84.5% top-3** on held-out
   authored task descriptions, in 0.2 ms, free, offline, deterministic. Nothing
   about that argues for a model.

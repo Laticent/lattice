@@ -52,7 +52,7 @@ about what marp-core actually produces.
 2. Render the **`dist/` kit's `sample.md`** (register §5b) — the same artifact a
    recipient copy-pastes, so the gate tests the thing users actually get. It must
    carry its own `<script>` imports for the runtime and `mermaid-v11.min.js`, and
-   exercise a Mermaid diagram plus a runtime-built component, or the gate passes
+   exercise a Mermaid diagram plus a runtime-built layout, or the gate passes
    on a deck too simple to break.
 3. Render the bundle with **real marp-cli**.
 4. Assert the result against the engine's own render, **one assertion per
@@ -219,7 +219,7 @@ to anyone skimming, as "CI renders our Marp export." The bundle costs ~4s.
 **Step 4 — one assertion per `marp-fidelity.js` row: NOT DONE.** This is the
 half that turns the ledger from claims into measurements, and it is still the
 most valuable thing left here. Today's gate asserts a targeted set (page count,
-the Mermaid tooltip pin, the split panel, MathJax layout, theme registration,
+the Mermaid tooltip pin, the split panel, MathJax layout, palette registration,
 font loading) chosen from what actually broke in #1325 — not a row-by-row sweep,
 and specifically **no `unmirrored` row is asserted to fail in its documented
 way.** So the note's sharpest idea is unbuilt: an `unmirrored` row that silently

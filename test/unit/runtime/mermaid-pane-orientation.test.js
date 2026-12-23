@@ -21,7 +21,7 @@ const { reorientMermaidForPortrait } = require('../../../lib/plugins/mermaid/sha
 const REPO = path.join(__dirname, '..', '..', '..');
 const FLOW = '```mermaid\nflowchart LR\n  A[Intake] --> B[Triage] --> C[Build]\n```';
 const DECK = [
-  '---', 'theme: indaco', '---', '',
+  '---', 'palette: indaco', '---', '',
   '## A tall pane.', '', '<!-- @meta{panes=35/65} -->', '<!-- @meta{pane=diagram} -->', '', FLOW, '',
   '<!-- @meta{pane=list} -->', '', '- One', '- Two', '',
   '---', '', '## A wide pane.', '', '<!-- @meta{panes=65/35} -->', '<!-- @meta{pane=diagram} -->', '', FLOW, '',
@@ -57,12 +57,12 @@ describe('engine.paneOrientations — the CLI\'s answer before it bakes a fence'
     // it is one slide now, and the case stays as a guard), and a join on slide index gave the wide
     // pane below it the tall pane's orientation; a `<!-- @meta{pane=""} -->`
     // quoted in a code sample or a list item is no marker to the carve, and a marker count read it.
-    const focus = ['---', 'theme: indaco', '---', '', '<!-- @meta{focus-steps="a | b | c"} -->', '', '## Steps', '', '- a', '- b', '- c', '',
+    const focus = ['---', 'palette: indaco', '---', '', '<!-- @meta{focus-steps="a | b | c"} -->', '', '## Steps', '', '- a', '- b', '- c', '',
       '---', '', '## Tall.', '', '<!-- @meta{panes=35/65} -->', '<!-- @meta{pane=list} -->', '', '- x', '', '<!-- @meta{pane=list} -->', '', '- y', '',
       '---', '', '## Wide.', '', '<!-- @meta{panes=65/35} -->', '<!-- @meta{pane=diagram} -->', '', '```mermaid', 'flowchart LR', '  WIDE --> B', '```', '',
       '<!-- @meta{pane=list} -->', '', '- z', ''].join('\n');
     assert.equal(fenceOrientation(focus, 'WIDE'), 'landscape');
-    const quoted = ['---', 'theme: indaco', '---', '', '## Wide.', '', '<!-- @meta{panes=65/35} -->', '<!-- @meta{pane=diagram} -->', '',
+    const quoted = ['---', 'palette: indaco', '---', '', '## Wide.', '', '<!-- @meta{panes=65/35} -->', '<!-- @meta{pane=diagram} -->', '',
       '```md', '<!-- @meta{pane=list} -->', '```', '', '- <!-- @meta{pane=list} -->', '', '```mermaid', 'flowchart LR', '  QUOTED --> B', '```', '',
       '<!-- @meta{pane=list} -->', '', '- z', ''].join('\n');
     assert.equal(fenceOrientation(quoted, 'QUOTED'), stamped(quoted)[0]);
@@ -70,7 +70,7 @@ describe('engine.paneOrientations — the CLI\'s answer before it bakes a fence'
 
   test('a deck with no panes, or one that splits them into slides, answers nothing', () => {
     assert.deepEqual(doors.paneOrientations(engine, '# Just a slide\n'), []);
-    assert.deepEqual(doors.paneOrientations(engine, DECK.replace('theme: indaco', 'theme: indaco\nsize: 9:16')), []);
+    assert.deepEqual(doors.paneOrientations(engine, DECK.replace('palette: indaco', 'palette: indaco\nsize: 9:16')), []);
   });
 });
 

@@ -156,6 +156,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-12-18 (touch a marker, run it alone, `find -newer`): its whole write set is
   // dist/engineering/contracts.md. An index, also `validates`.
   'build-contracts.js',
+  // Measured 2026-12-21 (touch a marker, run it alone, `find -newer`): its whole write set is dist/ui-kit/, under the
+  // ignored dist/. tools/build-kit-repos.mjs reads it in the publish workflow.
+  'build-ui-kit.mjs',
 ]);
 
 // Generators that write PR-owned artifacts. Listed explicitly, so that tagging
@@ -163,10 +166,10 @@ const EXPECTED_UNCOMMITTED = new Set([
 // instead of shipping.
 const EXPECTED_PR_OWNED = new Set([
   'build-stage-catalog.js', // lib/forms/cell/masthead
-  'build-theme-catalog.js', // lib/theme/edges.generated.mjs AND the palette catalog
+  'build-theme-catalog.js', // lib/palette/edges.generated.mjs AND the palette catalog
   'build-use-cases.js', // chat-tools.generated.ts + chat-tool-tiers.generated.ts, compiled from lib/use-cases manifests
   // Re-measured 2026-10-07: its whole write set is lib/packages/packages.generated.json,
-  // lib/finishes/presets.generated.js, lib/motion/scenes.generated.js,
+  // lib/finishes/builtin-finishes.generated.js, lib/motion/scenes.generated.js,
   // lib/base/base.finish.css and lib/packages/reserved-classes.generated.js, all tracked —
   // the spine's registry, the finish register and the Studio's shipped-motion list read them.
   'build-packages-index.js', // lib/packages
@@ -225,7 +228,7 @@ const EXPECTED_PR_OWNED = new Set([
   // tracks: the Studio's copy of each key's display name, which build:check compares (§D3).
   'build-setting-labels.js', // docs/src/lib
   'build-snippets.js', // .vscode
-  'build-component-docs.js', // lib/components/**/*.docs.md
+  'build-layout-docs.js', // lib/layouts/**/*.docs.md
   'build-landing-tokens.js', // docs/src/styles
   'build-spec-docs.js', // docs/src/content/docs/spec
   // Its whole write set is docs/src/content/docs/reference/requirements.md, which git tracks: the
@@ -234,8 +237,11 @@ const EXPECTED_PR_OWNED = new Set([
   // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
   'build-ltt-schema.js', // docs/src/lib/battuta
-  'derive-cat-ink.js', // themes/*.css
-  'derive-chart-cat-ink.js', // themes/*.css
+  // Measured 2026-12-22: its whole write set is docs/src/components/studio/builtin-pages.json, which git tracks (the
+  // Studio imports it), and only when a built-in deck's fingerprint is missing from it; --check reads sources only.
+  'build-builtin-pages.mjs', // docs/src/components/studio
+  'derive-cat-ink.js', // palettes/*.css
+  'derive-chart-cat-ink.js', // palettes/*.css
   'build-split-treatments.js', // engineering/decisions/*.md
 ]);
 
@@ -281,14 +287,14 @@ test('built-not-committed build steps', async (t) => {
     // moved from "commit the regenerated row" to "pass the source validator": each is
     // `uncommitted` AND `validates`, and `build:check` runs every `validates` step's
     // --check even though it skips other uncommitted steps. Lose `validates` and the
-    // gate shrinks silently. Component docs stay a committed, PR-owned artifact.
+    // gate shrinks silently. Layout docs stay a committed, PR-owned artifact.
     for (const s of ['build-decisions-index.js', 'build-capabilities.js', 'build-gotchas-index.js', 'build-codemap.js', 'build-contracts.js']) {
       const step = STEPS.find((x) => x.script === s);
       assert.ok(step, `${s} missing from STEPS`);
       assert.ok(step.uncommitted && step.validates, `${s} must be uncommitted + validates`);
     }
-    const docs = STEPS.find((x) => x.script === 'build-component-docs.js');
-    assert.ok(docs && !docs.uncommitted, 'build-component-docs.js must stay PR-owned');
+    const docs = STEPS.find((x) => x.script === 'build-layout-docs.js');
+    assert.ok(docs && !docs.uncommitted, 'build-layout-docs.js must stay PR-owned');
   });
 
   await t.test('validates only ever rides on an uncommitted step', () => {
@@ -321,12 +327,12 @@ test('built-not-committed build steps', async (t) => {
 
   await t.test('the theme catalog is PR-owned, and so is its sibling output', () => {
     // build-theme-catalog.js writes docs/src/lib/theme-catalog.generated.ts AND
-    // lib/theme/edges.generated.mjs. It is the one generator whose outputs
+    // lib/palette/edges.generated.mjs. It is the one generator whose outputs
     // straddled the boundary; the catalog was pulled back to PR-owned so the step
     // is wholly PR-owned. Re-adding the catalog to the built-not-committed paths recreates
     // a step that can be neither skipped nor kept.
     assert.equal(isIgnored('docs/src/lib/theme-catalog.generated.ts'), false);
-    assert.equal(isIgnored('lib/theme/edges.generated.mjs'), false);
+    assert.equal(isIgnored('lib/palette/edges.generated.mjs'), false);
     // And the sanity check in the other direction: the bundles ARE ignored.
     assert.equal(isIgnored('dist/lattice.js'), true);
     assert.equal(isIgnored('docs/public/playground/lattice-playground.js'), true);

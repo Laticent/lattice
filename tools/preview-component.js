@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 /**
- * Component preview — render ONE local / AI-generated component the way the engine
+ * Layout preview — render ONE local / AI-generated layout the way the engine
  * actually does, so it can be reviewed in PIXELS (not just structural numbers).
  *
- * Why this exists: a generated component (Studio "Describe a component", a shared
- * component) is not in `dist/lattice.css`, so the obvious `lattice.js
+ * Why this exists: a generated layout (Studio "Describe a component", a shared
+ * layout) is not in `dist/lattice.css`, so the obvious `lattice.js
  * <deck> <css> <out>` invocation is a TRAP — the positional CSS arg REPLACES the
  * bundled `lattice.css` rather than supplementing it, so the slide renders with
  * NO frame (no masthead, no `.cell-stage` box, broken pagination) and a perfectly
- * good component looks broken. This tool does the faithful thing: concatenate the
- * bundled `lattice.css` (the frame + tokens) WITH the component's scoped CSS and
- * render the skeleton normally, so the component gets the exact same frame a
- * shipped component does. The result is a true preview you can judge.
+ * good layout looks broken. This tool does the faithful thing: concatenate the
+ * bundled `lattice.css` (the frame + tokens) WITH the layout's scoped CSS and
+ * render the skeleton normally, so the layout gets the exact same frame a
+ * shipped layout does. The result is a true preview you can judge.
  *
  * Usage:
  *   node tools/preview-component.js <component.json> [--out <file.png>] [--theme <name>] [--palette dark]
  *     component.json = { "name": "...", "css": "...", "skeleton": "<!-- _class: name -->\n..." }
- *     (the exact shape lib/layout/ai.js coerceComponent / the Studio produces)
+ *     (the exact shape lib/layout/ai.js coerceLayout / the Studio produces)
  *
  *   # or pass the parts directly:
  *   node tools/preview-component.js --css comp.css --skeleton slide.md [--out ...] [--theme ...]
@@ -34,19 +34,19 @@ const ROOT = path.resolve(__dirname, '..');
 const LATTICE_CSS = path.join(ROOT, 'dist', 'lattice.css');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
-/** Faithful stylesheet: the bundled frame/tokens FIRST, then the component's scoped CSS. */
-function combineCss(latticeCss, componentCss) {
-  return `${latticeCss}\n\n/* ─── generated component (preview) ─── */\n${String(componentCss || '').trim()}\n`;
+/** Faithful stylesheet: the bundled frame/tokens FIRST, then the layout's scoped CSS. */
+function combineCss(latticeCss, layoutCss) {
+  return `${latticeCss}\n\n/* ─── generated layout (preview) ─── */\n${String(layoutCss || '').trim()}\n`;
 }
 
 /** Wrap a bare skeleton in deck front-matter; strip any front-matter the skeleton already carries. */
 function buildDeck(skeleton, { theme = 'indaco' } = {}) {
   const body = String(skeleton || '').replace(/^﻿?---\n[\s\S]*?\n---\s*\n?/, '').trimStart();
-  return `---\nmarp: true\ntheme: ${theme}\npagination: true\n---\n\n${body}\n`;
+  return `---\nmarp: true\npalette: ${theme}\npagination: true\n---\n\n${body}\n`;
 }
 
 /**
- * Render a component ({name, css, skeleton}) to a PNG via the engine. Returns the
+ * Render a layout ({name, css, skeleton}) to a PNG via the engine. Returns the
  * output path. `theme` defaults to indaco; `palette` is an optional emulator palette.
  */
 function renderComponent({ name, css, skeleton }, { out, theme = 'indaco', palette } = {}) {

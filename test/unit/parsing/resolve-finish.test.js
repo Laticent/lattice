@@ -21,9 +21,10 @@ const {
   sectionIsFinish,
   normalizeSectionFinishClasses,
 } = require('../../../lib/core/resolve-finish');
+const { FINISH_AXIS_TOKENS } = require('../../../lib/core/resolve-finish');
 
 describe('resolve-finish', () => {
-  test('finish is BACKDROP-only — the rendering mode (boardroom/sketch) moved to `style:`', () => {
+  test('finish is finish-layer-only — the rendering mode (boardroom/sketch) moved to `style:`', () => {
     // Clean break: these are no longer finishes; they resolve to no classes here
     // (and the deck-lint flags them as unknown finish values).
     assert.equal(finishClasses('sketch'), '', 'sketch is a mode, not a finish');
@@ -33,7 +34,7 @@ describe('resolve-finish', () => {
     assert.ok(!isKnownFinish('boardroom'));
   });
 
-  test('none is the no-backdrop baseline', () => {
+  test('none is the no-finish baseline', () => {
     assert.equal(finishClasses('none'), '', 'none is the no-class baseline');
     assert.ok(isKnownFinish('none'));
   });
@@ -81,7 +82,7 @@ describe('resolve-finish', () => {
     assert.ok(!isKnownFinish(undefined));
   });
 
-  test('FINISH_NAMES lists exactly the registered names (backdrops + none)', () => {
+  test('FINISH_NAMES lists exactly the registered names (finishes + none)', () => {
     assert.deepEqual(
       [...FINISH_NAMES].sort(),
       ['atrium', 'gallery', 'halo', 'ledger', 'loom', 'meridian', 'nimbus', 'none', 'savile', 'strata'],
@@ -89,7 +90,7 @@ describe('resolve-finish', () => {
   });
 
   test('readFrontMatterFinish extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\nfinish: atrium\n---\n\n# H\n\n`finish: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\nfinish: atrium\n---\n\n# H\n\n`finish: not-this` in body\n';
     assert.equal(readFrontMatterFinish(md), 'atrium');
     assert.equal(finishClassesFromSource(md), 'finish finish-atrium');
   });
@@ -119,8 +120,9 @@ describe('resolve-finish', () => {
       assert.ok(defined.has(cls), `finish maps to .${cls} but base.finish.css has no rule`);
     }
     // Every defined class must be reachable from a finish, EXCEPT the documented
-    // per-slide-only escape `no-finish` (not a deck finish).
-    const escapes = new Set(['no-finish']);
+    // per-slide-only escape `no-finish` (not a deck finish) and the strength and mask
+    // classes (`finish-40`, `finish-clear`), which tune whatever finish is applied.
+    const escapes = new Set(['no-finish', ...FINISH_AXIS_TOKENS]);
     for (const cls of defined) {
       if (escapes.has(cls)) continue;
       assert.ok(registered.has(cls), `.${cls} defined but unreachable from any finish (rot)`);
@@ -152,7 +154,7 @@ describe('resolve-finish', () => {
   test('readFrontMatterFinish accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterFinish('---\nfinish: "meridian"\n---\n'), 'meridian');
     assert.equal(readFrontMatterFinish("---\nfinish: 'none'\n---\n"), 'none');
-    assert.equal(readFrontMatterFinish('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterFinish('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterFinish(''), null);
     assert.equal(readFrontMatterFinish('# no front matter'), null);
   });

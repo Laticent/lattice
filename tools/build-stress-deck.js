@@ -2,7 +2,7 @@
 /**
  * build-stress-deck — assemble one bucket's CEILING cases into a single deck.
  *
- * Every component manifest carries a `stressDoc`: a curated worst case at the
+ * Every layout manifest carries a `stressDoc`: a curated worst case at the
  * documented ceiling — the pie at eleven slices, the kanban at six lanes, the
  * scatter with four points inside four units of each other. They are written to
  * be hard, and they are the corpus a design decision should be tested against,
@@ -16,7 +16,7 @@
  *
  * This is why it exists rather than a fuzzer. Random data finds crashes; these
  * find DESIGN failures, because a human chose each one to sit exactly at the
- * limit the component claims to support. The first run of it found that the
+ * limit the layout claims to support. The first run of it found that the
  * accessibility texture cycle is wired six wide while the categorical palette
  * is eight and the pie's own documented ceiling is eleven — a defect invisible
  * on every gallery slide, all of which fit inside six.
@@ -45,9 +45,9 @@ function parseArgs(argv) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  // The bucket's components from the loaded catalog: `loadAll` walks the bucket folders AND the
+  // The bucket's layouts from the loaded catalog: `loadAll` walks the bucket folders AND the
   // plugins' kinds, so `--bucket chart` reaches the chart kinds that live in their plugin.
-  const { loadAll, groupByBucket } = require('../lib/components');
+  const { loadAll, groupByBucket } = require('../lib/layouts');
   const members = groupByBucket(loadAll())[args.bucket];
   if (!members) {
     console.error(`build-stress-deck: no such bucket — ${args.bucket}`);
@@ -74,7 +74,7 @@ function main() {
   fs.writeFileSync(outPath, `${slides.join('\n\n---\n\n')}\n`);
 
   console.log(`${outPath}  —  ${slides.length} ceiling slide(s) from ${args.bucket}`);
-  // Say what is NOT in the deck. A component with no stressDoc is silently
+  // Say what is NOT in the deck. A layout with no stressDoc is silently
   // absent otherwise, and a sweep over an incomplete corpus that looks complete
   // is worse than no sweep.
   if (missing.length) console.log(`  no stressDoc (absent from the deck): ${missing.join(', ')}`);

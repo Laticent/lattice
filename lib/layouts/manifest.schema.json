@@ -1,0 +1,2295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lattice.style/schemas/layout.manifest.schema.json",
+  "title": "Lattice layout manifest",
+  "description": "Spec + prose source-of-truth for a Lattice layout. The engine reads name/purpose/frame/content/skeleton/slots/variants. The build-layout-docs.js generator reads the prose fields (description, whenToUse, antiPatterns, related, variantDocs) to emit <name>.docs.md and <name>.gallery.md. See design/design-system.md.",
+  "type": "object",
+  "required": [
+    "name",
+    "purpose",
+    "frame",
+    "content",
+    "tags",
+    "description",
+    "skeleton"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The layout name a slide's record names (`<!-- @meta{layout=<name>} -->`), kebab-case."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A plain-English name for a picker tile, where it reads better than the class it writes: `columns` shows as \"Two columns\" in the Studio's add-slide gallery (engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md §7.2). Absent: the tile shows `name`."
+    },
+    "hosts": {
+      "enum": [
+        "panes"
+      ],
+      "description": "This layout's body is OTHER LAYOUTS. `panes`: two panes, each a layout the author names with `<!-- @meta{pane=…} -->` or opens with a `### title` (lib/core/panes.js). A host has no stage of its own, so the content contracts (capacity, slots) belong to its panes; pair it with `function: layout` and `pane: { side: false, stack: false }`, since a host never goes inside a pane."
+    },
+    "type": {
+      "const": "component",
+      "description": "The package type (engineering/decisions/2026-09-23-portable-packages.md §3.2). Optional in the repo, where the folder implies it; the package spine writes it into every exported package, so a loose zip says what it is."
+    },
+    "format": {
+      "const": 1,
+      "description": "The package format version the spine wrote. Optional in the repo; a newer number is refused on import rather than half-read."
+    },
+    "purpose": {
+      "enum": [
+        "anchor",
+        "statement",
+        "inventory",
+        "comparison",
+        "progression",
+        "evidence",
+        "imagery",
+        "arrangement"
+      ],
+      "description": "Audience-purpose family the layout belongs to (what the viewer leaves knowing). One of the seven taxonomies in design/design-system.md §3, or `arrangement` for a layout that HOSTS other layouts (`hosts`) and does nothing by itself: its panes do the work (`columns`, `rows`). Was `function` before the 2026-12 vocabulary rename."
+    },
+    "bucket": {
+      "enum": [
+        "anchor",
+        "statement",
+        "inventory",
+        "comparison",
+        "progression",
+        "evidence",
+        "imagery",
+        "chart",
+        "diagram",
+        "math",
+        "code",
+        "legal",
+        "connect",
+        "arrangement"
+      ],
+      "description": "Disk-layout bucket the layout lives in under lib/layouts/<bucket>/<name>/. Defaults to the value of `purpose` when absent. Four substance-defined buckets (`chart` for data visualizations, `diagram` for topological visuals, `math` for typeset equations, `code` for syntax-highlighted source) and one domain-defined bucket (`legal` for legal-family layouts) override the function value when colocation aids maintenance — each substance bucket describes a category of rendered content, not the library that happens to render it today. `arrangement` holds the layouts that host other layouts (`hosts`), and matches their function. See design/design-system.md §9."
+    },
+    "galleryAuthored": {
+      "type": "boolean",
+      "description": "When true, the build-layout-docs.js generator skips writing <name>.gallery.md (the file is hand-authored). Use this for layouts where variation lives in slide CONTENT, not in modifier classes — e.g. `diagram` (every Mermaid diagram type is the same layout) or future `code`/`math` if their galleries need a richer showcase than the manifest's variantDocs can express. <name>.docs.md is still generated from the manifest. The integration test continues to assert light/dark page-count parity for the PDFs but no longer derives the expected count from the manifest formula."
+    },
+    "frame": {
+      "description": "The spatial composition the layout selects. Was `form` before the 2026-12 vocabulary rename.",
+      "enum": [
+        "bookend",
+        "divider",
+        "canvas",
+        "grid",
+        "stack",
+        "ledger",
+        "panel",
+        "matrix",
+        "scatter",
+        "spatial",
+        "timeline",
+        "split"
+      ]
+    },
+    "content": {
+      "description": "What the author writes into the layout (the engine plugin contract). Was `substance` before the 2026-12 vocabulary rename.",
+      "enum": [
+        "prose",
+        "structure",
+        "series",
+        "graph",
+        "mixed"
+      ]
+    },
+    "render": {
+      "enum": [
+        "svg",
+        "hybrid",
+        "html"
+      ],
+      "description": "What the picture is DRAWN WITH — `svg` (every visible part lives inside an `<svg>`), `html` (HTML/CSS boxes; no SVG), or `hybrid` (both). Required for the visualization family (bucket `chart` or `diagram`) and rejected elsewhere, where it would be an ungated assertion. It answers three questions a `bucket` cannot: whether motion is even POSSIBLE (Anima reads the first `<svg>` in a section, so an `html` layout gets no scene at all and the HTML half of a `hybrid` never moves), whether a part can carry a mark-detail popover, and what an SVG export captures. NOTE it is necessary, not sufficient, for motion: `svg` says the picture is SVG, not that every part of it animates — a kernel still has to emit `data-anima-role`/`data-mark`, and HTML inside a `<foreignObject>` is inside the SVG but is not a `<text>` node, so mermaid's node labels stay put. `renderNote` carries that per-layout detail. DECLARED FOR INTENT, DERIVED FOR TRUTH: tools/check-render-nature.js renders each layout's own gallery through the export path in a real browser and fails when the declaration and the artifact disagree, so the field can be wrong only until the gate runs. Distinct from `substance`, which is what the AUTHOR writes (series / graph / structure), not what the engine draws with. See engineering/decisions/2026-07-27-render-nature-declaration.md."
+    },
+    "renderNote": {
+      "type": "string",
+      "minLength": 40,
+      "description": "Why THIS layout is built the way `render` says — one or two sentences naming what each side is made of and what forced the choice (a shared coordinate system, a measured box, arbitrary rotation, text that must stay selectable). Required alongside `render`. Not a restatement of the enum: \"renders as SVG\" is not a justification. For `hybrid` it must say which part is which, because that is the boundary an author needs (radar's polygons animate; its small-multiple captions do not). Surfaced in the generated <name>.docs.md and in dist/docs/layouts.json."
+    },
+    "kernel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "figureClass",
+        "marks"
+      ],
+      "properties": {
+        "marks": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Every DATA MARK this kernel paints \u2014 the elements whose paint carries a datum, declared rather than inferred. A chart FINISH (pigment / etch / tone) is a stylesheet, so everything it may do to a member is decided by these three facts, and a class that is inferred is a class that can be inferred wrongly: `funnel-band` was taken for a text-bearing mark on the assumption that a band carries its own label \u2014 it does not, the labels sit in the left gutter \u2014 and that one wrong datum is why funnel rendered byte-identical under all three finishes; `cell-filled` carried no slot attribute and six categories collapsed to one hue. Axis furniture, text labels, the plot frame and per-group TRACKS (a bar's headroom, a bullet's band) are not marks and are not listed. A legend SWATCH is, because a swatch painted from a different palette than the mark it names is the worst version of the same defect \u2014 the legend IS the binding. Checked two ways, neither of them complete. `checkChartMarks` in tools/check-ownership.js (via build:check) fails on a class nothing under lib/ writes and on a stamped data-paint/data-encodes value no row declares \u2014 it walks declared\u2192emitted only, so an OMITTED mark is invisible to it, and its class test is a whole-token search of lib/ string literals rather than proof the row names a mark. `node tools/chart-language-census.js --check` reads a real render: it is the only thing that can fail on a wrong `bears`, and the only thing that reports a painted mark no manifest declares \u2014 but it is an on-demand command, not a CI gate, and it sees only what a given deck renders on a given theme. engineering/decisions/2026-09-07-chart-design-language/",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "paint",
+              "encodes",
+              "bears"
+            ],
+            "properties": {
+              "class": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "description": "The mark's own class, exactly as the transform writes it \u2014 what a finish rule can name. The gate requires the transform to write it, so a renamed class cannot leave a stale declaration behind."
+              },
+              "paint": {
+                "type": "string",
+                "enum": ["fill", "bg", "none"],
+                "description": "HOW the mark takes paint, and it is a GATE rather than a label: `fill` for an SVG shape painted through the fill property, `bg` for an HTML element painted through background. `none` means the mark has no body at all \u2014 a stroke-only path, a hollow ring, a text chip, a typed word \u2014 and a finish may not reach it. The line's series path is the case that proves the gate: a finish that reached it stepped its stroke to 2.18:1 on light and 1.26:1 on dark, because on a stroked mark the stroke IS the mark and there is no edge left to carry identity. Matches the `data-paint` attribute the transform stamps."
+              },
+              "encodes": {
+                "type": "string",
+                "enum": ["hue", "ramp", "presence", "layered", "none"],
+                "description": "What the BODY encodes \u2014 the axis that decides HOW a finish may reach it, never WHETHER (every encoding gets a body under every finish; the rule that made this a whether left three members painting identically under all three). `hue` a categorical or status identity color, which a finish may set outright; `ramp` a continuous magnitude where the fill level IS the datum, so a finish scales the band and may not set the level; `presence` on/off, which a finish floors; `layered` translucent shapes that overlap, which take a flat alpha and never a gradient \u2014 a gradient reads as a fourth color where two polygons cross. `none` means THE BODY CARRIES NO DATUM, which is two different marks and deliberately one value: a mark with no body at all (paint `none` \u2014 a stroked path, a hollow ring, a typed word), and a mark whose body is a deliberate constant. `map`'s bare basemap region is the second kind \u2014 painted `--map-base`, the ground the choropleth sits on. Both are the same instruction to a finish: nothing in this body is load-bearing, set it freely. What `encodes` never describes is a datum carried somewhere OTHER than the body \u2014 `journey-stage` paints one constant ground under a categorical `::before` rail, and that rail is not this field's to record. Matches the `data-encodes` attribute the transform stamps."
+              },
+              "bears": {
+                "type": "boolean",
+                "description": "Does the mark CARRY TEXT \u2014 a label inside its own box, as its own text content or as an overlaid sibling. True CAPS how far a finish may retreat the body, because that text has to keep clearing 4.5:1 against whatever the finish paints underneath it; false leaves the body the finish's to set outright. DERIVED GEOMETRICALLY, never from a list: `el.textContent` measures containment, and an SVG rect can have its label drawn ON it as a sibling text node \u2014 measured that way `gantt` reports no while its bars plainly carry task names. `node tools/chart-language-census.js --check` re-measures every entry off a real render at 60% max-overlap and fails on a disagreement."
+              }
+            }
+          }
+        },
+        "figureClass": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "The class on the figure root this layout's kernel emits — what the chart-frame wrap looks for when it splits the section into header / body / caption. It is NOT derivable from `name` (timeline-list emits `timeline-spine`, kanban emits `kanban-board`), which is why it is declared, and it is the ONE fact about a chart's dispatch that is not. The kernel itself is found by convention at `<name>.transform.js` beside this manifest, and its entrypoint is `transformSection`; declaring either would restate what the loader already requires. Before this field the same set lived as a hand-maintained alternation inside chart-family.js, and a chart added without editing it rendered its figure at full slide width with no frame. `checkChartKernels` in tools/check-ownership.js ties the declaration back to the kernel source, so the two cannot drift."
+        },
+        "formHero": {
+          "const": true,
+          "description": "With `form`: at `claim-hero` and `claim-bleed` this kind takes the full-bleed hero body its stylesheet gives it (narrower than the ordinary body, taller, the eyebrow hidden), so the chart form kernel sizes its canvas from that body (chart-family.dispatch.js HERO_PX). A kind without it keeps its ordinary body at hero."
+        },
+        "form": {
+          "const": true,
+          "description": "This kind is placed by the CHART FORM KERNEL (lib/plugins/chart-family/shared/chart-form.js): on a phone page it draws once, on a canvas the shape of its chart box, at a scale known before it draws, with every piece (the plot, its axes, its key) placed inside that canvas so its text prints at its role size. A kind without it keeps the dispatch's fixed-point scale solve. engineering/decisions/2026-11-10-chart-form.md."
+        }
+      },
+      "description": "Marks this layout as a chart-family member and declares the one thing its dispatch needs — the manifest half of LPM Phase 1 (engineering/decisions/2026-06-14-plugin-extension-system.md § Rollout Phase 1, as built in 2026-09-01-manifest-driven-chart-dispatch.md). `tools/build-chart-registry.js` reads every chart manifest and freezes lib/plugins/chart-family/shared/chart-registry.generated.js, and chart-family.dispatch.js dispatches through that registry rather than a hard-coded map, so a chart's DISPATCH AND FRAMING need no central edit. It does not make a whole chart layout registration-free — several other rosters (prose projection, image-set export, the scorecard's data layouts, the docs family picker) are still hand-maintained; see design/skills/chart-kind.md. Restricted to the `chart` bucket today. NOTE the name: the ADR calls this the `render` block, but `render` had since been claimed by the render-NATURE enum above and `transform` by the (unwired) transform DSL, so the field ships as `kernel` — which is also what this repo already calls these modules."
+    },
+    "plugins": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "requires": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": "Plugins this layout cannot do its job without — the `math` slide class requires the math plugin, whose `$…$` it is a stage for. For an in-tree layout, a name no plugin has fails the build. With a required plugin switched off the slide still renders (the layout, and the plugin's own fallback — math shows its TeX source), and the engine reports a diagnostic naming both."
+        },
+        "optional": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": "Plugins this layout uses when present and works without."
+        }
+      },
+      "description": "The plugins (lib/plugins/) this layout depends on. A plugin is a capability that works on any slide; a layout is a slide design that may be built around one, so the dependency points FROM the layout TO the plugin, never the reverse (engineering/decisions/2026-09-27-plugin-system.md §4.1). Checked, not trusted: `tools/build-plugin-registry.js` parses this layout's own gallery (`<name>.gallery.md`) with every plugin's grammar and fails the build when that gallery uses a plugin this block does not name."
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frame": {
+          "type": "string",
+          "description": "WHAT THE ENCODING MEANS, in one lowercase clause a LISTENER hears before any number \u2014 \"each bar's length is its value, measured from zero\". Narration reads it from here rather than from a table in `lib/core/chart-narration.js`, so a chart declares how it should be EXPLAINED in the same file where it declares how it PROJECTS, and a chart added later is covered the day its manifest lands; `2026-09-13-projected-rosters.md` records what a hand-kept roster costs here (nine literals across five files, four holding the same twelve names, not one going red on omission). It exists because a chart whose substance lives in an <svg> reached the voice as a list of numbers with nothing saying what they measured: a listener was told \"North America, four point two million\" and never that the bars were magnitudes from zero. Lowercase and clause-shaped on purpose \u2014 callers compose it (\"Nine terms, sized by how often each came up\") and capitalize it themselves. It states the ENCODING ONLY: never a verdict and never a reading of this particular data, because the slide's heading is where the author's interpretation belongs."
+        },
+        "figure": {
+          "enum": ["svg", "flow", "spatial", "placeholder", "bare", "none"],
+          "description": "HOW this layout's rendered visual survives being taken off the slide — the one fact eight hand-maintained rosters were each encoding under a different name. `svg`: the layout renders as ONE self-contained <svg> that re-hosts cleanly and extracts as standalone vector, but whose fills resolve through `section.chart-frame`-scoped custom properties, so the re-host must carry `chart-frame` back or the per-category hue lookups collapse to undefined and every fill falls to black. (Said in prose deliberately: this description is inlined into the docs bundles with the schema, where a literal token read would be scanned as a real one by `checkDanglingTokenReads`.) `flow`: an HTML+CSS table/bar/card/track layout sized only in `cqi`, whose whole `.chart-body` re-hosts into a width container. `spatial`: an absolutely-positioned / `cqi`-sized layout that needs a BOUNDED box to re-establish a definite container. `placeholder`: a layout a static re-host cannot reconstruct (runtime-measured edges, height-relative contours), which keeps the honest \"best seen in Present\" note. `bare`: re-hosts as a plain <figure> with no chart-frame — it does not ride the chart spectrum. `none`: this layout has NO static re-host producer and falls through to the generic projection. `none` exists so that absence is never the answer — every chart must pick a value, so a chart with genuinely no figure path is a visible choice in a diff rather than the silent omission this whole block replaces. Declared rather than inferred, because inference has already been measured wrong here: an earlier `motion-sheet.ts` keyed on the `render` enum instead and got two layouts backwards — `diagram` declares SVG and emits no role, `state-chart` is `hybrid` and does."
+        },
+        "data": {
+          "const": true,
+          "description": "This layout's SUBSTANCE is data, so a deck containing one makes the scorecard's Data category scorable instead of N/A. Separate from `figure` because the two axes genuinely differ: `kpi`, `stats` and `big-number` are data with no re-hostable visual, and a `bare` image is a visual with no data. Only ever `true` — absence is the default, so nothing declares a negative."
+        }
+      },
+      "description": "How this layout's rendered output travels off the slide, and whether its substance counts as data. `tools/build-projection-catalog.js` reads these blocks and freezes lib/core/projection-catalog.generated.mjs, which the prose projection, the image-set export, the Studio's single-chart export, tools/export-chart-svg.js and the authoring scorecard all read — replacing nine hand-maintained literals across five files and two module systems, four of which held the SAME twelve names. Not one of those rosters went red on omission: a chart missing from the chart-token roster rendered black fills, and one missing from the vector roster silently downgraded to PNG. See engineering/decisions/2026-09-13-projected-rosters.md."
+    },
+    "stage": {
+      "enum": [
+        "flow",
+        "canvas"
+      ],
+      "description": "How this layout's stage Cell is sized under the Form default (design/forms.md; engineering/decisions/2026-07-14-one-frame-model.md). `flow` = a flowing prose/structure body that the masthead kernel wraps in a bounded `.cell-stage` clip cell (the overflow probe walls it). `canvas` = a self-sizing body (a chart's `.chart-body`, a Mermaid SVG, a QR/poster card) that measures against its own box and keeps a direct-child body — the stage Cell is that box, not a generic wrapper. OMITTED for the SOVEREIGN frames, whose stage is their own grid and which are chrome-exempt (frame.kind:sovereign, derived from lib/forms/frame/*). This sentence NO LONGER NAMES THEM, and that is the fix: it has drifted twice while carrying its own warning not to re-derive the list by hand — first naming `math` after math left the set in 2026-09 and omitting `premise` and `scene`, then, in the very edit that corrected those, omitting `topic`. A sentence that must be re-counted whenever a folder is added will be wrong again. The set is `exemptFromChrome: true` in lib/forms/frame/*, read at runtime by `sovereignFrames()` and baked into lib/forms/cell/masthead/stage-catalog.generated.js; ask one of those. The three-way {flow, canvas, sovereign} classification is the single source the stage-catalog generator composes; masthead.transform.js derives its wrap decision from it."
+    },
+    "chrome": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The slide chrome this layout's slides show by default. `pagination: false` keeps the page number off every slide of this layout (title, divider, topic, closing), unless the slide asks for it with the `with-pagination` class; `header: false` drops the running header the same way (title). The rule behind which band an anchor drops is engineering/decisions/2026-11-08-anchor-chrome.md: a band stays unless the slide already does its job. Read by the engine from lib/packages/chrome.generated.js, which tools/build-packages-index.js writes from these fields, so adding the field is the whole registration: nothing names a layout in code. Omit the object for the common case (the deck's front matter decides).",
+      "properties": {
+        "pagination": {
+          "type": "boolean",
+          "description": "false: this layout's slides show no page number unless the slide carries `with-pagination`. Omit for true."
+        },
+        "header": {
+          "type": "boolean",
+          "description": "false: this layout's slides drop the deck's running `header:` unless the slide carries `with-header` (title: the slide already names the deck). The engine and the runtime stamp `no-header` from lib/packages/chrome.generated.js, so the existing switch does the hiding. Omit for true."
+        }
+      }
+    },
+    "coda": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How this layout hosts the UNIVERSAL CODA — the trailing editorial beats (a `> …` key insight, a below-note) an author may add to almost any slide. The coda kernel (lib/core/coda.js) harvests them into one `.cell-coda` cell BEFORE any structural transform runs, so a layout that rebuilds its body can no longer swallow or drop them (engineering/decisions/2026-08-24-universal-coda-cell.md). Both keys are optional and both default to the common case, so a layout that neither claims a trailing element nor uses a non-column outer structure declares NOTHING and still gets both beats — that default is the point of the field.",
+      "properties": {
+        "variants": {
+          "type": "object",
+          "description": "Per-VARIANT overrides of this block, keyed by variant token. A variant that changes what the layout's own anatomy is (split-panel `pullquote` seats the first blockquote as its quotation and the line after it as the cite) declares the difference here, and a slide carrying that token reads the merged block. Only `claims` and `anatomy` may differ; `dock` is the section's structure and does not vary by variant.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "claims": { "type": "array", "items": { "enum": ["blockquote", "trailing-paragraph"] } },
+              "anatomy": { "type": "array", "items": { "enum": ["blockquote", "trailing-paragraph"] } }
+            }
+          }
+        },
+        "dock": {
+          "enum": [
+            "column",
+            "row",
+            "grid"
+          ],
+          "description": "The section's OUTER structure, which decides how the coda docks as a full-width band beneath the body. `column` (the default — omit it) = the section is a block or flex COLUMN, so the coda is simply its last in-flow child and needs no placement at all. `row` = the section is a flex ROW, so the coda must break to its own line (`flex-wrap` on the section + `flex: 0 0 100%` on the cell) instead of becoming a third sibling column. `grid` = the section is a grid, so the coda spans every column (`grid-column: 1 / -1`) in an implicit final row. This is the STRUCTURAL axis the universal blocks attach to: measured in Chromium across all 61 layouts, only three shapes occur (55 column, 4 row, 2 grid), so the CSS has one arm each rather than a rule per layout. Orthogonal to `stage` — a sovereign frame may be any of the three. DECLARED, NOT DERIVED: nothing yet gates this field against the section's real computed structure, so a layout that changes its `display` and forgets to restate `dock` drifts silently. Two declarations were wrong on the first cut (`math`, `split-compare`) and were caught by measuring rather than by any gate."
+        },
+        "readsInsightLabel": {
+          "type": "boolean",
+          "description": "TRUE when this layout renders the `--insight-label` seam on a surface of its OWN, even though it claims the blockquote. Exactly one layout does: split-compare paints the verdict tag from that token (default 'RECOMMENDATION'), because a recommendation IS a Key Insight variant rather than a split-compare special. It matters to the deck LINT and nowhere else: the `insight-*` modifiers govern the label seam, not the block, so `<!-- @meta{split-compare, class=insight-verdict} -->` renames a real surface and must not be reported inert. Omit for every layout that reads the seam only through the coda panel."
+        },
+        "claims": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "blockquote",
+              "trailing-paragraph"
+            ]
+          },
+          "description": "Trailing elements this layout keeps out of the coda ENTIRELY, for one of two reasons. USED: the layout renders that element as part of its own anatomy. NO ROOM: the layout is a POSTER whose body fills the stage by construction (contact, wifi — the QR card measures 527px in a 524px stage), so there is no band position that does not crush it; measured, not assumed. Either way the published contract then says so, which is the point — before this field, a claim of the first kind was a CSS `:not()` chain and a claim of the second kind was not expressible at all, so the manifest advertised a Key Insight, the transform dropped the node, and the author got silence. `blockquote` = the layout renders `> …` as something else (quote's quotation, math's display equation, a legal layout's framed source), so it gets no Key Insight panel. (split-panel's pull-quote is per variant: `variants.pullquote.anatomy`.) `trailing-paragraph` = the layout claims its final `<p>` (a chart's caption via liftChartCaption, an attribution, a legend, a framing line), so it gets no below-note. OMIT for the opt-out default: a layout nobody excluded takes both beats, which keeps a new or third-party layout working without touching any list. This REPLACES the two hand-maintained exclusion lists — KEY_INSIGHT_EXCLUDED (mirrored out of a CSS `:not()` chain by a parsing test) and below-note's EXCLUDED (a SUBSTRING matcher, so `compare-code` inherited `code`'s exclusion). Between them they published the wrong answer for 8 of 61 layouts, silently, because nothing tied either list to what actually rendered."
+        },
+        "caption": {
+          "type": "boolean",
+          "description": "TRUE when the coda's paragraph beat (a below-note or an annotation) renders as this layout's FIGURE CAPTION, inside the figure, instead of in the band under the slide. The beat is still harvested and still published in `authoring.blocks`; the layout's transform hands it back to its caption (lib/transformers/chart-frame.js `noteToCaption`). A pane of such a layout keeps the paragraph as its own caption (lib/core/panes.js `paneClaims`). Set on every chart kind (engineering/decisions/2026-11-20-coda-and-marp-parity.md, settled 2)."
+        },
+        "anatomy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "blockquote",
+              "trailing-paragraph"
+            ]
+          },
+          "description": "Elements the layout uses for its own anatomy that come FIRST, so a later one of the same kind is still a coda beat. `blockquote` = the layout's FIRST top-level blockquote is its own (citation-card's cited text; split-panel `pullquote` through `variants`); a LATER trailing blockquote is the Key Insight. A layout that draws EVERY blockquote itself (redline, policy-recommendation, split-compare) claims it instead. `trailing-paragraph` = the first paragraph after the layout's structure is its own (quote's attribution); a SECOND paragraph after it is the below-note. Unlike `claims`, the beat still renders, so the published contract still lists it. Do not list a kind here and in `claims` — `claims` withholds the beat whatever comes after (engineering/decisions/2026-11-20-coda-and-marp-parity.md)."
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["places", "describe"],
+      "description": "This layout HOSTS the media plugins' figures (`@image{…}`, `@video{…}`; engineering/decisions/2026-10-16-media-plugins.md §4.7, decision 19). The author owns the words (title, description); the host owns how the figure is shown. `places`: `flow` lets the figure size itself (its size, frame and `show=` apply); every other value lays the figure out itself, so `ignores` names what has nothing to act on. `show` is the host's default for which of the record's words the slide shows, below the record's own word in a flow host and above it in a placing host. Generated into lib/core/media-hosts.generated.js (read at parse time) and into the layout's guide as its \"Media inside\" section, so the two cannot drift.",
+      "properties": {
+        "places": {"enum": ["flow", "panel", "tiles", "background"], "description": "`flow`: the figure sits in the layout's flow and sizes itself. `panel`: a lone record becomes the layout's picture panel. `tiles`: each picture is a tile the layout packs. `background`: a lone record becomes the slide's background."},
+        "kinds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["image", "video"]}, "description": "The kinds this layout seats; another kind on its slide is an ordinary flow figure."},
+        "show": {"enum": ["title", "all", "none"]},
+        "ignores": {"type": "array", "uniqueItems": true, "items": {"enum": ["size", "frame", "finish", "tone", "show"]}},
+        "describe": {"type": "string", "minLength": 1, "description": "One or two sentences for the guide: what the layout decides for the media written in it."}
+      }
+    },
+    "lists": {
+      "enum": ["prose", "numbered-tags", "neutral"],
+      "description": "The LIST CONTRACT: what an author's `1.` versus `-` means on this layout (engineering/decisions/2026-11-19-deterministic-authoring-audit.md W2, rules R1 to R3). `prose`: the native list renders, so `1.` numbers and `-` bullets (R1; `content`). `numbered-tags`: the layout's items are cards, and `1.` turns their number tags on while `-` leaves them off (R2; `cards-grid`, `list-steps`). `neutral`: the marker means nothing, and both render the same (R3; everything else that reads a list). The engine enforces it in ONE place before any layout sees the slide (lib/core/list-contract.js, from lib/core/list-contract.generated.js): on a `neutral` slide every list is rewritten to the element its slot's `match.marker` names (`ordered` is `<ol>`, anything else `<ul>`); on a `numbered-tags` slide the outermost list is rewritten the same way when its slot names a marker, and carries `data-ordered` with what the author wrote. The contract reaches only as deep as the layout's deepest list slot: a list nested below that keeps the marker its author wrote, so declare a slot for every level the layout reads (a caption or detail line under each item is one); test/unit/core/list-contract.test.js fails a stylesheet that styles one marker only below it. An aside (a list after prose), a list inside a blockquote and a list inside raw HTML are also left as written. Required on every layout with a list slot (test/unit/core/list-contract.test.js). Because the engine normalizes the marker, the `slot-contract` lint rule never reports a list marker on a layout that declares this."
+    },
+    "variantLists": {
+      "type": "object",
+      "description": "A variant whose list contract differs from the layout's `lists`, keyed by variant name (`split-panel steps` is `numbered-tags` while `split-panel` is `neutral`).",
+      "additionalProperties": { "enum": ["prose", "numbered-tags", "neutral"] }
+    },
+    "inlineRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["depths"],
+      "description": "Declare this when the layout lays its LIST ITEMS out with `display:flex` or `grid`. In such a container every child is its own item, so a pill, check or bold span inside an item's label splits the label into separate items (a step card's title became three stacked blocks with the pill stretched full width). The shared transformer lib/transformers/inline-run.js wraps the item's leading inline run in one `<span class=\"lat-run\">` when it holds bare text AND an element, so the flex host sees one item for its label, as it did for plain text. A trailing pill or inline `code` stays outside: layouts read it as a slot. OMIT for a layout whose items are plain blocks, which is most of them. Measured, not assumed: a pill injected mid-text into every list item of the gallery source split 69 flex or grid hosts across 16 layouts (engineering/decisions/2026-10-20-inline-objects-audit.md).",
+      "properties": {
+        "depths": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "List depths whose items are wrapped: 1 is an item of the section's outermost list, 2 an item of a list nested inside one of those. Name only the depths the layout's CSS makes a flex or grid container."
+        },
+        "slots": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^\\.?[a-z][a-z0-9-]*$" },
+          "uniqueItems": true,
+          "description": "Direct children of an item that this layout's CSS reads as STRUCTURE, beyond the two every layout has (a trailing `code` and a trailing `.lat-pill`, the metadata-pill convention). Each is a tag name (`strong`, `em`) or a class token with a leading dot (`.badge`, `.lat-spark`): a title `strong`, the pricing badge. A slot at the end of an item's run stays a sibling of the wrapper, and an item that starts with one is not wrapped, so the rule that styles the slot still matches. Read them off the layout's own `li > X` selectors, and look at the layout too: a layout that spaces its item's children with `justify-content` or grid columns treats them as items. OMIT when the layout reads none beyond the defaults."
+        }
+      }
+    },
+    "inlineReads": {
+      "type": "array",
+      "description": "Where this layout reads bold (`strong`) or italic (`em`) as STRUCTURE rather than stress (LFM 1.0 \u00a73.4). Everywhere else they keep their ordinary Markdown meaning, so a second renderer that implements only CommonMark draws the deck correctly except at these declared points. A titled item's leading bold is covered by the titled-items rule (\u00a73.1) and is not listed here. Projected into dist/docs/grammar.json as `inlineReads`; test/unit/components/inline-reads.test.js fails a stylesheet that reads `em` or `strong` without a declaration here, a titled-items layout, or a styling-only entry in that test. OMIT for a layout that reads neither, which is most of them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["selector", "effect", "reads"],
+        "properties": {
+          "selector": { "type": "string", "minLength": 1, "description": "Where the construct sits in the author's Markdown, as a CSS-like sketch (`ul > li > em`). A read-out, like a slot's `selector`." },
+          "variant": { "type": "string", "description": "The variant this read applies to; omit when every variant reads it." },
+          "effect": { "enum": ["meaning", "ignored"], "description": "`meaning`: the construct changes what the slide shows (pricing's `*Recommended*` becomes the ribbon). `ignored`: the layout draws it upright or plain, so the author's emphasis has no visible effect there." },
+          "reads": { "type": "string", "minLength": 1, "description": "One sentence: what the construct means here." }
+        }
+      }
+    },
+    "labelSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["members"],
+      "description": "The set of members this layout draws a KEY for, and the default words it names them with. A \u201cset\u201d is any small closed group a reader needs decoded: roadmap's six delivery states, obligation-matrix's six markers, matrix-grid's cell shapes, heatmap's five ramp bands. DECLARED HERE SO ONE SOURCE SERVES BOTH THE RENDER AND THE LINT \u2014 the transform takes its derived default from this field and `lint:deck` checks an authored override's keys against it, so a key vocabulary that disagrees with what the layout renders is not expressible. That is the move `coda.claims` made when it replaced two hand-maintained exclusion lists that were wrong for 8 of 61 layouts. An author overrides any member with an inline label set \u2014 `[{{[x], Enacted}}, {{[-], In committee}}]` in an inline-code span \u2014 parsed by lib/core/label-set.js and merged BY KEY and PARTIALLY, so naming one member leaves the rest on their defaults. OMIT the field entirely for a layout with no closed set, which is most of them.",
+      "properties": {
+        "aria": {
+          "type": "string",
+          "description": "The key's accessible name, e.g. 'Status key'. Defaults to 'Key'."
+        },
+        "keyedBy": {
+          "enum": ["component", "transformer"],
+          "description": "WHO DRAWS THE KEY. `component` (the default \u2014 omit it) means the layout's own section transform builds it, which is what a layout with a figure builder should do: it already knows which members its cells carry and where the key belongs relative to its figure. `transformer` means the shared post-pass (lib/transformers/label-set-key.js) draws it, for a layout that has NO transform of its own \u2014 obligation-matrix is a stylesheet plus a markdown-it cell rule, so before this there was nowhere for a key to be built. Declared rather than kept as a list inside the transformer, because a hand-maintained list of which layouts it serves is the exact shape this whole construct replaced."
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The keyable members, IN RENDER ORDER \u2014 that order is the spine an author's override merges onto, so it decides how the key reads left to right. The `key` is what an author types to address the member, and it is deliberately the spelling they ALREADY use in the cell: the marker literal `[x]`/`[-]`/`[ ]`/`[/]` for a marker grid, the step number for a ramp. The bracketed marker survives the parser's whitespace tidy because the brackets protect the space \u2014 a bare ' ' key would collapse to empty and be dropped.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What an author types to address this member \u2014 the marker literal or the step number."
+              },
+              "label": {
+                "type": "string",
+                "description": "The default word. OMIT IT when the layout DERIVES the label from the data at render time: heatmap names each band by the value range it covers, which no fixed word could state because the bands are quantile-cut per matrix, and because polarity is unknowable \u2014 high retention is good, high churn is bad. A member with no label still belongs here; it is part of the key vocabulary the lint checks against."
+              },
+              "detail": {
+                "type": "string",
+                "description": "An optional one-line gloss, rendered as the key row's `title`."
+              }
+            }
+          }
+        },
+        "derivedLabels": {
+          "type": "string",
+          "description": "One line naming what the layout derives a member's label FROM, when `label` is omitted (heatmap: 'the value range each band covers'). Documentation for whoever reads the catalog \u2014 it explains why the key says what it says."
+        },
+        "unkeyed": {
+          "type": "array",
+          "description": "Markers this layout's grammar accepts in a CELL but deliberately gives no key row, each with its reason. The field exists so that 'no sensible default' is DECLARED rather than merely absent: matrix-grid's `[x]` means 'this row's position' and a filled cell's own trailing text IS its label, so there is no general word for the shape, and inventing one would be a lie the key repeats on every slide. `lint:deck` reads `why` verbatim when an author names such a key, so the coaching says what is actually wrong instead of 'unknown key'.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "why"],
+            "properties": {
+              "key": { "type": "string", "minLength": 1 },
+              "why": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Plain-language reason, shown to the author by `lint:deck`."
+              }
+            }
+          }
+        }
+      }
+    },
+    "callout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "enum": ["under", "beside"],
+          "description": "Where this chart's `@callout` notes sit when the author does not say: `under` the figure (the default; omit the field) or `beside` it. An author overrides it per slide with `side=under` / `side=beside` (or the bare word) in the `@callout` span."
+        }
+      },
+      "description": "Callout defaults for a chart that draws `@callout{…}` notes (lib/plugins/chart-family/shared/callout-layer.js). DECLARED HERE so the author's default and the chart's own default come from one place: the builder compiles this into lib/core/callout-catalog.generated.js, which the placement reads. OMIT the field for a chart that wants the shared default (notes under the figure)."
+    },
+    "axisSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "members",
+        "body"
+      ],
+      "description": "The axis an author may name, as ONE bracketed list above the chart body — `[Wider reach, Deeper cognition]`. Declared here so the transforms, chart-narration and `lint:deck` share one source. No field = the layout owns no axis; a bracketed span on its slide is an ordinary eyebrow. Why: engineering/decisions/2026-09-22-chart-axis-grammar.md.",
+      "properties": {
+        "members": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The axis positions in order — `[\"column\",\"row\"]`, `[\"x\",\"y\",\"size\"]`."
+        },
+        "body": {
+          "enum": [
+            "table",
+            "list"
+          ],
+          "description": "What bounds the axis slot: a grid's TABLE or a chart's LIST."
+        },
+        "keyBelow": {
+          "type": "boolean",
+          "description": "False when the layout draws no label set below the body, so a trailing coda is not eaten as a key."
+        }
+      }
+    },
+    "segno": {
+      "type": "object",
+      "description": "The layout's inline-code SLOTS, as Segno slot specs (lib/core/segno-spec.js): what a code span means where it sits on this layout's slide — a gantt task's pill, a quadrant's coordinate. Keyed by slot name. The build compiles each spec with Segno, so an ambiguous one fails the build. Why: engineering/decisions/2026-09-28-segno-unified-inline-notation.md.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/segnoSlot"
+      }
+    },
+    "conformance": {
+      "enum": [
+        "strict"
+      ],
+      "description": "OPT-IN to the frame-conformance gate (engineering/decisions/2026-07-15-model-driven-frame-render.md §2). When set to `strict`, the conformance test renders this layout under the Form default and asserts its rendered cell tree equals its declared model — every declared frame Cell materialized, every present slot hoisted into its Cell, nothing loose, no dead `> .cell-stage` selector. OMIT to stay on the fail-safe default path (today's `wrapsStageBody` behavior) until the layout is migrated. Per-layout opt-in is deliberate: the gate can only go green one conforming layout at a time (a global flip would be red until all 56 conform — a monster branch, HARD RULE #17/#18). The migration flips this flag as its last step, once the render is proven byte-identical AND the overflow-probe verdict + autosplit decisions are proven unchanged (§5, the PROTECTED measuring machinery)."
+    },
+    "orientation": {
+      "description": "The canvas orientations this layout is DESIGNED for — a bidirectional support contract. `[\"landscape\",\"portrait\"]` = both (most layouts: native scaling or explicit reflow); `[\"landscape\"]` = landscape-only (e.g. redline's side-by-side diff); `[\"portrait\"]` = portrait/social-only (built for the vertical feed). lint:deck warns when a deck's @size orientation is NOT in this list — in either direction. Default (omitted) = both. How a 'both' layout adapts to portrait (native vs reflow) is recorded in the audit notes, not here. See engineering/decisions/2026-06-16-orientation-in-the-form-model.md.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "landscape",
+          "portrait"
+        ]
+      }
+    },
+    "adapt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "description": "Adaptivity declaration (engineering/decisions/2026-06-20-adaptive-manifest-contract.md). `mode` is the REQUIRED, deterministic statement of how the layout handles non-landscape boxes; every layout declares one. `families` and the rest are the family reflow CONTRACT — the honest support list + declared layout INTENT the authored per-family CSS honors (the data a future resolver would consume without re-authoring). The CSS is hand-written (#2 'authored per family'); this block does NOT generate layout. NOTE: distinct from the top-level `families` field, which names opt-in modifier groups (e.g. state-markers).",
+      "properties": {
+        "mode": {
+          "enum": [
+            "reflow",
+            "native",
+            "single-orientation"
+          ],
+          "description": "How the layout adapts to the box/orientation it occupies. `reflow` = ships DISTINCT per-family structural layouts (via `[data-family=…]`/`[data-orientation=…]` CSS, a `*.transform.js` that branches geometry on orientation, the mermaid reorient, or a carousel `split.strategy` reshape — auto-split is skipped on landscape @sizes, so a reshape recipe is box-conditional by construction) — the box is restructured, not just scaled. `native` = adapts by the universal cqi scaling + orientation-aware type alone, no structural change needed (most prose/figure layouts). `single-orientation` = deliberately ONE orientation (its `orientation` field has one entry), e.g. redline's side-by-side diff. A CI gate (tools/check-ownership.js checkAdaptDeclarations) cross-checks the declaration against reality: any layout whose CSS carries a `[data-family=…]` rule MUST be `reflow`, AND — since #1220 — any layout declaring `reflow` must actually ship one of the four mechanisms. The check was one-directional for a long time, so six layouts claimed `reflow` while painting a single composition in every box.",
+          "type": "string"
+        },
+        "families": {
+          "description": "The box-FAMILIES this layout ships authored layouts for — the finer-grained successor to `orientation`, which collapses `tall` and `strip` into one bucket. A layout reflows by attaching `:where([data-family=…])` to its `section.<name>` compound; the engine stamps `data-family` on the section from the DECK geometry (lib/adaptive/families.js). Four families by deck aspect: `wide` (>1.05) · `square` (0.9–1.05) · `tall` (0.5–0.9) · `strip` (<0.5). Omitted = derived from `orientation` (landscape→[wide,square], portrait→[tall,strip]) so unmigrated layouts stay honest. Render-backed: set it only once the authored layouts are verified.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "wide",
+              "square",
+              "tall",
+              "strip"
+            ]
+          }
+        },
+        "priority": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Slots / content roles in importance order, highest first — what leads and what sheds first when the box can't hold everything. Slot names SHOULD be keys of `slots`; sub-part role names are free-form (documented in the layout's docs)."
+        },
+        "droppable": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Sub-parts the layout may SHED in the narrowest (strip) family — tightest last. Each is a role the authored strip CSS hides (e.g. kpi `status-pills`). Declares intent; the CSS makes it true."
+        },
+        "keepTogether": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Pairs/groups that must never split across a reflow (e.g. a number and its label)."
+        },
+        "capacity": {
+          "type": "object",
+          "description": "Per-family content capacity — the box-aware generalization of the top-level `capacity`. `axis` names the collection (a focusAxes member); each family key carries soft/hard (and optional min/sweet) element counts for THAT box, plus optional escalateTo. A Strip honestly holds fewer than a Wide.",
+          "properties": {
+            "axis": {
+              "enum": [
+                "item",
+                "row",
+                "col",
+                "cell",
+                "line"
+              ]
+            },
+            "axisRetired": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A TOMBSTONE: `axis` was deliberately removed here, and the ABSENCE is the behavior — `splitFactsFor` (lib/core/split-facts.js) reads `adapt.capacity.axis` as a split opt-in, so restoring the key re-enrolls the layout in a split its own design resolution forbids. Prose, never read by the engine; `lib/authoring/lint.js` filters it from the lint vocabulary by name. Why, per layout: engineering/decisions/2026-09-01-manifest-schema-gate.md."
+            }
+          },
+          "patternProperties": {
+            "^(wide|square|tall|strip)$": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sweet": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "soft": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "hard": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "escalateTo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "One-line human consequence of overflowing THIS box — the per-family counterpart of the flat `capacity.note`. Note that the flat form's consumer (lib/authoring/lint-core.js) does NOT read this per-family one; it reaches agents through dist/docs/layouts.json. See engineering/decisions/2026-09-01-manifest-schema-gate.md."
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "searchTerms": {
+      "description": "The everyday words an author would TYPE to find this layout in the Studio's slide gallery, in plain English (\"grades\", \"movie\", \"data\"). Indexed by the gallery's meaning search beside tags; search stems them, so list a word once. engineering/decisions/2026-11-23-search-by-meaning.md.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9 -]*$" }
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "3-5 search tags from the controlled vocabulary (TAG_GROUPS in lib/layouts/index.js). The searcher's layer — complementary to Purpose/Frame/Content, never a restatement of the layout's own name/purpose/frame/content/bucket. Feeds the docs-portal filter and the generated reference. The vocabulary-membership, complementary, and cross-layout clustering rules are enforced by validate() and tools/check-ownership.js. See design/design-system.md §7 (Discovery)."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One-sentence human description."
+    },
+    "variantKinds": {
+      "type": "object",
+      "description": "What kind each variant is, for the ones that are not a plain class the CSS reacts to (the default kind, which needs no entry). `source`: the variant comes from how the author writes the Markdown, not from the class \u2014 cards-grid's `numbered` is a `1.` list \u2014 so writing it in `class=` does nothing; `means` says what to write instead. `requires`: the class acts only alongside one of the listed variants (`list numbered` needs `takeaway`). `lint:deck` warns on both misuses (`variant-inert`). Keys must be variants this manifest declares.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "means"],
+            "properties": {
+              "kind": { "const": "source" },
+              "means": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "requires"],
+            "properties": {
+              "kind": { "const": "requires" },
+              "requires": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
+            }
+          }
+        ]
+      }
+    },
+    "variantSlots": {
+      "type": "object",
+      "description": "Per-variant slot overrides, for a variant that changes what the author writes: `statute-stack lane` takes a table, `split-panel pullquote` anchors on a blockquote instead of a heading. Keyed by a variant this manifest declares; each value maps a slot name to the fields that change under that variant (merged over the base slot), or to `null` to drop the slot. A new slot needs `selector`, `match` and `description`, like a base slot.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "selector": { "type": "string", "minLength": 1 },
+                "match": { "$ref": "#/$defs/slotMatch" },
+                "required": { "type": "boolean" },
+                "description": { "type": "string", "minLength": 1 }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "Layout-specific modifier names. MUST NOT include universal or semi-universal variants — those are added automatically by effectiveVariants()."
+    },
+    "spectrum": {
+      "description": "Whether this layout carries the spectrum bar. Absent or true: the default (the deck's `spectrum:` key applies). false: the layout has no spectrum, so its slides get `no-spectrum` and the author's spectrum classes are dropped. A style name (\"rainbow\", \"solid\", \"duo\", \"mono\"): the layout pins that style. The manifest says only whether the layout has a spectrum and in which style; the engine decides how a bar is drawn (border or overlay). Generated into lib/core/spectrum-catalog.generated.js by tools/build-stage-catalog.js.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string", "enum": ["rainbow", "solid", "duo", "mono"] }
+      ]
+    },
+    "excludes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Universal modifiers this layout does not offer: a MODIFIER_GROUPS group name (e.g. \"table\", \"cards\", \"motion\") or a single universal token (e.g. \"compact\", \"claim-bleed\"). Everything is offered by default; list only what provably does nothing on this layout. Drives effectiveVariants() and the editor's positional `_class:` completion. See design/design-system.md §6.5 and lib/layouts/index.js MODIFIER_GROUPS."
+    },
+    "variantAxes": {
+      "type": "array",
+      "description": "Optional. Groups this layout's variants into orthogonal axes (e.g. a 'Basemap' axis us/world vs a 'Modifier' axis highlight/robinson/grouped). Members MUST be a subset of variants[]. Drives docs / gallery / variant-chip presentation AND the Studio's Reshape control, which uses `exclusive` to decide whether picking a look REPLACES its axis-mates or stacks alongside them — so declare `exclusive` wherever the layout's CSS really does make the members alternatives, or Reshape will let an author write a combination that cannot render. The RENDER path still routes tokens independently: this grouping is authoring intent, not a cascade rule.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "members"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exclusive": {
+            "type": "boolean",
+            "description": "True when the members are mutually exclusive — pick exactly one (e.g. the basemap us/world)."
+          },
+          "default": {
+            "type": "string",
+            "description": "The member that applies when no token in this axis is named (meaningful for exclusive axes)."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "slots": {
+      "type": "object",
+      "description": "What an author writes for this layout, one entry per part. Each slot's `match` describes the author's MARKDOWN (the markdown-it block tree before any transform), never the rendered DOM. `lint:deck`'s `slot-contract` rule is compiled from these (tools/build-stage-catalog.js \u2192 lib/authoring/slot-contract.generated.js): a missing `required` slot and a heading at the wrong level are errors. A list slot's `marker` names the element the layout reads; on a layout with a list contract (`lists`) the engine rewrites the author's list to it, so the marker is not a finding there. Every sample in the manifest must satisfy its own contract (test/unit/authoring/slot-contract.test.js). engineering/decisions/2026-11-19-deterministic-authoring-audit.md W1.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "selector",
+          "match",
+          "description"
+        ],
+        "properties": {
+          "selector": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A READ-OUT for people and the docs: a CSS-like sketch of where the slot lands. Nothing executes it as a contract; `match` is the contract."
+          },
+          "match": {
+            "$ref": "#/$defs/slotMatch"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "skeleton": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Markdown emitted by the scaffolder. Must include the slide record that names the layout (`<!-- @meta{layout=<name>} -->`)."
+    },
+    "docs": {
+      "type": "string",
+      "description": "Deprecated: deep link into a reference doc. Superseded by the generated <name>.docs.md sibling."
+    },
+    "example": {
+      "type": "string",
+      "description": "Deprecated: relative path to a snippet file. Superseded by <name>.gallery.md."
+    },
+    "whenToUse": {
+      "type": "array",
+      "description": "Authoring guidance. The first entry may be the lead line: a body with no title, the 2-3 sentence rationale for when to reach for this layout (it was the prose `purpose` field before the 2026-12 vocabulary rename). Every other entry has a short title + body sentence; validate() in lib/layouts/index.js enforces that, since a JSON Schema tuple cannot leave the rest open under Ajv's strict mode. Renders as the 'When to use' section of <name>.docs.md.",
+      "items": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "antiPatterns": {
+      "type": "array",
+      "description": "'Don't' callouts. Same {title, body} shape as whenToUse so the cards-grid meta-slide in the gallery renders consistent bold-title cards. Renders as the 'When NOT to use' section of <name>.docs.md and the anti-patterns slide of <name>.gallery.md.",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "related": {
+      "type": "array",
+      "description": "See-also pointers to other layouts.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "when"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "commonMistakes": {
+      "type": "array",
+      "description": "Authoring-time errors — mistakes made once this layout has already been chosen, as opposed to `antiPatterns` (selection-time: don't reach for this layout at all). Each entry names one concrete wrong thing an agent/author does and the correct alternative. Renders in the generated docs.md's agent-contract block, above the narrative When-to-use / When-NOT-to-use sections.",
+      "items": {
+        "type": "object",
+        "required": [
+          "mistake",
+          "fix"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mistake": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The concrete wrong thing an agent/author does while authoring this layout."
+          },
+          "fix": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The correct alternative, stated as an instruction."
+          }
+        }
+      }
+    },
+    "variantDecisionRule": {
+      "type": "array",
+      "description": "Disambiguates which variant to reach for when the layout has more than one — the concrete signal that should drive the pick, not just what each variant looks like (variantDocs.summary covers that). Only meaningful when `variants` has more than one entry (including the implicit no-modifier default); omit for single-shape layouts. Renders at the top of the generated docs, in the agent-contract block, before the narrative Variants section.",
+      "items": {
+        "type": "object",
+        "required": [
+          "variant",
+          "useWhen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A variant token from `variants[]`, or the literal \"default\" for the no-modifier case."
+          },
+          "useWhen": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The concrete signal — content shape, audience, context — that should drive picking this variant."
+          }
+        }
+      }
+    },
+    "dataShapeGuidance": {
+      "type": "array",
+      "description": "Concrete constraints on the SHAPE of author-supplied data, beyond the generic item-count capacity/density budgets — cardinality, formatting/unit consistency, sort order, label length. For data-driven layouts (chart bucket, series/graph substance, structured comparison layouts). Each entry is one terse, actionable rule, not a paragraph. Omit for prose/single-value layouts with no external data shape to constrain.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sample": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Full slide markdown (including the `<!-- @meta{layout=<name>} -->` record line, with no modifier) for the default-appearance slide of <name>.gallery.md. The skeleton field is the placeholder template for the scaffolder; sample is real prose that demonstrates the layout."
+    },
+    "venueProbe": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Full slide markdown (with the `<!-- @meta{layout=<name>} -->` record line) for the LONGEST realistic content this layout promises to hold at every venue and canvas family. `check:venue-conformance` renders it beside `sample` and fails the layout if anything clips. Declare it for a layout whose `venueCapacity` is `none`: with no count budget, this is the only statement of how much it holds."
+    },
+    "stressDoc": {
+      "type": "object",
+      "description": "Required wherever capacity is declared (validate() error since the migration completed); optional elsewhere. The stress-test slide as { summary, sample }: summary is one sentence naming the limit the slide shows; sample is the full slide markdown at the upper content limit. Replaces the legacy stressSample string. (`summary` was named `caption` before the read-as caption channel took that word — 2026-07-11.)",
+      "required": [
+        "summary",
+        "sample"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One sentence naming the limit shown (surfaced as the specimen caption footer and the Explore caption)."
+        },
+        "sample": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Full slide markdown exercising the upper content limit (counted like stressSample by expectedGallerySlideCount())."
+        }
+      }
+    },
+    "specimenVoice": {
+      "type": "boolean",
+      "description": "Machine-attestable voice flag (2026-07-05 Specimen Book decision). True asserts this manifest's samples passed their migration PR's visual-review fan-out and speak the specimen voice; set ONLY in that PR. Gates the caption footers in galleryPlan(). Absent means unmigrated."
+    },
+    "variantDocs": {
+      "type": "object",
+      "description": "Per-variant prose used by the generator. Keys MUST be a subset of variants[]; the validator enforces this.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "summary",
+          "sample"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One-sentence summary of what the variant does. (Named `caption` before the read-as caption channel took that word — 2026-07-11.)"
+          },
+          "sample": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Full slide markdown (including the `<!-- @meta{layout=<name>, class=<variant>} -->` record line) demonstrating this variant in context."
+          }
+        }
+      }
+    },
+    "anatomyBlock": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$",
+      "description": "ID into the canonical ASCII catalog at tools/ascii-preview.py (e.g. \"T7-card-grid-2x2\" or \"divider-bookend\"). The generator resolves this against `python3 tools/ascii-preview.py build` so geometry stays uniform across all layouts and the canonical block can never drift."
+    },
+    "showcase": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-in metadata for the docs LANDING page (docs/src/pages/index.astro) and its showcase image pipeline (docs/scripts/rasterize-showcase.mjs). Independent of the layout portal, which already lists every layout automatically. Flagging a layout here pulls it into the curated landing highlight reel on the next build (run `npm run showcase` once to rasterize its image).",
+      "properties": {
+        "featured": {
+          "type": "boolean",
+          "description": "Include this layout as a tile in the landing 'every kind of slide' showcase strip."
+        },
+        "hero": {
+          "type": "boolean",
+          "description": "Rasterize this layout into the landing showcase images (docs/scripts/rasterize-showcase.mjs). The landing hero itself no longer reads this flag: it renders a slide authored for the home page (docs/src/components/landing/room-decks.ts, HERO_SLIDE). Exactly one layout should set this."
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based gallery-PDF page to rasterize for the showcase image. Defaults to 2, the manifest `sample` slide."
+        }
+      }
+    },
+    "focusAxes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "item",
+          "row",
+          "col",
+          "cell",
+          "line",
+          "mark",
+          "series"
+        ]
+      },
+      "description": "Optional. Focusable axes this layout supports for per-axis `_focus` highlighting — a subset of the focus resolver's SUPPORTED_AXES (lib/transformers/focus.js): a `<table>` body → row/col/cell, a top-level list/grid → item, a code block → line, a chart's `data-mark` marks → mark, its `data-series` shapes → series. Scopes the editor's `_focus:` / `_focusSteps:` axis completion per layout."
+    },
+    "transform": {
+      "type": "array",
+      "description": "Optional declarative structural-transform rules — the layout transform DSL (engineering/decisions/2026-06-29-component-transform-dsl.md). An ordered list of `match → do` rules the engine interprets identically across render paths; NO user JS. The AUTHORITATIVE safety gate is validateTransform() in lib/core/transform-dsl/schema.js (closed element/attribute allowlists, closed selector sub-grammar, known-op/known-capability sets, prototype-pollution defense), run by the manifest loader at load time — this schema only marks the field shape. PROTOTYPE: not yet wired into the render pipeline (§12).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "match": {
+            "type": "object"
+          },
+          "do": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "do"
+        ]
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis",
+        "soft",
+        "hard"
+      ],
+      "description": "Optional content-capacity contract: how many elements the layout holds along the axis it is built on, so the author/agent picks by content SHAPE and the linter can warn before an overflow. `soft`/`hard` are element counts on `axis` (a focusAxes member): past `soft` the layout begins to crowd (soft warning); past `hard` it overflows / loses legibility (overflow warning). Advisory only — never blocks. Counted approximately at authoring time (lib/authoring/lint-core.js `countPrimaryCollection`) and exactly at render time (lib/core/collections.js). See engineering/decisions/2026-06-17-content-capacity-contract.md.",
+      "properties": {
+        "withClaim": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The budget on a slide that carries a claim (its own `claim-quiet` / `claim-hero`, or the deck's `claim:`), which gives the content more of the frame without shrinking type: `quiet` about 24px more stage at 1280x720, `hero` about 113px. Each is the declared budget PLUS the elements that claim measured to add (`tools/calibrate-capacity.js --variant claim-…`), so the editorial margin is kept. Lint judges a claim slide by it and names the claim as the fix for a bare slide it would hold (engineering/decisions/2026-11-20-coda-and-marp-parity.md §9).",
+          "properties": {
+            "quiet": { "type": "object", "additionalProperties": false, "properties": { "soft": { "type": "integer", "minimum": 1 }, "hard": { "type": "integer", "minimum": 1 } } },
+            "hero": { "type": "object", "additionalProperties": false, "properties": { "soft": { "type": "integer", "minimum": 1 }, "hard": { "type": "integer", "minimum": 1 } } }
+          }
+        },
+        "withCompact": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The budget on a slide that carries `compact`, which tightens spacing (never type size) so the layout holds more. Measured, like the bare numbers. Lint judges a `compact` slide by it and names `compact` as the fix for a bare slide it would hold.",
+          "properties": {
+            "sweet": { "type": "integer", "minimum": 1 },
+            "soft": { "type": "integer", "minimum": 1 },
+            "hard": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "axis": {
+          "enum": [
+            "item",
+            "row",
+            "col",
+            "cell",
+            "line"
+          ],
+          "description": "The collection that drives crowding — MUST be a focusAxes member when focusAxes is declared. `item` = top-level list/grid entries, `row`/`col`/`cell` = table, `line` = code lines."
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Below this the layout looks starved (advisory; not warned)."
+        },
+        "sweet": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The ideal count surfaced to the author/agent."
+        },
+        "perPage": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "AUTHORED SPLIT PACING — how many members ride ONE page when auto-split divides this slide (the plain-axis mirror of `split.perPage`, which carries the same intent for a carousel layout). Distinct from `sweet`, and deliberately so: `sweet` is how many are comfortable to AUTHOR on one slide, this is how many are comfortable to READ on one page of a split run, and for a HEAVY member they are different numbers — cards-grid authors 3 comfortably but atomizes to 1 per page, so setting `sweet: 1` would wrongly warn at two cards. RETAINED FOR ITS AUTHORING INTENT, NOT ITS EFFECT: since 2026-09-01 a split page carries ONE structural element whatever this says, so the split target is 1 for every layout and the value here no longer changes any page count. It used to pack a LIGHT member to `sweet` (falling back soft → hard) and balance the cut (14 items at a target of 6 emitting 5/5/4, not 6/6/2); both are gone with the packing they served. Read it as a record of what a layout considers comfortable on one page of a run (engineering/decisions/2026-09-01-autosplit-splits-on-structure.md)."
+        },
+        "relationship": {
+          "enum": [
+            "sequence",
+            "cycle",
+            "hierarchy",
+            "comparison"
+          ],
+          "description": "CONNECTED-MEMBER RELATIONSHIP — declares that this layout's members are RELATED to each other, and how, so an auto-split run can carry a derived wayfinding signal on every page (engineering/decisions/2026-07-22-structure-derived-split-patterns.md §0b, §8 rule 12a). §0b atomizes a connected member to one per slide (set `perPage: 1` alongside), and atomizing a sequence is exactly what destroys it — four steps on four slides read as four unrelated slides — so each page gets a one-line adornment naming the relationship: `sequence` → \"→ next: {next step}\"; `cycle` → the same through the run, then \"↻ back to {stage 1}\" on the last page; `hierarchy` → \"governs ↓ {next tier}\" / \"under ↑ {previous tier}\", never a temporal \"next\"; `comparison` → \"Option N of M · comparing {shared criteria}\". The text is DERIVED from the neighbor member at build time and never authored (lib/core/relationship.js), so it cannot go stale. Declaring this CHOOSES THE PHRASING; it no longer decides whether a signal appears. Since 2026-09-01 every split run carries a forward pointer, because a run with nothing joining its pages reads as unrelated slides. An undeclared layout gets the neutral `sequence` form (\"next: {label}\", or \"continues\" when the member has no name), which asserts order within ONE RUN and no relationship between the members themselves. Declare it when the members really are a cycle, a hierarchy or a comparison, so the wording says which."
+        },
+        "soft": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Past this the layout begins to crowd → soft warning."
+        },
+        "hard": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Past this the layout overflows / loses legibility → overflow warning."
+        },
+        "escalateTo": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Actionable fix the warning prints — sibling layout names and/or 'split across slides'. UNIVERSAL RULE: 'split across slides' (the Fit Ladder's SPLIT move) is INTRINSIC and needs no opt-in — an overflowing slide with a seam is divided at render. TWO conditions, both about the render and neither about the author: it fires on MEASURED overflow (never on a count against `capacity.hard` — that is an editorial budget `lint:deck` reports, and a slide over budget that fits is left alone), and it fires at the PRESENTATION @sizes only — square, portrait, story, mobile. It does NOT run at a landscape @size: 16:9 is the box a deck is authored in, so an over-full slide there rings and `lint:deck` says `capacity-overflow`. There is no `autosplit:` directive; it was retired 2026-07-29 because a deck is authored once and presented at many sizes, so its page count is a function of the content and the box rather than an authoring switch. A slide that means to DEMONSTRATE overflow marks itself `<!-- stress-slide -->`; measurement rigs use the emulator's `--no-split`. Content with no seam still rings. See engineering/decisions/2026-07-29-autosplit-is-not-a-toggle.md + 2026-06-22-the-fit-spine.md §3."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One-line human consequence of overflowing (reused in the generated docs line)."
+        }
+      }
+    },
+    "pane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "side",
+        "stack"
+      ],
+      "description": "How this layout behaves in a PANE \u2014 one half of a panes slide, where two layouts' bodies share one slide (lib/core/panes.js, engineering/decisions/2026-09-25-panes-two-components-one-slide.md). `side` and `stack` are the least share a pane of this layout reads at, measured by tools/measure-pane-fit.js and reviewed; a panes slide whose two panes both fit renders as written, re-orients when both fit the other way, and otherwise splits into one slide per pane (lib/core/pane-spec.js `arrangePanes`). Optional for an installed package, which a pane treats as fitting any share with no budget; required of every built-in layout by test/unit/core/pane-contract.test.js, so a new layout has to decide.",
+      "properties": {
+        "side": {
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "integer",
+              "minimum": 25,
+              "maximum": 75,
+              "multipleOf": 5
+            }
+          ],
+          "description": "The least share, side by side, a pane of this layout reads at (25\u201375 in 5% steps), or `false` when no share does (a code listing's lines run past the pane). Below it the slide re-orients or splits."
+        },
+        "stack": {
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "integer",
+              "minimum": 25,
+              "maximum": 75,
+              "multipleOf": 5
+            }
+          ],
+          "description": "The least share of the stage's HEIGHT a stacked pane of this layout reads at, or `false` when no stacked band does (a KPI tile, a quote). Below it the slide re-orients or splits."
+        },
+        "form": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The layout a pane renders this one AS, when its whole-slide form cannot go in a pane but has a pane form: `image` renders through `content`, and lib/forms/cell/pane/pane.css draws the picture covering its Cell. Must name a layout that itself goes in a pane."
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "axis",
+            "basis"
+          ],
+          "description": "The PANE budget: how many elements this layout holds in one pane, along the same axis `capacity` counts. `side` is at `at` side by side (default 50%) and `stack` at a 50/50 stacked band; each is present exactly when that direction is not false. A pane smaller than that scales its budget down in proportion; a larger one keeps it (never up). Counted by `lint:deck` on the pane's own markdown.",
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 25,
+              "maximum": 75,
+              "multipleOf": 5,
+              "description": "The side-by-side share `side` counts were set at (default 50; 65 for the layouts that were once `wide`, whose tables and grids were judged at 65%). A narrower pane scales the counts down from it; a wider one never up."
+            },
+            "axis": {
+              "enum": [
+                "item",
+                "row",
+                "col",
+                "cell",
+                "line"
+              ],
+              "description": "The collection counted \u2014 the `capacity` axis vocabulary."
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The fewest elements this layout is built for \u2014 its `capacity.min` (a 2x2 is always four). No budget count sits below it, and a smaller pane scales its budget down no further than this: a pane too small for the layout's own minimum is the export's overflow probe to report, not a count to warn below the shape."
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "editorial"
+              ],
+              "description": "`measured`: `hard` is bounded by `tools/calibrate-capacity.js --pane`, at the layout's editorial density: a step fails when it clips (the export's overflow probe) or stops being legible (a figure's text under the type floor, or a chart label its kernel declined to paint, which is how a viewBox chart that shrinks instead of clipping shows its ceiling). `editorial`: judgment, stated in `note` \u2014 no probe signal bounds it (a chart that fails in a way the probes do not see, such as labels overprinting marks)."
+            },
+            "side": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sweet",
+                "hard"
+              ],
+              "properties": {
+                "sweet": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The comfortable count in a pane: past it `lint:deck` says pane-crowd."
+                },
+                "hard": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most a pane holds: past it `lint:deck` says pane-overflow. Where `basis` is `measured`, at or below the ceiling `tools/calibrate-capacity.js --pane` measured."
+                }
+              }
+            },
+            "stack": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sweet",
+                "hard"
+              ],
+              "properties": {
+                "sweet": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The comfortable count in a pane: past it `lint:deck` says pane-crowd."
+                },
+                "hard": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most a pane holds: past it `lint:deck` says pane-overflow. Where `basis` is `measured`, at or below the ceiling `tools/calibrate-capacity.js --pane` measured."
+                }
+              }
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Why the numbers are what they are."
+            }
+          }
+        },
+        "noBudget": {
+          "type": "string",
+          "minLength": 8,
+          "description": "Why this layout has no countable pane budget (one number, one quotation, one picture). A layout that can go in a pane declares EITHER `budget` OR this."
+        },
+        "review": {
+          "type": "string",
+          "minLength": 8,
+          "description": "Why a share is stricter than tools/measure-pane-fit.js measured: the probes pass what a reviewer still reads as jank (a chart in a band under half the stage is a sliver; a label that breaks mid-word). Write one whenever the declared share is above the measured one, so the difference is never silent; the validator checks its form, not that rule, because the manifest does not record the measured share (the design note's table does)."
+        }
+      }
+    },
+    "align": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where this layout's content sits UP AND DOWN when it is handed more height than it needs: the default for the `align:` register (engineering/decisions/2026-11-06-unified-align.md). The engine resolves it — `lib/core/resolve-align.js`, baked into `lib/core/align-catalog.generated.js` because the runtime bundle cannot fs-load manifests — stamps the word as `data-align` on the section, and base.tokens.css turns it into `--align-v`, which the layout stylesheet reads (`align-content` or `justify-content: var(--align-v)`). Declaring it is half the opt-in: a unit test fails a layout that declares a default its CSS never reads. Omit this field and the layout reads the stage's `align-*` classes instead. The deck's `align:` key and a per-slide `@meta{class=align-*}` both override everything here.",
+      "required": [
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "top",
+            "middle",
+            "bottom",
+            "spread",
+            "fill"
+          ],
+          "description": "The word this layout wants when nothing else applies. `top` sits the content under the headline rule; `middle` centers it; `bottom` sets it on the floor; `spread` shares the spare height out between rows; `fill` grows the rows to fill the height."
+        },
+        "byFamily": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-FAMILY overrides, for a layout whose layout changes shape with the box. cards-grid goes full-width single-column at tall and strip, so it is no longer a grid there and paces its cards down the frame instead of centering them.",
+          "properties": {
+            "wide": {
+              "enum": [
+                "top",
+                "middle",
+                "bottom",
+                "spread",
+                "fill"
+              ]
+            },
+            "square": {
+              "enum": [
+                "top",
+                "middle",
+                "bottom",
+                "spread",
+                "fill"
+              ]
+            },
+            "tall": {
+              "enum": [
+                "top",
+                "middle",
+                "bottom",
+                "spread",
+                "fill"
+              ]
+            },
+            "strip": {
+              "enum": [
+                "top",
+                "middle",
+                "bottom",
+                "spread",
+                "fill"
+              ]
+            }
+          }
+        },
+        "withCoda": {
+          "enum": [
+            "top",
+            "middle",
+            "bottom",
+            "spread",
+            "fill"
+          ],
+          "description": "The composition to use when the slide ends in a CODA (a key-insight or below-note panel). `--coda-step` is measured from the stage, so shrinking the cards adds the freed height to that step and the panel stops reading as a comment on the cards above it. Overrides `default`, `byFamily` and `byClass`."
+        },
+        "byClass": {
+          "type": "object",
+          "description": "Per-VARIANT overrides, keyed by a class on the slide, for a layout whose variants are different shapes. split-panel's `proof` fills its evidence column with equal cards (`fill`) while its plain evidence list spreads its items (`spread`). Beats `byFamily` and `default`; `withCoda` and every author override beat it. Keys are checked in sorted order.",
+          "additionalProperties": {
+            "enum": [
+              "top",
+              "middle",
+              "bottom",
+              "spread",
+              "fill"
+            ]
+          }
+        }
+      }
+    },
+    "venueCapacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How many elements this layout holds at each `venue:` (laptop 1x, huddle 1.15x, conference 1.3x, hall 1.5x), measured at a wide @size by tools/calibrate-capacity.js. `none` states why a layout has no count budget. engineering/decisions/2026-09-25-font-scale-fit.md, Amendment 2026-09-27.",
+      "properties": {
+        "axis": { "type": "string", "enum": ["item", "row", "col", "line"] },
+        "at": { "type": "string", "enum": ["wide"] },
+        "prose": {
+          "type": "object",
+          "description": "For a layout that is ONE block of prose (a big-number's caption, a redline's clause, an image's paragraph): the most words its primary slot holds at each venue, measured on the real slide at a wide @size by growing that slot until the page clips. There is no element count to budget, so this replaces `byWords`. `slot` names the slot (a key of `slots`). lint's `venue-prose` rule reads it.",
+          "additionalProperties": false,
+          "required": ["slot", "row"],
+          "properties": {
+            "slot": { "type": "string" },
+            "row": { "$ref": "#/$defs/venueRow" },
+            "atLeast": { "type": "array", "items": { "type": "string", "enum": ["laptop", "huddle", "conference", "hall"] }, "description": "Venues where the measurement never saw the slot clip, so the number is the most it tried." },
+            "variants": {
+              "type": "object",
+              "description": "Rows for a register that holds more or less than the bare layout, keyed by its variant token. A 0 means that register holds none of its prose at that venue (its layout has no room at that size); lint says so, and the conformance harness skips it there.",
+              "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+              "additionalProperties": { "$ref": "#/$defs/venueRow" }
+            },
+            "families": {
+              "type": "object",
+              "description": "The same budget on the other canvas families, measured by tools/calibrate-venue-prose.js: `row`, `atLeast` and `variants` mean what they mean above, for that canvas. `row` and `variants` above are the wide canvas. A family with no entry has no budget, so lint says nothing there.",
+              "additionalProperties": false,
+              "properties": {
+                "square": { "$ref": "#/$defs/venueProseFamily" },
+                "tall": { "$ref": "#/$defs/venueProseFamily" },
+                "strip": { "$ref": "#/$defs/venueProseFamily" }
+              }
+            }
+          }
+        },
+        "byWords": {
+          "type": "object",
+          "description": "Element count per venue, keyed by the words per element it was measured at.",
+          "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/venueRow" }
+        },
+        "lines": {
+          "type": "object",
+          "description": "A code pane's line count per venue, under a one-line heading (`bare`) and under an eyebrow; `insight` and `eyebrowInsight` are the same two with the slide ending in a `> …` callout (`tools/calibrate-capacity.js code --insight`); `headed` holds all four under a 2- or 3-line heading.",
+          "additionalProperties": false,
+          "required": ["bare", "eyebrow"],
+          "properties": {
+            "bare": { "$ref": "#/$defs/venueRow" },
+            "eyebrow": { "$ref": "#/$defs/venueRow" },
+            "insight": { "$ref": "#/$defs/venueRow" },
+            "eyebrowInsight": { "$ref": "#/$defs/venueRow" },
+            "headed": {
+              "type": "object",
+              "description": "The same four rows under a heading lint wraps to 2 or 3 lines at that venue, measured on a 4k deck (`tools/calibrate-capacity.js code --heading-lines N --size 4k`), keyed by the line count. Each extra heading line costs the pane one to two lines.",
+              "propertyNames": { "enum": ["2", "3"] },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bare", "eyebrow", "insight", "eyebrowInsight"],
+                "properties": {
+                  "bare": { "$ref": "#/$defs/venueRow" },
+                  "eyebrow": { "$ref": "#/$defs/venueRow" },
+                  "insight": { "$ref": "#/$defs/venueRow" },
+                  "eyebrowInsight": { "$ref": "#/$defs/venueRow" }
+                }
+              }
+            }
+          }
+        },
+        "variants": {
+          "type": "object",
+          "description": "Rows for a variant that holds more or less than the bare layout (`list takeaway`), keyed by the variant's class token. Measured with `tools/calibrate-capacity.js --variant <token>`. Lint uses the row when a slide carries the token.",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["byWords"],
+            "properties": {
+              "byWords": {
+                "type": "object",
+                "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+                "minProperties": 1,
+                "additionalProperties": { "$ref": "#/$defs/venueRow" }
+              },
+              "insight": {
+                "type": "object",
+                "description": "This variant measured ending in a callout (`--variant <token> --insight`). Lint reads it directly for such a slide.",
+                "additionalProperties": false,
+                "required": ["byWords"],
+                "properties": {
+                  "byWords": {
+                    "type": "object",
+                    "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+                    "minProperties": 1,
+                    "additionalProperties": { "$ref": "#/$defs/venueRow" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "eyebrow": {
+          "type": "object",
+          "description": "The same layout under an eyebrow (a one-line code-span label above the heading), measured with `tools/calibrate-capacity.js --eyebrow --words N`. Lint subtracts the eyebrow's cost per venue (bare row minus this row, at the slide's element length) from whichever row a slide carrying an eyebrow uses; most real slides carry one, and every count row is measured without it.",
+          "additionalProperties": false,
+          "required": ["byWords"],
+          "properties": {
+            "byWords": {
+              "type": "object",
+              "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/venueRow" }
+            },
+            "strict": {
+              "type": "object",
+              "description": "The same row measured on a 4k deck (`--size 4k`), where the export forgives 12 px of a 2160-high slide rather than the 720-high deck's 36. Lint reads it in place of `byWords` on a deck whose tolerance is that strict (lint-core `lineSlack` 0); 2026-09-25-font-scale-fit.md Amendment (9).",
+              "additionalProperties": false,
+              "required": ["byWords"],
+              "properties": {
+                "byWords": {
+                  "type": "object",
+                  "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+                  "minProperties": 1,
+                  "additionalProperties": { "$ref": "#/$defs/venueRow" }
+                }
+              }
+            }
+          }
+        },
+        "insight": {
+          "type": "object",
+          "description": "The same layout ending in a key-insight callout (a trailing `> …` blockquote, which an `insight-*` class only relabels), measured with `tools/calibrate-capacity.js --insight`. Lint subtracts the callout's cost per venue (bare row minus this row, at the same word length) from whichever row a slide ending in a blockquote uses. `eyebrow` is the same under an eyebrow too (`--insight --eyebrow`): the two costs do not add, so a slide with both reads it in place of each.",
+          "additionalProperties": false,
+          "required": ["byWords"],
+          "properties": {
+            "byWords": {
+              "type": "object",
+              "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/venueRow" }
+            },
+            "eyebrow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["byWords"],
+              "properties": {
+                "byWords": {
+                  "type": "object",
+                  "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+                  "minProperties": 1,
+                  "additionalProperties": { "$ref": "#/$defs/venueRow" }
+                }
+              }
+            }
+          }
+        },
+        "panel": {
+          "type": "object",
+          "description": "For a layout whose binding box is a fixed-width CLAIM PANEL (`split-panel`): the panel's LINE GEOMETRY per register (`bare`, `proof`, `capstone`), measured with `tools/calibrate-capacity.js split-panel --panel --json`. Each text role (`eyebrow`, `heading`, the `proof` `question`, the `lede`) carries, per venue, [the characters a line holds, the px a line takes on a 2160-high slide]; `budget` is the px the column's text holds (its padding and gaps already taken out, FRAME_TOLERANCE added back). Lint wraps a slide's own heading and lede into those lines and adds the heights (2026-09-25-font-scale-fit.md, Amendment (6)). `not` lists the variants the geometry does not describe (their panel features something other than a heading and a lede).",
+          "additionalProperties": false,
+          "required": ["lines"],
+          "properties": {
+            "lines": {
+              "type": "object",
+              "required": ["bare"],
+              "additionalProperties": false,
+              "properties": {
+                "bare": { "$ref": "#/$defs/venuePanelLines" },
+                "proof": { "$ref": "#/$defs/venuePanelLines" },
+                "capstone": { "$ref": "#/$defs/venuePanelLines" }
+              }
+            },
+            "not": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "rows": {
+          "type": "object",
+          "description": "For a list or card layout on the standard frame: the LINE GEOMETRY lint wraps a slide's own text into, measured with `tools/calibrate-capacity.js <layout> --rows --json` (2026-09-25-font-scale-fit.md, Amendment (7)). `frame` holds the masthead and coda roles every register shares (`eyebrow`, `heading`, `callout`, each per venue [characters a line holds, px a line takes of a 2160-high slide]) and the px an eyebrow or a callout block adds past its lines (`eyebrowAt`, `calloutAt`). Every other key is a register (`bare`, or the layout's variant tokens, space-separated): its columns (`cols`), the width a lone last card takes in columns (`span`, when it spans), and per SHAPE (and again under `ordered` for a `1.` list where that differs) (`flat` one-line items, `nested` a title over body items) the item roles (`title`, `body`), the px a row of items adds (`row`) and the px the slide holds (`budget`, FRAME_TOLERANCE included). A register key may close on the universal `compact` modifier (`vertical compact`, Amendment (10)). A slide whose variant tokens name no register here keeps its count row.",
+          "required": ["frame"],
+          "properties": {
+            "frame": { "$ref": "#/$defs/venueRowFrame" }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["cols"],
+            "additionalProperties": false,
+            "properties": {
+              "cols": { "type": "integer", "minimum": 0, "description": "Items a row holds; 0 is one row of every item (list-steps, cycle, compare-prose), whose item roles list their characters per item count from two." },
+              "frame": { "$ref": "#/$defs/venueRowFrame", "description": "The register's own masthead and coda, where it is measured with a universal modifier that restyles them too (`list-steps vertical compact`, Amendment (10)); every other register reads the layout's `frame`." },
+              "span": { "type": "number", "exclusiveMinimum": 1 },
+              "ul": { "type": "integer", "minimum": 1, "maximum": 1, "description": "Measured unordered only (cycle styles only `ul > li`; compare-prose writes `1.` only in `axis`): lint keeps a `1.` slide on its count row." },
+              "tag": { "type": "integer", "minimum": 1, "maximum": 1, "description": "The item's lead is a corner tag, placed absolutely in the one tag line the card reserves (compare-prose, base.card-tag.css), so it costs no height: the shapes carry no `title`, and lint charges the lead nothing (Amendment (9))." },
+              "flat": { "$ref": "#/$defs/venueRowShape" },
+              "nested": { "$ref": "#/$defs/venueRowShape" },
+              "ordered": {
+                "type": "object",
+                "description": "The same shapes written as an ordered list (`1.`), where the register draws an ordinal that narrows the lines or adds a row cost; absent where an ordered list wraps and costs the same.",
+                "additionalProperties": false,
+                "properties": {
+                  "flat": { "$ref": "#/$defs/venueRowShape" },
+                  "nested": { "$ref": "#/$defs/venueRowShape" }
+                }
+              }
+            }
+          }
+        },
+        "points": {
+          "type": "object",
+          "description": "For `split-panel`: the LINE GEOMETRY of its points column (`.panel-right`), measured with `tools/calibrate-capacity.js split-panel --points --json` (2026-09-25-font-scale-fit.md, Amendment (10)). Each key is a register (`bare`, or variant tokens in the manifest's order). A flex column is judged by the sum of its points' lines plus `row` a point; a `grid` register (`proof`) is measured at its three points, and an `eq` one, whose rows are equal `1fr` shares, by its tallest row. A slide whose variant tokens name no register here keeps its count row.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["title", "body", "row", "budget"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "$ref": "#/$defs/venueLineRow" },
+              "body": { "$ref": "#/$defs/venueLineRow" },
+              "title0": { "$ref": "#/$defs/venueLineRow", "description": "A grid register's first point (the `proof` signal), which spans the column at its own size." },
+              "body0": { "$ref": "#/$defs/venueLineRow" },
+              "sub": { "$ref": "#/$defs/venueLineRow" },
+              "para": { "$ref": "#/$defs/venueLineRow" },
+              "row": { "$ref": "#/$defs/venuePx" },
+              "budget": { "$ref": "#/$defs/venuePx" },
+              "subAt": { "$ref": "#/$defs/venuePx" },
+              "paraAt": { "$ref": "#/$defs/venuePx" },
+              "ordered": { "$ref": "#/$defs/venuePointsRole" },
+              "faces": { "type": "object", "description": "The face lint weighs a role in, where it is not the body face: `f` flat (an uppercase label), `d` the display face.", "additionalProperties": { "enum": ["f", "d"] } },
+              "grid": { "type": "integer", "minimum": 1, "maximum": 1 },
+              "eq": { "type": "integer", "minimum": 1, "maximum": 1 },
+              "ul": { "type": "integer", "minimum": 1, "maximum": 1, "description": "The register styles `.panel-right > ul` only: lint keeps a `1.` slide on its count row." }
+            }
+          }
+        },
+        "atLeast": {
+          "type": "array",
+          "description": "Venues where the rig never saw the layout overflow: the number there is the most it tried, a floor.",
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["laptop", "huddle", "conference", "hall"] }
+        },
+        "none": { "type": "string", "minLength": 20, "maxLength": 200, "description": "Why no count budget is published. One sentence." }
+      },
+      "oneOf": [
+        { "required": ["axis", "at", "byWords"], "not": { "anyOf": [{ "required": ["lines"] }, { "required": ["none"] }, { "required": ["prose"] }] } },
+        { "required": ["axis", "at", "lines"], "not": { "anyOf": [{ "required": ["byWords"] }, { "required": ["none"] }, { "required": ["prose"] }] } },
+        { "required": ["prose"], "not": { "anyOf": [{ "required": ["axis"] }, { "required": ["at"] }, { "required": ["byWords"] }, { "required": ["lines"] }, { "required": ["none"] }, { "required": ["atLeast"] }] } },
+        { "required": ["none"], "not": { "anyOf": [{ "required": ["axis"] }, { "required": ["at"] }, { "required": ["byWords"] }, { "required": ["lines"] }, { "required": ["atLeast"] }, { "required": ["prose"] }] } }
+      ]
+    },
+    "density": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "soft",
+        "hard"
+      ],
+      "description": "Optional prose-density budget (phase 2 of the content-capacity contract) — how many WORDS each element along `axis` gets before the slide loses brevity, so the author/agent writes tight and the reviewer can flag verbosity. Where `capacity` budgets the element COUNT, `density` budgets the words-per-element. `soft` is the editorial target surfaced to the author (a label + short clause, not a sentence); `hard` is the evidence-clamped overflow ceiling (set just below where rendering actually overflows — see tools/calibrate-density.js). Advisory only — surfaces as a review SUGGESTION (lib/authoring/review-core.js), never a lint warning, so the stress galleries stay free. See engineering/decisions/2026-06-30-prose-density-budget.md.",
+      "properties": {
+        "axis": {
+          "enum": [
+            "item",
+            "row",
+            "col",
+            "cell",
+            "line"
+          ],
+          "description": "The collection whose ELEMENTS carry the budgeted prose. Defaults to `capacity.axis` when omitted. Unlike capacity, NOT tied to focusAxes — focusAxes governs _focus highlighting (a ledger may highlight as table rows) while density counts the markdown the author writes (a ledger authored as a bullet list is the `item` axis; glossary is the canonical case). The only axis guard is measurability in the sample. Per-element word counting is currently implemented for `item` and `row` only; validate() rejects the others (col/cell/line) so a block can't validate yet silently never fire."
+        },
+        "soft": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Words per element — the editorial target surfaced to the author/agent. Past this the element begins to crowd → soft suggestion."
+        },
+        "hard": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Words per element — the EDITORIAL maximum: past this the element reads as a wall of text. This is NOT the physical overflow point (the Fit Spine owns that, far higher) — it is clamped to stay safely UNDER the measured geometric ceiling (tools/calibrate-density.js), so the suggestion never claims a break that won't happen. Always ≥ soft; the gap between soft and hard is the editorial 'reads well' → 'reads heavy' band."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One-line human consequence of over-writing the element (reused in the generated Density docs line and the suggestion message)."
+        },
+        "domSelector": {
+          "type": "string",
+          "minLength": 1,
+          "description": "CSS selector, scoped within the axis's clip-cell/section, that resolves to this layout's LIVE RENDERED DOM elements for `axis` — only needed when it differs from the universal per-axis default (item → `ul > li` / `ol > li`; row → `table tbody > tr`). A layout whose own transform retags or rewraps the axis elements (e.g. split-compare's options become `.option` divs, not `<li>`) MUST declare this or a live-preview consumer (the Fix-Me overlay's drill-down) silently finds nothing and falls back to a coarser highlight. Verified by a render-time coverage test, not just declared — see engineering/decisions/2026-07-10-overflow-cause-highlighting.md §10."
+        }
+      }
+    },
+    "gesture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archetype"],
+      "description": "The layout's GESTURE contract (engineering/decisions/2026-09-27-guide-storyboards.md §5, §7): which of the ten structures it is, and the rendered UNITS a narrated sentence can name there. The archetype supplies default units and a KEY beat (`lib/core/gesture-archetypes.json`); the layout overrides only what its own render does differently, and `lib/core/gesture.js` merges the two. A binding names a unit by ids (`narrateChartScript`); `lib/core/scene-resolve.mjs` fills these templates to find the elements, the same way in the Studio, the exported player and the corpus gate.",
+      "properties": {
+        "archetype": {
+          "enum": ["statement", "list", "grid", "table", "compare", "cartesian", "part", "field", "flow", "media"],
+          "description": "The structure the layout renders, judged from its render and not its name: `list-tabular` draws a list, so it is `list`."
+        },
+        "units": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Unit name -> how to find it, added to or replacing the archetype's unit of the same name. The names are the ones a binding names (`bar`, `point`, `series`, `stage`, `cell`...).",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["select"],
+            "properties": {
+              "select": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }], "description": "CSS selector (or a list of them, united) for the unit's drawn parts, scoped within the slide, with `{id}` placeholders the binding fills (`[data-mark=\"{mark}\"]`). With every placeholder removed it selects ALL units of the kind, which are the unit's peers." },
+              "fallback": { "type": "string", "minLength": 1, "description": "CSS selector used only when `select` matches nothing: a variant that draws the unit as part of a shared shape (radar `benchmark` folds every competitor into one envelope band)." },
+              "labels": { "type": "string", "minLength": 1, "description": "CSS selector, with the same placeholders, for the text that names the unit (a category tick, a value label). It stays with the unit when the rest recedes." }
+            }
+          }
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^((largest|first|last)(:[a-z-]+)?|act:(enter|visit|compare|peak|note|frame|verdict))$",
+          "description": "Which bound sentence is the slide's key beat, the one somber gestures, when it differs from the archetype's: `largest` (the largest value), `first`, `last`, each optionally limited to one unit (`largest:series`), or `act:<act>` (the first sentence with that act)."
+        }
+      }
+    },
+    "handles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The RENDERED parts a narrated sentence can name, and the token that names each \u2014 the manifest half of the Guide handle contract (engineering/decisions/2026-09-21-manifest-handles.md). Declare a row ONLY when the layout renders a repeated composite part whose naming token is a DIFFERENT element from the part itself: team-profile's `.person` is a photo plus three spans, so `headerRange`'s \"everything before the first nested block\" finds no block and hands back the whole card. This is NOT `slots`: `slots` describes the MARKDOWN an author writes, and 25% of slot \u00d7 layout pairs never match the rendered DOM. Every selector here is checked against what lib/ actually writes, so a renamed class fails the build rather than rotting.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "names"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "minLength": 1,
+            "description": "CSS selector for the repeated part, scoped WITHIN the layout's own section (the catalog prefixes `section.<name> `). The element a cue resolves to \u2014 a card, a node, a row."
+          },
+          "names": {
+            "type": "string",
+            "minLength": 1,
+            "description": "CSS selector, scoped within `part`, for the token that NAMES it \u2014 the smallest visual thing that stands for the part. Two consumers: the ink goes on it instead of the whole part, and its text is the identity a spoken sentence is matched against."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line on why this part needs a declaration \u2014 what the Guide's heuristics find instead when it is absent."
+          }
+        }
+      }
+    },
+    "guideUnits": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The UNITS a narrator can name on this layout, declared so the Guide never infers a block from tags or distances (engineering/decisions/2026-12-18-guide-addressing.md \u00a73). A ring, box or pill on anything inside a unit encloses the unit's painted parts, whole. The Guide stamps `data-guide-unit` on each match and `data-guide-part` on each part when it shows the slide; the export's bytes do not carry them. Every selector is checked against the layout's own rendered samples (test/unit/components/guide-units.test.js).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "at"
+        ],
+        "properties": {
+          "unit": {
+            "enum": [
+              "stat",
+              "item",
+              "step",
+              "card",
+              "eyebrow",
+              "heading",
+              "cell"
+            ],
+            "description": "What the unit is, from the shared vocabulary."
+          },
+          "at": {
+            "type": "string",
+            "minLength": 1,
+            "description": "CSS selector for the unit, scoped WITHIN the layout's own section (the catalog prefixes `section.<name> `)."
+          },
+          "parts": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Part name \u2192 CSS selector scoped within the unit (`:scope > \u2026` for a direct child). The mark encloses the parts' painted lines; without parts, the unit's own."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line on what the Guide got wrong when it had to infer this unit."
+          }
+        }
+      }
+    },
+    "families": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "state-markers"
+        ]
+      },
+      "description": "Opt-in modifier-family groups this layout joins (only the per-layout families — bucket-scoped families apply automatically from the bucket, so declaring them here is rejected). The enum is the source of truth for the opt-in set; lib/layouts/index.js OPT_IN_FAMILY_NAMES must match (sync-gated by test/unit/components/schema-source-of-truth.test.js)."
+    },
+    "dataCompletion": {
+      "type": "boolean",
+      "description": "When true, the layout renders author-supplied data to completion (no sampling/truncation) — read by the docs portal and authoring guidance."
+    },
+    "split": {
+      "type": "object",
+      "required": [
+        "strategy"
+      ],
+      "additionalProperties": false,
+      "description": "The Fit Ladder carousel recipe: when a slide of this layout OVERFLOWS, lib/core/auto-split.js hands the section to lib/core/carousel.js carouselize() with this recipe, re-authoring the read-across as a cover → windowed sequence. The strategy enum is the source of truth; CAROUSEL_STRATEGIES in lib/core/carousel.js must carry exactly these keys (sync-gated). Historically this field was undocumented and unvalidated — a typo'd strategy silently fell through (or, worse, hit an Object.prototype member).",
+      "properties": {
+        "strategy": {
+          "enum": [
+            "feature-cover",
+            "cover-rows",
+            "cover-sides",
+            "cover-decision",
+            "cover-code",
+            "redline-blocks",
+            "kanban-lanes",
+            "progress-rows",
+            "timeline-items",
+            "roadmap-horizons",
+            "journey-stages",
+            "cover-cards",
+            "cover-paginate",
+            "compare-options",
+            "math-structures",
+            "code-cards",
+            "passage",
+            "title-lede",
+            "lede-page"
+          ],
+          "description": "Which carouselize() splitter re-authors the overflowing section. See lib/core/carousel.js for what each strategy parses and emits."
+        },
+        "axis": {
+          "enum": [
+            "item",
+            "row",
+            "col",
+            "cell",
+            "line"
+          ],
+          "description": "The collection axis the paginating strategies window over (overrides capacity.axis for the re-authored split body)."
+        },
+        "perPage": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many members each windowed page holds (strategies that window: cover-rows, cover-decision, cover-paginate)."
+        },
+        "intro": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The cover's kicker line introducing the windowed sequence (e.g. \"The reasoning\")."
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Free-form label grouping recipes in docs/notes (not read by carouselize)."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The page roles the strategy emits, for docs (e.g. [\"cover\", \"points\"]); not read by carouselize."
+        },
+        "onlyVariant": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Split only a slide that carries this variant class; any other slide of the layout stays whole (carouselize declines, and the strategy must not be on auto-split's shape-reader fallthrough list). `closing` uses it so only its `index` see-also list splits (owner, 2026-11-13; fit-everywhere-model.md §21)."
+        },
+        "otherwise": {
+          "type": "object",
+          "required": ["strategy"],
+          "additionalProperties": false,
+          "properties": {
+            "strategy": { "type": "string", "minLength": 1 },
+            "note": { "type": "string", "minLength": 1 }
+          },
+          "description": "With `onlyVariant`: the recipe every OTHER slide of the layout takes, instead of staying whole. `closing` splits its `index` list by `cover-paginate` and gives any other closing whose message overflows a lede page (`lede-page`; owner, 2026-11-16; fit-everywhere-model.md §25)."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Maintainer note: why this recipe, its preconditions, and the decision doc that introduced it."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "slotMatch": {
+      "description": "What a slot is in the author's Markdown, as a shape the linter checks. An array is any-of. `heading`: a top-level heading of `level` (one level or a list). `list`: a list at nesting `depth` (1 = top level) whose items use `marker` \u2014 `bullet` (`-`), `ordered` (`1.`) or `any`; name one marker only where the layout reads only that one, measured. `blockquote`: a `>` block at the top level, or inside an item with `inList`. `table`. `fence`: a fenced block, optionally of `lang`, the `nth` one. `math`: a `$$` block or an inline `$` equation. `paragraph`: a plain top-level paragraph. `code-line`: a paragraph that is only inline code (the eyebrow shape), optionally starting with `prefix`. `image`: an image anywhere. `html`: a raw HTML element, optionally of `tag`. `pane`: the slide splits into panes.",
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/slotMatchOne" }
+        },
+        { "$ref": "#/$defs/slotMatchOne" }
+      ]
+    },
+    "slotMatchOne": {
+      "type": "object",
+      "required": ["kind"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["level"],
+          "properties": {
+            "kind": { "const": "heading" },
+            "level": {
+              "oneOf": [
+                { "type": "integer", "minimum": 1, "maximum": 6 },
+                { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 6 } }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["depth", "marker"],
+          "properties": {
+            "kind": { "const": "list" },
+            "depth": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "marker": { "enum": ["bullet", "ordered", "any"], "description": "The list element this layout reads at this depth (`ordered` is `<ol>`, `bullet` is `<ul>`). It is not a requirement on the author: on a layout with a list contract (`lists`) the engine rewrites the author's list to this element, and lint relaxes it to `any` (lib/core/list-contract.js, W2). Changing it changes what the layout receives, so render the gallery after editing it." }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "blockquote" },
+            "inList": { "type": "boolean" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "fence" },
+            "lang": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+            "nth": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "code-line" },
+            "prefix": { "type": "string", "pattern": "^[@A-Za-z0-9_.-]+$" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "html" },
+            "tag": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["table", "math", "paragraph", "image", "pane"] }
+          }
+        }
+      ]
+    },
+    "segnoType": {
+      "description": "A Segno type: a simple name, or an object whose `type` names it (lib/core/segno-spec.js).",
+      "oneOf": [
+        {
+          "enum": [
+            "text",
+            "number",
+            "time",
+            "id"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "text",
+                "number",
+                "time",
+                "id",
+                "oneOf",
+                "flag",
+                "indexed",
+                "range",
+                "list",
+                "record"
+              ]
+            },
+            "named": {
+              "type": "boolean",
+              "description": "Must be written name=value; takes no part in bare-word binding."
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "aliases": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "word": {
+              "type": "string"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "label": {
+              "type": "string"
+            },
+            "of": {
+              "$ref": "#/$defs/segnoType"
+            },
+            "tag": {
+              "enum": [
+                "~",
+                "^"
+              ]
+            },
+            "positional": {
+              "$ref": "#/$defs/segnoSlot/properties/positional"
+            },
+            "params": {
+              "$ref": "#/$defs/segnoSlot/properties/params"
+            },
+            "shortcuts": {
+              "$ref": "#/$defs/segnoSlot/properties/shortcuts"
+            },
+            "sigils": {
+              "$ref": "#/$defs/segnoSlot/properties/sigils"
+            }
+          }
+        }
+      ]
+    },
+    "segnoSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A Segno record slot spec (lib/core/segno-spec.js).",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "A human name for messages: \"a gantt task\"."
+        },
+        "tag": {
+          "enum": [
+            "~",
+            "^"
+          ],
+          "description": "The tag a whole span opens with to be this record."
+        },
+        "positional": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "type": {
+                "$ref": "#/$defs/segnoType"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/segnoType"
+          }
+        },
+        "shortcuts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sigils": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sits": {
+          "enum": ["list-rows"],
+          "description": "Where this slot's spans sit, when the layout owns them outright. `list-rows`: every inline-code span inside the layout's list items is this slot's, so the slide-wide mark / pill / spark pass leaves it as code for the layout to read (lib/core/resolve-inline-code.js `isOwnedElement`). Needed where the slot's records could also read as a pill: a flowchart's `{diamond, c2}` is a valid pill. Decision 3 of the Segno note: where a span sits decides what it means."
+        },
+        "rowDepth": {
+          "type": "object",
+          "description": "With `sits: list-rows`, the deepest list item the layout reads (1 = the top level). `default` applies unless a modifier key present on the slide names its own depth (`{ \"default\": 2, \"tiered\": 3 }`). Rows deeper than that are not the layout's: hub-spoke's detail sublists render their pills and icons as anywhere else. Absent, the layout owns every depth (lib/core/resolve-inline-code.js `ownedRowDepth`).",
+          "required": ["default"],
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        },
+        "rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape"],
+          "description": "On a chart's `row` (or `cell`) slot: what one row of its data holds, read by the one chart row reader (lib/core/chart-rows.js) for the transforms' detail kernel, the narrator and lint. The slot's `positional` and `params` are the row's fields, written as one `{…}` record (engineering/decisions/2026-10-14-chart-authoring-uniform-model.md §2).",
+          "properties": {
+            "shape": {
+              "description": "`fields` (a list row: a label plus one record of named fields), `series` (a table: a label column, then one column per series whose header is data) or `grid` (a table whose every crossing is a value). A chart that is a list for one series and a table for several (bar, line) names both.",
+              "oneOf": [
+                { "enum": ["fields", "series", "grid"] },
+                { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["fields", "series", "grid"] } }
+              ]
+            },
+            "quotes": {
+              "type": "boolean",
+              "description": "A `>` blockquote indented under one of the chart's LIST rows is that row's description, read with the row's value-less nested bullets as its detail: shown on hover and tap and in the speaker note (lib/plugins/chart-family/shared/mark-detail.js). False on a table chart, whose cells carry no list row, and on progress, whose nested note shows on the slide face."
+            },
+            "nested": {
+              "enum": ["point-unless-valued", "detail"],
+              "description": "What a record written on a row NESTED under another row is, as the chart's kernel reads that row today (lib/core/chart-rows.js `isDetailRow`). `point-unless-valued`: a series point under a parent that holds no value of its own (a bar category, a line series, a slope entity, a stacked-bar category), and detail under one that does, where a pill is a pill as it is on main (a delta under a bar value). Two documented shapes put a plain value under a valued parent and are read from the old spans until phase 4, and lint says so: stacked-bar's authored category total over its segments, and a plain-number record under a valued parent. `detail`: every row below the first data depth is detail, whatever its parent holds (pie, funnel, map, waterfall, word-cloud, progress, quadrant, scatter, radar, bullet; bullet's keyword rows `Target`, `Floor`, `Band` read from the old spans until phase 4). Detail rows keep their pills."
+            },
+            "markless": {
+              "type": "object",
+              "description": "The list depths (1 = the top level) whose rows draw no mark of their own, so a `>` under them describes nothing: a radar series (its marks are its axes), a quadrant group (its marks are its points). Keyed like `rowDepth`: `default`, or a modifier present on the slide.",
+              "required": ["default"],
+              "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+              "additionalProperties": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
+            },
+            "legacy": {
+              "description": "How the chart reads a row TODAY, before the record form is drawn: the fields its trailing inline-code spans hold, in order (`[\"value\", \"target\"]` for bullet's `4.2M` `5.0M`), or `record` where today's form already is one `{…}` record (scatter, quadrant). The old-form branch, deleted in phase 4 of the model note.",
+              "oneOf": [
+                { "const": "record" },
+                { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
+              ]
+            },
+            "native": {
+              "type": "boolean",
+              "description": "The chart's transform and narrator read a row's `{…}` record themselves (lib/core/chart-rows.js `takeRecord`, `recordFields`) instead of through the bridge's old spans, so every field the schema has is drawn, including ones no old span spells (bullet's `band=` and `floor=`, progress's `note=`). The old-form branch stays in each reader until phase 4."
+            },
+            "cellDescriptions": {
+              "type": "boolean",
+              "description": "A `{> prose}` description in one of the chart's TABLE cells is read: after a cell's value it describes the cell, in a header cell the column, and a column headed `{>}` holds one plain-text description per row (model note decision 5). Only heatmap reads it today; lint `chart-description-unread` warns on a description in a table cell of a chart that does not."
+            },
+            "empty": {
+              "enum": ["none", "not-measured"],
+              "description": "What an empty cell means: `none` (nothing yet: no mark) or `not-measured` (heatmap: a gap the chart draws as unmeasured)."
+            }
+          }
+        }
+      }
+    },
+    "venueProseFamily": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row"],
+      "properties": {
+        "row": { "$ref": "#/$defs/venueRow" },
+        "atLeast": { "type": "array", "items": { "type": "string", "enum": ["laptop", "huddle", "conference", "hall"] } },
+        "variants": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": { "$ref": "#/$defs/venueRow" }
+        }
+      }
+    },
+    "venueRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laptop", "huddle", "conference", "hall"],
+      "properties": {
+        "laptop": { "type": "integer", "minimum": 0 },
+        "huddle": { "type": "integer", "minimum": 0 },
+        "conference": { "type": "integer", "minimum": 0 },
+        "hall": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "venuePanelLines": {
+      "type": "object",
+      "description": "One register's claim-panel line geometry: per text role, per venue, [characters a line holds, px a line takes of a 2160-high slide]; `budget`, per venue, the px the text column holds.",
+      "required": ["heading", "lede", "budget"],
+      "additionalProperties": false,
+      "properties": {
+        "eyebrow": { "$ref": "#/$defs/venueLineRow" },
+        "heading": { "$ref": "#/$defs/venueLineRow" },
+        "question": { "$ref": "#/$defs/venueLineRow" },
+        "lede": { "$ref": "#/$defs/venueLineRow" },
+        "budget": {
+          "type": "object",
+          "required": ["laptop", "huddle", "conference", "hall"],
+          "additionalProperties": false,
+          "properties": {
+            "laptop": { "type": "number", "exclusiveMinimum": 0 },
+            "huddle": { "type": "number", "exclusiveMinimum": 0 },
+            "conference": { "type": "number", "exclusiveMinimum": 0 },
+            "hall": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "venueRowShape": {
+      "type": "object",
+      "description": "One register's item geometry in one shape: `title` and `body` per venue [characters a line holds, px a line takes of a 2160-high slide], `row` the px each row of items adds past its lines, `budget` the px the slide's text lines and those costs may reach.",
+      "required": ["row", "budget"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/venueItemRow", "description": "Absent only on a `tag` register, whose lead costs no height." },
+        "body": { "$ref": "#/$defs/venueItemRow" },
+        "row": { "$ref": "#/$defs/venuePx" },
+        "budget": { "$ref": "#/$defs/venueBudget" },
+        "note": { "$ref": "#/$defs/venueLineRow", "description": "A closing paragraph under the list inside the stage (compare-prose `:is(ul, ol) + p`), per venue [characters a line holds, px a line takes]; a slide with a note is judged only where this is present." },
+        "noteAt": { "$ref": "#/$defs/venuePx", "description": "The px a note block adds past its lines." }
+      }
+    },
+    "venueRowFrame": {
+      "type": "object",
+      "description": "The standard frame's masthead and coda roles (`eyebrow`, `heading`, `callout`, each per venue [characters a line holds, px a line takes of a 2160-high slide]) and the px an eyebrow or a callout block adds past its lines (`eyebrowAt`, `calloutAt`).",
+      "required": ["eyebrow", "heading", "callout", "eyebrowAt", "calloutAt"],
+      "additionalProperties": false,
+      "properties": {
+        "eyebrow": { "$ref": "#/$defs/venueLineRow" },
+        "heading": { "$ref": "#/$defs/venueLineRow" },
+        "callout": { "$ref": "#/$defs/venueLineRow" },
+        "eyebrowAt": { "$ref": "#/$defs/venuePx" },
+        "calloutAt": { "$ref": "#/$defs/venuePx" }
+      }
+    },
+    "venueBudget": {
+      "type": "object",
+      "description": "The px a register's text and costs may reach, per venue: one number, or on a one-row register (`cols: 0`) one per item count from two where the counts differ by more than 2 px (a `list-steps milestone` badge wraps at five narrow steps and costs a line there only, Amendment (10)).",
+      "required": ["laptop", "huddle", "conference", "hall"],
+      "additionalProperties": false,
+      "properties": {
+        "laptop": { "$ref": "#/$defs/budgetPx" },
+        "huddle": { "$ref": "#/$defs/budgetPx" },
+        "conference": { "$ref": "#/$defs/budgetPx" },
+        "hall": { "$ref": "#/$defs/budgetPx" }
+      }
+    },
+    "budgetPx": { "anyOf": [{ "type": "number" }, { "type": "array", "minItems": 2, "items": { "type": "number" } }] },
+    "venuePointsRole": {
+      "type": "object",
+      "description": "A `points` register written as an ordered list (`1.`), where that differs from the unordered one: the roles' [characters a line holds, px a line takes] per venue, the px each point adds past its lines (`row`), the px the column holds (`budget`), and the `###` sub-heading's and paragraph's roles and block costs (`subAt`, `paraAt`).",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/venueLineRow" },
+        "body": { "$ref": "#/$defs/venueLineRow" },
+        "title0": { "$ref": "#/$defs/venueLineRow", "description": "A grid register's first point (the `proof` signal), which spans the column at its own size." },
+        "body0": { "$ref": "#/$defs/venueLineRow" },
+        "sub": { "$ref": "#/$defs/venueLineRow" },
+        "para": { "$ref": "#/$defs/venueLineRow" },
+        "row": { "$ref": "#/$defs/venuePx" },
+        "budget": { "$ref": "#/$defs/venuePx" },
+        "subAt": { "$ref": "#/$defs/venuePx" },
+        "paraAt": { "$ref": "#/$defs/venuePx" }
+      }
+    },
+    "venuePx": {
+      "type": "object",
+      "required": ["laptop", "huddle", "conference", "hall"],
+      "additionalProperties": false,
+      "properties": {
+        "laptop": { "type": "number" },
+        "huddle": { "type": "number" },
+        "conference": { "type": "number" },
+        "hall": { "type": "number" }
+      }
+    },
+    "venueLineRow": {
+      "type": "object",
+      "required": ["laptop", "huddle", "conference", "hall"],
+      "additionalProperties": false,
+      "properties": {
+        "laptop": { "$ref": "#/$defs/linePair" },
+        "huddle": { "$ref": "#/$defs/linePair" },
+        "conference": { "$ref": "#/$defs/linePair" },
+        "hall": { "$ref": "#/$defs/linePair" }
+      }
+    },
+    "venueItemRow": {
+      "type": "object",
+      "description": "An item role's line geometry: per venue [characters a line holds, px a line takes], or on a one-row register (`cols: 0`) [[characters a line holds at 2, 3, … items], px a line takes].",
+      "required": ["laptop", "huddle", "conference", "hall"],
+      "additionalProperties": false,
+      "properties": {
+        "laptop": { "$ref": "#/$defs/itemLinePair" },
+        "huddle": { "$ref": "#/$defs/itemLinePair" },
+        "conference": { "$ref": "#/$defs/itemLinePair" },
+        "hall": { "$ref": "#/$defs/itemLinePair" }
+      }
+    },
+    "itemLinePair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "array", "minItems": 1, "items": { "type": "number", "exclusiveMinimum": 0 } }] },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ]
+    },
+    "linePair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "exclusiveMinimum": 0 }
+    }
+  }
+}

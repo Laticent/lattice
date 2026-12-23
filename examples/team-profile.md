@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · team-profile"
 ---
@@ -10,7 +10,7 @@ header: "Lattice · team-profile"
 
 # The slide with the faces on it.
 
-`New component · inventory · grid · structure`
+`New layout · inventory · grid · structure`
 
 Meet-the-leaders, meet-the-team, and the QBR roll-call — one layout with five compositions, and a monogram for everyone whose headshot never arrived.
 

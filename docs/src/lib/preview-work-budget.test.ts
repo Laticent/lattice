@@ -34,7 +34,7 @@ vi.mock('../playground/font-embed.js', () => ({ previewFontFaceCss: () => '' }))
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer, deckDerivedFactsFor } from '../playground/single-slide-render';
 import { renderMarkdown } from './render-engine';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 
 // ── The fixture decks — one per shape whose route we care about ──────────────
 const slides = (n: number, decorate: (i: number) => string = () => '') =>

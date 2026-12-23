@@ -12,7 +12,7 @@ Status: proposed. The owner aligned on the model, then on four changes after rev
 
 The owner called adding a slide "a super mystery". Five buttons open the add gallery (`SlidePicker`): the editor
 header's `+ Add`, the `+` that leads the slide strip, the Compose slide bar's "Add slide below", the command palette, and
-the phone menu drawer. All five insert **after** the current slide (`onInsertComponent` → `addSlideAfter(source,
+the phone menu drawer. All five insert **after** the current slide (`onInsertLayout` → `addSlideAfter(source,
 activeFullIndex, …)`, `StudioShell.tsx:4740`). The Library and Fabricate insert directly, also after. Nothing a person
 clicks adds before; only the Architect agent can insert at the start.
 

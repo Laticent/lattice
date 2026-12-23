@@ -4,7 +4,7 @@ import { CHROME, expect, gotoStudio, openInspector, persistedSource, setEditorCo
 // The `card-tag:` register's two Studio surfaces (engineering/decisions/2026-09-27-card-tag-register.md
 // §6 phase 5): the deck Card tags rows in deck settings, and the per-slide Tag rows in Slide
 // settings on a tagged layout. Asserted on the persisted source, which is what the engine reads.
-// Modeled on backdrop-register.spec.ts.
+// Modeled on finish-register.spec.ts.
 
 const DECK = '---\ntitle: Tags\n---\n\n<!-- @meta{layout=decision} -->\n\n## One\n\n- Build\n  - Own it.\n- Buy\n  - Rent it.\n';
 
@@ -32,7 +32,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 		// reads through the top-level front-matter scalar), so either spelling is the same register.
 		await expect.poll(() => persistedSource(page)).toMatch(/\\ncard-tag: (\\"neutral band center\\"|neutral band center)\\n/);
 		// Every axis back to Auto removes the key rather than writing an empty value.
-		for (const label of ['Tag color', 'Tag placement', 'Tag text']) await choose(page, label, "Auto — Component's own");
+		for (const label of ['Tag color', 'Tag placement', 'Tag text']) await choose(page, label, "Auto — Layout's own");
 		await expect.poll(() => persistedSource(page)).not.toContain('tag:');
 	});
 

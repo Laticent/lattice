@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: indaco
+palette: indaco
 pagination: true
 header: "chart-finish · color-intensity"
 ---
@@ -104,7 +104,7 @@ header: "chart-finish · color-intensity"
 
 `chart-finish: tone accent`
 
-## Tone accent uses the theme's accent color.
+## Tone accent uses the palette's accent color.
 
 - North America
   - FY24 `3.1`

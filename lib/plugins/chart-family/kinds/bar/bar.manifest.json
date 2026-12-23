@@ -1,9 +1,9 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "bar",
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "focusAxes": [
     "mark"
@@ -57,7 +57,6 @@
   ],
   "searchTerms": ["chart", "data", "numbers", "compare", "ranking", "survey", "sales", "revenue", "results", "graph"],
   "description": "Bars from a zero baseline that compare magnitude across categories — as columns, rows, side-by-side groups, or signed off a centered zero.",
-  "purpose": "Use when the claim is that these categories differ in size: revenue by region, headcount by team, spend by line item, variance against plan. Length from a common zero is the most accurately read encoding there is, so the bar is the default answer whenever the question is 'which is bigger, and by how much'. Values are printed on the bars and the value axis is dropped whenever that fits.",
   "variants": [
     "row",
     "grouped",
@@ -125,6 +124,9 @@
     "sample": "<!-- @meta{bar, class=row} -->\n\n## Every unit named in full, nothing abbreviated.\n\n- Commercial Banking `$182M`\n- Wealth & Asset Management `$154M`\n- Global Transaction Services `$121M`\n- Insurance & Protection `$96M`\n- Markets & Securities `$74M`\n- Retail & Small Business `$61M`\n- Corporate Real Estate `$38M`\n- Private Credit Partnerships `$12M`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the claim is that these categories differ in size: revenue by region, headcount by team, spend by line item, variance against plan. Length from a common zero is the most accurately read encoding there is, so the bar is the default answer whenever the question is 'which is bigger, and by how much'. Values are printed on the bars and the value axis is dropped whenever that fits."
+    },
     {
       "title": "The claim is a difference in magnitude",
       "body": "A bar earns its place when the audience should leave knowing which category is biggest and roughly by how much. Length from a shared zero is read more accurately than angle, area or color, which is why this beats a pie for anything that is not parts of one whole."

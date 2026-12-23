@@ -192,7 +192,7 @@ are placeholders until people from each room give us theirs (decision 5).
   match.
 - **Lattice, beside you**: Set your colors and logo once, and every part comes out on brand. Share a
   link and edit together, up to four people at once. You choose meaning; the engine owns the pixels. ✔
-- **Shown**: four slides that don't match beside the same four in one look, then the live theme
+- **Shown**: four slides that don't match beside the same four in one look, then the live palette
   carousel ✔ ("Change one setting. Every deck follows." ✔). The drift picture is `DriftDemo`, built in
   #2956 and cut in #3765: restore it from `210be186`, don't redraw it.
 
@@ -526,7 +526,7 @@ plan's placeholders, not readers' words.
   picker leaves the page for "See every layout →": none of its six examples is the memo's slide.
 - The venue demo's warning reads in plain words in the prototype ("Too full for a conference
   screen: 5 tiles, room for 4." and "Fix: Split it into two slides"), edited after it hydrates. PR 2
-  makes that change in the component, with its test.
+  makes that change in the layout, with its test.
 - The close turns from the board to every room, then offers three finished decks for other rooms
   before its button. The FAQ row and the waitlist form sit at the top of the footer.
 
@@ -572,7 +572,7 @@ fact-checker read the claims tables.
   cross-fade only. PR 2 builds it to this.
 - **The scene 3 carousel's panel is indented off the column, and its label is not under the chosen
   swatch** (visual). On today's page too: logged for PR 2, which touches that section.
-- **The theme row's 18 swatches are product-tour noise** (sales). Kept: it is the protected claim's
+- **The palette row's 18 swatches are product-tour noise** (sales). Kept: it is the protected claim's
   live proof.
 
 **Where the reviewers disagree with the owner's picks, for the owner.** Neither changes a pick; both

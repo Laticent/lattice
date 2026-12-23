@@ -2,7 +2,7 @@
 origin: 2606
 priority: P3
 recorded: 2026-10-08
-area: theming
+area: theme
 severity: low
 swimlane: engineering/treatments.md
 source: https://github.com/Laticent/lattice/pull/2606

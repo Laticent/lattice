@@ -82,7 +82,7 @@ on both.
 the four owners with no zebra to carry the body — compare-table, statute-stack.lane,
 roadmap, and any plain table under `table-plain`. On those, the column heads stop reading
 as heads and become a first row set in small caps. It also strips a signature the block
-header documents as unanimous across six components.
+header documents as unanimous across six layouts.
 
 **Drop both the thead bar and the last row's rule.** The literal reading of the original
 request. Fixes the collision, but pays the header cost above on the same four owners. Fine
@@ -120,7 +120,7 @@ rule cleared leaves the column verticals dangling past the final row and the las
 with no floor: worse than the 9px it would fix.
 
 Its collision is real and stays open. The fix belongs to `.chart-caption`'s clearance in
-`lib/components/chart/_chart-family/chart-family.css`, which is every chart component's
+`lib/layouts/chart/_chart-family/chart-family.css`, which is every chart layout's
 caption, not table-edge styling — off the path of this change under HARD RULE #18, recorded
 here rather than pulled into the diff.
 
@@ -161,7 +161,7 @@ transparent and a 7px masked wave strip on `td::after` *is* the row rule. The
 `:last-child { display: none }` escape beside it existed only for `list-tabular`, so
 clearing the border alone left sketch drawing the last row's outer edge — and this note,
 the commit message and `base.docs.md` all said flatly that the last row draws no rule.
-The escape now covers the two table components, so the claim is true on that surface too.
+The escape now covers the two table layouts, so the claim is true on that surface too.
 
 ## Known residual
 

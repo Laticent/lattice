@@ -23,7 +23,7 @@ galleries clip 272 slide-cells. By the class of the slide that clips:
 
 | Slide | Clipped slide-cells | What it is |
 |---|---|---|
-| `closing` ("See also") | 79 | a text list of related components, the last slide of 30 of the 31 chart galleries |
+| `closing` ("See also") | 79 | a text list of related layouts, the last slide of 30 of the 31 chart galleries |
 | `cards-grid` | 29 | a text card survey in several chart galleries |
 | `title`, `split-panel`, `table`, `divider` | 21 | text slides |
 | **text, total** | **129** | **tier 2 of the text-room work, not chart work** |
@@ -75,7 +75,7 @@ overlaps its title). Options:
    chips; empty and "reachable" cells drop to a legend line (mockup, `option-grid-row-cards.png`).
    Readable at any width; loses the at-a-glance diagonal a matrix-grid is for.
 2. **Split by column group**: keep the grid, show two or three columns a page with the row labels
-   repeated. Keeps the shape; needs a split recipe per grid component.
+   repeated. Keeps the shape; needs a split recipe per grid layout.
 3. **Transpose** when columns outnumber rows. Helps a wide, short grid only.
 
 Recommend 2 for matrix-grid and heatmap (the shape is the point), 1 for roadmap (its cells are

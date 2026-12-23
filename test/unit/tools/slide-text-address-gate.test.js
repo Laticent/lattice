@@ -57,8 +57,8 @@ describe('checkSlideTextAddressReaders — what it must catch', () => {
   });
 
   test('deleting the mask from a sanctioned reader fails, though its entry still matches', () => {
-    const real = fs.readFileSync(path.join(ROOT, 'lib/components/connect/_qr-card/qr-card.js'), 'utf8');
-    const rel = 'lib/components/connect/_qr-card/qr-card.js';
+    const real = fs.readFileSync(path.join(ROOT, 'lib/layouts/connect/_qr-card/qr-card.js'), 'utf8');
+    const rel = 'lib/layouts/connect/_qr-card/qr-card.js';
     const sanction = SANCTIONED_SLIDE_TEXT_ADDRESS_READERS.filter((s) => s.file === rel);
     assert.deepEqual(gate({ [rel]: real }, sanction), [], 'the real file, as it ships, passes');
     const unmasked = real.replace('const html = maskPluginSubtrees(innerHtml);', 'const html = innerHtml;');

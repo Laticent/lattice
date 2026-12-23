@@ -30,7 +30,7 @@ export const SETTINGS_GROUPS: readonly { label: string; sections: readonly { id:
 			{ id: 'models', label: 'Models', keywords: 'chat image reader voice model ai llm language model gpt claude gemini' },
 			{ id: 'providers', label: 'Other providers', keywords: 'gemini anthropic claude openai gpt api key this device on-device offline webllm kokoro download' },
 			{ id: 'spend', label: 'Spend and limits', keywords: 'balance wallet cap budget cost price money credits usage prompt caching' },
-			{ id: 'writing', label: 'How AI writes', keywords: 'standing instructions voice tone style similar components duplicate' },
+			{ id: 'writing', label: 'How AI writes', keywords: 'standing instructions voice tone style similar components layouts duplicate' },
 		],
 	},
 	{

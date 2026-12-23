@@ -453,14 +453,14 @@ describe('the facts hook keys on context and inputs (the desk\'s trio findings)'
 				},
 				facts: (t, from) => {
 					calls.push(t);
-					return { look: /^carry: (.*)$/m.exec(t)?.[1] ?? from.inputs, deck: /theme: (\w+)/.exec(from.context)?.[1] ?? '' };
+					return { look: /^carry: (.*)$/m.exec(t)?.[1] ?? from.inputs, deck: /palette: (\w+)/.exec(from.context)?.[1] ?? '' };
 				},
-				deckFacts: (context) => ({ theme: /theme: (\w+)/.exec(context)?.[1] ?? '' }),
+				deckFacts: (context) => ({ theme: /palette: (\w+)/.exec(context)?.[1] ?? '' }),
 			},
 		};
 		return { adapter, calls };
 	};
-	const fm = (theme: string) => `+++\ntheme: ${theme}\n+++\n`;
+	const fm = (theme: string) => `+++\npalette: ${theme}\n+++\n`;
 
 	it('FAILING ARM: an edited carry recomputes every later unit, though their text is unchanged', () => {
 		const { adapter } = carrying();
@@ -474,7 +474,7 @@ describe('the facts hook keys on context and inputs (the desk\'s trio findings)'
 	it('the change record says when the context changed, and only then', () => {
 		const { adapter } = carrying();
 		const d = openDoc(adapter, fm('dark') + lessons('# A', '# B'));
-		const set = d.type(d.text.replace('theme: dark', 'theme: light')).change;
+		const set = d.type(d.text.replace('palette: dark', 'palette: light')).change;
 		expect(set.context.changed).toBe(true);
 		expect(set.slides).toEqual({ added: [], removed: [], moved: [], edited: [] });
 		expect(d.type(d.text.replace('# B', '# Bx')).change.context.changed).toBe(false);
@@ -485,7 +485,7 @@ describe('the facts hook keys on context and inputs (the desk\'s trio findings)'
 		let d = openDoc(adapter, fm('dark') + lessons('# A', '# B'));
 		expect(d.facts().deck).toEqual({ theme: 'dark' });
 		const before = calls.length;
-		d = d.type(d.text.replace('theme: dark', 'theme: light')).doc;
+		d = d.type(d.text.replace('palette: dark', 'palette: light')).doc;
 		const after = d.facts();
 		expect(after.deck).toEqual({ theme: 'light' });
 		expect(after.units.map((u) => u.facts.deck)).toEqual(['light', 'light']);

@@ -20,7 +20,7 @@ test.describe.configure({ timeout: 240_000 });
 
 const deck = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 ## One.

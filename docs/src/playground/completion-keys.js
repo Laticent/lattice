@@ -24,7 +24,7 @@ export const EMPTY_HINT_TEXT = 'No suggestions here';
 export const LOADING_HINT_TEXT = 'Loading suggestions…';
 
 /**
- * True while an editor's vocabulary is still on its way (the Studio's component catalog loads after the editor shows).
+ * True while an editor's vocabulary is still on its way (the Studio's layout catalog loads after the editor shows).
  * An ask that finds nothing then says "Loading suggestions…", not "No suggestions here": seconds later the same spot
  * has suggestions, and the note must not say otherwise.
  */

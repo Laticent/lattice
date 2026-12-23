@@ -91,11 +91,11 @@ flip code ownership, freeze, then retire.**
 | Route | `/drawing-board/` | `/workbench/` | `/studio/` (nav badge still says "Preview") |
 | Tech | vanilla JS controllers on `window.__db*`, ~9,300 lines under `docs/src/playground/` | React island wrapping two vanilla studio kernels | React/TS island, `docs/src/components/studio/`, unit + e2e tested |
 | Deck store | IndexedDB `lattice-drawing-board` (decks, revisions, chats, messages) | — | localStorage `lattice-studio-*` (decks, checkpoints, chat, settings) |
-| Asset library | IndexedDB `lattice-workbench` (shared) | same store | same store — **zero migration needed for saved themes/components/finishes** |
+| Asset library | IndexedDB `lattice-workbench` (shared) | same store | same store — **zero migration needed for saved palettes/components/finishes** |
 | e2e coverage | none | none | ~30 Playwright specs (desktop/tablet/mobile) |
 | Deck review | engine `reviewCore` scorecard + findings | — | `lint.ts scoreDeck` — a 3-check heuristic (⚠ drift, §2.1) |
 
-The Workbench's two faculties (Theme Studio, Layout/Component Studio) are
+The Workbench's two faculties (Palette Studio, Layout/Component Studio) are
 already re-implemented more deeply in the Studio's Fabricate tab over the same
 generated cores (`theme-core.generated.js`, `layout-core.generated.js`), saving
 to the same library. The Workbench brings nothing the Studio lacks; it is pure
@@ -113,7 +113,7 @@ kernels and rebuilds only thin React views.
 ### 2.1 Adopt the real deck review — delete the Studio's toy scorecard
 
 The single biggest gap. The Studio's "board-readiness scorecard" is
-`lint.ts scoreDeck`: three checks (components valid, opens with a title,
+`lint.ts scoreDeck`: three checks (layouts valid, opens with a title,
 variety) and a subtraction heuristic. The Drawing Board's Architect runs the
 engine's **`reviewCore` scorecard** (`authoring-core.generated.js` — the same
 core the CLI runs), the deterministic review that proved itself by scoring a
@@ -134,13 +134,13 @@ buttons attach unchanged.
 
 ⚠ **Adopting the kernel is also a build-time data change (red-team catch).**
 `reviewCore.reviewText(source, { bucketOf, densityOf })` needs each
-component's **density**, and `buildLatticePrimer` wants density + tags — the
+layout's **density**, and `buildLatticePrimer` wants density + tags — the
 Drawing Board's build-time catalog carries them (`drawing-board.astro:48-56`)
-but `studio.astro:46` maps components to `{ name, bucket, description,
+but `studio.astro:46` maps layouts to `{ name, bucket, description,
 skeleton }` only. A "mechanical" adoption would wire `densityOf: () => null`
 and the density findings (the prose-density budget) would silently vanish —
 recreating the very two-truths drift this section kills. P2a therefore plumbs
-density (+ tags) through the Studio's component payload, and asserts parity by
+density (+ tags) through the Studio's layout payload, and asserts parity by
 running the CLI review (`npm run lint:deck`) and the Studio wiring against the
 same fixture deck.
 
@@ -413,7 +413,7 @@ carry it; if the freeze must hold past a quarter, revisit.
   IndexedDB is its own later decision — noted, not scoped here.
 - **Chat threads:** not migrated (different store shape, low value). Stated
   plainly in the deprecation banner.
-- **Library assets (themes/components/finishes):** already shared
+- **Library assets (palettes/components/finishes):** already shared
   (`lattice-workbench`) — zero work, zero risk.
 - **Revisions:** only the latest source imports; the revision history stays in
   IndexedDB untouched (recoverable by hand if ever asked).
@@ -478,7 +478,7 @@ the flip is the cheapest de-risking of everything after it.
 | ⚠ P5 deleted a file a surviving surface still imported (the red-team's top killer: the workers, `font-embed.js`, `drawing-board-pane.js`) | Every file under `docs/src/playground/` carries an explicit tier assignment derived from the real import graph — workers via `new URL`, dynamic `import()`s, CSS included — and P5 deletes an enumerated list of names, never "the remainder" (§3). |
 | ⚠ The "mechanical" move silently shed the kernels' test coverage | The movers' tests live in `test/unit/playground/` (node:test) — they re-point, or convert to vitest, explicitly; moved modules keep relative internal imports (Node can't resolve `@/`); P1's acceptance check is an unchanged executed-test count across both runners (§3). |
 | "Stop sharing" forked the engine — two lint/review/gate truths | The tier-1/tier-2 boundary (§3): generated cores and surviving-surface infra are never forked or moved into a surface tree. The Studio's `scoreDeck` is the live cautionary example of exactly this drift — and this plan deletes it (§2.1). |
-| ⚠ The adopted review silently lost its density dimension — a shallower "real" scorecard shipped under the real one's name | P2a plumbs density (+ tags) through `studio.astro`'s component payload and asserts CLI-vs-Studio parity on a fixture deck (§2.1). |
+| ⚠ The adopted review silently lost its density dimension — a shallower "real" scorecard shipped under the real one's name | P2a plumbs density (+ tags) through `studio.astro`'s layout payload and asserts CLI-vs-Studio parity on a fixture deck (§2.1). |
 | The freeze rotted — "one more feature" kept landing | Freeze exceptions are enumerated (§4), functional bugs are answered by the banner, and everything else is a defect; CLAUDE.md's read-first table points here; the stranded issues (#515, #580, #414, #476/#477/#506) are re-scoped at P0 so no one builds from a stale instruction (§4). |
 | A rename orphaned user data | Storage names never change: `lattice-workbench`, `lattice-studio-*`, `lattice-drawing-board` (read-only after removal), the OAuth/spend keys. Code moves; keys don't. |
 | The module move silently broke the XSS gate | `SANCTIONED_PREVIEW_BUILDERS` paths update in the move commit; the gate fails on stale entries AND unlisted builders that use the split-script marker idiom, so `build:check` blocks a forgotten move (HARD RULE #22). ⚠ Honest limit (red-team): the gate keys on that idiom — a *new* preview frame composed differently is invisible to it, and `.astro` files aren't scanned; a new builder still needs the #22 review, not just the gate. |

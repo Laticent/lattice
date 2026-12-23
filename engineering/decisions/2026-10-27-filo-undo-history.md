@@ -53,7 +53,7 @@ Seven mechanisms, each written for one surface, none aware of the others.
 | 4 | Settings toast | `StudioShell.tsx:1561-1602` | The **last** deck-settings write only, withdrawn the moment the source moves | No | One step |
 | 5 | Checkpoints | `studio-store.ts:628` (`SNAP_CAP = 25`) | "Saved version" (`StudioShell.tsx:4751`) and the safety net under AI applies, fixes, restores and a profile change (`saveCheckpoint` at `:3549, 3774, 3817, 4755, 4823, 4978`) | Yes (localStorage) | 25 **full copies** per deck |
 | 6 | `CodeField`'s own CodeMirror `history()` | `CodeField.tsx:79-80` | Code fields in Fabricate, FinishStudio, LayoutStudio, CraftLab | No | 100-120 events |
-| 7 | Local one-shots | `Fabricate.tsx:295` (draft stash), `asset-history.js` (`VERSION_CAP = 20`, IndexedDB) | A component draft's last overwrite; a saved Library asset's versions | Asset versions only | One step / 20 versions |
+| 7 | Local one-shots | `Fabricate.tsx:295` (draft stash), `asset-history.js` (`VERSION_CAP = 20`, IndexedDB) | A layout draft's last overwrite; a saved Library asset's versions | Asset versions only | One step / 20 versions |
 
 Live sessions replace #1 with Yjs's `Y.UndoManager` (`live/live-controller.ts:1075`), so undo
 there is per-person (`2026-10-06-studio-live-collaboration.md` §6.1).
@@ -61,7 +61,7 @@ there is per-person (`2026-10-06-studio-live-collaboration.md` §6.1).
 ### What breaks, concretely
 
 1. **⌘Z has no owner outside the editors.** Nothing at the Studio root handles it; the only
-   bindings are inside CodeMirror (#1, #6) and Compose (`ComposeView.tsx:1944`). Change a theme
+   bindings are inside CodeMirror (#1, #6) and Compose (`ComposeView.tsx:1944`). Change a palette
    and press ⌘Z without clicking into an editor: nothing happens.
 2. **Two deck stacks that cannot see each other.** A Compose edit is not in CodeMirror's history,
    so the carry (#2) is discarded on any Compose edit. The guard is correct; it also proves this
@@ -75,7 +75,7 @@ there is per-person (`2026-10-06-studio-live-collaboration.md` §6.1).
    History to undo" (`StudioShell.tsx:3551`, `:3778`, `:4981`) is true in Markdown and false in
    Compose.
 5. **Settings undo is one step, and it dies on the next keystroke.** `settingsWrite` takes no
-   checkpoint, so after two theme changes the first is reachable only by ⌘Z inside the Markdown
+   checkpoint, so after two palette changes the first is reachable only by ⌘Z inside the Markdown
    editor.
 6. **Version history is full copies, and a failed save is silent.** `write()`
    (`studio-store.ts:37-44`) swallows quota errors. Measured in real engines (Playwright, an empty
@@ -298,7 +298,7 @@ Ctrl+Y (redo):
 |---|---|
 | A native `<input>` or `<textarea>` whose value differs from the value it was given (a settings field mid-edit, the chat composer, a pill popup's field) | The browser's own field undo, until the field commits |
 | Either deck editor, a code field Filo owns, the preview, the rail, a settings panel, the page body | Filo undo/redo on the active document |
-| A modal that edits its own document (theme editor, Fabricate, Motion Studio) | Filo on **that** document's history |
+| A modal that edits its own document (palette editor, Fabricate, Motion Studio) | Filo on **that** document's history |
 | Present mode | Nothing; presenting never edits the deck behind the overlay |
 | An IME composition (`e.isComposing`) | Nothing; the composition owns the keys |
 
@@ -479,7 +479,7 @@ stored source behind the Studio's back.
 
 ## 7. Where else it helps
 
-Inside Lattice: the Library asset editors (themes, components, finishes), Motion Studio,
+Inside Lattice: the Library asset editors (palettes, layouts, finishes), Motion Studio,
 Fabricate's drafts and code fields, the Lexicon and Acronym editors, and the Tauri app (file-backed
 decks, the Edit menu, and a file changing on disk, which is the gap path of §5). Outside it, any app
 with one document and more than one way to change it: notes and Markdown apps, config editors,

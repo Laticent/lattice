@@ -21,7 +21,7 @@ import { VISUAL_DECK_ID, VISUAL_DECK_SLIDES, VISUAL_DECK_SOURCE, VISUAL_DECK_TIT
 // THE SUBJECT IS A FIXTURE, NOT THE SEEDED DECK (2026-09-02). The shot used to be
 // taken on `DECKS[0]`, so the welcome deck's copy — including the live catalog
 // counts its own gate keeps current — was baked into three committed PNGs, and
-// adding a component turned them red. `visual-fixture.ts` now supplies the deck;
+// adding a layout turned them red. `visual-fixture.ts` now supplies the deck;
 // its header carries the full reasoning. Nothing the repo counts appears in it.
 //
 // THE BLESSING RITUAL (never bless casually):

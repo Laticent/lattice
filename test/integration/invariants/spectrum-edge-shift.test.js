@@ -1,9 +1,9 @@
 /**
  * Integration: the spectrum bar never moves, crowds or is crowded by a slide's content.
  *
- * `tools/check-edge-shift.js` renders components in Chromium under every bar placement and fails if
+ * `tools/check-edge-shift.js` renders layouts in Chromium under every bar placement and fails if
  * (a) any element's position depends on the placement, (b) a full-bleed frame's overlay strips are
- * malformed or an opted-out component draws a bar, (c) text or chrome sits inside the strip the bar
+ * malformed or an opted-out layout draws a bar, (c) text or chrome sits inside the strip the bar
  * occupies, or (d) a dark slide steps from its light twin. It used to be an on-demand tool, and the
  * one regression its absence let through (a stamp reverted to `top: 0`) passed every unit test and
  * moved 34 elements by 4px. This runs it inside the existing integration tier: a new stamp, tab or

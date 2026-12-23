@@ -1,12 +1,12 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "line",
   "focusAxes": [
     "series"
   ],
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "bucket": "chart",
   "anatomyBlock": "line",
   "projection": {
@@ -79,7 +79,6 @@
   ],
   "searchTerms": ["trend", "trends", "growth", "over time", "time series", "chart", "data", "revenue", "graph"],
   "description": "A measure plotted across an ordered axis, so the movement is the read — one line or several, optionally filled, stacked, or stepped.",
-  "purpose": "Use when the claim is that something MOVED: revenue by quarter, headcount through a reorg, latency after a fix. Points sit on a shared value scale so the slope between them is comparable across series; each series is named at the end of its own line in that line's color, so the reader never travels to a key.",
   "lists": "neutral",
   "slots": {
     "title": {
@@ -143,6 +142,9 @@
     "sample": "<!-- @meta{line} -->\n\n## Six lines, six quarters, one hole and one loss.\n\n- Q1 2024\n  - North America `4.2`\n  - EMEA `3.1`\n  - Asia Pacific `2.4`\n  - Latin America `0.9`\n  - Public Sector `1.4`\n  - Channel Partners `0.6`\n- Q2 2024\n  - North America `4.6`\n  - EMEA `3.3`\n  - Asia Pacific `2.7`\n  - Latin America `1.1`\n  - Public Sector `1.2`\n  - Channel Partners `0.8`\n- Q3 2024\n  - North America `4.4`\n  - EMEA `3.6`\n  - Asia Pacific `3.1`\n  - Latin America `1.0`\n  - Public Sector `0`\n  - Channel Partners `0.9`\n- Q4 2024\n  - North America `5.1`\n  - EMEA `3.9`\n  - Asia Pacific `3.4`\n  - Latin America `1.4`\n  - Public Sector `-0.4`\n  - Channel Partners `1.2`\n- Q1 2025\n  - North America `4.8`\n  - EMEA `4.1`\n  - Asia Pacific `3.9`\n  - Latin America `1.3`\n  - Channel Partners `1.5`\n- Q2 2025\n  - North America `5.4`\n  - EMEA `4.4`\n  - Asia Pacific `4.3`\n  - Latin America `1.6`\n  - Public Sector `0.8`\n  - Channel Partners `1.8`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the claim is that something MOVED: revenue by quarter, headcount through a reorg, latency after a fix. Points sit on a shared value scale so the slope between them is comparable across series; each series is named at the end of its own line in that line's color, so the reader never travels to a key."
+    },
     {
       "title": "The axis is ordered and the order means something",
       "body": "Quarters, months, sprints, release numbers, stages of a rollout. A line connects its points, and that connection is a claim that moving from one to the next is meaningful. Plot unordered categories — regions, products, teams — with `bar` instead, where nothing is joined."

@@ -11,7 +11,7 @@ the M2 follow-ons (exact-berth fade, footer↔section-label column) remain open.
 Originally filed 2026-06-13. Found while auditing
 `examples/gallery-jargon.md` ("the jargon gallery") under the Drawing-Board
 A/B settings a user actually runs: **`finish: sketch` + `islands: on` + 4K +
-`theme: crepuscolo`**. Sibling context: `2026-06-11-islands.md` (the islands
+`palette: crepuscolo`**. Sibling context: `2026-06-11-islands.md` (the islands
 model) and `2026-06-11-sketch-finish.md` (the finish register).
 
 ## TL;DR
@@ -90,8 +90,8 @@ doesn't resolve the top-clip).
 
 The reframe that made the fix small: the band **was** reserved — but as an
 **in-flow `margin`**, so it sat *inside* the section's content box. Because
-`section { container-type: size }`, every component sizes itself with `cqi/cqh`
-against that content box, which still counted the band, so a component sized to
+`section { container-type: size }`, every layout sizes itself with `cqi/cqh`
+against that content box, which still counted the band, so a layout sized to
 `section − footer` and physically overran the real body (`section − footer −
 band`) by ~the band's height. The collision was a **container-query basis**
 mismatch, not a missing reservation.
@@ -99,7 +99,7 @@ mismatch, not a missing reservation.
 **M1 fix (shipped):** flip the masthead band to an **absolutely-positioned berth
 reserved via `section.islands { padding-top }`** (mirroring the existing footer
 `padding-bottom`). The content box now equals the true body area, so `cqi/cqh`
-resolve to the real berth and components stop overgrowing. Body overflow is
+resolve to the real berth and layouts stop overgrowing. Body overflow is
 **hard-clipped** (`overflow: hidden`) so it can't bleed across the band/footer;
 the runtime overflow ring (`section.scrollHeight > clientHeight`) still fires
 because the body flows in-section, so an over-stuffed slide reads "too much" in

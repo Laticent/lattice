@@ -9,7 +9,7 @@ import { expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
 // surfaces where a human could still change it, and both were deleted.
 //
 // `studio.controls.test.tsx` already asserts their absence — in jsdom, which HARD
-// RULE #23 says is not verification of a running surface. It renders the component
+// RULE #23 says is not verification of a running surface. It renders the layout
 // in isolation; it cannot see a control that survives because some other code path
 // still mounts it, or a stale bundle, or a build that did not pick the change up.
 // This drives the deployed build a person actually uses.

@@ -125,7 +125,7 @@ content exceeds it, the kernel gives way in one fixed order, the same for all 28
 1. Where this lives. **Recommended:** #3088 goes back to the fluid-viewer redraw it was; this design and the
    role ladder start a new branch, which builds on the ladder commits.
 2. Measuring text. **Recommended:** a pure estimate in JS (as today, no browser needed, the same in the CLI and
-   the docs site), tuned per theme face. Alternative: measure in the browser, more exact but export-only.
+   the docs site), tuned per palette face. Alternative: measure in the browser, more exact but export-only.
 3. The what-gives order of §3. **Recommended:** as written.
 4. Landscape. **Recommended:** the kernel runs everywhere, and landscape changes ship only with a before/after
    sign-off. Alternative: landscape keeps today's drawings until a later pass.
@@ -136,7 +136,7 @@ content exceeds it, the kernel gives way in one fixed order, the same for all 28
    (§ 32 of `2026-11-03-responsive-tables.md`, carried on this branch) and the kernel go on
    `claude/chart-form-kernel`, worked by its own session until the problem is solved.
 2. **Measuring text:** decided by a **bake-off** of what delivers the best results, not by preference. Candidates
-   at least: the current flat-advance estimate; per-face measured advance tables built offline from the theme
+   at least: the current flat-advance estimate; per-face measured advance tables built offline from the palette
    fonts; browser measurement (`canvas.measureText` / a layout pass as the flowchart does). Judged on the rendered
    PDFs at all five sizes: names cut or wrapped needlessly, overprints, determinism across CLI / docs site / tests,
    and cost.

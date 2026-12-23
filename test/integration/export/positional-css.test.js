@@ -17,7 +17,7 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 // Slide 2 is hidden. The front matter's rule picks the third slide as written ("Three", page 2 of the export); the
 // in-slide rule picks the last ("Four", page 3). Red and blue headings, so a page says which rule reached it.
 const DECK = `---
-theme: indaco
+palette: indaco
 style: "section:nth-of-type(3) h2 { color: rgb(220, 0, 0) !important; }"
 ---
 

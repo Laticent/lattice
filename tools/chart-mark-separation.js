@@ -73,11 +73,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { simulate } = require('../lib/theme/cvd');
+const { simulate } = require('../lib/palette/cvd');
 const { hexToOklab, rgbToHex } = require('../lib/core/color');
 
 const REPO = path.resolve(__dirname, '..');
-const DEFAULT_DECK = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const DEFAULT_DECK = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 
 // The floor is the same 0.15 OKLab adjacent-slot distinctness the chart palette
 // recipe already commits to (chart-family.style.md § the shared spine, point 4),

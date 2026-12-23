@@ -89,7 +89,7 @@ describe('build orchestrator', () => {
       'build-css.js',
       'build-runtime.js',
       'build-snippets.js',
-      'build-component-docs.js',
+      'build-layout-docs.js',
       'build-docs-portal.js',
     ]) {
       assert.ok(scripts.includes(required), `orchestrator does not run ${required}`);

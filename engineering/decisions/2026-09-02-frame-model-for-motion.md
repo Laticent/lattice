@@ -14,7 +14,7 @@ summary: >
   The price is named rather than hidden: motion is worth nothing in the artifact a recipient
   forwards, and the frame model's cheapest dividend — N frames as N pages, which `_focusSteps`
   already proves the engine can do — is deliberately left on the table. The TARGETS split into two
-  channels, verified against source, and only one is SVG: charts (**8** components declare
+  channels, verified against source, and only one is SVG: charts (**8** layouts declare
   `render: svg` — 7 charts plus `diagram`, per §4; 8 files emit `data-anima-role`) and `diagram` are SVG;
   the rails (`div.tile-progress` — zero `<svg>`), masthead, header, footer and pagination are all
   DOM, and the deck logo is an `<img class="deck-logo">`, not inline SVG, so an SVG painter cannot
@@ -47,7 +47,7 @@ This note settles the shape of the motion capability after the engine bake-off
 |---|---|
 | `2026-07-17-anima-animation-library.md` | Motion as a **continuous timeline** with three engines (Zdog, Vivus, a Three.js tier) and a scene-asset faculty. All three engines are dead; the timeline is replaced by known frames. |
 | `2026-07-18-anima-motion-faculty-modes.md` | Superseded **by scope, not by error** — its thesis (author-persona modes over one shared spec) is spec-agnostic and sound. What is out of scope is the `kind:'scene'` asset model and the fourth Fabricate tab. **Its §6.2 records that the two v1 modes SHIPPED**, so this retires a live Studio surface — an open decision, not a paper one. |
-| `2026-07-18-animation-component-fit-for-purpose.md` | Its *plan* is superseded; its **critique is validated**. It found the `scene` component SOVEREIGN, with no supporting-actor mode for motion embedded alongside content. The new scope is entirely supporting-actor, so the gap closes by changing what motion attaches to. |
+| `2026-07-18-animation-component-fit-for-purpose.md` | Its *plan* is superseded; its **critique is validated**. It found the `scene` layout SOVEREIGN, with no supporting-actor mode for motion embedded alongside content. The new scope is entirely supporting-actor, so the gap closes by changing what motion attaches to. |
 | `2026-07-19-anima-svg-first-cut-zdog.md` | **Direction right** (SVG over 3-D, retire Zdog, drop Three.js) — but the seven-verb continuous motion set, the Director/Rig rebuild and the AI-SVG faculty are all superseded. |
 
 The bake-off note is **not** superseded: it is the evidence behind the library pick and the audit of
@@ -55,7 +55,7 @@ what ships today. Read it for *why anime.js*; read this for *what motion is*.
 
 **Superseding these notes leaves 37 citations pointing at them, and that is intended.** They are
 cited as design-of-record from **21 files outside the decisions folder** — module headers across
-`docs/src/lib/anima/**`, `lib/components/imagery/scene/scene.transform.js`, the Studio surfaces, and
+`docs/src/lib/anima/**`, `lib/layouts/imagery/scene/scene.transform.js`, the Studio surfaces, and
 `tools/check-ownership.js`, where a gate names 2026-07-17 as its rationale. Those citations are not
 broken by the supersession: each note now opens with a banner naming what it got wrong and pointing
 here, which is precisely what the repo's `superseded` status is for — the note survives as the
@@ -159,8 +159,8 @@ Verified against source, because the distinction decides how many painters exist
 
 | Target | Channel | Evidence |
 |---|---|---|
-| **Charts** | **SVG** | **7** chart components declare `render: svg` (funnel, gantt, map, piechart, quadrant, radar, word-cloud); **8** files emit `data-anima-role` — those 7 transforms minus word-cloud, plus `state-chart` (hybrid) and the shared `_chart-family/svg-label.js` |
-| **Diagram** | **SVG** | 1 component (`render: svg`, so 8 with the charts above). Mermaid is contested — its SVG is third-party and DOMPurify strips `<foreignObject>`/`<style>`, i.e. every node label |
+| **Charts** | **SVG** | **7** chart layouts declare `render: svg` (funnel, gantt, map, piechart, quadrant, radar, word-cloud); **8** files emit `data-anima-role` — those 7 transforms minus word-cloud, plus `state-chart` (hybrid) and the shared `_chart-family/svg-label.js` |
+| **Diagram** | **SVG** | 1 layout (`render: svg`, so 8 with the charts above). Mermaid is contested — its SVG is third-party and DOMPurify strips `<foreignObject>`/`<style>`, i.e. every node label |
 | **Rails** | **DOM** | `lib/forms/tile/progress` emits `<div>` only — zero `<svg>`. Same for `div.lat-split-rail` |
 | **Masthead** | **DOM** | `lib/forms/cell/masthead/` — its own Cell transform plus CSS |
 | **Header · footer · pagination** | **DOM** | `.cell-footer` is a flex row (`lib/core/footer-dock.js`) |
@@ -222,7 +222,7 @@ the thing to refuse. Deferred until charts and the DOM chrome are real.
 - **It does not change any exported byte.** By construction, per §3.
 - **It does not renumber the twenty ideas.** Most of them are a binding away from this model; the
   interactive half still needs an interaction surface that does not exist (zero `tabindex`,
-  `role="button"` or `aria-expanded` across every component transform).
+  `role="button"` or `aria-expanded` across every layout transform).
 
 ## 7c. A LIVE data-loss defect, re-logged here because its only record moved to Historical
 
@@ -505,7 +505,7 @@ worth stating accurately rather than dramatically.
 
 ## 11. Chrome targets that are already SVG
 
-Two components are `render: hybrid`, and in both the SVG half is exactly the connective chrome worth
+Two layouts are `render: hybrid`, and in both the SVG half is exactly the connective chrome worth
 animating. Neither needs a new painter.
 
 - **`state-chart`** — the best chrome target in the catalog. Its manifest records that the HTML

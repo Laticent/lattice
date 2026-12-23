@@ -19,11 +19,11 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const PLAYER = read('lib/export/player-core.mjs');
 
 describe('the live tree passes', () => {
-	test('layer, player, Studio components and the Tailwind bridge', () => {
+	test('layer, player, Studio layouts and the Tailwind bridge', () => {
 		assert.deepEqual(ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }), []);
 		assert.deepEqual(ccl.playerProblems(PLAYER), []);
 		for (const n of ['button', 'dropdown-menu', 'toolbar']) assert.deepEqual(ccl.studioProblems(n, read(`docs/src/components/ui/${n}.tsx`)), [], n);
-		assert.deepEqual(ccl.tailwindProblems(read('docs/src/styles/tailwind.css')), []);
+		assert.deepEqual(ccl.tailwindProblems(read('docs/src/components/ui/tokens.css')), []);
 		assert.deepEqual(ccl.siteFocusProblems(read('docs/src/styles/native-widgets.css')), []);
 	});
 	test('the generated module is fresh', () => {
@@ -94,7 +94,7 @@ describe('failing arms', () => {
 		assert.match(p[0], /lp-full.*carries no class="lx-ctl"/);
 	});
 
-	test('a Studio component: an arbitrary literal, a Tailwind scale for an owned value, a hex', () => {
+	test('a Studio layout: an arbitrary literal, a Tailwind scale for an owned value, a hex', () => {
 		const p = ccl.studioProblems('x.tsx', 'const c = "rounded-[6px] focus-visible:ring-[3px] shadow-md disabled:opacity-50 text-[#333]"');
 		assert.equal(p.length, 6, p.join('\n'));
 		// An opacity mix of a layer role; spacing steps pass, since Tailwind's spacing unit is the layer's.
@@ -107,12 +107,12 @@ describe('failing arms', () => {
 		assert.ok(p.some((m) => /hex color/.test(m)));
 	});
 
-	test('a Studio component: comments are prose, not classes (no false red on an issue number or a note)', () => {
+	test('a Studio layout: comments are prose, not classes (no false red on an issue number or a note)', () => {
 		assert.deepEqual(ccl.studioProblems('x.tsx', '// see #4109 for why; this was shadow-md before\n/* h-9 once */\nconst c = "h-(--ctl-h)"'), []);
 	});
 
 	test('the Tailwind bridge: a literal radius, an unmapped key, a missing import', () => {
-		const live = read('docs/src/styles/tailwind.css');
+		const live = read('docs/src/components/ui/tokens.css');
 		assert.match(ccl.tailwindProblems(live.replace('--radius: var(--ctl-radius);', '--radius: 0.5rem;')).join('\n'), /--radius: 0\.5rem; the control layer owns it/);
 		assert.match(ccl.tailwindProblems(live.replace(/\t--text-sm: var\(--ctl-font-size\);\n/, '')).join('\n'), /--text-sm is not mapped/);
 		assert.match(ccl.tailwindProblems(live.replace(/@import '[./]*lib\/ui\/controls\.tokens\.css';/, '')).join('\n'), /does not import/);

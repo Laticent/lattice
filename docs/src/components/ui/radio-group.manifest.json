@@ -52,18 +52,18 @@
   },
   "cssVars": [
     "--accent",
-    "--accent-soft",
     "--ctl-disabled-opacity",
     "--ctl-font-size-xs",
     "--ctl-indicator",
     "--ctl-indicator-dot",
     "--ctl-ring",
-    "--ctl-ring-width",
-    "--text-heading"
+    "--ctl-ring-width"
   ],
   "themeColors": [
+    "accent-soft",
     "background",
     "border",
+    "heading",
     "muted-foreground",
     "ring"
   ],

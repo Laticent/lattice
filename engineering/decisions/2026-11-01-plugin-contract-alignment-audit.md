@@ -3,7 +3,7 @@ status: proposed
 summary: >
   An audit of #2997's plugin-contract work against the decisions in 2026-11-01-plugin-contract-hollywood.md.
   The host channels (state facade, walls, the locked bake page, services, data, front matter) match the note.
-  The `ctx.vocabulary` channel does not: it hands plugins engine FUNCTIONS (the diagram theme, slide lookups,
+  The `ctx.vocabulary` channel does not: it hands plugins engine FUNCTIONS (the diagram palette, slide lookups,
   record compilers, the video matcher, check drawing), which is the core handing out utilities through a
   different door, against owner decision 1 ("pure helpers become owned dependencies, not ctx members"). Eight
   of those deviations already have an answer in the note and get realigned; the owner settled the other three:
@@ -83,9 +83,9 @@ package.
   off. By rule 3 the drawing is a pure helper with an engine caller, so it belongs in a package, or the engine
   owns it and the plugin asks the host to draw (`ctx` capability). A package for one renderer is thin; the
   capability keeps one drawing.
-- **Q3. Charts.** Chart-family imports 28 chart component transforms, which is the plugin-reaches-into-the-engine
+- **Q3. Charts.** Chart-family imports 28 chart layout transforms, which is the plugin-reaches-into-the-engine
   case in its purest form. §7 Q2 is still open, and the owner has since asked whether charts should be one
-  component that behaves like Mermaid (one plugin, many kinds).
+  layout that behaves like Mermaid (one plugin, many kinds).
 
 ### Owner decisions (2026-11-01)
 

@@ -19,7 +19,7 @@ audit is § 8, the library § 9.
 
 ## 1. The ask
 
-The `image` component cannot point at anything in its picture. The owner asked for callouts on images,
+The `image` layout cannot point at anything in its picture. The owner asked for callouts on images,
 reusing `@callout`: divide the picture into an 8×8 grid and name a cell, plus coarse named points. The
 pictures range from screenshots (the getting-started guide) to scenery, a person's face and an object. The
 callout and its label must look refined on all of them.
@@ -198,12 +198,12 @@ grid over the picture, and the preview takes `--grid`.
 
 ### 4.7 Scope
 
-First slice: the `image` component and the `@image` record on any slide. Later, only if asked: `collage`
+First slice: the `image` layout and the `@image` record on any slide. Later, only if asked: `collage`
 tiles and `scene` stills.
 
 ## 5. Mockups and what they showed
 
-A mockup sheet (Laguna theme, light and dark) put each style on four kinds of picture: a Studio screenshot,
+A mockup sheet (Laguna palette, light and dark) put each style on four kinds of picture: a Studio screenshot,
 scenery, a portrait and an object. The mockups are HTML, not engine renders. Three findings changed the design:
 
 1. **A cell is too coarse for a screenshot.** On a 1440 px screenshot a cell is 180 × 112 px, so `A1` and
@@ -319,7 +319,7 @@ contained, the code. Older sections above keep their wording as written; read th
 | **plate** | the backing behind a label | | `data-look="plate"` |
 | **edge** | the thin outline of the opposite lightness under every stroke | halo | `.cartiglio-edge`, `--cartiglio-edge-*` |
 
-The placement styles are **leader**, **pin** and **chip**. No repo theme or deck set a `--cartiglio-halo-*`,
+The placement styles are **leader**, **pin** and **chip**. No repo palette or deck set a `--cartiglio-halo-*`,
 `--cartiglio-line-*` or `--cartiglio-badge-*` token, so the renamed tokens carry no alias.
 
 **Routing.** Leaders keep their fixed templates when those read clean. When two cross or share a run, or one runs

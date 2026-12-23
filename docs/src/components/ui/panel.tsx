@@ -4,12 +4,15 @@ import { DIALOG_BOX } from '@/components/ui/dialog';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
+	PHONE_DRAWER,
 	Sheet,
 	SheetClose,
 	SheetContent,
 	SheetTitle,
 	sheetBox,
+	TOAST_ROOM_MOBILE,
 } from '@/components/ui/sheet';
+import { useTouchHold } from '@/components/ui/touch-overlay';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -143,9 +146,10 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // height over the Studio on the owner's iPhone (Firefox for iOS, after a Webpage export,
 // PR #2555); the Share sheet has no text field, so it has no reason to make room for one.
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
-// `[data-typing-held]` counts as focus through the tap that ends the typing — see `useSheetTapHold`.
-const MOBILE_BASE =
-	'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t';
+// `[data-typing-held]` counts as focus through the tap that ends the typing — see `useTouchHold`.
+// MOBILE_BASE lives in ui/sheet.tsx (`PHONE_DRAWER`): the kit's bottom drawer and every phone panel stand on the keyboard by
+// one definition, so the two cannot drift (owner, #4421: "why does the drawer not look like what we have in Lattice?").
+const MOBILE_BASE = PHONE_DRAWER;
 
 /**
  * TOAST_ROOM — an open sheet makes room under the toasts instead of the toasts moving off their place (ui/sonner.tsx
@@ -163,8 +167,9 @@ const MOBILE_BASE =
  * Written out, not composed: inside a variant the class must be a literal for the scan.
  */
 const TOAST_ROOM_RIGHT = 'pb-[var(--toast-reach)]';
-export const TOAST_ROOM_MOBILE =
-	'pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]';
+
+// Lives in ui/sheet.tsx with `PHONE_DRAWER`, for the same reason; re-exported here for the panels that import it from here.
+export { TOAST_ROOM_MOBILE };
 
 /**
  * THE height for every mobile panel — see the block above for why there is one.
@@ -215,83 +220,11 @@ export const TOAST_ROOM_MOBILE =
  * Tailwind arbitrary-value class selector, and that is where it once silently failed
  * to generate for a single surface (the command palette stayed pinned under the
  * keyboard while every other sheet lifted clear). See that declaration's comment.
+ *
+ * The cap while typing (`max-height: var(--vvh)`) is `.lx-sheet-bottom:has(…)` in ui/tokens.css, for every bottom drawer.
  */
 export const MOBILE_HEIGHT =
 	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)]';
-
-/**
- * HOLDS A PHONE SHEET STILL THROUGH THE TAP THAT ENDS THE TYPING.
- *
- * Three rules on a phone change the layout while a text field has focus: `MOBILE_HEIGHT` makes
- * the sheet 54px taller, `MOBILE_BASE` lifts it by `--kb`, and `PINNED_FIELD_ROW` takes the
- * typed-in settings row out of flow and pins it above the keyboard. A tap on a control blurs the
- * field at `mousedown`, all three undo at once, and the `click` that follows lands on whatever
- * moved under the finger (followup 2547-p2). Measured in WebKit on the iPhone 15 Pro profile and
- * in Chromium at 390px with touch: in the phone Library, typing a search and tapping the Design
- * tab selected nothing (the sheet shrank and the tab slid 54px down); in Deck settings, typing a
- * deck name and tapping Language hit the help line above it (the pinned row dropped back into
- * the list and Language slid 94px down).
- *
- * The Live panel and the command palette fixed their own buttons by keeping focus in the field
- * (`onMouseDown` preventDefault). That is wrong as a rule for every sheet: the field never blurs
- * before the click, so a field that saves on blur (Deck name, the Workspace sheet's spending cap)
- * has not saved when the button's handler runs. So this keeps the blur and holds the LAYOUT: from
- * the press until its click has landed, the field that had focus carries `data-typing-held`, and
- * all three rules count `[data-typing-held]` as focus. It lets go on the next task after the
- * click, at once on `pointercancel` (the press became a scroll), and `HOLD_AFTER_UP_MS` after a
- * release that brings no click.
- *
- * A press on another field is left alone: focus moves field to field and the layout stays.
- *
- * On a real iPhone the keyboard also closes on that blur and iOS moves the visual viewport
- * itself; whether its hit test runs before that move is UNVERIFIED (no iOS device here).
- */
-const HOLD_AFTER_UP_MS = 500;
-const HOLD_MAX_MS = 5000;
-export function useSheetTapHold(active: boolean): void {
-	React.useEffect(() => {
-		if (!active || typeof document === 'undefined') return;
-		let held: Element | null = null;
-		let timer = 0;
-		const release = () => {
-			window.clearTimeout(timer);
-			held?.removeAttribute('data-typing-held');
-			held = null;
-		};
-		const later = (ms: number) => {
-			window.clearTimeout(timer);
-			timer = window.setTimeout(release, ms);
-		};
-		const onDown = (e: PointerEvent) => {
-			const target = e.target instanceof Element ? e.target : null;
-			const sheet = target?.closest('[role="dialog"]');
-			const field = document.activeElement;
-			if (!target || !sheet || !field || target.closest('input,textarea,select')) return;
-			if (!field.matches('input,textarea,select') || !sheet.contains(field)) return;
-			release();
-			held = field;
-			field.setAttribute('data-typing-held', '');
-			later(HOLD_MAX_MS);
-		};
-		const onUp = () => {
-			if (held) later(HOLD_AFTER_UP_MS);
-		};
-		const onClick = () => {
-			if (held) later(0);
-		};
-		document.addEventListener('pointerdown', onDown, true);
-		document.addEventListener('pointerup', onUp, true);
-		document.addEventListener('pointercancel', release, true);
-		document.addEventListener('click', onClick, true);
-		return () => {
-			document.removeEventListener('pointerdown', onDown, true);
-			document.removeEventListener('pointerup', onUp, true);
-			document.removeEventListener('pointercancel', release, true);
-			document.removeEventListener('click', onClick, true);
-			release();
-		};
-	}, [active]);
-}
 
 /**
  * Publishes the on-screen keyboard's height as `--kb`, and the VISIBLE height as
@@ -330,7 +263,7 @@ export function useSheetTapHold(active: boolean): void {
 /**
  * REFCOUNTED, because there are three callers now and the note above predicted exactly
  * what that costs: "if a third caller appears … this has to become refcounted rather than
- * last-writer-wins." The Playground's component picker is the third (it opens a searchable
+ * last-writer-wins." The Playground's layout picker is the third (it opens a searchable
  * dropdown over a focused field on a phone — the same shape as the palette), and it can be
  * open at the same time as either Studio caller in a browser with two tabs' worth of state
  * restored, or simply during a width change that mounts one before the other unmounts.
@@ -343,6 +276,8 @@ export function useSheetTapHold(active: boolean): void {
  * same two properties on every keyboard animation frame.
  */
 // The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
+// `useTouchHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/touch-overlay.ts, so the
+// kit's bottom drawer holds its layout by the same code as every panel. `useKeyboardInset` is re-exported for the panels that import it here.
 export { useKeyboardInset };
 
 /**
@@ -457,8 +392,9 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
 
 /** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
-function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
-	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+export function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
+	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit drawer's scroll.
+	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
 }
 
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title
@@ -644,7 +580,7 @@ export function PanelSheet({
 	const nav = React.useContext(PanelNavCtx);
 	const instant = React.useContext(PanelSheetInstantCtx);
 	useKeyboardInset(mobile && open);
-	useSheetTapHold(mobile && open);
+	useTouchHold(mobile && open);
 	// The back gesture closes this sheet instead of leaving the page (#1226). Phone
 	// only — a pointer surface has no back gesture, and binding history there would be
 	// a regression, not a fix. Registering HERE rather than per call site is what makes

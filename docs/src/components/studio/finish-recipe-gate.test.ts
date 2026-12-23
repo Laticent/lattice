@@ -1,20 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { generateFinishCss, PRESET_RECIPES } from './finish-generate';
+import { BUILTIN_FINISH_RECIPES, generateFinishCss } from './finish-generate';
 
 // HARD gate against recipe↔engine DRIFT (decision doc §"A subsumption that isn't
-// gated will rot"). The faculty's "Start from preset" mirror (PRESET_RECIPES) and
+// gated will rot"). The faculty's "Start from preset" mirror (BUILTIN_FINISH_RECIPES) and
 // the rendered truth (lib/base/base.finish.css `section.finish-<name>`) are two
-// expressions of the same five presets. Nothing else forces them to agree — retune a
-// preset's CSS and the recipe silently diverges (or vice-versa). This test runs each
+// expressions of the same five built-in finishes. Nothing else forces them to agree — retune a
+// built-in finish's CSS and the recipe silently diverges (or vice-versa). This test runs each
 // recipe through the deterministic generator and asserts:
 //   (1) the EMITTED `--fin-*` slot names are a SUBSET of the compositor's var(--fin-*)
 //       reads in base.finish.css — so the generator can never emit a slot the engine
 //       doesn't blend (a dead slot), and adding an engine slot stays visible here; and
-//   (2) the per-preset LAYER STRUCTURE matches — which of wash/texture/mark/edge are
+//   (2) the per-finish LAYER STRUCTURE matches — which of wash/texture/mark/edge are
 //       active (non-`none`), and the texture layer COUNT (grid = 2 repeating gradients,
-//       everything else = 1) — between the generated recipe CSS and the preset's CSS.
+//       everything else = 1) — between the generated recipe CSS and the built-in finish's CSS.
 
 // vitest runs with cwd = docs/; the engine CSS is the repo's lib/base/base.finish.css.
 const baseFinishCss = readFileSync(resolve(process.cwd(), '../lib/base/base.finish.css'), 'utf8');
@@ -39,7 +39,7 @@ function emittedSlots(css: string): Set<string> {
 const screenBlock = (css: string): string => css.slice(0, css.indexOf('@media print'));
 
 // Pull the `section.finish-<name> { … }` declaration block out of base.finish.css.
-function presetBlock(name: string): string {
+function builtinBlock(name: string): string {
 	// The head names the section and then its finish surfaces (finish-generate.js `FINISH_SURFACES`).
 	const re = new RegExp(`section\\.finish-${name}(?:,\\s*section\\.finish-${name} :is\\([^)]*\\))?\\s*\\{([\\s\\S]*?)\\n\\}`);
 	const m = re.exec(baseFinishCss);
@@ -89,18 +89,18 @@ function structure(block: string) {
 describe('finish recipe ↔ engine gate (no silent drift)', () => {
 	it('every emitted --fin-* slot is read by the compositor (no dead/undriven slot)', () => {
 		const reads = compositorReads(baseFinishCss);
-		for (const name of Object.keys(PRESET_RECIPES)) {
-			const emitted = emittedSlots(generateFinishCss(name, PRESET_RECIPES[name]));
+		for (const name of Object.keys(BUILTIN_FINISH_RECIPES)) {
+			const emitted = emittedSlots(generateFinishCss(name, BUILTIN_FINISH_RECIPES[name]));
 			for (const s of emitted) {
 				expect(reads.has(s), `generator emits ${s} but base.finish.css never reads var(${s}) — drift`).toBe(true);
 			}
 		}
 	});
 
-	for (const name of Object.keys(PRESET_RECIPES)) {
-		it(`preset "${name}" recipe matches base.finish.css layer structure`, () => {
-			const generated = structure(screenBlock(generateFinishCss(name, PRESET_RECIPES[name])));
-			const engine = structure(presetBlock(name));
+	for (const name of Object.keys(BUILTIN_FINISH_RECIPES)) {
+		it(`built-in finish "${name}" recipe matches base.finish.css layer structure`, () => {
+			const generated = structure(screenBlock(generateFinishCss(name, BUILTIN_FINISH_RECIPES[name])));
+			const engine = structure(builtinBlock(name));
 			expect(generated.wash, `${name}: wash active mismatch`).toBe(engine.wash);
 			expect(generated.texture, `${name}: texture active mismatch`).toBe(engine.texture);
 			expect(generated.mark, `${name}: mark active mismatch`).toBe(engine.mark);

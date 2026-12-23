@@ -15,7 +15,7 @@ test.before(async () => {
 // surface can actually speak (that is #1393). A pace silently dropped on the way out would be
 // the same defect in a new place.
 
-const SOURCE = ['---', 'theme: cuoio', 'pace: deliberate', 'lang: en-GB', '---', '', '# Q4 Board Update', '', 'Growth held.'].join('\n');
+const SOURCE = ['---', 'palette: cuoio', 'pace: deliberate', 'lang: en-GB', '---', '', '# Q4 Board Update', '', 'Growth held.'].join('\n');
 
 test('the declared pace survives the .lattice envelope round-trip, byte-exact', () => {
 	const html = buildEnvelope({ source: SOURCE, title: 'Q4 Board Update' });
@@ -35,7 +35,7 @@ test('the declared pace survives the baked front-matter data block', () => {
 });
 
 test('a deck that declares no pace bakes none — absence round-trips as absence', () => {
-	const plain = ['---', 'theme: cuoio', '---', '', '# Q4'].join('\n');
+	const plain = ['---', 'palette: cuoio', '---', '', '# Q4'].join('\n');
 	const back = parseEnvelope(buildEnvelope({ source: plain, title: 'Q4' }));
 	assert.equal(frontMatterPace(back.source), null, 'nothing is invented on the way out');
 });

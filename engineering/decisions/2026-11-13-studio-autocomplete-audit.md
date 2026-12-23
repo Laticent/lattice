@@ -6,7 +6,7 @@ summary: An audit of autocomplete in the Studio's editors, driven in the real St
 # Studio autocomplete: what completes, what does not, and the plan
 
 **Date:** 2026-11-13 · **Status:** shipped (slices 1–4 and the slice 5 width pass; §7) · **Scope:** every CodeMirror editor in the Studio (the deck source
-editor, `CodeField` in the theme, component, finish and manifest panes). The Playground editor is in scope only as the
+editor, `CodeField` in the palette, layout, finish and manifest panes). The Playground editor is in scope only as the
 source of code the Studio should share.
 
 ## 1. The answer
@@ -49,9 +49,9 @@ matrix below is the record.
 | `class:` (deck-wide) | yes | about 300 modifiers and finish classes |
 | `paginate:`, `pace:`, `lang:`, and other fixed registers | yes | the register's values |
 | Axis registers (`tag:`, `backdrop:`, `image-card:` …), second word | yes | the words still free on an unfilled axis |
-| `<!-- _class: ` | yes (Ctrl-Space, or on the first letter) | 80 components, by bucket, with a description |
+| `<!-- _class: ` | yes (Ctrl-Space, or on the first letter) | 80 layouts, by bucket, with a description |
 | `<!-- _class: cards ` | yes | only what `cards` accepts: its variants, modifiers, finishes |
-| Slide record `<!-- {` and `layout=` | yes | 37 fields; component names for `layout` |
+| Slide record `<!-- {` and `layout=` | yes | 37 fields; layout names for `layout` |
 | ```` ``` ```` fence language | yes | 9 languages |
 | Inline spark `` `~ ``, named kind `` `@ ``, pill after a comma, icon `` `^{da `` | yes | starters, kinds, the next open axis, icon names with a preview |
 | `![alt](` with Library photos | yes | `asset:<name>` per photo |
@@ -66,7 +66,7 @@ matrix below is the record.
 |---|---|
 | `<!-- _` → local directive names (`_paginate`, `_header`, `_focus` …) | `directiveNameAt` + `DIRECTIVE_OPTIONS` |
 | Inside a ```` ```mermaid ```` fence | `mermaidSource` (`MERMAID_KEYWORDS`) |
-| The empty body of a classed slide → the component's slot skeleton | `skeletonSource` |
+| The empty body of a classed slide → the layout's slot skeleton | `skeletonSource` |
 | A `map` slide's body → region names | `dataSources` (`map-complete.js`) |
 | `_focus:` / `_focusSteps:` axis and style | `focusAxisSource`, `focusStyleValuePosition` |
 | Nested `backdrop:` map axes (today the Studio offers the top-level front-matter keys there instead) | `backdropAxisSource` |
@@ -87,7 +87,7 @@ matrix below is the record.
 - **Accepting a front-matter key does not open its value menu.** Picking `theme` writes `theme: ` and stops; the author
   has to type a letter before the palettes appear. The apply should call `startCompletion` when the key has a value
   list.
-- **Keys already set are offered again.** With `theme: indaco` in the front matter, typing `them` offers `theme`.
+- **Keys already set are offered again.** With `palette: indaco` in the front matter, typing `them` offers `theme`.
 - **Tab does not accept.** Only Enter does. Tab writes nothing (the Studio leaves Tab to focus movement), so a
   VS Code-trained hand gets no result.
 - **A silent Ctrl-Space.** When no source applies, nothing tells the author that the key worked.
@@ -99,8 +99,8 @@ matrix below is the record.
 
 `CodeField.tsx` installs `autocompletion({ override: [(ctx) => completionRef.current?.(ctx) ?? null] })`. An
 `override` replaces the sources the language provides, so when a caller passes no `completion` prop, the field has no
-completion at all, including CodeMirror's own CSS property and value completion. That covers the Theme CSS editor
-(`Fabricate.tsx`), Component CSS and skeleton (`LayoutStudio.tsx`) and the Craft lab (`docs/src/components/craft/CraftLab.tsx`). Only the
+completion at all, including CodeMirror's own CSS property and value completion. That covers the Palette CSS editor
+(`Fabricate.tsx`), Layout CSS and skeleton (`LayoutStudio.tsx`) and the Craft lab (`docs/src/components/craft/CraftLab.tsx`). Only the
 manifest JSON editor passes a source (`manifestJsonCompletion`, schema-driven). This finding comes from reading the code
 and CodeMirror's `override` contract; the CSS panes were not driven in a browser.
 
@@ -145,7 +145,7 @@ Offer the `--fs-*` scale first after `font-size:`.
 ### Slice 5 — Polish
 
 Ranking (recently used and catalog usage first, which `modifierUsage` already supports), the details panel showing a
-small rendered thumbnail for a component, and a pass at all three widths (1440, 820, 390) with `tools/screenshot.js`
+small rendered thumbnail for a layout, and a pass at all three widths (1440, 820, 390) with `tools/screenshot.js`
 evidence, since the menu has to fit on a phone.
 
 ## 6. Decisions
@@ -181,7 +181,7 @@ project the Studio has: desktop, mobile, webkit-tablet, webkit-phone and gecko.
 | 2 | Ctrl-Space everywhere, Option-Esc on macOS (Option-\` and Option-i kept), Tab accepts while the menu is open, "No suggestions here" when an asked-for menu is empty, a picked key opens its values, set keys are not offered again, an Editor section in the `?` list | `docs/src/playground/completion-keys.js`, `strip-actions/shortcuts.tsx` |
 | 3 | Directive values (`<!-- _paginate: `), the note-channel and pane keys after `<!-- `, TeX commands inside math, a flowchart's names, arrows and span words (closes `followups.d/2385`), the Ctrl-Space insert list on a blank line, `sample:` art inside an image reference, fence languages from the plugin registry (drops `chart`, which the engine renders as plain code) | `context-sources.js`, `tex-commands.js`, `grammar-vocab.js` `loadFenceLanguages` / `COMMENT_KEYS`, `lib/authoring/lint-core.js` `flowchartCompletions`, `makeAssetCompletion`, `sync-playground-assets.mjs` (`samples/index.json`) |
 | 4 | CodeField keeps CodeMirror's CSS completion (the old `override` replaced it with nothing) and completes token names inside `var(`: the palette contract by role and the type scale, whose list moved from the ownership gate to `lib/core/type-tokens.js` so the gate and the editor read one list | `CodeField.tsx`, `css-token-complete.ts`, `lib/core/type-tokens.js` |
-| found | A Ctrl-Space in the first moments after the Studio opens, before the component catalog lands, said "No suggestions here" on a line that offers 80 components seconds later. It now says "Loading suggestions…" until the catalog arrives | `completion-keys.js` `completionLoading`, set by `StudioShell.tsx` |
+| found | A Ctrl-Space in the first moments after the Studio opens, before the layout catalog lands, said "No suggestions here" on a line that offers 80 layouts seconds later. It now says "Loading suggestions…" until the catalog arrives | `completion-keys.js` `completionLoading`, set by `StudioShell.tsx` |
 | found | CodeField dropped letters typed quickly: it wrote the parent's late echo of its own text over the newest letters (Firefox at full speed: 4 runs in 5 on `main`). It now recognizes its echoes | `CodeField.tsx` `emittedRef`; `engineering/gotchas/studio-playground.md` |
 
 ### 7.2 What the independent review changed
@@ -198,7 +198,7 @@ A `checker` agent bug-hunted the diff before the merge ask. Its findings and wha
 | Tab inside CodeMirror's first 75 ms moved focus out with the menu up | A shown menu keeps the Tab (`acceptWithTab`) |
 | An untracked timer could outlive the view | Tracked and cleared on destroy |
 | The hint missed an answer that filters to nothing | Not reproduced: in @codemirror/autocomplete 6.20 such an ask settles to no state, and the note shows (unit test) |
-| CodeField's markdown field now runs lang-markdown's own completion (HTML tags) | Kept: a component skeleton is Markdown with HTML, and the tag menu closes on `<!` |
+| CodeField's markdown field now runs lang-markdown's own completion (HTML tags) | Kept: a layout skeleton is Markdown with HTML, and the tag menu closes on `<!` |
 
 ### 7.3 macOS and Safari, measured
 
@@ -225,8 +225,8 @@ Simulator suites use (`docs/scripts/ios-safari/run.mjs`), on the same branch-onl
 | Step | Safari 27.2 on macOS (runs 1, 2) | Mobile Safari 26.5, iPad Simulator (run 3) |
 |---|---|---|
 | a bare `_class:` position opens nothing by itself | pass | pass |
-| Ctrl-Space opens the component menu; Escape closes it | pass | pass |
-| Option-Esc opens the component menu | pass | pass |
+| Ctrl-Space opens the layout menu; Escape closes it | pass | pass |
+| Option-Esc opens the layout menu | pass | pass |
 | Ctrl-Space where nothing completes shows the note | pass | pass |
 | typing a key opens its menu | pass | pass |
 | Tab accepts it and opens the values | pass | pass |
@@ -248,9 +248,9 @@ editors already load on demand. With the TeX list also deferred, the growth is +
 
 ### 7.5 Not built, on purpose
 
-- **A color swatch beside a color token.** Component CSS is palette-blind (HARD RULE #3): a token has no one value to
-  show until a theme supplies it, and the Theme CSS field already shows the value on the line that declares it.
-- **A rendered thumbnail in the component details panel.** It costs a render per highlighted row, and the panel's
-  one-line description already names what the component is for; the insert palette is where components are seen.
+- **A color swatch beside a color token.** Layout CSS is palette-blind (HARD RULE #3): a token has no one value to
+  show until a palette supplies it, and the Palette CSS field already shows the value on the line that declares it.
+- **A rendered thumbnail in the layout details panel.** It costs a render per highlighted row, and the panel's
+  one-line description already names what the layout is for; the insert palette is where layouts are seen.
 - **Recently-used ranking.** Kernel order and catalog usage (`modifierUsage`) already rank the menus; a per-person
   history would need storage the Studio does not otherwise keep for the editor.

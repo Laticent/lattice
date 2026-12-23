@@ -17,13 +17,13 @@ const os = require('node:os');
 const path = require('node:path');
 
 const spine = require('../../../lib/packages/index.js');
-const { discoverPackages, listComponentFolders } = require('../../../lib/packages/fs.js');
+const { discoverPackages, listLayoutFolders } = require('../../../lib/packages/fs.js');
 const { checkPackageIdentity } = require('../../../tools/check-ownership.js');
 
 const { readPackage, writePackage, createRegistry, buildIndex, KINDS, TYPES } = spine;
 
-const componentFiles = (name = 'probe-card', prefix = name) => ({
-  [`${prefix}.manifest.json`]: JSON.stringify({ name, function: 'statement' }),
+const layoutFiles = (name = 'probe-card', prefix = name) => ({
+  [`${prefix}.manifest.json`]: JSON.stringify({ name, purpose: 'statement' }),
   [`${prefix}.styles.css`]: `section.${name} { display: grid; }`,
   [`${prefix}.gallery.md`]: `<!-- @meta{class=${name}} -->\n\n## Probe`,
   [`${prefix}.gallery.light.pdf`]: null,
@@ -37,10 +37,10 @@ const themeFiles = (name = 'harbor', directive = name) => ({
 
 describe('kinds', () => {
   test('five types, each with a manifest role', () => {
-    assert.deepEqual(TYPES, ['theme', 'component', 'finish', 'motion', 'plugin']);
+    assert.deepEqual(TYPES, ['palette', 'component', 'finish', 'motion', 'plugin']);
     for (const t of TYPES) assert.ok(KINDS[t].required.includes('manifest.json'), t);
   });
-  test('a transform.js is a component\'s one code role', () => {
+  test('a transform.js is a layout\'s one code role', () => {
     assert.deepEqual(KINDS.component.code, ['transform.js']);
   });
   test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check, its figure, its narrator and its editor grammar (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, LPM §4.8-4.11)', () => {
@@ -51,8 +51,8 @@ describe('kinds', () => {
 });
 
 describe('readPackage — strict (the repo gate)', () => {
-  test('a well-formed component reads, with its assets and outputs set apart', () => {
-    const r = readPackage(componentFiles(), { type: 'component', folder: 'probe-card', strict: true });
+  test('a well-formed layout reads, with its assets and outputs set apart', () => {
+    const r = readPackage(layoutFiles(), { type: 'component', folder: 'probe-card', strict: true });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.equal(r.pkg.name, 'probe-card');
     assert.deepEqual(r.pkg.assets, ['portrait.svg']);
@@ -61,46 +61,46 @@ describe('readPackage — strict (the repo gate)', () => {
   });
 
   test('a RENAMED FOLDER fails: the folder is a projection of the manifest name', () => {
-    const r = readPackage(componentFiles(), { type: 'component', folder: 'probe-cards', strict: true });
+    const r = readPackage(layoutFiles(), { type: 'component', folder: 'probe-cards', strict: true });
     assert.equal(r.ok, false);
     assert.match(r.errors.join('\n'), /folder "probe-cards" → "probe-card"/);
   });
 
   test('a file left behind by a rename fails', () => {
-    const files = { ...componentFiles(), 'old-card.docs.md': '# old' };
+    const files = { ...layoutFiles(), 'old-card.docs.md': '# old' };
     const r = readPackage(files, { type: 'component', folder: 'probe-card', strict: true });
     assert.match(r.errors.join('\n'), /old-card\.docs\.md should be probe-card\.docs\.md/);
   });
 
   test('a missing required role fails', () => {
-    const files = componentFiles();
+    const files = layoutFiles();
     delete files['probe-card.gallery.md'];
     assert.match(readPackage(files, { type: 'component', strict: true }).errors.join('\n'), /missing probe-card\.gallery\.md/);
   });
 
   test('a theme whose @theme disagrees with its manifest fails', () => {
-    const r = readPackage(themeFiles('harbor', 'harbour'), { type: 'theme', strict: true });
+    const r = readPackage(themeFiles('harbor', 'harbour'), { type: 'palette', strict: true });
     assert.match(r.errors.join('\n'), /declares `@theme harbour`/);
   });
 
   test('a manifest type that contradicts the location fails', () => {
-    const files = componentFiles();
-    files['probe-card.manifest.json'] = JSON.stringify({ name: 'probe-card', type: 'theme' });
+    const files = layoutFiles();
+    files['probe-card.manifest.json'] = JSON.stringify({ name: 'probe-card', type: 'palette' });
     assert.match(readPackage(files, { type: 'component' }).errors.join('\n'), /sits where component packages live/);
   });
 
   test('a newer format is refused, not half-read', () => {
-    const files = componentFiles();
+    const files = layoutFiles();
     files['probe-card.manifest.json'] = JSON.stringify({ name: 'probe-card', type: 'component', format: 2 });
     assert.match(readPackage(files).errors.join('\n'), /made by a newer Lattice/);
   });
 
   test('a loose package with no type anywhere is refused', () => {
-    assert.match(readPackage(componentFiles()).errors.join('\n'), /no "type"/);
+    assert.match(readPackage(layoutFiles()).errors.join('\n'), /no "type"/);
   });
 
   test('a transform.js makes it a code package', () => {
-    const r = readPackage({ ...componentFiles(), 'probe-card.transform.js': 'module.exports = {}' }, { type: 'component', strict: true });
+    const r = readPackage({ ...layoutFiles(), 'probe-card.transform.js': 'module.exports = {}' }, { type: 'component', strict: true });
     assert.equal(r.pkg.code, true);
   });
 });
@@ -110,26 +110,26 @@ describe('readPackage — lenient (import) and writePackage', () => {
     // A browser saved `brand (1)`: every file prefix is wrong, the manifest is right.
     const files = themeFiles('harbor', 'brand (1)');
     const renamed = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.replace('harbor', 'brand (1)'), v]));
-    const r = readPackage(renamed, { type: 'theme' });
+    const r = readPackage(renamed, { type: 'palette' });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.ok(r.renames.some((x) => x.includes('brand (1).css → harbor.css')));
     const out = writePackage(r.pkg);
     assert.deepEqual(Object.keys(out).sort(), ['harbor.css', 'harbor.manifest.json']);
     const m = JSON.parse(out['harbor.manifest.json']);
-    assert.deepEqual([m.name, m.type, m.format], ['harbor', 'theme', 1]);
+    assert.deepEqual([m.name, m.type, m.format], ['harbor', 'palette', 1]);
     // …and what it wrote passes the STRICT read the repo gate runs.
     assert.equal(readPackage(out, { strict: true }).ok, true);
   });
 
   test('a theme imported as BYTES round-trips too (a zip hands over bytes)', () => {
     const enc = (t) => new TextEncoder().encode(t);
-    const r = readPackage({ 'x.manifest.json': enc(JSON.stringify({ name: 'brand' })), 'x.css': enc('/* @theme x */\n:root{}') }, { type: 'theme' });
+    const r = readPackage({ 'x.manifest.json': enc(JSON.stringify({ name: 'brand' })), 'x.css': enc('/* @theme x */\n:root{}') }, { type: 'palette' });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.equal(readPackage(writePackage(r.pkg), { strict: true }).ok, true);
   });
 
   test('an asset that merely ends in a role suffix stays an asset beside the real role file', () => {
-    const files = { ...componentFiles(), 'probe-card.docs.md': '# docs', 'logo.docs.md': 'a caption' };
+    const files = { ...layoutFiles(), 'probe-card.docs.md': '# docs', 'logo.docs.md': 'a caption' };
     const r = readPackage(files, { type: 'component' });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.equal(r.pkg.roles['docs.md'], 'probe-card.docs.md');
@@ -138,65 +138,65 @@ describe('readPackage — lenient (import) and writePackage', () => {
   });
 
   test('an import leaves a stray README behind instead of failing', () => {
-    const r = readPackage({ ...themeFiles('harbor'), 'README.md': '# hi' }, { type: 'theme' });
+    const r = readPackage({ ...themeFiles('harbor'), 'README.md': '# hi' }, { type: 'palette' });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.deepEqual(r.pkg.dropped, ['README.md']);
     assert.ok(!('README.md' in writePackage(r.pkg)));
     // …while the repo gate still refuses it.
-    assert.equal(readPackage({ ...themeFiles('harbor'), 'README.md': '# hi' }, { type: 'theme', strict: true }).ok, false);
+    assert.equal(readPackage({ ...themeFiles('harbor'), 'README.md': '# hi' }, { type: 'palette', strict: true }).ok, false);
   });
 
   test('write drops build outputs and keeps assets', () => {
-    const r = readPackage(componentFiles(), { type: 'component' });
+    const r = readPackage(layoutFiles(), { type: 'component' });
     const out = writePackage(r.pkg);
     assert.ok(!('probe-card.gallery.light.pdf' in out));
     assert.ok('portrait.svg' in out);
   });
 
   test('the manifest keeps every field, with name, type and format first', () => {
-    const r = readPackage(componentFiles(), { type: 'component' });
+    const r = readPackage(layoutFiles(), { type: 'component' });
     const m = JSON.parse(writePackage(r.pkg)['probe-card.manifest.json']);
-    assert.deepEqual(Object.keys(m), ['name', 'type', 'format', 'function']);
+    assert.deepEqual(Object.keys(m), ['name', 'type', 'format', 'purpose']);
   });
 
-  test('a shipped theme, exported through the spine, is still a valid themes/ manifest (phase 5)', () => {
+  test('a shipped theme, exported through the spine, is still a valid palettes/ manifest (phase 5)', () => {
     // writePackage stamps `type` and `format` on every package. Until the theme schema
     // declared them, `additionalProperties: false` rejected the stamped manifest, so a theme
-    // that left the repo in a zip could not come back into themes/ as it was written.
+    // that left the repo in a zip could not come back into palettes/ as it was written.
     const { makeAjv } = require('../../../tools/manifest-schemas.js');
     const root = path.resolve(__dirname, '../../..');
-    const validate = makeAjv().compile(JSON.parse(fs.readFileSync(path.join(root, 'themes/theme.schema.json'), 'utf8')));
+    const validate = makeAjv().compile(JSON.parse(fs.readFileSync(path.join(root, 'palettes/theme.schema.json'), 'utf8')));
     for (const name of ['indaco', 'indaco-dark']) {
-      const dir = path.join(root, 'themes', name);
+      const dir = path.join(root, 'palettes', name);
       const files = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
-      const r = readPackage(files, { type: 'theme', strict: true });
+      const r = readPackage(files, { type: 'palette', strict: true });
       assert.equal(r.ok, true, r.errors.join('\n'));
       const written = JSON.parse(writePackage(r.pkg)[`${name}.manifest.json`]);
-      assert.equal(written.type, 'theme');
+      assert.equal(written.type, 'palette');
       assert.equal(written.format, 1);
       assert.equal(validate(written), true, `${name}: ${JSON.stringify(validate.errors)}`);
       // …and the shipped manifest already says the same thing, so the round trip changes no field.
       assert.deepEqual(written, JSON.parse(files[`${name}.manifest.json`]));
     }
     // THE FAILING ARMS: another type, or another format, is refused by the schema itself.
-    const indaco = JSON.parse(fs.readFileSync(path.join(root, 'themes/indaco/indaco.manifest.json'), 'utf8'));
+    const indaco = JSON.parse(fs.readFileSync(path.join(root, 'palettes/indaco/indaco.manifest.json'), 'utf8'));
     assert.equal(validate({ ...indaco, type: 'finish' }), false);
     assert.equal(validate({ ...indaco, format: 2 }), false);
   });
 });
 
 describe('registry', () => {
-  const index = buildIndex([{ pkg: readPackage(themeFiles('indaco'), { type: 'theme' }).pkg, path: 'themes/indaco' }]);
+  const index = buildIndex([{ pkg: readPackage(themeFiles('indaco'), { type: 'palette' }).pkg, path: 'palettes/indaco' }]);
 
   test('a user package under a shipped name is registered as <name>-custom (§3.7)', () => {
     const reg = createRegistry(index);
-    const e = reg.add(readPackage(themeFiles('indaco'), { type: 'theme' }).pkg);
+    const e = reg.add(readPackage(themeFiles('indaco'), { type: 'palette' }).pkg);
     assert.equal(e.name, 'indaco-custom');
     assert.equal(e.renamedFrom, 'indaco');
     assert.equal(e.pkg.manifest.name, 'indaco-custom');
     assert.ok('indaco-custom.css' in writePackage(e.pkg));
-    assert.equal(reg.add(readPackage(themeFiles('indaco'), { type: 'theme' }).pkg).replaced, true);
-    assert.equal(reg.get('theme', 'indaco').source, 'shipped');
+    assert.equal(reg.add(readPackage(themeFiles('indaco'), { type: 'palette' }).pkg).replaced, true);
+    assert.equal(reg.get('palette', 'indaco').source, 'shipped');
   });
 
   test('names are reserved PER TYPE', () => {
@@ -205,10 +205,10 @@ describe('registry', () => {
 
   test('a shipped package cannot be removed; a user one can', () => {
     const reg = createRegistry(index);
-    assert.throws(() => reg.remove('theme', 'indaco'), /shipped with Lattice/);
-    reg.add(readPackage(themeFiles('harbor'), { type: 'theme' }).pkg);
-    assert.equal(reg.remove('theme', 'harbor'), true);
-    assert.deepEqual(reg.list({ type: 'theme' }).map((p) => p.name), ['indaco']);
+    assert.throws(() => reg.remove('palette', 'indaco'), /shipped with Lattice/);
+    reg.add(readPackage(themeFiles('harbor'), { type: 'palette' }).pkg);
+    assert.equal(reg.remove('palette', 'harbor'), true);
+    assert.deepEqual(reg.list({ type: 'palette' }).map((p) => p.name), ['indaco']);
   });
 });
 
@@ -219,60 +219,60 @@ describe('the build walk and the identity gate', () => {
       fs.mkdirSync(path.join(root, rel), { recursive: true });
       for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(root, rel, f), v ?? '');
     };
-    write('lib/components/statement/probe-card', componentFiles());
-    write('themes/harbor', themeFiles('harbor'));
-    write('themes', { 'README.md': '# not a package file' });
+    write('lib/layouts/statement/probe-card', layoutFiles());
+    write('palettes/harbor', themeFiles('harbor'));
+    write('palettes', { 'README.md': '# not a package file' });
     return root;
   }
 
-  test('discovers themes and components through the spine, reading each strictly', () => {
+  test('discovers themes and layouts through the spine, reading each strictly', () => {
     const root = fixtureRepo();
     const found = discoverPackages({ root });
     assert.deepEqual(found.map((f) => [f.type, f.path, f.result.ok]), [
-      ['theme', 'themes/harbor', true],
-      ['component', 'lib/components/statement/probe-card', true],
+      ['palette', 'palettes/harbor', true],
+      ['component', 'lib/layouts/statement/probe-card', true],
     ]);
   });
 
-  test('THE FAILING ARM: a renamed component folder fails checkPackageIdentity', () => {
+  test('THE FAILING ARM: a renamed layout folder fails checkPackageIdentity', () => {
     const root = fixtureRepo();
     const clean = [];
     checkPackageIdentity(clean, { root });
     assert.deepEqual(clean, []);
-    fs.renameSync(path.join(root, 'lib/components/statement/probe-card'), path.join(root, 'lib/components/statement/probe-cards'));
+    fs.renameSync(path.join(root, 'lib/layouts/statement/probe-card'), path.join(root, 'lib/layouts/statement/probe-cards'));
     const errors = [];
     checkPackageIdentity(errors, { root });
     assert.equal(errors.length, 1);
-    assert.match(errors[0], /lib\/components\/statement\/probe-cards: folder "probe-cards" → "probe-card"/);
+    assert.match(errors[0], /lib\/layouts\/statement\/probe-cards: folder "probe-cards" → "probe-card"/);
   });
 
   test('one stray manifest in a bucket does not hide the bucket’s components', () => {
     const root = fixtureRepo();
-    fs.writeFileSync(path.join(root, 'lib/components/statement/notes.manifest.json'), '{}');
-    const got = listComponentFolders(path.join(root, 'lib/components')).map((f) => f.label);
+    fs.writeFileSync(path.join(root, 'lib/layouts/statement/notes.manifest.json'), '{}');
+    const got = listLayoutFolders(path.join(root, 'lib/layouts')).map((f) => f.label);
     assert.deepEqual(got, ['statement/probe-card/probe-card.manifest.json']);
   });
 
-  test('listComponentFolders keeps loadAll’s legacy shapes', () => {
+  test('listLayoutFolders keeps loadAll’s legacy shapes', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-components-'));
     fs.mkdirSync(path.join(root, 'legacy'));
     fs.writeFileSync(path.join(root, 'legacy', 'manifest.json'), '{}');
     fs.writeFileSync(path.join(root, 'flat.json'), '{}');
     fs.writeFileSync(path.join(root, 'manifest.schema.json'), '{}');
     fs.mkdirSync(path.join(root, '_private'));
-    const got = listComponentFolders(root, { isBucket: () => false }).map((f) => f.label).sort();
+    const got = listLayoutFolders(root, { isBucket: () => false }).map((f) => f.label).sort();
     assert.deepEqual(got, ['flat.json', 'legacy/manifest.json']);
   });
 });
 
 describe('the committed index', () => {
   const committed = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../lib/packages/packages.generated.json'), 'utf8'));
-  test('carries every shipped component, and flags exactly the ones with a transform as code', () => {
-    // Derived, not pinned: adding a component must not break this test, only a
+  test('carries every shipped layout, and flags exactly the ones with a transform as code', () => {
+    // Derived, not pinned: adding a layout must not break this test, only a
     // disagreement between the index and the tree should.
-    const { loadAll } = require('../../../lib/components/index.js');
+    const { loadAll } = require('../../../lib/layouts/index.js');
     assert.equal(committed.counts.component, loadAll().length);
-    const transforms = listComponentFolders(path.join(__dirname, '../../../lib/components')).filter((f) => f.dir && fs.existsSync(path.join(f.dir, `${f.folder}.transform.js`))).length;
+    const transforms = listLayoutFolders(path.join(__dirname, '../../../lib/layouts')).filter((f) => f.dir && fs.existsSync(path.join(f.dir, `${f.folder}.transform.js`))).length;
     assert.equal(committed.packages.filter((p) => p.type === 'component' && p.code).length, transforms);
   });
 });
@@ -305,12 +305,12 @@ describe('motion packages (phase 5)', () => {
 
 describe('finish packages', () => {
   const { checkFinishPackages } = require('../../../tools/check-ownership.js');
-  const { FINISH_PRESETS } = require('../../../lib/finishes/presets.generated.js');
+  const { BUILTIN_FINISHES } = require('../../../lib/finishes/builtin-finishes.generated.js');
   const { FINISH_NAMES } = require('../../../lib/core/resolve-finish.js');
 
   test('the register is exactly `none` plus every finish package, in the packages’ order', () => {
-    assert.deepEqual(FINISH_NAMES, ['none', ...FINISH_PRESETS.map((p) => p.name)]);
-    assert.equal(FINISH_PRESETS.length, discoverPackages({ types: ['finish'] }).length);
+    assert.deepEqual(FINISH_NAMES, ['none', ...BUILTIN_FINISHES.map((p) => p.name)]);
+    assert.equal(BUILTIN_FINISHES.length, discoverPackages({ types: ['finish'] }).length);
   });
 
   function finishRepo(css) {
@@ -351,18 +351,22 @@ describe('finish packages', () => {
     assert.match(outside[0], /hand-written `section\.finish-velvet \{` rule outside the generated region/);
     assert.match(check(`/* ── BEGIN GENERATED FINISH PRESETS */\n${rule}${rule}/* ── END GENERATED FINISH PRESETS ── */\n`)[0], /2 `section\.finish-velvet \{` rules in its generated region/);
     assert.match(check(rule)[0], /lost its generated-region markers/);
+    // A strength or mask class (`finish-40`, `finish-clear`) shares the prefix but is no preset: its hand-written rule
+    // is the axis's own. Failing arm: drop the RESERVED_FINISH_AXIS_WORDS skip in check-ownership.js and these fail.
+    const region = `/* ── BEGIN GENERATED FINISH PRESETS */\n${rule}/* ── END GENERATED FINISH PRESETS ── */\n`;
+    assert.deepEqual(check(`${region}section.finish-40 {\n}\nsection.finish-clear {\n}\nsection.finish-spot-tr {\n}\n`), []);
   });
 });
 
-test('a folder of components that is not a known bucket fails the walk instead of vanishing', () => {
+test('a folder of layouts that is not a known bucket fails the walk instead of vanishing', () => {
   const os = require('node:os');
-  const { listComponentFolders } = require('../../../lib/packages/fs.js');
+  const { listLayoutFolders } = require('../../../lib/packages/fs.js');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-bucket-'));
   fs.mkdirSync(path.join(root, 'newbucket', 'foo'), { recursive: true });
   fs.writeFileSync(path.join(root, 'newbucket', 'foo', 'foo.manifest.json'), '{"name":"foo"}');
-  assert.throws(() => listComponentFolders(root, { isBucket: (n) => n === 'statement' }), /newbucket\/ holds component folders but is not a known bucket/);
+  assert.throws(() => listLayoutFolders(root, { isBucket: (n) => n === 'statement' }), /newbucket\/ holds layout folders but is not a known bucket/);
   // The arm: registered as a bucket, the same folder is walked.
-  assert.equal(listComponentFolders(root, { isBucket: (n) => n === 'newbucket' }).length, 1);
+  assert.equal(listLayoutFolders(root, { isBucket: (n) => n === 'newbucket' }).length, 1);
 });
 
 // A plugin's `shared/` folder (lib/packages/kinds.js `plugin.codeDirs`, plugin-system §11, #2509 P5):
@@ -423,5 +427,60 @@ describe('plugin shared/ — the one subfolder a plugin may carry, in-tree only'
   test('a strict read of a file map naming shared/ fails: it is no role', () => {
     const files = { ...pluginFiles(), 'shared/reorient.js': 'module.exports = {};' };
     assert.equal(readPackage(files, { type: 'plugin', strict: true }).ok, false);
+  });
+});
+
+// A palette package was type `theme` before the vocabulary rename (engineering/decisions/2026-12-16-vocabulary-rename.md
+// §6.3). The spine knows `palette` only; lib/packages/legacy.js converts old saved data once, where it comes in.
+describe('the old `theme` type', () => {
+  const OLD = 'theme'; // rename-vocabulary: keep
+  const oldManifest = (name = 'harbor') => JSON.stringify({ name, type: OLD, format: 1, label: 'Harbor' }, null, 2);
+
+  test('the spine refuses it, and the refusal names palette', () => {
+    const r = readPackage({ ...themeFiles('harbor'), 'harbor.manifest.json': oldManifest() });
+    assert.equal(r.ok, false);
+    assert.match(r.errors.join('\n'), /"type" must be one of palette, .*a theme package is a palette package now: write "type": "palette"/);
+    assert.throws(() => spine.kindOf(OLD), /unknown package type "theme".*use "palette"/);
+  });
+
+  test('upgradeManifestText rewrites the top-level type only, keeps every other byte, and is idempotent', () => {
+    const text = oldManifest();
+    const once = spine.upgradeManifestText(text);
+    assert.equal(once, text.replace(`"type": "${OLD}"`, '"type": "palette"'));
+    assert.equal(spine.upgradeManifestText(once), once);
+    // Not JSON, or no old type: the same text, for the spine to judge on its own terms.
+    assert.equal(spine.upgradeManifestText('{ not json'), '{ not json');
+    const odd = JSON.stringify({ name: 'harbor', type: 'colors' });
+    assert.equal(spine.upgradeManifestText(odd), odd);
+  });
+
+  test('upgradeManifestText changes the top-level type, never a nested member or a string that says the same', () => {
+    const text = `{"meta": {"type": "${OLD}"}, "label": "a \\"type\\": \\"${OLD}\\"", "type": "${OLD}", "name": "harbor", "format": 1}`;
+    const once = spine.upgradeManifestText(text);
+    assert.equal(JSON.parse(once).type, 'palette');
+    assert.deepEqual(JSON.parse(once).meta, { type: OLD }, 'the nested member is the author\'s');
+    assert.equal(JSON.parse(once).label, JSON.parse(text).label);
+    assert.equal(once, text.replace(`, "type": "${OLD}"`, ', "type": "palette"'), 'every other byte kept');
+    // A nested old type under another top-level type is no old manifest at all.
+    const nested = `{"type": "component", "x": {"type": "${OLD}"}}`;
+    assert.equal(spine.upgradeManifestText(nested), nested);
+  });
+
+  test('a converted file map reads as a palette', () => {
+    const files = { ...themeFiles('harbor'), 'harbor.manifest.json': oldManifest() };
+    const r = readPackage(spine.upgradePackageFiles(files), { strict: true });
+    assert.equal(r.ok, true, r.errors.join('; '));
+    assert.equal(r.pkg.type, 'palette');
+    const fresh = themeFiles('harbor');
+    assert.equal(spine.upgradePackageFiles(fresh), fresh, 'nothing to convert: the same object back');
+  });
+
+  test('upgradeType and upgradePackagePath map the old folder and leave every other one alone', () => {
+    assert.equal(spine.upgradeType(OLD), 'palette');
+    assert.equal(spine.upgradeType('component'), 'component');
+    assert.equal(spine.upgradeType('colors'), 'colors');
+    assert.deepEqual(spine.upgradePackagePath(`${OLD}/harbor/harbor.css`, 'x'), ['palette/harbor/harbor.css', 'x']);
+    assert.deepEqual(spine.upgradePackagePath(`${OLD}/harbor/harbor.manifest.json`, oldManifest()), ['palette/harbor/harbor.manifest.json', spine.upgradeManifestText(oldManifest())]);
+    assert.deepEqual(spine.upgradePackagePath('component/card/card.css', 'x'), ['component/card/card.css', 'x']);
   });
 });

@@ -133,7 +133,7 @@ This is the discipline that makes the dial safe and kills the founding bug:
 
 **The bright line for ⌘K (narrowed per hardening R3):** a ⌘K command **never
 moves the persisted `posture`.** An expert parked at Write who ⌘K-opens a
-component gets the component, at Write, with Write's chrome — never yanked into
+layout gets the layout, at Write, with Write's chrome — never yanked into
 Build *as their saved home* unasked. A command **may** change the *transient*
 surface (open a panel, `⌘.`-quieten, Enter Focus, Reshape, collapse/expand a
 pane) — that is `quietened`/split state, not `posture`, and it recedes. The
@@ -226,13 +226,13 @@ auto-opened.
 - **B — Familiar ("stuck in the old days").** Their whole ask — "let me write
   Markdown and see slides" — is **Write**. Because `posture` persists their
   explicit choice, they **land in Write every session** (today's Focus resets
-  each session). Coach or a component is one ⌘K away, and ⌘K leaves them at
+  each session). Coach or a layout is one ⌘K away, and ⌘K leaves them at
   Write.
 - **C — Expert.** Parks at **Build**, persisted, boots straight into it.
   Fabricate and Library are no longer trapped behind the invisible `onboarded`
   ratchet — density is a visible dial they own from first boot. `⌘.` dips to a
   bare surface and back (the Focus reflex, now a peer stop); poking one
-  component through ⌘K never moves them off Build.
+  layout through ⌘K never moves them off Build.
 
 ## How switching feels — the anti-jail invariants
 

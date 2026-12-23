@@ -74,7 +74,7 @@ describe('vite-draw-frame-cors', () => {
 	});
 
 	it('covers the frame’s fonts too', () => {
-		for (const url of ['/playground/v/abc123/themes/fonts/x.woff2', '/playground/v/abc123/katex/fonts/y.woff2?v=1']) {
+		for (const url of ['/playground/v/abc123/palettes/fonts/x.woff2', '/playground/v/abc123/katex/fonts/y.woff2?v=1']) {
 			expect(serve(devStack(), url, 'cross-site')).toEqual({ status: 200, acao: '*' });
 		}
 	});
@@ -96,8 +96,8 @@ describe('vite-draw-frame-cors', () => {
 	});
 
 	it('names exactly the three frame folders', () => {
-		for (const dir of ['frames/', 'themes/fonts/', 'katex/fonts/']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(true);
-		for (const dir of ['esm/', 'themes/', 'katex/', 'fonts/', 'frames']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(false);
+		for (const dir of ['frames/', 'palettes/fonts/', 'katex/fonts/']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(true);
+		for (const dir of ['esm/', 'palettes/', 'katex/', 'fonts/', 'frames']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(false);
 	});
 
 	it('lets only a read past the guard', () => {

@@ -4,15 +4,15 @@ priority: P3
 recorded: 2026-11-20
 area: engine
 severity: low
-deferred: large — eight components need a re-measured base budget or a per-family schema slot before a claim budget can sit on them; PR 3362 adds the claim budget where the base already holds
+deferred: large — eight layouts need a re-measured base budget or a per-family schema slot before a claim budget can sit on them; PR 3362 adds the claim budget where the base already holds
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
 source: https://github.com/Laticent/lattice/pull/3362
 ---
 
-# Claim budgets for list and the seven components whose bare budget is above what they measure
+# Claim budgets for list and the seven layouts whose bare budget is above what they measure
 
 ```text
-  P3 · [no ticket] give the remaining components a claim budget
+  P3 · [no ticket] give the remaining layouts a claim budget
        why now   — `tools/calibrate-capacity.js --variant claim-hero` measured more room
                    for list (7 items) but list declares only per-family budgets
                    (`adapt.capacity`), which have no `withClaim` slot. Seven more

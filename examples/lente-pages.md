@@ -9,7 +9,7 @@ pagination: true
 
 `Lattice · Feature deck`
 
-The Studio counts what the PDF will print, and says when a render can add more.
+The Studio counts what the PDF will print, and counts each split slide as it rendered.
 
 ---
 
@@ -53,8 +53,8 @@ The chip used to count written slides, so it said 4 where the PDF printed 5.
 
 ---
 
-## The count is a floor, and the chip says so.
+## The count is what the render drew.
 
 - A slide too long for its page splits when it renders
-- So the chip reads "5 pages, more if a slide overflows"
+- The chip then counts that slide's pages as drawn
 - Present steps through every slide and every pane

@@ -18,7 +18,7 @@ const load = async () => {
 };
 
 const row = (golden, over = {}) => ({ golden, status: 'DRIFT', pages: 10, worstFraction: 0.002, pageShapeChanged: false, ...over });
-const Q = 'lib/components/statement/quote/quote.gallery.light.pdf';
+const Q = 'lib/layouts/statement/quote/quote.gallery.light.pdf';
 const P = 'examples/pricing.pdf';
 const SEEN = new Set([Q, P]);
 
@@ -104,7 +104,7 @@ describe('goldenRows — regression-gate report → one row per golden', () => {
   test('an added page is a page-shape change; an unreadable compare is scored as fully moved', async () => {
     await load();
     const rows = m.goldenRows([{
-      deck: 'lib/components/statement/quote/quote.gallery.md',
+      deck: 'lib/layouts/statement/quote/quote.gallery.md',
       themes: {
         light: { status: 'DRIFT', pages: 3, worstFraction: 0, drifted: [{ page: 4, pixels: -1, note: 'page only in new' }], golden: Q },
         dark: { status: 'DRIFT', pages: 3, worstFraction: 0, drifted: [{ page: 1, pixels: -1, total: 100, note: 'compare produced no readable pixel count' }] },
@@ -112,7 +112,7 @@ describe('goldenRows — regression-gate report → one row per golden', () => {
     }]);
     assert.deepEqual(rows.map((r) => [r.golden, r.pageShapeChanged, r.worstFraction]), [
       [Q, true, 0],
-      ['lib/components/statement/quote/quote.gallery.dark.pdf', false, 1],
+      ['lib/layouts/statement/quote/quote.gallery.dark.pdf', false, 1],
     ]);
   });
   test('an unchecked golden keeps its status', async () => {
@@ -203,7 +203,7 @@ describe('verdict — goldens rendered for the first time (step 3)', () => {
   });
   test('a created gallery the check reported NO_GOLDEN is not a problem', async () => {
     await load();
-    const G = 'lib/components/a/b/b.gallery.light.pdf';
+    const G = 'lib/layouts/a/b/b.gallery.light.pdf';
     const v = m.verdict([row(G, { status: 'NO_GOLDEN' })], new Set([G]), [G], { created: [G] });
     assert.deepEqual(v.problems, []);
     assert.equal(v.autoMerge, true);
@@ -216,7 +216,7 @@ describe('verdict — goldens rendered for the first time (step 3)', () => {
   });
   test('NO_GOLDEN that was NOT created stays a problem', async () => {
     await load();
-    const G = 'lib/components/a/b/b.gallery.dark.pdf';
+    const G = 'lib/layouts/a/b/b.gallery.dark.pdf';
     const v = m.verdict([row(G, { status: 'NO_GOLDEN' })], new Set([G]), [], { created: [] });
     assert.equal(v.problems.length, 1);
   });

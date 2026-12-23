@@ -79,7 +79,7 @@ provider, so switching back restores it; it replaces the per-provider `lattice-d
 ## 3. Owner decisions (2026-11-07)
 
 1. **Workspace › AI is the one global setting.** The chat chip writes the same chat selection.
-   Every other AI faculty (theme, refine, finish, alt-text, the chart model switch) uses the chat
+   Every other AI faculty (palette, refine, finish, alt-text, the chart model switch) uses the chat
    selection. Fabricate is unchanged beyond what the shared store forces.
 2. **OpenAI voice is out of scope.** `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` shut down on
    2027-01-06, and the named replacement `gpt-realtime-2.1-mini` does not serve

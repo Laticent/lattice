@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · overflow cause highlighting"
 ---
@@ -80,7 +80,7 @@ A bounded content cell (`.cell-stage`, `.panel-right`, `.compare-right`) that ov
 
 ## No clip-cell at all is now covered, hedged honestly.
 
-A slide with no bounded cell falls back to the component's own word budget: whichever item runs furthest past `density.hard` is the best content-grounded guess. The copy says so — Case A reads "Fix Me," Case B reads "Likely fix." An oversized image, wide table, or long code block has no signal to drill into; the red ring alone fires there.
+A slide with no bounded cell falls back to the layout's own word budget: whichever item runs furthest past `density.hard` is the best content-grounded guess. The copy says so — Case A reads "Fix Me," Case B reads "Likely fix." An oversized image, wide table, or long code block has no signal to drill into; the red ring alone fires there.
 
 ---
 

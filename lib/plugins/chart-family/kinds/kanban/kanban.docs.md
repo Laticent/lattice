@@ -2,7 +2,7 @@
 
 > Kanban board — columns of cards by stage.
 
-**Function** progression · **Form** timeline · **Substance** series
+**Purpose** progression · **Frame** timeline · **Content** series
 
 **Drawn with** `html` — Columns and cards are HTML/CSS boxes. A board is a set of text cards in named columns with no geometry to draw, and HTML gives it real text selection, wrapping and reflow that an SVG rewrite would have to reimplement badly.
 
@@ -37,7 +37,7 @@ Use for status snapshots: what's in each lane (todo/doing/done or similar). Each
 
 - **Naming a column something other than Done/Completed/Shipped/Closed, expecting the finished-work dimming treatment anyway.** The dimmed treatment for completed work triggers off the COLUMN TITLE TEXT matching Done/Completed/Shipped/Closed exactly — a column named e.g. 'Finished' or 'Live' won't dim even if it functionally means the same thing.
 - **Placing the status pill on the card's title line instead of its nested lane-label bullet.** Size badges (S/M/L/XL) trail the card TITLE; the status pill trails the nested lane-label bullet one level deeper (`- platform \`at-risk\``) — a status pill on the title line instead just becomes an unrecognized trailing code left in the title.
-- **Reaching for `card-lift-off` to remove the card shadows.** A kanban card's shadow is INTRINSIC — the component is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `card-lift-on`/`card-lift-off` switch. `<!-- @meta{kanban, class=card-lift-off} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead.
+- **Reaching for `card-lift-off` to remove the card shadows.** A kanban card's shadow is INTRINSIC — the layout is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `card-lift-on`/`card-lift-off` switch. `<!-- @meta{kanban, class=card-lift-off} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead.
 
 ### Data shape
 
@@ -93,7 +93,7 @@ Use for status snapshots: what's in each lane (todo/doing/done or similar). Each
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `keyline` — keyline
 
@@ -135,14 +135,14 @@ Each lane takes a colored wash.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`gantt`](../gantt/gantt.docs.md) — schedule of overlapping tasks across lanes, not current state
 - [`roadmap`](../roadmap/roadmap.docs.md) — phased grid of deliverables across workstreams
-- [`checklist`](../../../../components/inventory/checklist/checklist.docs.md) — single list of items with done/in-flight/planned states
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not stage-tracked
+- [`checklist`](../../../../layouts/inventory/checklist/checklist.docs.md) — single list of items with done/in-flight/planned states
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not stage-tracked
 
 ## Demo deck
 

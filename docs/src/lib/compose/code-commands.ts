@@ -271,7 +271,7 @@ export function slideTakesCode(directives: string[]): boolean {
 	return !classTokens(directives).some((t) => CODE_UNSUITED.has(t));
 }
 
-/** The unsuited names, exported so a test can fail when a component is renamed or
+/** The unsuited names, exported so a test can fail when a layout is renamed or
  *  retired out from under this list. Not for runtime use — call `slideTakesCode`. */
 export const CODE_UNSUITED_NAMES: readonly string[] = [...CODE_UNSUITED];
 
@@ -280,11 +280,11 @@ export const CODE_UNSUITED_NAMES: readonly string[] = [...CODE_UNSUITED];
  *
  * The layout already knows what fence it wants — `diagram`'s own skeleton is
  * ```mermaid, `code`'s and `compare-code`'s are ```js — so the door reads it from the
- * component grammar rather than opening a modal to ask. Falling back, in order: the
+ * layout grammar rather than opening a modal to ask. Falling back, in order: the
  * tag this deck already uses most (an author writing a Python deck means Python), then
  * plain text.
  *
- * `fences` is the per-class map built from the component manifests at the docs-site
+ * `fences` is the per-class map built from the layout manifests at the docs-site
  * build, injected exactly like `SlideHeadings` / `SlideBlocks`. Absent or unknown →
  * the deck's own habit, which is the safe direction.
  */
@@ -313,7 +313,7 @@ export function defaultFenceTag(directives: string[], fences: SlideFences | unde
 	return best || PLAIN_FENCE.tag;
 }
 
-/** The component token of a slide's directives — the one the fence hint names. Reads
+/** The layout token of a slide's directives — the one the fence hint names. Reads
  *  EVERY token against the known set, never just the leading one: `<!-- _class: dark
  *  diagram -->` is ordinary authoring, and taking the first token told an author their
  *  correctly-placed mermaid fence belonged on a `dark` slide. Falls back to the leading

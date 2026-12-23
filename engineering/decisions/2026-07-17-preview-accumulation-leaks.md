@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: (Leak fixes shipped. The FPS=30 follow-up is now RESOLVED — measurement DISPROVED the runtime oscillation: the preview settles to zero at-rest mutations on every slide tested and rAF runs a full 60/sec, so FPS=30 was environmental, NOT a code bug. No runtime change shipped; instead a settle-check guard + a display-ceiling-relative FPS rating in the overlay.) An adversarial trio (red-team leak hunt + Munger inversion + across-refresh storage audit, then an independent checker) traced a field report of "the live preview degrades the longer a session runs AND across multiple refreshes; FPS pinned at 30." Verdict — the docs/src preview path is mostly well-defended; the REAL, confirmed accumulation is (1) createSingleSlideRenderer had no dispose(), so remounting hosts leaked a parsed ~560KB theme iframe each cycle; (2) specimen.js's onThemeChange MutationObserver on the immortal documentElement was never disconnected; (3) the service worker never version-evicted old content-hashed assets, bloating Cache Storage across deploys. All three FIXED here. The most-likely FPS=30 cause — a runtime rAF↔MutationObserver loop that never idles if a per-frame geometry/overflow write oscillates — is a GUARDED risk that can't be confirmed by static analysis; it needs on-device instrumentation before touching the shared runtime (export-sensitive), so it's a scoped follow-up, NOT shipped blind.
+summary: (Leak fixes shipped. The FPS=30 follow-up is now RESOLVED — measurement DISPROVED the runtime oscillation: the preview settles to zero at-rest mutations on every slide tested and rAF runs a full 60/sec, so FPS=30 was environmental, NOT a code bug. No runtime change shipped; instead a settle-check guard + a display-ceiling-relative FPS rating in the overlay.) An adversarial trio (red-team leak hunt + Munger inversion + across-refresh storage audit, then an independent checker) traced a field report of "the live preview degrades the longer a session runs AND across multiple refreshes; FPS pinned at 30." Verdict — the docs/src preview path is mostly well-defended; the REAL, confirmed accumulation is (1) createSingleSlideRenderer had no dispose(), so remounting hosts leaked a parsed ~560KB palette iframe each cycle; (2) specimen.js's onThemeChange MutationObserver on the immortal documentElement was never disconnected; (3) the service worker never version-evicted old content-hashed assets, bloating Cache Storage across deploys. All three FIXED here. The most-likely FPS=30 cause — a runtime rAF↔MutationObserver loop that never idles if a per-frame geometry/overflow write oscillates — is a GUARDED risk that can't be confirmed by static analysis; it needs on-device instrumentation before touching the shared runtime (export-sensitive), so it's a scoped follow-up, NOT shipped blind.
 ---
 
 # Preview performance — accumulation over a session / across refreshes
@@ -29,9 +29,9 @@ loop), which is exactly the signal an adversarial trio exists to produce.
 
 | # | Finding | Scope | Fix |
 |---|---|---|---|
-| 1 | `createSingleSlideRenderer` had **no `dispose()`**; `DeckPreview` unmount only cancelled the scheduler. The per-host `ResizeObserver` was anonymous (never disconnected) and its host stayed in the module-level `scaleTargets` Map (a GC ROOT). A remounting host — HeroPreview's Preview↔Source tab flip, the Slide Overview (one host per slide), the Studio overlays — leaked a fully-parsed **~560KB theme iframe** per cycle, pruned only opportunistically. | within-session (memory) | `dispose()` added — disconnects the tracked ResizeObservers, drops their `scaleTargets` entries, disconnects the theme observer(s), clears the reveal timers. Called from `DeckPreview`/`FieldCardsLive`/`RestyleShowcase` unmount and `specimen.js` teardown. |
-| 2 | `onThemeChange` installed a `MutationObserver` on `document.documentElement` (a **permanent node** → never GC-able) with no teardown; only `specimen.js` calls it. Its closure pins the whole specimen renderer. | permanent (component pages; monotonic if Astro soft-nav is enabled) | `onThemeChange` now returns an unsubscribe; `dispose()` also disconnects it; `specimen.js` tears down on `pagehide`/`astro:before-swap`. |
-| 3 | The service worker (`sw.js`) never version-evicted old content-hashed `playground/v/<hash>/` assets. `activate` only drops whole non-current caches and runs **only on a SW-strategy VERSION bump, never on a content deploy**, so each deploy's engine bundle / theme sheets accumulated in the `ASSETS` cache (bounded only by the coarse 300-entry FIFO). Cross-refresh Cache-Storage bloat. | across-refresh | Version eviction at `put()` time: caching a current-hash asset drops every OLDER-hash copy of the same logical asset (same suffix). Bounds versioned assets to ~one deploy regardless of history. |
+| 1 | `createSingleSlideRenderer` had **no `dispose()`**; `DeckPreview` unmount only cancelled the scheduler. The per-host `ResizeObserver` was anonymous (never disconnected) and its host stayed in the module-level `scaleTargets` Map (a GC ROOT). A remounting host — HeroPreview's Preview↔Source tab flip, the Slide Overview (one host per slide), the Studio overlays — leaked a fully-parsed **~560KB palette iframe** per cycle, pruned only opportunistically. | within-session (memory) | `dispose()` added — disconnects the tracked ResizeObservers, drops their `scaleTargets` entries, disconnects the palette observer(s), clears the reveal timers. Called from `DeckPreview`/`FieldCardsLive`/`RestyleShowcase` unmount and `specimen.js` teardown. |
+| 2 | `onThemeChange` installed a `MutationObserver` on `document.documentElement` (a **permanent node** → never GC-able) with no teardown; only `specimen.js` calls it. Its closure pins the whole specimen renderer. | permanent (layout pages; monotonic if Astro soft-nav is enabled) | `onThemeChange` now returns an unsubscribe; `dispose()` also disconnects it; `specimen.js` tears down on `pagehide`/`astro:before-swap`. |
+| 3 | The service worker (`sw.js`) never version-evicted old content-hashed `playground/v/<hash>/` assets. `activate` only drops whole non-current caches and runs **only on a SW-strategy VERSION bump, never on a content deploy**, so each deploy's engine bundle / palette sheets accumulated in the `ASSETS` cache (bounded only by the coarse 300-entry FIFO). Cross-refresh Cache-Storage bloat. | across-refresh | Version eviction at `put()` time: caching a current-hash asset drops every OLDER-hash copy of the same logical asset (same suffix). Bounds versioned assets to ~one deploy regardless of history. |
 
 The checker downgraded the storage hunter's scarier "quota eviction drops the CURRENT
 engine bundle → cold refetch" mechanism: the FIFO trims oldest-inserted (old-deploy)
@@ -66,7 +66,7 @@ the page). Real, but bounded by preview count, not monotonic on its own.
 
 ### Rejected (checked, NOT the cause)
 `frame-scheduler` is single-flight and cancels on unmount; `PerfOverlay`'s rAF is the *meter*,
-torn down on unmount, cannot multiply; the EMA / sanitize / theme / font caches are all bounded;
+torn down on unmount, cannot multiply; the EMA / sanitize / palette / font caches are all bounded;
 the detached-host `ResizeObserver` (pre-fix) was actually GC-collectable (unreferenced, observing
 an unreachable node); every React-side palette observer disconnects; localStorage (snapshot-cache
 240KB single-key + size-gated; studio deck store pruned-on-delete + capped) and IndexedDB
@@ -119,18 +119,18 @@ diff itself**. Both fixes verified SOUND and every doc claim TRUE, but the trio 
 hardening the first pass missed — folded in before merge:
 
 - **In-flight `renderInto` re-rooted the host after `dispose()` (Munger, top finding).** `renderInto`
-  is async (awaits theme fetch + engine render); an unmount landing mid-render let the settling
+  is async (awaits palette fetch + engine render); an unmount landing mid-render let the settling
   continuation re-run `scaleTargets.set(host,…)` + `ownedObservers.add(...)` *after* `dispose()`
   emptied them — re-rooting the detached iframe on the exact HeroPreview tab-flip surface the fix
   targets (degrading it from deterministic to opportunistic teardown). **Fixed:** a `disposed` latch;
   the continuation bails (before any DOM work) if `disposed || !host.isConnected`. Tested both the
   during-render and before-continuation guards.
 - **`specimen.js` `pagehide` broke bfcache restore (red team + Munger).** `pagehide` fires with
-  `persisted:true` on a bfcache freeze; disposing then left a restored preview dead (no theme
+  `persisted:true` on a bfcache freeze; disposing then left a restored preview dead (no palette
   observer / resize refit), and it prevented **no** leak (a real unload frees the heap anyway; the
   soft-nav leak is covered by `astro:before-swap`). **Fixed:** skip teardown when `event.persisted`.
 - **`dispose()` left the `onThemeChange` debounce timer + the `whenReady` poll armed (red team +
-  checker).** **Fixed:** theme watchers are torn down via their own unsubscribe (clears the debounce);
+  checker).** **Fixed:** palette watchers are torn down via their own unsubscribe (clears the debounce);
   the `whenReady` fallback `setInterval` is tracked in `ownedIntervals` and cleared.
 - **Tests asserted wiring, not release (red team + checker).** **Fixed:** a new
   `single-slide-render.dispose.test.ts` exercises the REAL `dispose()` (RO/MO actually disconnected,

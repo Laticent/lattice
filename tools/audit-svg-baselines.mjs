@@ -42,12 +42,12 @@
  *
  * Usage
  *   node tools/audit-svg-baselines.mjs
- *   node tools/audit-svg-baselines.mjs --deck lib/components/chart/chart.gallery.md
+ *   node tools/audit-svg-baselines.mjs --deck lib/layouts/chart/chart.gallery.md
  *   node tools/audit-svg-baselines.mjs --html .scratch/gal.html --tolerance 2
  *   node tools/audit-svg-baselines.mjs --json .scratch/drift.json
  *
  * Flags
- *   --deck <path>        deck to render (default lib/components/chart/chart.gallery.md)
+ *   --deck <path>        deck to render (default lib/layouts/chart/chart.gallery.md)
  *   --theme <name>       theme for the render (default indaco)
  *   --html <path>        skip the render; measure this export instead
  *   --tolerance <px>     slide-px drift that counts as a failure (default 3)
@@ -78,7 +78,7 @@ function flag(name, fallback) {
 	}
 	return v;
 }
-const DECK = String(flag('deck', 'lib/components/chart/chart.gallery.md'));
+const DECK = String(flag('deck', 'lib/layouts/chart/chart.gallery.md'));
 const THEME = String(flag('theme', 'indaco'));
 const TOLERANCE = Number(flag('tolerance', 3));
 const JSON_OUT = flag('json', null);

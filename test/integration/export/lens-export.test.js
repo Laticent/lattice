@@ -33,7 +33,7 @@ async function deck(css) {
   const { approvalHashV2, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const body = `<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
-  const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
+  const front = (extra) => `---\npalette: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
   const draft = openDoc(latticeCutAdapter, front('') + body);
   // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
   const h = approvalHashV2(draft, 'brief');
@@ -322,7 +322,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
     const file = path.join(dir, 'deck.md');
-    fs.writeFileSync(file, '---\ntheme: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
+    fs.writeFileSync(file, '---\npalette: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
     const out = path.join(dir, 'deck.html');
     const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(r.status, 1);

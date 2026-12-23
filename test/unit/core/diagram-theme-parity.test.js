@@ -43,7 +43,7 @@ const {
 // The design voice both paths hand the map (#3666 S5): the bake's over its offline reader, the preview's over the
 // live section, each built by the host (lib/plugins/host-voice.js), never by the plugin.
 const { bakeVoice, browserVoice } = require('../../../lib/plugins/host-voice.js');
-const { VOICE_FACE } = require('../../../lib/theme/voice.js');
+const { VOICE_FACE } = require('../../../lib/palette/voice.js');
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
 const { buildDiagramTheme: BUILD_THEME } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
@@ -149,7 +149,7 @@ function previewThemeVars(readToken, scopeEl = { className: 'content', getAttrib
     `(function (document, ctx, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme) {\n${blockSrc}\n  return diagramThemePorts;\n})`,
   );
   // `ctx.voice` is the runtime's: the REAL host voice (lib/plugins/host-voice.js `browserVoice`) over the fake window,
-  // so the moved reader (lib/theme/voice-reader.js) is what runs. `TEXT_VALUE_TOKENS` is supplied from the map's real
+  // so the moved reader (lib/palette/voice-reader.js) is what runs. `TEXT_VALUE_TOKENS` is supplied from the map's real
   // flags, so the fake reader exercises the same branch the browser does.
   const fakeWin = { document: fakeDocument, getComputedStyle: fakeGetComputedStyle };
   const ctx = { voice: (el) => browserVoice(fakeWin, el) };
@@ -207,7 +207,7 @@ describe('diagram theme parity — both render paths, one map', () => {
     // And the map really does read a TOKEN rather than carrying a literal — a literal
     // would tie both paths together at the wrong value and still pass the test above.
     // Since #3666 S5 the face is the VOICE's body face, which the voice reads as text
-    // (lib/theme/voice.js: faces are read with kind 'text', never through the color
+    // (lib/palette/voice.js: faces are read with kind 'text', never through the color
     // probe), so the preview's color-resolving `read()` cannot turn a font stack into a color.
     assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { face: 'body' });
     assert.equal(VOICE_FACE.body, 'font-body');
@@ -304,7 +304,7 @@ describe('the map itself', () => {
     // must appear in the shared token vocabulary the themes declare.
     // The plugin's own `--mermaid-*` aliases are declared in its document-level sheet (token system 1.0, #3562).
     const baseTokens = fs.readFileSync(path.join(REPO, 'lib', 'base', 'base.tokens.css'), 'utf8');
-    const themeCss = fs.readFileSync(path.join(REPO, 'themes', 'indaco', 'indaco.css'), 'utf8');
+    const themeCss = fs.readFileSync(path.join(REPO, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const pluginCss = fs.readFileSync(path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.global.css'), 'utf8');
     const declared = `${baseTokens}\n${themeCss}\n${pluginCss}`;
     const missing = tokens.filter((t) => !declared.includes(`--${t}:`));

@@ -12,7 +12,7 @@
  * (lib/runtime/index.js → dist/lattice-runtime.js).
  *
  * Bundling inlines the local graph — lib/core, lib/transformers,
- * lib/components/**, lib/integrations, package.json — into
+ * lib/layouts/**, lib/integrations, package.json — into
  * one file so the published bin doesn't depend on the engine source tree
  * being present. node_modules deps stay EXTERNAL (`packages: 'external'`):
  * the CLI shells out to chromium / mmdc and `require()`s katex,
@@ -20,7 +20,7 @@
  * the consumer's node_modules, exactly as the loose source does.
  *
  * Path resolution: the source uses a package-root walk (PKG_ROOT) rather
- * than __dirname for themes/, dist/lattice.css, and node_modules/.bin, so
+ * than __dirname for palettes/, dist/lattice.css, and node_modules/.bin, so
  * the same code locates its assets whether it runs from the repo root or
  * from dist/. See lattice.js.
  *

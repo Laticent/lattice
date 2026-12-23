@@ -233,7 +233,7 @@ they are not equally bad.
 emits `@page { size: <slide-w> <slide-h>; margin: 0 }` plus a `@media print`
 block that forces one slide per page and `print-color-adjust: exact` (headless
 Chromium otherwise re-quantizes background fills, washing the palette out).
-Every theme `@size` (`themes/*.css` header) is landscape. So the CLI PDF is
+Every palette `@size` (`palettes/*.css` header) is landscape. So the CLI PDF is
 landscape, full-bleed, exact-colour, one-slide-per-page — the boardroom
 artifact. Keep it.
 
@@ -261,8 +261,8 @@ Three forks were put to the owner and answered:
 1. **Print target → "Both, paper-first."** Treat *physical paper* (someone hits
    ⌘P on an office printer) as the demanding case; let a clean digital PDF fall
    out of it.
-2. **B&W survivability → "Dedicated print theme mode."** A curated print/monochrome
-   token band per theme where category distinction comes from **border, rule,
+2. **B&W survivability → "Dedicated print palette mode."** A curated print/monochrome
+   token band per palette where category distinction comes from **border, rule,
    weight, and pattern**, not hue — not an auto de-hue, not color-only.
 3. **Scope this round → "Design doc first."** This note. No code yet.
 
@@ -273,17 +273,17 @@ Everything below follows from those three.
 Lattice's colour model is a **token band selected by a mode**:
 
 - The screen model swaps a **light** and a **dark** band through CSS
-  `color-scheme` + `light-dark(L, D)` (`themes/indaco.css:94`). Author flips
+  `color-scheme` + `light-dark(L, D)` (`palettes/indaco.css:94`). Author flips
   whole-deck dark via `style: ":root{color-scheme:dark}"`.
 - `section.dark` (in `lattice.css`) remaps the *main* tokens to a `--dark-*`
-  band (`themes/indaco.css:170`) so the same layout structure reskins for a
+  band (`palettes/indaco.css:170`) so the same layout structure reskins for a
   dark canvas — cover/divider/closing.
 
-**A print band is the same move on a third axis.** Each theme declares a
+**A print band is the same move on a third axis.** Each palette declares a
 `--print-*` band; a `print` mode remaps the main tokens to it, exactly as
 `section.dark` remaps to `--dark-*`. Nothing about the layouts changes — they
 are palette-blind by contract (`CLAUDE.md`), so they inherit the print band for
-free. This is why "dedicated print theme mode" is cheap to express and
+free. This is why "dedicated print palette mode" is cheap to express and
 consistent with the engine.
 
 ### Why NOT plain `@media print`
@@ -328,7 +328,7 @@ on channels that survive grayscale:
 
 **Contrast guarantee extends to the band.** `test/unit/contrast.test.js`
 already asserts every text-bearing token clears WCAG AA against its surface
-(`themes/indaco.css:39`). The print band gets the same assertion against
+(`palettes/indaco.css:39`). The print band gets the same assertion against
 **white**, so "B&W-safe" is a *gated* claim, not a hope.
 
 ## Orientation — yes, we can "tell the printer," two honest mechanisms
@@ -379,7 +379,7 @@ defaults." ~half a day, no engine change.
 
 **Build B — the dedicated print band + paper-PDF export (the substantive
 piece).**
-1. Add a `--print-*` band to each theme (`themes/*.css`), mirroring the
+1. Add a `--print-*` band to each palette (`palettes/*.css`), mirroring the
    `--dark-*` band's structure.
 2. Add a `print` mode that remaps main tokens to `--print-*` — a `section`-level
    rule in `lattice.css` (sibling to `section.dark`) gated by an explicit
@@ -407,7 +407,7 @@ fixed on these points:
   cross) so distinction survives past five categories. This is the costlier
   option — it touches the chart/diagram renderers, not only tokens — and is
   accepted deliberately as the quality bar for B&W. Cards/tables lean on grays +
-  borders; series-bearing components add patterns.
+  borders; series-bearing layouts add patterns.
 - **Paper fit → scale-to-fit-the-printable-area and center, paper-blind.**
   The fit *mechanism* doesn't depend on paper: scale the slide to the printable
   area, center it, hold a small safe margin (~8–10mm, also dodging the

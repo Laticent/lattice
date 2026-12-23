@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildVocab } from '../../../../lib/authoring/lint.js';
-import { loadAll } from '../../../../lib/components/index.js';
+import { loadAll } from '../../../../lib/layouts/index.js';
 import { packVocabNames, unpackVocabNames, withUnpackedNames } from './lint-vocab-names';
 
 describe('lint-vocab-names', () => {

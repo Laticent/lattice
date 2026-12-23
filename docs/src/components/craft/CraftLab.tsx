@@ -19,7 +19,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 //                     auditions a derived theme.
 //   kind="css"        the CSS is component or finish CSS → appended after the
 //                     active theme (`extraCss`), the way the Layout Studio previews
-//                     a local component's styles.
+//                     a local layout's styles.
 //   kind="none"       no CSS box; only the markdown is editable.
 //
 // REUSE, NOT A NEW PREVIEW BUILDER (HARD RULE #22). Rendering goes through
@@ -136,7 +136,7 @@ export function CraftLab({
 
 	const tabs = React.useMemo(
 		() => [
-			...(hasCss ? [{ value: 'css', label: kind === 'theme' ? 'Theme CSS' : 'CSS' }] : []),
+			...(hasCss ? [{ value: 'css', label: kind === 'theme' ? 'Palette CSS' : 'CSS' }] : []),
 			...(editMarkdown || !hasCss ? [{ value: 'markdown', label: 'Slide' }] : []),
 		],
 		[hasCss, editMarkdown, kind],

@@ -22,7 +22,7 @@ import { PANEL_SEARCH_BOX } from './panel';
 // So this test reads the SOURCE, not the DOM: it asserts every utility in the shared
 // box has a literal descendant-variant twin in CommandPaletteBody.tsx, and that the file
 // contains no interpolated variant.
-// EVERY cmdk field on the site, not just the palette's. The Playground's component picker
+// EVERY cmdk field on the site, not just the palette's. The Playground's layout picker
 // was the third surface to hit the identical bug and the second to hit it ON A REAL PHONE:
 // it never adopted this convention at all, so the global `:focus-visible` outline — 2px at
 // 2px offset, i.e. 4px OUTSIDE the input's border box — was clipped along its top edge by

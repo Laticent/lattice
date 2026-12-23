@@ -9,11 +9,11 @@
  * actually has:
  *
  *   authoring/    I am writing a deck        canon (what good looks like), rules, primer
- *   components/   which layout, and how      the pick index + one file per component
+ *   layouts/      which layout, and how      the pick index + one file per layout
  *   skills/       I need a skill for a job    every design/skills file, verbatim
  *   reference/    I am building a tool       the machine catalogs + the Studio's prompts
  *
- * WHAT THIS FIXES BEYOND LAYOUT. The kit could tell an agent WHICH component to
+ * WHAT THIS FIXES BEYOND LAYOUT. The kit could tell an agent WHICH layout to
  * use and HOW to author it, and nothing at all about whether the resulting deck
  * was any good. `DECK_CANON` — the 925-token statement of one-idea-per-slide,
  * narrative arc, rhythm, restraint, and 18 named traps with their fixes — is sent
@@ -27,7 +27,7 @@
  *
  * WHY IT COPIES RATHER THAN RE-DERIVES. The catalogs are written by
  * `build-docs-portal.js` / `build-forms.js` / `build-concepts.js`; the
- * per-component docs by `build-component-docs.js`; the skills by hand in
+ * per-layout docs by `build-layout-docs.js`; the skills by hand in
  * `design/skills/`. This step COPIES all of them. A second derivation would be a
  * second source of truth (HARD RULE #1) and the failure would be silent — a kit
  * that disagrees with the engine it documents is worse than no kit. The skills
@@ -93,7 +93,7 @@ const OUT_DIR = path.join(ROOT, 'dist', 'agent-kit');
 
 const AUTHORING = 'authoring';
 const REVIEW = 'review';
-const COMPONENTS = 'components';
+const LAYOUTS = 'layouts';
 const SKILLS = 'skills';
 const REFERENCE = 'reference';
 
@@ -123,7 +123,7 @@ const bytesOf = (files, key) => files.get(key)?.length || 0;
  *
  * A fixed ``` splits the moment a payload carries one at the start of a line,
  * and the remainder then parses as markup rather than as the quoted text it is
- * meant to be. COMPONENT_CANON already contains inline ``` runs — not
+ * meant to be. LAYOUT_CANON already contains inline ``` runs — not
  * line-leading yet, so this is latent rather than live, and the canons are
  * prose anyone may edit. CommonMark lets the opening run be any length >= 3 as
  * long as the closer matches, so this is free.
@@ -147,16 +147,16 @@ const mdCell = (v) =>
 /** Catalogs copied verbatim from dist/docs/, with where each one lands. */
 const CATALOGS = [
   {
-    file: 'components.pick.md',
-    to: `${COMPONENTS}/_index.md`,
+    file: 'layouts.pick.md',
+    to: `${LAYOUTS}/_index.md`,
   },
   {
-    file: 'components.md',
-    to: `${REFERENCE}/components.md`,
+    file: 'layouts.md',
+    to: `${REFERENCE}/layouts.md`,
   },
   {
-    file: 'components.json',
-    to: `${REFERENCE}/components.json`,
+    file: 'layouts.json',
+    to: `${REFERENCE}/layouts.json`,
   },
   {
     file: 'grammar.json',
@@ -173,14 +173,14 @@ const CATALOGS = [
 ];
 
 /**
- * ONE FILE PER COMPONENT, plus the shared FAMILY contracts.
+ * ONE FILE PER LAYOUT, plus the shared FAMILY contracts.
  *
  * Without these, an agent that knows it wants `matrix-2x2` has to read the whole
  * prose catalog (~107k tokens) to get one ~1.8k-token entry. The payload is the
- * component's own generated `<name>.docs.md` — the exact file HARD RULE #6
+ * layout's own generated `<name>.docs.md` — the exact file HARD RULE #6
  * requires an author to open.
  *
- * Family docs (`lib/components/<bucket>/_<family>/`) are not components, so
+ * Family docs (`lib/layouts/<bucket>/_<family>/`) are not layouts, so
  * `loadAll()` skips them — but 8 chart docs point AT chart-family for the
  * `.chart-frame` skeleton they all wrap in, so omitting it ships a dangling
  * pointer one level down.
@@ -188,7 +188,7 @@ const CATALOGS = [
 /**
  * Rewrite a copied doc's outbound references so they resolve INSIDE the kit.
  *
- * The component docs are written for someone standing in the repo, and the kit
+ * The layout docs are written for someone standing in the repo, and the kit
  * copied them verbatim: 305 `../../<bucket>/<name>/<name>.docs.md` sibling
  * links, 62 pointers at `design/design-system.md §6.5` and 61 at a gallery PDF
  * — 428 references, none of which resolves for a reader who has no clone. That
@@ -204,7 +204,7 @@ const CATALOGS = [
 function relocate(text) {
   return (
     String(text)
-      // A sibling component doc — `../../comparison/verdict-grid/verdict-grid.docs.md`, or a plugin kind's
+      // A sibling layout doc — `../../comparison/verdict-grid/verdict-grid.docs.md`, or a plugin kind's
       // (`../../../plugins/chart-family/kinds/bar/bar.docs.md`)
       // (and the `_family` directories) — is one flat file here.
       .replace(/\]\((?:\.\.\/)+(?:[a-z0-9-]+\/)*_?([a-z0-9-]+)\/\1\.docs\.md\)/g, '](./$1.md)')
@@ -225,12 +225,12 @@ function relocate(text) {
         /\[the base modifier reference\]\([^)]*base\.modifiers\.docs\.md\)/g,
         `[the universal modifier catalog](../${AUTHORING}/modifiers.md)`,
       )
-      // `components.pick.md` is generated for repo users and routes readers to a
+      // `layouts.pick.md` is generated for repo users and routes readers to a
       // path a kit consumer does not have.
-      .replace(/`lib\/components\/<bucket>\/<name>\/<name>\.docs\.md`/g, '`./<name>.md`')
+      .replace(/`lib\/layouts\/<bucket>\/<name>\/<name>\.docs\.md`/g, '`./<name>.md`')
       // chart-family lists its members as a shell brace expansion over the repo
       // tree. Same file, flat, in the kit.
-      .replace(/`lib\/components\/[a-z-]+\/\{[^}]*\}\/<name>\.docs\.md`/g, '`./<name>.md`')
+      .replace(/`lib\/layouts\/[a-z-]+\/\{[^}]*\}\/<name>\.docs\.md`/g, '`./<name>.md`')
       // HARD RULE numbers are the repo's internal index; the kit's reader has no
       // CLAUDE.md to resolve them against. Keep the requirement, drop the citation.
       .replace(/ — HARD RULE #6 requires that before you write the slide/g, ' — always read it before you write the slide')
@@ -245,11 +245,11 @@ function relocate(text) {
  *
  * `relocate()` drops the "See <name>.gallery.light.pdf" sentence, because those
  * PDFs are ~1 MB each and the kit is text — but it left the HEADING standing. The
- * result shipped in all 61 component files AND was re-projected into the whole
+ * result shipped in all 61 layout files AND was re-projected into the whole
  * prose catalog: a section header with nothing under it, 61 times, which reads to
  * a model as a section whose content failed to load.
  *
- * The live component page is the better answer anyway. It carries every variant
+ * The live layout page is the better answer anyway. It carries every variant
  * rendered, a live preview and an in-browser editor — strictly more than the PDF
  * the sentence used to promise — and it also gives the kit the outbound URL it
  * did not have. Before this, the only navigational link in 2.2 MB pointed at
@@ -262,18 +262,18 @@ function demoDeckLink(text, bucket, name) {
       '## Demo deck',
       '',
       `Every variant rendered, with a live preview and an in-browser editor:`,
-      `<https://lattice.style/components/${bucket}/${name}>`,
+      `<https://lattice.style/layouts/${bucket}/${name}>`,
       '',
     ].join('\n'),
   );
 }
 
-function componentDocs() {
-  const { componentDir, loadAll, manifestBucket } = require(path.join(ROOT, 'lib', 'components'));
+function layoutDocs() {
+  const { layoutDir, loadAll, manifestBucket } = require(path.join(ROOT, 'lib', 'layouts'));
   const out = [];
   for (const m of loadAll()) {
     const bucket = manifestBucket(m);
-    const src = path.join(componentDir(m), `${m.name}.docs.md`);
+    const src = path.join(layoutDir(m), `${m.name}.docs.md`);
     if (!existsSync(src)) continue;
     out.push({
       name: m.name,
@@ -281,8 +281,8 @@ function componentDocs() {
       body: Buffer.from(demoDeckLink(relocate(readFileSync(src, 'utf8')), bucket, m.name), 'utf8'),
     });
   }
-  for (const bucket of readdirSync(path.join(ROOT, 'lib', 'components'))) {
-    const bucketDir = path.join(ROOT, 'lib', 'components', bucket);
+  for (const bucket of readdirSync(path.join(ROOT, 'lib', 'layouts'))) {
+    const bucketDir = path.join(ROOT, 'lib', 'layouts', bucket);
     let inner;
     try {
       inner = readdirSync(bucketDir);
@@ -300,7 +300,7 @@ function componentDocs() {
   // A plugin that owns kinds (the chart family) documents their shared kernel in its `shared/README.md`.
   const { pluginKindFolders } = require(path.join(ROOT, 'lib', 'packages', 'fs.js'));
   const owners = new Map();
-  for (const k of pluginKindFolders(path.join(ROOT, 'lib', 'components'))) {
+  for (const k of pluginKindFolders(path.join(ROOT, 'lib', 'layouts'))) {
     const pluginDir = path.dirname(k.parent);
     if (!owners.has(pluginDir)) owners.set(pluginDir, manifestBucket(loadAll().find((m) => m.name === k.name)));
   }
@@ -314,7 +314,7 @@ function componentDocs() {
 
 /** The hand-written skills, copied verbatim from design/skills/. */
 /**
- * plugins/<name>.md — every author-facing plugin's doc, shipped like the component docs.
+ * plugins/<name>.md — every author-facing plugin's doc, shipped like the layout docs.
  *
  * Until 2026-11-17 the kit carried none of them, so an agent never learned the inline notation
  * the plugins add: pills (`{On plan}`), icons, sparks, check marks, avatars, images, video,
@@ -364,14 +364,14 @@ function pluginDocs() {
       const repoPath = path.posix.normalize(path.posix.join(from, file));
       const sibling = repoPath.match(/^lib\/plugins\/([a-z0-9-]+)\/\1\.docs\.md$/);
       if (sibling) return `](./${sibling[1]}.md${anchor})`;
-      const comp = repoPath.match(/^lib\/components\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md$/);
-      if (comp) return `](../${COMPONENTS}/${comp[1]}.md${anchor})`;
+      const comp = repoPath.match(/^lib\/layouts\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md$/);
+      if (comp) return `](../${LAYOUTS}/${comp[1]}.md${anchor})`;
       return `](${repoUrl(repoPath)}${anchor})`;
     }));
     const flat = body
       // A layout's repo path, written as code, is that layout's file in the pack.
-      .replace(/`lib\/components\/[a-z0-9-]+\/<name>\/<name>\.docs\.md`/g, `\`../${COMPONENTS}/<name>.md\``)
-      .replace(/`lib\/components\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md`/g, `\`../${COMPONENTS}/$1.md\``)
+      .replace(/`lib\/layouts\/[a-z0-9-]+\/<name>\/<name>\.docs\.md`/g, `\`../${LAYOUTS}/<name>.md\``)
+      .replace(/`lib\/layouts\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md`/g, `\`../${LAYOUTS}/$1.md\``)
       // The repo's rule index means nothing to a pack reader; keep the sentence, drop the citation.
       .replace(/where HARD RULE #1 put them/g, 'where the shared render kernel keeps them');
     out.push({ name, body: Buffer.from(flat, 'utf8') });
@@ -404,14 +404,14 @@ function universalDocs() {
         const repoPath = path.posix.normalize(path.posix.join(from, file));
         if (repoPath === 'lib/base/base.docs.md') return `](./universal.md${anchor})`;
         if (repoPath === 'lib/base/base.registers.docs.md') return `](./registers.md${anchor})`;
-        const comp = repoPath.match(/^lib\/components\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md$/);
-        if (comp) return `](../${COMPONENTS}/${comp[1]}.md${anchor})`;
+        const comp = repoPath.match(/^lib\/layouts\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md$/);
+        if (comp) return `](../${LAYOUTS}/${comp[1]}.md${anchor})`;
         const plug = repoPath.match(/^lib\/plugins\/([a-z0-9-]+)\/\1\.docs\.md$/);
         if (plug) return `](../plugins/${plug[1]}.md${anchor})`;
         return `](${repoUrl(repoPath)}${anchor})`;
       }))
-      .replace(/`lib\/components\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md`/g, `\`../${COMPONENTS}/$1.md\``)
-      .replace(/lib\/components\/(?:<bucket>\/)?<name>\/<name>\.docs\.md/g, `../${COMPONENTS}/<name>.md`)
+      .replace(/`lib\/layouts\/[a-z0-9-]+\/([a-z0-9-]+)\/\1\.docs\.md`/g, `\`../${LAYOUTS}/$1.md\``)
+      .replace(/lib\/layouts\/(?:<bucket>\/)?<name>\/<name>\.docs\.md/g, `../${LAYOUTS}/<name>.md`)
       .replace(/ \(HARD RULE #\d+[^)]*\)/g, '')
       .replace(/HARD RULE #\d+/g, 'a house rule');
   return [
@@ -492,7 +492,7 @@ function skillDocs() {
  * structured findings in ~0.1s at ZERO token cost, which is the whole point: an
  * agent writes once, checks deterministically, fixes what is named, ships.
  *
- * It wires the kit's OWN `reference/components.json` for `bucketOf`/`densityOf`.
+ * It wires the kit's OWN `reference/layouts.json` for `bucketOf`/`densityOf`.
  * That is not optional polish — without the catalog the reviewer silently skips
  * a whole class: a matrix-2x2 element at 28 words against a ~10-word budget is
  * found only when the catalog is passed (measured).
@@ -513,7 +513,7 @@ function skillDocs() {
  */
 /** The universal + semi-universal modifier names, for the kit checker's vocab. */
 function universalModifierNames() {
-  const { UNIVERSAL_VARIANTS, SEMI_UNIVERSAL_VARIANTS } = require(path.join(ROOT, 'lib', 'components', 'index.js'));
+  const { UNIVERSAL_VARIANTS, SEMI_UNIVERSAL_VARIANTS } = require(path.join(ROOT, 'lib', 'layouts', 'index.js'));
   return [...new Set([...(UNIVERSAL_VARIANTS || []), ...(SEMI_UNIVERSAL_VARIANTS || [])])].sort();
 }
 
@@ -532,7 +532,7 @@ function reviewBundle() {
         `import { lintTextWith } from ${JSON.stringify(path.join(ROOT, 'lib', 'authoring', 'lint-core.js'))};`,
         '',
         // The universal modifier names, embedded as a literal. They live in
-        // lib/components/index.js, which reads the manifest tree off disk and so
+        // lib/layouts/index.js, which reads the manifest tree off disk and so
         // cannot be bundled — but the VALUES are static, and lintTextWith only
         // wants `{ names, modifiers }`.
         `const UNIVERSALS = ${JSON.stringify(universalModifierNames())};`,
@@ -542,12 +542,12 @@ function reviewBundle() {
         '',
         '// The catalog lives beside this file in the kit. Without it neither half',
         '// can do its job: the reviewer loses per-element word budgets, and the',
-        '// linter loses the component names it checks a layout against.',
+        '// linter loses the layout names it checks a layout against.',
         'function catalogLookups() {',
         '  try {',
         "    const here = dirname(fileURLToPath(import.meta.url));",
-        "    const raw = readFileSync(join(here, '..', 'reference', 'components.json'), 'utf8');",
-        '    const all = JSON.parse(raw).components;',
+        "    const raw = readFileSync(join(here, '..', 'reference', 'layouts.json'), 'utf8');",
+        '    const all = JSON.parse(raw).layouts;',
         '    const byName = new Map(all.map((c) => [c.name, c]));',
         '    return {',
         '      bucketOf: (n) => byName.get(n)?.bucket || null,',
@@ -568,7 +568,7 @@ function reviewBundle() {
         '// name paths a kit reader does not have.',
         'function kitPaths(text) {',
         '  return String(text)',
-        "    .replace(/dist\\/docs\\/components\\.json/g, 'reference/components.json')",
+        "    .replace(/dist\\/docs\\/layouts\\.json/g, 'reference/layouts.json')",
         "    .replace(/design\\/design-system\\.md §6\\.5/g, 'authoring/modifiers.md');",
         '}',
         '',
@@ -577,7 +577,7 @@ function reviewBundle() {
         'function kitFix(f) {',
         '  const fix = f.fix ? kitPaths(f.fix) : f.fix;',
         "  if (f.rule !== 'unknown-class') return fix;",
-        "  return (fix ? fix + ' ' : '') + 'The full list is in reference/components.json.';",
+        "  return (fix ? fix + ' ' : '') + 'The full list is in reference/layouts.json.';",
         '}',
         '',
         '// The two halves answer different questions and a deck needs both. The',
@@ -681,7 +681,7 @@ function reviewBundle() {
         '    // this checker exists to prevent.',
         '    if (!found) {',
         "      console.log('');",
-        "      console.log('  note: reference/components.json was not found beside this file, so');",
+        "      console.log('  note: reference/layouts.json was not found beside this file, so');",
         "      console.log('        per-element word budgets were NOT checked. Keep check.mjs inside');",
         "      console.log('        the kit for the full set.');",
         '    }',
@@ -809,7 +809,7 @@ function noticeDoc(bundle) {
     'Copyright (c) 2025-2026 Laticent. Licensed under the **GNU Affero General',
     'Public License, version 3** — the full text is in `LICENSE`, beside this file.',
     '',
-    'Most of this kit is documentation: the component references, the authoring',
+    'Most of this kit is documentation: the layout references, the authoring',
     'canon, the skills and the catalogs describe Lattice rather than being it. Decks',
     'you write from them are yours, and were never covered either way.',
     '',
@@ -895,7 +895,7 @@ function reviewReadme(files) {
     '{ "partial": false, "files": [ { "file": "deck.md", "findings": [ … ] } ] }',
     '```',
     '',
-    '`partial` is `true` when `../reference/components.json` was not found beside the',
+    '`partial` is `true` when `../reference/layouts.json` was not found beside the',
     'checker — half the rules are skipped without it, so an empty `findings` in that',
     'state does NOT mean clean. Keep the kit together and it stays `false`.',
     '',
@@ -916,7 +916,7 @@ function reviewReadme(files) {
     '**The linter asks whether the deck is valid.** An invented layout, a card written',
     'as one inline line when the layout needs nested bullets, a front-matter key that does',
     'not exist. Reported as `error` / `warning` and listed first — these are the ones that',
-    'stop a deck rendering the way you meant, and an invented component name is the single',
+    'stop a deck rendering the way you meant, and an invented layout name is the single',
     'most likely mistake a model makes here.',
     '',
     '**The reviewer asks whether the deck is any good** — the falsifiable half of that:',
@@ -934,7 +934,7 @@ function reviewReadme(files) {
     `- \`check.mjs\` — the checker (${(bytesOf(files, `${REVIEW}/check.mjs`) / 1024).toFixed(0)} KB, self-contained, needs Node 18+)`,
     '- `rubric.md` — the same checks in plain form, for reading or for a human pass',
     '',
-    'The checker reads `../reference/components.json` for per-element word budgets. Keep the',
+    'The checker reads `../reference/layouts.json` for per-element word budgets. Keep the',
     'kit together and it just works; move `check.mjs` alone and it still runs, minus that check.',
     '',
   ].join('\n');
@@ -947,7 +947,7 @@ function deckCanonDoc() {
     '# What a good deck looks like',
     '',
     "> This is the Lattice Studio chat's own deck canon, sent with **every turn** it takes.",
-    '> Read it before writing slides. The component files tell you how to author a layout',
+    '> Read it before writing slides. The layout files tell you how to author a layout',
     "> correctly; this tells you whether the deck is worth showing.",
     '',
     'It ends with the traps the deck reviewer actually flags — each with its fix. Avoiding',
@@ -972,16 +972,16 @@ function deckCanonDoc() {
   ].join('\n');
 }
 
-/** authoring/rules.md — the cross-cutting rules a per-component file cannot carry. */
+/** authoring/rules.md — the cross-cutting rules a per-layout file cannot carry. */
 function rulesDoc(authoringRules) {
   return [
     '# Rules that apply to every slide',
     '',
-    'These are the half a per-component file cannot tell you: how classes compose, how card',
+    'These are the half a per-layout file cannot tell you: how classes compose, how card',
     'layouts nest, what a title slide is. Shared verbatim with the Studio chat.',
     '',
-    '> Where a rule says "below" or "listed with each layout", it means **the component file',
-    `> you open next** (\`${COMPONENTS}/<name>.md\`) — or \`${AUTHORING}/primer.md\`, which carries`,
+    '> Where a rule says "below" or "listed with each layout", it means **the layout file',
+    `> you open next** (\`${LAYOUTS}/<name>.md\`) — or \`${AUTHORING}/primer.md\`, which carries`,
     '> every layout skeleton in one document.',
     '',
     ...authoringRules.map((r) => `- ${r}`),
@@ -998,7 +998,7 @@ function rulesDoc(authoringRules) {
  * never listed.
  *
  * `rules.md` tells an author to compose `tint-*` / `mark-*` / `with-*` / `tone-*`
- * onto the class, and every component doc ended a paragraph with "see
+ * onto the class, and every layout doc ended a paragraph with "see
  * design/design-system.md §6.5 for the catalog" — a file outside the kit. So the
  * catalog was mandatory to use and impossible to read: a cold consumer measured
  * it and used no modifier at all rather than guess.
@@ -1008,7 +1008,7 @@ function rulesDoc(authoringRules) {
  * `three-tiers` after the section became four.
  */
 function modifiersDoc() {
-  const { UNIVERSAL_GROUPS, SEMI_UNIVERSAL_VARIANTS } = require(path.join(ROOT, 'lib', 'components', 'index.js'));
+  const { UNIVERSAL_GROUPS, SEMI_UNIVERSAL_VARIANTS } = require(path.join(ROOT, 'lib', 'layouts', 'index.js'));
   // What each group is FOR. The names alone do not say when to reach for one,
   // and "when not to" is the line that actually saves a reader a bad slide.
   const BLURBS = {
@@ -1044,7 +1044,7 @@ function modifiersDoc() {
     'They are not the whole vocabulary: card tags (`card-tag-*`), card lift and rows, stage alignment,',
     'motion and the front-matter registers add more, each acting only on a layout that has the part',
     'it styles. The complete list, with the part of the slide each group acts on, is',
-    '`vocabularies.modifierGroups` in [`reference/components.json`](../reference/components.json).',
+    '`vocabularies.modifierGroups` in [`reference/layouts.json`](../reference/layouts.json).',
     '',
     '| Group | Tokens | What it is for |',
     '|---|---|---|',
@@ -1074,11 +1074,11 @@ function modifiersDoc() {
     ...(Array.isArray(SEMI_UNIVERSAL_VARIANTS) && SEMI_UNIVERSAL_VARIANTS.length
       ? [SEMI_UNIVERSAL_VARIANTS.map((v) => `\`${v}\``).join(' · '), '']
       : []),
-    'Per-layout variants are listed in each `../components/<name>.md`.',
+    'Per-layout variants are listed in each `../layouts/<name>.md`.',
     '',
     '---',
     '',
-    'Generated from `UNIVERSAL_GROUPS` in the component index — the same source the',
+    'Generated from `UNIVERSAL_GROUPS` in the layout index — the same source the',
     'engine composes against, so this list cannot drift from what actually renders.',
     '',
   ].join('\n');
@@ -1086,14 +1086,14 @@ function modifiersDoc() {
 
 /** reference/studio-prompts.md — the generator canons that can be shipped safely. */
 function studioPromptsDoc() {
-  const { THEME_CANON } = require(path.join(ROOT, 'lib', 'theme', 'ai.js'));
-  const { COMPONENT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
+  const { THEME_CANON } = require(path.join(ROOT, 'lib', 'palette', 'ai.js'));
+  const { LAYOUT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
 
   return [
     "# The Studio's generator prompts",
     '',
     "> These are the instructions Lattice's own product sends its model when it GENERATES a",
-    '> theme or a component. They are here so an outside agent can reproduce what the Studio',
+    '> theme or a layout. They are here so an outside agent can reproduce what the Studio',
     '> does.',
     '',
     '**Which wins.** For learning how to build one of these properly, the matching',
@@ -1113,11 +1113,11 @@ function studioPromptsDoc() {
     '',
     ...fenced(String(THEME_CANON).trim()),
     '',
-    '## COMPONENT_CANON',
+    '## LAYOUT_CANON',
     '',
     `Sent when generating a layout. See \`${SKILLS}/component.md\`.`,
     '',
-    ...fenced(String(COMPONENT_CANON).trim()),
+    ...fenced(String(LAYOUT_CANON).trim()),
     '',
     '## FINISH_SYSTEM — not shipped, and why',
     '',
@@ -1134,7 +1134,7 @@ function studioPromptsDoc() {
     '',
     '---',
     '',
-    'Sources: `lib/theme/ai.js`, `lib/layout/ai.js`. Generated by `tools/build-agent-kit.mjs`.',
+    'Sources: `lib/palette/ai.js`, `lib/layout/ai.js`. Generated by `tools/build-agent-kit.mjs`.',
     '',
   ].join('\n');
 }
@@ -1152,7 +1152,7 @@ async function buildPrimer() {
   const catalog = buildStudioCatalog(ROOT);
   if (!catalog.length) {
     throw new Error(
-      'build-agent-kit: the component catalog came back empty — dist/docs/components.json is missing or unreadable. Run `npm run build` first.',
+      'build-agent-kit: the layout catalog came back empty — dist/docs/layouts.json is missing or unreadable. Run `npm run build` first.',
     );
   }
   const body = buildLatticePrimer(catalog);
@@ -1160,11 +1160,11 @@ async function buildPrimer() {
     '# Every layout, with its authoring skeleton',
     '',
     '> The **authoring primer the Lattice Studio chat injects into its own system prompt**,',
-    '> generated from the live component manifests. The body below is byte-for-byte what the',
+    '> generated from the live layout manifests. The body below is byte-for-byte what the',
     "> Studio sends — not a summary. It is not the Studio's WHOLE prompt: the persona, the",
     `> deck canon (\`${AUTHORING}/deck-canon.md\`) and the edit protocol sit alongside it there.`,
     '',
-    `> Authoring ONE slide? \`${COMPONENTS}/<name>.md\` is ~1.8k tokens against this file's`,
+    `> Authoring ONE slide? \`${LAYOUTS}/<name>.md\` is ~1.8k tokens against this file's`,
     `> ${fmtTok(Buffer.byteLength(body, 'utf8'))}. This is for writing a whole deck in one pass.`,
     '',
     `Covers ${catalog.length} layouts.`,
@@ -1177,7 +1177,7 @@ async function buildPrimer() {
   return { text, layoutCount: catalog.length, authoringRules: AUTHORING_RULES };
 }
 
-/** The bucket → members map, shared by the root and components READMEs. */
+/** The bucket → members map, shared by the root and layouts READMEs. */
 function bucketIndex(components) {
   const byBucket = new Map();
   for (const c of components) {
@@ -1185,7 +1185,7 @@ function bucketIndex(components) {
     byBucket.get(c.bucket).push(c);
   }
   const { BUCKET_BLURBS } = require(path.join(ROOT, 'tools', 'build-bucket-galleries.js'));
-  const { BUCKETS } = require(path.join(ROOT, 'lib', 'components'));
+  const { BUCKETS } = require(path.join(ROOT, 'lib', 'layouts'));
   return BUCKETS.filter((b) => byBucket.has(b)).map((b) => ({
     bucket: b,
     blurb: String(BUCKET_BLURBS[b] || b).replace(/^[^—]*—\s*/, ''),
@@ -1195,29 +1195,29 @@ function bucketIndex(components) {
 }
 
 /**
- * components/README.md — the local bootstrap, and the one that carries the
+ * layouts/README.md — the local bootstrap, and the one that carries the
  * WHEN-NOT-TO-USE signal.
  *
- * `components/_index.md` (the repo's pick list) deliberately truncates each
- * component to a first sentence and says so: "the half telling you when NOT to
- * use a component is deliberately not on this surface". That is right for a
+ * `layouts/_index.md` (the repo's pick list) deliberately truncates each
+ * layout to a first sentence and says so: "the half telling you when NOT to
+ * use a layout is deliberately not on this surface". That is right for a
  * ~3.8k-token grep surface and wrong for routing — picking between `matrix-2x2`
  * and `quadrant` is exactly where an agent goes wrong, and the deciding fact is
  * the anti-pattern, not the purpose.
  *
- * So this file pairs each component with its FIRST anti-pattern (~727 tokens for
+ * So this file pairs each layout with its FIRST anti-pattern (~727 tokens for
  * all 61, measured) and the `related` edges that name what to use instead. Both
  * come from the manifests; nothing here is restated by hand.
  */
 function componentsReadme(components, files) {
-  const cat = JSON.parse(readFileSync(path.join(DOCS_DIR, 'components.json'), 'utf8'));
-  const byName = new Map(cat.components.map((c) => [c.name, c]));
+  const cat = JSON.parse(readFileSync(path.join(DOCS_DIR, 'layouts.json'), 'utf8'));
+  const byName = new Map(cat.layouts.map((c) => [c.name, c]));
   const rows = [];
   for (const { bucket, blurb, members, families } of bucketIndex(components)) {
     rows.push(`### ${bucket} — ${blurb}`, '');
     for (const m of members) {
       const c = byName.get(m.name) || {};
-      const use = String(c.description || c.purpose || '').split(/(?<=\.)\s/)[0];
+      const use = String(c.description || c.lead || '').split(/(?<=\.)\s/)[0];
       const not = (c.antiPatterns || [])[0];
       rows.push(`- **\`${m.name}\`** — ${use}`);
       if (not) rows.push(`  - *not for:* ${not.title}`);
@@ -1225,24 +1225,24 @@ function componentsReadme(components, files) {
       for (const a of alts) rows.push(`  - *use \`${a.name}\` when* ${a.when}`);
     }
     for (const f of families) {
-      rows.push(`- **\`${f.name}.md\`** — the shared contract every ${bucket} component wraps in. Read it too.`);
+      rows.push(`- **\`${f.name}.md\`** — the shared contract every ${bucket} layout wraps in. Read it too.`);
     }
     rows.push('');
   }
   return [
     '# Which layout, and how to author it',
     '',
-    'One file per component. Open the one you picked and it tells you everything: slots,',
+    'One file per layout. Open the one you picked and it tells you everything: slots,',
     'variants, budgets, common mistakes, the data shape.',
     '',
     '## How to pick',
     '',
     '1. Find your intent in the families below. Each entry says what it is **for**, what it',
-    '   is **not for**, and which component to use **instead** when yours is the wrong fit.',
+    '   is **not for**, and which layout to use **instead** when yours is the wrong fit.',
     `2. Open \`<name>.md\` — median ${fmtTok(median(components.map((c) => c.body.length)))} tokens.`,
     '3. Author the slide against that file, plus the rules in `../authoring/rules.md`.',
     '',
-    `\`_index.md\` (${fmtTok(bytesOf(files, `${COMPONENTS}/_index.md`))} tokens) is the same catalog as a flat, greppable table —`,
+    `\`_index.md\` (${fmtTok(bytesOf(files, `${LAYOUTS}/_index.md`))} tokens) is the same catalog as a flat, greppable table —`,
     'reach for it when you want to search by tag or capacity rather than browse by intent.',
     '',
     '**The "not for" lines are the ones that save you.** Choosing between two plausible',
@@ -1254,7 +1254,7 @@ function componentsReadme(components, files) {
     ...rows,
     '---',
     '',
-    '_Generated from the component manifests. Every line here is derived; nothing is restated by hand._',
+    '_Generated from the layout manifests. Every line here is derived; nothing is restated by hand._',
     '',
   ].join('\n');
 }
@@ -1295,13 +1295,13 @@ function authoringReadme(files, layoutCount) {
     '   before writing slides, read this one.**',
     `2. **[\`rules.md\`](./rules.md)** (${fmtTok(bytesOf(files, `${AUTHORING}/rules.md`))} tokens) — the mechanics that apply to every slide:`,
     '   how classes compose, how card layouts nest, what a title slide is.',
-    `3. **[\`../${COMPONENTS}/\`](../${COMPONENTS}/)** — pick the layout, then author it from its own file.`,
+    `3. **[\`../${LAYOUTS}/\`](../${LAYOUTS}/)** — pick the layout, then author it from its own file.`,
     `4. **[\`../${REVIEW}/\`](../${REVIEW}/)** — run the checker before you hand it over.`,
     '',
     `**[\`modifiers.md\`](./modifiers.md)** (${fmtTok(bytesOf(files, `${AUTHORING}/modifiers.md`))} tokens) when you need one — the`,
     'cross-cutting tokens (`dark`, `tone-*`, `insight-*`, the `tint-*` / `mark-*` decorations)',
     'that compose onto any layout. Not on the path above: you can write a good deck without',
-    'reaching for one, and a component file names its own variants.',
+    'reaching for one, and a layout file names its own variants.',
     '',
     '## Front matter',
     '',
@@ -1311,8 +1311,8 @@ function authoringReadme(files, layoutCount) {
     ...FRONT_MATTER,
     '```',
     '',
-    '`theme:` picks the palette: `cuoio` is the default, and `indaco`, `onyx` and the rest of',
-    'the palettes in `../skills/theme.md` work the same way. Add `color-mode: dark` for the',
+    '`palette:` picks the palette: `cuoio` is the default, and `indaco`, `onyx` and the rest of',
+    'the palettes in `../skills/palette.md` work the same way. Add `color-mode: dark` for the',
     'dark version. `pagination:` turns on page numbers.',
     '',
     '## primer.md — the other way to work',
@@ -1321,7 +1321,7 @@ function authoringReadme(files, layoutCount) {
     'authoring skeletons in one document. Use it when you are drafting a whole deck in one',
     'pass and want every option in front of you.',
     '',
-    `Authoring ONE slide? Do not load it — \`../${COMPONENTS}/<name>.md\` is the same content for`,
+    `Authoring ONE slide? Do not load it — \`../${LAYOUTS}/<name>.md\` is the same content for`,
     'the layout you actually chose, at a fraction of the cost.',
     '',
   ].join('\n');
@@ -1335,17 +1335,17 @@ function referenceReadme(files) {
     '# Reference — machine records',
     '',
     'For building a tool over Lattice, not for authoring a deck. If you are writing slides,',
-    `you want [\`../${AUTHORING}/\`](../${AUTHORING}/) and [\`../${COMPONENTS}/\`](../${COMPONENTS}/) instead —`,
+    `you want [\`../${AUTHORING}/\`](../${AUTHORING}/) and [\`../${LAYOUTS}/\`](../${LAYOUTS}/) instead —`,
     'everything here is either bulk or internals.',
     '',
     '| File | What it is | ~tokens |',
     '|---|---|---|',
-    row('components.json', 'The full machine record for every component: slots, skeletons, variants, capacity, density, when-to-use and anti-patterns.'),
+    row('layouts.json', 'The full machine record for every layout: slots, skeletons, variants, capacity, density, when-to-use and anti-patterns.'),
     row('grammar.json', 'Which class tokens, variants and modifiers are legal where. What a linter or validator keys off.'),
-    row('forms.json', 'The Form vocabulary — how a slide is composed (cells, mastheads, stage regions), one level above components.'),
-    row('concepts.json', 'The ontology joining the two levels: what a component, modifier, token and Form each are, and how they relate.'),
-    row('components.md', 'The prose catalog, whole. Almost never what you want — one component file is the same content for one component.'),
-    row('studio-prompts.md', "The prompts Lattice's product sends its own model when generating a theme or component."),
+    row('forms.json', 'The Form vocabulary — how a slide is composed (cells, mastheads, stage regions), one level above layouts.'),
+    row('concepts.json', 'The ontology joining the two levels: what a layout, modifier, token and Form each are, and how they relate.'),
+    row('layouts.md', 'The prose catalog, whole. Almost never what you want — one layout file is the same content for one layout.'),
+    row('studio-prompts.md', "The prompts Lattice's product sends its own model when generating a theme or layout."),
     '',
     '~token figures are bytes ÷ 4, a rough cross-model approximation. Your tokenizer will differ;',
     'the ratios are what matter.',
@@ -1472,7 +1472,7 @@ const EXAMPLES = 'examples';
 
 /**
  * The 19 layouts the small/solo path exposes, and the ONLY place a shortlist is
- * hardcoded. Measured over `exemplars/` — 46 realistic decks, 553 component
+ * hardcoded. Measured over `exemplars/` — 46 realistic decks, 553 layout
  * slides — these cover **91% of slides**. They do NOT cover whole decks: only
  * 26% of them (12 of 46) are authorable from a top-20 list alone (19 since `list-criteria` folded into `list` on 2026-09-25 — the same slides, now covered by `list`), because nearly every deck
  * reaches for one specialist. That is why `content`/`list` are named as an
@@ -1480,7 +1480,7 @@ const EXAMPLES = 'examples';
  * to 100%, and it is the single most load-bearing line in the file.
  *
  * `examples/` was NOT used to derive this: HARD RULE #9 makes it one deck per
- * component by construction, so it over-weights niche layouts. `divider` is here
+ * layout by construction, so it over-weights niche layouts. `divider` is here
  * against the data (0 uses in `exemplars/`) because a deck needs a section break
  * and it is structurally trivial.
  */
@@ -1514,22 +1514,22 @@ const SOLO_INTENT = {
   agenda: 'what the deck covers',
 };
 
-/** Parse the kit's own components.json — the same file the checker reads. */
+/** Parse the kit's own layouts.json — the same file the checker reads. */
 function catalogOf(files) {
-  const raw = files.get(`${REFERENCE}/components.json`);
-  if (!raw) throw new Error('build-agent-kit: components.json must be set before the editions are built.');
+  const raw = files.get(`${REFERENCE}/layouts.json`);
+  if (!raw) throw new Error('build-agent-kit: layouts.json must be set before the editions are built.');
   const parsed = JSON.parse(raw.toString('utf8'));
-  const list = parsed.components || parsed;
+  const list = parsed.layouts || parsed;
   const by = new Map();
   for (const c of list) by.set(c.name, c);
   return by;
 }
 
 /**
- * A component's canonical skeleton, straight from the catalog.
+ * A layout's canonical skeleton, straight from the catalog.
  *
  * NEVER hand-copy one of these into a generated file: the skeleton is written by
- * the component's manifest and a transcribed copy is a second source of truth
+ * the layout's manifest and a transcribed copy is a second source of truth
  * that drifts silently (HARD RULE #1). If a skeleton is missing the build fails
  * rather than shipping a layout with no shape to copy.
  */
@@ -1545,13 +1545,13 @@ function skeletonFor(cat, name) {
  * LATTICE'S OWN FRONT MATTER. No `marp: true`: Lattice renders the deck itself, and the
  * key is read only by Marp. The theme is the default palette (lib/core/default-palette.js).
  *
- * This said `marp: true` + `theme: cuoio` from 2026-09-05 to 2026-11-17, because the
+ * This said `marp: true` + `palette: cuoio` from 2026-09-05 to 2026-11-17, because the
  * kit's only no-install render route was the Marp kit, which registers three palettes.
  * That made every agent that read the kit write Lattice as Marp. The render route is
  * now `npx @laticent/lattice`, which knows every palette, and Marp is one export page
  * (`render/lattice-export-to-marp.md`). See engineering/decisions/2026-11-17-agent-pack.md.
  */
-const FRONT_MATTER = ['---', `theme: ${require('../lib/core/default-palette.js').DEFAULT_PALETTE}`, 'pagination: true', '---'];
+const FRONT_MATTER = ['---', `palette: ${require('../lib/core/default-palette.js').DEFAULT_PALETTE}`, 'pagination: true', '---'];
 
 /**
  * The rules that make a deck STRUCTURALLY wrong rather than merely plain. Every
@@ -1880,7 +1880,7 @@ function instructionsMax(traps) {
     ...traps.map((t) => `- ${t}`),
     '',
     'FRONT MATTER YOU MAY SET',
-    '- `theme:` the palette. `cuoio` is the default; `indaco` and `onyx` are two others.',
+    '- `palette:` the colors. `cuoio` is the default; `indaco` and `onyx` are two others.',
     '- `color-mode: dark` for the dark version of the palette.',
     '- `pagination: true` numbers the slides.',
     '- `size:` defaults to `hd` (1280x720). Leave it alone unless asked.',
@@ -1906,13 +1906,13 @@ function reviewerTraps() {
 }
 
 /**
- * The checker reads `../reference/components.json` beside itself; fetched alone it runs a PARTIAL
+ * The checker reads `../reference/layouts.json` beside itself; fetched alone it runs a PARTIAL
  * check and says so. Found by downloading it from the docs preview the way an agent would.
  */
 const CHECKER_FETCH = [
   'mkdir -p lattice/review lattice/reference',
   'curl -fsSL https://lattice.style/agents/review/check.mjs -o lattice/review/check.mjs',
-  'curl -fsSL https://lattice.style/agents/reference/components.json -o lattice/reference/components.json',
+  'curl -fsSL https://lattice.style/agents/reference/layouts.json -o lattice/reference/layouts.json',
   'node lattice/review/check.mjs deck.md',
 ].join('\n');
 
@@ -1978,8 +1978,8 @@ function renderDoc() {
     '',
     '| What you see | What to fix |',
     '|---|---|',
-    '| The render stops with `unknown palette` | `theme:` names a palette that does not exist. The message lists the real ones |',
-    '| A layout comes out as a plain list | The slide is not in that layout\'s Markdown shape. Copy the skeleton from its file in `components/` again; `check.mjs` names the slide |',
+    '| The render stops with `unknown palette` | `palette:` names a palette that does not exist. The message lists the real ones |',
+    '| A layout comes out as a plain list | The slide is not in that layout\'s Markdown shape. Copy the skeleton from its file in `layouts/` again; `check.mjs` names the slide |',
     '| `⚠ OVERFLOW` in the output | A slide holds more than fits. Split it, or cut words; the layout\'s file gives its capacity |',
     '',
     '## Handing the deck to someone who uses Marp',
@@ -2076,7 +2076,7 @@ function exportToMarpDoc() {
     '| In the deck | Why |',
     '|---|---|',
     '| `marp: true` in the front matter | Without it marp-cli treats the file as plain Markdown |',
-    '| `theme: cuoio` — a palette your renderer registered | An unregistered name falls back to plain Marp, silently |',
+    '| `palette: cuoio` — a palette your renderer registered | An unregistered name falls back to plain Marp, silently |',
     '| `---` alone on a line between slides | This is the slide separator; front matter ends with one too |',
     '| `<!-- _class: NAME -->` at the top of each slide | Picks the layout. One per slide |',
     `| the ${numberWord(RUNTIME_SCRIPT_NAMES.length)} runtime \`<script>\` tags, at the **bottom** | Marp emits raw HTML in document order — at the top they land inside slide 1 and print as text |`,
@@ -2435,14 +2435,14 @@ function starterDeck() {
 }
 
 /**
- * Re-point a component doc's sibling links for life inside a BUNDLE.
+ * Re-point a layout doc's sibling links for life inside a BUNDLE.
  *
  * `relocate()` rewrites the repo's `../../<bucket>/<name>/<name>.docs.md` links to
- * `./<name>.md`, which resolves in the flat `components/` folder. Concatenated
+ * `./<name>.md`, which resolves in the flat `layouts/` folder. Concatenated
  * into a bundle those become 244 links to files that are not there — the kit's
  * own link test caught it, which is the whole reason that test exists.
  *
- * In-bundle targets become anchors (each component is a `##` heading here).
+ * In-bundle targets become anchors (each layout is a `##` heading here).
  * Out-of-bundle targets lose the link and keep the name as code: a reader can
  * still see which layout is being recommended, and there is no dead link
  * promising a file that a flat uploader was never given.
@@ -2464,7 +2464,7 @@ function rewireBundleLinks(text, members) {
  * are all untitled is worse to retrieve from than no bundle at all.
  *
  * The fence tracker counts ``` and ~~~ runs so a `#` inside a skeleton (every
- * component doc has several) is left as authored. It does not model a longer
+ * layout doc has several) is left as authored. It does not model a longer
  * fence closing a shorter one; nothing in the tree nests them.
  */
 function demote(text, n) {
@@ -2487,7 +2487,7 @@ function demote(text, n) {
 /**
  * One page per DESTINATION — the layer the kit did not have.
  *
- * The old tree cut at the top by KIND OF DOCUMENT (authoring / components /
+ * The old tree cut at the top by KIND OF DOCUMENT (authoring / layouts /
  * skills / review / reference). That is the writer's mental model. A reader
  * arrives knowing one thing about themselves — where they are putting this — and
  * had no row to stand on.
@@ -2673,7 +2673,7 @@ const DESTINATIONS = [
  * ten. The layout bundles group by BUCKET because that is the axis a reader picks
  * on; splitting evenly by byte size would put `quote` and `radar` in one file.
  *
- * Component sections stay at `##` inside a bundle on purpose: heading-structured
+ * Layout sections stay at `##` inside a bundle on purpose: heading-structured
  * splitting is what makes a Markdown bundle retrieve well, and `##` is the
  * boundary a chunker keys on. Each section is self-contained — nothing in one
  * depends on having read the one above it.
@@ -2712,7 +2712,7 @@ function uploadBundles(components, files, examples, layoutCount) {
       '',
       ...fenced(FRONT_MATTER.join('\n')),
       '',
-      '`theme:` picks the palette (`cuoio` is the default) and `color-mode: dark` gives the',
+      '`palette:` picks the palette (`cuoio` is the default) and `color-mode: dark` gives the',
       'dark version.',
       '',
       '## What a good deck looks like',
@@ -2736,13 +2736,13 @@ function uploadBundles(components, files, examples, layoutCount) {
     blurb: `Which of the ${layoutCount} layouts to use, by intent — and which to use instead when yours is the wrong fit.`,
     body: [
       ...header('Pick a layout', 'Match your intent to a layout, then count your content against its capacity.', []),
-      demote(txt(`${COMPONENTS}/README.md`).replace(/^# .*\n/, ''), 1),
+      demote(txt(`${LAYOUTS}/README.md`).replace(/^# .*\n/, ''), 1),
       '',
       '---',
       '',
       '# The same catalog as one table',
       '',
-      demote(txt(`${COMPONENTS}/_index.md`).replace(/^# .*\n/, ''), 1),
+      demote(txt(`${LAYOUTS}/_index.md`).replace(/^# .*\n/, ''), 1),
       '',
     ].join('\n'),
   });
@@ -2894,7 +2894,7 @@ function skillReferences(files) {
 
 /**
  * The skill's references stand alone (engineering/decisions/2026-12-05-portable-skills.md): the
- * upload bundles they re-project point at kit files beside them (`components/<name>.md`,
+ * upload bundles they re-project point at kit files beside them (`layouts/<name>.md`,
  * `review/check.mjs`, `render/…`), which a plugin or a repo drop-in does not carry. Each pointer
  * becomes the npm CLI command that prints the same thing. Every rewrite must match: a bundle that
  * changes its wording fails the build here instead of shipping a dead pointer.
@@ -2903,26 +2903,26 @@ const CLI = 'npx @laticent/lattice';
 const SKILL_REWRITES = {
   common: [
     [/```sh\nnode review\/check\.mjs your-deck\.md {3}# from the kit root\n```\n\nNo kit on disk\?[\s\S]*?node lattice\/review\/check\.mjs deck\.md\n```\n/, `\`\`\`sh\n${CLI} lint your-deck.md\n\`\`\`\n`],
-    ["Copy the skeleton from its file in `components/` again; `check.mjs` names the slide", `Print its skeleton again with \`${CLI} layouts skeleton <name>\`; \`lattice lint\` names the slide`],
+    ["Copy the skeleton from its file in `layouts/` again; `check.mjs` names the slide", `Print its skeleton again with \`${CLI} layouts skeleton <name>\`; \`lattice lint\` names the slide`],
     ["the layout's file gives its capacity", `\`${CLI} layouts\` gives its capacity`],
     ["The kit's\n`render/lattice-export-to-marp.md` explains what the bundle carries and how to do it\nby hand.", 'The bundle carries the deck, its theme and its assets.'],
   ],
   'writing-a-deck.md': [
     [/\nSource: `lib\/authoring\/deck-canon\.js`\. Generated by `tools\/build-agent-kit\.mjs`\.\n/, '\n'],
     [/\nSource: `docs\/src\/lib\/mastro-knowledge\.js` \(`AUTHORING_RULES`\)\.\n/, '\n'],
-    ["> you open next** (`components/<name>.md`) — or `authoring/primer.md`, which carries\n> every layout skeleton in one document.", `> you print next** with \`${CLI} layouts docs <name>\`, or its starting slide with\n> \`${CLI} layouts skeleton <name>\`.`],
+    ["> you open next** (`layouts/<name>.md`) — or `authoring/primer.md`, which carries\n> every layout skeleton in one document.", `> you print next** with \`${CLI} layouts docs <name>\`, or its starting slide with\n> \`${CLI} layouts skeleton <name>\`.`],
   ],
   'pick-a-layout.md': [
-    ['One file per component. Open the one you picked and it tells you everything: slots,\nvariants, budgets, common mistakes, the data shape.', `Each layout has its own docs: \`${CLI} layouts docs <name>\` prints its slots,\nvariants, budgets, common mistakes and data shape.`],
+    ['One file per layout. Open the one you picked and it tells you everything: slots,\nvariants, budgets, common mistakes, the data shape.', `Each layout has its own docs: \`${CLI} layouts docs <name>\` prints its slots,\nvariants, budgets, common mistakes and data shape.`],
     [/2\. Open `<name>\.md` — median [^\n]* tokens\./, `2. Read its docs with \`${CLI} layouts docs <name>\`, and start from\n   \`${CLI} layouts skeleton <name>\`.`],
     ['plus the rules in `../authoring/rules.md`.', 'plus the rules in `writing-a-deck.md` § The mechanics.'],
     [/`_index\.md` \([^)]*\) is the same catalog as a flat, greppable table —\nreach for it when you want to search by tag or capacity rather than browse by intent\./, `\`${CLI} layouts\` is the same catalog as a flat list with capacity —\nreach for it when you want to search rather than browse by intent.`],
     ['Author the slide against that file, plus', 'Author the slide against those docs, plus'],
-    [/Generated by `tools\/build-docs-portal\.js` from the component manifests — do not edit\nby hand\. /, ''],
-    [/\*\*How to use this file\.\*\*[\s\S]*?this file is not a substitute for it\./, `**How to use this table.** Skim or search it, pick a component, then print its docs with\n\`${CLI} layouts docs <name>\` for slots, skeleton, variants and anti-patterns — always\nread them before you write the slide. \`${CLI} layouts --json\` is the machine record.`],
-    [/`lib\/base\/base\.docs\.md` § "Two components on one slide — pane layouts" is the\ncontract, and `components\.json` says which components go in a pane and at what share\./, `\`${CLI} layouts docs base\` § "Two components on one slide — pane layouts"\nis the contract.`],
+    [/Generated by `tools\/build-docs-portal\.js` from the layout manifests — do not edit\nby hand\. /, ''],
+    [/\*\*How to use this file\.\*\*[\s\S]*?this file does not replace it\./, `**How to use this table.** Skim or search it, pick a layout, then print its docs with\n\`${CLI} layouts docs <name>\` for slots, skeleton, variants and anti-patterns — always\nread them before you write the slide. \`${CLI} layouts --json\` is the machine record.`],
+    [/`lib\/base\/base\.docs\.md` § "Two layouts on one slide — pane layouts" is the\ncontract, and `layouts\.json` says which layouts go in a pane and at what share\./, `\`${CLI} layouts docs base\` § "Two layouts on one slide — pane layouts"\nis the contract.`],
     [' (`lib/plugins/`):', ':'],
-    [/is in the component’s `\.docs\.md`, which you should always open before\nwriting the slide anyway\./, `is in its docs (\`${CLI} layouts docs <name>\`), which you should always read\nbefore writing the slide anyway.`],
+    [/is in the layout’s `\.docs\.md`, which you should always open before\nwriting the slide anyway\./, `is in its docs (\`${CLI} layouts docs <name>\`), which you should always read\nbefore writing the slide anyway.`],
   ],
   'render.md': [],
 };
@@ -3051,7 +3051,7 @@ function rootReadme(files, layoutCount, components) {
   const canonB = bytesOf(files, `${AUTHORING}/deck-canon.md`);
   const rulesB = bytesOf(files, `${AUTHORING}/rules.md`);
   const primerB = bytesOf(files, `${AUTHORING}/primer.md`);
-  const pickB = bytesOf(files, `${COMPONENTS}/README.md`);
+  const pickB = bytesOf(files, `${LAYOUTS}/README.md`);
   return [
     '# Lattice for AI',
     '',
@@ -3066,7 +3066,7 @@ function rootReadme(files, layoutCount, components) {
     `Read [\`start.md\`](./start.md) (${o200kTokens(files.get('start.md').toString('utf8')).toLocaleString('en-US')} tokens). It is the short contract: the file shape, what a`,
     'good deck is, the rules, the common layouts, the modifiers, and how to check and render.',
     `[\`layouts.md\`](./layouts.md) (${o200kTokens(files.get('layouts.md').toString('utf8')).toLocaleString('en-US')} tokens) has every layout, part and skeleton. Then open`,
-    '`components/<name>.md` for each layout you use.',
+    '`layouts/<name>.md` for each layout you use.',
     '',
     '## Setting the kit up in a product',
     '',
@@ -3097,9 +3097,9 @@ function rootReadme(files, layoutCount, components) {
     `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{…}\` records |`,
     `| [\`${RENDER}/\`](./${RENDER}/) | How to turn a finished \`.md\` into a PDF |`,
     `| [\`${REVIEW}/\`](./${REVIEW}/) | A runnable checker — code, not a model |`,
-    `| [\`${COMPONENTS}/\`](./${COMPONENTS}/) | The deep reference — all ${layoutCount} layouts, one file each |`,
+    `| [\`${LAYOUTS}/\`](./${LAYOUTS}/) | The deep reference — all ${layoutCount} layouts, one file each |`,
     `| [\`${AUTHORING}/\`](./${AUTHORING}/) | The canon, the rules, the modifiers, the full primer |`,
-    `| [\`${SKILLS}/\`](./${SKILLS}/) | Creating a new theme, component, finish or lens from blank |`,
+    `| [\`${SKILLS}/\`](./${SKILLS}/) | Creating a new theme, layout, finish or lens from blank |`,
     `| [\`${REFERENCE}/\`](./${REFERENCE}/) | Machine catalogs, for building a tool |`,
     '',
     'The last four are the **library** — one topic per file, for a reader who can fetch a',
@@ -3114,9 +3114,9 @@ function rootReadme(files, layoutCount, components) {
     `| \`layouts.md\` — all ${layoutCount} layouts, every part and skeleton (exact o200k count) | ${o200kTokens(files.get('layouts.md').toString('utf8')).toLocaleString('en-US')} |`,
     `| \`${PASTE}/lattice-instructions-solo.md\` — 19 layouts, self-contained, for a small model | ${fmtTok(bytesOf(files, `${PASTE}/lattice-instructions-solo.md`))} |`,
     `| the authoring path: canon → rules → picker | **${fmtTok(canonB + rulesB + pickB)}** once |`,
-    `| …then one \`${COMPONENTS}/<name>.md\` per layout you use | + ${fmtTok(compMedian)} each |`,
+    `| …then one \`${LAYOUTS}/<name>.md\` per layout you use | + ${fmtTok(compMedian)} each |`,
     `| drafting a whole deck in one pass: canon → primer | ${fmtTok(canonB + primerB)} |`,
-    `| creating a theme, component, finish or lens | ${skillsRange(files)} |`,
+    `| creating a theme, layout, finish or lens | ${skillsRange(files)} |`,
     '',
     'The per-layout row is the one that matters: a nine-slide deck reads nine of those files,',
     'so the fixed figure alone describes a one-slide deck and understates a real one by about 3x.',
@@ -3147,7 +3147,7 @@ function rootReadme(files, layoutCount, components) {
  * the skeletons of the common layouts. It was start.md's body until the owner set start.md's
  * budget in tokens (2026-11-27); every gate that guarded that body now guards this file
  * (test/unit/tools/agent-kit-structure.test.js). Each section is a file the kit already builds
- * or a field of components.json, so it cannot disagree with the rest of the kit.
+ * or a field of layouts.json, so it cannot disagree with the rest of the kit.
  */
 /** Chart skeletons layouts.md adds after the solo layouts: the commonest two, a part of a whole and a ranking. */
 const START_CHART_SKELETONS = ['bar', 'piechart'];
@@ -3188,7 +3188,7 @@ const BUCKET_ORDER = [
   ['code', 'Source code'],
   ['legal', 'Legal and policy'],
   ['connect', 'People and contact'],
-  ['layout', 'Two components on one slide'],
+  ['arrangement', 'Two layouts on one slide'],
 ];
 
 function layoutsDoc(files, cat) {
@@ -3196,7 +3196,7 @@ function layoutsDoc(files, cat) {
     const raw = files.get(rel);
     if (!raw) throw new Error(`build-agent-kit: layouts.md needs ${rel}, which is not built yet.`);
     // start.md sits at the kit root, so a relative link in a section copied from a subfolder
-    // (authoring/modifiers.md's `../reference/components.json`) is re-based to the root.
+    // (authoring/modifiers.md's `../reference/layouts.json`) is re-based to the root.
     const dir = path.posix.dirname(rel);
     const rebased = proseOnly(dropPlainRecord(raw.toString('utf8')), (prose) =>
       prose.replace(/\]\((?!https?:|#|mailto:|sample:)([^)\s]+)\)/g, (_m, href) => {
@@ -3221,7 +3221,7 @@ function layoutsDoc(files, cat) {
       const blocks = c.authoring?.blocks || [];
       const missing = ['key-insight', 'below-note'].filter((b) => !blocks.includes(b));
       const noBlocks = missing.length ? ` No ${missing.map((b) => (b === 'key-insight' ? 'key insight' : 'below-note')).join(' or ')}.` : '';
-      layoutRows.push(`- [\`${c.name}\`](./${COMPONENTS}/${c.name}.md): ${firstSentence(c.purpose || c.description)}${capacityNote(c)}${words}${variants}${noBlocks}`);
+      layoutRows.push(`- [\`${c.name}\`](./${LAYOUTS}/${c.name}.md): ${firstSentence(c.lead || c.description)}${capacityNote(c)}${words}${variants}${noBlocks}`);
     }
     layoutRows.push('');
   }
@@ -3340,7 +3340,7 @@ function layoutsDoc(files, cat) {
  * from DECK_SETTINGS (a renamed key flows through; a missing one fails the build), each
  * slide record is written by lib/core/meta-comment.mjs `metaClass`, the note names are
  * lib/core/meta-keys.mjs `NOTE_NAMES`, the skeletons and the layout lines come from
- * components.json, the canon is DECK_CANON_SHORT, the rules are `essentials()`, and the
+ * layouts.json, the canon is DECK_CANON_SHORT, the rules are `essentials()`, and the
  * modifier groups are UNIVERSAL_GROUPS. What stays in words is each item's one-line job.
  */
 const START_TOKEN_MAX = 990;
@@ -3375,7 +3375,7 @@ function liveSetting(key) {
 
 /** The front-matter block every deck opens with, each key read from DECK_SETTINGS. */
 function frontMatterLines() {
-  const theme = liveSetting('theme');
+  const theme = liveSetting('palette');
   const pages = liveSetting('pagination');
   return ['---', `${theme.key}: ${theme.default}`, `${pages.key}: true`, '---'];
 }
@@ -3450,9 +3450,9 @@ function startRules(rules) {
 
 function startDoc(cat) {
   const { DECK_CANON_SHORT } = require(path.join(ROOT, 'lib', 'authoring', 'deck-canon.js'));
-  const { UNIVERSAL_GROUPS } = require(path.join(ROOT, 'lib', 'components', 'index.js'));
+  const { UNIVERSAL_GROUPS } = require(path.join(ROOT, 'lib', 'layouts', 'index.js'));
   const { COLOR_MODE_NAMES } = require(path.join(ROOT, 'lib', 'core', 'resolve-color-mode.js'));
-  const theme = liveSetting('theme');
+  const theme = liveSetting('palette');
   const mode = liveSetting('color-mode');
   const dark = COLOR_MODE_NAMES.includes('dark') ? 'dark' : COLOR_MODE_NAMES.at(-1);
   // The canon says both bookends carry `silent`, so start.md's deck writes it on their records
@@ -3464,11 +3464,11 @@ function startDoc(cat) {
     return [metaClass(`${n} silent`), ...rest].join('\n');
   };
   const deck = `${frontMatterLines().join('\n')}\n\n${START_DECK.map((n) => (START_BOOKENDS.includes(n) ? withSilent(n) : skeletonFor(cat, n))).join('\n\n---\n\n')}`;
-  // The short canon, less its RIGHT COMPONENT bullet: section 4 is that bullet, as a list.
-  // The short canon, less two bullets: RIGHT COMPONENT (section 4 is that bullet, as a list) and
+  // The short canon, less its RIGHT LAYOUT bullet: section 4 is that bullet, as a list.
+  // The short canon, less two bullets: RIGHT LAYOUT (section 4 is that bullet, as a list) and
   // CARD-style (section 3's nest rule says it, naming the layouts lint holds to it).
   const canonAll = DECK_CANON_SHORT.split('\n').slice(1);
-  const canonDrops = [/^• RIGHT COMPONENT/, /^• CARD-style/];
+  const canonDrops = [/^• RIGHT LAYOUT/, /^• CARD-style/];
   for (const re of canonDrops) {
     if (canonAll.filter((l) => re.test(l)).length !== 1) throw new Error(`build-agent-kit: start.md drops the canon bullet matching ${re}, which no longer matches exactly one line.`);
   }
@@ -3518,7 +3518,7 @@ function startDoc(cat) {
     '',
     ...layouts,
     '',
-    `Skeletons: components/NAME.md. Nothing fits? \`content\` or \`list\`; never invent a name.`,
+    `Skeletons: layouts/NAME.md. Nothing fits? \`content\` or \`list\`; never invent a name.`,
     '',
     '## 5. Modifiers',
     '',
@@ -3622,8 +3622,8 @@ async function buildKit() {
       missing.push(c.file);
       continue;
     }
-    // Markdown catalogs get the same relocation as the component docs — the
-    // pick list is generated for repo users and hands out a `lib/components/...`
+    // Markdown catalogs get the same relocation as the layout docs — the
+    // pick list is generated for repo users and hands out a `lib/layouts/...`
     // path. JSON is machine input and is copied byte-for-byte.
     files.set(c.to, c.file.endsWith('.json') ? readFileSync(src) : Buffer.from(relocate(readFileSync(src, 'utf8')), 'utf8'));
   }
@@ -3651,14 +3651,14 @@ async function buildKit() {
   files.set('NOTICE.md', Buffer.from(noticeDoc(checker), 'utf8'));
   files.set('THIRD-PARTY-LICENSES.txt', Buffer.from(thirdPartyLicenses(checker), 'utf8'));
 
-  const components = componentDocs();
-  const componentCount = components.filter((c) => !c.family).length;
-  if (componentCount !== layoutCount) {
+  const components = layoutDocs();
+  const layoutDocCount = components.filter((c) => !c.family).length;
+  if (layoutDocCount !== layoutCount) {
     process.stderr.write(
-      `[build-agent-kit] warning: ${layoutCount} layouts in the catalog but ${componentCount} component docs found.\n`,
+      `[build-agent-kit] warning: ${layoutCount} layouts in the catalog but ${layoutDocCount} layout docs found.\n`,
     );
   }
-  for (const c of components) files.set(`${COMPONENTS}/${c.name}.md`, c.body);
+  for (const c of components) files.set(`${LAYOUTS}/${c.name}.md`, c.body);
   const plugins = pluginDocs();
   for (const p of plugins) files.set(`plugins/${p.name}.md`, p.body);
   for (const u of universalDocs()) files.set(u.rel, Buffer.from(u.body, 'utf8'));
@@ -3685,13 +3685,13 @@ async function buildKit() {
   files.set(`${SKILLS}/README.md`, Buffer.from(skillsReadme(skills), 'utf8'));
 
   // Local bootstraps. Order matters: each quotes sizes of files already set.
-  files.set(`${COMPONENTS}/README.md`, Buffer.from(componentsReadme(components, files), 'utf8'));
+  files.set(`${LAYOUTS}/README.md`, Buffer.from(componentsReadme(components, files), 'utf8'));
   files.set(`${AUTHORING}/README.md`, Buffer.from(authoringReadme(files, layoutCount), 'utf8'));
   files.set(`${REFERENCE}/README.md`, Buffer.from(referenceReadme(files), 'utf8'));
   files.set(`${REVIEW}/README.md`, Buffer.from(reviewReadme(files), 'utf8'));
 
   // ── Editions ──────────────────────────────────────────────────────────────
-  // Built AFTER the catalogs and the component docs, because every one of them
+  // Built AFTER the catalogs and the layout docs, because every one of them
   // reads a skeleton, a size or a name out of what is already in `files`.
   const cat = catalogOf(files);
   const traps = reviewerTraps();

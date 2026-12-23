@@ -11,7 +11,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Both were attributed to a Chromium engine quirk in the "Marp for VS
   Code" extension's bundled webview browser, and gated project-wide via
   HARD RULE #12 (`checkThemeHasSelectors` in `tools/check-ownership.js`,
-  scoped to `themes/*.css`).
+  scoped to `palettes/*.css`).
 - **Why retired:** re-tested empirically against a real, current Chromium
   build (131.0.6778.204 — the same one `lattice.js`/CLI/docs
   playground render with) — both forms behaved exactly per spec, 5/5
@@ -203,10 +203,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   no long-press callout UI, and Chromium never shows it at all.
 - **Cause:** nothing set `user-select` on controls. It is **not** a Tailwind Preflight
   gap — Preflight declares no `user-select` at all. shadcn's primitives each carry the
-  `select-none` *utility* per component, which covers only the components that opted in;
+  `select-none` *utility* per layout, which covers only the layouts that opted in;
   a **hand-rolled** `<button>` (the norm in this codebase) inherits `user-select: text`,
   and iOS answers a long press on selectable text by selecting it.
-- **Fix:** the scoped `.lx-ui` baseline (`docs/src/styles/tailwind.css`, `@layer base`)
+- **Fix:** the scoped `.lx-ui` baseline (`docs/src/components/ui/tokens.css`, `@layer base`)
   sets `user-select: none` + `-webkit-touch-callout: none` on controls — `button` plus
   the ARIA control roles. Scoped to controls on purpose: the same property on `.lx-ui`
   or a wildcard makes the editor, chat transcript and code blocks uncopyable, which is
@@ -240,7 +240,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      utilities, so a dense one-off input can't undercut it;
   2. **each CodeMirror theme carries its own 16px `.cm-content` block**
      (`docs/src/playground/editor.js`, `docs/src/components/studio/editor-theme.ts`)
-     — the scoped theme classes out-specify the global net, so a new CM surface
+     — the scoped palette classes out-specify the global net, so a new CM surface
      MUST copy the block.
   Guard: `docs/e2e/ios-zoom.spec.ts` (touch-emulating; sweeps every mounted text
   control on Studio + Playground and probes the net with a fresh input). The
@@ -251,7 +251,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## Tapping an in-slide link blanks the live preview on iOS
 
 - **Symptom:** On the **/playground** (or Studio filmstrip) on an iPhone,
-  pick a component that carries a real link — the `video` poster is the obvious one
+  pick a layout that carries a real link — the `video` poster is the obvious one
   (a big `<a href="https://youtube…">` tap target), but `contact`/`qr`/`closing`
   links do it too — the slide renders fine, then **tapping the link blanks the whole
   preview** and it never comes back. Desktop Chromium never shows it (it opens a new
@@ -274,7 +274,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   navigated preview frame can't recover. Any new preview builder that renders slide
   links must carry the same guard (the single-slide Studio path,
   `single-slide-render.ts`, scales the iframe ELEMENT rather than each section, but
-  is the same class — add the guard there if a linked component surfaces the blank
+  is the same class — add the guard there if a linked layout surfaces the blank
   in Studio).
 
 ## `fetch('data:…')` fails inside a preview/export document — the CSP, and two things that impersonate a size limit
@@ -331,7 +331,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Firefox: a `srcdoc` set on a frame already in the page gets no service worker
 
-- **Symptom:** offline on Firefox, the Studio preview shows the slide but its runtime, theme fonts and Mermaid never
+- **Symptom:** offline on Firefox, the Studio preview shows the slide but its runtime, palette fonts and Mermaid never
   load (status 0, `NS_ERROR_CONNECTION_REFUSED`), so no fence draws. Inside the frame
   `navigator.serviceWorker.controller` is `null`. Online it looks fine, because the requests reach the network.
 - **Cause:** Gecko gives a `srcdoc` document the page's controller only when `srcdoc` was set BEFORE the frame entered
@@ -592,7 +592,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
   comes out on A4 or Letter portrait with both sides of every slide cut off, slides run together across pages,
-  and dark slides print with a black backdrop and a white corner on page 1.
+  and dark slides print with a black background and a white corner on page 1.
 - **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
   `@page` size and margin, prints a landscape GTK page setup as blank pages, does not break pages between flex or
   grid items, and paints any CSS-filtered box solid black (the finish's blurred clear layer). Two traps for a fix:

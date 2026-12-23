@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: onyx
+palette: onyx
 pagination: true
 footer: "Onyx · secondary + label tiers, light & dark"
 ---

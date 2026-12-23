@@ -21,7 +21,7 @@ const { execFileSync } = require('node:child_process');
 const REPO = path.resolve(__dirname, '../..');
 
 /** The one deck that carries every chart member exactly once. */
-const CHART_GALLERY = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const CHART_GALLERY = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 
 /**
  * The classes a chart <section> carries that are frame chrome rather than the
@@ -40,7 +40,7 @@ const FRAME_CHROME = [
  * snapshot is a second declaration that drifts from the first.
  */
 function declaredMarks() {
-  const { loadAll } = require(path.join(REPO, 'lib/components'));
+  const { loadAll } = require(path.join(REPO, 'lib/layouts'));
   const byMember = {};
   for (const m of loadAll()) {
     if (m.kernel && Array.isArray(m.kernel.marks)) byMember[m.name] = m.kernel.marks;

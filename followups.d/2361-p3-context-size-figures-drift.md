@@ -10,7 +10,7 @@ swimlane: engineering/development.md
 # Three context-size figures have drifted past the budgets they cite
 
 why now   — `dist/engineering/gotchas.md` measures 18.0k o200k tokens against its own 10k
-            read-whole budget (the tiering note says 7k). `dist/docs/components.pick.md` is 5.9k
+            read-whole budget (the tiering note says 7k). `dist/docs/layouts.pick.md` is 5.9k
             (the note says 3.8k). The decisions index `dist/engineering/decisions.md` is 56.8k
             (`development.md` §Context cost says ~36k). The size gates are per row, and the one
             total-size gate covers only CLAUDE.md, so none of this fails (chapter 4 §2.1).

@@ -15,7 +15,7 @@ The live preview (`DeckPreview` → `single-slide-render.ts`) coalesced per-keys
 edits with a **140ms trailing debounce** (`setTimeout(paint, 140)`, added
 2026-06-29). That debounce was correct *when it was written*: each keystroke then
 cost a full engine render (~38ms) **plus** a full `srcdoc` write that re-parsed the
-560KB theme sheet (~485ms on a throttled phone). Coalescing a burst into one trailing
+560KB palette sheet (~485ms on a throttled phone). Coalescing a burst into one trailing
 render was the only way to keep the main thread free.
 
 **Two later wins invalidated the premise** (both in `2026-07-11-preview-performance-diagnosis.md`):
@@ -90,7 +90,7 @@ dirty; the loop consumes).
 - The coalesce count the perf overlay's COALESCE chip reads is preserved (stamped on
   the host at commit time, consumed synchronously by `renderInto`).
 
-**Prop change (breaking for the component's internal callers only):** `debounceMs?:
+**Prop change (breaking for the layout's internal callers only):** `debounceMs?:
 number` → `coalesce?: boolean`. The five interactive hosts (`StudioShell`,
 `Fabricate` ×2, `LayoutStudio`, `FinishStudio`) pass `coalesce`; static hosts (landing,
 showcases) omit it and stay eager (a one-shot render — their `sample` never changes).
@@ -114,9 +114,9 @@ A pure rAF loop is right *only for the hosts whose edits hit the patch path.* Th
 fast-path (`single-slide-render.ts`) is taken **only when the render signature is
 unchanged**, and that sig hashes `extraCss` + `extraTheme.css`. So a host whose *primary
 input is those props* — **FinishStudio** (slider/joystick → `previewCss`), **Fabricate**
-(color edits → `derived.css`), **LayoutStudio** (component CSS → `extraCss`) — changes
+(color edits → `derived.css`), **LayoutStudio** (layout CSS → `extraCss`) — changes
 the sig on **every** edit and **never** patches: every render is a full `srcdoc` rewrite
-(the iframe reparses the ~560KB theme sheet, ~485ms at 4× CPU). Rendering *that* every
+(the iframe reparses the ~560KB palette sheet, ~485ms at 4× CPU). Rendering *that* every
 frame during a continuous **slider drag** would strobe the iframe and saturate the main
 thread — strictly worse than the debounce it replaced, which rendered once at the pause.
 Only **StudioShell** (markdown edits → stable sig → patch) matched the ~2ms premise.
@@ -140,7 +140,7 @@ bundle/theme fetch can't wedge the preview forever (red-team Finding 2).
 > behind the startup's own full write, seconds after it ended. Desktop, Chromium, five matched
 > runs: the first press took 177 ms to the next slide (110–193) before and 94 ms (94–110) after.
 
-## Maker-checker (HARD RULE, shared component → 5 hosts)
+## Maker-checker (HARD RULE, shared layout → 5 hosts)
 
 An independent checker traced the scheduler state machine and confirmed it is
 **lost-update-free and wedge-free** (the `dirty`/`inFlight` clears are synchronous and

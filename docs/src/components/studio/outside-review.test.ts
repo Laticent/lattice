@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyChoices, parseReview, reviewRows, slidesOf } from './outside-review';
 
-const deck = (...s: string[]) => `---\ntheme: lattice\n---\n\n${s.join('\n\n---\n\n')}\n`;
+const deck = (...s: string[]) => `---\npalette: lattice\n---\n\n${s.join('\n\n---\n\n')}\n`;
 
 describe('outside-edit review rows', () => {
 	it('reads written slides, front matter apart', () => {
@@ -33,7 +33,7 @@ describe('applying the choices', () => {
 		const out = applyChoices(after, after, rows, rows.map(() => 'lattice'));
 		expect(slidesOf(out.text)).toEqual(slidesOf(before));
 		expect(out.skipped).toBe(0);
-		expect(out.text.startsWith('---\ntheme: lattice\n---')).toBe(true);
+		expect(out.text.startsWith('---\npalette: lattice\n---')).toBe(true);
 	});
 
 	it("Drive's side changes nothing; a mix applies row by row", () => {

@@ -35,7 +35,7 @@ the floor every Phase 2 tier degrades back to. Concretely, these exist:
     **keyword** retrieval over the catalog → outline → scaffold.
 - **Data shipped in the page** (`#db-data` JSON island): `lintVocab`
   (`{names,modifiers}`) and `catalog` (`{name,bucket,tags,skeleton}` per
-  component), both computed at docs-build time from the manifests.
+  layout), both computed at docs-build time from the manifests.
 - **Engine import works in the browser** — `astro.config.mjs` already applies
   Vite's CJS transform to `lib/authoring/lint-core.js`; the same mechanism covers
   any new CJS engine import.
@@ -67,10 +67,10 @@ From proposal §5 — do not relitigate, just implement:
   `complete()` initially routes straight to the **deterministic floor** (returns
   templated text) so nothing regresses.
 - **Use it:** upgrade `createOnboarding` retrieval from keyword-overlap to
-  **embedding cosine similarity** over the catalog (embed each component's
+  **embedding cosine similarity** over the catalog (embed each layout's
   name+tags+when once, cache; embed the user's answers; rank). Gate behind "if
   embeddings ready, else keyword" so the floor still works.
-- **Acceptance:** onboarding suggests visibly better-fitting components for
+- **Acceptance:** onboarding suggests visibly better-fitting layouts for
   free-text input; works (keyword fallback) before the model loads; no WebGPU
   required.
 

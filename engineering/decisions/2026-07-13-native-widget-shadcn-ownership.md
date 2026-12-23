@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Widget styling splits into TWO layers that don't compete. Layer 1 — global/UA surfaces (the document scrollbar, color-scheme, ::selection, caret, ::placeholder, the focus ring on un-wrapped prose, the mobile tap flash, ::target-text) — is owned by docs/src/styles/native-widgets.css because no React component can mount on a document-root property or a UA pseudo-element; it is also the FOUNDATION shadcn sits on (color-scheme + root accent-color are prerequisites for shadcn to render right in dark mode). Layer 2 — composite interactive controls (select, dialog, slider, switch, tabs…) — is shadcn's job, themed through the @theme inline bridge in tailwind.css (--color-primary → var(--accent), etc.), and we have DRIFTED: we own ui/select.tsx yet still ship native <select> in several surviving surfaces, plus six hand-rolled role="switch" toggles that duplicate a missing ui/switch.tsx. This note carries the full native/hand-rolled → shadcn catalog, the standing rule (no NEW native composite control; reach for ui/*; theme by extending the bridge, not per-widget CSS), the four missing primitives to build (switch, checkbox, radio-group, toggle-group), and the phased migration plan. Frozen surfaces (Drawing Board, Workbench) are excluded per 2026-07-03-studio-succession.md.
+summary: Widget styling splits into TWO layers that don't compete. Layer 1 — global/UA surfaces (the document scrollbar, color-scheme, ::selection, caret, ::placeholder, the focus ring on un-wrapped prose, the mobile tap flash, ::target-text) — is owned by docs/src/styles/native-widgets.css because no React component can mount on a document-root property or a UA pseudo-element; it is also the FOUNDATION shadcn sits on (color-scheme + root accent-color are prerequisites for shadcn to render right in dark mode). Layer 2 — composite interactive controls (select, dialog, slider, switch, tabs…) — is shadcn's job, themed through the @theme inline bridge in tailwind.css (--color-primary → var(--accent), etc.), and we have DRIFTED: we own ui/select.tsx yet still ship native <select> in several surviving surfaces, plus six hand-rolled role="switch" toggles that duplicate a missing ui/switch.tsx. This note carries the full native/hand-rolled → shadcn catalog, the standing rule (no NEW native composite control; reach for ui/*; palette by extending the bridge, not per-widget CSS), the four missing primitives to build (switch, checkbox, radio-group, toggle-group), and the phased migration plan. Frozen surfaces (Drawing Board, Workbench) are excluded per 2026-07-03-studio-succession.md.
 ---
 
 # Native-widget ownership — two layers, and mapping what we roll our own onto shadcn (2026-07-13)
@@ -25,8 +25,8 @@ re-rolling controls shadcn already gives us.
 
 ### Layer 1 — global / UA surfaces → `docs/src/styles/native-widgets.css`
 
-Browser-drawn surfaces that **no component can own**, because they apply to the
-document root, to markdown/prose the site never wraps in a component, or they are
+Browser-drawn surfaces that **no layout can own**, because they apply to the
+document root, to markdown/prose the site never wraps in a layout, or they are
 UA pseudo-elements with no DOM node to mount React on:
 
 - the **document / window scrollbar** + `color-scheme` (root);
@@ -34,7 +34,7 @@ UA pseudo-elements with no DOM node to mount React on:
 - `-webkit-tap-highlight-color` (mobile tap flash);
 - the `:focus-visible` ring on **un-wrapped** focusables (prose links, markdown,
   `summary`, native inputs) — written `:where(...)` at ~zero specificity so a
-  component's own focus ring always wins.
+  layout's own focus ring always wins.
 
 There is no `<Selection>` or `<Scrollbar>` primitive. In-component scrolling is a
 real exception — Radix `ui/scroll-area.tsx` owns overflow *inside* an island —
@@ -54,7 +54,7 @@ checkbox… — authored DOM we fully control. **These are shadcn's job**, theme
 through the token bridge in `docs/src/styles/tailwind.css`
 (`2026-06-09-shadcn-migration.md`), NOT by hand-styling native controls.
 
-**How the theme bridge works (the "one place to theme all shadcn").** A single
+**How the palette bridge works (the "one place to palette all shadcn").** A single
 `@theme inline { … }` block aliases shadcn's semantic color tokens onto the live
 Lattice palette tokens on `<html>`:
 
@@ -69,9 +69,9 @@ Because it's `inline`, a palette/mode switch on `<html>` re-resolves every token
 with zero JS. Two deliberate escapes are computed on `:root` (not aliased):
 `--lx-ui-accent` = `color-mix(in oklab, var(--bg-alt), var(--accent) 14%)` (the
 hover/active surface — a direct alias would be invisible on dark palettes) and
-`--lx-ui-destructive` (a hand-picked, WCAG-checked red ramp; `themes/` has no
-destructive token because danger is hue-universal). A **new** component that uses
-existing semantic tokens themes automatically; one needing a new color adds one
+`--lx-ui-destructive` (a hand-picked, WCAG-checked red ramp; `palettes/` has no
+destructive token because danger is hue-universal). A **new** layout that uses
+existing semantic tokens palettes automatically; one needing a new color adds one
 alias line to `@theme inline` (or an `--lx-ui-*` helper first if palette-blind).
 
 **Gotchas** (from the audit): Preflight is deliberately OFF (a guard test
@@ -122,7 +122,7 @@ migration work on either — their native selects/drawers/tab-strips stay.
 1. **No NEW native composite control.** A new `<select>`, checkbox, radio, tab
    strip, dropdown menu, modal, toggle, or combobox reaches for the `ui/*`
    primitive. If the primitive is missing (§B), build it in `ui/` first.
-2. **Theme by extending the bridge, not per-widget CSS.** Colors come from the
+2. **Palette by extending the bridge, not per-widget CSS.** Colors come from the
    `@theme inline` map in `tailwind.css` → Lattice palette tokens. Don't
    hand-tint a shadcn component.
 3. **Layer 1 stays in `native-widgets.css`** — it is not "rolling our own"; it's
@@ -199,7 +199,7 @@ A migration only ships when it (a) reaches for the RIGHT primitive (a segmented
 pick-one is `radio-group`, a zero-or-one chip set is `toggle-group`, a swatch row
 is neither), (b) does NOT regress an intentional SSR/no-JS/crawlable surface, and
 (c) can be verified on the real surface. "Migrate everything native" is not the
-goal; "share the right component where it's a genuine, verifiable improvement" is.
+goal; "share the right layout where it's a genuine, verifiable improvement" is.
 
 ## Batch outcome — 2026-07-14 (b): tooltip + separator + kbd
 
@@ -350,7 +350,7 @@ omitted the `padding: 0` / `margin: 0` Preflight zeroes on `button/input/select/
 2026-07-28: the reset is no longer a strict subset. #1216 added `user-select`/`-webkit-touch-callout`
 on controls — declarations Preflight does NOT carry — so "is it in Preflight?" is no longer the test
 for what belongs in this block. The test is whether the property is one a CONTROL needs and no
-per-component convention reliably supplies.)* So the UA
+per-layout convention reliably supplies.)* So the UA
 default button padding (~1px 6px) survived; the Switch was the only control whose geometry depended on
 it (absolute thumb translate from the padded edge — checkbox/radio/icon-buttons *center* their content
 so symmetric padding doesn't shift it; Button/Toggle/Select-trigger set explicit padding; the Slider

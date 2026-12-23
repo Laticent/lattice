@@ -1,8 +1,8 @@
 # Categorical texture — the canonical model
 
 Texture is the **non-color channel** that lets a deck tell categories apart when
-hue can't carry it alone: a monochrome theme (onyx), a near-monochrome brand
-(concrete), a color-vision-deficient palette (the a11y-* themes), or black-and-white
+hue can't carry it alone: a monochrome palette (onyx), a near-monochrome brand
+(concrete), a color-vision-deficient palette (the a11y-* palettes), or black-and-white
 print. Each category slot gets a distinct repeating **pattern** instead of relying on
 its fill color. This is the M1 redundant-encoding mechanism from
 `engineering/decisions/2026-06-16-cvd-redundant-encoding.md`.
@@ -18,7 +18,7 @@ this page + the source win.
 | **texture** | the channel — fill a shape with a repeating pattern tile, not a flat color | `--cat-N-texture`, `lib/core/accessibility-textures.js` |
 | **tile** | one 8×8 pattern (a `<pattern>` element) | one entry in a family array |
 | **family** | a named collection of tiles with a shared visual language | `GEOMETRIES` (generic), `CONCRETE_GEOMETRIES` (concrete) |
-| **set** | a family instantiated with a theme's color ramp, emitted with an id prefix | `latt-onyx-tex-*`, etc. |
+| **set** | a family instantiated with a palette's color ramp, emitted with an id prefix | `latt-onyx-tex-*`, etc. |
 
 "Motif" is **not** a texture term — it belongs to the *finish* subsystem (watermark
 marks). Don't reintroduce it here. There is no separate "texture engine" and "motif
@@ -67,20 +67,20 @@ with no matching `<pattern>` is an unresolvable paint server, which SVG renders
 as **default black**. Every fallback in this layer therefore errs toward
 emitting more.
 
-Before this, every page shipped all 92 patterns — 28,490 B — whatever its theme.
+Before this, every page shipped all 92 patterns — 28,490 B — whatever its palette.
 A deck on `indaco` now ships 20.
 
 **The two call sites reach the same answer by different routes:**
 
 | Site | Where its CSS comes from | Fallback trigger |
 |---|---|---|
-| `lattice.js` | the assembled deck `<style>` (theme chain + layout sheet, post-`sanitizeStyleText`) **plus the slide markup**, since a deck may write its own inline SVG | never — it holds the whole document |
+| `lattice.js` | the assembled deck `<style>` (palette chain + layout sheet, post-`sanitizeStyleText`) **plus the slide markup**, since a deck may write its own inline SVG | never — it holds the whole document |
 | `lib/runtime/index.js` | the `<style>` elements' `.textContent` in the live document, plus `[fill*="#latt-"]`-style attributes on the slides | a `<link rel=stylesheet>` (text not in the DOM), or a missing `latt-a11y-tex` **sentinel** |
 
 That sentinel is worth understanding before you touch the runtime half.
 `lib/base/base.print-textures.css` re-points all 12 print slots at
 `latt-a11y-tex-*` and ships inside the engine sheet, so **any** document carrying
-Lattice's CSS contains that id — on every theme. Not finding it does not mean
+Lattice's CSS contains that id — on every palette. Not finding it does not mean
 "this deck needs no textures", it means the stylesheet did not arrive as
 readable `<style>` text. The first cut of the runtime half read it the other way
 and emitted 0 of 92 patterns on such a document; a real-Chromium probe caught it,
@@ -91,8 +91,8 @@ are in the layout sheet for every deck, so a hue-carried palette still ships the
 a11y sets it will need if a slide takes `.print`.
 
 **The runtime's injection is deck-DEPENDENT and therefore re-fires.** It rides
-`runAllContentTransforms()`, so a `theme:` edit in a live preview re-derives the
-defs instead of leaving the new theme's `--cat-N-texture` refs dangling. Only the
+`runAllContentTransforms()`, so a `palette:` edit in a live preview re-derives the
+defs instead of leaving the new palette's `--cat-N-texture` refs dangling. Only the
 docs-site builders (`docs/src/playground/deck-preview.js`) still call
 `texturePatternDefs()` bare: they build the preview document at module scope with
 no document to read.
@@ -110,7 +110,7 @@ see:
    one to the other, the single most natural edit, is invisible **by
    construction**;
 3. an early return on an unchanged signature never notices that a live edit
-   **destroyed the element**, and on a hue-carried theme nothing else puts it back.
+   **destroyed the element**, and on a hue-carried palette nothing else puts it back.
 
 Each ends in a `url(#…)` with no `<pattern>`, which SVG paints black. So the gate
 IS the answer now: scan, compare to `data-latt-tex-sets` on the standing element,
@@ -131,7 +131,7 @@ layer; keep both:
   iOS Safari (the `:root`→`:where(section)` relocation put tokens out of reach, and
   `var()` in a presentation attribute isn't honored on older WebKit) — both rendered the
   pie **all black**. Literal hex has zero resolution dependency. Used by the a11y sets.
-- **`schemeAwarePatternSet` (light-dark flip).** For themes whose dark mode keeps
+- **`schemeAwarePatternSet` (light-dark flip).** For palettes whose dark mode keeps
   categorical chips dark (onyx, concrete), the fill + ink must flip with the deck
   `color-scheme`. That needs a `light-dark()` CSS rule in a `<style>` block (presentation
   attributes can't hold CSS functions) — **plus** a literal light-mode fallback attribute
@@ -144,7 +144,7 @@ layer; keep both:
 - **Pinned sets (`…-tex-light-N` / `…-tex-dark-N`).** One polarity baked per pattern,
   literal hex, no `light-dark()`. A slide that *pins* a scheme (`_class: dark` /
   `light`, `color-mode: light`) sets `color-scheme` on the SECTION, which the
-  page-level patterns above cannot see — so the theme points `--cat-N-texture` at
+  page-level patterns above cannot see — so the palette points `--cat-N-texture` at
   these under the pinning selector instead.
   **They apply where ink is baked PER SLIDE, which is now everywhere** — both render
   paths resolve the palette from the slide they are rendering (#1332 steps 3–4), so a
@@ -165,7 +165,7 @@ layer; keep both:
   a real `marp-cli` render. Step 3 ended the disagreement and step 4 deleted the
   marker — an attribute announcing a granularity both paths share announces nothing.
   The gate now asserts its ABSENCE in both directions, because a half-removal is the
-  dangerous state: a theme rule still requiring the attribute is a permanently dead
+  dangerous state: a palette rule still requiring the attribute is a permanently dead
   selector, which is #1323 again.
   **a11y follows the same pattern** (since 2026-12-12): its `:root` channel is the
   scheme-aware `latt-a11y-dual-tex`; a dark slide inherits onyx's `latt-onyx-tex-dark`
@@ -177,7 +177,7 @@ layer; keep both:
   set keeps its dark arm in one, so before the rebuild every such set stayed light under
   the player's dark toggle.
 
-## How a theme adopts texture
+## How a palette adopts texture
 
 Adoption is the universal token channel from
 `engineering/decisions/2026-07-16-universal-texture-channel.md` — **declare 12 tokens,
@@ -193,27 +193,27 @@ nothing else**:
 The canonical rules (`lib/plugins/mermaid/mermaid.styles.css`, the pie block, the chart
 family) already paint `var(--cat-N-texture, var(--cat-N-pale))`, so a declared token
 textures every categorical diagram at once and an undeclared one falls back to flat
-color — byte-identical for non-texture themes. The print band declares the same tokens
-under `section.print`. No per-selector wiring; a theme that hand-rolls texture geometry
+color — byte-identical for non-texture palettes. The print band declares the same tokens
+under `section.print`. No per-selector wiring; a palette that hand-rolls texture geometry
 instead of declaring tokens is a review smell.
 
-## Deriving a set for a theme that has none (#1562)
+## Deriving a set for a palette that has none (#1562)
 
 The four sets above are hand-authored, and that is why `--cat-N-texture` is not in
-`REQUIRED_TOKENS`: a generated theme could only point at colors baked for a
+`REQUIRED_TOKENS`: a generated palette could only point at colors baked for a
 *different* palette. **`lib/core/texture-ramp.js` closes the supply half** —
 `textureSetFrom({ lightFills, darkFills })` derives the fills and both overlay inks
-from a theme's own `--cat-N-pale` ramp, with the ink deltas measured off the four
-shipped sets rather than invented, and the ink carrying the theme's own hue at low
-chroma. All 32 shipped themes derive a set inside the band the hand-tuned sets
+from a palette's own `--cat-N-pale` ramp, with the ink deltas measured off the four
+shipped sets rather than invented, and the ink carrying the palette's own hue at low
+chroma. All 32 shipped palettes derive a set inside the band the hand-tuned sets
 occupy, and the derivation reproduces onyx's and concrete's hand-picked inks.
 
 **It emits no patterns.** Wiring it into `texturePatternDefs()` is a separate step
 that must re-bless the golden, measure whether export bytes actually move, emit the
-polarity pins, and decide whether to emit only the referenced theme's set (32 sets
+polarity pins, and decide whether to emit only the referenced palette's set (32 sets
 is roughly eight times today's defs markup on every page). Only then can
 `--cat-N-texture` join `REQUIRED_TOKENS`. See
-`engineering/decisions/2026-08-11-per-theme-texture-ramp.md`.
+`engineering/decisions/2026-08-11-per-palette-texture-ramp.md`.
 
 ## Adding a tile or a family
 
@@ -223,8 +223,8 @@ is roughly eight times today's defs markup on every page). Only then can
   — the builder applies the ink. Adding a slot past the ramp length also needs a ramp
   entry (slot count = ramp fill length).
 - **A family** → add a new geometry array + wire a set in `texturePatternDefs()` with its
-  ramp and the right builder (`static` for a single-scheme CVD theme, `schemeAware` for a
-  scheme-flipping one). Then a theme adopts it by pointing its 12 `--cat-N-texture` tokens
+  ramp and the right builder (`static` for a single-scheme CVD palette, `schemeAware` for a
+  scheme-flipping one). Then a palette adopts it by pointing its 12 `--cat-N-texture` tokens
   at the new prefix.
 
 ## Invariants (don't break these)
@@ -244,8 +244,8 @@ is roughly eight times today's defs markup on every page). Only then can
   guard). Only the scheme-aware sets carry a `<style>`.
 - **A set is APPENDED to `TEXTURE_SETS`, never inserted.** That array is both the
   emission order the golden pins and the closed list `texturePrefixesReferencedIn()`
-  matches against. Adding a set means adding a row there AND wiring the theme that
-  references it — a theme pointing `--cat-N-texture` at an id no row builds is the
+  matches against. Adding a set means adding a row there AND wiring the palette that
+  references it — a palette pointing `--cat-N-texture` at an id no row builds is the
   black-fill failure, and `test/unit/core/accessibility-textures.test.js` asserts every
   shipped palette emits a superset of the ids it references.
 
