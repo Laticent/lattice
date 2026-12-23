@@ -2,7 +2,7 @@
 origin: 3470
 priority: P2
 recorded: 2026-11-27
-area: theming
+area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §9
 deferred: blocked — wave 1 parked until after 1.0 (D15)

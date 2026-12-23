@@ -2,7 +2,7 @@
 origin: 3549
 priority: P1
 recorded: 2026-11-27
-area: theming
+area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §9
 deferred: blocked — the owner wants more thought before deciding (D2, 2026-11-27, recorded on #3549)

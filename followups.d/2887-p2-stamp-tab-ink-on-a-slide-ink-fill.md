@@ -2,7 +2,7 @@
 origin: 2887
 priority: P2
 recorded: 2026-10-24
-area: theming
+area: theme
 severity: low
 swimlane: lib/base/base.variants.css
 source: https://github.com/Laticent/lattice/pull/2887

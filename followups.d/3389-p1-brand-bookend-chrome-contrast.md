@@ -2,7 +2,7 @@
 origin: 3389
 priority: P1
 recorded: 2026-11-21
-area: theming
+area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: off-path — an engine/preset fix; #3389 adds the gate that found it and changes no engine CSS
