@@ -125,7 +125,7 @@ describe('build-css', () => {
   // authoritative.
   //
   // The question this test used to ask still has an answer, and it did NOT go
-  // unowned: `npm run build:check:all` runs in CI's `unit` job right after the
+  // unowned: `npm run build:check:all` runs in CI's `unit-build-check` job right after the
   // full build (.github/workflows/ci.yml). That is the one place it is a real
   // question — after a build, "does each generator still verify clean?" — and it
   // is mutation-checked there: making main() write `freshMin` to OUTPUT turns
