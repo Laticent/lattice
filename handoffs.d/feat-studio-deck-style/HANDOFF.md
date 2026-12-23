@@ -23,8 +23,9 @@ unblocks: none
 S4 built and pushed through 27da5e1; d4fc410 clears CI's red checks (quality clone and hub: deckStyleCss moved to
 author-css.js; the CJS default-import rule in lens-places.ts) and closes the checker's fix review (`:root h2` scoping,
 the untrusted-deck preview limit documented and tested, the preview e2e back on WebKit tablet, the retry count).
-Dark and light renders are on the PR (comment 7982850467). Next: re-declare the studio budget from CI's number on the
-new head, re-run test:integration:pr on an idle machine, checker grade, card, "card ready" to the command center.
+Dark and light renders are on the PR (comment 7982850467). ff15c71 declares CI's studio +2587 and fixes two retired
+"component" words. Next: CI green on the new head, test:integration:pr on an idle machine, checker grade, card, "card
+ready" to the command center.
 
 ## Open questions
 None.
