@@ -365,7 +365,7 @@ union is the unsharded `--list` with no duplicates. Unset, nothing changes, so a
 per-PR jobs run as before.
 
 **Re-bless the weights** when the legs drift past about 1.5x their mean. Download
-`studio-e2e-text-1` to `-12` from three or more recent **scheduled** runs (a dispatch can run a
+`studio-e2e-text-1` to `-16` from three or more recent **scheduled** runs (a dispatch can run a
 subset, and its pairs would read as cheap), unzip each into `r<run id>-<K>/`, then run
 `node scripts/e2e-shard-bless.mjs <dir>` from `docs/`. It prints each run's measured legs and the
 plan the new weights would give (test seconds over 2 workers), and `--write` rewrites the weights.
