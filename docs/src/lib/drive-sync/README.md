@@ -27,7 +27,10 @@ the vault IS the merge: `DeckVault` applies whatever doc files it finds (`compon
 The one file every device writes is `Decks/<id>.md`, and it follows the doc:
 
 - **Lattice wrote it** (its Drive sha256 equals the `ls` stamp in its `appProperties`): never copied in. The deck is
-  refreshed from its doc files (`DeckHooks.refresh`), which arrived first (`scope.ts` `rank`).
+  refreshed from its doc files (`DeckHooks.refresh`), which arrived first (`scope.ts` `rank`). The push hashes the
+  bytes it reads and sends them only under a stamp that names that hash, with no pending file for the deck: a save
+  between a listing and the read must never send new bytes under an old `ls`, or the next device adopts Lattice's own
+  write as an outside edit and doubles its new lines (S6c's close property test, seed 79).
 - **Edited outside Lattice** (bytes that do not match `ls`; Drive's web page cannot edit a `.md`, so this is Drive for
   desktop, an uploaded new version, or another app): the engine walks deck.md's revisions back to the newest one whose
   bytes match `ls` (at most `OUTSIDE_WALK`, 20), and adopts each later revision in order as a Yjs edit, on forks chained
