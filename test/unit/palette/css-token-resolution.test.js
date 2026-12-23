@@ -46,6 +46,9 @@ const EXTERNAL_TOKEN_ALLOWLIST = new Set([
   '--marp-slide',
   // Set by Marp's emitted markup on `<marp-pre>` elements.
   '--marp-pre',
+  // The glow bake's pictures: lib/runtime/glow-bake.mjs sets them inline on a finish's `.backdrop` once it has baked
+  // them, and base.finish.css § GLOW BAKE reads them only under that finish layer's `data-glow-baked` attributes.
+  '--fin-wash-baked', '--fin-edge-baked',
 ]);
 
 // Pre-existing unresolved tokens, baselined when a token slips through

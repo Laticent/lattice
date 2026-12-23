@@ -74,6 +74,9 @@ const runtimeJs = join(repoRoot, 'dist', 'lattice-runtime-preview-min.js');
 // 25.9 KiB gzipped for every reader of every deck, for an engine only a BRANCHING
 // machine uses. See tools/build-dagre-bundle.js.
 const dagreJs = join(repoRoot, 'dist', 'lattice-dagre-min.js');
+// The glow bake, split out of the preview runtime the same way (tools/build-runtime.js GLOW_FILE): the runtime fetches
+// it from beside itself only on a live screen under 2x showing a radial-glow finish (lib/runtime/glow-bake-lazy.mjs).
+const glowBakeJs = join(repoRoot, 'dist', 'lattice-glow-bake-min.js');
 const pgDir = join(here, '..', 'public', 'playground');
 // KaTeX, split out of the engine bundle (tools/build-playground.js's `katex`
 // alias — see engineering/decisions/2026-07-10-landing-perf-katex-defer.md
@@ -87,6 +90,7 @@ const katexProviderJs = join(pgDir, 'lattice-katex.js');
 const assets = [
   ['lattice-runtime.js', runtimeJs],
   ['lattice-dagre.js', dagreJs],
+  ['lattice-glow-bake.js', glowBakeJs],
   // Each browser-drawn plugin's library (function-plot today), DERIVED from the plugin registry
   // (lib/plugins/hydrate.generated.js), so a new plugin's library is staged without an edit here.
   // The SAME build the CLI emulator injects (the version package-lock.json locks). Staged as a
