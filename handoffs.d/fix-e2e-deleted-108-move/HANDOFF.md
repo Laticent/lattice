@@ -8,11 +8,11 @@ desk: none
 tags:
   - flaky-test
   - claim:test:studio-deleted:108
-line: fix-e2e-deleted-108-move
+line: deleted-108
 state: working
 updated: 2026-12-23T18:25:55Z
 budget: 0 agent runs (Opus)
-goal: a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause
+goal: a stalled :108 move says why it stalled
 waits_on: none
 unblocks: none
 ---
