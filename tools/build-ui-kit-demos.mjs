@@ -1,8 +1,8 @@
 /**
- * The ui kit site's live demos: each component page runs the real component from docs/src/components/ui/, with the
+ * The ui kit site's live demos: each UI component page runs the real UI component from docs/src/components/ui/, with the
  * demo's own source beside it as the copy-paste code. Called by tools/build-ui-kit.mjs; the page markup is there.
  *
- *   docs/src/components/ui-kit-demos/<name>.demo.tsx   one demo per component (`export default function …`). Its source
+ *   docs/src/components/ui-kit-demos/<name>.demo.tsx   one demo per UI component (`export default function …`). Its source
  *                                                     is what the page shows: the code that runs is the code you copy.
  *   docs/src/components/ui-kit-demos/mount.tsx         mounts a demo and wires the page's light/dark switch and copy button.
  *
@@ -28,7 +28,7 @@ export const DOCS = path.join(ROOT, 'docs');
 export const DEMO_SRC = path.join(DOCS, 'src/components/ui-kit-demos');
 const MOUNT = path.join(DEMO_SRC, 'mount.tsx');
 
-/** Components with a demo, by name, sorted. */
+/** The UI components with a demo, by name, sorted. */
 export function demoNames(dir = DEMO_SRC) {
 	if (!fs.existsSync(dir)) return [];
 	return fs

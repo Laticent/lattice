@@ -116,7 +116,7 @@ on:
       - '.github/workflows/publish-kits.yml'
       # A dependency bump can change a bundled third-party asset.
       - 'package-lock.json'
-      # The ui kit (ui/) and its Pages site (docs/), with a live demo on every component page:
+      # The ui kit (ui/) and its Pages site (docs/), with a live demo on every UI component page:
       # the kit's files, the demos, their builders, and the palette and packages they are built from.
       - 'docs/src/components/ui/**'
       - 'docs/src/components/ui-kit-demos/**'

@@ -16,8 +16,8 @@
  *                        rule test/unit/ui-kit/manifests.test.js holds the folder to.
  *   ui/lib/utils.ts      the `cn` helper every kit file imports as `@/lib/utils`.
  *   site/                the Pages site: an index of the kit, the guide (SKILL.md), one page per kit file from its
- *                        manifest, and the license. Static, palette-themed in light and dark. Each component page
- *                        runs that component live (tools/build-ui-kit-demos.mjs): it loads its own demo bundle and
+ *                        manifest, and the license. Static, palette-themed in light and dark. Each UI component page
+ *                        runs that UI component live (tools/build-ui-kit-demos.mjs): it loads its own demo bundle and
  *                        nothing else; every other page is plain HTML with one inline line that sets the mode.
  *
  * Pure parts are exported for the tests (test/unit/ui-kit/tokens.test.js, build.test.js).
@@ -306,7 +306,7 @@ const COPY = ICON('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 
 const CHECK = ICON('<path d="M20 6 9 17l-5-5"/>');
 
 /**
- * The live demo on a component page: the stage the page's script mounts the real component into, its light/dark
+ * The live demo on a UI component page: the stage the page's script mounts the real UI component into, its light/dark
  * switch, and the demo's own source beside it (`codeHtml`, highlighted at build time; no script needed to read it).
  */
 function demoSection(name, codeHtml) {
@@ -323,7 +323,7 @@ function demoSection(name, codeHtml) {
 	].join('\n');
 }
 
-/** A component page's "What it needs": its file, exports, packages, sibling kit files and theme hooks. */
+/** A UI component page's "What it needs": its file, exports, packages, sibling kit files and theme hooks. */
 function needsFacts(name, m, sibling) {
 	const codes = (xs) => xs.map((e) => `<code>${esc(e)}</code>`).join(', ') || 'none';
 	const file = esc(path.basename(sourceOf(name)));
@@ -367,8 +367,8 @@ function componentPage(name, names, demo) {
 }
 
 /**
- * The Pages site: path in `docs/` → file text. `demos` maps a component's name to its demo code, highlighted
- * (`highlightDemos`); a component in it gets the live demo on its page, and its bundle in `demos/` (buildDemos).
+ * The Pages site: path in `docs/` → file text. `demos` maps a UI component's name to its demo code, highlighted
+ * (`highlightDemos`); a UI component in it gets the live demo on its page, and its bundle in `demos/` (buildDemos).
  */
 export function sitePlan(names = kitNames(), demos = new Map()) {
 	const byKind = (k) => names.filter((n) => manifestOf(n).kind === k);
@@ -439,7 +439,7 @@ export async function main() {
 	let demos = new Map();
 	let report = 'demos skipped: docs/node_modules is not installed (cd docs && npm ci)';
 	if (demosBuildable()) {
-		// Every demo (test/unit/ui-kit/demos.test.js holds them to the kit's components), as the publish's guard expects.
+		// Every demo (test/unit/ui-kit/demos.test.js holds them to the kit's UI components), as the publish's guard expects.
 		const names = demoNames();
 		if (!names.length) throw new Error('ui kit: no demos in docs/src/components/ui-kit-demos');
 		const { sizes } = await buildDemos(path.join(site, 'demos'), kit.text['tokens.css'], names);

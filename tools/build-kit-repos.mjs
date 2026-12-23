@@ -339,7 +339,7 @@ export function kitsRepo() {
 }
 
 /**
- * The ui kit's site runs each component live (tools/build-ui-kit-demos.mjs). The build skips the demos when the docs
+ * The ui kit's site runs each UI component live (tools/build-ui-kit-demos.mjs). The build skips the demos when the docs
  * site's packages are not installed, so a publish checks here that every demo is in the site, and refuses rather than
  * ship pages whose demos never load.
  */
