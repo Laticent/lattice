@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   The Studio nightly's legs hit the 45-minute step on slow runners, not because tests got slow: on 2026-12-23 the
   suite measured 815 test-minutes against 850 planned, but legs on slow runners ran 67 to 82 test-minutes and legs on
@@ -9,7 +9,7 @@ summary: >
 
 # Studio nightly: legs at the 45-minute step on slow runners (2026-12-23)
 
-**Status:** plan, waiting on the owner (a CI job change).
+**Status:** the owner picked 16 legs (2026-12-23, command center event 274fa175: "16 groups (Recommended)"); built in #4502 with the weights re-blessed from the scheduled runs of 12-20 to 12-23 (16 legs planned at 26.3 min each, max/mean 1.00).
 
 ## Why
 
