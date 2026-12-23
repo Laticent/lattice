@@ -416,7 +416,8 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await step('open Deleted in the second tab', () => openDeletedFromSwitcher(other));
 		const row = deletedRow(other, 'Two tab deck');
 		await step('delete a new deck in the first tab: the second lists it at once', async () => {
-			await deleteAnotherVaultDeck(page, 'Two tab deck', 'seen', { inWindow: true, stopped: true });
+			// The first tab boots again here, as it always has: the run that showed an older name came through this reload.
+			await deleteNewVaultDeck(page, 'Two tab deck', 'seen', { inWindow: true, stopped: true });
 			await expect(row).toContainText(/Deck · Deleted just now · 7 days left/);
 			await expect(row).toHaveAttribute('data-staged', '');
 		});
@@ -433,6 +434,37 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 			await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
 			expect(await stagedIds(page)).toEqual([]);
 		});
+	});
+
+	test('a deck this tab lost from its shelf, named from an older copy, shows its current name again', async ({ page }) => {
+		const warnings: string[] = [];
+		page.on('console', (m) => {
+			if (m.type() === 'warning') warnings.push(m.text());
+		});
+		await decksInVault(page);
+		await gotoStudio(page);
+		await deckSwitcher(page).click();
+		await raisesNotice(page, 'New deck created', () => page.getByRole('menuitem', { name: 'New deck' }).click());
+		await appendToEditor(page, '# Heal deck\n\n- current');
+		await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
+		// Another deck open, so the switcher names this one from its stored record, not from the editor.
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await expect.poll(() => deckEditorText(page)).toContain('Q3');
+		// What tab A had at studio-deleted:361: the deck's text gone from its built shelf, and the record from an older copy.
+		await page.evaluate(() => {
+			const titles = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}') as Record<string, [number, string, ...unknown[]]>;
+			const id = Object.keys(titles).find((k) => titles[k][1] === 'Heal deck');
+			if (!id) throw new Error('no record for the new deck');
+			titles[id] = [titles[id][0] - 1, 'Heal dec'];
+			localStorage.setItem('lattice-studio-list-titles', JSON.stringify(titles));
+			(window as unknown as { __latticeDropFromShelf: (id: string) => void }).__latticeDropFromShelf(id);
+			window.dispatchEvent(new CustomEvent('lattice:deck-list', { detail: {} }));
+		});
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Heal deck' }).first()).toBeVisible();
+		await closeMenu(page);
+		expect(warnings.filter((w) => w.includes('was missing from the shelf; read again (last drop: e2e hook'))).toHaveLength(1);
 	});
 
 	// The owner's pick "2A": a built-in never edited has no file in the vault, so its delete used to leave nothing in the

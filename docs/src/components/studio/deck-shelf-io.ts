@@ -381,6 +381,17 @@ function shelfHold(): Promise<void> | undefined {
 	});
 }
 /**
+ * TEST-ONLY (e2e builds): `window.__latticeDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
+ * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
+ */
+function exposeShelfDrop(): void {
+	if (!E2E_HOOKS) return;
+	(window as unknown as { __latticeDropFromShelf?: (id: string) => void }).__latticeDropFromShelf = (id) => {
+		shelfOf().noteShelfDrop(id, 'e2e hook');
+		shelfOf().shelf.delete(id);
+	};
+}
+/**
  * Read every vault deck onto the shelf, and rebuild the caches from the vault (design §8): the index's `vault` marks,
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
@@ -506,6 +517,7 @@ export async function hydrate(): Promise<void> {
 	}
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	rewriteBootSlots();
+	exposeShelfDrop();
 	live = true;
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
