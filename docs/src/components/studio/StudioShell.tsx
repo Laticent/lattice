@@ -85,6 +85,7 @@ import { settingLabel } from '../../lib/setting-label';
 import { canEditClass, getClassTokens } from '../../lib/slide-directives';
 import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.js';
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
+import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
 import { estimateUsd } from './ai-cost';
@@ -6073,8 +6074,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		holder.addEventListener('click', onTap);
 		holder.addEventListener('pointermove', onHover);
 		holder.addEventListener('pointerleave', onLeave);
+		// A PRESS-AND-HOLD ON A LINK shows its address, as the Playground's frame does (link-hold-host.js); attached before
+		// nothing else needs it, and its capture click listener swallows only the click a held finger's lift brings.
+		const linkHoldOff = attachLinkHold(holder, hoverFrame);
 		previewTapOffRef.current = () => {
 			rehoverRef.current = null;
+			linkHoldOff();
 			holder.removeEventListener('pointerdown', onPress, true);
 			holder.removeEventListener('click', onTap);
 			holder.removeEventListener('pointermove', onHover);
@@ -8674,7 +8679,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    radius back fixed that but needed a timing backoff and reached two of a dozen
 				    hosts. On an iPhone in landscape the slide is the whole show, so the frame
 				    drops to nothing. */}
-				<div ref={previewBoxRef} data-slide-frame className="pointer-events-none relative overflow-hidden"
+				<div ref={previewBoxRef} data-slide-frame className={cn('pointer-events-none relative overflow-hidden', noSelect)}
 					// CONTAIN to a clean deck-ratio (usually 16:9) box. Width = the SMALLER of the
 					// pane's measured width and its height-derived width (paneH × ratio) — see
 					// `previewPaneSize` above for why this is JS-measured, not `cqh`. So it fits

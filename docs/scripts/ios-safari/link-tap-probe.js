@@ -160,3 +160,67 @@ function ltState() {
 	const tip = ltDoc()?.querySelector('[data-lat-link-tip]');
 	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: tip ? tip.textContent : null };
 }
+
+/* ── THE STUDIO HALF (LT_STUDIO): the Studio's preview and Present, whose slide box ignores the pointer, so a hold
+ *    is caught by the holder and the bubble is drawn in the page (docs/src/playground/link-hold-host.js). The owner's
+ *    iPhone selected the whole slide there (2026-12-23). ─────────────────────────────────────────────────────────── */
+
+const LT_STUDIO_DECK = ['---', 'marp: true', '---', '', `## [A web page](${LT_HREF.web})`, ''].join('\n');
+
+/** The frame a Studio surface shows: the editor's preview, or Present's card. */
+function ltStudioFrame(where) {
+	const sel = where === 'present' ? '[aria-label="Presented slide"] iframe.live' : '[data-slide-frame] iframe.live';
+	return [...document.querySelectorAll(sel)].find((f) => f.getBoundingClientRect().width > 0) || null;
+}
+
+/** Put the deck in the Studio's editor through its own view, then show the preview pane (a phone keeps it apart). */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+async function ltStudioPrepare() {
+	await latticeShowDeckEditor();
+	const view = await ltUntil(() => document.querySelector('[aria-label="Deck source"]')?.cmTile?.root?.view ?? document.querySelector('.cm-content')?.cmTile?.root?.view, 30000, 'the deck editor view');
+	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: LT_STUDIO_DECK } });
+	const linked = () => ltStudioFrame('preview')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`);
+	await ltUntil(linked, 5000, 'the link in an open preview').catch(() => {
+		// A phone shows one pane at a time: open the preview.
+		[...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Preview' && !b.closest('[inert]') && b.getBoundingClientRect().width)?.click();
+	});
+	await ltUntil(() => ltStudioFrame('preview')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`), 120000, 'the link in the Studio preview');
+	return { width: innerWidth };
+}
+
+/** Open Present on the deck the editor holds. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+async function ltStudioPresent() {
+	const btn = await ltUntil(() => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim()) === 'Present' && !b.closest('[inert]') && b.getBoundingClientRect().width), 30000, 'the Present button');
+	btn.click();
+	// The preview's bubble from the hold before goes on its own clock (a script click is no press): wait it out.
+	await ltUntil(() => !document.querySelector('[data-lat-link-tip]'), 10000, 'the preview bubble to go');
+	await ltUntil(() => ltStudioFrame('present')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`), 90000, 'the link in Present');
+	await ltSleep(1500);
+	return true;
+}
+
+/** Where to touch the web link on a Studio surface, in the page's CSS pixels, through the frame's scale. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltStudioTarget(where) {
+	const f = ltStudioFrame(where);
+	const a = f?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`);
+	if (!a) return { error: `no web link on the ${where}` };
+	const fr = f.getBoundingClientRect();
+	const S = fr.width / f.offsetWidth;
+	const r = a.getBoundingClientRect();
+	return { x: Math.round(fr.left + (r.left + Math.min(r.width / 2, 40)) * S), y: Math.round(fr.top + (r.top + r.height / 2) * S), scale: Math.round(S * 100) / 100, title: a.getAttribute('title') };
+}
+
+/** What the page shows after a hold: the bubble's text, any text selection, and the slide box's selection rule. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltStudioState(where) {
+	const f = ltStudioFrame(where);
+	const box = f?.closest('[data-slide-frame]');
+	const cs = box ? getComputedStyle(box) : null;
+	let frameSel = '';
+	try {
+		frameSel = f?.contentWindow?.getSelection()?.toString() ?? '';
+	} catch {}
+	return { tip: document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
+}

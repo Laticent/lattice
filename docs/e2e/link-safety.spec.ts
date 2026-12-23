@@ -38,6 +38,9 @@ const DECK = [
 	'',
 ].join('\n');
 
+/** The press-and-hold deck: the links on its only slide. */
+const HOLD_DECK = ['---', 'marp: true', '---', '', '## Every kind of link', '', `- [the web page](${WEB})`, '- [a phone](tel:+15550100)', ''].join('\n');
+
 /** The six ways a reader clicks a link: the click the browser leaves to the page, and every modifier. */
 const CLICKS: { name: string; opts: Parameters<Page['click']>[1] }[] = [
 	{ name: 'plain', opts: {} },
@@ -218,6 +221,59 @@ test.describe('deck links', () => {
 		await expectSafeLinks(frame);
 		await expectNothingOpens(context, page, frame.locator(`a[href="${WEB}"]`));
 	});
+
+	// The Studio's preview and Present: their slide box is pointer-events-none (the holder owns swipe, pinch and zoom),
+	// so a press-and-hold is caught by the holder and hit-tested into the frame (docs/src/playground/link-hold-host.js),
+	// and the bubble is drawn in the page. The owner's iPhone selected the whole slide there (2026-12-23, event
+	// 1daff00b); the slide box now takes no selection and no callout. A browser harness with synthetic touch pointer
+	// events; the iOS Simulator probe (PROBE=link-tap, LT_STUDIO) is the device-side surface.
+	for (const where of ['the Studio preview', 'Present'] as const) {
+		test(`${where}: a press-and-hold on a link shows its address and opens nothing @crosswidth @webkit-tablet @webkit-phone @parity`, async ({ page, context }) => {
+			const frameSel = where === 'Present' ? '[aria-label="Presented slide"] iframe.live' : '[data-slide-frame] iframe.live';
+			// One slide, the links on it, so no width needs the slide navigator (a phone has none).
+			await gotoStudio(page);
+			// A phone may open on its Preview tab, with the editor under Source.
+			const sourceTab = page.getByRole('button', { name: 'Markdown source', exact: true });
+			if (!(await page.getByLabel('Deck source').isVisible()) && (await sourceTab.count())) await sourceTab.first().click();
+			await setEditorContent(page, HOLD_DECK);
+			// A phone keeps the preview under its own tab.
+			const previewTab = page.getByRole('button', { name: 'Preview', exact: true });
+			if (!(await page.locator('[data-slide-frame] iframe.live').first().isVisible()) && (await previewTab.count())) await previewTab.first().click();
+			if (where === 'Present') await enterPresent(page);
+			const frameEl = page.locator(frameSel).first();
+			await expect(page.frameLocator(frameSel).first().locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+			// The slide box takes no text selection and no system callout: the whole-slide selection the owner saw.
+			const box = await page.locator(where === 'Present' ? '[aria-label="Presented slide"]' : '[data-slide-frame]').first().evaluate((el) => {
+				const frame = el.closest('[data-slide-frame]') ?? el;
+				const cs = getComputedStyle(frame);
+				return cs.webkitUserSelect || cs.userSelect;
+			});
+			expect(box).toBe('none');
+			// The link's center, in the page's coordinates, through the frame's scale.
+			const at = await frameEl.evaluate((f: HTMLIFrameElement, href: string) => {
+				const fr = f.getBoundingClientRect();
+				const S = fr.width / f.offsetWidth;
+				const r = f.contentDocument?.querySelector(`a[href="${href}"]`)?.getBoundingClientRect();
+				if (!r) return null;
+				return { x: fr.left + (r.left + r.width / 2) * S, y: fr.top + (r.top + r.height / 2) * S };
+			}, WEB);
+			expect(at).not.toBeNull();
+			const finger = (type: string) =>
+				page.evaluate(({ type, x, y }) => {
+					const target = document.elementFromPoint(x, y);
+					target?.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y }));
+					if (type === 'click') target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+				}, { type, x: at!.x, y: at!.y });
+			const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+			await finger('pointerdown');
+			await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+			await finger('pointerup');
+			await finger('click');
+			expect(await opened, 'a press-and-hold opened a page').toBeNull();
+			// The bubble goes after its time (4 s after the lift).
+			await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0, { timeout: 6_000 });
+		});
+	}
 
 	test('the Stage (the audience window): a click on a link opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
 		test.skip(isPhone(page), 'the Stage is not offered on a phone');

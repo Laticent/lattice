@@ -1,0 +1,162 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { attachLinkHold, linkAt } from './link-hold-host.js';
+
+// The Studio's press-and-hold on a deck link (link-hold-host.js), driven event by event on a fake clock. jsdom has
+// no layout, so the frame's rect and scale are stubbed and `elementFromPoint` answers with the link; the real
+// surfaces are docs/e2e/link-safety.spec.ts (Studio preview and Present) and the iOS Simulator probe
+// (docs/scripts/ios-safari, PROBE=link-tap).
+
+const WEB = 'https://example.com/docs';
+
+function buildFrame(href = WEB) {
+	const frame = document.createElement('iframe');
+	document.body.appendChild(frame);
+	const doc = frame.contentDocument;
+	if (!doc) throw new Error('no contentDocument');
+	doc.body.innerHTML = `<section data-lattice-slide><a id="l" href="${href}" title="${href}">the docs</a> plain</section><a id="out" href="${WEB}">outside</a>`;
+	// A slide drawn at half size: the frame's outer rect is 400 wide over a 800-wide layout.
+	frame.getBoundingClientRect = () => ({ left: 100, top: 50, width: 400, height: 225, right: 500, bottom: 275, x: 100, y: 50, toJSON: () => ({}) }) as DOMRect;
+	Object.defineProperty(frame, 'offsetWidth', { value: 800 });
+	let hit: Element | null = doc.getElementById('l');
+	const asked: Array<[number, number]> = [];
+	doc.elementFromPoint = (x: number, y: number) => {
+		asked.push([x, y]);
+		return hit;
+	};
+	return { frame, doc, asked, aim: (el: Element | null) => (hit = el) };
+}
+
+function pointer(el: Element, type: string, x = 150, y = 100, pointerType = 'touch') {
+	const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+	Object.defineProperty(ev, 'pointerType', { value: pointerType });
+	el.dispatchEvent(ev);
+	return ev;
+}
+
+describe('linkAt', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('maps the point through the frame scale and returns the link address', () => {
+		const f = buildFrame();
+		expect(linkAt(f.frame, 150, 100)).toEqual({ label: WEB });
+		expect(f.asked[0]).toEqual([100, 100]); // (150 - 100) / 0.5, (100 - 50) / 0.5
+	});
+
+	it('returns null for a refused address, a link outside the slides, plain text, or a hidden frame', () => {
+		expect(linkAt(buildFrame('javascript:alert(1)').frame, 150, 100)).toBeNull();
+		const out = buildFrame();
+		out.aim(out.doc.getElementById('out'));
+		expect(linkAt(out.frame, 150, 100)).toBeNull();
+		const text = buildFrame();
+		text.aim(text.doc.querySelector('section'));
+		expect(linkAt(text.frame, 150, 100)).toBeNull();
+		const hidden = buildFrame();
+		hidden.frame.style.opacity = '0';
+		expect(linkAt(hidden.frame, 150, 100)).toBeNull();
+	});
+});
+
+describe('attachLinkHold', () => {
+	let holder: HTMLDivElement;
+	let f: ReturnType<typeof buildFrame>;
+	let off: () => void;
+	let taps: number;
+	const tip = () => document.querySelector('[data-lat-link-tip]');
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		f = buildFrame();
+		holder = document.createElement('div');
+		document.body.appendChild(holder);
+		taps = 0;
+		holder.addEventListener('click', () => taps++);
+		off = attachLinkHold(holder, () => f.frame);
+	});
+	afterEach(() => {
+		off();
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	it('a touch held still on a link shows its address, and the lift click is not a tap', () => {
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(499);
+		expect(tip()).toBeNull();
+		vi.advanceTimersByTime(1);
+		expect(tip()?.textContent).toBe(WEB);
+		expect(tip()?.getAttribute('role')).toBe('tooltip');
+		pointer(holder, 'pointerup');
+		const click = pointer(holder, 'click');
+		expect(click.defaultPrevented).toBe(true);
+		expect(taps).toBe(0);
+		vi.advanceTimersByTime(4000);
+		expect(tip()).toBeNull();
+	});
+
+	it('the next tap is the holder\'s again, after a lift with no click or after a cancel', () => {
+		for (const end of ['pointerup', 'pointercancel']) {
+			pointer(holder, 'pointerdown');
+			vi.advanceTimersByTime(500);
+			pointer(holder, end);
+			vi.advanceTimersByTime(700);
+			pointer(holder, 'click');
+		}
+		expect(taps).toBe(2);
+		// A new press clears the mark at once.
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(500);
+		pointer(holder, 'pointercancel');
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointerup');
+		pointer(holder, 'click');
+		expect(taps).toBe(3);
+	});
+
+	it('a moving finger, a second finger (a pinch), a mouse and plain text show nothing', () => {
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointermove', 150, 140);
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+		pointer(holder, 'pointerup');
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointerdown', 200, 120);
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+		pointer(holder, 'pointerup');
+		pointer(holder, 'pointerup');
+		pointer(holder, 'pointerdown', 150, 100, 'mouse');
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+		pointer(holder, 'pointerup', 150, 100, 'mouse');
+		f.aim(f.doc.querySelector('section'));
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+	});
+
+	it('a press elsewhere on the page puts the bubble away', () => {
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(500);
+		pointer(holder, 'pointerup');
+		expect(tip()).not.toBeNull();
+		const elsewhere = document.createElement('button');
+		document.body.appendChild(elsewhere);
+		pointer(elsewhere, 'pointerdown', 10, 10, 'mouse');
+		expect(tip()).toBeNull();
+	});
+
+	it('detaching removes the bubble and stops listening', () => {
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(500);
+		expect(tip()).not.toBeNull();
+		off();
+		expect(tip()).toBeNull();
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+		off = () => {};
+	});
+});

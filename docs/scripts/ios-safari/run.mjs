@@ -2316,7 +2316,7 @@ async function runPlaygroundScrollProbe(id) {
 /** The verbs and the record one link-tap run shares: a real touch (with an optional hold), the tab count, a tap that a
  *  slow simulator stretched into a long press sent again once, and the step list. */
 function linkTapKit(id) {
-	const source = fs.readFileSync(path.join(here, 'link-tap-probe.js'), 'utf8');
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'link-tap-probe.js'), 'utf8'));
 	const d = probeDriver(id, source);
 	const t0 = Date.now();
 	const steps = [];
@@ -2493,6 +2493,26 @@ async function linkTapPhone(k, base, result) {
 }
 
 /**
+ * LT_STUDIO: the Studio's preview, then Present. Their slide box ignores the pointer (the holder owns swipe, pinch and
+ * zoom), so a press-and-hold is the holder's (docs/src/playground/link-hold-host.js): a REAL WebDriver hold on the
+ * link must draw the address bubble in the page, open nothing, select no text, and the slide box must refuse
+ * selection and the callout. The owner's iPhone selected the whole slide here (2026-12-23, event 1daff00b). The
+ * Simulator never shows Safari's own long-press UI (harness run 50966115248), so the page's state is the verdict and
+ * the device screen, captured mid-hold, is the picture.
+ */
+async function linkTapStudio(k, where, base) {
+	if (where === 'present') await k.d.call('ltStudioPresent()');
+	const target = await k.d.call(`ltStudioTarget('${where}')`);
+	const tabs = (await k.handles()).length;
+	await k.press(target.x, target.y, 1500, `6-studio-${where}-hold`);
+	const st = await k.d.call(`ltStudioState('${where}')`);
+	const after = (await k.handles()).length;
+	k.add(`studio ${where}: a hold shows the link's address in the bubble`, st.tip === 'https://example.com/docs', `bubble: ${st.tip}; slide scale ${target.scale}; 6-studio-${where}-hold.png`);
+	k.add(`studio ${where}: no text is selected, and the slide box refuses selection`, !st.selected && st.userSelect === 'none', `selected "${st.selected}", user-select ${st.userSelect}`);
+	k.add(`studio ${where}: the hold opens nothing`, after === tabs && st.top === base.top, `tabs ${tabs} → ${after}, page ${st.top}`);
+}
+
+/**
  * THE DECK-LINK PROBE (PROBE=link-tap, link-tap-probe.js; #4352, claim 14): on an iPhone, in the Playground preview as a
  * phone shows it (Explore), a REAL touch on each kind of deck link does the one safe thing (lib/core/link-open.mjs):
  *
@@ -2528,6 +2548,20 @@ async function runLinkTapProbe(id) {
 	try {
 		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
 		if (process.env.LT_CASE) stages.splice(0, stages.length, [`the hold case ${process.env.LT_CASE}`, () => linkTapCase(k, process.env.LT_CASE)]);
+		if (process.env.LT_STUDIO)
+			stages.splice(
+				0,
+				stages.length,
+				['loading the Studio with the link deck', async (b) => {
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
+					await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] }, { timeoutMs: 30000 });
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` }, { timeoutMs: 180000 });
+					result.width = (await k.d.call('ltStudioPrepare()')).width;
+					b.top = (await k.d.call(`ltStudioState('preview')`)).top;
+				}],
+				['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
+				['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
+			);
 		for (const [name, run] of stages) {
 			doing = name;
 			k.log(name);
