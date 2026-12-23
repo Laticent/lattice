@@ -58,10 +58,16 @@ export function loadFacts(): Promise<Core> {
 		return (core = m);
 	});
 }
-/** The deck-facts catalog the index was classified under: another catalog may read a word as a layout this one called a
- *  modifier, so an index from another catalog is read as empty (every deck unknown) and rebuilt deck by deck. With
- *  deck-facts not loaded there is no catalog, and no index reads as current. */
-const catalog = (): string | null => (core ? String(core.CATALOG_HASH).slice(0, 12) : null);
+/** What the index was classified under: the deck-facts catalog, and the host's plugin defaults. Another catalog may read
+ *  a word as a layout this one called a modifier; other defaults admit other plugins, and a `$$` read as math under one
+ *  and as text under another holds different comments (`LatticePlayground.setPluginDefaults` changes them with no edit).
+ *  An index under either other reads as empty (every deck unknown) and is rebuilt deck by deck. With deck-facts not
+ *  loaded there is no catalog, and no index reads as current. */
+const catalog = (): string | null =>
+	core ? `${String(core.CATALOG_HASH).slice(0, 12)}|${(typeof window !== 'undefined' && window.LatticePlayground?.pluginDefaultsKey?.()) || '*'}` : null;
+/** The plugins the build's boundary parser was last told are off (`setFactsPluginsOff`), joined: set only when a deck's
+ *  differ, since each call moves the parser's generation and starts deck-facts' caches over. */
+let appliedOff = '';
 /** A slide or a pane as Lente's deck facts give it (lib/core/deck-facts.mjs `slideFacts`). */
 type Classes = { component: string; variant: string[]; modifiers: string[]; unrecognized: string[] };
 type SlideFacts = Classes & { hidden: boolean; panes: (Classes & { classWords: string[] })[] };
@@ -214,7 +220,11 @@ function flushDeck(id: string, ix: DeckIndex): boolean {
 	}
 	if (index.d[p.id]?.[0] === of) return true;
 	// The build's boundary parser reads each slide's classes: under the deck's admission, as the editor's copy splits it.
-	core?.setFactsPluginsOff(deckPluginsOff(p.ix.source));
+	const off = deckPluginsOff(p.ix.source);
+	if (core && off.join(',') !== appliedOff) {
+		core.setFactsPluginsOff(off);
+		appliedOff = off.join(',');
+	}
 	const record = factsRecord(p.ix.doc);
 	const raw = JSON.stringify(record);
 	if (localStorageRaw(FACTS_PREFIX + p.id) !== raw && !write(FACTS_PREFIX + p.id, raw)) return false;
@@ -292,4 +302,5 @@ export function resetFactsForTests(): void {
 	if (timer) clearTimeout(timer);
 	timer = null;
 	pending.clear();
+	appliedOff = '';
 }

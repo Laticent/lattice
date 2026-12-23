@@ -327,6 +327,31 @@ describe('the deck\'s plugin admission reaches the classes too', () => {
 	});
 });
 
+describe('a change of the host\'s plugin defaults', () => {
+	afterEach(() => {
+		setBoundaryPluginsOff([]);
+		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
+	});
+	it('with no edit reads the deck unknown, and its next save records it under the new admission', () => {
+		const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
+		save(ids[0], src);
+		expect(flushFacts()).toBe(true);
+		const layouts = () => decode(deckFacts(ids[0]) as FactsRecord).map((x) => x.component);
+		expect(layouts()).toEqual(['content']);
+		// The host leaves math out (`setPluginDefaults`): no deck's text changed, but the comment after `$$` now counts.
+		const noMath = ['mermaid', 'anima', 'function-plot'];
+		(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => noMath, pluginDefaultsKey: () => noMath.join(',') };
+		expect(deckFacts(ids[0])).toBeNull();
+		expect(decksUsing('content', { ids: [ids[0]] }).unknown).toEqual([ids[0]]);
+		setBoundaryPluginsOff(['math']);
+		const ix = buildDeckIndex(src);
+		setBoundaryPluginsOff([]);
+		factsSaved(ids[0], ix);
+		expect(flushFacts()).toBe(true);
+		expect(layouts()).toEqual(['title']);
+	});
+});
+
 describe('before deck-facts loads', () => {
 	afterAll(() => vi.resetModules());
 	it('a burst over two decks that outruns the load flushes both once it is in; a reader meanwhile answers unknown', async () => {
