@@ -29,11 +29,11 @@ const SLIDES = [
 ];
 
 /** A deck with `css` in a style block and the lens `brief` approved over its content (v2), as the Studio's Approve writes it. */
-async function deck(css) {
+async function deck(css, slides = SLIDES, frontExtra = '') {
   const { approvalHashV2, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
-  const body = `<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
-  const front = (extra) => `---\npalette: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
+  const body = `<style>\n${css}\n</style>\n\n${slides.join('\n\n---\n\n')}\n`;
+  const front = (extra) => `---\npalette: indaco\n${frontExtra}lenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
   const draft = openDoc(latticeCutAdapter, front('') + body);
   // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
   const h = approvalHashV2(draft, 'brief');
@@ -93,6 +93,27 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stderr, /nothing exported, because 1 slide\(s\) look different/);
     assert.match(r.stderr, /page 2: p: display: block → none, size: 770x36 → 0x0/);
     assert.equal(fs.existsSync(out), false, 'no file is written');
+  });
+
+  test('a figure a neighbor rule draws is compared as written, digits and all (followups 4137-p1)', async () => {
+    // In the full deck the fourth slide, "Revenue", reads $9,800,000; in the lens it is the second and reads $1,200,000.
+    // The check used to fold every digit in what `::after` draws and read both as `$#,#,#`.
+    const { file, dir } = await deck('section h1::after { content: " $1,200,000" } section:first-of-type + section + section + section h1::after { content: " $9,800,000" }');
+    const out = path.join(dir, 'deck.html');
+    const r = exportLens(file, out);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /page 2: h1: after: " \$9,800,000" → " \$1,200,000"/);
+    assert.equal(fs.existsSync(out), false, 'no file is written');
+  });
+
+  test("the engine's own position numbers still fold: a numbered divider that reads 02, then 01, exports", async () => {
+    // The divider's numeral is `attr(data-lat-section)` on its heading's `::after`: the export renumbers the sections it
+    // keeps, which is the export working. With no fold at all this refuses (`h2: after: "02" → "01"`).
+    const slides = [SLIDES[0], '<!-- @meta{layout=divider, class=numbered, lens=-brief} -->\n## Backstage', '<!-- @meta{layout=divider, class=numbered} -->\n## Results', SLIDES[3], SLIDES[4]];
+    const { file, dir } = await deck('section.hushed p { display: none }', slides, 'pagination: true\n');
+    const r = exportLens(file, path.join(dir, 'deck.html'));
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens check: 4 slide\(s\) compared/);
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
