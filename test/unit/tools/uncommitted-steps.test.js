@@ -156,6 +156,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-12-18 (touch a marker, run it alone, `find -newer`): its whole write set is
   // dist/engineering/contracts.md. An index, also `validates`.
   'build-contracts.js',
+  // Measured 2026-12-21 (touch a marker, run it alone, `find -newer`): its whole write set is dist/ui-kit/, under the
+  // ignored dist/. tools/build-kit-repos.mjs reads it in the publish workflow.
+  'build-ui-kit.mjs',
 ]);
 
 // Generators that write PR-owned artifacts. Listed explicitly, so that tagging
@@ -234,6 +237,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
   'build-ltt-schema.js', // docs/src/lib/battuta
+  // Measured 2026-12-22: its whole write set is docs/src/components/studio/builtin-pages.json, which git tracks (the
+  // Studio imports it), and only when a built-in deck's fingerprint is missing from it; --check reads sources only.
+  'build-builtin-pages.mjs', // docs/src/components/studio
   'derive-cat-ink.js', // palettes/*.css
   'derive-chart-cat-ink.js', // palettes/*.css
   'build-split-treatments.js', // engineering/decisions/*.md

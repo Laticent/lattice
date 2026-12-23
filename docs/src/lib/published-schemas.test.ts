@@ -18,11 +18,7 @@ const idOf = (rel: string) => JSON.parse(fs.readFileSync(path.join(REPO, rel), '
 
 // Committed schemas the site does NOT serve yet, each with why. Exact: a listed file that moves, vanishes or gets
 // published fails the test below, so an entry cannot outlive its reason.
-const UNPUBLISHED: Readonly<Record<string, string>> = {
-	// Unpublished until the ui kit ships in S3 (plan #4365); S3 publishes it with the kit and drops this entry.
-	// The owner left the call to the command center, 2026-12-20, event 85a521e1-b042-837a-9d9f-c90f3e6d8a10.
-	'docs/src/components/ui/ui.manifest.schema.json': 'ui kit S3',
-};
+const UNPUBLISHED: Readonly<Record<string, string>> = {};
 
 describe('published JSON Schemas', () => {
 	const committed = [...new Set(schemaFiles())];

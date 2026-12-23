@@ -1384,6 +1384,18 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   stashed the unstaged ones.
 - **Removable when:** the corpus tests skip index entries missing from disk, or list from the tree.
 
+## A commit fails in `affected-tests` on a mismatch between two files that agree on disk
+
+- **Symptom:** `git commit` fails in the pre-commit `affected-tests` hook with a drift that is not there when you run
+  the same test by hand: a manifest "does not match the source", say, while `npm run test:ui-kit` passes.
+- **Cause:** you staged part of the work. Lefthook stashes the unstaged part of a file that is partly staged, so the
+  hook sees that file as the index has it; a file with only unstaged changes keeps them. The tests then read a new
+  source beside an old manifest. Seen on #4421, 2026-12-21: P1's manifests were staged, P2's edits to the same
+  manifests and to the UI parts were not.
+- **Fix:** commit an item from a tree that holds only that item: `git stash push --keep-index --include-untracked`,
+  commit, then `git stash pop` (a pop that conflicts on a file both items touched takes the stash's copy:
+  `git checkout stash@{0} -- <file>`, then `git stash drop`).
+
 ## A rename pass fails pre-commit: the regex census refuses a "new" literal in `lib/**`
 
 - **Symptom:** after a search-and-replace that touches a regex literal in `lib/**` (a renamed class

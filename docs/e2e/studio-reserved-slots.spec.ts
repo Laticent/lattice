@@ -184,7 +184,7 @@ test('a slot does not resize when its content does — the relation, over the wh
 	// have. Writing into the node is deliberate: it reaches widths the shipped decks do not,
 	// and React re-renders from state, so the next paint restores the real text.
 	for (const [key, samples] of [
-		['deck-meta', ['No pages', '1 page, more if a slide overflows', '7 pages, more if a slide overflows', '12 pages, more if a slide overflows', '999 pages, more if a slide overflows']],
+		['deck-meta', ['No pages', '1 page', '7 pages', '12 pages', '999 pages']],
 		['slide-counter', ['No slides', 'Slide 1 / 7', 'Slide 9 / 9', 'Slide 10 / 12', 'Slide 100 / 999', 'Slide 999 / 999']],
 	] as const) {
 		const slot = page.locator(`[data-shell-unknowable="${key}"]`);

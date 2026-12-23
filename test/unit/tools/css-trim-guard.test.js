@@ -14,6 +14,7 @@ const NOT_TRIMMED = {
   // Its exports are PDF, PNG or PPTX: the trim runs on a plain `.html` export only.
   'tools/agent-pack-eval.mjs': 'pdf',
   'tools/build-bucket-galleries.js': 'pdf',
+  'tools/build-builtin-pages.mjs': 'pdf',
   'tools/build-exemplar-pdfs.js': 'pdf',
   'tools/build-galleries.js': 'pdf',
   'tools/build-showcase-galleries.js': 'pdf',

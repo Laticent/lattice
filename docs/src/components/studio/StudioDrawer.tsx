@@ -34,8 +34,9 @@
 // window) is the last row, as it is in the ☰ menu at every width.
 import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Search, Settings as SettingsCog, Sun, TextSearch, UsersRound } from 'lucide-react';
 import * as React from 'react';
-import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, TOAST_ROOM_MOBILE, useKeyboardInset, useSheetTapHold } from '@/components/ui/panel';
+import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, TOAST_ROOM_MOBILE, useKeyboardInset } from '@/components/ui/panel';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useTouchHold } from '@/components/ui/touch-overlay';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { cn } from '@/lib/utils';
 import { FeedbackIcon, LensIcon } from './icons';
@@ -242,7 +243,7 @@ export function StudioDrawer({
 	// made the Themes door and the index different sizes, which is the same "which of
 	// these is a rule and which is an accident" problem the tiers exist to end (#1211).
 	useKeyboardInset(open);
-	useSheetTapHold(open);
+	useTouchHold(open);
 	const [level, setLevel] = React.useState<Level>('index');
 	const backRef = React.useRef<HTMLButtonElement>(null);
 	const doorRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
@@ -348,7 +349,7 @@ export function StudioDrawer({
 				showCloseButton={false}
 				onEscapeKeyDown={(e) => { if (inDoor) { e.preventDefault(); back(); } }}
 				style={{ WebkitTapHighlightColor: 'color-mix(in srgb, var(--accent) 16%, transparent)' }}
-				className={cn('flex flex-col gap-0 rounded-t-2xl p-0', TOAST_ROOM_MOBILE, MOBILE_OFFSET, MOBILE_HEIGHT)}
+				className={cn('flex flex-col gap-0 overflow-visible rounded-t-2xl p-0', TOAST_ROOM_MOBILE, MOBILE_OFFSET, MOBILE_HEIGHT)}
 			>
 				{/* Nav bar: the SAME left-aligned strip at both levels, fixed 56px, never
 				    centers. The back affordance is a chevron plus the literal name of where it

@@ -56,8 +56,9 @@ export function ratioText([w, h]: [number, number]): string {
 	return w === 1080 ? '9 : 19.5' : `${w} : ${h}`;
 }
 
-// The status strip's deck caption, "16 : 9 · 7 slides". One function for the app and the
-// pre-paint shell, so the shell's copy of the caption can never read differently from the app's.
-export function deckCaption(ratio: [number, number], slides: number): string {
-	return `${ratioText(ratio)} · ${slides} slide${slides === 1 ? '' : 's'}`;
+// The status strip's deck caption, "16 : 9 · 7 pages": pages, the unit the deck chip and the switcher count in (owner,
+// 2026-12-22, event bad7dac7). One function for the app and the pre-paint shell, so the shell's copy of the caption can
+// never read differently from the app's.
+export function deckCaption(ratio: [number, number], pages: number): string {
+	return `${ratioText(ratio)} · ${pages} page${pages === 1 ? '' : 's'}`;
 }

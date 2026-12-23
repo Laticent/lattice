@@ -2,20 +2,20 @@ import { readFileSync } from 'node:fs';
 import { expect, gotoStudio, test } from './studio-fixture';
 
 // The kit's reset stands in for Tailwind's Preflight. Inside `.lx-ui` it zeroes the browser's margin and
-// padding on block text (components/ui/tokens.css), so a kit layout spaced by gap and padding looks the same
+// padding on block text (components/ui/block-text.css, which the kit's built tokens.css carries), so a kit layout spaced by gap and padding looks the same
 // with or without Preflight: a fresh agent's fieldsets came out 16px indented without it (ui-kit S3).
 //
 // The site does NOT load that rule yet: about 300 Studio paragraphs lean on the browser's spacing. The owner
 // chose the kit only, for now (2026-12-20, event 4320319b); the sweep is
 // followups.d/4402-p1-studio-full-reset-sweep.md. So two halves:
-//   1. the kit's tokens.css, in a bare page with Tailwind's layer order: zeroes inside, a utility still wins,
+//   1. the kit's block-text.css, in a bare page with Tailwind's layer order: zeroes inside, a utility still wins,
 //      the browser's defaults outside;
 //   2. the site: block text inside `.lx-ui` keeps the browser's spacing, except in Settings. When the sweep
 //      lands, the site loads the kit's rule and half 2 flips, on purpose.
 
 const TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'figure', 'blockquote', 'dl', 'dd', 'hr', 'fieldset', 'legend'] as const;
 const BOX = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const;
-const KIT_CSS = readFileSync(new URL('../src/components/ui/tokens.css', import.meta.url), 'utf8');
+const KIT_CSS = readFileSync(new URL('../src/components/ui/block-text.css', import.meta.url), 'utf8');
 
 /** Mount one of each tag inside `host`, and return each one's margin and padding. */
 function boxes({ host: sel, tags, box }: { host: string; tags: string[]; box: string[] }) {
@@ -34,7 +34,7 @@ function boxes({ host: sel, tags, box }: { host: string; tags: string[]; box: st
 	return out;
 }
 
-test.describe("the kit's reset (ui/tokens.css)", () => {
+test.describe("the kit's block-text reset (ui/block-text.css)", () => {
 	test.beforeEach(async ({ page }) => {
 		// Tailwind's layer order, the kit's file, and one utility, as an app that imports both gets them.
 		await page.setContent(`<!doctype html><style>@layer theme, base, components, utilities;\n${KIT_CSS}\n@layer utilities { .pb-2 { padding-bottom: 8px; } }</style><div class="lx-ui" id="kit"></div><div id="page"></div>`);

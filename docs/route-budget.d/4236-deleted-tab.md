@@ -1,2 +1,0 @@
-studio: +500
-The Deleted tab's wiring ships with the Studio shell: the History/Deleted tabs on the version-history sheet, the deck switcher's Deleted row, the Library's Deleted button and the shell's Undo hook. The list itself, its data and its thumbnails are a lazy chunk. asset-store.js gains the lazy-import stub that sends a deleted photo's record to the vault's Trash (media-trash.ts, also lazy). CI measured +388 at 4b9360b4; the split that kept the quality ratchet adds two small components, so this covers both.

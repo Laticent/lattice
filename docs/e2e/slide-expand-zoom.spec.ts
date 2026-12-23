@@ -75,3 +75,22 @@ test('@parity on a phone, the frame button says "Expand"', async ({ page }) => {
 	expect(cue).toBe('"Expand"');
 	await expect(button).toHaveAccessibleName(/^Expand/);
 });
+
+// THE WHOLE SLIDE FITS. The dialog's width is computed from the window's height so nothing scrolls; the shared dialog's own
+// height cap cut the slide's last 16px on a sideways phone (#4421).
+for (const [width, height] of [[844, 390], [1440, 620]] as const)
+	test(`the expanded slide fits whole at ${width}x${height}, with nothing to scroll`, async ({ page }) => {
+		test.skip(test.info().project.name !== 'desktop', 'sets its own two sizes');
+		await page.setViewportSize({ width, height });
+		const { dialog } = await openExpanded(page);
+		await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))));
+		const fit = await dialog.evaluate((el) => {
+			const slide = (el.querySelector('.slide-zoom') as HTMLElement).getBoundingClientRect();
+			const box = el.getBoundingClientRect();
+			return { hidden: el.scrollHeight - el.clientHeight, slideBottom: slide.bottom, top: box.top, bottom: box.bottom, window: window.innerHeight };
+		});
+		expect(fit.hidden, 'nothing is cut off').toBeLessThanOrEqual(0);
+		expect(fit.slideBottom).toBeLessThanOrEqual(fit.bottom);
+		expect(fit.top).toBeGreaterThanOrEqual(0);
+		expect(fit.bottom).toBeLessThanOrEqual(fit.window);
+	});

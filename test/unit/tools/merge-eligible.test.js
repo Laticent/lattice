@@ -490,6 +490,10 @@ describe('a small size-limit raise', () => {
     const docs = await import(path.join(__dirname, '..', '..', '..', 'docs', 'scripts', 'check-route-budget.mjs'));
     const dir = path.join(__dirname, '..', '..', '..', 'docs', 'route-budget.d');
     const texts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    // A reset folds the pending files into the history, one bullet each, so the real corpus is
+    // both: the folder alone can be empty right after a reset.
+    const history = fs.readFileSync(path.join(dir, '..', 'route-budget.history.md'), 'utf8');
+    for (const m of history.matchAll(/^- \*\*[^*]+\.md\*\* — (.*)$/gm)) texts.push(m[1]);
     texts.push('studio: +5', 'studio: +5\nwhy', '- `studio: +7`\nwhy', 'plan: https://github.com/a/b/pull/1#issuecomment-2\nallowance: studio +5 of 9\nstudio: +5', 'plan: none yet\nstudio: +5', 'studio: +1\nstudio: +2\nr');
     assert.ok(texts.length > 10);
     for (const t of texts) assert.deepEqual(parseDeclarations(t), docs.parseDeclarations(t), t.slice(0, 60));

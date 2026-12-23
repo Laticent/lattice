@@ -1229,8 +1229,24 @@ function withSteps<T extends object>(render: T, steps: boolean): T {
  *  (PNG lossless / JPEG fast) is the Workspace › General preference. `annotations`
  *  (opt-in via the export panel) is the per-page comment sticky-note payload —
  *  index-aligned to the deck's slides; absent → a clean, comment-free PDF. */
-export async function sharePdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, annotations?: { title: string; contents: string }[][], embedSource?: Uint8Array, steps = false): Promise<string | undefined> {
-	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss)), steps);
+/** The slides in a render's markup: its top-level `<section>`s, so a hand-authored one nested in a slide is no page. */
+export function slideTotal(html: string): number {
+	let depth = 0;
+	let n = 0;
+	for (const m of html.matchAll(/<(\/?)section\b/gi)) {
+		if (m[1]) depth--;
+		else if (depth++ === 0) n++;
+	}
+	return n;
+}
+
+export async function sharePdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, annotations?: { title: string; contents: string }[][], embedSource?: Uint8Array, steps = false, deck?: string): Promise<string | undefined> {
+	const built = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
+	// The deck's page total, as this render drew it (one page per slide, before any step builds), stored under the deck's
+	// own text `deck` so the deck chip and the switcher name it (studio-store `deckRendered`; owner, 2026-12-22, event
+	// bad7dac7).
+	if (deck) (await import('./studio-store')).deckRendered(deck, slideTotal(built.html));
+	const render = withSteps(built, steps);
 	// Review comments are keyed by AUTHORED slide (`---` block, ShareSheet's `splitSlides` count): drop a hidden slide's
 	// with the slide, by the blocks the source hides, not by rendered-section position (the two differ in a split deck).
 	annotations = hiddenSlides.shownOnly(annotations, hiddenAuthoredSlides(source));

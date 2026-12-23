@@ -132,10 +132,14 @@ export function PillTabs({
 		cn(
 			'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border py-1.5 font-semibold transition-colors',
 			// An icon pill is exactly as tall as a labeled pill of the same size (its line box is the label's: 12px or 12.5px
-			// type at 1.5 leading, plus padding and border), so switching a strip to icons never shrinks its touch target.
+			// type at 1.6 leading, plus padding and border), so switching a strip to icons never shrinks its touch target.
+			// The leading is stated, not inherited: the Studio's page gives 1.6, a docs page 1.75 and an app with Preflight
+			// 1.5, and a pill's height followed whichever it sat in (ui-kit slice 4's outside app: 32.75px against 29px).
 			// 36px wide, so six fit one row beside a 32px button in a 320px phone's 288px (6 x 36 + 5 gaps of 6 = 246px).
 			iconPill ? cn('justify-center px-2.5', dense ? 'min-h-8 text-[12px]' : 'min-h-[2.125rem] text-[12.5px]') : dense ? 'px-2.5 text-[12px]' : 'px-3 text-[12.5px]',
 			on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]',
+			// Last: tailwind-merge drops a `leading-*` that precedes a font size.
+			'leading-[1.6]',
 		);
 
 	const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

@@ -55,7 +55,7 @@ Motion that repeats all day stops reading as polish and starts reading as delay.
 
 ## 3. Tokens
 
-The one source is `docs/src/styles/tailwind.css` (`@theme static`). The three curves replace
+The one source is the kit's stylesheet, `docs/src/components/ui/tokens.css` (`@theme static`), which `docs/src/styles/tailwind.css` imports and the ui kit publishes. The three curves replace
 Tailwind's own, so `ease-out` and `ease-in-out` classes read them; `ease-drawer` is new. In plain CSS,
 write `var(--ease-out)` and `var(--dur-menu)`.
 
@@ -77,7 +77,7 @@ them together.
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
 
-**Where the motion lives.** The shared surfaces' motion is a few rules in `tailwind.css` (the UI MOTION
+**Where the motion lives.** The shared surfaces' motion is a few rules in the kit's `tokens.css` (the UI MOTION
 RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
 each layout: one place to read it, and no motion bytes in every route's eager JS.
 
@@ -104,9 +104,9 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
    one-time entrances.
 
    **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>` in
-   `tailwind.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
+   the kit's `tokens.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
    ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
-   (`tailwind.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
+   (the kit's `tokens.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
    surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
    its close still slides.
 
@@ -151,7 +151,7 @@ don't count. It fails on:
 
 | Hit | Rule |
 |---|---|
-| a `cubic-bezier(` outside a token file (`*.tokens.css`, `tailwind.css`) | §3 |
+| a `cubic-bezier(` outside a token file (`*.tokens.css`, `tailwind.css`, the kit's `ui/tokens.css`) | §3 |
 | a bare `ease-in` | 1 |
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | a transition set from code naming a layout property, or `all`: an inline style object (`transition`, `transitionProperty`, a quoted or vendor key, across line breaks), `el.style.transition =` or `el.style['transition'] =`, or `setProperty('transition', …)`. A value held in a variable or built by concatenation is not read; a call or label with a layout word in a string (`transition: t('top.title')`) can read as one | 7 |

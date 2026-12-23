@@ -4,8 +4,8 @@ One source for how a UI control looks: the button, the menu and the toolbar. Bot
 
 - **The Studio** draws its controls with Radix primitives and Tailwind classes
   (`docs/src/components/ui/`). Radix is unstyled, so every pixel comes from our classes, and those
-  classes read this layer's tokens. `docs/src/styles/tailwind.css` imports `controls.tokens.css` and
-  maps its Tailwind theme keys (radius, control type, the hover surface, the ring) onto it.
+  classes read this layer's tokens. The kit's stylesheet, `docs/src/components/ui/tokens.css` (imported by
+  `docs/src/styles/tailwind.css`), imports `controls.tokens.css` and maps its Tailwind theme keys (radius, control type, the hover surface, the ring) onto it.
 - **The exported player** (`lib/export/player-core.mjs`) is self-contained: no React, no Radix. It
   embeds this layer's plain-CSS rules, generated at build time into `controls.generated.mjs`.
 
@@ -42,7 +42,7 @@ Two checks, one for each way the two hosts can come apart.
      `ring-3`, `opacity-50`, `bg-primary/90`), and no hex. Spacing steps (`h-8`, `px-3`) are allowed:
      Tailwind's spacing unit is the layer's (`--spacing: var(--ctl-space)`), and the parity spec pins
      each step to its `--ctl-h*` / `--ctl-pad-x*` token.
-   - `tailwind.css` imports the tokens and maps each owned palette key to its token, exactly, its
+   - the kit's `tokens.css` imports the tokens and maps each owned palette key to its token, exactly, its
      spacing unit included.
    - The table below lists every Radix data attribute and `--radix-*` property each `ui/` component
      keys on (next section).
@@ -71,7 +71,7 @@ attached. A bump PR checks:
 
 ## Known limits
 
-- **The layer also owns site-wide Tailwind keys.** `tailwind.css` maps `--radius-*`, `--text-sm`,
+- **The layer also owns site-wide Tailwind keys.** The kit's `tokens.css` maps `--radius-*`, `--text-sm`,
   `--text-xs` (with their line heights) and `--font-weight-medium` onto `--ctl-*` tokens, so every
   `rounded-md`, `text-sm` and `font-medium` on the site reads them, not only the controls. Changing
   `--ctl-font-size` resizes all `text-sm` text. That is deliberate (the controls use Tailwind's scale,
@@ -89,7 +89,7 @@ attached. A bump PR checks:
 Each row lists what a layout's classes select on. `checkControlLayer` fails when a layout
 that imports `radix-ui` or an `@radix-ui/*` package keys on an attribute its row does not list, or a row lists one the
 layout no longer uses. The **Pixel-checked** column marks the layouts the parity spec renders.
-The shared surfaces' motion keys on Radix's `data-state` in CSS, not in these files: `docs/src/styles/tailwind.css`'s
+The shared surfaces' motion keys on Radix's `data-state` in CSS, not in these files: `docs/src/components/ui/tokens.css`'s
 UI MOTION RULES (`lx-sheet`, `lx-scrim`: `open`/`closed`; `lx-menu-motion`, `lx-dialog-motion`: `open`/`closed`;
 `lx-tip-motion`: `delayed-open`/`closed`). A Radix bump checks those too.
 Attributes Radix does not set (`data-slot`, `data-variant`, `data-size`, `data-inset`, `data-swiping`) are ours and
@@ -114,7 +114,7 @@ appear for completeness.
 | `card.tsx` | `data-[slot=card-action]` | no |
 
 The check reads `docs/src/components/ui/` only. Outside it, two stylesheets select Radix's popper wrapper, `[data-radix-popper-content-wrapper]`:
-`docs/src/styles/tailwind.css` (`lx-tip-passthrough`) and `docs/src/styles/chart-interact.css`.
+`docs/src/components/ui/tokens.css` (`lx-tip-passthrough`) and `docs/src/styles/chart-interact.css`.
 
 ## Adding a control
 

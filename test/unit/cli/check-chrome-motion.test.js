@@ -80,6 +80,7 @@ describe('scope and token files', () => {
 	test('a token file may hold a curve; nothing else may', () => {
 		const css = '--ease-out: cubic-bezier(0.23, 1, 0.32, 1);';
 		assert.deepEqual(ids(css, 'docs/src/styles/tailwind.css'), []);
+		assert.deepEqual(ids(css, 'docs/src/components/ui/tokens.css'), []);
 		assert.deepEqual(ids(css, 'lib/ui/controls.tokens.css'), []);
 		assert.deepEqual(ids(css, 'docs/src/styles/landing.css'), ['cubic-bezier']);
 	});

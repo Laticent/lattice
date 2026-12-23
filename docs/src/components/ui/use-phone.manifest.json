@@ -1,0 +1,63 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "use-phone",
+  "kind": "helper",
+  "purpose": "usePhone(): true below 768px, the kit's one breakpoint (Tailwind's md:), kept up to date as the window resizes or the phone turns.",
+  "whenToUse": [
+    {
+      "title": "A layout that changes shape on a phone",
+      "body": "Swap a side-by-side split for a tap-through list with a Back button, or a menu for a bottom sheet. A short form stays a dialog. Use CSS (md:) when only styles change."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Reading window.innerWidth in render",
+      "body": "It does not update on resize and differs between the server and the browser."
+    }
+  ],
+  "related": [
+    {
+      "name": "sheet",
+      "when": "the phone's stand-in for a dialog"
+    },
+    {
+      "name": "container",
+      "when": "its gutter changes at the same breakpoint"
+    }
+  ],
+  "exports": [
+    "PHONE_QUERY",
+    "usePhone"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "usePhone()",
+      "type": "hook",
+      "description": "True below 768px; false on the server."
+    },
+    {
+      "name": "PHONE_QUERY",
+      "type": "string",
+      "description": "The media query, \"(max-width: 767px)\", for CSS-in-JS or matchMedia."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "Changing layout by width keeps the same content and controls; nothing becomes reachable only on one side of the breakpoint."
+    ]
+  },
+  "states": [
+    "phone (below 768px)",
+    "wider"
+  ]
+}

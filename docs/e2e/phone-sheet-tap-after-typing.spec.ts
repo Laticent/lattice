@@ -7,7 +7,7 @@ import { expect, gotoStudio, openDeckSettingsAt, openSection, test } from './stu
 // A phone sheet is 54px taller while a text field in it has focus (`MOBILE_HEIGHT`). A tap on a control below the field
 // blurs it at `mousedown`, the sheet used to shrink from the top at once, its body slid 54px down, and the click landed on
 // whatever slid under the finger. Deck settings adds a second move: the typed-in row is pinned above the keyboard and
-// drops back into the list on blur. `useSheetTapHold` (ui/panel.tsx) now holds both until the click has landed.
+// drops back into the list on blur. `useTouchHold` (ui/touch-overlay.ts) now holds both until the click has landed.
 //
 // Real taps, `.fill()` then a touchscreen tap at the control's box, in WebKit on the iPhone 15 Pro profile (`webkit-phone`)
 // and in Chromium at 390px with touch on (`mobile`). That is touch EMULATION, not an iPhone: whether iOS Safari hit-tests

@@ -1,6 +1,7 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset, useSheetTapHold } from './panel';
+import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset } from './panel';
+import { touchWork, useTouchHold } from './touch-overlay';
 
 /**
  * The `--kb` keyboard inset — the mechanism, not the layout.
@@ -69,6 +70,38 @@ afterEach(() => {
 });
 
 describe('useKeyboardInset', () => {
+	it('reads the keyboard from the page\'s real height: iOS takes its own slide off innerHeight', () => {
+		// The owner's iPhone (Firefox, 2026-12-22, #4421): a 651px page with a keyboard that leaves 349px. As iOS slid the
+		// view down to a field, innerHeight fell by the slide, 651 to 597 to 469, while a fixed element kept its place.
+		vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(651);
+		const vv = fakeViewport(651);
+		vi.stubGlobal('innerHeight', 651);
+		const { unmount } = render(<Probe active />);
+		for (const [slide, keyboard] of [[0, 302], [54, 248], [182, 120]]) {
+			vi.stubGlobal('innerHeight', 651 - slide);
+			vv.offsetTop = slide;
+			vv.set(349);
+			expect(kb(), `slid ${slide}px`).toBe(`${keyboard}px`);
+		}
+		unmount();
+		vi.restoreAllMocks();
+	});
+
+	it('does not read a pinch zoom as a keyboard, and still reads a keyboard on a zoomed page', () => {
+		vi.stubGlobal('innerHeight', 844);
+		const vv = Object.assign(fakeViewport(844), { scale: 1 });
+		const read = () => ['--kb', '--vvh', '--vv-top'].map((v) => document.documentElement.style.getPropertyValue(v));
+		const { unmount } = render(<Probe active />);
+		// Zoomed to 3x and panned: a third of the height, 200px down.
+		Object.assign(vv, { scale: 3, offsetTop: 200 });
+		vv.set(844 / 3);
+		expect(read()).toEqual(['0px', '844px', '0px']);
+		// The keyboard comes up over it: 336px of the page, 112 of the zoomed pixels.
+		vv.set((844 - 336) / 3);
+		expect(read()).toEqual(['336px', '508px', '0px']);
+		unmount();
+	});
+
 	it('publishes the keyboard height while active and removes it on unmount', async () => {
 		vi.stubGlobal('innerHeight', 844);
 		const vv = fakeViewport(844);
@@ -212,9 +245,9 @@ describe('useKeyboardInset — refcounted across concurrent callers', () => {
 //
 // The layout it holds is measured in Playwright (e2e/phone-sheet-tap-after-typing.spec.ts);
 // this pins the bookkeeping jsdom can see: which element is marked, and when it lets go.
-describe('useSheetTapHold — the typed-in field counts as focused until the tap lands', () => {
+describe('useTouchHold: taps — the typed-in field counts as focused until the tap lands', () => {
 	function Sheet() {
-		useSheetTapHold(true);
+		useTouchHold(true);
 		return (
 			<div role="dialog">
 				<input aria-label="name" />
@@ -224,6 +257,14 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		);
 	}
 	const press = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
+	// Renders the sheet with `name` focused, once the hold is listening: its work loads on demand (ui/touch-overlay.ts).
+	const typing = async () => {
+		const view = render(<Sheet />);
+		await touchWork();
+		const name = view.getByLabelText('name');
+		name.focus();
+		return { ...view, name, button: view.getByRole('button') };
+	};
 
 	it('every focus rule reads the mark', () => {
 		expect(MOBILE_HEIGHT).toContain('[data-typing-held]');
@@ -231,45 +272,37 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 	});
 
 	it('marks the focused field on a press elsewhere in the sheet, and lets go after the click', async () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
 		expect(name.hasAttribute('data-typing-held')).toBe(true);
 		name.blur();
-		press(getByRole('button'), 'pointerup');
-		press(getByRole('button'), 'click');
+		press(button, 'pointerup');
+		press(button, 'click');
 		await waitFor(() => expect(name.hasAttribute('data-typing-held')).toBe(false));
 		unmount();
 	});
 
-	it('lets go at once when the press becomes a scroll', () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
-		press(getByRole('button'), 'pointercancel');
+	it('lets go at once when the press becomes a scroll', async () => {
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
+		press(button, 'pointercancel');
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 		unmount();
 	});
 
-	it('leaves a press on another field alone, and marks nothing with no field focused', () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		const name = getByLabelText('name');
-		name.focus();
+	it('leaves a press on another field alone, and marks nothing with no field focused', async () => {
+		const { getByLabelText, button, name, unmount } = await typing();
 		press(getByLabelText('other'), 'pointerdown');
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 		name.blur();
-		press(getByRole('button'), 'pointerdown');
+		press(button, 'pointerdown');
 		expect(document.querySelector('[data-typing-held]')).toBeNull();
 		unmount();
 	});
 
-	it('lets go on unmount, so a closed sheet leaves no mark behind', () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
+	it('lets go on unmount, so a closed sheet leaves no mark behind', async () => {
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
 		unmount();
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 	});
