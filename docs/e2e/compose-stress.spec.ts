@@ -736,6 +736,11 @@ test('@parity the slide menu opens again straight after it closes', async ({ pag
 // structural invariants after every op. It is deliberately NOT a script of one
 // scenario: the defects above were found by ORDERS nobody would think to write
 // down — a cut, then a rail move, then a mode switch, then a paste.
+/** One walk step's hang deadline: above the 15 s an `expect` inside it may wait, about 5x the slowest step measured under load. */
+const STEP_HANG = 30_000;
+/** The whole walk test, boot included: the slowest run measured (about 84 s), with room above it. */
+const WALK_BUDGET = 120_000;
+
 /** The ACTIVE deck's persisted source (`persistedSource` returns whichever deck's key comes first). */
 function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
@@ -752,6 +757,13 @@ function activeSource(page: Page): Promise<string> {
 }
 
 test('a randomized walk over the compose ops holds the structural invariants', async ({ page }) => {
+	// THE BUDGET IS SIZED FOR THE SLOWEST RUNNER MEASURED, and each step carries its own hang deadline (F4).
+	// Alone the walk takes about 8 s after an 8 s boot. Under 4 workers and 8 CPU burners each run took 52–58 s, and in
+	// a full sweep the boot alone took 15.8 s and the steps about 2 s each (a Delete click spent 4.2 s re-rendering), so
+	// 22 of the 34 steps fit in the old 60 s and the test failed with every invariant holding. The slowest run measured
+	// is about 84 s (16 s boot + 34 × 2 s); WALK_BUDGET leaves room above that and still bounds a run that crawls on
+	// every step. A real hang never reaches it: STEP_HANG fails the step first, named.
+	test.setTimeout(WALK_BUDGET);
 	// Fixed seed. Every op DRAWS unconditionally (see `deleteSlide`) so the stream does
 	// not depend on live DOM state, which is what makes a failure replayable rather than
 	// merely reproducible-if-you-are-lucky. Be clear about the scope, though: one seed at
@@ -856,42 +868,47 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 	let lastClassed = 0;
 	for (let step = 0; step < 34; step++) {
 		const op = pick(names);
-		await ops[op]();
+		// Each step is its own hang guard (F4, engineering/decisions/2026-11-06-flaky-tests.md): a step that stops
+		// making progress fails at STEP_HANG with its number and op in the title, instead of the whole walk
+		// running out of one shared total partway through, with every check still holding.
+		await test.step(`step ${step}: ${op}`, async () => {
+			await ops[op]();
 
-		// 1 + 2: Compose, the rail, and the persisted source agree on the slide count. Compose
-		// shows one card per AUTHORED slide (chunk); the rail one pill per RENDERED slide, which
-		// is more than one per chunk when the deck splits on headings (Fuoco, #1570). Both are
-		// read off the slide index of the persisted source, polled for its ~400 ms debounce.
-		const composeCount = await page.locator('.cs-slide').count();
-		await expect
-			.poll(
-				async () => {
-					const ix = buildDeckIndex(await activeSource(page));
-					return `compose ${composeCount}/${ix.units.length} · rail ${await railButtons(page).count()}/${ix.partBase[ix.units.length]}`;
-				},
-				{ message: `after "${op}": compose vs rail vs source` },
-			)
-			.toMatch(/^compose (\d+)\/\1 · rail (\d+)\/\2$/);
-		await expect
-			.poll(async () => (await slideClasses(page)).length, { message: `after "${op}": compose vs source` })
-			.toBe(composeCount);
+			// 1 + 2: Compose, the rail, and the persisted source agree on the slide count. Compose
+			// shows one card per AUTHORED slide (chunk); the rail one pill per RENDERED slide, which
+			// is more than one per chunk when the deck splits on headings (Fuoco, #1570). Both are
+			// read off the slide index of the persisted source, polled for its ~400 ms debounce.
+			const composeCount = await page.locator('.cs-slide').count();
+			await expect
+				.poll(
+					async () => {
+						const ix = buildDeckIndex(await activeSource(page));
+						return `compose ${composeCount}/${ix.units.length} · rail ${await railButtons(page).count()}/${ix.partBase[ix.units.length]}`;
+					},
+					{ message: `after "${op}": compose vs rail vs source` },
+				)
+				.toMatch(/^compose (\d+)\/\1 · rail (\d+)\/\2$/);
+			await expect
+				.poll(async () => (await slideClasses(page)).length, { message: `after "${op}": compose vs source` })
+				.toBe(composeCount);
 
-		// 3: no slide lost its layout assignment. Counted, not a blanket "no slide without a `_class`": a strip
-		// op on a slide that headings split off a block (2026-10-27-slide-structure-strip.md §6) writes that slide as
-		// a block of its own, which has no `_class` because it never had one (the engine renders it as the default,
-		// as before the op). So the slides that HAVE a class may only become fewer when slides go: a paste that wipes
-		// a class leaves the count of slides alone and the count of classed ones one short.
-		const classes = await slideClasses(page);
-		const classed = classes.filter((c) => c !== '∅').length;
-		if (classes.length >= lastCount) expect(classed, `after "${op}": a slide lost its _class (${JSON.stringify(classes)})`).toBeGreaterThanOrEqual(lastClassed);
-		lastCount = classes.length;
-		lastClassed = classed;
+			// 3: no slide lost its layout assignment. Counted, not a blanket "no slide without a `_class`": a strip
+			// op on a slide that headings split off a block (2026-10-27-slide-structure-strip.md §6) writes that slide as
+			// a block of its own, which has no `_class` because it never had one (the engine renders it as the default,
+			// as before the op). So the slides that HAVE a class may only become fewer when slides go: a paste that wipes
+			// a class leaves the count of slides alone and the count of classed ones one short.
+			const classes = await slideClasses(page);
+			const classed = classes.filter((c) => c !== '∅').length;
+			if (classes.length >= lastCount) expect(classed, `after "${op}": a slide lost its _class (${JSON.stringify(classes)})`).toBeGreaterThanOrEqual(lastClassed);
+			lastCount = classes.length;
+			lastClassed = classed;
 
-		// 4: the disclosure state a screen reader hears matches the one a sighted user sees.
-		const folded = await collapsedIndices(page);
-		const aria = await page.evaluate(() => [...document.querySelectorAll('.cs-slide')].map((s) => s.querySelector('.cs-sc-cap')?.getAttribute('aria-expanded')));
-		expect(aria, `after "${op}": aria-expanded disagrees with the fold`).toEqual(aria.map((_, i) => (folded.includes(i) ? 'false' : 'true')));
+			// 4: the disclosure state a screen reader hears matches the one a sighted user sees.
+			const folded = await collapsedIndices(page);
+			const aria = await page.evaluate(() => [...document.querySelectorAll('.cs-slide')].map((s) => s.querySelector('.cs-sc-cap')?.getAttribute('aria-expanded')));
+			expect(aria, `after "${op}": aria-expanded disagrees with the fold`).toEqual(aria.map((_, i) => (folded.includes(i) ? 'false' : 'true')));
 
-		expect(errors, `after "${op}"`).toEqual([]);
+			expect(errors, `after "${op}"`).toEqual([]);
+		}, { timeout: STEP_HANG });
 	}
 });
