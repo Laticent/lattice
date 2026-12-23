@@ -61,7 +61,10 @@ export function linkAt(frame, clientX, clientY) {
 export function attachLinkHold(surface, getFrame) {
 	const doc = surface.ownerDocument;
 	let hold = null;
-	let pointers = 0;
+	// The touch and pen pointers down on the surface, by id. A primary press starts a new gesture and clears the set,
+	// so an up the surface never saw (a press released outside it) cannot leave a phantom finger that reads as a pinch
+	// forever (lib/preview-zoom.ts trusts the browser's list over its own count for the same reason).
+	const down = new Set();
 	let tip = null;
 	let tipT = 0;
 	let swallowUntil = 0;
@@ -93,11 +96,13 @@ export function attachLinkHold(surface, getFrame) {
 		hold = null;
 	};
 	const onDown = (e) => {
-		pointers++;
 		end();
 		hideTip();
 		swallowUntil = 0;
-		if (pointers > 1 || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+		if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+		if (e.isPrimary !== false) down.clear();
+		down.add(e.pointerId);
+		if (down.size > 1) return;
 		const x = e.clientX;
 		const y = e.clientY;
 		hold = {
@@ -115,8 +120,8 @@ export function attachLinkHold(surface, getFrame) {
 	const onMove = (e) => {
 		if (hold && !hold.shown && Math.abs(e.clientX - hold.x) + Math.abs(e.clientY - hold.y) > SLOP) end();
 	};
-	const onLift = () => {
-		pointers = Math.max(0, pointers - 1);
+	const onLift = (e) => {
+		down.delete(e.pointerId);
 		if (hold?.shown) {
 			swallowUntil = Date.now() + SWALLOW_MS;
 			clearTimeout(tipT);

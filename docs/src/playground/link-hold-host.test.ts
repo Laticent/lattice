@@ -27,9 +27,11 @@ function buildFrame(href = WEB) {
 	return { frame, doc, asked, aim: (el: Element | null) => (hit = el) };
 }
 
-function pointer(el: Element, type: string, x = 150, y = 100, pointerType = 'touch') {
+function pointer(el: Element, type: string, x = 150, y = 100, pointerType = 'touch', pointerId = 1, isPrimary = true) {
 	const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
 	Object.defineProperty(ev, 'pointerType', { value: pointerType });
+	Object.defineProperty(ev, 'pointerId', { value: pointerId });
+	Object.defineProperty(ev, 'isPrimary', { value: isPrimary });
 	el.dispatchEvent(ev);
 	return ev;
 }
@@ -122,11 +124,11 @@ describe('attachLinkHold', () => {
 		expect(tip()).toBeNull();
 		pointer(holder, 'pointerup');
 		pointer(holder, 'pointerdown');
-		pointer(holder, 'pointerdown', 200, 120);
+		pointer(holder, 'pointerdown', 200, 120, 'touch', 2, false);
 		vi.advanceTimersByTime(600);
 		expect(tip()).toBeNull();
 		pointer(holder, 'pointerup');
-		pointer(holder, 'pointerup');
+		pointer(holder, 'pointerup', 200, 120, 'touch', 2, false);
 		pointer(holder, 'pointerdown', 150, 100, 'mouse');
 		vi.advanceTimersByTime(600);
 		expect(tip()).toBeNull();
@@ -135,6 +137,15 @@ describe('attachLinkHold', () => {
 		pointer(holder, 'pointerdown');
 		vi.advanceTimersByTime(600);
 		expect(tip()).toBeNull();
+	});
+
+	it('a press whose lift the surface never saw does not switch the hold off', () => {
+		// A mouse or trackpad press released outside the holder, and a touch whose up was lost.
+		pointer(holder, 'pointerdown', 150, 100, 'mouse', 7);
+		pointer(holder, 'pointerdown', 150, 100, 'touch', 8);
+		pointer(holder, 'pointerdown', 150, 100, 'touch', 9);
+		vi.advanceTimersByTime(500);
+		expect(tip()?.textContent).toBe(WEB);
 	});
 
 	it('a press elsewhere on the page puts the bubble away', () => {
