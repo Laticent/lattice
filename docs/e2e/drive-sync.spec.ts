@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, chip, closeLibrary, connect, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, chip, closeLibrary, connect, type Devices, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
 import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
 
@@ -18,27 +18,30 @@ import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
 
 test.describe.configure({ timeout: 480_000 });
 
+/** Two devices on one fake Drive with deck `ID` on both: A makes it and connects (it goes up, stamped), then B connects
+ *  and the deck comes down and joins B's shelf. */
+async function pairWithDeck(devices: Devices) {
+	const drive = fakeDrive();
+	await stubGoogle(devices.a, drive, undefined, 'a');
+	await stubGoogle(devices.b, drive, undefined, 'b');
+	const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+	const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
+	const a = await devices.a.newPage();
+	await seedDeck(a);
+	await connect(a, true);
+	await closeLibrary(a);
+	await expect.poll(mdText, CADENCE).toContain('- first line');
+	expect(md()?.appProperties.ls, 'deck.md carries the stamp Lattice wrote').toBeTruthy();
+	const b = await secondDevice(devices);
+	await reloadAsNewTab(b, ID);
+	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
+	await resume(b);
+	return { drive, md, mdText, a, b };
+}
+
 test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko', () => {
 	test('a deck and its edits travel both ways, and an edit made offline goes up when back', async ({ devices }) => {
-		const drive = fakeDrive();
-		await stubGoogle(devices.a, drive, undefined, 'a');
-		await stubGoogle(devices.b, drive, undefined, 'b');
-		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
-		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
-
-		// Device A makes the deck and connects: it goes up.
-		const a = await devices.a.newPage();
-		await seedDeck(a);
-		await connect(a, true);
-		await closeLibrary(a);
-		await expect.poll(mdText, CADENCE).toContain('- first line');
-		expect(md()?.appProperties.ls, 'deck.md carries the stamp Lattice wrote').toBeTruthy();
-
-		// Device B connects: the deck comes down and joins B's shelf.
-		const b = await secondDevice(devices);
-		await reloadAsNewTab(b, ID);
-		await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
-		await resume(b);
+		const { drive, mdText, a, b } = await pairWithDeck(devices);
 
 		// B edits; A sees it.
 		await type(b, '\n- from device B');
@@ -69,20 +72,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 	});
 
 	test('a line typed while a push is in flight reaches the other device once', async ({ devices }) => {
-		const drive = fakeDrive();
-		await stubGoogle(devices.a, drive, undefined, 'a');
-		await stubGoogle(devices.b, drive, undefined, 'b');
-		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
-		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
-		const a = await devices.a.newPage();
-		await seedDeck(a);
-		await connect(a, true);
-		await closeLibrary(a);
-		await expect.poll(mdText, CADENCE).toContain('- first line');
-		const b = await secondDevice(devices);
-		await reloadAsNewTab(b, ID);
-		await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
-		await resume(b);
+		const { drive, md, mdText, a, b } = await pairWithDeck(devices);
 
 		// The race, forced (#32): A's push of deck.md checks Drive's copy (a GET of its id) before it sends. Hold that GET,
 		// type a line on A, and let go only once the save has written deck.md to A's vault. Sent with the stamp of the text
