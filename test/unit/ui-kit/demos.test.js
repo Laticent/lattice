@@ -98,17 +98,19 @@ const STATES = [
 ];
 /** The four sides, for a `side` prop whose manifest names Radix's placement instead of listing them. */
 const SIDES = ['top', 'right', 'bottom', 'left'];
+/** Each value a manifest prop lists that `code` never sets. */
+function unshownValues(p, code) {
+	if (p.name === 'as' || /^on[A-Z]/.test(p.name)) return []; // the element it renders, and a callback: nothing a reader can see
+	const name = p.name.split(' ')[0];
+	// Written out (`size="sm"`, `size: "sm"`), or mapped from a list named for the prop (`SIZES = [… "sm" …]`).
+	const lists = [...code.matchAll(new RegExp(`const ${name.toUpperCase()}S?\\b[^=]*= \\[([^\\]]*)\\]`, 'g'))].map((m) => m[1]).join(',');
+	const shown = (v) => new RegExp(`\\b${name}(=|: )"${v.replace('.', '\\.')}"`).test(code) || lists.includes(`"${v}"`);
+	const values = name === 'side' && /^Radix placement/.test(p.type) ? SIDES : literals(p.type);
+	return values.filter((v) => v !== p.default && !shown(v)).map((v) => `${p.name}="${v}"`);
+}
 /** What a component's manifest lists that none of its page's `code` shows. */
 function unshown(manifest, code) {
-	const out = [];
-	for (const p of manifest.props ?? []) {
-		if (p.name === 'as' || /^on[A-Z]/.test(p.name)) continue; // the element it renders, and a callback: nothing a reader can see
-		const name = p.name.split(' ')[0];
-		// Written out (`size="sm"`, `size: "sm"`), or mapped from a list named for the prop (`SIZES = [… "sm" …]`).
-		const lists = [...code.matchAll(new RegExp(`const ${name.toUpperCase()}S?\\b[^=]*= \\[([^\\]]*)\\]`, 'g'))].map((m) => m[1]).join(',');
-		const values = name === 'side' && /^Radix placement/.test(p.type) ? SIDES : literals(p.type);
-		for (const v of values) if (v !== p.default && !new RegExp(`\\b${name}(=|: )"${v.replace('.', '\\.')}"`).test(code) && !lists.includes(`"${v}"`)) out.push(`${p.name}="${v}"`);
-	}
+	const out = (manifest.props ?? []).flatMap((p) => unshownValues(p, code));
 	for (const s of manifest.states ?? []) {
 		const rule = STATES.find(([listed]) => listed.test(s.replace(/\(.*?\)/g, ''))); // "spent (disabled)" is about spent
 		if (rule && !(rule[1] ?? new RegExp(`toast\\.${s}\\(`)).test(code)) out.push(`state "${s}"`);
