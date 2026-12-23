@@ -5,8 +5,13 @@
  * `classWords`), the deck-wide `components` union, and the images its shown slides use. A later loader asks "which
  * layouts, class words, CSS modules does this deck need" without parsing any deck.
  *
- * LAZY: the save hook imports this chunk after a save of the open deck (use-local-save.ts), never at first paint; it
- * brings lib/core/deck-facts.mjs with it. Nothing here runs on the typing path.
+ * LAZY: the save hook imports this chunk after a save of the open deck (use-local-save.ts), never at first paint; its
+ * first save loads lib/core/deck-facts.mjs from the engine build (`esm/deck-facts.js`, playground/deck-facts-source.js)
+ * and installs its readers (`DECK_FACTS_RULES`) into the page's own lente-host, the copy the editor's Doc comes from, so
+ * `doc.facts()` answers there too. The record reads the editor's Doc, split under the deck's plugin admission, with
+ * deck-facts' own readers over its slides (`recordsFor`, the `components` and `media` folds): no second parse. Not the
+ * `pages.*` folds: they call the build's own Lente functions, whose memos are not the page's. Nothing here runs on the
+ * typing path.
  *
  * TWO KEYS (plan: https://github.com/Laticent/lattice/pull/4491#issuecomment-7979580933):
  * - `lattice-studio-facts-<id>`: the compact record. Every layout and class word once in `n`; slides refer to them by
@@ -23,7 +28,8 @@
 
 import type { DeckIndex } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { CATALOG_HASH, derivedFact, recordsFor } from '../../../../lib/core/deck-facts.mjs';
+import { loadDeckFacts } from '@/playground/deck-facts-source.js';
+import { setDeckFactsRules } from '../../../../lib/core/lente-host.mjs';
 import { LIST_TITLES_LS, shelfInternals } from './studio-store';
 
 export const FACTS_PREFIX = 'lattice-studio-facts-';
@@ -39,9 +45,22 @@ export type FactsRecord = { v: 1; n: string[]; s: SlideRow[]; c: number[]; i: st
 /** Per deck: [of, layouts, class words, unread]: `unread` is 1 when a shown slide or pane holds a word no catalog knows,
  *  which might name any layout, so "does it use X" answers unknown rather than no (deck-facts `usesLayout`). */
 export type FactsIndex = { v: 1; h: string; n: string[]; d: Record<string, [of: string, layouts: number[], words: number[], unread?: 1]> };
+type Core = Awaited<ReturnType<typeof loadDeckFacts>>;
+type Doc = DeckIndex['doc'];
+/** deck-facts, once loaded (`loadFacts`). Until then nothing is written, and every deck reads unknown. */
+let core: Core | null = null;
+/** Load deck-facts from the engine build, once, and install its readers into the page's lente-host; the save hook starts
+ *  it. The readers (`decksUsing`, `deckFacts`) answer unknown until it resolves: a caller that needs answers awaits it. */
+export function loadFacts(): Promise<Core> {
+	return loadDeckFacts().then((m) => {
+		setDeckFactsRules(m.DECK_FACTS_RULES);
+		return (core = m);
+	});
+}
 /** The deck-facts catalog the index was classified under: another catalog may read a word as a layout this one called a
- *  modifier, so an index from another catalog is read as empty (every deck unknown) and rebuilt deck by deck. */
-const CATALOG = String(CATALOG_HASH).slice(0, 12);
+ *  modifier, so an index from another catalog is read as empty (every deck unknown) and rebuilt deck by deck. With
+ *  deck-facts not loaded there is no catalog, and no index reads as current. */
+const catalog = (): string | null => (core ? String(core.CATALOG_HASH).slice(0, 12) : null);
 /** A slide or a pane as Lente's deck facts give it (lib/core/deck-facts.mjs `slideFacts`). */
 type Classes = { component: string; variant: string[]; modifiers: string[]; unrecognized: string[] };
 type SlideFacts = Classes & { hidden: boolean; panes: (Classes & { classWords: string[] })[] };
@@ -84,9 +103,11 @@ function trim<T extends unknown[]>(row: T): T {
 }
 
 /** The compact record of one revision of a deck: its Lente Doc (`DeckIndex.doc`), read through deck-facts. */
-export function factsRecord(doc: DeckIndex['doc']): FactsRecord {
+export function factsRecord(doc: Doc): FactsRecord {
+	const c = core;
+	if (!c) throw new Error('deck-facts is not loaded: await loadFacts() first');
 	const t = table();
-	const s = (recordsFor(doc) as [string, SlideFacts][]).map(([, f]) =>
+	const s = (c.recordsFor(doc) as [string, SlideFacts][]).map(([, f]) =>
 		trim<SlideRow>([
 			t.id(f.component),
 			t.ids(f.variant),
@@ -96,13 +117,12 @@ export function factsRecord(doc: DeckIndex['doc']): FactsRecord {
 			f.panes.map((p) => trim<PaneRow>([t.id(p.component), t.ids(p.variant), t.ids(p.modifiers), t.ids(p.unrecognized), t.ids(p.classWords)])),
 		]),
 	);
-	const c = t.ids((derivedFact(doc, 'components') as { value: string[] }).value);
-	return { v: 1, n: t.n, s, c, i: imagesOf(doc) };
+	return { v: 1, n: t.n, s, c: t.ids((c.derivedFact(doc, 'components') as { value: string[] }).value), i: imagesOf(c, doc) };
 }
 /** The planned image list: each image source the shown slides use, once, in slide order. A separate piece, so it can
  *  change or drop out alone (the owner's reading of "planned image list" is open, 2026-12-23). */
-function imagesOf(doc: DeckIndex['doc']): string[] {
-	const media = (derivedFact(doc, 'media') as { value: { kind: string; src: string }[] }).value;
+function imagesOf(c: Core, doc: Doc): string[] {
+	const media = (c.derivedFact(doc, 'media') as { value: { kind: string; src: string }[] }).value;
 	return [...new Set(media.filter((m) => m.kind === 'image' && m.src).map((m) => m.src))];
 }
 
@@ -133,18 +153,21 @@ function wordsOf(r: FactsRecord): { layouts: string[]; words: string[]; unread: 
 }
 
 // ── The burst ────────────────────────────────────────────────────────────────────────────────────────────────────
-let pending: { id: string; ix: DeckIndex } | null = null;
+/** The decks noted since the last flush, by id. One while deck-facts is in (another deck's save flushes the first); more
+ *  only while it loads, so a burst that outruns the load loses no deck. */
+const pending = new Map<string, DeckIndex>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
 /**
  * The open deck `id` was saved, and the editor's index `ix` is of the very text saved (the save hook checks
  * `ix.source === src`, as it does for the page count). Noted, not written: the flush writes once per burst. Another
- * deck's save flushes this one first.
+ * deck's save flushes this one first. The first save starts loading deck-facts.
  */
 export function factsSaved(id: string, ix: DeckIndex): void {
-	if (pending && pending.id !== id) flushFacts();
-	pending = { id, ix };
+	if (!core) void loadFacts().catch(() => {});
+	else if (pending.size && !pending.has(id)) flushFacts();
+	pending.set(id, ix);
 	if (timer) clearTimeout(timer);
 	timer = setTimeout(flushFacts, FACTS_FLUSH_MS);
 	if (!listening && typeof addEventListener === 'function') {
@@ -156,13 +179,25 @@ export function factsSaved(id: string, ix: DeckIndex): void {
 	}
 }
 
-/** Write the noted deck's record (when it changed) and then its index entry. False when nothing was written as current. */
+/** Write each noted deck's record (when it changed) and then its index entry. False unless every one was written as
+ *  current. While deck-facts loads, the decks stay noted and flush once it is in; a load that fails writes nothing, and a
+ *  page that closes first writes nothing either (those decks read unknown until their next save). */
 export function flushFacts(): boolean {
 	if (timer) clearTimeout(timer);
 	timer = null;
-	const p = pending;
-	pending = null;
-	if (!p) return false;
+	if (!pending.size) return false;
+	if (!core) {
+		loadFacts().then(() => flushFacts(), () => {});
+		return false;
+	}
+	const decks = [...pending];
+	pending.clear();
+	let all = true;
+	for (const [id, ix] of decks) all = flushDeck(id, ix) && all;
+	return all;
+}
+function flushDeck(id: string, ix: DeckIndex): boolean {
+	const p = { id, ix };
 	const of = fingerprint(p.ix.source);
 	const current = currentOf();
 	const index = readIndex();
@@ -193,8 +228,9 @@ function localStorageRaw(key: string): string | null {
 	}
 }
 function readIndex(): FactsIndex {
+	const h = catalog() ?? '';
 	const v = read<FactsIndex>(FACTS_INDEX_LS);
-	return v && v.v === 1 && v.h === CATALOG && Array.isArray(v.n) && v.d && typeof v.d === 'object' ? v : { v: 1, h: CATALOG, n: [], d: {} };
+	return h && v && v.v === 1 && v.h === h && Array.isArray(v.n) && v.d && typeof v.d === 'object' ? v : { v: 1, h, n: [], d: {} };
 }
 /** The index with deck `id`'s entry set, decks no longer listed dropped (their records removed), and the name table
  *  rebuilt from the entries left, so a word no deck uses leaves it. */
@@ -216,7 +252,7 @@ function writeIndex(index: FactsIndex, id: string, of: string, record: FactsReco
 	const t = table();
 	const d: FactsIndex['d'] = {};
 	for (const [k, e] of Object.entries(entries)) d[k] = e.unread ? [e.of, t.ids(e.layouts), t.ids(e.words), 1] : [e.of, t.ids(e.layouts), t.ids(e.words)];
-	return write(FACTS_INDEX_LS, JSON.stringify({ v: 1, h: CATALOG, n: t.n, d } satisfies FactsIndex));
+	return write(FACTS_INDEX_LS, JSON.stringify({ v: 1, h: index.h, n: t.n, d } satisfies FactsIndex));
 }
 
 // ── The readers ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -252,5 +288,5 @@ export function decksUsing(word: string, o: { classes?: boolean; ids?: readonly 
 export function resetFactsForTests(): void {
 	if (timer) clearTimeout(timer);
 	timer = null;
-	pending = null;
+	pending.clear();
 }

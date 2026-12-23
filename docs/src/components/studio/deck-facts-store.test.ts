@@ -2,8 +2,9 @@
 // fingerprint; one write per burst; the index answers per layout, unknown for any deck without a current record.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
+import { setBoundaryPluginsOff } from '../../../../lib/core/boundary-parser.mjs';
 import { derivedFact, recordsFor } from '../../../../lib/core/deck-facts.mjs';
 import {
 	deckFacts,
@@ -16,6 +17,7 @@ import {
 	factsRecord,
 	factsSaved,
 	flushFacts,
+	loadFacts,
 	resetFactsForTests,
 } from './deck-facts-store';
 import { DECKS, deckSource } from './decks';
@@ -62,6 +64,9 @@ function save(id: string, src: string) {
 	factsSaved(id, ix);
 	return ix;
 }
+beforeAll(async () => {
+	await loadFacts();
+});
 let ids: string[];
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -278,6 +283,44 @@ describe('the record follows the editor', () => {
 		const a = '# A\n\n---\n\n<!-- @meta{title} -->\n# B';
 		const b = `${a}\n\n---\n\n<!-- @meta{split} -->\n# C`;
 		expect(factsRecord(updateDeckIndex(buildDeckIndex(a), b).doc)).toEqual(factsRecord(buildDeckIndex(b).doc));
+	});
+
+	it('the record is of the editor\'s own Doc, split under the deck\'s plugin admission, not a parse of its own', () => {
+		// With math off, a `---` inside `$$` splits the slide; with math on (the default) it does not.
+		const src = '# One\n\n$$\nx\n\n---\n\ny\n$$\n\n---\n\n# Two';
+		setBoundaryPluginsOff(['math']);
+		let ix: ReturnType<typeof buildDeckIndex>;
+		try {
+			ix = buildDeckIndex(src);
+		} finally {
+			setBoundaryPluginsOff([]);
+		}
+		const mathOff = recordsFor(ix.doc).length;
+		expect(mathOff).not.toBe(recordsFor(buildDeckIndex(src).doc).length);
+		expect(saveSource(ids[0], src, { pages: 1 })).toBe(true);
+		factsSaved(ids[0], ix);
+		expect(flushFacts()).toBe(true);
+		expect(deckFacts(ids[0])?.s.length).toBe(mathOff);
+	});
+});
+
+describe('before deck-facts loads', () => {
+	afterAll(() => vi.resetModules());
+	it('a burst over two decks that outruns the load flushes both once it is in; a reader meanwhile answers unknown', async () => {
+		vi.resetModules();
+		const fresh = await import('./deck-facts-store');
+		const outline = await import('@/lib/deck-outline');
+		const shelf = await import('./studio-store');
+		const [a, b] = shelf.loadDeckList().map((d) => d.id);
+		for (const [id, text] of [[a, '# Early'], [b, '# Also early']]) {
+			expect(shelf.saveSource(id, text, { pages: 1 })).toBe(true);
+			fresh.factsSaved(id, outline.buildDeckIndex(text));
+		}
+		expect(fresh.decksUsing('content', { ids: [a, b] }).unknown).toEqual([a, b]);
+		expect(fresh.flushFacts()).toBe(false);
+		await fresh.loadFacts();
+		await vi.waitFor(() => expect(fresh.decksUsing('content', { ids: [a, b] }).yes).toEqual([a, b]));
+		fresh.resetFactsForTests();
 	});
 });
 
