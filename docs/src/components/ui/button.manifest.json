@@ -122,5 +122,5 @@
     "disabled",
     "aria-invalid"
   ],
-  "motion": "Colors and shadow transition on hover (transition-all)."
+  "motion": "Color, border, ring and opacity fade on hover and focus over 150 ms on --ease-out. Add the `lx-press` class to a button pressed now and then (not one used all day) and it shrinks to 0.97 while held, over --dur-press; never when disabled, and not under reduced motion."
 }

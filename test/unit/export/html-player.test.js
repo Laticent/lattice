@@ -1948,9 +1948,9 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// `.lx-ctl` names its transition properties instead of `transition: all`; the bar renders pixel-identical and the owner
 	// signed off the renders. The palette rename (R4, engineering/decisions/2026-12-16-vocabulary-rename.md): the fixture's
 	// own source says `palette: indaco` where it used the retired key, and the player embeds the source. Neither moved
-	// the packer.
-	// Recomputed 2026-12-23 for the merge with the vocabulary rename (#4403) and the deck-link script together.
-	assert.equal(sha, '9475b96a3e6d8dfb3219f5f4800a6b9929ea04f11d49eb5e152c408de36814f2', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// the packer. The house curves (engineering/motion.md §3, 2026-12-23): the controls' fade runs on --ease-out's value and
+	// the progress line on --ease-in-out's (--ctl-ease-move). Recomputed 2026-12-23 for the merge with the deck-link script (#4352).
+	assert.equal(sha, '9665363141d9786a1e8843951b109aaeaa61f863aff7bb179986d7d25538c69b', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

@@ -10,9 +10,8 @@ license: Apache-2.0
 
 The web adapter for motion. It covers the chrome around content (sheets, drawers, side panels,
 dialogs, popovers, menus, toasts, hints, press feedback, swipe to dismiss), not motion an author
-puts inside a slide or a page. The text below is Lattice's motion contract,
-`engineering/motion.md`, included word for word, so the rules here and the rules the code is held to
-cannot drift. Its file paths point at Lattice's own code; the numbers and rules hold anywhere.
+puts inside a slide or a page. The rules below are the ones Lattice holds its own interface to,
+included word for word from its motion contract, so the two cannot drift.
 
 ## Should it move at all?
 
@@ -29,9 +28,10 @@ Motion that repeats all day stops reading as polish and starts reading as delay.
 
 ## The tokens
 
-The one source is the kit's stylesheet, `docs/src/components/ui/tokens.css` (`@theme static`), which `docs/src/styles/tailwind.css` imports and the ui kit publishes. The three curves replace
-Tailwind's own, so `ease-out` and `ease-in-out` classes read them; `ease-drawer` is new. In plain CSS,
-write `var(--ease-out)` and `var(--dur-menu)`.
+The tokens live in one stylesheet, the UI kit's `tokens.css`, inside `@theme static`. The three curves
+replace Tailwind's own, so `ease-out` and `ease-in-out` classes read them, and a transition that names
+no curve gets `--ease-out`; `ease-drawer` is new. In plain CSS, write `var(--ease-out)` and
+`var(--dur-menu)`.
 
 | Token | Value | Use |
 |---|---|---|
@@ -45,15 +45,13 @@ write `var(--ease-out)` and `var(--dur-menu)`.
 | `--dur-sheet` | `400ms` | sheets, drawers, side panels (enter) |
 | `--dur-toast` | `400ms` | toasts |
 
-`studio/lazy-panel.tsx` mirrors the sheet's times as `SHEET_ENTER_MS` and `SHEET_EXIT_MS`; change
-them together.
-
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
 
-**Where the motion lives.** The shared surfaces' motion is a few rules in the kit's `tokens.css` (the UI MOTION
-RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
-each layout: one place to read it, and no motion bytes in every route's eager JS.
+**Keep the motion in one place.** Shared surfaces take their motion from a few classes in the
+stylesheet, not from class strings repeated in every part: one place to read it, and no motion
+bytes in every page's script. A time that code must also know (to wait for an exit, say) is copied
+from the token and changed with it.
 
 ## The rules
 
@@ -62,7 +60,8 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
 2. **Exits are faster than entries.** The person has already decided; don't make them watch.
 3. **UI motion stays under 300 ms.** Sheets, drawers, side panels and toasts may run to 400 ms
    because they cross the screen.
-4. **No motion on keyboard actions or anything used 100+ times a day** (§2).
+4. **No motion on keyboard actions or anything used 100+ times a day** (§2). A command palette
+   opened from the keyboard appears and leaves at once.
 5. **Never `scale(0)`.** Nothing real appears from nothing. Start at `scale(0.95)` or higher, with
    opacity 0.
 6. **Grow from the trigger.** Popovers, menus, selects and tooltips set `transform-origin` to the
@@ -70,54 +69,56 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
    keep the center.
 7. **Animate `transform` and `opacity` only.** Never `width`, `height`, `max-height`, `top`, `left`,
    `margin` or `padding`, and never `transition-all`: each frame re-runs layout and the motion
-   stutters. A pane collapses with a transform, or at once. Panes collapse at once today, and that
-   stays.
+   stutters. A pane collapses with a transform, or at once.
 8. **Anything the person can reverse mid-flight uses transitions, not keyframes.** Sheets, drawers,
    side panels and panes can be closed while they open. A transition turns around from where it is;
    a keyframe animation restarts from zero and the panel jumps. Keyframes stay fine for spinners and
    one-time entrances.
 
-   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>` in
-   the kit's `tokens.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
-   ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
-   (the kit's `tokens.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
-   surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
-   its close still slides.
+   **How to build it:** slide on a `translate` transition and enter from `@starting-style`. Radix
+   removes a closing node when its *animation* ends and never waits for a transition, so the closing
+   box and its overlay also run a keyframe that draws nothing (a hold) for as long as their exit. A
+   browser without `@starting-style` (Safari before 17.5) shows the surface at once on open; its
+   close still slides.
 
    **The limit:** a long task on the main thread just before the reversal (about 100 ms or more)
    makes Chrome finish the reverse transition at once, so the panel snaps open instead of turning
-   around. Production builds open the Studio's sheets in about 30 ms; the dev server's development
-   React takes about 200 ms and shows the snap. Judge reversals on a production build.
+   around. A production build opens a sheet in tens of milliseconds; a development build's slower
+   React can take hundreds and shows the snap. Judge reversals on a production build.
 9. **The overlay leaves last.** An overlay's exit outlasts its box (dialog overlay 300 ms over a
    200 ms box; sheet overlay 400 ms over a 300 ms sheet). Radix portals the two separately; an
-   overlay that finished first was mounted again on top of a dialog reopened in the gap
-   (`ui/dialog.tsx`, the note above `DialogOverlay`).
+   overlay that finished first was mounted again on top of a dialog reopened in the gap.
 10. **Swipe and drag to dismiss.** While the finger is down, the surface tracks it 1:1 with no
     transition. On release, it dismisses past 40% of its travel or above 0.11 px/ms (Sonner's
     threshold), and otherwise springs back. The settle starts from the release velocity. A button
     close never bounces.
 
-    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in
-    `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with
-    `swipe`; it marks the sheet `data-swipe-ready` once wired): the drag starts only in the sheet's top 56 px (its
-    header), never on a control, and only for touch and pen. While it is down the sheet carries
-    `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
-    own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
-    own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
-    starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
-    pinch-zoom still works. No one has yet checked it with a real finger on a real phone.
+    **How to build it on a bottom sheet:** start the drag only in the sheet's top 56 px (its
+    header), never on a control, and only for touch and pen. While the finger is down, turn the
+    transition off and set `translate` inline. On release, the sheet's own transition settles it,
+    timed as the remaining distance at the release speed (120 ms up to the sheet's own time),
+    because CSS cannot seed a velocity. A horizontal pan that starts in the header does not scroll,
+    and a second finger ends the drag, so pinch-zoom still works.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
-    select, tooltip) takes `lx-menu-motion`, `lx-dialog-motion` or `lx-tip-motion`, whose reduced-motion
-    rule zeroes tw-animate's zoom and slide.
+    select, tooltip) zeroes its zoom and slide and keeps its fade.
 12. **Toasts run 400 ms**, the one exception to rule 3 outside sheets.
 13. **Press feedback is `scale(0.97)` over `--dur-press` with `--ease-out`**, and only on controls
-    that are pressed now and then. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
+    that are pressed now and then: one class (the UI kit's `lx-press`), never on a disabled control,
+    and none under reduced motion. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
+14. **A leaving element stays in the page until its exit ends.** Removing a node the moment its state
+    changes (`{open && <Panel />}`) kills its exit: it just vanishes. Keep it mounted and mark it
+    leaving, then remove it on `animationend` or `transitionend`, with a timer a little past the
+    exit as a backstop. Radix parts do this for their own content, but only for an *animation* (rule 8).
+    A panel you keep mounted and slide off screen still takes room in the page: clip its parent
+    (`overflow: hidden`) and hide it once the exit ends (`visibility: hidden`, delayed by the exit's
+    time). Otherwise the page grows sideways, and a dialog's scroll lock, which measures the
+    scrollbar, can squeeze the whole layout to nothing on a phone.
 
 ## Start here
 
-Declare the token table's values on `:root` first (or load Lattice's `docs/src/components/ui/tokens.css`):
+Declare the token table's values on `:root` first (or load the Laticent UI kit's `tokens.css`, which defines them):
 `var(--dur-menu)` with no definition drops the whole declaration.
 
 ```css
@@ -137,9 +138,11 @@ Declare the token table's values on `:root` first (or load Lattice's `docs/src/c
 A surface the person can close while it opens (a sheet, a drawer) uses a transition instead, with
 `@starting-style` for the enter and a hold for the exit: rule 8 above.
 
-**Gate it.** A check that fails the build keeps these rules true. It flags a hand-written curve, a
-bare `ease-in`, `transition-all`, a transition on `width`, `height`, `top`, `left`, `margin` or
-`padding`, `scale(0)`, a duration with no transition to time, and an enter or exit animation with no
-reduced-motion variant. Lattice's is `tools/check-chrome-motion.js`.
+**Gate it.** A check that fails the build keeps these rules true. Flag a hand-written curve, a bare
+`ease-in`, `transition-all`, a transition on `width`, `height`, `top`, `left`, `margin` or `padding`,
+`scale(0)`, a duration with no transition to time, and an enter or exit animation with no
+reduced-motion variant. Review the rest (exit timing, the overlay leaving last, reversals, a leaving
+element kept until its exit ends) with a recording of the surface opening, closing and reversed
+mid-flight.
 
 Sources: `engineering/motion.md`, `docs/src/components/ui/tokens.css`.

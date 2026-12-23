@@ -309,7 +309,7 @@ function Row({
 				onPointerLeave={() => onHover(false)}
 				className="flex w-full items-baseline gap-2 rounded px-0.5 py-1 text-left text-[11px] hover:bg-muted/40"
 			>
-				<span aria-hidden className={cn('shrink-0 self-center text-[8px] text-muted-foreground transition-transform', expanded && 'rotate-90')}>▶</span>
+				<span aria-hidden className={cn('shrink-0 self-center text-[8px] text-muted-foreground transition-transform ease-in-out', expanded && 'rotate-90')}>▶</span>
 				<span aria-hidden className="size-2 shrink-0 self-center rounded-full" style={{ background: colorFor(rating) }} />
 				<span className="w-[60px] shrink-0 text-muted-foreground">{label}</span>
 				<span className="flex-1 text-right tabular-nums text-popover-foreground">{value}</span>

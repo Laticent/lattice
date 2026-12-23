@@ -152,7 +152,8 @@
 
 /* UI motion tokens: the one source for how Studio and docs chrome moves (engineering/motion.md §3).
  * The three curves replace Tailwind's own, so every `ease-out` / `ease-in-out` class reads them, and
- * `ease-drawer` is new. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
+ * `ease-drawer` is new. A `transition-*` class that names no curve gets `--ease-out` through Tailwind's
+ * `--default-transition-timing-function`; one that moves something already on screen names `ease-in-out`. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
  * in plain CSS or an inline style always resolves. The curves come from Emil Kowalski's skills (MIT). */
 @theme static {
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -164,6 +165,8 @@
 	--dur-dialog: 250ms;
 	--dur-sheet: 400ms;
 	--dur-toast: 400ms;
+	--default-transition-duration: 150ms;
+	--default-transition-timing-function: var(--ease-out);
 }
 
 /* THE EXIT HOLD (engineering/motion.md rule 8). A sheet slides with a CSS transition, so a reopen mid-close turns around
@@ -263,6 +266,24 @@
 		--tw-exit-translate-y: 0;
 		--tw-enter-blur: 0;
 		--tw-exit-blur: 0;
+	}
+}
+
+/* PRESS FEEDBACK (rule 13): opt in with `lx-press`, only on a control pressed now and then. The control shrinks to 0.97
+ * over --dur-press while it is held. It keeps the color fade every kit control runs, so the class names both: a press
+ * class that set `scale` alone would drop the control's own color transition. Never on a disabled control; under
+ * reduced motion the color still changes and nothing shrinks. */
+.lx-press {
+	transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+	transition-duration: var(--default-transition-duration), var(--default-transition-duration),
+		var(--default-transition-duration), var(--default-transition-duration), var(--default-transition-duration),
+		var(--dur-press);
+	transition-timing-function: var(--ease-out);
+}
+/* Only where motion is welcome: an override under reduced motion would lose to this selector's `:not()` weight. */
+@media (prefers-reduced-motion: no-preference) {
+	.lx-press:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+		scale: 0.97;
 	}
 }
 

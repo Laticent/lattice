@@ -61,6 +61,8 @@ function CommandDialog({
         style={style}
         showCloseButton={showCloseButton}
         aria-describedby={undefined}
+        // A palette opened from the keyboard many times a day appears and leaves at once (engineering/motion.md rule 4).
+        still
       >
         {/* Inside DialogContent so Radix resolves aria-labelledby/-describedby. */}
         <DialogHeader className="sr-only">

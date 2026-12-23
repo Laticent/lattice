@@ -227,6 +227,15 @@ function ltStudioWatch() {
 	return true;
 }
 
+/** Where a selection sits: run 51337143524 found Present's hold selecting the preview caption behind it. */
+function ltSelectedIn(frameSel) {
+	const sel = getSelection();
+	const n = String(sel ?? '') ? sel.anchorNode : null;
+	const at = n && (n.nodeType === 1 ? n : n.parentElement);
+	if (at) return `${at.tagName.toLowerCase()}.${String(at.className).split(' ', 3).join('.')}`;
+	return frameSel ? 'the slide frame' : '';
+}
+
 /** What the page shows after a hold: the bubble's text, any text selection, and the slide box's selection rule. */
 // biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
 function ltStudioState(where) {
@@ -238,9 +247,5 @@ function ltStudioState(where) {
 		frameSel = f?.contentWindow?.getSelection()?.toString() ?? '';
 	} catch {}
 	window.__ltTipObs?.disconnect();
-	// Where a page selection sits: run 51337143524 found Present's hold selecting the preview caption behind it.
-	const n = getSelection()?.anchorNode;
-	const at = n && (n.nodeType === 1 ? n : n.parentElement);
-	const selectedIn = String(getSelection() ?? '') && at ? `${at.tagName.toLowerCase()}.${String(at.className).split(' ', 3).join('.')}` : frameSel ? 'the slide frame' : '';
-	return { tip: window.__ltTipSeen ?? document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, selectedIn, userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
+	return { tip: window.__ltTipSeen ?? document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, selectedIn: ltSelectedIn(frameSel), userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
 }

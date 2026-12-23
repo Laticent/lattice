@@ -9393,7 +9393,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			data-studio-root=""
 			// While Present is open nothing behind it takes a text selection: on an iPhone a press-and-hold on Present's
 			// slide otherwise selected the preview caption underneath (iOS Simulator, #4352). Present holds no text field.
-			className={cn('lx-ui flex h-[100dvh] flex-col bg-background text-foreground', presentOpen && noSelect)}
+			data-presenting={presentOpen}
+			className="lx-ui flex h-[100dvh] flex-col bg-background text-foreground data-[presenting=true]:select-none data-[presenting=true]:[-webkit-touch-callout:none]"
 			{...deckDrop.props}
 		>
 			{/* The drop sign. `pointer-events-none` is load-bearing, as on the Library's: an

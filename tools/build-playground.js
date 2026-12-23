@@ -456,6 +456,8 @@ const ESM_OPTIONS = {
     lint: 'lattice-lint',
     'code-record': path.join(ROOT, 'lib', 'plugins', 'code', 'shared', 'record-edit.js'),
     'inline-editors': path.join(ROOT, 'lib', 'authoring', 'inline-editors.js'),
+    // The Studio's deck facts store loads deck-facts from here: its CommonJS graph is beyond the docs dev server's shim.
+    'deck-facts': path.join(ROOT, 'lib', 'core', 'deck-facts.mjs'),
     'callout-place': 'lattice-callout-place',
     positional: 'lattice-positional',
     ...Object.fromEntries(Object.keys(CHART_KERNELS).map((l) => [`chart-${l}`, `lattice-chart:${l}`])),

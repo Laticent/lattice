@@ -986,17 +986,12 @@ export class SyncEngine {
 		const deck = DECK_MD_RE.exec(path)?.[1];
 		let props: Record<string, string> | undefined;
 		let stamped: string | null = null;
+		let bytes: Uint8Array | null = null;
+		let local = e.sha256;
 		if (deck) {
-			// deck.md goes up only once the doc files hold its text: no pending edits, and a stamp that matches it.
-			if (pendingDecks.has(deck)) return false;
-			const head = await this.decks?.head(deck);
-			if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== e.sha256)) return false;
-			props = { ls: e.sha256 };
-			if (head) {
-				stamped = head;
-				props.lh = this.device as string;
-				props.lhs = await sha256Hex(enc.encode(head));
-			}
+			const ready = await this.deckReady(path, deck, pendingDecks);
+			if (!ready) return false;
+			({ bytes, local, props, stamped } = ready);
 		}
 		// Writing to Drive safely (§6.3): Drive has no compare-and-swap, so deck.md and a mergeable file read the head
 		// first. A copy this device has not seen is pulled and merged before its own goes up.
@@ -1006,10 +1001,10 @@ export class SyncEngine {
 			await this.api.trash(state.tombs[deck]).catch(() => {});
 			delete state.tombs[deck];
 		}
-		const bytes = await bytesOf(await this.d.vault.read(path));
+		bytes ??= await bytesOf(await this.d.vault.read(path));
 		const cur = state.files[path];
 		const res = cur ? await this.api.upload({ id: cur.id, bytes, props }) : await this.api.upload({ name: nameOf(path), parent: await this.folderFor(state, dirOf(path)), bytes, props });
-		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? e.sha256, local: e.sha256, created: res.createdTime ?? cur?.created ?? '', ...(mergeable(path) && res.headRevisionId ? { rev: res.headRevisionId } : {}) };
+		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? local, local, created: res.createdTime ?? cur?.created ?? '', ...(mergeable(path) && res.headRevisionId ? { rev: res.headRevisionId } : {}) };
 		if (deck && stamped !== null) {
 			// The head file AFTER deck.md (the red team's finding 7): a deck.md that failed to go up never leaves a head
 			// file its stamp does not name. A head file that fails here makes deck.md go up again with it next time.
@@ -1026,6 +1021,36 @@ export class SyncEngine {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * deck.md's bytes and the props it goes up with, or null while it must wait. It goes up only under a stamp that names
+	 * its bytes, and with no pending edits. An update file promoted after this push listed the vault can still trail it by
+	 * a cycle: the other device refreshes from its doc files meanwhile (an `ls` that matches), so nothing is lost or doubled.
+	 *
+	 * The bytes first, hashed here, then the stamp, then the pending files. A save writes its pending file, then the stamp,
+	 * then deck.md, so bytes read first are named by the stamp read after them, or the push waits. Checked against the
+	 * listing's hash and read later, a save in between sent the new bytes under the old `ls`: Lattice's own write read as
+	 * an outside edit on the next device to pull it, which adopted it again and doubled its new lines (S6c's close
+	 * property test, seed 79).
+	 */
+	private async deckReady(path: string, deck: string, pendingDecks: Set<string>): Promise<{ bytes: Uint8Array; local: string; props: Record<string, string>; stamped: string | null } | null> {
+		if (pendingDecks.has(deck)) return null;
+		// Gone since the listing (removed, or moved to the Trash): the next cycle sends the removal; this one waits.
+		const blob = await this.d.vault.read(path).catch(() => null);
+		if (!blob) return null;
+		const bytes = await bytesOf(blob);
+		const local = await sha256Hex(bytes);
+		const head = await this.decks?.head(deck);
+		if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== local)) return null;
+		const pend = await this.d.vault.list(`.lattice/decks/${deck}/pending`).catch(() => [] as Entry[]);
+		if (pend.some((p) => !p.deleted && !p.damaged && PENDING_RE.test(p.path))) return null;
+		const props: Record<string, string> = { ls: local };
+		if (head) {
+			props.lh = this.device as string;
+			props.lhs = await sha256Hex(enc.encode(head));
+		}
+		return { bytes, local, props, stamped: head ?? null };
 	}
 
 	/** The Drive folder for a vault directory, made on first use. Looks before making, so two devices share one. */

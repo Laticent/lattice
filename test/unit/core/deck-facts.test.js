@@ -596,3 +596,23 @@ describe('deck facts: cssModules, an estimate that folds what a per-slide scan m
     assert.deepEqual(cssModulesEstimate(openDeck('# A\n'), { index: built.index, lens: 'nope' }), { absent: true });
   });
 });
+
+describe('the caches follow the boundary parser\'s plugin admission', () => {
+  it('a class comment after `$$` reads as a class once math is off, though the same text was read with math on', async () => {
+    const { recordsFor, derivedFact } = await import('../../../lib/core/deck-facts.mjs');
+    const { setBoundaryPluginsOff } = await import('../../../lib/core/boundary-parser.mjs');
+    const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
+    // The layout and the slide's own class words (a slide's own facts are cached on its text, panes and hide mark too).
+    const layouts = () => recordsFor(openDeck(src)).map(([, f]) => [f.component, f.classWords]);
+    try {
+      assert.deepEqual(layouts(), [['content', []]]);
+      setBoundaryPluginsOff(['math']);
+      // The slide text is the same: a cache keyed on it alone would answer `content` again.
+      assert.deepEqual(layouts(), [['title', ['title']]]);
+      assert.deepEqual(derivedFact(openDeck(src), 'components').value, ['title']);
+    } finally {
+      setBoundaryPluginsOff([]);
+    }
+    assert.deepEqual(layouts(), [['content', []]]);
+  });
+});

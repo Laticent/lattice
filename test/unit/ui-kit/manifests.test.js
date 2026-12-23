@@ -126,3 +126,11 @@ describe('ui kit: self-contained', () => {
 		assert.deepEqual(outside, EXCEPTIONS, 'the kit files that import app-only files changed: fix the import, or (S3 only) update EXCEPTIONS');
 	});
 });
+
+test('a sibling loaded on demand counts as a dependency (dynamic and type-only import)', async () => {
+	// The inbox motion test (2026-12-23) copied files by `dependencies.ui` and failed tsc: two manifests left out the
+	// file their part loads with import().
+	const { factsOf } = await import(path.join(ROOT, 'tools/ui-kit-facts.mjs'));
+	const f = factsOf("type W = typeof import('./b');\nexport function go() { void import('./a').then(() => {}); }\n", new Map());
+	assert.deepEqual(f.ui, ['a', 'b']);
+});

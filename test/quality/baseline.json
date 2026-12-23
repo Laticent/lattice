@@ -530,7 +530,7 @@
     "docs/src/lib/drive-sync/engine.ts::cycle#0": 30,
     "docs/src/lib/drive-sync/engine.ts::pull#0": 24,
     "docs/src/lib/drive-sync/engine.ts::push#0": 15,
-    "docs/src/lib/drive-sync/engine.ts::pushOne#0": 31,
+    "docs/src/lib/drive-sync/engine.ts::pushOne#0": 27,
     "docs/src/lib/editor-diagnostics.js::buildVocabSets#0": 16,
     "docs/src/lib/editor-diagnostics.js::findingsToDiagnostics#0": 47,
     "docs/src/lib/filo/history.fuzz.test.ts::fuzz#0": 59,

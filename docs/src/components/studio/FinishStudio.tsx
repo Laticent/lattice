@@ -506,7 +506,7 @@ export function FinishStudio({
 						<div className="flex items-center gap-2 px-3 py-2">
 							<CollapsibleTrigger asChild>
 								<button type="button" aria-label="Generated CSS" className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-									<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', cssOpen ? '' : '-rotate-90')} />
+									<ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform ease-in-out', cssOpen ? '' : '-rotate-90')} />
 									<span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Generated CSS</span>
 									{/* The slug and the read-only marker are a nicety, not the label — at 390px
 									    they push "Generated CSS" onto two lines, so they drop instead. The

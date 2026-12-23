@@ -73,7 +73,7 @@ export function TtsModelPicker({
 						<span className="block truncate text-[14px] font-bold text-[var(--text-heading)]">{summaryName}</span>
 						{summaryMeta && <span className="block truncate font-mono text-[11px] text-muted-foreground">{summaryMeta}</span>}
 					</span>
-					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform ease-in-out', open && 'rotate-180')} />
 				</button>
 
 				{open && !disabled && (
