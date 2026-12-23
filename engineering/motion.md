@@ -76,7 +76,7 @@ no curve gets `--ease-out`; `ease-drawer` is new. In plain CSS, write `var(--eas
 300 ms, a 200 ms menu in 150 ms.
 
 **Keep the motion in one place.** Shared surfaces take their motion from a few classes in the
-stylesheet, not from class strings repeated in every component: one place to read it, and no motion
+stylesheet, not from class strings repeated in every part: one place to read it, and no motion
 bytes in every page's script. A time that code must also know (to wait for an exit, say) is copied
 from the token and changed with it.
 
