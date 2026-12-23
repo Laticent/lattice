@@ -28,6 +28,7 @@
 
 import type { DeckIndex } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import { deckPluginsOff } from '@/lib/plugin-admission';
 import { loadDeckFacts } from '@/playground/deck-facts-source.js';
 import { setDeckFactsRules } from '../../../../lib/core/lente-host.mjs';
 import { LIST_TITLES_LS, shelfInternals } from './studio-store';
@@ -212,6 +213,8 @@ function flushDeck(id: string, ix: DeckIndex): boolean {
 		return false;
 	}
 	if (index.d[p.id]?.[0] === of) return true;
+	// The build's boundary parser reads each slide's classes: under the deck's admission, as the editor's copy splits it.
+	core?.setFactsPluginsOff(deckPluginsOff(p.ix.source));
 	const record = factsRecord(p.ix.doc);
 	const raw = JSON.stringify(record);
 	if (localStorageRaw(FACTS_PREFIX + p.id) !== raw && !write(FACTS_PREFIX + p.id, raw)) return false;

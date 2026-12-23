@@ -304,6 +304,29 @@ describe('the record follows the editor', () => {
 	});
 });
 
+describe('the deck\'s plugin admission reaches the classes too', () => {
+	afterEach(() => {
+		setBoundaryPluginsOff([]);
+		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
+	});
+	it('a class comment after `$$` counts under math off, as the editor and the engine read it', () => {
+		// The Studio's deck-facts copy parses each slide's classes with its own boundary parser: the store hands it the
+		// deck's admission (plugin-admission `deckPluginsOff`). Here the one copy is reset to the default between the
+		// editor's split and the flush, as the build's copy would be.
+		const src = '# One\n\n$$\nx\n\n<!-- @meta{title} -->\n\ny\n$$\n';
+		(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => ['mermaid', 'anima', 'function-plot'] };
+		setBoundaryPluginsOff(['math']);
+		const ix = buildDeckIndex(src);
+		setBoundaryPluginsOff([]);
+		expect(saveSource(ids[0], src, { pages: 1 })).toBe(true);
+		factsSaved(ids[0], ix);
+		expect(flushFacts()).toBe(true);
+		const r = deckFacts(ids[0]);
+		expect(r && decode(r).map((x) => x.component)).toEqual(['title']);
+		expect(decksUsing('title', { ids: [ids[0]] }).yes).toEqual([ids[0]]);
+	});
+});
+
 describe('before deck-facts loads', () => {
 	afterAll(() => vi.resetModules());
 	it('a burst over two decks that outruns the load flushes both once it is in; a reader meanwhile answers unknown', async () => {
