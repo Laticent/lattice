@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: route-budget-reset
 state: working
-updated: 2026-12-23T02:41:44Z
+updated: 2026-12-23T02:43:43Z
 budget: 1 agent run (Opus)
-goal: reset all 18 route budgets, soft at measured on main, ceiling 10% above
+goal: recalibrate all 18 route budgets, ceilings 10% above soft
 waits_on: none
 unblocks: none
 ---
