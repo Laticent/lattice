@@ -61,7 +61,7 @@ from the token and changed with it.
 3. **UI motion stays under 300 ms.** Sheets, drawers, side panels and toasts may run to 400 ms
    because they cross the screen.
 4. **No motion on keyboard actions or anything used 100+ times a day** (§2). A command palette
-   opens and closes at once.
+   opened from the keyboard appears and leaves at once.
 5. **Never `scale(0)`.** Nothing real appears from nothing. Start at `scale(0.95)` or higher, with
    opacity 0.
 6. **Grow from the trigger.** Popovers, menus, selects and tooltips set `transform-origin` to the

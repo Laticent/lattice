@@ -88,7 +88,7 @@ from the token and changed with it.
 3. **UI motion stays under 300 ms.** Sheets, drawers, side panels and toasts may run to 400 ms
    because they cross the screen.
 4. **No motion on keyboard actions or anything used 100+ times a day** (§2). A command palette
-   opens and closes at once.
+   opened from the keyboard appears and leaves at once.
 5. **Never `scale(0)`.** Nothing real appears from nothing. Start at `scale(0.95)` or higher, with
    opacity 0.
 6. **Grow from the trigger.** Popovers, menus, selects and tooltips set `transform-origin` to the
@@ -188,9 +188,9 @@ unless they start with `lib/` (`docs/src/lib/`) or `tools/`.
 | Motion in one place (§3) | the UI MOTION RULES block of `ui/tokens.css`: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`, `lx-hold`, `lx-press` |
 | Palette at once (rule 4) | `CommandDialog` (`ui/command.tsx`) passes `still` to `DialogContent`, which leaves `DIALOG_MOTION` off the box and the fade off the overlay: the site search. The Studio's palette is an inline dropdown with no motion off the phone (`studio/CommandPaletteBody.tsx`); on a phone, where a tap opens it, it is a `PanelSheet` and slides like any sheet |
 | Panes (rule 7) | panes collapse at once today (`ui/resizable.tsx`), and that stays |
-| Sheets (rule 8) | `sheetBox` in `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>`; the hold is `lx-hold`. Production builds open the Studio's sheets in about 30 ms; the dev server's development React takes about 200 ms and shows the snap |
+| Sheets (rule 8) | `sheetBox` in `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>`; the hold is `lx-hold`. Production builds open the Studio's sheets in about 30 ms; the dev server's development React takes about 200 ms and shows the snap. Copy this for any new surface that slides |
 | Overlay last (rule 9) | `ui/dialog.tsx`, the note above `DialogOverlay`; `ui/persistent-surface.tsx` keeps its overlay until the overlay's own `animationend` |
-| Swipe (rule 10) | `ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with `swipe`. A wired sheet carries `data-swipe-ready`, and `data-swiping` while the finger is down. No one has yet checked it with a real finger on a real phone |
+| Swipe (rule 10) | `ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with `swipe`. No header scrolls sideways today, so the header band can own a horizontal pan. A wired sheet carries `data-swipe-ready`, and `data-swiping` while the finger is down. No one has yet checked it with a real finger on a real phone |
 | Reduced motion (rule 11) | the `lx-*-motion` classes' reduced-motion rule zeroes tw-animate's zoom and slide variables |
 | Press (rule 13) | `lx-press` in `ui/tokens.css` |
 | Kept until the exit ends (rule 14) | Radix Presence for the kit's parts; `ui/persistent-surface.tsx` (`scrimLeaving`) for its overlay |

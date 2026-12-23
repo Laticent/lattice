@@ -144,6 +144,10 @@ test('a web skill names repo files only on its Sources line, and every built web
   assert.deepEqual(webPathLeaks('web-motion', leaked).length, 1);
   assert.equal(webPathLeaks('design-tokens', leaked).length, 0, 'only web skills are held to it');
   assert.equal(webPathLeaks('web-motion', 'Sources: `engineering/motion.md`, `docs/src/components/ui/tokens.css`.').length, 0);
+  for (const p of ['see ui/sheet.tsx', '`.github/workflows/ci.yml`', '`Docs/src/X.tsx`', 'run tools/ci/run.sh', '`docs/public/x.html`']) {
+    assert.equal(webPathLeaks('web-motion', p).length, 1, p);
+  }
+  assert.equal(webPathLeaks('web-motion', 'From https://github.com/emilkowalski/skills/blob/main/x.md and `@starting-style`.').length, 0, 'a URL is not a repo path');
   const web = assembleKit().skills.filter((s) => s.name.startsWith('web-'));
   assert.ok(web.length >= 4);
   for (const s of web) assert.deepEqual(webPathLeaks(s.name, s.text), [], s.name);
@@ -153,7 +157,7 @@ test('web-motion carries the rules the inbox test found missing', async () => {
   const { assembleKit } = await load();
   const text = assembleKit().skills.find((s) => s.name === 'web-motion').text;
   assert.match(text, /A leaving element stays in the page until its exit ends/);
-  assert.match(text, /A command palette\s+opens and closes at once/);
+  assert.match(text, /A command palette\s+opened from the keyboard appears and leaves at once/);
   assert.match(text, /the UI kit's `lx-press`/);
   assert.doesNotMatch(text, /Studio/, 'no Lattice product surface in an outside skill');
 });
