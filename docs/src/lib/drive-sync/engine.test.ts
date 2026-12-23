@@ -380,6 +380,8 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		// Whatever bytes went up, the stamp they carry names those bytes: a device that pulls them never takes Lattice's own
 		// write for an edit made outside it.
 		expect(md?.appProperties.ls).toBe(await sha(new TextDecoder().decode(md?.bytes ?? new Uint8Array())));
+		// And the new text waits: its edit is still only in a pending file, so deck.md goes up once the update file can.
+		expect(new TextDecoder().decode(md?.bytes ?? new Uint8Array())).not.toContain('three');
 		await run(clock, b);
 		await clock.advance(61_000);
 		await a.decks.promoteAll();
