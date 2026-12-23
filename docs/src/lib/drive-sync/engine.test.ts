@@ -358,6 +358,39 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(mdOf(drive)?.appProperties.ls).toBe(await sha(want));
 	});
 
+	it('a save that lands while the push reads deck.md never sends it under a stale stamp: the other device keeps each line once', async () => {
+		const { drive, clock, a, b } = await pair(lines('one'));
+		await edit(a, 'd', (t) => `${t}two\n`);
+		await a.decks.promoteAll();
+		// The push lists deck.md, checks it against the stamp, then reads its bytes. A save lands just before that read
+		// (the person typing while a cycle runs). Forced here so the interleaving is the same on every run (HARD RULE #32).
+		const vault = a.vault as unknown as { read: (p: string) => Promise<unknown> };
+		const read = vault.read.bind(a.vault);
+		let raced = false;
+		vault.read = async (p) => {
+			if (!raced && p === 'Decks/d.md' && new Error().stack?.includes('pushOne')) {
+				raced = true;
+				await edit(a, 'd', (t) => `${t}three\n`);
+			}
+			return read(p);
+		};
+		await run(clock, a);
+		expect(raced, 'the save landed inside the push').toBe(true);
+		const md = mdOf(drive);
+		// Whatever bytes went up, the stamp they carry names those bytes: a device that pulls them never takes Lattice's own
+		// write for an edit made outside it.
+		expect(md?.appProperties.ls).toBe(await sha(new TextDecoder().decode(md?.bytes ?? new Uint8Array())));
+		await run(clock, b);
+		await clock.advance(61_000);
+		await a.decks.promoteAll();
+		await b.decks.promoteAll();
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		const want = lines('one', 'two', 'three');
+		expect(await b.decks.fullText('d')).toBe(want);
+		expect(await a.decks.fullText('d')).toBe(want);
+		expect(new TextDecoder().decode(mdOf(drive)?.bytes ?? new Uint8Array())).toBe(want);
+	});
+
 	it('a deck.md trashed or moved out of Lattice/ in Drive deletes nothing; it comes back from the doc', async () => {
 		const { drive, clock, a, b } = await pair(lines('keep me'));
 		drive.web().trash(mdOf(drive)?.id as string);

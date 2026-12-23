@@ -986,12 +986,23 @@ export class SyncEngine {
 		const deck = DECK_MD_RE.exec(path)?.[1];
 		let props: Record<string, string> | undefined;
 		let stamped: string | null = null;
+		let bytes: Uint8Array | null = null;
+		let local = e.sha256;
 		if (deck) {
 			// deck.md goes up only once the doc files hold its text: no pending edits, and a stamp that matches it.
 			if (pendingDecks.has(deck)) return false;
+			// The bytes first, hashed here, then the stamp, then the pending files. A save writes its pending file, then the
+			// stamp, then deck.md, so bytes read first are named by the stamp read after them, or the push waits. Checked
+			// against the listing's hash and read later, a save in between sent the new bytes under the old `ls`: Lattice's
+			// own write read as an outside edit on the next device to pull it, which adopted it again and doubled its new
+			// lines (S6c's close property test, seed 79).
+			bytes = await bytesOf(await this.d.vault.read(path));
+			local = await sha256Hex(bytes);
 			const head = await this.decks?.head(deck);
-			if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== e.sha256)) return false;
-			props = { ls: e.sha256 };
+			if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== local)) return false;
+			const pend = await this.d.vault.list(`.lattice/decks/${deck}/pending`).catch(() => [] as Entry[]);
+			if (pend.some((p) => !p.deleted && PENDING_RE.test(p.path))) return false;
+			props = { ls: local };
 			if (head) {
 				stamped = head;
 				props.lh = this.device as string;
@@ -1006,10 +1017,10 @@ export class SyncEngine {
 			await this.api.trash(state.tombs[deck]).catch(() => {});
 			delete state.tombs[deck];
 		}
-		const bytes = await bytesOf(await this.d.vault.read(path));
+		bytes ??= await bytesOf(await this.d.vault.read(path));
 		const cur = state.files[path];
 		const res = cur ? await this.api.upload({ id: cur.id, bytes, props }) : await this.api.upload({ name: nameOf(path), parent: await this.folderFor(state, dirOf(path)), bytes, props });
-		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? e.sha256, local: e.sha256, created: res.createdTime ?? cur?.created ?? '', ...(mergeable(path) && res.headRevisionId ? { rev: res.headRevisionId } : {}) };
+		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? local, local, created: res.createdTime ?? cur?.created ?? '', ...(mergeable(path) && res.headRevisionId ? { rev: res.headRevisionId } : {}) };
 		if (deck && stamped !== null) {
 			// The head file AFTER deck.md (the red team's finding 7): a deck.md that failed to go up never leaves a head
 			// file its stamp does not name. A head file that fails here makes deck.md go up again with it next time.
