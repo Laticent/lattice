@@ -71,6 +71,9 @@ export function reset(): void {
 	waiting.clear();
 	held.clear();
 	failedBase.clear();
+	rereading.clear();
+	warnedLost.clear();
+	noFile.clear();
 	lastSeq.clear();
 	tabLock = undefined;
 	undone.clear();
@@ -378,6 +381,17 @@ function shelfHold(): Promise<void> | undefined {
 	});
 }
 /**
+ * TEST-ONLY (e2e builds): `window.__latticeDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
+ * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
+ */
+function exposeShelfDrop(): void {
+	if (!E2E_HOOKS) return;
+	(window as unknown as { __latticeDropFromShelf?: (id: string) => void }).__latticeDropFromShelf = (id) => {
+		shelfOf().noteShelfDrop(id, 'e2e hook');
+		shelfOf().shelf.delete(id);
+	};
+}
+/**
  * Read every vault deck onto the shelf, and rebuild the caches from the vault (design §8): the index's `vault` marks,
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
@@ -390,6 +404,7 @@ function inFlight(id: string): boolean {
 }
 
 export async function hydrate(): Promise<void> {
+	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
 	const dv = await shelfEngine();
 	shelfOf().setVault(dv ? 'yes' : 'no');
@@ -400,6 +415,7 @@ export async function hydrate(): Promise<void> {
 	const heardEarly = new Set<string>();
 	let live = false;
 	const onChange = (id: string, op: Change['op'] = 'write', outside = false) => {
+		noFile.delete(id); // its file changed: a lost deck may be read again
 		if (inFlight(id)) return; // this tab's own save is in flight (its result carries the merge), or the deck is on its way to the Trash
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
@@ -501,6 +517,7 @@ export async function hydrate(): Promise<void> {
 	}
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	rewriteBootSlots();
+	exposeShelfDrop();
 	live = true;
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
@@ -585,6 +602,46 @@ function leavingList(id: string, staged: Set<string>): boolean {
 	return inFlight(id) || staged.has(id);
 }
 
+const rereading = new Set<string>();
+const warnedLost = new Set<string>();
+/** Lost decks whose read found no file (or failed): not read again until the watch hears of them or the shelf is read
+ *  again, so a file that stays unreadable costs one read, not one per list load (the checker's finding 1). */
+const noFile = new Set<string>();
+/** Read again listed vault decks this built shelf lost (studio-store `loadDeckList`). The read's text lands as another
+ *  tab's save does (`heardDeck`), which rewrites the deck's list record and tells the open Studio. One read per deck at a
+ *  time. A deck's own save still queued lands before the read; a deck with no file is left to the watch. */
+export async function readLostDecks(ids: string[]): Promise<void> {
+	const dv = await shelfEngine();
+	if (!dv) return;
+	await Promise.all(
+		ids
+			.filter((id) => !rereading.has(id) && !noFile.has(id))
+			.map(async (id) => {
+				rereading.add(id);
+				try {
+					// A save of it still on its queue (switching away flushes one) lands first, then the read sees it. Nothing asks
+					// again later, so skipping it here left the older name for good (the e2e on Chromium and Firefox).
+					for (let c = chains.get(id); c; c = chains.get(id)) await c.catch(() => {});
+					if (shelfOf().isKeeping(id)) return; // on its way to the Trash: not this read's
+					const t = await dv.readDeck(id).catch(() => null);
+					if (t === null) noFile.add(id);
+					if (t !== null && !inFlight(id) && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) {
+						// Healed, but what took the text off a built shelf is not known yet: say so once per deck, with the last drop. A
+						// deck with no drop recorded is one a sync's hydrate is still landing (the checker's finding 2), not a loss.
+						const drop = shelfOf().lastShelfDrop(id);
+						if (drop && !warnedLost.has(id)) {
+							warnedLost.add(id);
+							console.warn(`lattice: listed vault deck ${id} was missing from the shelf; read again (last drop: ${drop})`);
+						}
+						heardDeck(id, t);
+					}
+				} finally {
+					rereading.delete(id);
+				}
+			}),
+	);
+}
+
 let rehydrating = false;
 /** One hydrate for a burst of new decks (a first sync can bring many). */
 function rehydrateSoon(): void {
@@ -650,6 +707,7 @@ export function returnDeckToLocal(id: string, text: string): boolean {
 	if (shelfOf().writeOrError(shelfOf().SRC_PREFIX + id, JSON.stringify(text)) !== null) return false;
 	if (shelfOf().read<string>(shelfOf().SRC_PREFIX + id) !== text) return false;
 	shelfOf().markVault(id, false);
+	shelfOf().noteShelfDrop(id, 'returned to localStorage');
 	shelfOf().shelf.delete(id);
 	shelfOf().vaultText.delete(id);
 	shelfOf().dropBootSlots(id);

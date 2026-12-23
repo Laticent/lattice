@@ -31,6 +31,17 @@ function newDeckInVault(page: Page): Promise<boolean> {
  *  runner (1.3x local, then 1.64x). The move to the Trash keeps the 30 s it had. */
 const PHOTO_TEST_BUDGET = 90_000;
 const STEP_DEADLINE = 45_000;
+/** How far ahead `stopClock` pauses. Playwright's fake clock keeps running in each frame until the pause reaches it, and
+ *  a pause at a moment that frame has already passed throws "Cannot fast-forward to the past". At 1 s, a Studio main
+ *  thread busy for over a second (two tabs at 4 workers) lost that race. The pause jumps the page this far, before the
+ *  delete it stops for, so no test's Undo window is touched by it. */
+const PAUSE_LEAD = 5000;
+/** The two-tab Restore test boots the first tab, the second, then the first again (the reload the older-name run came
+ *  through), and waits for a new deck's move into the vault. On main it took 41 to 50 s of the default 60 s on
+ *  webkit-phone at 4 workers (CI) and timed out at whatever step it had reached (F4). It now runs as named steps
+ *  (`step`). Locally on webkit-phone at 4 workers it took 42 to 49 s: about 104 s on CI's slowest measured runner (1.3x
+ *  local, then 1.64x), so 120 s. */
+const TWO_TAB_TEST_BUDGET = 120_000;
 /** A photo's delete purges ACTION_DURATION + 1 s after it (Library.tsx `deleteFromShelf`): one second past that. */
 const UNDO_WINDOW_PAST = 8000;
 
@@ -73,9 +84,8 @@ async function decksInVault(page: Page) {
  *  `page.clock.resume()` lets time run again. */
 async function stopClock(page: Page) {
 	await page.clock.install();
-	await page.clock.pauseAt(Date.now() + 1000);
+	await page.clock.pauseAt(Date.now() + PAUSE_LEAD);
 }
-
 /** The decks inside their delete's Undo window (studio-store `stageDeckDelete`), by id. */
 /** Open the Studio, delete the built-in Q3 Board Review from the switcher with the page's clock stopped, and close the menu. */
 async function deleteQ3WithClockStopped(page: Page) {
@@ -396,25 +406,65 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 	});
 
 	test('another tab lists a delete at once, and its Restore brings the deck back in the tab that deleted it', async ({ page, context }) => {
+		test.setTimeout(TWO_TAB_TEST_BUDGET);
+		const other = await context.newPage();
+		await step('open the Studio in the first tab', async () => {
+			await decksInVault(page);
+			await gotoStudio(page);
+		});
+		await step('open the Studio in the second tab', () => gotoStudio(other));
+		await step('open Deleted in the second tab', () => openDeletedFromSwitcher(other));
+		const row = deletedRow(other, 'Two tab deck');
+		await step('delete a new deck in the first tab: the second lists it at once', async () => {
+			// The first tab boots again here, as it always has: the run that showed an older name came through this reload.
+			await deleteNewVaultDeck(page, 'Two tab deck', 'seen', { inWindow: true, stopped: true });
+			await expect(row).toContainText(/Deck · Deleted just now · 7 days left/);
+			await expect(row).toHaveAttribute('data-staged', '');
+		});
+		// Restored in the other tab while the first still runs its Undo window: the window's end then finds nothing staged.
+		await step('restore it in the second tab', async () => {
+			await row.getByRole('button', { name: 'Restore “Two tab deck”' }).click();
+			await expectNotice(other, 'Restored “Two tab deck”');
+			await expect(row).toHaveCount(0);
+		});
+		await step('the first tab lists it again once its window ends', async () => {
+			await page.clock.runFor(8000); // the first tab's purge timer fires, and finds nothing staged
+			await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
+			await deckSwitcher(page).click();
+			await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
+			expect(await stagedIds(page)).toEqual([]);
+		});
+	});
+
+	test('a deck this tab lost from its shelf, named from an older copy, shows its current name again', async ({ page }) => {
+		const warnings: string[] = [];
+		page.on('console', (m) => {
+			if (m.type() === 'warning') warnings.push(m.text());
+		});
 		await decksInVault(page);
 		await gotoStudio(page);
-		const other = await context.newPage();
-		await gotoStudio(other);
-		await openDeletedFromSwitcher(other);
-
-		await deleteNewVaultDeck(page, 'Two tab deck', 'seen', { inWindow: true, stopped: true });
-		const row = deletedRow(other, 'Two tab deck');
-		await expect(row).toContainText(/Deck · Deleted just now · 7 days left/);
-		await expect(row).toHaveAttribute('data-staged', '');
-		// Restored in the other tab while the first still runs its Undo window: the window's end then finds nothing staged.
-		await row.getByRole('button', { name: 'Restore “Two tab deck”' }).click();
-		await expectNotice(other, 'Restored “Two tab deck”');
-		await expect(row).toHaveCount(0);
-		await page.clock.runFor(8000); // the first tab's purge timer fires, and finds nothing staged
-		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
 		await deckSwitcher(page).click();
-		await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
-		expect(await stagedIds(page)).toEqual([]);
+		await raisesNotice(page, 'New deck created', () => page.getByRole('menuitem', { name: 'New deck' }).click());
+		await appendToEditor(page, '# Heal deck\n\n- current');
+		await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
+		// Another deck open, so the switcher names this one from its stored record, not from the editor.
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await expect.poll(() => deckEditorText(page)).toContain('Q3');
+		// What tab A had at studio-deleted:361: the deck's text gone from its built shelf, and the record from an older copy.
+		await page.evaluate(() => {
+			const titles = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}') as Record<string, [number, string, ...unknown[]]>;
+			const id = Object.keys(titles).find((k) => titles[k][1] === 'Heal deck');
+			if (!id) throw new Error('no record for the new deck');
+			titles[id] = [titles[id][0] - 1, 'Heal dec'];
+			localStorage.setItem('lattice-studio-list-titles', JSON.stringify(titles));
+			(window as unknown as { __latticeDropFromShelf: (id: string) => void }).__latticeDropFromShelf(id);
+			window.dispatchEvent(new CustomEvent('lattice:deck-list', { detail: {} }));
+		});
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Heal deck' }).first()).toBeVisible();
+		await closeMenu(page);
+		expect(warnings.filter((w) => w.includes('was missing from the shelf; read again (last drop: e2e hook'))).toHaveLength(1);
 	});
 
 	// The owner's pick "2A": a built-in never edited has no file in the vault, so its delete used to leave nothing in the
