@@ -119,6 +119,10 @@ permissions:
 #     (setup ~230 s, tests 623 s) and 18.0 min at worst; each leg now runs half the tests. Cap 20m is ~2x a leg's
 #     projected ~9.3 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
 #
+#   unit-build-check (split from unit leg 1 2026-12-23, owner's call): not in the sample above. Cap 15m is ~3x an
+#     estimate of ~5 min from the queue's step means that day (the day's 38 queue runs: npm ci ~73 s, build ~112 s,
+#     build:check:all ~114 s); its first PR run took 285 s (run 51428484332). Re-derive it from real runs.
+#
 #   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
 #     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
 #     49558982853): setup ~30 s, root npm ci 86 s, docs npm ci 15 s, Chromium 4 s, WebKit 21 s, build 149 s, search
@@ -523,11 +527,47 @@ jobs:
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
       # `--check` after it passes vacuously and stops being a gate at all.
+      - name: Build the generated bundles
+        run: npm run build
+      # REMOVED: the playground-bundle byte-diff gate. It asked "is the COMMITTED
+      # bundle stale?" — a question with no meaning now that the bundle is built
+      # rather than committed. The staleness it guarded against is gone at the
+      # root: every job and the docs deploy build the bundle from current source.
+      - name: Unit tests (full suite, one shard)
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npm run test:unit:shard
+
+  # ── The generated-file check, beside the unit legs ──
+  # ITS OWN JOB (owner's pick, 2026-12-23, command center event 8fd3f049: "Check gets own job"). It used to run on unit
+  # leg 1 only, so that leg carried ~2 more minutes than the others: in the queue on 2026-12-23 leg 1/2 ran 770 s at the
+  # median, 1,007 at p90 and 1,213 at most (cancelled at its 20-minute cap on #4504, run 51396502964, no test failing),
+  # against 672 / 877 / 908 for leg 2/2 (the day's first 33 queue runs; figures move ~1-2% with the window), with the tests themselves balanced (464 vs 482 s). Here it costs its
+  # own setup (~3 runner-minutes a run, accepted) and runs beside the legs, so no leg waits on it. Same `if:` as `unit`,
+  # and like `unit` it never waits on `changes`: it skips exactly when the unit legs skip, and the gate requires it.
+  unit-build-check:
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless')) || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'ci:run'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15 # ~3x an estimate of ~5 min (npm ci ~66 s, build ~117 s, the check ~113 s: queue step means, 2026-12-23)
+    name: unit (node 22, generated-file check)
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # npm cache off in the merge queue, as in `unit` (#3656 D).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+      # Single-threaded npm, as in `unit` (the node 24 exit deadlock; engineering/gotchas/ci.md).
+      - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+        timeout-minutes: 10
       - name: Build the generated bundles
         run: npm run build
       # Runs every generator's OWN --check against a tree that has just been fully
@@ -569,20 +609,10 @@ jobs:
       # `npm run build` above already ran (build.js runs them unconditionally under
       # --check; there is no flag to skip).
       #
-      # SHARD 1 ONLY. Every shard builds the same tree from the same commit, so the check
-      # gives the same answer on each; running it twice cost ~197 job-minutes a day (C6,
-      # engineering/decisions/2026-11-21-ci-load-plan.md). `unit-node24` runs it too.
+      # ONCE A RUN (C6, engineering/decisions/2026-11-21-ci-load-plan.md): every leg builds the same tree from the
+      # same commit, so the check gives the same answer on each. `unit-node24` runs it too.
       - name: Generated artifacts match their generators (post-build, end-to-end)
-        if: matrix.shard == 1
         run: npm run build:check:all
-      # REMOVED: the playground-bundle byte-diff gate. It asked "is the COMMITTED
-      # bundle stale?" — a question with no meaning now that the bundle is built
-      # rather than committed. The staleness it guarded against is gone at the
-      # root: every job and the docs deploy build the bundle from current source.
-      - name: Unit tests (full suite, one shard)
-        env:
-          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: npm run test:unit:shard
 
   # ── Unit on node 24 — in the queue, only when dependencies or CI change ──
   # The engines claim is `>=22`. Node 24 caught nothing node 22 did not: 0 unique failures in 100
@@ -765,7 +795,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -985,7 +1015,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -1793,7 +1823,7 @@ jobs:
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
+    needs: [changes, lint, unit, unit-build-check, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1806,7 +1836,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-build-check=${{ needs.unit-build-check.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1901,7 +1931,8 @@ jobs:
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
           fi
-          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
+          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-build-check=${{ needs.unit-build-check.result }}" \
+                 "unit-node24=${{ needs.unit-node24.result }}" \
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}" \

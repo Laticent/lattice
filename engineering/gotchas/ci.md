@@ -157,7 +157,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   nine-line comment added above `section.journey .journey-mood-key-label`, less
   the `opacity: 0.85` line the same commit deleted from the rule.
 - **What checks this properly, and where:** `npm run build:check:all` runs in
-  CI's `unit` job right after the full build, re-running all 39 generators' own
+  CI's `unit-build-check` job (beside the `unit` legs since 2026-12-23) right after the full build, re-running all 39 generators' own
   `--check`. It is meaningful *only* there, and it is the one CI gate that looks
   at the 25 built-not-committed artifacts. Do not confuse it with the `lint`
   job's `build:check`, which asks the opposite-facing question ("did you commit
