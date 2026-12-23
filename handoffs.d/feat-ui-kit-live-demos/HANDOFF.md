@@ -10,10 +10,10 @@ tags:
   - origin:command-center
 line: ui-kit-demos
 state: working
-updated: 2026-12-23T14:04:31Z
+updated: 2026-12-23T14:06:11Z
 budget: 2 agent runs (Opus), plan checker and code checker
-goal: every component page on laticent.github.io/kits runs the real component live, light and dark, with its code beside it
-waits_on: owner, on the publish-kits workflow change (decision card on the PR)
+goal: each kit-site component page runs live, with its code
+waits_on: owner, on the publish-kits step
 unblocks: none
 ---
 
