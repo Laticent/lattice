@@ -44,10 +44,12 @@ nothing.
   life in a full local run of both shards (2026-12-06) was at most 2.8x its weight above 30 s, 8.4x a 1.9 s weight,
   and 19 s for an unweighted file, so 6x with a 120 s floor holds on a slower runner, and a quick file such as
   `deck-authoring` (weight 0.4 s) is named about 2 min into a hang (its 120 s, plus up to 5 s to notice), anywhere
-  in the step that leaves 2 min before the cap. An unweighted file (286 of 1,131 on 2026-12-06) gets 180 s, about 9x
-  the longest one measured; re-blessing the weights gives each its own limit. Not covered: the three heaviest files
-  (`check-ownership` 1,316 s, `prose-binding` 850 s, `lint-core` 831 s) have limits near or past the whole step, so
-  only the silence check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
+  in the step that leaves 2 min before the cap. An unweighted file gets 180 s, about 9x
+  the longest one measured; re-blessing the weights gives each its own limit. Since the 2026-12-23 re-bless (#4512),
+  every one of the 1,270 files has a weight. It was timed alone on a sandbox that runs files about 2.4x as fast as the
+  2026-11-10 bless did, so the limits fell with the weights; in a local run of the four legs as CI runs them, no file
+  passed 0.26 of its new limit. Not covered: the two heaviest files (`check-ownership` 1,402 s, `lint-core` 688 s)
+  have limits past a leg's whole test step, so only the silence check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
   same way; the message says to suspect a stale weight and re-bless. Re-bless the weights the same way. Only the files `node --test` itself runs are
   judged: its direct children whose last argument is a file of the shard's plan, never a subprocess a test spawns.
   An age `ps` cannot read, or one older than the runner, counts as unknown and is never a kill: Ubuntu 24.04's
