@@ -26,8 +26,9 @@ function newDeckInVault(page: Page): Promise<boolean> {
  *  WebKit. On main they took 41 to 56 s of the default 60 s on webkit-phone at 4 workers (CI), and a runner 1.05 to
  *  1.64x slower timed one out at its last step (F4). Now each step has its own deadline, so a hang fails AT that step,
  *  by name. The Undo window is ended with the page's clock, not waited out (7 s saved). Sizes, for the slowest runner:
- *  the longest step is the boot, 7 s locally and 41 s under an 8x CPU throttle; the whole test, 34 to 38 s locally on
- *  webkit-phone, about 80 s on CI's slowest measured runner (1.3x local, then 1.64x). */
+ *  no step passed 10 s locally on webkit-phone at 4 workers, and the boot, the longest under an 8x CPU throttle, took
+ *  41 s there; the whole test takes 34 to 38 s locally on webkit-phone, about 80 s at most on CI's slowest measured
+ *  runner (1.3x local, then 1.64x). The move to the Trash keeps the 30 s it had. */
 const PHOTO_TEST_BUDGET = 90_000;
 const STEP_DEADLINE = 45_000;
 /** A photo's delete purges ACTION_DURATION + 1 s after it (Library.tsx `deleteFromShelf`): one second past that. */
@@ -248,7 +249,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		}
 		await step('end the Undo windows: both photos reach the Trash', async () => {
 			await page.clock.runFor(UNDO_WINDOW_PAST);
-			await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length)).toBe(2);
+			await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length), { timeout: 30_000 }).toBe(2);
 		});
 
 		const row = deletedRow(page, 'trash-test-photo');
@@ -282,7 +283,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 			await expect(card).toHaveCount(0);
 			await page.clock.runFor(UNDO_WINDOW_PAST);
 			// The record is the last thing a photo's delete moves: the signal the row is listed by name.
-			await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/')))).toBe(true);
+			await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/'))), { timeout: 30_000 }).toBe(true);
 			await closeLibrary(page);
 		});
 
