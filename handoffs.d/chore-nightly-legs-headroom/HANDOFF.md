@@ -8,21 +8,21 @@ desk: none
 tags: []
 line: ci-speed
 state: working
-updated: 2026-12-23T13:47:28Z
+updated: 2026-12-23T13:57:13Z
 budget: 0 agent runs (Opus)
 goal: no nightly leg cut at the 45-min step
-waits_on: owner pick on
+waits_on: a probe run on the branch
 unblocks: none
 ---
 
 ## Where it stands
-Decision note `engineering/decisions/2026-12-23-nightly-legs-headroom.md` measures the cause (runner speed: slow-runner legs 67-82 test-min, fast 53-59, suite 815 vs 850 planned). ❓ card on #4502; `ask #4502` sent. Recommend 16 legs.
+Owner picked 16 legs (event 274fa175). Built: matrix 1..16, LEGS 16, weights re-blessed from 12-20..12-23 (old names from the #4403 rename dropped). Partition: 5,386 tests, union equal, 0 duplicates; planned 26.3 min a leg.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · build the picked leg count**
+1. **P1 · probe run, checker, card**
    - why: a leg hits 45 min most nights
    - where: studio-e2e-nightly.yml matrix
    - done when: next nightly, no leg cut
