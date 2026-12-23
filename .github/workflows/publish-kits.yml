@@ -116,6 +116,15 @@ on:
       - '.github/workflows/publish-kits.yml'
       # A dependency bump can change a bundled third-party asset.
       - 'package-lock.json'
+      # The ui kit (ui/) and its Pages site (docs/), with a live demo on every component page:
+      # the kit's files, the demos, their builders, and the palette and packages they are built from.
+      - 'docs/src/components/ui/**'
+      - 'docs/src/components/ui-kit-demos/**'
+      - 'docs/src/lib/utils.ts'
+      - 'docs/src/styles/lattice-tokens.generated.css'
+      - 'docs/package-lock.json'
+      - 'tools/build-ui-kit.mjs'
+      - 'tools/build-ui-kit-demos.mjs'
   schedule:
     - cron: '29 6 * * *' # daily 06:29 UTC — after the 06:17 backlog sync
   workflow_dispatch:
@@ -142,7 +151,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
       - run: npm ci
+      # The ui kit's site bundles React, Radix and Tailwind for its live demos, which the docs
+      # site installs; without them the build skips the demos and the assembly below refuses.
+      - name: Install the docs site's packages (the ui kit's live demos)
+        run: npm ci --prefix docs
       - name: Build the kits
         run: npm run build
       - name: Assemble the kit repositories
