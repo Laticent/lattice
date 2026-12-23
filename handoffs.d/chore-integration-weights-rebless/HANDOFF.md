@@ -2,13 +2,13 @@
 title: ⚡ CI speed · studio-smoke back under ~14 min (no cap change)
 owner: John Luke Picard · session_01DPMMjFGgbYLNewduHVbkhC
 branch: chore/integration-weights-rebless
-pr: none yet
+pr: 4520
 role: worker
 desk: none
 tags: []
 line: chore-integration-weights-rebless
 state: working
-updated: 2026-12-23T23:38:58Z
+updated: 2026-12-23T23:40:57Z
 budget: 0 agent runs (Opus)
 goal: integration shard weights re-blessed, every file weighted
 waits_on: none
