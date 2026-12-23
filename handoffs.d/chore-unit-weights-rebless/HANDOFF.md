@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: unit-weights
 state: working
-updated: 2026-12-23T19:47:34Z
+updated: 2026-12-23T19:59:40Z
 budget: 0 agent runs (Opus)
 goal: re-bless the unit shard weights, with before/after legs
 waits_on: none
