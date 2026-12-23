@@ -1,5 +1,5 @@
 ---
-title: "🧪 Flake fix: studio-deleted :334/:315 (reload in Undo window)"
+title: "🧪 Flake fix: studio-deleted :108"
 owner: John Luke Picard · session_01DPMMjHe2J1cxVM6BcNYoEb
 branch: fix/e2e-deleted-108-move
 pr: 4511
@@ -27,7 +27,7 @@ None.
 1. **P1 · Grade #4511 and post its card**
    - why: the flake desk asked for this dump-on-stall PR, test-only
    - where: PR #4511, branch fix/e2e-deleted-108-move
-   - done when: CI green (label ci:run), a checker grades it, the 🚦 card is posted, and the command center gets `card ready`
+   - done when: CI green, graded, card posted
    - evidence: the PR body's Tests table
    - verify: `gh api repos/laticent/lattice/pulls/4511`
 2. **P2 · After #4508 merges: 📋 standup on #4508, then self-check**
