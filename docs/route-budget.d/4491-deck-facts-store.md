@@ -1,9 +1,8 @@
-studio: +176
-playground: +6
+studio: +113
 
 The open deck's save hands the deck's index to a lazy deck facts store (deck-facts-store.ts), which keeps each deck's
-layouts, classes, panes and images beside its page count; only the hand-off is eager (StudioIsland +137, lente-host +26
-from the chunk split, studio-store +12, video-overlay +4, page-runs -3, measured by CI against main 14c39f5). The
-playground's +6 is the same shared video-overlay chunk (+4) and its island's import of it (+2). The store and
-lib/core/deck-facts.mjs load after the first save, never at first paint: 36.3 KB gzip of chunks the eager graph does
-not already hold. No ceiling is raised.
+layouts, classes, panes and images beside its page count. Only the hand-off is eager: StudioIsland +74, studio-store
++18, lente-host +16 (the store installs deck-facts' readers into it), deck-lint +3, page-runs -3, measured against the
+fork point 81b7084 (+113 on this branch merged with main 14c39f5). The store chunk loads after the first save, never at
+first paint, and brings lib/core/deck-facts.mjs from the engine build (esm/deck-facts.js, about 29 KB gzip, plus a 35 KB
+chunk shared with esm/lint.js). No ceiling is raised.
