@@ -12,7 +12,7 @@ tags:
   - pr:4485
 line: lente-s4
 state: working
-updated: 2026-12-23T04:07:14Z
+updated: 2026-12-23T06:33:23Z
 budget: 0 agent runs (Opus)
 goal: the Studio shows a deck as the CLI exports it
 waits_on: none
