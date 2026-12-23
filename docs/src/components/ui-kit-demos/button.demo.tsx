@@ -13,7 +13,7 @@ export default function ButtonDemo() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm">
-          <PlusIcon /> New slide
+          <PlusIcon /> New project
         </Button>
         <Button variant="destructive" size="sm">
           <TrashIcon /> Delete

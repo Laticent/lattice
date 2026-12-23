@@ -4,7 +4,7 @@ const TITLES: TitleRun[][] = [
   [{ t: "Revenue grew " }, { t: "14%", m: ["mark"] }, { t: " on the quarter" }],
   [{ t: "Why " }, { t: "now", m: ["em"] }, { t: ": the " }, { t: "old", m: ["s"] }, { t: " new plan" }],
   [{ t: "Cost per GB fell to $0.02" }, { t: "1", m: ["sup"] }],
-  [{ t: "Ship " }, { t: "lattice render", m: ["code"] }, { t: " in CI" }],
+  [{ t: "Ship " }, { t: "npm run build", m: ["code"] }, { t: " in CI" }],
   [{ t: "<script> in a title is just words" }],
 ]
 

@@ -2,20 +2,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function TabsDemo() {
   return (
-    <Tabs defaultValue="slides" className="w-full max-w-md">
+    <Tabs defaultValue="files" className="w-full max-w-md">
       <TabsList>
-        <TabsTrigger value="slides">Slides</TabsTrigger>
+        <TabsTrigger value="files">Files</TabsTrigger>
         <TabsTrigger value="notes">Notes</TabsTrigger>
-        <TabsTrigger value="outline">Outline</TabsTrigger>
+        <TabsTrigger value="activity">Activity</TabsTrigger>
       </TabsList>
-      <TabsContent value="slides" className="pt-3 text-sm">
-        18 slides, 3 sections. Arrow keys move between the tabs.
+      <TabsContent value="files" className="pt-3 text-sm">
+        18 files in 3 folders. Arrow keys move between the tabs.
       </TabsContent>
       <TabsContent value="notes" className="pt-3 text-sm">
-        Speaker notes for every slide, as you will read them.
+        Notes your team left on this project.
       </TabsContent>
-      <TabsContent value="outline" className="pt-3 text-sm">
-        The deck's argument, one line per slide.
+      <TabsContent value="activity" className="pt-3 text-sm">
+        Every change, newest first.
       </TabsContent>
     </Tabs>
   )

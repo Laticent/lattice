@@ -8,11 +8,11 @@ export default function SwitchDemo() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <Switch id="numbers" checked={numbers} onCheckedChange={setNumbers} />
-        <Label htmlFor="numbers">Slide numbers</Label>
+        <Label htmlFor="numbers">Page numbers</Label>
       </div>
       <div className="flex items-center gap-3">
         <Switch id="autosave" defaultChecked={false} />
-        <Label htmlFor="autosave">Present on open</Label>
+        <Label htmlFor="autosave">Save as you type</Label>
       </div>
       <div className="flex items-center gap-3">
         <Switch id="sync" disabled />

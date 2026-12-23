@@ -14,7 +14,7 @@ export default function GridDemo() {
         <Slider id="grid-min" aria-label="Minimum column width" min={5} max={16} step={1} value={min} onValueChange={setMin} />
       </div>
       <Grid min={`${min}rem`} gap="3" as="ul">
-        {["Cover", "Agenda", "Market", "Product", "Numbers", "Ask"].map((t) => (
+        {["Orders", "Customers", "Products", "Invoices", "Reports", "Settings"].map((t) => (
           <li key={t} className="rounded-md border bg-card px-3 py-6 text-center text-sm">
             {t}
           </li>

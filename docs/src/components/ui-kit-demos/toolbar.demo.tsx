@@ -1,4 +1,4 @@
-import { PlayIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react"
+import { PlusIcon, Redo2Icon, Share2Icon, Undo2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Toolbar, ToolbarSpacer } from "@/components/ui/toolbar"
 import { Tip } from "@/components/ui/tooltip"
@@ -17,11 +17,11 @@ export default function ToolbarDemo() {
         </Button>
       </Tip>
       <Button variant="ghost" size="sm">
-        <PlusIcon /> Slide
+        <PlusIcon /> File
       </Button>
       <ToolbarSpacer />
       <Button size="sm">
-        <PlayIcon /> Present
+        <Share2Icon /> Share
       </Button>
     </Toolbar>
   )

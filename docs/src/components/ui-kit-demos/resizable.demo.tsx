@@ -4,7 +4,7 @@ export default function ResizableDemo() {
   return (
     <ResizablePanelGroup orientation="horizontal" className="h-56 w-full max-w-lg rounded-lg border">
       <ResizablePanel defaultSize="30%" minSize="20%">
-        <div className="flex h-full items-center justify-center p-4 text-sm">Slides</div>
+        <div className="flex h-full items-center justify-center p-4 text-sm">Files</div>
       </ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel defaultSize="70%">

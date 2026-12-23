@@ -8,11 +8,11 @@ export default function CheckboxDemo() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Checkbox id="notes" checked={notes} onCheckedChange={setNotes} />
-        <Label htmlFor="notes">Include speaker notes</Label>
+        <Label htmlFor="notes">Include comments</Label>
       </div>
       <div className="flex items-center gap-2">
         <Checkbox id="hidden" />
-        <Label htmlFor="hidden">Include hidden slides</Label>
+        <Label htmlFor="hidden">Include hidden rows</Label>
       </div>
       <div className="flex items-center gap-2">
         <Checkbox id="some" checked="indeterminate" />

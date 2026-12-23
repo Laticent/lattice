@@ -12,7 +12,7 @@ const GROUPS: SettingsGroup[] = [
       { id: "mail", label: "Mail", status: { text: "Not connected", tone: "warn" } },
     ],
   },
-  { label: "Decks", sections: [{ id: "export", label: "Export" }, { id: "present", label: "Present" }] },
+  { label: "Projects", sections: [{ id: "export", label: "Export" }, { id: "sharing", label: "Sharing" }] },
 ]
 
 export default function SettingsWindowDemo() {
@@ -27,7 +27,7 @@ export default function SettingsWindowDemo() {
             <SettingsSectionTitle>{section.label}</SettingsSectionTitle>
             <div className="flex items-center gap-3">
               <Switch id={`${section.id}-on`} defaultChecked />
-              <Label htmlFor={`${section.id}-on`}>Use for every new deck</Label>
+              <Label htmlFor={`${section.id}-on`}>Use for every new project</Label>
             </div>
           </>
         ) : null}

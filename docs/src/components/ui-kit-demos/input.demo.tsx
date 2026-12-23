@@ -5,8 +5,8 @@ export default function InputDemo() {
   return (
     <div className="grid w-full max-w-sm gap-4">
       <div className="grid gap-2">
-        <Label htmlFor="title">Deck title</Label>
-        <Input id="title" placeholder="Q3 board review" />
+        <Label htmlFor="title">Project name</Label>
+        <Input id="title" placeholder="Q3 report" />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="email">Share with</Label>

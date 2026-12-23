@@ -14,22 +14,22 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export default function DialogDemo() {
-  const [name, setName] = useState("Q3 review")
+  const [name, setName] = useState("Q3 report")
   return (
     <div className="flex flex-wrap gap-2">
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="outline">Rename deck</Button>
+          <Button variant="outline">Rename project</Button>
         </DialogTrigger>
         <DialogContent>
           <form className="contents" onSubmit={(e) => e.preventDefault()}>
             <DialogHeader>
-              <DialogTitle>Rename deck</DialogTitle>
-              <DialogDescription>The new name shows in the library and on export.</DialogDescription>
+              <DialogTitle>Rename project</DialogTitle>
+              <DialogDescription>The new name shows everywhere the project is listed.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
-              <Label htmlFor="deck-name">Name</Label>
-              <Input id="deck-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <Label htmlFor="project-name">Name</Label>
+              <Input id="project-name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <DialogFooter>
               <DialogClose asChild>
@@ -44,12 +44,12 @@ export default function DialogDemo() {
       </Dialog>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="destructive">Delete deck</Button>
+          <Button variant="destructive">Delete project</Button>
         </DialogTrigger>
         <DialogContent alert showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Delete this deck?</DialogTitle>
-            <DialogDescription>It leaves the library for good. This cannot be undone.</DialogDescription>
+            <DialogTitle>Delete this project?</DialogTitle>
+            <DialogDescription>Its files go with it. This cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>

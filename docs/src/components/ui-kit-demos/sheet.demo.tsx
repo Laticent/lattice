@@ -20,21 +20,21 @@ export default function SheetDemo() {
     <div className="flex flex-wrap gap-2">
       <Sheet>
         <SheetTrigger asChild>
-          <Button variant="outline">Slide settings</Button>
+          <Button variant="outline">Page settings</Button>
         </SheetTrigger>
         <SheetContent side="right">
           <SheetHeader>
-            <SheetTitle>Slide settings</SheetTitle>
-            <SheetDescription>Changes apply to this slide only.</SheetDescription>
+            <SheetTitle>Page settings</SheetTitle>
+            <SheetDescription>Changes apply to this page only.</SheetDescription>
           </SheetHeader>
           <div className="grid gap-5 px-4">
             <div className="flex items-center gap-3">
               <Switch id="sheet-numbers" checked={numbers} onCheckedChange={setNumbers} />
-              <Label htmlFor="sheet-numbers">Show the slide number</Label>
+              <Label htmlFor="sheet-numbers">Show the page number</Label>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="sheet-note">Speaker note</Label>
-              <Textarea id="sheet-note" autosize placeholder="What you say here" />
+              <Label htmlFor="sheet-note">Comment</Label>
+              <Textarea id="sheet-note" autosize placeholder="What should the team know?" />
             </div>
           </div>
           <SheetFooter>
@@ -50,7 +50,7 @@ export default function SheetDemo() {
         </SheetTrigger>
         <SheetContent side="bottom">
           <SheetHeader>
-            <SheetTitle>Share this deck</SheetTitle>
+            <SheetTitle>Share this project</SheetTitle>
             <SheetDescription>Anyone with the link can view it.</SheetDescription>
           </SheetHeader>
           <SheetFooter>

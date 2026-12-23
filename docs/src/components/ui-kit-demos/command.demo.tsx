@@ -1,4 +1,4 @@
-import { FileTextIcon, PaletteIcon, PlayIcon, PlusIcon, SettingsIcon } from "lucide-react"
+import { FileTextIcon, PaletteIcon, PlusIcon, SettingsIcon, Share2Icon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -50,13 +50,13 @@ export default function CommandDemo() {
         <CommandInput placeholder="Type a command or search" />
         <CommandList>
           <CommandEmpty>No command matches.</CommandEmpty>
-          <CommandGroup heading="Deck">
-            <CommandItem onSelect={() => run("New slide")}>
-              <PlusIcon /> New slide
+          <CommandGroup heading="Project">
+            <CommandItem onSelect={() => run("New project")}>
+              <PlusIcon /> New project
               <CommandShortcut>Ctrl N</CommandShortcut>
             </CommandItem>
-            <CommandItem onSelect={() => run("Present")}>
-              <PlayIcon /> Present
+            <CommandItem onSelect={() => run("Share")}>
+              <Share2Icon /> Share
               <CommandShortcut>F5</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => run("Export PDF")}>
@@ -65,8 +65,8 @@ export default function CommandDemo() {
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Look">
-            <CommandItem onSelect={() => run("Change palette")}>
-              <PaletteIcon /> Change palette
+            <CommandItem onSelect={() => run("Change theme")}>
+              <PaletteIcon /> Change theme
             </CommandItem>
             <CommandItem onSelect={() => run("Settings")}>
               <SettingsIcon /> Settings

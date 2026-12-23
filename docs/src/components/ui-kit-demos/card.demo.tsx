@@ -13,8 +13,8 @@ export default function CardDemo() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Q3 review</CardTitle>
-        <CardDescription>Edited two hours ago · 18 slides</CardDescription>
+        <CardTitle>Q3 report</CardTitle>
+        <CardDescription>Edited two hours ago · 18 pages</CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm">
             Share

@@ -5,20 +5,20 @@ import { Toaster } from "@/components/ui/sonner"
 export default function SonnerDemo() {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => toast("Deck saved")}>
+      <Button variant="outline" onClick={() => toast("Project saved")}>
         Save
       </Button>
       <Button
         variant="outline"
         onClick={() =>
-          toast("Slide deleted", {
-            action: { label: "Undo", onClick: () => toast("Slide restored") },
+          toast("File deleted", {
+            action: { label: "Undo", onClick: () => toast("File restored") },
           })
         }
       >
-        Delete a slide
+        Delete a file
       </Button>
-      <Button variant="outline" onClick={() => toast.error("Export failed: the font is missing")}>
+      <Button variant="outline" onClick={() => toast.error("Export failed: the disk is full")}>
         Fail an export
       </Button>
       <Toaster />
