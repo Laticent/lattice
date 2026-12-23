@@ -93,16 +93,19 @@ export default function DeletedList({
 		}
 	}, [deps]);
 	React.useEffect(() => {
-		void reload();
-		// The staged set changed: a delete, its Undo, or its window's end, in this tab or another. The list follows at once,
-		// and again once this tab's deck work has landed: a window's end moves the deck's files to the Trash a moment later.
-		const onStaged = () => {
+		// The list reads at once, and again once this tab's deck work has landed: a window's end clears the stage, then moves
+		// the deck's files to the Trash a moment later. A read in between finds the deck in neither, so it reads again after.
+		// The first read does the same: the list can open in that gap, after the stage's event and before the files land.
+		const readTwice = () => {
 			void reload()
 				.then(() => deps())
 				.then((d) => d.settled())
 				.then(reload)
 				.catch(() => {});
 		};
+		readTwice();
+		// The staged set changed: a delete, its Undo, or its window's end, in this tab or another.
+		const onStaged = readTwice;
 		const onStorage = (e: StorageEvent) => {
 			if (isStagedDeletesKey(e.key)) void reload();
 		};
