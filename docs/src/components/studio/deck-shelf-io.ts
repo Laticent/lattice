@@ -71,6 +71,7 @@ export function reset(): void {
 	waiting.clear();
 	held.clear();
 	failedBase.clear();
+	rereading.clear();
 	lastSeq.clear();
 	tabLock = undefined;
 	undone.clear();
@@ -583,6 +584,28 @@ function dropStaleKept(ids: string[]): void {
  */
 function leavingList(id: string, staged: Set<string>): boolean {
 	return inFlight(id) || staged.has(id);
+}
+
+const rereading = new Set<string>();
+/** Read again listed vault decks this built shelf lost (studio-store `loadDeckList`). The read's text lands as another
+ *  tab's save does (`heardDeck`), which rewrites the deck's list record and tells the open Studio. One read per deck at a
+ *  time; a deck with no file, or one whose own save is in flight, is left to the watch. */
+export async function readLostDecks(ids: string[]): Promise<void> {
+	const dv = await shelfEngine();
+	if (!dv) return;
+	await Promise.all(
+		ids
+			.filter((id) => !rereading.has(id) && !inFlight(id))
+			.map(async (id) => {
+				rereading.add(id);
+				try {
+					const t = await dv.readDeck(id).catch(() => null);
+					if (t !== null && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+				} finally {
+					rereading.delete(id);
+				}
+			}),
+	);
 }
 
 let rehydrating = false;

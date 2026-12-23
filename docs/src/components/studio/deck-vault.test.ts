@@ -15,7 +15,7 @@ import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -611,6 +611,26 @@ describe('the guard: a save before the shelf has the deck (storage desk must-fix
 		expect(deckLoaded('deck-a')).toBe(true);
 		expect(loadSource('deck-a')).toBe(deckA);
 		expect(deckLoaded('deck-b')).toBe(false);
+	});
+});
+
+describe('a listed vault deck this shelf lost, named from an older record (studio-deleted:361)', () => {
+	it('the list reads the deck again, so the stored name of an older copy heals', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		// The shelf as tab A had it after another tab's Restore: the deck listed, its text gone from this shelf, and the
+		// [length, title] record from an older copy ("Bet", one character short), which the length check then has nothing
+		// to test against.
+		shelfInternals.shelf.delete('deck-b');
+		const titles = JSON.parse((mem.get('lattice-studio-list-titles') as string) ?? '{}');
+		titles['deck-b'] = [JSON.stringify(deckB).length - 1, 'Bet'];
+		mem.set('lattice-studio-list-titles', JSON.stringify(titles));
+		const name = () => loadDeckList().find((d) => d.id === 'deck-b')?.title;
+		expect(name(), 'until the read lands, the record is all this tab has').toBe('Bet');
+		await deckVaultSettled();
+		await vi.waitFor(() => expect(name()).toBe('Beta'));
+		expect(deckLoaded('deck-b')).toBe(true);
 	});
 });
 

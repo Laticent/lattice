@@ -962,11 +962,17 @@ function clearShelf(): void {
 }
 
 let readyP: Promise<void> | null = null;
+/** True once this tab's shelf has been built from the vault (`decksReady`). From then on, a listed vault deck with no
+ *  text on the shelf is not one still to be read, and `loadDeckList` reads it again. */
+let shelfBuilt = false;
 /** Read every vault deck onto the shelf and rebuild the caches from the vault (deck-shelf-io.ts `hydrate`). Starts
  *  once per tab; the shell calls it after the first paint. */
 export function decksReady(): Promise<void> {
 	readyP ??= io()
 		.then((m) => m.hydrate())
+		.then(() => {
+			shelfBuilt = true;
+		})
 		.catch((err) => {
 			readyP = null;
 			throw err;
@@ -987,6 +993,7 @@ export function resetShelfForTests(): void {
 	bootSeeded = false;
 	vaultIdsRaw = undefined;
 	readyP = null;
+	shelfBuilt = false;
 	handing.clear();
 	ioMod?.reset();
 }
@@ -1014,11 +1021,15 @@ export function loadDeckList(): StudioDeck[] {
 	// does not cover (an older build wrote it, or a hand edit) is read once and recorded.
 	const titles = readListTitles();
 	const learned: Record<string, ListTitle> = {};
+	const lost: string[] = [];
 	const list = loadIndex().map((e) => {
 		let source: string | undefined;
 		const text = () => (source ??= loadSource(e.id) ?? canonicalSource(e));
 		const stored = storedLength(e.id);
 		const known = titles[e.id];
+		// A vault deck this built shelf does not hold: its record can only vouch for itself (`storedLength`), so a record
+		// another tab wrote from an older copy would name it for good. It is read again; the read names it (studio-deleted:361).
+		if (shelfBuilt && !deckLoaded(e.id)) lost.push(e.id);
 		let derived: string;
 		if (known && stored !== null && known[0] === stored) derived = known[1] ?? e.title;
 		else {
@@ -1041,6 +1052,7 @@ export function loadDeckList(): StudioDeck[] {
 		};
 	});
 	if (Object.keys(learned).length) recordListTitles(learned);
+	if (lost.length) toIo((m) => m.readLostDecks(lost));
 	return list;
 }
 
