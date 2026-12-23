@@ -5,13 +5,14 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import sharp from 'sharp';
-import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, currentSlide, expect, gotoStudio, livePreview, railButtons, setEditorContent, shareExport, test } from './studio-fixture';
 
 // THE STUDIO APPLIES A DECK'S FRONT-MATTER `style:` (engineering/decisions/2026-12-22-positional-css.md §3b), as the CLI
 // exports do, and never an HTML `<style>` written in a slide (owner, 2026-12-22). Slide 2 is hidden and still counts, so
 // "Three" is the third slide as written and the second page of every export. The colors are pure so a pixel count reads
 // them without a judgment call: red for the positional rule, blue for the last slide, and a green the in-slide `<style>`
-// asks for, which must never show.
+// asks for, which must never show. That in-slide rule is positional on purpose: the place rewrite then changes the
+// presented body too, and Present must still read the re-placed front matter (the #4485 trio).
 test.describe.configure({ timeout: 300_000 });
 
 const RED = 'rgb(220, 0, 0)';
@@ -19,13 +20,14 @@ const BLUE = 'rgb(0, 0, 220)';
 const DECK = `---
 palette: indaco
 style: |
+  /* A comment ahead of a rule: the scoped route once glued it into the selector (the #4485 red team). */
   section:nth-of-type(3) h2 { color: ${RED}; }
   section:last-of-type h2 { color: ${BLUE}; }
 ---
 
 ## One
 
-<style>section h2 { color: rgb(0, 160, 0) !important; }</style>
+<style>section:first-of-type h2, section h2 { color: rgb(0, 160, 0) !important; }</style>
 
 ---
 
@@ -75,7 +77,7 @@ test.beforeEach(async ({ page }) => {
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(4);
 });
 
-test('the preview shows the front-matter style on the slide each rule picks, and no in-slide <style> @gecko @webkit-tablet', async ({ page }) => {
+test('the preview shows the front-matter style on the slide each rule picks, and no in-slide <style> @gecko', async ({ page }) => {
 	expect(await headingColor(page, 2, 'Three')).toBe(RED);
 	expect(await headingColor(page, 3, 'Four')).toBe(BLUE);
 	const one = await headingColor(page, 0, 'One');
@@ -89,6 +91,14 @@ test('the preview shows the front-matter style on the slide each rule picks, and
 	});
 	expect(order.hasRule).toBe(true);
 	expect(order.ids.indexOf('lattice-sheet')).toBeLessThan(order.ids.indexOf('lattice-theme'));
+});
+
+test('a slide whose place the preview cannot trust takes no positional rule, rather than the cover\'s', async ({ page }) => {
+	// Two headings in one slide split it, so the caller's slide numbers are not the engine's and the preview renders the
+	// slide alone, numbered 1 of 1 (positionIsTrustworthy). Its place classes would be the first slide's (the red team).
+	await setEditorContent(page, `---\npalette: indaco\nstyle: |\n  section:first-of-type h2 { color: ${RED}; }\n---\n\n## Cover\n\n---\n\n## Two\n\n---\n\n# Three\n\n# Three-b\n`);
+	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBeGreaterThan(2);
+	expect(await headingColor(page, 1, 'Two')).not.toBe(RED);
 });
 
 test('Present shows it on the same slide', async ({ page }) => {
@@ -163,4 +173,41 @@ test('the Stage window shows it on the same slide', async ({ page, context }) =>
 	await expect.poll(() => three.evaluate((el) => getComputedStyle(el).color), { timeout: 30_000 }).toBe(RED);
 	const four = stage.locator('section', { has: stage.locator('h2', { hasText: 'Four' }) }).locator('h2').first();
 	await expect.poll(() => four.evaluate((el) => getComputedStyle(el).color)).toBe(BLUE);
+});
+
+test('in Read · Article, a figure the deck fixes over the page stays inside the article', async ({ page }) => {
+	// The article is the Studio's own document, and the deck's `style:` now reaches it (the #4485 red team): a figure
+	// fixed to the viewport at the top z-index would cover the whole Studio. `contain: paint` holds it to the article.
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const deck = [
+		'---',
+		'palette: indaco',
+		'style: |',
+		'  figure.lp-figure { position: fixed; inset: 0; z-index: 2147483647; }',
+		'---',
+		'',
+		'<!-- @meta{layout=image} -->',
+		'',
+		'## The lake at dawn',
+		'',
+		'`@image{sample:photo-wide.jpg, title="The lake"}`',
+	].join('\n');
+	await setEditorContent(page, deck);
+	await expect(livePreview(page).locator('section.image .lattice-bg[data-lattice-media="image"]')).toHaveCount(1, { timeout: 60_000 });
+	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
+	await page.getByRole('button', { name: CHROME.readArticle }).click();
+	const article = page.locator('article.st-read-article');
+	const figure = article.locator('figure.lp-figure').first();
+	await expect(figure).toBeVisible({ timeout: 60_000 });
+	// The rule reached the figure, so the test is about containment and not a dropped rule.
+	await expect.poll(() => figure.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+	const [fig, art] = await Promise.all([figure.boundingBox(), article.boundingBox()]);
+	expect(fig && art).toBeTruthy();
+	if (!fig || !art) return;
+	// Fixed inside a paint-contained article, the figure fills the article, never the viewport: the Studio's banner
+	// above it is still what a press at the top of the window reaches.
+	expect(fig.y).toBeGreaterThanOrEqual(art.y - 1);
+	expect(fig.x).toBeGreaterThanOrEqual(art.x - 1);
+	const top = await page.evaluate(() => document.elementFromPoint(720, 10)?.closest('article.st-read-article') !== null);
+	expect(top, 'the deck figure covers the Studio banner').toBe(false);
 });

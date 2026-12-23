@@ -108,19 +108,39 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   `exportGlobalCss`; lib/export/author-css.js now reads `readGlobalStyle` from lib/core/front-matter-style.js, so the
   engine carries author-css.js and not the export scaffold. No lazy entry.
 - **Scoped, measured.** The CLI writes `style:` after the FLAT sheet, whose rules keep their written specificity. The
-  Studio's frames hold the SCOPED sheet, which raises every theme rule by `article.lattice > section`: the author's
-  `section.lattice-pos-n0p3 h2` (0,1,2) lost to the theme's `article.lattice > section h2` (0,1,3) in the live frame
-  (e2e probe, 2026-12-23). So a frame holding the scoped sheet takes `scoped: true`, which packs the author's sheet as
-  the theme is packed (`packTheme`, as Marp does to a deck's own `style:`): both rise by the same amount and rank as
-  they do in the CLI. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written, the CLI's own shape.
+  Studio's frames and exports hold the SCOPED sheet, which raises every theme rule by `article.lattice > section`: the
+  author's `section.lattice-pos-n0p3 h2` (0,1,2) lost to the theme's `article.lattice > section h2` (0,1,3) in the live
+  frame (e2e probe, 2026-12-23). So a document holding the scoped sheet takes `scoped: true`: lib/export/author-css.js
+  `scopeAuthorCss` prefixes each top-level selector with `article.lattice `, the same (0,1,1), so a rule ranks as it does
+  in the CLI and still selects what it selected there. It reads on the CSS tokenizer and changes selector lists only:
+  nested rules, at-rules other than the grouping ones, declarations and the document's own selectors (`:root`, `html`,
+  `body`) stay as written. The first build used `packTheme`, the theme-sheet scanner; the red team found it glued a
+  comment into the selector, read a bare class as a descendant, broke CSS nesting and strings, moved `:root` onto the
+  slide and masked a slide's `::after` content. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written.
+  The raise also lifts `style:` over the Studio's saved local-component CSS where both name the same element: the saved
+  CSS was never packed, and comes after it only in order.
 - **The funnels.** `renderInto` writes it first in the author `<style id="lattice-theme">`, under one value
   (`authorCss`) that the web-reference check, the frame signature, the restyle path and the bake all read, so every
   cache keys on its text; a new name, not a write to `extraCss`, so the 4K re-render closures re-enter with the caller's
   own CSS. `buildDeckRender` reads it against the full render, before hidden slides leave, sanitizes it and puts it
   between the theme and the saved local-component CSS.
 - **Lens places.** The docs build's stand-in (docs/src/lib/lente-places-load-stub.js) loads lib/core/lente-places.mjs on
-  demand; `useLensPlaces` (docs/src/lib/lens-places.ts) gates the lens view's cut, and the Lenses panel's preview awaits
-  the install. Present's reader gate and the v2 approval hash never cut, so they need no wait.
+  demand; `useLensPlaces` (docs/src/lib/lens-places.ts) gates the lens view's cut and Present's presented set, and the
+  Lenses panel's preview awaits the install. Present's reader gate and the v2 approval hash read units, never a cut, so
+  they do not wait. A load that fails is retried twice, then the caller goes on with the places as written: a rule on the
+  wrong slide of a lens beats a Present and a Stage window held on a blank slide for good (the inversion). lens-places.ts
+  loads with the Studio, so the caller passes in the cut's adapter; importing lente-cut there put 7 KB gz on the boot
+  bundle. Present reads the re-placed front matter off the fence: the rewrite also re-places a positional rule in an
+  in-slide `<style>`, so cutting the set's body off the end missed whenever one held it.
+- **A slice whose place is unknown** (no trustworthy position, or the deck render fell back to the slide alone) numbers
+  itself 1 of 1 and would earn the first and last slide's place classes. renderInto takes them off, so a positional rule
+  misses that slide rather than land the cover's look on it (the red team).
+- **Read · Article** builds on `buildDeckRender`'s flat sheet, so the deck's `style:` now reaches the Studio's own
+  document through `scopedArticleCss`. The article is `contain: paint`, so a box the deck fixes in place stays inside it,
+  and the fenced re-host drops `@view-transition`, `@position-try`, `@font-palette-values`, `@function` and
+  `@custom-media` with the other document-wide at-rules.
+- **Memoized.** `deckStyleCss` keeps its last eight answers, keyed on the front matter, the html, the mode and whether
+  the positional rewrite has loaded: a 40 KB `style:` took ~18 ms a call, asked on every frame.
 - **Retired:** followups.d/2388-p2 (in-slide `<style>` stays unapplied, the owner's call) and 2852-p3.
 
 ## 4. Cost (HARD RULE #19)
@@ -131,11 +151,8 @@ rule, gated on work counts.
 
 ## 5. Limits
 
-- **The Studio does not render a deck's own CSS at all**, positional or not: not in its preview, not in its exports
-  (followups.d/2388-p2-studio-drops-deck-embedded-finish-css.md, 2852-p3-studio-export-ignores-deck-style.md; whether it
-  should is a HARD RULE #22 decision for the owner). Measured with a plain class rule in both routes: the CLI paints it,
-  the Studio does not. The Studio's one-slide frame does stamp each slide with its full-deck place
-  (docs/e2e/positional-css.spec.ts), so the rules land the day the Studio renders deck CSS.
+- **The Studio renders a deck's front-matter `style:`, never an in-slide `<style>`** (the owner, 2026-12-22; built in
+  #4485, §3b). A positional rule written in a slide's own `<style>` lands in the CLI and stays unapplied in the Studio.
 
 - A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only, and a lens that
   moves its neighbor still refuses to export (the #2053 check). The lint rule `positional-css-as-written` names each

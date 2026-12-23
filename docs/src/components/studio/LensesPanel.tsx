@@ -244,7 +244,12 @@ export function LensesPanel({
 				if (file.ok) onPreviewFile({ lensId: lens.id, label: lens.label, text: file.text });
 			};
 			if (lensPlacesReady(at.text)) show();
-			else void installLensPlaces().then(show, (e) => console.warn('lattice: the lens place rewrite did not load', e));
+			else
+				void installLensPlaces().then(show, (e) => {
+					// A preview under the rule as written beats no preview at all (lens-places.ts `useLensPlaces`).
+					console.warn('lattice: the lens place rewrite did not load; the preview keeps the places as written', e);
+					show();
+				});
 		}
 	}
 

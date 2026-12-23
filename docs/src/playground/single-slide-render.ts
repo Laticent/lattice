@@ -140,6 +140,16 @@ export function suspendScaleObservers(on: boolean): void {
 	}
 }
 
+/** `html` with the place classes the engine stamps on each slide's open tag (lib/engine/positional.js) taken out. */
+function withoutPlaceClasses(html: string): string {
+	if (!html.includes('lattice-pos-')) return html;
+	const keep = (_m: string, list: string) => {
+		const rest = list.split(/\s+/).filter((c) => c && !c.startsWith('lattice-pos-'));
+		return rest.length ? ` class="${rest.join(' ')}"` : '';
+	};
+	return html.replace(/<section\b[^>]*>/g, (tag) => tag.replace(/\sclass="([^"]*)"/, keep));
+}
+
 /** Opens the frame's author `<style>` when the deck sets a front-matter `style:`, ahead of the Studio's own saved CSS
  *  (renderInto's `authorCss`; engineering/decisions/2026-12-22-positional-css.md §3b). */
 const DECK_STYLE_MARK = '/* front-matter style */\n';
@@ -2734,6 +2744,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				const shownExtraCss = extraCss && PG.widenPaneCss ? PG.widenPaneCss(extraCss, out.html) : extraCss || '';
 				// Scoped, because this frame holds the scoped engine sheet: the author's rules then rank against the theme's as they
 				// do against the CLI's flat sheet (lib/playground/index.js `deckStyleCss`).
+				// A SLICE WHOSE PLACE IS NOT KNOWN (no trustworthy position, or the deck render fell back to the slide alone) numbers
+				// itself 1 of 1, so the engine stamps it with the place classes of a deck's first and last slide, and a rule
+				// written for the cover would land on it (the #4485 red team). It keeps no place class: a positional rule then
+				// misses the slide rather than hit the wrong one, the same honest fallback as its page number.
+				if (renderSource !== markdown ? !slicePage : fellBackToSlice) out.html = withoutPlaceClasses(out.html);
 				const deckCss = PG.deckStyleCss?.(markdown, out.html, { scoped: true }) ?? '';
 				const authorCss = deckCss ? DECK_STYLE_MARK + deckCss + (shownExtraCss ? '\n' + authorStyleContent(shownExtraCss) : '') : shownExtraCss;
 				// PREVIEW FIDELITY report — free, and only while the overlay is subscribed.

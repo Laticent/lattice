@@ -23,14 +23,14 @@ import { latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
 import { useLensEditorSample } from '../components/studio/use-lens-view';
 import { lensPlacesReady, useLensPlaces, withPresentedPlaces } from './lens-places';
 import { openDoc } from './lente-host';
-import { lensPlacesInstalled } from './lente-places-load-stub.js';
+import { installLensPlaces, lensPlacesInstalled } from './lente-places-load-stub.js';
 
 const FM = '---\npalette: indaco\nstyle: |\n  section:nth-of-type(3) h1 { color: rgb(200, 30, 30); }\n---\n\n';
 const SLIDES = ['# One', '# Two', '# Three'];
 const SEP = '\n\n---\n\n';
 
 describe('the lens place rewrite in the Studio', () => {
-	// Order matters: the rewrite is module state, loaded once. The deck that needs none runs first.
+	// The rewrite is module state, loaded once: the deck that needs none runs first, and each later test loads it itself.
 	it('a deck with no positional rule is ready at once and loads nothing', () => {
 		const plain = '---\npalette: indaco\nstyle: "h1{color:red}"\n---\n\n# One';
 		const { result } = renderHook(() => useLensPlaces(plain));
@@ -60,15 +60,17 @@ describe('the lens place rewrite in the Studio', () => {
 		expect(result.current).not.toContain('# Two');
 	});
 
-	it("Present's set, a hidden slide out, keeps each slide's full-deck look (after the rewrite has loaded)", () => {
-		expect(lensPlacesInstalled()).toBe(true);
+	it("Present's set, a hidden slide out, keeps each slide's full-deck look (after the rewrite has loaded)", async () => {
+		// Loads the rewrite itself, so it holds when run alone (HARD RULE #32).
+		openGate();
+		await installLensPlaces();
 		const hidden = ['# One', '<!-- @meta{hide} -->\n\n# Two', '# Three'];
 		const full = openDoc(latticeCutAdapter, FM + hidden.join(SEP));
-		const presented = withPresentedPlaces(FM + [hidden[0], hidden[2]].join(SEP), [1, 3], full);
+		const presented = withPresentedPlaces(FM + [hidden[0], hidden[2]].join(SEP), [1, 3], full, latticeCutAdapter);
 		expect(presented).toMatch(/section:is\(:nth-of-type\(2\)\) h1/);
 		expect(presented).not.toContain('section:nth-of-type(3)');
 		// Nothing moved: the deck as written, byte for byte.
 		const all = FM + SLIDES.join(SEP);
-		expect(withPresentedPlaces(all, [1, 2, 3], openDoc(latticeCutAdapter, all))).toBe(all);
+		expect(withPresentedPlaces(all, [1, 2, 3], openDoc(latticeCutAdapter, all), latticeCutAdapter)).toBe(all);
 	});
 });

@@ -6,7 +6,9 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const HTML_FULL = '<section data-lattice-slide="1" id="1"><h1>One</h1></section><section data-lattice-slide="2" id="2"><h1>Two</h1></section>';
+// Slide 2 is hidden, so the shown html differs from the full render: reading the shown html instead fails the test below.
+const HTML_FULL =
+	'<section data-lattice-slide="1" id="1"><h1>One</h1></section><section data-lattice-slide="2" id="2" data-lattice-hidden="true"><h1>Two</h1></section><section data-lattice-slide="3" id="3"><h1>Three</h1></section>';
 
 let deckCss: (md: string, html: string) => string;
 const seenHtml: string[] = [];
@@ -59,7 +61,8 @@ describe("buildDeckRender applies the deck's front-matter style:", () => {
 
 	it('reads it against the full render, before a hidden slide leaves', async () => {
 		const { buildDeckRender } = await load();
-		await buildDeckRender(options, '---\nstyle: "h1{}"\n---\n# One\n', 'indaco', 'light');
+		const r = await buildDeckRender(options, '---\nstyle: "h1{}"\n---\n# One\n', 'indaco', 'light');
+		expect(r.html).not.toContain('Two');
 		expect(new Set(seenHtml)).toEqual(new Set([HTML_FULL]));
 	});
 

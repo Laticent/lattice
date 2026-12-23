@@ -167,7 +167,7 @@ export async function buildDeckRender(
 	// after the theme and before the saved local-component CSS: the CLI's order (engineering/decisions/2026-12-22-positional-css.md
 	// §3b). Read against the full render, so a hidden slide still counts for a positional rule and its pane classes count.
 	// In-slide `<style>` tags never reach it. '' for a deck with no `style:`, whose css keeps its bytes.
-	// `css` is the scoped sheet, so the author's rules are packed as it is, to rank against the theme as they do in the CLI;
+	// `css` is the scoped sheet, so the author's rules are raised as it is, to rank against the theme as they do in the CLI;
 	// `flatCss` keeps the CLI's own shape, the text as written after the flat sheet (lib/playground/index.js `deckStyleCss`).
 	const deckPart = (scoped: boolean) => {
 		const text = sanitizeStyleText(PG.deckStyleCss?.(source, out.html, { scoped }) ?? '');

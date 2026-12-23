@@ -39,6 +39,8 @@ import { applyReadAloudDebugParam, onReadAloudOverlayEnabledChange, readAloudOve
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The frozen shared transport kernel (HARD RULE #1) — the SAME swipe geometry the
 // vanilla export player uses, so a swipe means the same thing in both surfaces.
+import { frontMatterMatch } from '../../../../lib/core/front-matter-fence.mjs';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { keyAction, PRESENT_KEYMAP, stepMove } from '../../../../lib/core/present-transport.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
@@ -441,7 +443,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// it, the way `--lens` cuts a deck; each waits for the rewrite to load, and a set that moved nothing stays as written.
 	const placesReady = useLensPlaces(lensDoc.text);
 	const presentedDeck = React.useCallback(
-		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc),
+		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, latticeCutAdapter),
 		[set, projection, lensDoc],
 	);
 	// Reader-side picker catalog: a registry deck offers ONLY reader-eligible lenses (approved,
@@ -2178,10 +2180,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Alignment fallback — the presented slide alone (see DeckPreview's `slideMarkdown`).
 	// It takes the set's RE-PLACED front matter: the frame renders this slice and reads the deck's sheet off the sample, and
 	// a slice under the rule as written would earn the place class of another slide than the sheet now names.
+	// Read off the fence, not by cutting the body off the end: the rewrite also re-places a positional rule in an in-slide
+	// `<style>`, so the sample's body is not always the set as written (the #4485 trio). The gap after the fence is the
+	// deck's own, so the slice joins its slide exactly as the unplaced front matter did.
 	const placedFrontMatter = React.useMemo(() => {
-		const body = set.join(SLIDE_SEP);
-		return presentSample?.endsWith(body) ? presentSample.slice(0, presentSample.length - body.length) : frontMatter;
-	}, [presentSample, set, frontMatter]);
+		const placed = presentSample ? frontMatterMatch(presentSample)?.[0] : undefined;
+		const own = frontMatterMatch(frontMatter)?.[0];
+		return placed && own ? placed + frontMatter.slice(own.length) : frontMatter;
+	}, [presentSample, frontMatter]);
 	const presentSlideAlone = React.useMemo(() => placedFrontMatter + cur, [placedFrontMatter, cur]);
 	// The frame takes the DECK's shape. It was a fixed 16:9 box, so a portrait, square or story
 	// deck's slide overflowed it: a 9:16 section 2,020px tall in a 640px frame, with everything

@@ -11,8 +11,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { exportGlobalCss } = require('../../../lib/export/author-css.js');
-const { packTheme } = require('../../../lib/engine/css.js');
+const { exportGlobalCss, scopeAuthorCss } = require('../../../lib/export/author-css.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
@@ -54,16 +53,26 @@ describe('playground deckStyleCss', () => {
     assert.match(css, /:where\(section:not\(section \*\)\):not\(\[\\20 root\]\), :root\{--accent: ?rgb\(10, 120, 60\)\}/);
   });
 
-  test('scoped, it is packed as the scoped sheet is, so it ranks against the theme as in the CLI', async () => {
+  test('scoped, each selector is raised as the scoped sheet raises its own, so it ranks against the theme as in the CLI', async () => {
     const pg = await loadEngine();
     const { html, css: sheet } = pg.render(DECK, 'indaco');
     const scoped = pg.deckStyleCss(DECK, html, { scoped: true });
-    assert.equal(scoped, packTheme(pg.deckStyleCss(DECK, html)));
-    // The theme's heading rule and the author's are raised by the same `article.lattice > section`.
+    assert.equal(scoped, scopeAuthorCss(pg.deckStyleCss(DECK, html)));
+    // The theme's heading rule is `article.lattice > section h2`, (0,1,3); the author's `h1` rule gains the same (0,1,1).
     assert.match(sheet, /article\.lattice > section h2/);
-    assert.match(scoped, /article\.lattice > section\.lattice-pos-n0p2 h1 ?\{ color: rgb\(30, 30, 200\); \}/);
-    assert.match(scoped, /article\.lattice > section h1 ?\{ color: rgb\(200, 30, 30\); \}/);
+    assert.match(scoped, /article\.lattice section\.lattice-pos-n0p2 h1 ?\{ color: rgb\(30, 30, 200\); \}/);
+    assert.match(scoped, /article\.lattice h1 ?\{ color: rgb\(200, 30, 30\); \}/);
     assert.equal(pg.deckStyleCss('# One\n', '', { scoped: true }), '');
+  });
+
+  test('a second ask for the same deck is answered from memory, and a changed style: is not', async () => {
+    const pg = await loadEngine();
+    const { html } = pg.render(DECK, 'indaco');
+    const first = pg.deckStyleCss(DECK, html, { scoped: true });
+    assert.equal(pg.deckStyleCss(DECK, html, { scoped: true }), first);
+    assert.notEqual(pg.deckStyleCss(DECK, html), first, 'the flat answer is not the scoped one');
+    const edited = DECK.replace('rgb(200, 30, 30)', 'rgb(1, 2, 3)');
+    assert.match(pg.deckStyleCss(edited, html, { scoped: true }), /rgb\(1, 2, 3\)/);
   });
 
   test('a deck with no style: gets nothing, front matter or not', async () => {
