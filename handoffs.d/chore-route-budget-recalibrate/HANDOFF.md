@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: route-budget-reset
 state: working
-updated: 2026-12-23T02:39:34Z
+updated: 2026-12-23T02:41:44Z
 budget: 1 agent run (Opus)
-goal: reset all 18 route budgets to soft = measured on main, ceiling = soft x 1.10, via the rebaseline tool
+goal: reset all 18 route budgets, soft at measured on main, ceiling 10% above
 waits_on: none
 unblocks: none
 ---
@@ -23,9 +23,9 @@ None.
 
 ## Next steps, in order
 1. **P1 · Checker review, then the card**
-   - why: it touches a CI gate's data, so it needs one checker (#25) and a card (#28)
+   - why: CI gate data needs a checker and a card
    - where: PR #4488
-   - done when: the checker has graded and the card is posted; command center told `card ready #4488 <sha>`
+   - done when: card posted, command center told
    - evidence: CI docs-build route-budget summary green
    - verify: `npm run queue:precheck` exits 0
 
