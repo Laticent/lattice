@@ -43,7 +43,9 @@ test('every approved lens in examples/ is still current', async () => {
 test('failing arm: a front-matter key rewritten after approval refuses as drifted', async () => {
   const { materialize, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
-  const { file, id, text } = approvedLenses().find((l) => /^palette:/m.test(l.text));
+  const found = approvedLenses().find((l) => /^palette:/m.test(l.text));
+  assert.ok(found, 'the failing arm needs an approved example deck that sets palette:');
+  const { file, id, text } = found;
   const r = materialize(openDoc(latticeCutAdapter, text.replace(/^palette:/m, 'theme:')), id);
   assert.equal(r.ok, false, file);
   assert.equal(r.reason, 'drifted');

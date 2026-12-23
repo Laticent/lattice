@@ -95,7 +95,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.equal(fs.existsSync(out), false, 'no file is written');
   });
 
-  test('a figure a neighbor rule draws is compared as written, digits and all (followups 4137-p1)', async () => {
+  test('a figure a neighbor rule draws is compared as written, digits and all (state machine note §12)', async () => {
     // In the full deck the fourth slide, "Revenue", reads $9,800,000; in the lens it is the second and reads $1,200,000.
     // The check used to fold every digit in what `::after` draws and read both as `$#,#,#`.
     const { file, dir } = await deck('section h1::after { content: " $1,200,000" } section:first-of-type + section + section + section h1::after { content: " $9,800,000" }');
@@ -111,9 +111,17 @@ describe('--lens export (#1853) and the #2053 check', () => {
     // keeps, which is the export working. With no fold at all this refuses (`h2: after: "02" → "01"`).
     const slides = [SLIDES[0], '<!-- @meta{layout=divider, class=numbered, lens=-brief} -->\n## Backstage', '<!-- @meta{layout=divider, class=numbered} -->\n## Results', SLIDES[3], SLIDES[4]];
     const { file, dir } = await deck('section.hushed p { display: none }', slides, 'pagination: true\n');
-    const r = exportLens(file, path.join(dir, 'deck.html'));
+    const out = path.join(dir, 'deck.html');
+    const r = exportLens(file, out);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /lens check: 4 slide\(s\) compared/);
+    // The number did move, so the fold is what let it through: "Results" is section 02 in the full deck, 01 in the lens.
+    const full = path.join(dir, 'full.html');
+    const f = runNodeSync(CLI, [file, full], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(f.status, 0, f.stderr);
+    const sectionOf = (html) => /<h2\b[^>]*\bdata-lat-section="(\d+)"[^>]*>Results</.exec(html)?.[1];
+    assert.equal(sectionOf(fs.readFileSync(full, 'utf8')), '02');
+    assert.equal(sectionOf(fs.readFileSync(out, 'utf8')), '01');
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
