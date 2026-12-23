@@ -5,12 +5,14 @@ branch: fix/e2e-deleted-108-move
 pr: 4511
 role: worker
 desk: none
-tags: [flaky-test, claim:test:studio-deleted:108]
+tags:
+  - flaky-test
+  - claim:test:studio-deleted:108
 line: fix-e2e-deleted-108-move
 state: working
-updated: 2026-12-23T18:15:45Z
+updated: 2026-12-23T18:21:01Z
 budget: 0 agent runs (Opus)
-goal: "a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause"
+goal: a stalled vault move at studio-deleted :108 reports what the page held, so the next red names the cause
 waits_on: none
 unblocks: none
 ---
