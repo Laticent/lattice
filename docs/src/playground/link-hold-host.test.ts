@@ -184,6 +184,12 @@ describe('attachLinkHold', () => {
 		sel?.selectAllChildren(kept);
 		document.dispatchEvent(new Event('selectionchange'));
 		expect(sel?.rangeCount).toBe(1);
+		// A focused text field keeps its selection even when the document's anchor is its parent.
+		field.focus();
+		sel?.selectAllChildren(document.body);
+		document.dispatchEvent(new Event('selectionchange'));
+		expect(sel?.rangeCount).toBe(1);
+		field.blur();
 		// iOS can end a long press with a cancel, the moment it would select: the rule holds a while past the lift.
 		pointer(holder, 'pointercancel');
 		vi.advanceTimersByTime(600);
@@ -198,6 +204,14 @@ describe('attachLinkHold', () => {
 		off();
 		expect(rule()).toBe('');
 		off = () => {};
+	});
+
+	it('a lift the surface never saw still lets the page select again', () => {
+		pointer(holder, 'pointerdown');
+		expect(document.documentElement.classList.contains('select-none')).toBe(true);
+		pointer(document.body, 'pointerup'); // the finger left the surface before it lifted
+		vi.advanceTimersByTime(700);
+		expect(document.documentElement.classList.contains('select-none')).toBe(false);
 	});
 
 	it('detaching removes the bubble and stops listening', () => {

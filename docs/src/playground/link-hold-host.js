@@ -82,7 +82,18 @@ export function attachLinkHold(surface, getFrame) {
 		const sel = doc.getSelection?.();
 		const at = sel?.anchorNode;
 		const el = at && (at.nodeType === 1 ? at : at.parentElement);
-		if (sel?.rangeCount && !el?.closest?.('input,textarea,[contenteditable]')) sel.removeAllRanges();
+		// A text field's selection is the reader's: its anchor is often the field's parent, so ask the focus too.
+		const field = 'input,textarea,[contenteditable]';
+		if (sel?.rangeCount && !el?.closest?.(field) && !doc.activeElement?.closest?.(field)) sel.removeAllRanges();
+	};
+	// A lift anywhere ends the press: an up the surface never saw must not leave the page unselectable.
+	const onPageLift = (e) => {
+		if (!added) return;
+		down.delete(e.pointerId);
+		if (!down.size) {
+			clearTimeout(guardT);
+			guardT = setTimeout(unguard, SWALLOW_MS);
+		}
 	};
 	const guard = () => {
 		clearTimeout(guardT);
@@ -90,6 +101,8 @@ export function attachLinkHold(surface, getFrame) {
 		added = NO_SELECT.filter((c) => !root.classList.contains(c));
 		root.classList.add(...added);
 		doc.addEventListener('selectionchange', dropSelection);
+		doc.addEventListener('pointerup', onPageLift, true);
+		doc.addEventListener('pointercancel', onPageLift, true);
 	};
 	const unguard = () => {
 		clearTimeout(guardT);
@@ -97,6 +110,8 @@ export function attachLinkHold(surface, getFrame) {
 		root.classList.remove(...added);
 		added = null;
 		doc.removeEventListener('selectionchange', dropSelection);
+		doc.removeEventListener('pointerup', onPageLift, true);
+		doc.removeEventListener('pointercancel', onPageLift, true);
 	};
 	const end = () => {
 		if (!hold) return;
