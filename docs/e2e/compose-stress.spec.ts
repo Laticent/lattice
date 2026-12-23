@@ -738,7 +738,7 @@ test('@parity the slide menu opens again straight after it closes', async ({ pag
 // down — a cut, then a rail move, then a mode switch, then a paste.
 /** One walk step's hang deadline: above the 15 s an `expect` inside it may wait, about 5x the slowest step measured under load. */
 const STEP_HANG = 30_000;
-/** The whole walk test, boot included: the slowest run measured (about 84 s), with room above it. */
+/** The whole walk test, boot included: the slowest run estimated from the measurements (about 84 s), with room above it. */
 const WALK_BUDGET = 120_000;
 
 /** The ACTIVE deck's persisted source (`persistedSource` returns whichever deck's key comes first). */
@@ -760,9 +760,10 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 	// THE BUDGET IS SIZED FOR THE SLOWEST RUNNER MEASURED, and each step carries its own hang deadline (F4).
 	// Alone the walk takes about 8 s after an 8 s boot. Under 4 workers and 8 CPU burners each run took 52–58 s, and in
 	// a full sweep the boot alone took 15.8 s and the steps about 2 s each (a Delete click spent 4.2 s re-rendering), so
-	// 22 of the 34 steps fit in the old 60 s and the test failed with every invariant holding. The slowest run measured
-	// is about 84 s (16 s boot + 34 × 2 s); WALK_BUDGET leaves room above that and still bounds a run that crawls on
-	// every step. A real hang never reaches it: STEP_HANG fails the step first, named.
+	// 22 of the 34 steps fit in the old 60 s and the test failed with every invariant holding. The slowest run, estimated
+	// from the worst boot and step times, is about 84 s (16 s boot + 34 × 2 s; the slowest recorded is 78 s); WALK_BUDGET
+	// leaves room above that and still bounds a run that crawls on every step. A hang that no action or expect timeout
+	// bounds (a bare page.evaluate, or many waits in one op) fails its step at STEP_HANG, named.
 	test.setTimeout(WALK_BUDGET);
 	// Fixed seed. Every op DRAWS unconditionally (see `deleteSlide`) so the stream does
 	// not depend on live DOM state, which is what makes a failure replayable rather than
