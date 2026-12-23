@@ -71,6 +71,38 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
 - **What a place is**: the slide's position among the deck's rendered top-level sections, as the full deck's HTML
   counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<lat-pane>`) never does.
 
+## 3b. S4 — the Studio applies a deck's front-matter `style:` (plan, reviewed 2026-12-23; not built)
+
+The owner's decision (2026-12-22, followups.d/2388-p2 and 2852-p3): the Studio applies a deck's front-matter `style:`
+through `sanitizeStyleText`, as the CLI does, and never an in-slide `<style>` tag. Today only the HTML/player export
+applies it (docs/src/components/studio/share-export.ts, `exportGlobalCss`).
+
+**Design.** One sheet, one source: `exportGlobalCss` (lib/export/author-css.js), reached where the kernel already lives,
+the playground bundle (`deckStyleCss(markdown)`) or, if its imports overflow the engine's ~1 KB headroom, a lazy entry
+beside `ensurePositional`; never a second copy in the Studio's own bundle. Two funnels apply it: the one-slide renderer
+(`renderInto`, docs/src/playground/single-slide-render.ts: preview, Present, tiles, lens views) into its author element,
+and `buildDeckRender` (docs/src/components/studio/deck-render.ts: PDF, handout PDF, PPTX/ODP, Images, the Stage window,
+print, the article). A lens view installs lib/core/lente-places.mjs on demand before it cuts (the docs build's
+`lente-places-load` stand-in gains `install()`), so a lens keeps its places once deck CSS shows.
+
+**What the plan review added** (checker, before code):
+- Every cache that holds the sheet keys on the rewritten text or on whether the kernel has loaded: a render before
+  `ensurePositional` resolves must not stick (renderInto's memo key, the restyle fast path). Test: render before and
+  after the install.
+- Every frame that measures (fit, overflow markers, tiles) gets the same sheet, or the plan says which skips it.
+- Surfaces: handout PDF, notes and presenter view, the sorter and thumbnails, the share-link viewer, the desktop app's
+  print and export, and docs pages and Vetrina tours that embed decks (screenshots at 1440, 820 and 390).
+- Order as the CLI's: engine sheet, theme, `style:` (unlayered, `packAuthorCss`), then the Studio's saved finishes and
+  local components; place theme-editor CSS explicitly. Claim: a deck with no finishes computes the same style in the
+  Studio as in the CLI.
+- Fetches: `@import`, `url()`, fonts and remote images in `style:` would load inside the Studio for any opened deck
+  (a shared or vault deck): state what the sanitizer and the Studio's content policy let through, on the web and the
+  desktop app.
+- Every lens caller awaits the places install before it cuts (`previewLens`, `use-lens-view`, `use-lens-eligibility`);
+  the install is idempotent and invalidates Lente's `cut:*` memos. Test: cut, install, cut again on one revision.
+- Review tier: the adversarial trio (#25), because author CSS from any opened deck reaches the Studio's live preview
+  for the first time.
+
 ## 4. Cost (HARD RULE #19)
 
 Every `<style>` block in the repo (22, 13.5 KB): 4.8 ms in all for the rewrite. A 57 KB sheet with 200 positional rules
