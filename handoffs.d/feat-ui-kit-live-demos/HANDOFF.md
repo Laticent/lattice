@@ -2,7 +2,7 @@
 title: "🧱 UI kit site: live demos"
 owner: John Luke Picard · session_01DPMMjFGyTN7q2dYE7XPGWh
 branch: feat/ui-kit-live-demos
-pr: none yet
+pr: 4504
 role: worker
 desk: none
 tags:
@@ -10,7 +10,7 @@ tags:
   - origin:command-center
 line: ui-kit-demos
 state: working
-updated: 2026-12-23T14:02:21Z
+updated: 2026-12-23T14:04:31Z
 budget: 2 agent runs (Opus), plan checker and code checker
 goal: every component page on laticent.github.io/kits runs the real component live, light and dark, with its code beside it
 waits_on: owner, on the publish-kits workflow change (decision card on the PR)
