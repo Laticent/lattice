@@ -41,6 +41,37 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
 	});
 
+	// iOS Safari: a tap outside a modal menu lands on its tap-away layer (ui/tap-away.tsx), which closes the menu and leaves
+	// the page; Safari then focuses the editor under the finger and raises the keyboard. The press's target is the gone
+	// layer, so the hand-back took focus back to the deck switcher and the keyboard dropped (the owner's iPhone, #4484). The
+	// shape is forced here: the layer's own pointerdown at the editor's point, then the focus Safari gives. Desktop engines
+	// never focus under a tap on that layer, so only this shape reaches the case.
+	test('a tap on the tap-away layer over the editor, focused by the browser, keeps the focus', async ({ page }) => {
+		await gotoStudio(page);
+		const editor = page.getByLabel('Deck source');
+		await expect(editor).toBeVisible();
+		await page.addStyleTag({ content: '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 5s !important; }' });
+		const box = await editor.boundingBox();
+		if (!box) throw new Error('no box for the editor');
+		const point = { clientX: Math.round(box.x + box.width / 2), clientY: Math.round(box.y + Math.min(box.height / 2, 200)) };
+
+		await deckSwitcher(page).click();
+		const menu = page.getByRole('menu');
+		await expect(menu).toBeVisible();
+		await page.locator('[data-slot="tap-away"]').dispatchEvent('pointerdown', { ...point, pointerType: 'touch', isPrimary: true, button: 0 });
+		await expect(menu).toHaveAttribute('data-state', 'closed');
+		await expect(page.locator('[data-slot="tap-away"]')).toHaveCount(0);
+		await editor.focus();
+		await expect(editor).toBeFocused();
+
+		await expect(menu).toHaveCount(0, { timeout: 15_000 });
+		await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+		await expect(editor, 'the hand-back left the focus where the browser put it under the tap').toBeFocused();
+		await page.keyboard.press('ControlOrMeta+End');
+		await page.keyboard.type('Z');
+		await expect.poll(() => editorText(page, 'Deck source')).toMatch(/Z$/);
+	});
+
 	// The other side of the rule: focus an ITEM moved (Deleted opens its sheet) is not the person's claim, and the sheet's
 	// close returns focus to the deck switcher. A first cut that kept any focus outside the menu left it on the page body
 	// here (the checker's catch, A/B against main). And when the sheet opens before the menu has faded out (under load: 2 in
