@@ -42,6 +42,25 @@ function seedLegacy() {
 	mem.set(SRC_PREFIX + 'deck-b', JSON.stringify(deckB));
 }
 const pack = (label: string) => async () => new Blob([`zip:${label}`]);
+/** Run the move, calling `after(text, n)` each time deck-a's copy is written (try `n`, from 1), before its swap. */
+async function moveWith(after: (text: string, n: number) => unknown) {
+	const real = DeckVault.prototype.moveIn;
+	let n = 0;
+	DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+		const back = await real.call(this, id, text);
+		if (id === 'deck-a') after(text, ++n);
+		return back;
+	};
+	try {
+		return await moveDecksIntoVault({ pack: pack('today') });
+	} finally {
+		DeckVault.prototype.moveIn = real;
+	}
+}
+/** A save landing in `id`'s key: `text` with one more line. */
+const typeInto = (id: string, text: string, line = '- typed meanwhile\n') => mem.set(SRC_PREFIX + id, JSON.stringify(`${text}${line}`));
+/** The text of `id`'s deck file in the vault's Trash. */
+const trashedText = async (id: string) => (await vault.readDeleted(deckPath(id))).text();
 /** What a reload does to this tab: the in-memory shelf goes, localStorage and the vault stay. */
 /** Hang the vault's writes that `when` picks (every one by default), as a reload cuts them off. `reached` resolves at the
  *  first hung write; `restore` puts the real write back. */
@@ -301,23 +320,19 @@ describe('a move that leaves decks behind says why (#33)', () => {
 	// seconds had a save land mid-move, and stayed in its key until the next start. It goes round again now.
 	it('moves a deck whose key a save changed mid-move on the next try, with the saved text', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const real = DeckVault.prototype.moveIn;
-		let saves = 0;
-		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
-			const back = await real.call(this, id, text);
-			if (id === 'deck-a' && saves++ === 0) mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
-			return back;
-		};
 		try {
 			seedLegacy();
-			const r = await moveDecksIntoVault({ pack: pack('today') });
+			let tries = 0;
+			const r = await moveWith((text, n) => {
+				tries = n;
+				if (n === 1) typeInto('deck-a', text);
+			});
 			expect(r).toMatchObject({ moved: 2, failed: 0 });
-			expect(saves).toBe(2); // deck-a went round twice: the refused swap, then the one that took
+			expect(tries).toBe(2); // the refused swap, then the one that took
 			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false); // a vault deck now
 			expect(loadSource('deck-a')).toBe(`${deckA}- typed meanwhile\n`);
 			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([]);
 		} finally {
-			DeckVault.prototype.moveIn = real;
 			warn.mockRestore();
 		}
 	});
@@ -325,21 +340,13 @@ describe('a move that leaves decks behind says why (#33)', () => {
 	it.each([
 		[2, { moved: 2, failed: 0 }],
 		[3, { moved: 1, failed: 1, reasons: ['deck-a: its key changed during the move (a save landed)'] }],
-	] as const)('tries a deck three times: %i saves mid-move gives %o', async (n, want) => {
+	] as const)('tries a deck three times: %i saves mid-move gives %o', async (saves, want) => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const real = DeckVault.prototype.moveIn;
-		let saves = 0;
-		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
-			const back = await real.call(this, id, text);
-			if (id === 'deck-a' && saves < n) mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- save ${++saves}\n`));
-			return back;
-		};
 		try {
 			seedLegacy();
-			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject(want);
-			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(n === 3); // left in its key only past the third try
+			expect(await moveWith((text, n) => n <= saves && typeInto('deck-a', text, `- save ${n}\n`))).toMatchObject(want);
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(saves === 3); // left in its key only past the third try
 		} finally {
-			DeckVault.prototype.moveIn = real;
 			warn.mockRestore();
 		}
 	});
@@ -347,61 +354,71 @@ describe('a move that leaves decks behind says why (#33)', () => {
 	// The deck deleted between two tries (a save landed, then its delete's Undo window ended): the move stops on it, and
 	// the file the first try wrote goes to the Trash with the delete, so no live copy lists the deck again.
 	it('stops on a deck deleted between tries, and leaves no live file of it', async () => {
-		const real = DeckVault.prototype.moveIn;
-		let done = false;
-		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
-			const back = await real.call(this, id, text);
-			if (id === 'deck-a' && !done) {
-				done = true;
-				mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
-				expect(stageDeckDelete(id)).toBe(true);
-				expect(purgeDeckDelete(id)).toBe(true);
-			}
-			return back;
-		};
-		try {
-			seedLegacy();
-			await decksReady();
-			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 1, failed: 0 });
-			await deckVaultSettled();
-			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
-			const live = (await vault.list('Decks')).map((e) => e.path);
-			expect(live).not.toContain(deckPath('deck-a'));
-			// The Trash holds the text as last typed, not the first try's older copy.
-			expect(await (await vault.readDeleted(deckPath('deck-a'))).text()).toBe(`${deckA}- typed meanwhile\n`);
-			reload();
-			await decksReady();
-			expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-a')).toBe(false);
-		} finally {
-			DeckVault.prototype.moveIn = real;
-		}
+		seedLegacy();
+		await decksReady();
+		const r = await moveWith((text, n) => {
+			if (n > 1) return;
+			typeInto('deck-a', text);
+			expect(stageDeckDelete('deck-a')).toBe(true);
+			expect(purgeDeckDelete('deck-a')).toBe(true);
+		});
+		expect(r).toMatchObject({ moved: 1, failed: 0 });
+		await deckVaultSettled();
+		expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
+		expect((await vault.list('Decks')).map((e) => e.path)).not.toContain(deckPath('deck-a'));
+		// The Trash holds the text as last typed, not the first try's older copy.
+		expect(await trashedText('deck-a')).toBe(`${deckA}- typed meanwhile\n`);
+		reload();
+		await decksReady();
+		expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-a')).toBe(false);
 	});
 
 	// Staged for delete between tries (a save landed, then the person deleted it, the Undo still open): the key stays for
 	// the Undo, but the deck is off the list, so the move leaves it as it found it.
 	it('leaves a deck staged for delete between tries in its key, for its Undo', async () => {
-		const real = DeckVault.prototype.moveIn;
-		let done = false;
-		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
-			const back = await real.call(this, id, text);
-			if (id === 'deck-a' && !done) {
-				done = true;
-				mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
-				expect(stageDeckDelete(id)).toBe(true);
-			}
-			return back;
-		};
-		try {
-			seedLegacy();
-			await decksReady();
-			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 1, failed: 0 });
-			expect(mem.get(SRC_PREFIX + 'deck-a')).toBe(JSON.stringify(`${deckA}- typed meanwhile\n`));
-			expect(stagedDecks().map((d) => d.id)).toEqual(['deck-a']);
-			expect(restoreDeckDelete('deck-a')).toBe(true);
-			expect(loadSource('deck-a')).toBe(`${deckA}- typed meanwhile\n`); // the Undo brings back what was typed
-		} finally {
-			DeckVault.prototype.moveIn = real;
-		}
+		seedLegacy();
+		await decksReady();
+		const r = await moveWith((text, n) => {
+			if (n > 1) return;
+			typeInto('deck-a', text);
+			expect(stageDeckDelete('deck-a')).toBe(true);
+		});
+		expect(r).toMatchObject({ moved: 1, failed: 0 });
+		expect(mem.get(SRC_PREFIX + 'deck-a')).toBe(JSON.stringify(`${deckA}- typed meanwhile\n`));
+		expect(stagedDecks().map((d) => d.id)).toEqual(['deck-a']);
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		expect(loadSource('deck-a')).toBe(`${deckA}- typed meanwhile\n`); // the Undo brings back what was typed
+	});
+
+	// The checker's case on #4489: deleted while the first try copies it (no save at all), then the tab closes inside the
+	// Undo window. The move leaves the off-list deck in its key, so the next start's purge sends its real text to the
+	// Trash, never the new-deck template merged over the copy.
+	it('leaves a deck staged during its first copy in its key, so a later purge keeps its real text', async () => {
+		seedLegacy();
+		await decksReady();
+		expect(await moveWith(() => expect(stageDeckDelete('deck-a')).toBe(true))).toMatchObject({ moved: 1, failed: 0 });
+		expect(mem.get(SRC_PREFIX + 'deck-a')).toBe(JSON.stringify(deckA)); // still in its key, for the Undo
+		reload(); // the tab closed in the Undo window
+		await decksReady();
+		expect(purgeDeckDelete('deck-a')).toBe(true);
+		await deckVaultSettled();
+		expect(await trashedText('deck-a')).toBe(deckA);
+	});
+
+	// A purge whose deck has no text of its own here (no key, nothing on the shelf) keeps a canonical stand-in: it goes in
+	// only when the vault has no file, and never replaces one, whatever left that file there.
+	it('never writes a stand-in text over a file the vault already holds', async () => {
+		mem.set(INDEX, JSON.stringify([{ id: 'deck-x', title: 'Ex', builtin: false }]));
+		await decksReady();
+		const dv = new DeckVault({ vault, slot: 7 });
+		await dv.save('deck-x', '', '# The real deck\n\n- its text\n');
+		reload();
+		await decksReady();
+		mem.set(INDEX, JSON.stringify([{ id: 'deck-x', title: 'Ex', builtin: false }])); // listed, but not marked a vault deck
+		expect(stageDeckDelete('deck-x')).toBe(true);
+		expect(purgeDeckDelete('deck-x')).toBe(true);
+		await deckVaultSettled();
+		expect(await trashedText('deck-x')).toBe('# The real deck\n\n- its text\n');
 	});
 
 	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
