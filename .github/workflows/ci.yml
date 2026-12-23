@@ -658,7 +658,7 @@ jobs:
   # mean). `tools/shard-tests.js` replaced it on 2026-10-11: it deals the files out
   # slowest-first into the lightest leg, using per-file seconds committed in
   # `test/integration/shard-weights.json`. Modelled on the weights, the four legs
-  # plan to 1032s each (max/mean 1.00; the old split models at 1.49). A leg still
+  # planned to 1032s each (max/mean 1.00; the old split models at 1.49); five since 2026-12-23. A leg still
   # cannot finish before its slowest file does (export-formats and html-player,
   # about 330-340s alone), so the palette sweep stays one file per deck.
   #
@@ -668,7 +668,7 @@ jobs:
   # (`tools/shard-tests.js --bless`, see engineering/development.md). The glob list
   # lives in package.json, in step with `test:integration:pr`.
   #
-  # The aggregate `ci` gate still reads ONE `needs.integration.result` for all four
+  # The aggregate `ci` gate still reads ONE `needs.integration.result` for all the
   # legs: `success` only when every leg succeeded, `failure` when any failed, and
   # `cancelled` when one was cut off and none failed — the same three values the
   # single job produced, so the Verify gate below needed no change.
@@ -700,14 +700,21 @@ jobs:
     # Shard 4 carries the venue conformance ratchet as well as its tests: about 21 min since 2026-11-02, and one leg was
     # cancelled at 25 (run 40559988348). Raised to 30 for that leg only (owner call, D3 on #3034); the others stay at 25.
     # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 no longer has its reason.
-    # It stays, as the owner's number, until a week of five-leg runs re-derives it; a higher cap costs nothing on a
+    # It stays, as the owner's number, until a week of runs without the ratchet re-derives it; a higher cap costs nothing on a
     # green run.
     timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        shard: [1, 2, 3, 4]
-    name: integration (node 22, shard ${{ matrix.shard }}/4)
+        # FIVE LEGS since 2026-12-23 (owner's pick, command center event 52394fbe: "Five groups"). With four, the
+        # legs' test steps ran 902 / 896 / 769 / 856 s mean over the day's first 33 queue runs (max/mean 1.05),
+        # but runners spread one run's legs 1.21x at the median and 1.36x at most, and the worst leg took 1,480 s
+        # against its 1,500 s cap (shard 2, run 51314026161). Even weights left that runner's leg at ~1,429 s
+        # (95%). Five legs carry ~685 s of tests each, ~1,209 s on that runner (81%), for one more leg's setup
+        # (~4 runner-minutes a queue run, accepted). The caps are unchanged: 25, and 30 on shard 4 (above).
+        shard: [1, 2, 3, 4, 5]
+    # `strategy.job-total`, not a literal, so the name and SHARD below follow the matrix.
+    name: integration (node 22, shard ${{ matrix.shard }}/${{ strategy.job-total }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -716,7 +723,7 @@ jobs:
           # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       - name: Cache Puppeteer browser
-        # All four legs share this key. On a cold key each leg downloads Chromium and
+        # All the legs share this key. On a cold key each leg downloads Chromium and
         # one of them saves it; the others log "unable to reserve cache" and go on.
         # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
         uses: actions/cache/restore@v4
@@ -2027,7 +2034,7 @@ jobs:
             // this SHA — CodeQL, the advisory jobs, other workflows — is OUTSIDE the
             // claim, which is the whole point of the snapshot below.
             const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test']);
-            // `integration` runs as four legs named `integration (node 22, shard K/4)`.
+            // `integration` runs as five legs named `integration (node 22, shard K/5)`.
             const isCovered = (n) => COVERED.has(n)
               || /^(unit|integration) \(node \d+(, shard \d+\/\d+|, venue ratchet)?\)$/.test(n);
 

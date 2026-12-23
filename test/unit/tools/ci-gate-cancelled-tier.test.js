@@ -443,3 +443,14 @@ test('the cleanup is its own job after ci FINISHES, on a real build of the PR\'s
   assert.equal(ci.jobs.ci.outputs.superseded, '${{ steps.gate.outputs.superseded }}');
   assert.ok(!ci.jobs.ci.steps.some((x) => x.name === 'Clear a stale head-not-built run'), 'not inside the ci job');
 });
+
+test('integration runs five legs, named and split by the matrix size, with the caps unchanged', () => {
+  // Owner's pick, 2026-12-23 ("Five groups", command center event 52394fbe): four legs left a slow runner's leg at ~95%
+  // of its 25-minute cap. The caps stay the owner's numbers: 25, and 30 on shard 4.
+  const job = ci.jobs.integration;
+  assert.deepEqual(job.strategy.matrix.shard, [1, 2, 3, 4, 5]);
+  assert.match(job.name, /shard \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
+  const tests = job.steps.find((s) => s.run === 'npm run test:integration:shard');
+  assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
+  assert.equal(job['timeout-minutes'], '${{ matrix.shard == 4 && 30 || 25 }}');
+});
