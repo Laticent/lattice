@@ -55,9 +55,10 @@ Motion that repeats all day stops reading as polish and starts reading as delay.
 
 ## 3. Tokens
 
-The one source is the kit's stylesheet, `docs/src/components/ui/tokens.css` (`@theme static`), which `docs/src/styles/tailwind.css` imports and the ui kit publishes. The three curves replace
-Tailwind's own, so `ease-out` and `ease-in-out` classes read them; `ease-drawer` is new. In plain CSS,
-write `var(--ease-out)` and `var(--dur-menu)`.
+The tokens live in one stylesheet, the UI kit's `tokens.css`, inside `@theme static`. The three curves
+replace Tailwind's own, so `ease-out` and `ease-in-out` classes read them, and a transition that names
+no curve gets `--ease-out`; `ease-drawer` is new. In plain CSS, write `var(--ease-out)` and
+`var(--dur-menu)`.
 
 | Token | Value | Use |
 |---|---|---|
@@ -71,15 +72,13 @@ write `var(--ease-out)` and `var(--dur-menu)`.
 | `--dur-sheet` | `400ms` | sheets, drawers, side panels (enter) |
 | `--dur-toast` | `400ms` | toasts |
 
-`studio/lazy-panel.tsx` mirrors the sheet's times as `SHEET_ENTER_MS` and `SHEET_EXIT_MS`; change
-them together.
-
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
 
-**Where the motion lives.** The shared surfaces' motion is a few rules in the kit's `tokens.css` (the UI MOTION
-RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
-each layout: one place to read it, and no motion bytes in every route's eager JS.
+**Keep the motion in one place.** Shared surfaces take their motion from a few classes in the
+stylesheet, not from class strings repeated in every component: one place to read it, and no motion
+bytes in every page's script. A time that code must also know (to wait for an exit, say) is copied
+from the token and changed with it.
 
 ## 4. Rules
 
@@ -88,7 +87,8 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
 2. **Exits are faster than entries.** The person has already decided; don't make them watch.
 3. **UI motion stays under 300 ms.** Sheets, drawers, side panels and toasts may run to 400 ms
    because they cross the screen.
-4. **No motion on keyboard actions or anything used 100+ times a day** (§2).
+4. **No motion on keyboard actions or anything used 100+ times a day** (§2). A command palette
+   opens and closes at once.
 5. **Never `scale(0)`.** Nothing real appears from nothing. Start at `scale(0.95)` or higher, with
    opacity 0.
 6. **Grow from the trigger.** Popovers, menus, selects and tooltips set `transform-origin` to the
@@ -96,50 +96,48 @@ each layout: one place to read it, and no motion bytes in every route's eager JS
    keep the center.
 7. **Animate `transform` and `opacity` only.** Never `width`, `height`, `max-height`, `top`, `left`,
    `margin` or `padding`, and never `transition-all`: each frame re-runs layout and the motion
-   stutters. A pane collapses with a transform, or at once. Panes collapse at once today, and that
-   stays.
+   stutters. A pane collapses with a transform, or at once.
 8. **Anything the person can reverse mid-flight uses transitions, not keyframes.** Sheets, drawers,
    side panels and panes can be closed while they open. A transition turns around from where it is;
    a keyframe animation restarts from zero and the panel jumps. Keyframes stay fine for spinners and
    one-time entrances.
 
-   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>` in
-   the kit's `tokens.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
-   ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
-   (the kit's `tokens.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
-   surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
-   its close still slides.
+   **How to build it:** slide on a `translate` transition and enter from `@starting-style`. Radix
+   removes a closing node when its *animation* ends and never waits for a transition, so the closing
+   box and its overlay also run a keyframe that draws nothing (a hold) for as long as their exit. A
+   browser without `@starting-style` (Safari before 17.5) shows the surface at once on open; its
+   close still slides.
 
    **The limit:** a long task on the main thread just before the reversal (about 100 ms or more)
    makes Chrome finish the reverse transition at once, so the panel snaps open instead of turning
-   around. Production builds open the Studio's sheets in about 30 ms; the dev server's development
-   React takes about 200 ms and shows the snap. Judge reversals on a production build.
+   around. A production build opens a sheet in tens of milliseconds; a development build's slower
+   React can take hundreds and shows the snap. Judge reversals on a production build.
 9. **The overlay leaves last.** An overlay's exit outlasts its box (dialog overlay 300 ms over a
    200 ms box; sheet overlay 400 ms over a 300 ms sheet). Radix portals the two separately; an
-   overlay that finished first was mounted again on top of a dialog reopened in the gap
-   (`ui/dialog.tsx`, the note above `DialogOverlay`).
+   overlay that finished first was mounted again on top of a dialog reopened in the gap.
 10. **Swipe and drag to dismiss.** While the finger is down, the surface tracks it 1:1 with no
     transition. On release, it dismisses past 40% of its travel or above 0.11 px/ms (Sonner's
     threshold), and otherwise springs back. The settle starts from the release velocity. A button
     close never bounces.
 
-    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in
-    `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with
-    `swipe`; it marks the sheet `data-swipe-ready` once wired): the drag starts only in the sheet's top 56 px (its
-    header), never on a control, and only for touch and pen. While it is down the sheet carries
-    `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
-    own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
-    own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
-    starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
-    pinch-zoom still works. No one has yet checked it with a real finger on a real phone.
+    **How to build it on a bottom sheet:** start the drag only in the sheet's top 56 px (its
+    header), never on a control, and only for touch and pen. While the finger is down, turn the
+    transition off and set `translate` inline. On release, the sheet's own transition settles it,
+    timed as the remaining distance at the release speed (120 ms up to the sheet's own time),
+    because CSS cannot seed a velocity. A horizontal pan that starts in the header does not scroll,
+    and a second finger ends the drag, so pinch-zoom still works.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
-    select, tooltip) takes `lx-menu-motion`, `lx-dialog-motion` or `lx-tip-motion`, whose reduced-motion
-    rule zeroes tw-animate's zoom and slide.
+    select, tooltip) zeroes its zoom and slide and keeps its fade.
 12. **Toasts run 400 ms**, the one exception to rule 3 outside sheets.
 13. **Press feedback is `scale(0.97)` over `--dur-press` with `--ease-out`**, and only on controls
-    that are pressed now and then. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
+    that are pressed now and then: one class (the UI kit's `lx-press`), never on a disabled control,
+    and none under reduced motion. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
+14. **A leaving element stays in the page until its exit ends.** Removing a node the moment its state
+    changes (`{open && <Panel />}`) kills its exit: it just vanishes. Keep it mounted and mark it
+    leaving, then remove it on `animationend` or `transitionend`, with a timer a little past the
+    exit as a backstop. Radix parts do this for their own content, but only for an *animation* (rule 8).
 
 ## 5. The gate
 
@@ -172,3 +170,23 @@ mid-flight, at 1440, 820 and 390 px, before and after (Playwright `recordVideo`)
 reduced-motion recording when the change touches it. A gesture claim names the device it ran on; a
 desktop emulation of touch stays UNVERIFIED until the 📱 devices desk checks it on a phone (HARD
 RULE #23).
+
+## 7. Where it lives in Lattice
+
+§2 to §4 hold the portable rules; the design kit's `web-motion` skill includes them word for word, so
+they name no file of ours. This section maps them onto our code. Paths are under `docs/src/components/`
+unless they start with `lib/` (`docs/src/lib/`) or `tools/`.
+
+| Rule | Where |
+|---|---|
+| Tokens (§3) | the kit's `docs/src/components/ui/tokens.css` (`@theme static`), which `docs/src/styles/tailwind.css` imports and the ui kit publishes. It also sets `--default-transition-timing-function` to `--ease-out` |
+| Times code must know (§3) | `studio/lazy-panel.tsx` mirrors the sheet's times as `SHEET_ENTER_MS` and `SHEET_EXIT_MS`; change them together |
+| Motion in one place (§3) | the UI MOTION RULES block of `ui/tokens.css`: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`, `lx-hold`, `lx-press` |
+| Palette at once (rule 4) | `CommandDialog` (`ui/command.tsx`) passes `still` to `DialogContent`, which leaves `DIALOG_MOTION` off the box and the fade off the overlay: the site search. The Studio's palette is an inline dropdown with no motion off the phone (`studio/CommandPaletteBody.tsx`); on a phone, where a tap opens it, it is a `PanelSheet` and slides like any sheet |
+| Panes (rule 7) | panes collapse at once today (`ui/resizable.tsx`), and that stays |
+| Sheets (rule 8) | `sheetBox` in `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>`; the hold is `lx-hold`. Production builds open the Studio's sheets in about 30 ms; the dev server's development React takes about 200 ms and shows the snap |
+| Overlay last (rule 9) | `ui/dialog.tsx`, the note above `DialogOverlay`; `ui/persistent-surface.tsx` keeps its overlay until the overlay's own `animationend` |
+| Swipe (rule 10) | `ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with `swipe`. A wired sheet carries `data-swipe-ready`, and `data-swiping` while the finger is down. No one has yet checked it with a real finger on a real phone |
+| Reduced motion (rule 11) | the `lx-*-motion` classes' reduced-motion rule zeroes tw-animate's zoom and slide variables |
+| Press (rule 13) | `lx-press` in `ui/tokens.css` |
+| Kept until the exit ends (rule 14) | Radix Presence for the kit's parts; `ui/persistent-surface.tsx` (`scrimLeaving`) for its overlay |
