@@ -371,7 +371,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
       return 1;
     }
     if (!comment) {
-      out(`baton for ${where}: not released: there is no living record to write it in${pr ? '' : ' (no open PR)'}. Write one with npm run card -- --living <PR>, then release.`);
+      out(`baton for ${where}: not released: there is no living record to write it in${pr ? '' : ' (no open PR)'}. Write one, then release: npm run checkpoint (handoffs.d/ on the branch), or after close npm run card -- --living ${pr || '<PR>'} <card.yml>, which does not push, so the 🚦 card holds.`);
       return 1;
     }
     // The release names the tip it was written at: any later push re-takes the baton.

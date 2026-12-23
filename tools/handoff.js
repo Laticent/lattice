@@ -567,9 +567,16 @@ function handoffPath(cwd, branch = currentBranch(cwd)) {
   return path.join(cwd, DIR, slugFor(branch), 'HANDOFF.md');
 }
 
-function readOwn(cwd) {
+function readOwn(cwd, { pr = null } = {}) {
   const file = handoffPath(cwd);
-  if (!fs.existsSync(file)) throw new HandoffError(`no ${path.relative(cwd, file)} on this branch: run npm run handoff -- init`);
+  if (!fs.existsSync(file)) {
+    const rel = path.relative(cwd, file);
+    // After `close` the folder is gone on purpose and the head is the one the 🚦 card names: init, then a checkpoint,
+    // would push and void the card. So `init` is the hint only for a branch that never had the folder.
+    const closed = git(['log', '--diff-filter=D', '--format=%h', '-1', '--', path.dirname(rel)], { cwd }).trim();
+    if (closed) throw new HandoffError(`no ${rel}: it was closed at ${closed}. Write the record from a card file instead (no push, so the 🚦 card holds): npm run card -- --living ${pr || '<PR>'} <card.yml>; release with npm run handoff -- gate or done`);
+    throw new HandoffError(`no ${rel} on this branch: run npm run handoff -- init`);
+  }
   return { file, text: fs.readFileSync(file, 'utf8') };
 }
 
@@ -632,7 +639,7 @@ function record({ cwd, env, api, out, pr: given = null, note = null }) {
   const relay = require('./relay-core');
   const { renderCard } = require('./agent-card');
   const { loadDesks, loadProject } = require('./fleet-meta');
-  const { file, text } = readOwn(cwd);
+  const { file, text } = readOwn(cwd, { pr: given });
   const parsed = parseHandoff(text);
   const branch = currentBranch(cwd);
   const pr = given || prFor(branch, api);
