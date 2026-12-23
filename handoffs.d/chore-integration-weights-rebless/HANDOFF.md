@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: chore-integration-weights-rebless
 state: working
-updated: 2026-12-23T23:40:57Z
+updated: 2026-12-23T23:42:39Z
 budget: 0 agent runs (Opus)
 goal: integration shard weights re-blessed, every file weighted
 waits_on: none
