@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: chore-unit-weights-rebless
 state: working
-updated: 2026-12-23T18:19:59Z
+updated: 2026-12-23T18:21:45Z
 budget: 0 agent runs (Opus)
 goal: re-bless test/unit/shard-weights.json as ci.yml documents, with before/after leg numbers; bring options if the queue timeout needs a job change
 waits_on: none
