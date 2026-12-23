@@ -11,8 +11,8 @@ tags:
   - origin:command-center
 line: usage-90-rule
 state: working
-checkpoint: 97% (picard)
-updated: 2026-12-23T19:35:35Z
+checkpoint: 90% (picard)
+updated: 2026-12-23T19:35:44Z
 budget: 1 agent run (Opus)
 goal: Make the rulebook say a usage level is a checkpoint, never a stop
 waits_on: none
