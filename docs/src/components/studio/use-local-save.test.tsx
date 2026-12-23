@@ -12,7 +12,9 @@ const store = vi.hoisted(() => ({
 	loadTabDeck: vi.fn(() => null),
 	settle: { resolve: () => {} },
 	deckVaultSettled: vi.fn(),
+	factsSaved: vi.fn(),
 }));
+vi.mock('./deck-facts-store', () => ({ factsSaved: store.factsSaved }));
 vi.mock('./studio-store', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./studio-store')>()),
 	saveSource: store.saveSource,
@@ -59,7 +61,7 @@ const pagesSaved = () => store.saveSource.mock.calls.map(([id, src, o]) => `${id
 
 beforeEach(() => {
 	vi.useFakeTimers();
-	for (const fn of [store.saveSource, store.saveSourceSum, store.syncDerivedTitle, store.saveActiveDeck]) fn.mockClear();
+	for (const fn of [store.saveSource, store.saveSourceSum, store.syncDerivedTitle, store.saveActiveDeck, store.factsSaved]) fn.mockClear();
 	store.saveSource.mockImplementation(() => true);
 	store.deckVaultSettled.mockImplementation(() => new Promise<void>((resolve) => { store.settle.resolve = resolve; }));
 });
@@ -195,6 +197,23 @@ describe('useLocalSave', () => {
 		act(() => result.current.flushActiveDeck());
 		act(() => void result.current.saveSourceGuarded('d2', THREE)); // another deck, same text: not the open deck's count
 		expect(pagesSaved()).toEqual([`d1:${THREE}:3`, `d1:${THREE}!:undefined`, `d2:${THREE}:undefined`]);
+	});
+
+	it('hands the deck facts store the save of exactly the text the hub outlines, and nothing else', async () => {
+		// The same rule as the page count: the lazy store (deck-facts-store.ts) hears the open deck's save with the index of
+		// the very text saved; a pending keystroke, another deck and a refused write hand it nothing.
+		const THREE = '# A\n\n---\n\n# B\n\n---\n\n# C';
+		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { outlined: THREE });
+		type(THREE);
+		act(() => void vi.advanceTimersByTime(400));
+		type(`${THREE}!`);
+		act(() => result.current.flushActiveDeck());
+		act(() => void result.current.saveSourceGuarded('d2', THREE));
+		store.saveSource.mockImplementation(() => false);
+		type(THREE);
+		act(() => result.current.flushActiveDeck());
+		await vi.dynamicImportSettled();
+		expect(store.factsSaved.mock.calls.map(([id, ix]) => `${id}:${(ix as { source: string }).source}`)).toEqual([`d1:${THREE}`]);
 	});
 
 	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the hub outlines', () => {

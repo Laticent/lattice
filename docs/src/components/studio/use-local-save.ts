@@ -44,7 +44,11 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// The page count for the deck list, only for the very text the hub outlines: a newer text (a pending keystroke)
 		// stores none, and the switcher counts that deck once when it opens (studio-store `deckMetaFor`).
 		const ix = open ? (hub.outline() as DeckIndex | null) : null;
-		if (!saveSource(id, src, { fromShell: open, pages: ix?.source === src ? deckPages(ix, frontMatterBlock(src)) : undefined })) return;
+		const exact = ix?.source === src ? ix : null;
+		if (!saveSource(id, src, { fromShell: open, pages: exact ? deckPages(exact, frontMatterBlock(src)) : undefined })) return;
+		// The deck's layouts, classes and panes, beside its count and on the same terms: noted here, written once per burst
+		// by the lazy store (deck-facts-store.ts), never on first paint.
+		if (exact) import('./deck-facts-store').then((m) => m.factsSaved(id, exact)).catch(() => {});
 		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
 		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
 		// during a live session: the history did not record those, so they read as outside changes.

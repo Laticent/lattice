@@ -776,6 +776,33 @@ from the table above, and why:
   engine reads them; `deck.lenses.declared` holds `full` only when the deck writes it; `get('uses')` with no
   layout is a usage error.
 
+### 7.2 The Studio's facts store (2026-12-23, PR #4491)
+
+The Studio keeps each deck's slide structure beside its page count (#4482), under the same `fnv` fingerprint, so a later
+loader can ask which layouts, class words or CSS modules a deck needs without parsing any deck. The code is
+`docs/src/components/studio/deck-facts-store.ts`, a lazy chunk the save hook (`use-local-save.ts`) imports after a save
+of the open deck, never at first paint. Plan and measurements: PR #4491's plan comment.
+
+- **The record**, `lattice-studio-facts-<deckId>`: a name table `n` (each layout and class word once), then per slide
+  `[layout, variant, modifiers, unrecognized, hidden, panes]` and per pane `[layout, variant, modifiers, unrecognized,
+  classWords]` as indexes into `n`, empty tails dropped; `c`, the `components` fold; `i`, each image source the shown
+  slides use, once (the `media` fold, images only). getting-started is 875 B; a 100-slide gallery deck is 1,929 B, about
+  a fifth of the same facts as plain JSON.
+- **The index**, `lattice-studio-facts-index`: one name table across decks and, per deck, `[of, layouts, words,
+  unread?]` over shown slides. `of` is the fingerprint the record describes. A deck's answer counts only while `of`
+  equals the list mirror's `[4]`, the fingerprint of its current text, so text from another tab or the vault reads
+  unknown until the deck is opened and saved here. `unread` marks a word no catalog knows, so "does it use X" answers
+  unknown rather than no, as `usesLayout` does. `decksUsing` answers from these two reads.
+- **One write per burst.** A save whose editor index is of the very text saved (the page count's own test) only notes
+  the deck. About 2 s after the last save, on another deck's save, or when the page hides, the flush writes the record
+  when its content changed, then the index entry. A words-only burst writes the index alone. The index goes last, so a
+  failed record write leaves the old `of` and the deck reads unknown. A deck the mirror no longer lists leaves the
+  index, and its record is removed, on the next flush.
+- **No background fill** (owner, 2026-12-23, command center event `cc992abd`: "Not yet"): a deck gets a record when it
+  is opened and saved; a background fill comes with the style loader that reads it.
+- **CSS modules.** A loader runs `neededModules(needs.json, { c: words })`. Tokens only a render's scan finds stay with
+  that scan, so the loader fails closed as §5 requires.
+
 ## 8. Questions for the owner, answered
 
 The owner answered all eight on 2026-12-12, in the Lente desk's session by the question tool (Q6 to Q8 recorded on #4063,
