@@ -11,11 +11,14 @@ export function stripComments(src) {
 	return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'`\w])\/\/.*$/gm, '$1');
 }
 
-/** Every module specifier the file imports from (static imports and `export … from`). */
+/** Every module specifier the file imports from: static imports, `export … from`, and a dynamic or type-only
+ *  `import('./x')`. A file loaded on demand still has to be copied, or the app fails to type-check (ui-kit inbox
+ *  motion test, 2026-12-23: swipe-dismiss-hook and touch-overlay left theirs out). */
 function specifiers(code) {
 	const out = new Set();
 	for (const m of code.matchAll(/\b(?:import|export)\b[^;'"`]*?\bfrom\s*["']([^"']+)["']/g)) out.add(m[1]);
 	for (const m of code.matchAll(/\bimport\s*["']([^"']+)["']/g)) out.add(m[1]);
+	for (const m of code.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) out.add(m[1]);
 	return out;
 }
 

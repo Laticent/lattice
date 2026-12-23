@@ -422,7 +422,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						{(m.aliases?.length ?? 0) > 0 && (
 							<Collapsible open={oldOpen} onOpenChange={(v) => { oldToggled.current = true; setOldOpen(v); }} className="grid min-w-0 gap-2" data-old-names>
 								<CollapsibleTrigger className="group flex h-9 w-full items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-									<ChevronRight className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" aria-hidden />
+									<ChevronRight className="size-4 text-muted-foreground transition-transform ease-in-out group-data-[state=open]:rotate-90" aria-hidden />
 									Old names
 									<Badge variant="secondary">{m.aliases?.length}</Badge>
 								</CollapsibleTrigger>
@@ -453,7 +453,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						{(m.fileCaption || m.hadLocation) && (
 							<Collapsible defaultOpen={!!m.fileCaption} className="grid min-w-0 gap-2" data-from-file>
 								<CollapsibleTrigger className="group flex h-9 w-full items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-									<ChevronRight className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" aria-hidden />
+									<ChevronRight className="size-4 text-muted-foreground transition-transform ease-in-out group-data-[state=open]:rotate-90" aria-hidden />
 									From the file
 								</CollapsibleTrigger>
 								<CollapsibleContent className="grid gap-2 rounded-md border bg-[var(--bg-alt)] p-3 text-xs">

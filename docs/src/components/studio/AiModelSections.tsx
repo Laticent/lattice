@@ -152,7 +152,7 @@ function SelectionCard({
 						className="flex shrink-0 items-center gap-1 self-center rounded-md border border-border bg-background px-1.5 py-1 text-[12px] font-semibold text-[var(--accent)] [grid-area:c] @[26rem]:px-2.5"
 					>
 						<span className="sr-only @[26rem]:not-sr-only">Change</span>
-						<ChevronDown aria-hidden className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
+						<ChevronDown aria-hidden className={cn('size-3.5 transition-transform ease-in-out', open && 'rotate-180')} />
 					</button>
 				</CollapsibleTrigger>
 			</div>

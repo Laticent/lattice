@@ -382,3 +382,39 @@ describe('a dialog on a touch screen', () => {
 			unmount();
 		}));
 });
+
+// Rule 4 (engineering/motion.md): a surface opened from the keyboard many times a day appears at once. `still` drops the
+// box's and the overlay's enter and exit animations; every other dialog keeps them (DIALOG_BOX is unchanged).
+describe('DialogContent still', () => {
+	const ANIM = /\b(?:data-\[state=(?:open|closed)\]:)?(?:animate-in|animate-out|zoom-in-95|zoom-out-95|fade-in-0|fade-out-0)\b/;
+	function open(still: boolean) {
+		const real = window.matchMedia;
+		window.matchMedia = finePointer;
+		try {
+			render(
+				<Dialog open>
+					<DialogContent still={still}>
+						<DialogTitle>Palette</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+		} finally {
+			window.matchMedia = real;
+		}
+		const box = document.querySelector('[data-slot="dialog-content"]') as HTMLElement;
+		const overlay = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement;
+		return { box: box.className, overlay: overlay.className };
+	}
+	it('a still dialog carries no enter or exit animation on its box or overlay', () => {
+		const { box, overlay } = open(true);
+		expect(box).not.toMatch(ANIM);
+		expect(overlay).not.toMatch(ANIM);
+		expect(box).toContain('lx-dialog-motion'); // the keyboard glide (a translate) stays
+	});
+	it('any other dialog keeps its fade and zoom, and its overlay its fade', () => {
+		const { box, overlay } = open(false);
+		expect(box).toMatch(/data-\[state=open\]:zoom-in-95/);
+		expect(box).toMatch(/data-\[state=closed\]:zoom-out-95/);
+		expect(overlay).toMatch(/data-\[state=closed\]:animation-duration-300/);
+	});
+});

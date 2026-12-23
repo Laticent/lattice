@@ -119,5 +119,6 @@
     "filtered",
     "item highlighted",
     "item disabled"
-  ]
+  ],
+  "motion": "CommandDialog appears and leaves at once, with no fade or zoom: a palette opened from the keyboard many times a day should not make you wait (it passes `still` to DialogContent)."
 }
