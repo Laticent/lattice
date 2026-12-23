@@ -8,11 +8,17 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const decl = (file, name) => {
+/** Every custom property a stylesheet declares, first declaration wins, read by one fixed pattern (no regex built from a name). */
+const decls = (file) => {
 	const css = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-	const m = css.match(new RegExp(`(?:^|[\\s;{])${name.replace(/-/g, '\\-')}\\s*:\\s*([^;]+);`));
-	assert.ok(m, `${file} declares no ${name}`);
-	return m[1].trim().replace(/\s+/g, ' ');
+	const out = new Map();
+	for (const m of css.matchAll(/(?:^|[\s;{])(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim().replace(/\s+/g, ' '));
+	return out;
+};
+const decl = (file, name) => {
+	const v = decls(file).get(name);
+	assert.ok(v, `${file} declares no ${name}`);
+	return v;
 };
 
 test('the player control curves equal the UI kit curves they copy', () => {
