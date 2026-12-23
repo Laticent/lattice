@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   What is left to make Lente code complete (#3528, followups.d/3287), measured against main at a2a8fe20 on 2026-12-21.
   Most of the design has shipped: the Doc, applyOps on slides, counts and pages, titles and the outline, approval v2,
@@ -8,6 +8,8 @@ summary: >
   bench budgets, section and pane edits, the built-in author and chat lenses, and approving a lens with its style
   differences (#2053's last step). Eight PRs, two sessions, about 35 session-hours. Three PRs are new features, which
   the 1.0 handoff (#4395) parked until after 1.0; the owner approved all eight now (2026-12-21, option B).
+  Shipped 2026-12-23: every row is done or dropped with the owner's reason; §6 says how each ended. PR 8's approval
+  binding was dropped on the owner's word (#4461 closed) and #2053 closed by #4468, #4481 and #4483 instead.
 companion:
   - ./2026-12-11-lente-deck-state-machine.md
   - ./2026-11-28-slide-spine-on-segno.md
@@ -166,3 +168,49 @@ the new word, and #4403 skips it. A Lente PR never sweeps old terms it does not 
 **Order, agreed with the rename session on 2026-12-21:** whichever PR is ready lands first; the other merges `main` in
 (#16 on a real conflict only, #31 on a shared branch). No PR waits on the other and none stacks (#17). The overlaps are
 fixture-key and comment swaps.
+
+## 6. How each row ended (2026-12-23, against main at `b817dc4f`)
+
+Re-run of the §1 census on current main. **Every row is done, or dropped on the owner's word.** The splitter census
+(`test/unit/tools/lente-splitter-census.test.js`) lists no `cuts` row; the agreement test
+(`test/integration/invariants/lente-agreement.test.js`) holds lint, the CLI's narration tracks, the PDF's pages and the
+exported HTML's stamps to Lente's `pages` at 16:9 and portrait.
+
+### 6.1 Slices of the two notes
+
+| Slice | Ended | Where, and the PR |
+|---|---|---|
+| Spine 1: the `Doc`, ids | DONE | `docs/src/lib/lente/doc.ts`, `lib/core/lente-host.mjs` (#4077) |
+| Spine 5: `applyOps` on slides | DONE | `docs/src/lib/lente/apply.ts` (#4119) |
+| Spine 2: counts read Lente | DONE | `galleries.mjs#slideCount` reads `pages(openDeck(` (#4433); the deck chip, deck-ops and coach read Lente (#4119, #4456); the deck switcher stores page counts (#4482) |
+| Spine 3: written-slide splitters | DONE | `deck-lint.ts` `splitSlides` and `slideRanges` read `writtenSlideSpans(`; coach and narration follow (#4448); heading splits in lint pinned by an agreement test (#4452, PR 3b). `tier-filter.splitDeck` kept by design |
+| Spine 4: pages for narration, rehearsal, share | DONE | `lib/core/section-source-split.js` left product code; it lives on as a test oracle, `test/helpers/engine-section-sources.js` (#4433); `hiddenAuthoredSlides` reads Lente's written view (#4456) |
+| Spine 6: render readers, dev tools | DONE | `paneSplitCounts`, `shownPaneCounts`, `foldPaneSplits` and `slideCountOf` deleted; the preview map, Present and narration read `pageRuns` and `pages` (#4456). `pane-pages.ts` stays as the Studio's pane rule (`paneRule`), which counts nothing |
+| 12-11 #4: `materialize`, `--lens` | DONE | #4137 |
+| 12-11 #5: titles, outline | DONE | #4071, #4394 |
+| 12-11 #5: section and pane ops | DONE | `section.move/copy/delete`, `pane.replace/swap` in `apply.ts`, property tests (#4436) |
+| 12-11 #6: approval v2 | DONE | #4137; `styles` stays written as none (see #2053 below) |
+| 12-11 #7: Fuoco follows Lente | DONE | #4136 |
+| 12-11 #8: `handOver`, the lens picker | DONE | #4137 |
+| 12-11 #9: Compose | DONE | #4136 |
+| 12-11 §3.5: `author` and `chat` lenses | DONE | `registry.ts`, `types.ts` `BUILT_IN_LENS_IDS`; the chat reads `chat` (#4451) |
+| 12-11 §6: "N pages, more if a slide overflows" | DONE | the deck chip, `studio-store.ts` `pageCountLabel` (#4456) |
+| 12-11 §7: bench rows | DONE | `eligible(lens)`, `lens(id)`, `pages(lens)`, `materialize(id)` at 100 and 1,000 slides, gated (#4429) |
+| 12-11 §12: #2053 | DONE, another way | approving with differences (#4461) was closed unmerged on the owner's word ("close #4461", 2026-12-22). A positional rule lands on its slide in every format (#4468) and keeps its slide in a lens (#4481); the linter names what no export can place (#4483); the Studio applies front-matter `style:` on every surface (#4485). The check folds only the engine's own numbers, and states which layout it vouches for (the close-out PR, which also retired `followups.d/4137-p1` and `4137-p2`) |
+
+### 6.2 #3528 acceptance
+
+| # | Item | Ended |
+|---|---|---|
+| 1 | Design note, owner round | DONE: the 11-28 and 12-11 notes, both `shipped` |
+| 2 | Census, one test per disagreement | DONE: the agreement test and the splitter census (#4430); each retiring PR turned its arm to an equality (#4433, #4448, #4456) |
+| 3 | Adversarial review | DONE: 11-28 §13, 12-11 §15 |
+| 4 | Slices in order, with bench numbers | DONE: §6.1; the bench rows are gated (#4429) |
+
+### 6.3 What stays open, on purpose
+
+Post-1.0 follow-ups the line found, each with its own note: `followups.d/4429-p2-lente-type-gate-under-load.md`,
+`4436-p2-section-op-cost.md`, `4416-p2-meta-record-memo-view-keys.md`, the `4448-p2/p3` and `4456-p3` notes, and
+`4483-p2-studio-lint-cannot-read-positional.md`. None is an acceptance item of #3528 or a slice of the two notes.
+`followups.d/3287-p1-lente-slide-spine.md` is retired: the spine it asked for is built.
+
