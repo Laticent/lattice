@@ -33,6 +33,8 @@ import { cn } from '@/lib/utils';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { slideTitle as deckSlideTitle, slideClass } from '../../lib/deck-lint';
+import { lensPlacesReady } from '../../lib/lens-places';
+import { installLensPlaces } from '../../lib/lente-places-load-stub.js';
 import { LensIcon, PreviewIcon } from './icons';
 import type { LensFile } from './LensFilePreview';
 // The reader archetypes (the "Add a reader view" menu) — the SHARED source of truth, also used by the
@@ -234,8 +236,20 @@ export function LensesPanel({
 		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
 		onPreview(lens.id);
 		if (lens.compose && onPreviewFile) {
-			const file = previewLens(doc, lens.id);
-			if (file.ok) onPreviewFile({ lensId: lens.id, label: lens.label, text: file.text });
+			// The cut keeps each slide's full-deck place under the deck's `style:` once the rewrite has loaded (lens-places.ts):
+			// a preview waits for it rather than show a cut the export would not make.
+			const at = doc;
+			const show = () => {
+				const file = previewLens(at, lens.id);
+				if (file.ok) onPreviewFile({ lensId: lens.id, label: lens.label, text: file.text });
+			};
+			if (lensPlacesReady(at.text)) show();
+			else
+				void installLensPlaces().then(show, (e) => {
+					// A preview under the rule as written beats no preview at all (lens-places.ts `useLensPlaces`).
+					console.warn('lattice: the lens place rewrite did not load; the preview keeps the places as written', e);
+					show();
+				});
 		}
 	}
 

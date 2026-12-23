@@ -60,7 +60,11 @@ export const READ_ARTICLE_CSS = `
     its heading, its list and its handout rule hundreds of pixels apart. Rows stack from the top instead. */
  align-content:start;
  grid-template-columns:[fig-start] minmax(0,1fr) [prose-start] min(var(--st-prose),100%) [prose-end] minmax(0,1fr) [fig-end];
- color:var(--text-body);font-size:17px;line-height:1.7}
+ color:var(--text-body);font-size:17px;line-height:1.7;
+ /* The deck's own CSS reaches this sheet (its front-matter \`style:\`, #4485), in the Studio's own document. Contained,
+    a box it fixes in place or lifts to the top (\`.lp-figure{position:fixed;inset:0;z-index:2147483647}\`) stays inside
+    the article and cannot cover the Studio around it (the #4485 red team). */
+ contain:paint}
 .st-read-article>*{grid-column:prose-start/prose-end;min-width:0}
 /* A plugin's drawing reaches the article whole, root and all (prose-projection projectGeneric). Contain its paint as
    a slide does (lib/base/base.modifiers.css, the #lp-article rules): a position:fixed box it drew, or its scoped

@@ -1,10 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
-import { expect, gotoStudio, shareExport, test, typeDeck } from './studio-fixture';
+import { downloadShareExport, enterPresent, expect, gotoStudio, test, typeDeck } from './studio-fixture';
 
 // HIDDEN SLIDES ON THE REAL STUDIO (engineering/decisions/2026-11-06-hidden-slides.md §4). Present and every Studio
 // export leave a `<!-- hide -->` slide out: Present's count and slides, the PDF's pages and their numbers, the
@@ -52,25 +49,13 @@ Second shown slide.
 Third shown slide.
 `;
 
-async function download(page: Page, format: 'pdf' | 'webpage' | 'captions', ext: string): Promise<string> {
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const dl = page.waitForEvent('download', { timeout: 240_000 });
-	await shareExport(page, format);
-	const file = join(mkdtempSync(join(tmpdir(), 'hidden-')), `deck.${ext}`);
-	writeFileSync(file, readFileSync((await (await dl).path()) as string));
-	await page.keyboard.press('Escape');
-	return file;
-}
-
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
 	await typeDeck(page, DECK);
 });
 
 test('Present skips the hidden slide: 3 slides, Bravo never shown @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const present = page.getByRole('dialog', { name: 'Present' });
-	await expect(present).toBeVisible();
+	const present = await enterPresent(page);
 	// The editor's caret sits on the last slide, so Present opens there; Home goes to the first presented slide.
 	await page.keyboard.press('Home');
 	const heading = present.frameLocator('iframe').first().locator('.lattice h2').first();
@@ -89,7 +74,7 @@ test('Present skips the hidden slide: 3 slides, Bravo never shown @webkit-phone 
 });
 
 test('the PDF export has 3 pages, numbered 1 to 3, and no hidden slide', async ({ page }) => {
-	const pdf = await download(page, 'pdf', 'pdf');
+	const pdf = await downloadShareExport(page, 'pdf', 'pdf');
 	const info = execFileSync('pdfinfo', [pdf]).toString();
 	expect(info).toMatch(/^Pages:\s+3$/m);
 	execFileSync('pdftoppm', ['-r', '40', '-png', pdf, pdf.replace(/\.pdf$/, '')]);
@@ -97,14 +82,14 @@ test('the PDF export has 3 pages, numbered 1 to 3, and no hidden slide', async (
 });
 
 test('the Webpage export carries 3 slides and no hidden slide or its note', async ({ page }) => {
-	const html = readFileSync(await download(page, 'webpage', 'html'), 'utf8');
+	const html = readFileSync(await downloadShareExport(page, 'webpage', 'html'), 'utf8');
 	const slides = [...html.matchAll(/<section\b[^>]*\bdata-lattice-slide="[^"]*"/g)];
 	expect(slides).toHaveLength(3);
 	expect(html).not.toContain('This slide is hidden.');
 });
 
 test('the Captions export narrates the 3 shown slides, each with its own @say line', async ({ page }) => {
-	const zip = await JSZip.loadAsync(readFileSync(await download(page, 'captions', 'zip')));
+	const zip = await JSZip.loadAsync(readFileSync(await downloadShareExport(page, 'captions', 'zip')));
 	const tracks = Object.keys(zip.files).filter((n) => /\.vtt$/.test(n));
 	// WebVTT word-timing tags (`<00:00:00.410>`) sit between the words; read the spoken text without them. Only that
 	// exact timestamp shape is removed: this reads caption text, it builds no HTML.

@@ -85,6 +85,11 @@ export interface LatticePlaygroundEngine {
 	 *  reach a pane of the rendered `html` (lib/core/pane-css.js). Unchanged without a pane.
 	 *  Optional, because an engine bundle older than this does not carry it. */
 	widenPaneCss?: (css: string, html: string) => string;
+	/** The deck's front-matter `style:` as the CLI export writes it (lib/export/author-css.js `exportGlobalCss`):
+	 *  packed, positional rules rewritten, widened to the panes of `html`. '' without a `style:`. `scoped` packs it as
+	 *  the scoped engine sheet is packed, for a frame that holds that sheet. The host appends it after the theme and
+	 *  before its own saved CSS, through `sanitizeStyleText`. Optional for an older bundle. */
+	deckStyleCss?: (markdown: string, html: string, opts?: { scoped?: boolean }) => string;
 	languages?: {
 		has: (name: string) => boolean;
 		list: () => string[];

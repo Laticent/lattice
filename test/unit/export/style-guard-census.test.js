@@ -118,8 +118,8 @@ const CENSUS = {
 		why:
 			'the single-slide preview builder (landing islands, specimens, the Studio editor): ' +
 			'styleElementText(), the ONE funnel every resident <style> passes through — the composed ' +
-			'theme CSS (whose comment header carries a model-populated description) and the author\'s ' +
-			'live layout styles, inlined on the fallback path and swapped on the restyle path. ' +
+			'theme CSS (whose comment header carries a model-populated description), the deck\'s front-matter ' +
+			'`style:` (#4485) and the author\'s live layout styles, inlined on the fallback path and swapped on the restyle path. ' +
 			'Joined the census when the file moved into docs/src/playground with the other preview ' +
 			'code (engineering/decisions/2026-10-11-codebase-structure.md); one call, so deleting it ' +
 			'leaves both channels raw, which `checkPreviewHtmlSinks` (file-scoped) would not see.',
@@ -149,6 +149,14 @@ const CENSUS = {
 			'the CSSOM (`rule.cssText`, which can turn `<\\/style` back into a live terminator) into the one <style> of a ' +
 			'copy the Studio shell paints before any module loads. Neither a preview builder nor an export path, so the ' +
 			'census is its pin; the copy also renders in a sandbox without scripts, which is defense in depth, not instead.',
+	},
+	'docs/src/components/studio/deck-render.ts': {
+		guards: 1,
+		why:
+			'buildDeckRender: deckPart() guards the deck\'s front-matter `style:` (#4485) before it joins the composed ' +
+			'sheet every Studio surface reads (preview frames, Present, the Stage window, the PDF/Images/PPTX exports). ' +
+			'One call serves both the scoped and the flat sheet; author text, so deleting it would hand a `</style>` ' +
+			'in the front matter straight to every export.',
 	},
 	'docs/src/components/studio/present/stage-window.js': {
 		guards: 1,
