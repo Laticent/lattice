@@ -25,7 +25,7 @@ const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
 function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null }) {
-  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', 'studio-journeys': 'success', 'closing-keywords': 'success', ...results };
+  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-build-check': 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', 'studio-journeys': 'success', 'closing-keywords': 'success', ...results };
   const values = {
     'github.event_name': event,
     'github.repository': 'Laticent/lattice',
@@ -131,7 +131,7 @@ test('a whole run cancelled by a newer push passes and posts no beacon', () => {
   // #3314: a push cancelled 033d389's run before `changes` started, and the gate went red on a SHA
   // that was no longer the head, a false failure webhook. The tier-cancelled half of this path ran
   // live on #3314 as run 44462579450 (gate passed, beacon skipped).
-  const all = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
+  const all = Object.fromEntries(['changes', 'lint', 'unit', 'unit-build-check', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
   const r = gate({ results: all, head: NEWER });
   assert.equal(r.code, 0);
   assert.equal(r.superseded, true);
@@ -244,6 +244,21 @@ test('the queue script itself: fails on a keyword naming an open PR, passes on a
   assert.match(noPr.failed || '', /could not read the PR number/, 'an unreadable ref fails closed');
 });
 
+test('the generated-file check is its own job beside the unit legs, and the gate requires it', () => {
+  // Owner's pick, 2026-12-23 ("Check gets own job"): it ran on unit leg 1 only, which put that leg at its cap (#4504).
+  const job = ci.jobs['unit-build-check'];
+  assert.ok(job, 'the job exists');
+  assert.equal(job.if, ci.jobs.unit.if, 'it runs exactly when the unit legs run');
+  assert.equal(job.needs, undefined, 'like unit, it never waits on changes');
+  assert.ok(job.steps.some((s) => s.run === 'npm run build:check:all'), 'it runs the check');
+  assert.ok(!ci.jobs.unit.steps.some((s) => /build:check:all/.test(s.run || '')), 'no unit leg runs the check any more');
+  assert.ok(ci.jobs.ci.needs.includes('unit-build-check'));
+  assert.equal(gate({ results: { 'unit-build-check': 'failure' } }).code, 1, 'a failed check fails the gate');
+  assert.match(gate({ results: { 'unit-build-check': 'failure' } }).text, /tier unit-build-check did not pass/);
+  assert.equal(gate({ event: 'merge_group', results: { 'unit-build-check': 'cancelled' } }).code, 1, 'cancelled in the queue fails');
+  assert.equal(gate({ results: { 'unit-build-check': 'success' } }).code, 0);
+});
+
 test('node 24 runs in the queue only when a dependency or CI path changed, and the gate holds it to that', () => {
   // #3656 slice 6, the owner's option 2. A skip passes only when `changes` reported no dependency path.
   const job = ci.jobs['unit-node24'];
@@ -287,7 +302,7 @@ test('unit runs four legs on a pull request and two in the queue, split by the m
   assert.equal(unit.strategy.matrix.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}");
   const tests = unit.steps.find((s) => s.name === 'Unit tests (full suite, one shard)');
   assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
-  assert.equal(unit.steps.find((s) => /build:check:all/.test(s.run || '')).if, 'matrix.shard == 1', 'build:check:all stays on shard 1');
+  assert.ok(!unit.steps.some((s) => /build:check:all/.test(s.run || '')), 'build:check:all runs in its own job, unit-build-check (owner, 2026-12-23), not on a leg');
   assert.match(unit.name, /strategy\.job-total/);
 });
 
@@ -295,7 +310,7 @@ test('unit runs four legs on a pull request and two in the queue, split by the m
 // On a ready PR, `changes` skips exactly when a run carries no build signal, and every tier skips with
 // it. GitHub counts a skipped required check as passing, so the gate itself must fail.
 
-const UNSIGNALLED = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'skipped']));
+const UNSIGNALLED = Object.fromEntries(['changes', 'lint', 'unit', 'unit-build-check', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'skipped']));
 
 test('a push with no build signal fails the gate: the head was not built', () => {
   const r = gate({ action: 'synchronize', results: UNSIGNALLED });

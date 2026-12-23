@@ -23,7 +23,9 @@ nothing.
   (`PUPPETEER_SKIP_DOWNLOAD=1`). `npm run lint` + `npm run lint:deck:all`.
 - **`unit`** — ALWAYS runs, on every PR, because unit tests read prose and
   config too (the US-English audit walks every `.md`). Node 22, browser-free. `npm run build`,
-  then `npm run build:check:all`, then the full suite. **Node 24 is its own job,
+  then the full suite. **`build:check:all` is its own job, `unit-build-check`** (since 2026-12-23,
+  owner's pick: it ran on leg 1 only, which put that leg at its 20-minute cap in the queue on #4504): same `if:` as `unit`,
+  beside the legs, once a run. **Node 24 is its own job,
   `unit-node24`** (since 2026-11-29, #3656): in the merge queue only, and only when the group
   changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
   full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
@@ -53,7 +55,7 @@ nothing.
   An age `ps` cannot read, or one older than the runner, counts as unknown and is never a kill: Ubuntu 24.04's
   procps-ng 4.0.4 wraps the age of a process born mid-scan to `441077234-00:18:40` (run 48079610029, which killed a
   leg over this file's own fixture). Each leg pays
-  the ~3.3 min of install, build and `build:check:all` again: about 3.3 more runner-minutes a run, for
+  the ~3 min of install and build again: about 3.3 more runner-minutes a run, for
   legs that finish in about 9 min.
 - **`integration`** — code changes only, `needs: changes` (it runs beside
   `unit`, not after it), single Node (22), **sharded across four runners**:
