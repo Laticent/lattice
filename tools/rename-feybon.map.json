@@ -1,0 +1,117 @@
+{
+  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the four names that stay until the public move (S8): the repository, the domain, the Cloudflare Pages project and the clone path, any case. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
+  "text": "*",
+  "keepMarker": null,
+  "skip": [
+    "dist/**",
+    "**/node_modules/**"
+  ],
+  "allow": [
+    "(?<!@)laticent/l[a]ttice\\b",
+    "l[a]ttice\\.style(?!\\.[a-z])(?![\\w-])",
+    "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
+    "/home/user/l[a]ttice\\b"
+  ],
+  "sets": {},
+  "rules": [
+    {
+      "id": "reword",
+      "slice": "hand",
+      "kind": "census",
+      "retired": true,
+      "flags": "i",
+      "pattern": "crystal l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor",
+      "note": "Another firm's name or plain English: the owner of the file rewords it by hand."
+    },
+    {
+      "id": "product-style",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "\\bL[a]ttice Style\\b",
+      "replace": "Feybon"
+    },
+    {
+      "id": "cli-bin",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "include": [
+        "package.json",
+        "**/package.json",
+        "package-lock.json",
+        "**/package-lock.json"
+      ],
+      "pattern": "\"lat\"(?=\\s*:)",
+      "map": {
+        "\"lat\"": "\"fey\""
+      }
+    },
+    {
+      "id": "cli-short",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?<=`)lat(?=`|\\s[\\w\"'./-])|(?<=\\bnpx\\s)lat(?![\\w-])|(?<=^[ \\t]*(?:\\$ )?)lat(?= [\\w\"'./-])|(?<=\\bl[a]ttice,? )lat(?![\\w-])|(?<=\\s-c )lat(?![\\w-])|(?<=\\bbin\\.)lat\\b|(?<=['\"])lat(?=['\"],\\s*['\"]l[a]ttice)|(?<=l[a]ttice['\"],\\s*['\"])lat(?=['\"])",
+      "map": {
+        "lat": "fey"
+      },
+      "exclude": [
+        "docs/e2e/library-image-metadata.spec.ts"
+      ],
+      "note": "The short command, wherever it is named as one: a code span, npx, a shell line, a completion script, the bin, and the lists that pair it with the long command."
+    },
+    {
+      "id": "lat-prefix",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?<![A-Za-z])lat-(?=[A-Za-z0-9])",
+      "map": {
+        "lat-": "fey-"
+      }
+    },
+    {
+      "id": "lat-prefix-encoded",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?<![A-Za-z])lat(?=&#x2d;)",
+      "map": {
+        "lat": "fey"
+      },
+      "note": "The same prefix with its hyphen written as an entity, in the id-squat tests and their notes."
+    },
+    {
+      "id": "old-name",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?<!crystal )l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
+      "case": {
+        "from": "l[a]ttice",
+        "to": "feybon"
+      }
+    },
+    {
+      "id": "old-name-paths",
+      "slice": "S0",
+      "kind": "path-pattern",
+      "retired": true,
+      "flags": "i",
+      "pattern": "l[a]ttice",
+      "case": {
+        "from": "l[a]ttice",
+        "to": "feybon"
+      }
+    },
+    {
+      "id": "lat-bare",
+      "slice": "hand",
+      "kind": "census",
+      "pattern": "(?<![\\w.$/-])lat(?![\\w-])",
+      "note": "A bare `lat` word the command rules did not take: a local variable, or a command form to rename by hand. Counted, never applied."
+    }
+  ]
+}
