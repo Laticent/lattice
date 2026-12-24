@@ -38,8 +38,14 @@ export function KitApp() {
     setPicked(id)
     history.replaceState(null, "", `#${id}`)
   }
-  const spot = (id: string, part: ReactNode, wide = false) => (
-    <div className={`kit-spot g-${groupOf(id).id}${wide ? " wide" : ""}${picked === id ? " on" : ""}`}>
+  /** "Next part" can pick one that is off the screen or under the panel, so bring it into view. */
+  const next = () => {
+    const id = PARTS[(PARTS.indexOf(picked) + 1) % PARTS.length]
+    pick(id)
+    document.querySelector(`[data-spot="${id}"]`)?.scrollIntoView({ block: "nearest" })
+  }
+  const spot = (id: string, part: ReactNode, fit = "") => (
+    <div data-spot={id} className={`kit-spot g-${groupOf(id).id} ${fit}${picked === id ? " on" : ""}`}>
       <button type="button" className="kit-tag" aria-pressed={picked === id} onClick={() => pick(id)}>
         {lesson(id).name}
       </button>
@@ -53,7 +59,7 @@ export function KitApp() {
         <h1>Tap a part. Learn why it is there.</h1>
         <div className="kit-window">
           <div className="kit-row first">
-            {spot("breadcrumb", <Path />)}
+            {spot("breadcrumb", <Path />, "line")}
             <span className="kit-push" />
             {spot(
               "dropdown-menu",
@@ -63,15 +69,15 @@ export function KitApp() {
                 </Button>
               </FileMenu>
             )}
-            {spot("popover", <Share />)}
-            {spot("button", <Button onClick={() => toast("Project saved")}>Save</Button>)}
+            {spot("popover", <Share />, "fill")}
+            {spot("button", <Button onClick={() => toast("Project saved")}>Save</Button>, "fill")}
           </div>
           <div className="kit-row">
             <h2>Q3 report</h2>
             {spot("badge", <Badge variant="secondary">Draft</Badge>)}
           </div>
-          {spot("tabs", <Files />)}
-          {spot("table", <Regions />, true)}
+          {spot("tabs", <Files />, "line")}
+          {spot("table", <Regions />, "wide")}
           <div className="kit-row last">
             {spot("select", <Zone />)}
             {spot("switch", <PageNumbers />)}
@@ -94,7 +100,7 @@ export function KitApp() {
           <a className="go" href={`components/${picked}.html`}>
             Learn {name}
           </a>
-          <button type="button" className="next" onClick={() => pick(PARTS[(PARTS.indexOf(picked) + 1) % PARTS.length])}>
+          <button type="button" className="next" onClick={next}>
             Next part <ChevronRightIcon aria-hidden="true" />
           </button>
         </div>

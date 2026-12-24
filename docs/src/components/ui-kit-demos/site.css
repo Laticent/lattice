@@ -285,6 +285,10 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
   .pill a[aria-current] { background: var(--bg); color: var(--text-heading); }
   .pill a:focus-visible { outline-color: var(--bg); outline-offset: -4px; border-radius: 99px; }
   .pill svg { width: 18px; }
+  /* The app page's panel holds the bottom of the screen, so there All parts sits in the header and nothing floats. */
+  .top:has(.inapp[aria-current]) ~ .pill { display: none; }
+  .top:has(.inapp[aria-current]) .allbtn { display: inline-flex; order: 1; justify-content: center; flex: none; width: 44px; margin: 0; padding: 0; }
+  .top .allbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hero p { font-size: 1.125rem; padding: 12px 0 18px; }
   .jump { grid-template-columns: 1fr 1fr; }
   .jump a { min-height: 112px; }
