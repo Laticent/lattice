@@ -2601,7 +2601,16 @@ async function linkTapPhone(k, base, result) {
  * selection raises. The screen is captured after.
  */
 async function linkTapStudioXcui(k, id) {
+	// Ending a session closes its tab (run 51510375437 showed Safari's start page), so the page is opened in plain
+	// Safari: a seed page on the test server writes the link deck as the welcome deck's edited source (studio-store.ts
+	// SRC_PREFIX) and the settings seed-settings.js writes, then opens the Studio on that deck.
 	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	const deck = ['---', 'marp: true', '---', '', '## [A web page](https://example.com/docs)', ''].join('\n');
+	const seed = `<!doctype html><meta charset="utf-8"><script>${fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8')}
+try{localStorage.setItem('lattice-studio-src-welcome',${JSON.stringify(deck)});localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:0}));}catch(e){}
+location.replace('/studio/?deck=welcome');</script>`;
+	fs.writeFileSync(path.join(here, '..', '..', 'dist', 'lt-seed.html'), seed);
+	execFileSync('xcrun', ['simctl', 'openurl', UDID, `${BASE}/lt-seed.html`], { timeout: 60000, stdio: 'ignore' });
 	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'A web page', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500' };
 	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
 	let out = '';
@@ -2673,7 +2682,8 @@ async function runLinkTapProbe(id) {
 	try {
 		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
 		if (process.env.LT_CASE) stages.splice(0, stages.length, [`the hold case ${process.env.LT_CASE}`, () => linkTapCase(k, process.env.LT_CASE)]);
-		if (process.env.LT_STUDIO)
+		if (process.env.LT_STUDIO && hid() === 'xcui') stages.splice(0, stages.length, ['a real XCTest press-and-hold in the Studio preview', () => linkTapStudioXcui(k, id)]);
+		else if (process.env.LT_STUDIO)
 			stages.splice(
 				0,
 				stages.length,
@@ -2685,7 +2695,7 @@ async function runLinkTapProbe(id) {
 					b.top = (await k.d.call(`ltStudioState('preview')`)).top;
 				}],
 				...(hid() === 'xcui'
-					? [['a real XCTest press-and-hold in the Studio preview', () => linkTapStudioXcui(k, id)]]
+					? []
 					: [
 							['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
 							['the hold in Present', (b) => linkTapStudio(k, 'present', b)],

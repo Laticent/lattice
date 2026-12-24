@@ -28,7 +28,12 @@ final class HoldLink: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.activate()
         let link = safari.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
-        guard link.waitForExistence(timeout: 20) else {
+        // A phone shows one pane at a time: open the preview when the link is not on screen yet.
+        if !link.waitForExistence(timeout: 60) {
+            let preview = safari.buttons["Preview"].firstMatch
+            if preview.exists { preview.tap() }
+        }
+        guard link.waitForExistence(timeout: 60) else {
             print("LT_RESULT link=missing")
             return
         }
