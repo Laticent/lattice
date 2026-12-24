@@ -462,7 +462,7 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 					</div>
 				) : null}
 				<div className="flex flex-col gap-1">
-				<div className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Level of detail</div>
+				<div className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">How closely it looks</div>
 				<fieldset aria-label="How closely the image reader looks" className="flex min-w-0 gap-1 rounded-lg border border-border p-0.5">
 					{LOOKS.map((k) => (
 						<button

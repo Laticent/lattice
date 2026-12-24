@@ -29,7 +29,7 @@ for (const [label, width, height] of [
 		};
 		await expect.poll(() => source()).toContain('# Rail controls');
 		// The deck arrives with the OLD spelling, `class: no-progress`, which still reads as off.
-		const toggle = page.getByRole('switch', { name: 'Progress track' });
+		const toggle = page.getByRole('switch', { name: 'Progress Track' });
 		await expect(toggle).toHaveAttribute('aria-checked', 'false');
 		await expect(page.getByRole('combobox', { name: 'Choose progress track placement' })).toHaveCount(0);
 		// Turning it on clears the old spelling and writes nothing: on is the default.

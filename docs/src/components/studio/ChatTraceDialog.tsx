@@ -88,7 +88,7 @@ function TraceBody({ trace, usage, renderMarkdown }: { trace: ChatTrace; usage?:
 	return (
 		<>
 				<section aria-label="What was sent" className="flex flex-col gap-1.5">
-					<h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">What was sent</h3>
+					<h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sent to the model</h3>
 					{PARTS.filter((p) => num(sent[p.key]) > 0).map((p) => (
 						<div key={p.key} title={p.hint} className="grid grid-cols-[8.5rem_1fr_3.5rem] items-center gap-2 text-[12px]">
 							<span className="truncate text-muted-foreground">{p.label}</span>

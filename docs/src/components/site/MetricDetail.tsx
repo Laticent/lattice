@@ -149,7 +149,7 @@ function EngineBreakdown({ stats }: { stats: RenderStats }) {
 		.slice(0, 4);
 	return (
 		<div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-			<div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">time breakdown</div>
+			<div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">where the time went</div>
 			{stages.map(([name, ms]) => (
 				<div key={name} className="flex items-center gap-2">
 					<span className="w-16 shrink-0 text-[11px] text-muted-foreground">{name}</span>

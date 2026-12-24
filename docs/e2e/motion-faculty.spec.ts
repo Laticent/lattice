@@ -178,7 +178,7 @@ test.describe('the whole round trip, on the real surface', () => {
 		// prefix every id a second time, so every saved pathRef matched nothing.
 		await page.getByRole('button', { name: 'Edit value-chain' }).click();
 		await expect(list.getByRole('option')).toHaveCount(5);
-		await expect(page.getByText(/No longer drawn/)).toHaveCount(0);
+		await expect(page.getByText(/No longer in the drawing/)).toHaveCount(0);
 		await expect(page.getByText(/did not validate/)).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
 		// And the beat we set came back with it.

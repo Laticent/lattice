@@ -94,7 +94,7 @@ export function LayoutStudio({
 					<CodeField language="css" ariaLabel="Layout CSS" value={css} onChange={onCss} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
 				</div>
 				<div className="flex min-h-[100px] flex-col border-b border-border px-4 py-3.5">
-					<span className="mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Skeleton <span className="normal-case tracking-normal">— the slide that uses it</span></span>
+					<span className="mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Skeleton — the slide that uses it</span>
 					<CodeField language="markdown" ariaLabel="Layout skeleton" value={skeleton} onChange={onSkeleton} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
 				</div>
 				<div className="px-4 py-3.5">
@@ -121,7 +121,7 @@ export function LayoutStudio({
 				</div>
 			</aside>
 			<div className="flex flex-col items-center gap-4 bg-card p-4 md:overflow-y-auto md:p-7">
-				<span className="self-start font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live preview <span className="normal-case tracking-normal">— your layout, rendered</span></span>
+				<span className="self-start font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live preview — your layout, rendered</span>
 				{nameOk ? (
 					<DeckPreview options={options} sample={skeleton} drawn={false} extraCss={cssBlocked ? '' : css} coalesce frame="card" className="relative aspect-video w-full max-w-[620px] overflow-hidden" aria-label="Layout preview" />
 				) : (

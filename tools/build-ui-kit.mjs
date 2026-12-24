@@ -564,9 +564,9 @@ function themePage(palettes) {
 
 /** The type page's ladder: the five sizes most parts use, shown at that size, with its classes and its jobs. */
 const TYPE_LADDER = [
-	['Rename project', 'text-lg font-semibold', 'A dialog’s title'],
+	['Rename Project', 'text-lg font-semibold', 'A dialog’s title'],
 	['Storage', 'text-base font-semibold', 'A card’s title, a settings section'],
-	['Save changes', 'text-sm font-medium', 'Buttons, tabs, field labels'],
+	['Save Changes', 'text-sm font-medium', 'Buttons, tabs, field labels'],
 	['Copies are kept for 30 days.', 'text-sm', 'Reading text, menus, descriptions'],
 	['Updated 2 hours ago', 'text-xs', 'Badges, menu shortcuts, small notes'],
 ];

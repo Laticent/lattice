@@ -266,8 +266,10 @@ Never give a character a second job: `:` is not a range, `/` is not a coordinate
 
 ## Capital letters
 
-Sentence case, everywhere: titles, headings, buttons, menus, tabs and labels. The rule and its
-exceptions live in `design/type-concepts.md` §Case.
+Names get title case, sentences get sentence case. The rule for each element is the `design-style` skill
+(`design/kit/src/design-style.md`).
+
+---
 
 ## The checklist
 

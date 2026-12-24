@@ -55,7 +55,7 @@ export const labelRowId = (label: string): string => {
 	const id = slug(label);
 	return KEY_OF_LABEL.get(id) ?? id;
 };
-/** A row id as words: a key's display name ("Card lift"), else the id spelled out ("Card spectrum edge"). */
+/** A row id as words: a key's display name ("Card Lift"), else the id spelled out ("Card spectrum edge"). */
 export const rowName = (id: string): string =>
 	settingLabelEntries().find(([key]) => key === id)?.[1] ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
 

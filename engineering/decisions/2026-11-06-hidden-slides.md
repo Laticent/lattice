@@ -23,7 +23,7 @@ owner ruled on 2026-10-28 that hidden slides are skipped in every export, and le
 
 | Question | Call | Why |
 |---|---|---|
-| How is a slide hidden? | **A `hide` slide directive**: `<!-- hide -->`, `<!-- _hide -->`, `<!-- _hide: true -->`. `_hide: false` shows it. The slide menu says **Hide slide** / **Show slide** (Title Case until 2026-12-24, when the owner made every label sentence case); the palette says Hide slide / Show slide. | The owner's word and PowerPoint's. `skip` already means something else in Marp's `paginate: skip`, which our lint warns about. |
+| How is a slide hidden? | **A `hide` slide directive**: `<!-- hide -->`, `<!-- _hide -->`, `<!-- _hide: true -->`. `_hide: false` shows it. The slide menu says **Hide Slide** / **Show Slide** (Title Case, as that menu is); the palette says Hide slide / Show slide. | The owner's word and PowerPoint's. `skip` already means something else in Marp's `paginate: skip`, which our lint warns about. |
 | Page numbers | **Renumber everywhere.** Shown slides read 1..N; the total is N. | The PDF reads 1, 2, 3 of 3, and the Studio's numbers on a shown slide match the PDF's. |
 | Section rail | **Counts shown dividers only.** A hidden divider opens no section; slides after it stay in the section before. | Same rule as the numbers: the audience's view decides. |
 
@@ -48,7 +48,7 @@ A front-matter `hide:` is ignored: hiding a whole deck would make every export e
 several slides, and a pane slide as several pages. Present, the Studio's slide list, review comments and the print panel
 all count blocks, so a `hide` anywhere in a block hides every page the block becomes: the heading split
 (`lib/integrations/markdown-it/plugins.js`) and the pane split (`lib/core/panes.js`) open each new page of a hidden
-block with its own `<!-- _hide -->`. The Studio's Hide slide on a heading-split part therefore hides the whole block,
+block with its own `<!-- _hide -->`. The Studio's Hide Slide on a heading-split part therefore hides the whole block,
 and writes `<!-- hide -->` at the block's top without cutting it. Not the owner's call; taken as the reversible default
 that makes every surface agree, and listed on the PR's decision card.
 
@@ -92,7 +92,7 @@ The source reader parses with the engine's own comment grammar and value rule, a
 | Studio preview bar | A **Hidden** chip that is also Show slide | `StudioShell.tsx` |
 | Slide menu, command palette | **Hide slide** / **Show slide** (one Undo step) | `strip-actions/model.ts`, `hide-ops.ts` `setHiddenAt` (loaded on the click; `deck-ops.ts` `isHiddenAt` is the read) |
 
-**What the Studio writes.** Hide slide and Show slide first remove every hide DIRECTIVE line of the block: a top-level
+**What the Studio writes.** Hide Slide and Show Slide first remove every hide DIRECTIVE line of the block: a top-level
 comment block, found by the shared boundary parser, that the one reader reads as on or off (a `hide:` note, a sample in
 code, and a comment in a list item, blockquote or HTML block are the author's and stay), each taking one adjacent blank
 line with it. Hide then writes `<!-- hide -->` as the block's first line; Show is done. Hide then Show therefore gives

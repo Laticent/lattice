@@ -517,7 +517,7 @@ describe('Studio — every top-bar control responds', () => {
 		await stripAction(user, /^Duplicate/);
 		await waitFor(() => expect(railCount()).toBe(start + 1));
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
-		await stripAction(user, /^Move before/);
+		await stripAction(user, /^Move Before/);
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
 		fireEvent.click(within(document.querySelector('[data-strip-note]') as HTMLElement).getByRole('button', { name: 'Undo' }));
 		await waitFor(() => expect(railCount()).toBe(start));
@@ -582,7 +582,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
 		await waitFor(() => expect(railCount()).toBe(start + 1));
-		await stripAction(user, /^Move after/);
+		await stripAction(user, /^Move After/);
 		(document.querySelector('nav[aria-label="Slide navigator"] button[data-unit][aria-current="true"]') as HTMLElement).focus();
 		await user.keyboard('{Control>}z{/Control}');
 		await user.keyboard('{Control>}z{/Control}');
@@ -1049,7 +1049,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress track' });
+		const sw = await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' });
 		// Rail is ON by default (no `progress-track:` line) — so the switch reads checked.
 		expect(sw).toBeChecked();
 		// Turning it OFF writes the `off` word on the rail's one line (lib/core/resolve-progress-track.js).
@@ -1058,7 +1058,7 @@ describe('Studio — Inspector controls respond', () => {
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/progress-track:\s*off/);
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/no-progress/);
 		// Turning it back ON drops the word, and with it the now-empty key.
-		await user.click(screen.getByRole('switch', { name: 'Progress track' }));
+		await user.click(screen.getByRole('switch', { name: 'Progress Track' }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/progress-track/);
 	});
 
@@ -1138,7 +1138,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await pasteRichDeck(user);
 		await clickSection(user, 'Chrome');
-		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress track' }));
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' }));
 		expect(screen.getByLabelText('Deck source').textContent).toContain('progress-track: off');
 		expectFrontMatterIntact('Section rail');
 	});
@@ -1269,7 +1269,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('every deck picker leads with one `Auto — <resolved>` head and never repeats what it resolves to', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		const PINNABLE = ['Choose deck palette', 'Choose deck language', 'Choose AI language'];
+		const PINNABLE = ['Choose deck palette', 'Choose deck language', 'Choose AI Language'];
 		const seen: string[] = [];
 		for (const tab of ['Look', 'Chrome', 'General', 'Accent', 'Image', 'Motion', 'Speech']) {
 			await clickSection(user, tab);
@@ -1370,7 +1370,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		// taken it with it.
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress track' })).toBeTruthy();
+		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' })).toBeTruthy();
 	});
 
 	it('the Default slide class field never shows or eats the Section rail token', async () => {
@@ -1381,7 +1381,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.paste('---\nclass: no-progress\n---\n\n# Deck\n');
 		await openDeckTab(user, 'Chrome');
 		// The old spelling still reads as OFF.
-		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress track' })).not.toBeChecked();
+		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' })).not.toBeChecked();
 
 		await clickSection(user, 'General');
 		const field = await within(await findSection('General')).findByRole('textbox', { name: 'Class' });
@@ -1395,7 +1395,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 
 		// Flipping the rail back on clears the old spelling, and writes nothing: on is the default.
 		await clickSection(user, 'Chrome');
-		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress track' }));
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' }));
 		await waitFor(() => expect(source()).not.toMatch(/no-progress/));
 		expect(source()).toMatch(/class: no-note/);
 		expect(source()).not.toMatch(/progress-track/);

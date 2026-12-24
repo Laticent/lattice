@@ -47,7 +47,7 @@ This slide is hidden. If you can read it in the exported PDF, hiding is broken.
 - Put `<!-- @meta{hide} -->` on the first line of the slide
 - `<!-- @meta{hide=true} -->` does the same
 - `<!-- @meta{hide=false} -->` shows the slide again
-- In the Studio, the slide menu's Hide slide writes the line for you
+- In the Studio, the slide menu's Hide Slide writes the line for you
 
 ---
 

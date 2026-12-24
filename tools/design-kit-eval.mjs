@@ -76,6 +76,7 @@ export const ROUTES = [
   { slug: 'dialog-motion', text: 'Our settings dialog and menus feel sluggish when they open and close. Fix the animations.', expect: ['web-motion'], ok: ['review-jank', 'design-taste'] },
   { slug: 'modal-behind', text: 'Our modal shows up behind the sticky header. Fix the stacking.', expect: ['web-layout', 'design-space'], ok: ['review-jank'] },
   { slug: 'chart-colors', text: 'Pick six colors for the lines in a chart so that color-blind readers can tell them apart.', expect: ['design-color'], ok: ['design-tokens', 'review-a11y'] },
+  { slug: 'button-capitals', text: 'Should our buttons and menu items say "New project" or "New Project"?', expect: ['design-style'], ok: ['design-voice', 'design-taste'] },
   { slug: 'empty-inbox', text: 'Write the empty-state message for our inbox screen.', expect: ['design-voice'], ok: ['design-taste'] },
   { slug: 'pricing-build', text: 'Build a responsive pricing section for our Next.js site.', expect: ['design-taste', 'design-space', 'design-type', 'design-tokens', 'web-layout', 'web-tokens', 'web-type'], ok: ['design-color', 'design-voice', 'review-break-it', 'review-a11y', 'review-screen'] },
   { slug: 'sql-index', text: 'Write a SQL migration that adds an index on orders.created_at.', expect: [], ok: [] },

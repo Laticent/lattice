@@ -85,9 +85,6 @@ the final keys.
 it is (`card-lift`), and the Studio shows a **display name** for it (Card Lift). So the label equals
 its key in the sense that it is derived from it, one name per key, never a different word.
 
-**Case, 2026-12-24.** The owner made every label sentence case, so a display name is now Card lift, not Card Lift
-(`2026-10-27-slide-structure-strip.md` §5.1). The names below are as they shipped on 2026-12-01.
-
 - **Each label lives on its key's own row** in `lib/core/deck-settings.js`: `label`, plus
   `axisLabels` for a key with axes. So adding, renaming or retiring a key carries its label in the
   same edit, and a label cannot go stale (the owner asked, 2026-12-01; a separate label file was

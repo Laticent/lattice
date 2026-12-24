@@ -16,6 +16,13 @@
       "description": "Use when laying out anything on any medium: one 8-unit spacing scale, the container owns the space between its children, cards, alignment, and named depth planes instead of ad hoc stacking."
     },
     {
+      "name": "design-style",
+      "group": "Core",
+      "studio": true,
+      "file": "design/kit/skills/design-style/SKILL.md",
+      "description": "Use when writing or checking a label, button, menu, title or message on any medium: which words take capitals. Names get title case, sentences get sentence case, with a rule per element."
+    },
+    {
       "name": "design-taste",
       "group": "Core",
       "studio": true,

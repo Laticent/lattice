@@ -41,11 +41,9 @@ A 10/10 page of type:
 - **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
   of face, size, weight, case and ink.
 - **Holds lines a reader can follow.** Headings run 20–35 characters, prose 45–75.
-- **Uses sentence case.** Titles, headings and labels capitalize the first word and names, nothing
-  else. All capitals are for small labels, three words at most, and CSS makes them.
-<!-- repo-only -->
-  The rule is `design/type-concepts.md` §Case.
-<!-- /repo-only -->
+- **Follows one rule for capitals.** Names get title case (a command, a setting, a screen); sentences
+  and headings that make a point get sentence case. The full rule is the `design-style` skill in the
+  Laticent design kit.
 - **Passes AA contrast** on every role's worst background.
 - **Never shrinks to fit.** A slide that is too full gets cut or split.
 

@@ -2198,11 +2198,10 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	field.setAttribute('aria-label', `${KIND_LABEL[commentKind(node.attrs.text as string)]} text`);
 	wrap.append(locked ? body : field);
 
-	// The button names what it deletes (owner, 2026-12-08): `Delete say`, `Delete note`, `Delete alt`, `Delete handout`, or `Delete` for
+	// The button names what it deletes (owner, 2026-12-08): `Delete Say`, `Delete Note`, `Delete Alt`, `Delete Handout`, or `Delete` for
 	// the author's own plain comment. A lone "Remove" was unfamiliar (2026-12-07), and one "Delete note" on every aside named the wrong one.
-	// Sentence case since the owner's rule of 2026-12-24 (design/type-concepts.md §Case).
 	const openKind = commentKind(node.attrs.text as string);
-	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind]}`;
+	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind][0].toUpperCase()}${KIND_LABEL[openKind].slice(1)}`;
 	const remove = document.createElement('button');
 	remove.type = 'button';
 	remove.className = 'cs-comment-remove';
@@ -2290,7 +2289,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change which aside it is (an aside\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : `An aside cannot be empty. Use “${removeLabel}” to delete it.`;
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change which aside it is (an aside\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : `An aside cannot be empty. Use ${removeLabel} to delete it.`;
 				why.hidden = false;
 				return;
 			}

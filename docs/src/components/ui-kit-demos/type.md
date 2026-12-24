@@ -6,18 +6,26 @@ Most parts use these five sizes, so a page built from them already reads in orde
 
 Set your typeface once, as `--font-body`. Every part follows. [Theme it](theme.html) shows where.
 
-## Use sentence case
+## Give names capitals
 
-Capitalize the first word and names. Nothing else. This goes for titles, buttons, menus, tabs and labels.
+Ask one question of every label: does it **name** something, or does it **say** something?
 
-| Write | Not | Why |
+A button, a menu item, a tab or a window has a name. Give it title case: capitalize every word except small ones in the middle, such as *a*, *the*, *and*, *to* and *in*.
+
+A question, a hint or a message says something. Give it sentence case: capitalize the first word and names, nothing else.
+
+| Part | Write | Not |
 |---|---|---|
-| Save changes | Save Changes | Only the first word takes a capital. |
-| Open in GitHub | Open in Github | A name keeps its owner's spelling. |
-| Export as PDF | Export as Pdf | An acronym stays in capitals. |
-| Delete project? | DELETE PROJECT? | All capitals are slower to read. |
+| Button | Save Changes | Save changes |
+| Menu item | Export to PDF | Export To PDF |
+| Field label | Project Name | Project name |
+| Checkbox, switch | Show line numbers | Show Line Numbers |
+| Dialog that asks | Delete this project? | Delete This Project? |
+| Message | Changes saved | Changes Saved |
 
-Then a capital always means a name, and nobody has to decide between "Save As" and "Save as".
+Then people can tell what to choose from what explains it, and a name holds together inside a sentence: "Choose Move Up to put it first."
+
+This is one convention, not a law. If your app already has its own, keep it, and use it everywhere. It is also for English only: German, for example, capitalizes every noun.
 
 ## Keep all capitals for small labels
 
@@ -25,7 +33,7 @@ A tiny label above a group can be all capitals. Use three words at most. Write t
 
 ```tsx
 <span className="text-xs font-semibold uppercase text-muted-foreground">
-  Recent files
+  Recent Files
 </span>
 ```
 

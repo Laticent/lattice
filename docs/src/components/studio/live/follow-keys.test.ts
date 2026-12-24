@@ -108,8 +108,8 @@ describe('settings rows that can be marked', () => {
 	it('reject a row that is not on the list, however it is spelled', () => {
 		expect(rowIdOf('Card spectrum edge')).toBe('card-spectrum-edge');
 		expect(rowIdOf('Header')).toBe('header');
-		expect(rowIdOf('Progress track off')).toBe('progress-track');
-		expect(rowIdOf('Progress track on')).toBe('progress-track');
+		expect(rowIdOf('Progress Track off')).toBe('progress-track');
+		expect(rowIdOf('Progress Track on')).toBe('progress-track');
 		expect(rowIdOf('Amina’s secret plan')).toBeNull();
 		expect(cleanView({ focus: 'amina-s-secret-plan' }, VIEW_KEYS).view).toEqual({});
 		expect(cleanView({ focus: 'header', changed: { what: 'palette', n: 3 } }, VIEW_KEYS).view).toEqual({ focus: 'header', changed: { what: 'palette', n: 3 } });
@@ -145,7 +145,7 @@ describe('words for where someone is', () => {
 		expect(placeWords({ inspector: 'none' })).toBeNull();
 	});
 	it('name the row someone changed, never its value', () => {
-		expect(changedWords({ changed: { what: 'color-mode', n: 2 } })).toBe('changed Color mode');
+		expect(changedWords({ changed: { what: 'color-mode', n: 2 } })).toBe('changed Color Mode');
 		expect(changedWords({})).toBeNull();
 	});
 });

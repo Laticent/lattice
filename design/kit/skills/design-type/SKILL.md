@@ -61,7 +61,6 @@ portrait or phone frame.
 6. Check contrast on each role's worst background.
 7. Cap reading lines at 45–75 characters, in `em` or `ch`.
 8. Scale the whole ladder for the room, never one role.
-9. Use one case for every title, button and menu. Keep all capitals for small labels.
 
 Sources: `lib/typography/scale.js`, `design/typography.md`, `design/type-concepts.md`,
 `engineering/typography.md`.
