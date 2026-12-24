@@ -9,7 +9,7 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T21:46:00Z
+updated: 2026-12-24T21:46:11Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
 goal: Tappable links in the Studio preview and Present
 waits_on: none
@@ -22,6 +22,14 @@ unblocks: none
 - Hold, its click swallow and the page selection guard are #4352's link-hold-host.js; this line dropped its own.
 - Evidence so far: unit (link-open 16/16, link-press 10/10, Studio+Present+live 479/479); e2e preview-links +
   link-safety 49/49 across all projects, --repeat-each=3 --workers=6 147/147; failing arms shown.
+- Checker review of 23b6e4e: no must-fix. Its should-fixes are done in 009cd23 (bubble: focus on Open, Escape,
+  "Link: <address>" name, any other key hides; frame bubble hides on key/pagehide; page labels a frame link;
+  one predicate tapShowsAddress held to the frame by a 32-case table). Nit 5 (Present's next-slide tile shows
+  a bubble, since it is a preview frame) goes to the owner on the card.
+- First real CI (23b6e4e): lint (quality ratchet) and docs-build (playground route budget) red; fixed in 3204c51
+  (hoverAt split, e2e helpers shared, playground: +1400 declared). Ratchet clean locally; e2e 49/49 again.
+- Feybon rename (#4223): #4533 merges after it; then merge main in and apply the desk's script. New
+  identifiers are brand-free (__linkHandingOff, __linkHandOffGuard, __linkHandOffTimer, data-link-open).
 - One load-only StudioShell vitest flake seen once (posture dial tests, under a concurrent tsc); not reproduced
   alone or on main; to report as a 🧱 line if it recurs.
 
