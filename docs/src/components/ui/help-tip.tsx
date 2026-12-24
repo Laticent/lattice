@@ -68,7 +68,7 @@ export function HelpTip({
 	side = 'left',
 	align = 'start',
 }: {
-	/** Accessible name for the trigger — "More about <setting>". Required: the button
+	/** Accessible name for the trigger, in title case: "About Time Zones". Required: the button
 	 *  is an icon, so without it a screen reader announces nothing useful. */
 	label: string;
 	/** The full explanation. Prose, or rich content (a list, a `<code>` example). */

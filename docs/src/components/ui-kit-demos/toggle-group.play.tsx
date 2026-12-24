@@ -6,7 +6,7 @@ const spec: PlaySpec = {
   from: { "@/components/ui/toggle-group": { ToggleGroup, ToggleGroupItem } },
   knobs: [
     { id: "variant", label: "Look", options: [["segment", "Joined"], ["chip", "Chips"]] },
-    { id: "type", label: "How Many Can Be On", options: [["single", "One"], ["multiple", "Several"]] },
+    { id: "type", label: "Choices at Once", options: [["single", "One"], ["multiple", "Several"]] },
     { id: "state", label: "State", options: [["ready", "Ready"], ["disabled", "Disabled"]] },
   ],
   render: ({ variant, type, state }) => {

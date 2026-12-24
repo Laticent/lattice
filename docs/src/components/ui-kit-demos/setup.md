@@ -45,7 +45,7 @@ No `index.html` in your framework? Put `className="lx-ui"` on the element around
 import { Button } from "@/components/ui/button"
 
 export function Save() {
-  return <Button onClick={() => alert("Saved")}>Save report</Button>
+  return <Button onClick={() => alert("Saved")}>Save Report</Button>
 }
 ```
 

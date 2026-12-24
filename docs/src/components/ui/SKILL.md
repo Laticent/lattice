@@ -90,11 +90,20 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Use the kit's sizes for text you add.** `text-lg font-semibold` for a dialog's title,
   `text-base font-semibold` for a card's or a section's, `text-sm font-medium` for a button or a
   label, `text-sm` for reading text, `text-xs` for a badge or a small note. The typeface is `--font-body`.
-- **Names get title case.** A button, a menu item, a tab, a field label, a window's title, an icon
-  button's `aria-label`: "Save Changes", "Export to PDF". Small words (a, the, and, to, of, in) stay small in the middle.
-- **Sentences get sentence case.** A question, help, a message, a checkbox or switch label: "Delete this
-  project?", "Show line numbers". The full rule, with one row per element, is the `design-style` skill
-  in https://github.com/Laticent/skills. An app that already has its own convention keeps it.
+- **Names get title case, sentences get sentence case.** In title case, small words (a, the, and, to, of,
+  in) stay small in the middle.
+
+  | Title case: it names something | Sentence case: it says something |
+  |---|---|
+  | Button, menu item, tab: "Save Changes" | Checkbox or switch label: "Show line numbers" |
+  | Icon button, both its `aria-label` and its tooltip: "Print Report" | Placeholder, in a field or a `select`: "Choose a view" |
+  | Field label, group name: "Time Zone" | Help under a field, error, toast: "Changes saved" |
+  | Choice in a list: "Match System" | Dialog title that asks: "Delete this project?" |
+  | Dialog or window title: "Page Settings" | |
+  | `help-tip`'s `label`: "About Time Zones" | |
+
+  The full rule is the `design-style` skill in https://github.com/Laticent/skills. An app that already has its
+  own convention keeps it.
 - **Keep all capitals for small labels**, three words at most. Write the words normally and add
   `uppercase`: a screen reader may spell out typed capitals.
 - **Do not shrink text to fit.** Cut words. Keep a line under about 75 characters (`max-w-prose`).

@@ -18,7 +18,7 @@ export default function CommandComboboxDemo() {
       </PopoverTrigger>
       <PopoverContent className="w-56 p-0" aria-label="Pick a city">
         <Command label="Search Cities">
-          <CommandInput placeholder="Search Cities" />
+          <CommandInput placeholder="Search cities" />
           <CommandList>
             <CommandEmpty>No city matches.</CommandEmpty>
             {CITIES.map((c) => (
