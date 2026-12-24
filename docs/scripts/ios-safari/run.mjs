@@ -2594,6 +2594,31 @@ async function linkTapPhone(k, base, result) {
  * Simulator never shows Safari's own long-press UI (harness run 50966115248), so the page's state is the verdict and
  * the device screen, captured mid-hold, is the picture.
  */
+/**
+ * LT_HID=xcui: a REAL press-and-hold in the Studio preview. Safari takes no real input while WebDriver drives it, so
+ * the session that loaded the deck ends first (harness runs 51495049995 and 51504985188: no real tap reached the
+ * page). XCTest then holds the link by its text and reads what iOS shows: the address bubble, or the edit menu a
+ * selection raises. The screen is captured after.
+ */
+async function linkTapStudioXcui(k, id) {
+	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'A web page', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500' };
+	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
+	let out = '';
+	try {
+		out = execFileSync('xcodebuild', args, { env, timeout: 240000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	} catch (e) {
+		out = `${e.stdout || ''}${e.stderr || ''}`;
+	}
+	deviceShot('7-studio-preview-real-hold');
+	const line = (out.match(/LT_RESULT [^\n]*/) || ['LT_RESULT none'])[0];
+	const frame = (out.match(/LT_LINK_FRAME [^\n]*/) || [''])[0];
+	console.log(`${LABEL}: ${line} ${frame}`);
+	k.add('studio preview, real press: the link is there to press', /link=found/.test(line), line);
+	k.add('studio preview, real press: the address bubble shows', /bubble=true/.test(line), line);
+	k.add('studio preview, real press: iOS raises no Copy / Look Up menu (nothing selected)', /menu=(\s|$)/.test(line), `${line}; 7-studio-preview-real-hold.png`);
+}
+
 async function linkTapStudio(k, where, base) {
 	if (where === 'present') await k.d.call('ltStudioPresent()');
 	const target = await k.d.call(`ltStudioTarget('${where}')`);
@@ -2659,8 +2684,12 @@ async function runLinkTapProbe(id) {
 					result.width = (await k.d.call('ltStudioPrepare()')).width;
 					b.top = (await k.d.call(`ltStudioState('preview')`)).top;
 				}],
-				['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
-				['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
+				...(hid() === 'xcui'
+					? [['a real XCTest press-and-hold in the Studio preview', () => linkTapStudioXcui(k, id)]]
+					: [
+							['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
+							['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
+						]),
 			);
 		for (const [name, run] of stages) {
 			doing = name;

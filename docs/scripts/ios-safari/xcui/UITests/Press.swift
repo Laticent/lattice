@@ -14,3 +14,32 @@ final class Press: XCTestCase {
         origin.withOffset(CGVector(dx: x, dy: y)).press(forDuration: ms / 1000)
     }
 }
+
+// A real press-and-hold on a link by its text (LT_LINK), held LT_MS, then what iOS shows: the page's address bubble
+// (LT_TIP, a static text in the page's tree) and the edit menu a selection raises (Copy / Look Up). Printed as one
+// `LT_RESULT` line for run.mjs. The link sits in a frame that ignores the pointer, so the touch lands on the page's
+// holder at the link's point, as a finger's does.
+final class HoldLink: XCTestCase {
+    func testHoldLink() throws {
+        let env = ProcessInfo.processInfo.environment
+        let label = env["LT_LINK"] ?? ""
+        let tip = env["LT_TIP"] ?? ""
+        let ms = Double(env["LT_MS"] ?? "") ?? 1500
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.activate()
+        let link = safari.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        guard link.waitForExistence(timeout: 20) else {
+            print("LT_RESULT link=missing")
+            return
+        }
+        let f = link.frame
+        print("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
+        let point = link.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        point.press(forDuration: ms / 1000)
+        let bubble = safari.staticTexts.matching(NSPredicate(format: "label == %@", tip)).firstMatch.waitForExistence(timeout: 2)
+        let menu = ["Copy", "Look Up", "Translate", "Select All"].filter { name in
+            safari.menuItems[name].exists || safari.buttons[name].exists
+        }
+        print("LT_RESULT link=found bubble=\(bubble) menu=\(menu.joined(separator: "|"))")
+    }
+}
