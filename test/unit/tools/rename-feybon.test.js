@@ -5,9 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const OLD = ['l', 'attice'].join('');
@@ -19,25 +18,17 @@ const load = async () => {
   return { ...engine, map: engine.loadMap(MAP_PATH) };
 };
 
-const made = [];
-test.after(() => {
-  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
-});
-const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-
-/** A git tree holding `files` ({ path: text }), committed on `main`. */
+/** A scratch git tree holding `files` ({ path: text }), committed on `main` (test/helpers/scratch-git.js). */
 function tree(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rename-feybon-'));
-  made.push(dir);
-  git(dir, 'init', '-q', '-b', 'main');
-  git(dir, 'config', 'user.email', 't@example.com');
-  git(dir, 'config', 'user.name', 't');
-  git(dir, 'config', 'commit.gpgsign', 'false');
-  write(dir, files);
-  git(dir, 'add', '-A');
-  git(dir, 'commit', '-q', '-m', 'base', '--no-verify');
-  return dir;
+  const repo = scratchRepo('rename-feybon-');
+  write(repo.dir, files);
+  repo.git('add', '-A');
+  repo.git('commit', '-q', '-m', 'base', '--no-verify');
+  repos.set(repo.dir, repo);
+  return repo.dir;
 }
+const repos = new Map();
+const git = (dir, ...args) => repos.get(dir).git(...args);
 function write(dir, files) {
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });

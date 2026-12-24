@@ -2,40 +2,26 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { EXCLUDE_MIRRORS } = require('../../helpers/generated-mirrors.js');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
+const load = () => import('../../../tools/rename-feybon-gate.mjs');
 
 /**
- * Laticent is the company; the desktop app is Lattice Studio Desktop (the owner, 2026-12-06,
- * engineering/decisions/2026-12-06-brand-names.md). About ten live files, the home page footer
- * among them, called the desktop app "Laticent".
+ * The brand gate (tools/rename-feybon-gate.mjs, run by build:check). Two checks:
  *
- * This test fails when a tracked text file calls Laticent the desktop app. Dated decision notes
- * and changelogs keep their history, so they are skipped, as is the generated backlog mirror.
+ * 1. Laticent is the company; the desktop app has its own name (the owner, 2026-12-06,
+ *    engineering/decisions/2026-12-06-brand-names.md). About ten live files, the home page footer among them, once
+ *    called the desktop app "Laticent". Blocking.
+ * 2. No old product name outside the rename's allowlist (#4223). Report-only until the rename's S7.
+ *
+ * The old name is built at run time below, so the second check's fixtures hold no literal of it.
  */
-const CLAIMS = [
-	/Laticent(?:<\/[a-z]+>)?,? (?:the |a )?desktop/i,
-	/Laticent desktop/i,
-	/\*\*Laticent\*\* is the editor/i,
-	/Laticent waitlist/i,
-	/Laticent (?:wrapper|app)\b/i,
-	/and the desktop app \(under development\)/i,
-];
-const SKIP = ['engineering/decisions/', 'changelog/', 'CHANGELOG.md'];
-const SELF = 'test/unit/tools/brand-names.test.js';
+const OLD = ['l', 'attice'].join('');
+const Old = OLD[0].toUpperCase() + OLD.slice(1);
 
-/** Every line of `text` that calls Laticent the desktop app, as `file:line: text`. */
-function findClaims(file, text) {
-	const hits = [];
-	text.split('\n').forEach((line, i) => {
-		if (CLAIMS.some((re) => re.test(line))) hits.push(`${file}:${i + 1}: ${line.trim()}`);
-	});
-	return hits;
-}
-
-test('the claim patterns catch each wording the docs used, and pass the company', () => {
+test('the claim patterns catch each wording the docs used, and pass the company', async () => {
+	const { findClaims } = await load();
 	for (const bad of [
 		'Get an email when <span className="x">Laticent</span>, the desktop app,',
 		'The Laticent desktop app (Tauri, not built yet) will live',
@@ -43,33 +29,77 @@ test('the claim patterns catch each wording the docs used, and pass the company'
 		'- **From a desktop app.** **Laticent** is the editor application',
 		'the developer door, the Laticent waitlist.',
 		'// Laticent wrapper, which calls this and is not in this tree',
-		'  it, and the desktop app (under development) that wraps the Lattice engine',
+		`  it, and the desktop app (under development) that wraps the ${Old} engine`,
 	])
 		assert.equal(findClaims('f', bad).length, 1, bad);
 	for (const good of [
 		'Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed',
 		'Copyright 2026 Sharmarke Aden, doing business as Laticent.',
-		'Get an email when Lattice Studio Desktop ships.',
+		`Get an email when ${Old} Studio Desktop ships.`,
 		'**Laticent** — the company that makes it.',
 	])
 		assert.deepEqual(findClaims('f', good), [], good);
 });
 
-test('no live file calls Laticent the desktop app', () => {
-	const files = execFileSync('git', ['ls-files', '*.md', '*.mdx', '*.astro', '*.tsx', '*.ts', '*.css', '*.js', '*.mjs', '*.cjs', '*.json', ...EXCLUDE_MIRRORS], {
-		cwd: ROOT,
-		encoding: 'utf8',
-	})
-		.split('\n')
-		.filter((f) => f && f !== SELF && !SKIP.some((s) => f.startsWith(s)));
-	const hits = [];
-	for (const f of files) {
-		const full = path.join(ROOT, f);
-		if (fs.existsSync(full)) hits.push(...findClaims(f, fs.readFileSync(full, 'utf8')));
+test('no live file calls Laticent the desktop app', async () => {
+	const { gate } = await load();
+	const { claims } = gate(ROOT);
+	assert.deepEqual(claims, [], `Laticent is the company; the desktop app has its own name (engineering/decisions/2026-12-06-brand-names.md). Fix these lines:\n${claims.join('\n')}`);
+});
+
+/** A scratch git tree holding `files`, staged, so the gate reads it as it reads the repo (test/helpers/scratch-git.js). */
+function tree(files) {
+	const repo = scratchRepo('brand-gate-');
+	for (const [rel, text] of Object.entries(files)) {
+		fs.mkdirSync(path.dirname(path.join(repo.dir, rel)), { recursive: true });
+		fs.writeFileSync(path.join(repo.dir, rel), text);
 	}
-	assert.deepEqual(
-		hits,
-		[],
-		`Laticent is the company; the desktop app is Lattice Studio Desktop (engineering/decisions/2026-12-06-brand-names.md). Fix these lines:\n${hits.join('\n')}`,
-	);
+	repo.git('add', '-A');
+	return repo.dir;
+}
+
+test('the old-name check passes a clean tree and the four allowlisted names', async () => {
+	const { gate } = await load();
+	const dir = tree({
+		'a.md': `Feybon, fey-pane, flat-top, latitude. github.com/Laticent/${OLD}, https://${OLD}.style/, --project-name=${OLD}-docs, /home/user/${OLD}\n`,
+	});
+	try {
+		assert.deepEqual(gate(dir), { claims: [], oldNames: [], oldPaths: [] });
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('failing arm: one added old-name line, one old prefix and one old path are each reported', async () => {
+	const { gate, main } = await load();
+	const dir = tree({
+		'clean.md': 'Feybon\n',
+		'added.md': `ok\nnow ${Old} renders it\n`,
+		'b.css': '.lat-pane { }\n',
+		[`assets/${OLD}-x.txt`]: 'ok\n',
+		'pkg.md': `npm i @laticent/${OLD}\n`,
+	});
+	try {
+		const { oldNames, oldPaths } = gate(dir);
+		assert.deepEqual(
+			oldNames.map((l) => l.split(': ')[0]),
+			['added.md:2', 'b.css:1', 'pkg.md:1'],
+			'the package name is not the allowlisted repository name',
+		);
+		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`]);
+		const log = console.log;
+		console.log = () => {};
+		try {
+			assert.equal(main(['--root', dir]), 0, 'report-only: the gate exits 0 while BLOCKING is false');
+			assert.equal(main(['--root', dir, '--blocking']), 1, '--blocking fails on an old name');
+		} finally {
+			console.log = log;
+		}
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the gate holds no literal of the old name', () => {
+	assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'tools/rename-feybon-gate.mjs'), 'utf8'), new RegExp(OLD, 'i'));
 });

@@ -69,7 +69,7 @@ export function resolveSets(map, root) {
 const BINARY = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'icns', 'woff', 'woff2', 'ttf', 'otf', 'eot', 'zip', 'gz', 'tgz', 'br', 'wasm', 'mp3', 'mp4', 'webm', 'mov', 'wav', 'ogg', 'pptx', 'docx', 'xlsx', 'keynote', 'psd', 'sketch', 'heic']);
 
 /** Whether a file reads as text: not a known binary extension, and no NUL byte in its first 8 KB. */
-function isTextFile(full) {
+export function isTextFile(full) {
   if (BINARY.has(path.extname(full).slice(1).toLowerCase())) return false;
   const fd = fs.openSync(full, 'r');
   try {

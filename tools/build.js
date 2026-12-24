@@ -90,6 +90,9 @@ const PREFLIGHT = [
   // dependency-cruiser, so it lives here rather than in the ownership guard. `checkOnly`: it runs
   // in build:check (pre-push and CI) and not in a plain build, which generates nothing it gates.
   { label: 'structure (part loops, layers, plugin boundary)', script: 'check-structure.js', checkOnly: true },
+  // The brand gate (#4223): the desktop app keeps its own name, never the company's (blocking), and no old product name outside
+  // the rename's allowlist (report-only until the rename's S7 makes it blocking). Reads only, so checkOnly.
+  { label: 'brand gate (desktop name, old product name)', script: 'rename-feybon-gate.mjs', checkOnly: true },
 ];
 
 const STEPS = [
