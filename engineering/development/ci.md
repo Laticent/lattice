@@ -70,8 +70,8 @@ nothing.
   slice's files out slowest-first into the lightest leg, from per-file seconds committed
   in `test/integration/shard-weights.json` (node's own `--test-shard` splits by file
   COUNT, which gave legs of 9:43 / 5:42 / 7:05 / 3:51, the slowest 1.49x the mean). A
-  leg still finishes no sooner than its slowest file (export-formats and html-player,
-  about 5.5 min each), which is why the palette sweep is one file per deck
+  leg still finishes no sooner than its slowest file (export-formats 393 s alone,
+  html-player 251 s, at the 2026-12-23 re-bless), which is why the palette sweep is one file per deck
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
   `SHARD=2/5 npm run test:integration:shard`; unset, it runs every file. A new test gets
   the median weight until the weights are re-blessed: time each file alone **with the
