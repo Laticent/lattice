@@ -95,11 +95,11 @@ test('a preview scrolls a slide link to the slide with that id, else to the slid
 // Press and hold (frame-agents.mjs `linkGuardAgent`): Safari's link menu does not reach a link in the srcdoc preview, so
 // the frame shows the address itself. A touch held still for 500 ms shows it, and the lift opens nothing; a finger that
 // moves, and a mouse, show nothing. On a fake clock, so no test waits out the hold.
-async function holdPage(host) {
+async function holdPage(host, extra = '') {
   const { JSDOM } = await import('jsdom');
   const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
   const dom = new JSDOM(
-    '<!doctype html><body><section data-lattice-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a></section></body>',
+    `<!doctype html><body><section data-lattice-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a>${extra}</section></body>`,
     { runScripts: 'outside-only' },
   );
   const win = dom.window;
@@ -307,4 +307,47 @@ test('a plain click in a page-hosted preview shows the address for Open; modifie
   const plain = await holdPage({ show: () => {}, hide: () => {} });
   plain.win.document.getElementById('web').dispatchEvent(new plain.win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
   assert.equal(plain.opened.length, 1, 'a page that does not ask for the bubble keeps one-click-opens');
+});
+
+// ONE RULE FOR SHOW OR OPEN: the page (link-press.ts) decides by `tapShowsAddress`; the frame script carries its own
+// copy. Every click of the table must agree: the frame shows the bubble exactly when the predicate says show.
+test('the frame shows the address exactly when tapShowsAddress says so, for every click and link kind', async () => {
+  const { tapShowsAddress } = await import('../../../lib/core/link-open.mjs');
+  const links = [
+    ['web', 'https'],
+    ['mail', 'mailto'],
+    ['tel', 'tel'],
+    ['slide', 'slide'],
+  ];
+  const extra = '<a id="mail" href="mailto:a@example.com">m</a><a id="tel" href="tel:+15550100">t</a><a id="slide" href="#2">s</a>';
+  const clicks = [{ detail: 1 }, { detail: 0 }, { detail: 2 }, { detail: 1, button: 1 }, ...['ctrlKey', 'metaKey', 'shiftKey', 'altKey'].map((k) => ({ detail: 1, [k]: true }))];
+  let checked = 0;
+  for (const [id, kind] of links) {
+    for (const init of clicks) {
+      let shown = 0;
+      const p = await holdPage({ tapShows: true, show: () => shown++, hide: () => {} }, extra);
+      const ev = { button: 0, ...init };
+      p.win.document.getElementById(id).dispatchEvent(new p.win.MouseEvent('click', { bubbles: true, cancelable: true, ...ev }));
+      assert.equal(shown === 1, tapShowsAddress(ev, kind), `${id} ${JSON.stringify(init)}`);
+      checked++;
+    }
+  }
+  assert.equal(checked, 32);
+});
+
+// A bubble the page draws for a frame's tap goes away on a key in the frame (the arrows move slides) and when the
+// frame's document leaves (a re-render), so Open never waits over a link that is gone.
+test('a key or the frame leaving puts the page-drawn tap bubble away', async () => {
+  let hides = 0;
+  const p = await holdPage({ tapShows: true, show: () => {}, hide: () => hides++ });
+  const a = p.win.document.getElementById('web');
+  const tap = () => a.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  tap();
+  p.win.document.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(hides, 1, 'a key left the bubble up');
+  p.win.document.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(hides, 1, 'a key with no bubble up must not hide again');
+  tap();
+  p.win.dispatchEvent(new p.win.Event('pagehide'));
+  assert.equal(hides, 2, 'the frame leaving left the bubble up');
 });

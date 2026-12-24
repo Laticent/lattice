@@ -16,7 +16,7 @@
 // Measured against per-link hit boxes and a real-link overlay: engineering/decisions/2026-12-20-preview-link-taps.md.
 
 import { COLLAGE_TAP_SLOP } from '../../../lib/core/collage-tap.mjs';
-import { guardHandOff, handOffLink, openLinkHref } from '../../../lib/core/link-open.mjs';
+import { guardHandOff, handOffLink, openLinkHref, tapShowsAddress } from '../../../lib/core/link-open.mjs';
 import { linkAt, linkLabel } from './link-host.js';
 import { hideLinkTip, linkTipShown, showLinkTip } from './link-tip.js';
 
@@ -92,8 +92,8 @@ export function attachLinkPress(surface: HTMLElement, opts: LinkPressOptions): L
 		if (!h) return;
 		e.preventDefault();
 		if (h.kind === null) return; // a refused address is taken, and opens nothing
-		// Any modifier is the reader asking to go now, as #4352's rule opens every modifier click.
-		if (h.kind === 'slide' || opts.mode === 'open' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+		// Present opens; so do a slide link and any modifier click, as #4352's rule opens every modifier click.
+		if (opts.mode === 'open' || !tapShowsAddress(e, h.kind)) {
 			hide();
 			go(h);
 			return;

@@ -106,7 +106,7 @@ async function expectSafeLinks(frame: Frame) {
 async function openViaBubble(page: Page, context: BrowserContext, frame: Frame, referers: string[]) {
 	const shown = context.waitForEvent('page', { timeout: 1_500 }).catch(() => null);
 	await frame.locator(`a[href="${WEB}"]`).click();
-	const open = page.locator('[data-lat-link-open]');
+	const open = page.locator('[data-link-open]');
 	await expect(open).toBeVisible();
 	await expect(page.locator('[data-lat-link-tip]')).toContainText(WEB);
 	expect(await shown, 'a plain tap opened the link before Open').toBeNull();

@@ -67,6 +67,11 @@ every slideshow. **Two taps, never a waiting window, where a deck is being made*
 editor, with Ctrl/Cmd-click as the one-step path on a computer. No double tap. A swipe or pinch that starts on a link
 never opens it (measured, 2026-12-20-preview-link-taps.md).
 
+The bubble with Open is reachable without a pointer: focus moves to Open when it shows (a screen reader reads
+"Link: <address>", then Open), Escape closes it and gives focus back, and any other key, such as an arrow that moves the
+slide, puts it away, so Open never waits over a link that is gone (checker review of #4533). Page and frame decide show
+or open by one predicate, `link-open.mjs` `tapShowsAddress`; a unit test holds the frame's copy to it.
+
 ## Recommendation and cost
 
 **Take the model above.** It is the editors' rule in the editor and the slideshows' rule in Present, so neither

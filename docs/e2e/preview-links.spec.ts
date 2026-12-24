@@ -14,7 +14,7 @@ import { enterPresent, expect, gotoStudio, isPhone, LIVE_PREVIEW, railButtons, t
 // a swipe. Never an event dispatched on the frame's document: that skips the `pointer-events: none` box and
 // hit-testing, the false positive the chart-detail record documents (2026-07-22-chart-detail-studio-preview.md).
 
-const WEB = 'https://example.com/lattice';
+const WEB = 'https://example.com/docs';
 const DECK = ['---', 'marp: true', '---', '', '# The first slide', '', 'No links here.', '', '---', '', '# Links here', '', `- [the web page](${WEB})`, '- [to slide one](#1)', '- [an email](mailto:team@example.com)', '- plain words to start a swipe on', ''].join('\n');
 const PRESENTED = '[aria-label="Presented slide"] iframe.live';
 
@@ -81,7 +81,7 @@ async function openFromBubble(page: Page, context: BrowserContext, referers: str
 	const early = await opens(context, referers, tap, 1_500);
 	expect(early, 'a tap in the preview opened the link before Open').toBeNull();
 	await expect(page.locator('[data-lat-link-tip]')).toContainText(WEB);
-	return opens(context, referers, () => page.locator('[data-lat-link-open]').click());
+	return opens(context, referers, () => page.locator('[data-link-open]').click());
 }
 
 async function studioOnLinks(page: Page) {
@@ -121,7 +121,7 @@ test.describe('links on a live slide', () => {
 		await page.mouse.move(p.x - 4, p.y);
 		await page.mouse.move(p.x, p.y);
 		await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB);
-		await expect(page.locator('[data-lat-link-open]')).toHaveCount(0);
+		await expect(page.locator('[data-link-open]')).toHaveCount(0);
 		for (const mod of ['Control', 'Meta'] as const) {
 			const got = await opens(context, referers, async () => {
 				await page.keyboard.down(mod);
@@ -205,7 +205,7 @@ test.describe('links on a live slide', () => {
 		});
 		await studioOnLinks(page);
 		// The hand-off guard is up from load, before any live session could join (link-open.mjs `guardHandOff`).
-		expect(await page.evaluate(() => (window as unknown as { __latticeHandOffGuard?: boolean }).__latticeHandOffGuard)).toBe(true);
+		expect(await page.evaluate(() => (window as unknown as { __linkHandOffGuard?: boolean }).__linkHandOffGuard)).toBe(true);
 		// What a live session puts on the page once it joins: its "leave this page?" guard, and its peer library's listener
 		// that LEAVES THE ROOM on `beforeunload` (trystero room.mjs). Neither may run for a hand-off.
 		await page.evaluate(() => {
@@ -230,10 +230,10 @@ test.describe('links on a live slide', () => {
 		// In the preview the tap shows the address with Open; Open hands it to the mail app.
 		await (info.project.use.hasTouch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
 		await expect(page.locator('[data-lat-link-tip]')).toContainText('team@example.com');
-		await page.locator('[data-lat-link-open]').click();
+		await page.locator('[data-link-open]').click();
 		// The hand-off ran: the page is marked for its second (link-open.mjs `handOffLink`) on every engine; Chromium and
 		// Gecko also show the anchor click itself (WebKit's patched prototype is not the one its `click()` calls).
-		expect(await page.evaluate(() => (window as unknown as { __latticeHandingOff?: boolean }).__latticeHandingOff)).toBe(true);
+		expect(await page.evaluate(() => (window as unknown as { __linkHandingOff?: boolean }).__linkHandingOff)).toBe(true);
 		if (browserName !== 'webkit') await expect.poll(() => page.evaluate(() => (window as unknown as { __handedOff: string[] }).__handedOff)).toEqual(['mailto:team@example.com']);
 		await expect(page.frameLocator(LIVE_PREVIEW).locator('h1')).toHaveText('Links here');
 		expect(page.url()).toBe(at);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameSettled, linkAt } from './link-host.js';
 import { attachLinkPress } from './link-press';
-import { hideLinkTip } from './link-tip.js';
+import { hideLinkTip, linkTipShown, showLinkTip } from './link-tip.js';
 
 // A tap, a click and a hover on a link in a slide frame that takes no pointer events (the Studio preview, Present).
 // GUARDS of the dispatch, not verification: jsdom has no hit-testing, so the frame here is a stand-in whose
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 const bubble = () => document.querySelector<HTMLElement>('[data-lat-link-tip]');
-const openButton = () => document.querySelector<HTMLButtonElement>('[data-lat-link-open]');
+const openButton = () => document.querySelector<HTMLButtonElement>('[data-link-open]');
 
 describe('link-host', () => {
 	it('maps a viewport point through the frame scale onto the link', () => {
@@ -185,5 +185,46 @@ describe('link-press', () => {
 		expect(openButton(), 'a hover took the tap bubble away').not.toBeNull();
 		h.dispose();
 		expect(bubble()).toBeNull();
+	});
+});
+
+describe('link-tip: the bubble with Open', () => {
+	afterEach(() => {
+		hideLinkTip();
+		document.body.innerHTML = '';
+	});
+
+	it('takes focus on Open, names the address for a screen reader, and Escape puts it away and gives focus back', () => {
+		const before = document.createElement('button');
+		document.body.appendChild(before);
+		before.focus();
+		const open = vi.fn();
+		showLinkTip('https://example.com/docs', 100, 100, { open });
+		const tip = document.querySelector('[data-lat-link-tip]') as HTMLElement;
+		expect(tip.getAttribute('aria-label')).toBe('Link: https://example.com/docs');
+		expect(document.activeElement?.hasAttribute('data-link-open')).toBe(true);
+		document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+		expect(linkTipShown()).toBe(true);
+		document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		expect(linkTipShown()).toBe(false);
+		expect(document.activeElement).toBe(before);
+		expect(open).not.toHaveBeenCalled();
+	});
+
+	it('any other key (an arrow moves the slide) puts it away; a bubble without Open takes no focus', () => {
+		showLinkTip('https://example.com/docs', 100, 100, { open: () => {} });
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+		expect(linkTipShown()).toBe(true);
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		expect(linkTipShown()).toBe(false);
+		showLinkTip('https://example.com/docs', 100, 100);
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('a frame\'s bubble names the address itself, escaped, not the frame\'s raw label', () => {
+		(window as unknown as { __latLinkTip: { show: (l: string, x: number, y: number, o: { href: string }) => void } }).__latLinkTip.show('raw', 10, 10, { href: 'https://example.com/a\u202Eb' });
+		const text = document.querySelector('[data-lat-link-tip] span')?.textContent ?? '';
+		expect(text).not.toBe('raw');
+		expect(text).not.toContain('\u202E');
 	});
 });
