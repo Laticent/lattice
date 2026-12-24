@@ -1,7 +1,4 @@
 import * as React from "react"
-import { finePointer, isTextField } from "@/components/ui/keyboard-inset"
-
-export { isTextField }
 
 /**
  * Whether handing focus back to `el` can raise a touch screen's software keyboard: `el` is editable
@@ -234,4 +231,18 @@ export function resetLastInput(): void {
   viaKeyboard = false
   lastTapped = null
   tappedAt = Number.NEGATIVE_INFINITY
+}
+
+/** Whether typing goes into `el`: a tap on it raises a phone's keyboard. A radio, a checkbox or a swatch does not. */
+export function isTextField(el: HTMLElement): boolean {
+  // The nearest `contenteditable` decides: a button in Compose's slide bar (`contenteditable=false`) inside the editor is
+  // not text. (`isContentEditable` says the same in a browser; the walk also serves jsdom, which lacks it.)
+  const host = el.closest("[contenteditable]")
+  if (el.isContentEditable || (host && host.getAttribute("contenteditable") !== "false")) return true
+  if (el instanceof HTMLTextAreaElement) return !el.readOnly
+  return el instanceof HTMLInputElement && !el.readOnly && !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(el.type)
+}
+
+export function finePointer(): boolean {
+  return !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
 }

@@ -1,23 +1,9 @@
 import * as React from 'react';
+import { finePointer, isTextField } from '@/components/ui/focus-return';
 
 // The software keyboard's inset (`--kb`) and the visible height (`--vvh`), from `visualViewport`, behind ONE refcounted
 // listener. Moved out of ui/panel.tsx (2026-12-18) so the toaster (ui/sonner.tsx) shares it without pulling the panel
 // module into a route's eager JS; panel.tsx re-exports it, and its notes there say why it is refcounted.
-
-// These two live here, not in focus-return, so a page that only needs the inset does not load that module.
-/** Whether typing goes into `el`: a tap on it raises a phone's keyboard. A radio, a checkbox or a swatch does not. */
-export function isTextField(el: HTMLElement): boolean {
-	// The nearest `contenteditable` decides: a button in Compose's slide bar (`contenteditable=false`) inside the editor is
-	// not text. (`isContentEditable` says the same in a browser; the walk also serves jsdom, which lacks it.)
-	const host = el.closest('[contenteditable]');
-	if (el.isContentEditable || (host && host.getAttribute('contenteditable') !== 'false')) return true;
-	if (el instanceof HTMLTextAreaElement) return !el.readOnly;
-	return el instanceof HTMLInputElement && !el.readOnly && !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(el.type);
-}
-
-export function finePointer(): boolean {
-	return !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-}
 
 /**
  * THE KEYBOARD INSIDE A FRAME. A page in an iframe is never told about the software keyboard: its `visualViewport` is the
