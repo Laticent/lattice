@@ -48,6 +48,7 @@ import { exitFullscreen, fullscreenSupported, isFullscreen, toggleFullscreen, wa
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
 import { useLandscapePhone } from '../../lib/use-breakpoint';
 import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
+import { attachLinkPress } from '../../playground/link-press';
 import { SLIDE_SEP } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -2557,6 +2558,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// that changes every slide.
 	const navRef = React.useRef({ goNext, goPrev, wake, overviewOpen });
 	navRef.current = { goNext, goPrev, wake, overviewOpen };
+	// For the link taps (link-press.ts, attached with the gesture layer below): the lens pairs map a slide link's number
+	// to this view's slide, and `clamped` is the slide the console is on.
+	const linkNavRef = React.useRef({ pairs: [] as Array<{ index: number }>, setIdx, clamped });
+	linkNavRef.current = { pairs: projection.status === 'ok' ? projection.pairs : [], setIdx, clamped };
+	const linkPressRef = React.useRef<ReturnType<typeof attachLinkPress> | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the slide is the trigger; a bubble for the last slide's link closes
+	React.useEffect(() => {
+		linkPressRef.current?.hide();
+	}, [clamped]);
 	React.useEffect(() => {
 		const surface = backdropRef.current;
 		if (!open || !surface) return;
@@ -2564,7 +2574,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			viewport: () => cardRef.current,
 			target: () => cardRef.current?.querySelector<HTMLElement>('[aria-label="Presented slide"]') ?? null,
 			onNav: (action) => { if (action === 'next') navRef.current.goNext(); else if (action === 'prev') navRef.current.goPrev(); },
-			onZoom: paintZoomBadge,
+			onZoom: (scale) => {
+				paintZoomBadge(scale);
+				linkPressRef.current?.hide();
+			},
 			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
 			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
 			// `window.event` here rather than passed by the controller: preview-zoom ships in the Studio's eager bundle,
@@ -2588,11 +2601,35 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const presentedFrame = () => cardRef.current?.querySelector<HTMLIFrameElement>('[aria-label="Presented slide"] iframe.live');
 		const linkHoldOff = attachLinkHold(surface, presentedFrame);
 		const cardHoldOff = cardShown && cardRef.current ? attachLinkHold(cardRef.current, presentedFrame) : null;
+		// A TAP OR CLICK ON A LINK OPENS IT, as in every slideshow (owner, 2026-12-20, "yes to links in Present";
+		// 2026-12-23, "Edit shows, present opens"): the layer hit-tests the tap into the frame (link-press.ts) and opens
+		// it by #4352's rule. A slide link moves to that slide when this view presents it. The card too, while it owns
+		// the gestures (a chart slide). engineering/decisions/2026-12-23-link-gesture-model.md.
+		const pressOpts = {
+			frame: presentedFrame,
+			mode: 'open' as const,
+			slideArea: () => cardRef.current,
+			hover: true,
+			// The slide the console is on: a tap while the frame still shows the last one hits nothing.
+			expect: () => linkNavRef.current.clamped,
+			inert: () => navRef.current.overviewOpen,
+			onSlide: (id: string) => {
+				if (!/^\d+$/.test(id)) return;
+				const k = linkNavRef.current.pairs.findIndex((p) => p.index === Number(id) - 1);
+				if (k >= 0) linkNavRef.current.setIdx(k);
+			},
+		};
+		const linkPress = attachLinkPress(surface, pressOpts);
+		const cardPress = cardShown && cardRef.current ? attachLinkPress(cardRef.current, pressOpts) : null;
+		linkPressRef.current = linkPress;
 		return () => {
 			zoomRef.current = null;
 			handle.dispose();
 			linkHoldOff();
 			cardHoldOff?.();
+			linkPressRef.current = null;
+			linkPress.dispose();
+			cardPress?.dispose();
 		};
 		// `paintZoomBadge` is `useCallback([])` — stable, so this still attaches once
 		// per open rather than re-binding (and dropping) an in-flight gesture.
@@ -2867,6 +2904,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const tapClick = (e: React.MouseEvent) => {
 		const g = gestureRef.current;
 		gestureRef.current = null;
+		// A tap that opened a link on the slide (link-press.ts) is the link's, not a show-or-hide of the controls.
+		if (e.nativeEvent.defaultPrevented) return;
 		if (!immersive) return;
 		if (g?.mouse && performance.now() - g.t < TAP_WINDOW_MS) return;
 		if ((e.target as Element).closest?.('button, a, input, [role="menu"], [role="dialog"] [role="dialog"]')) return;
@@ -3182,10 +3221,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// swipe/arrow DELIVERY surface, so the slide is a non-interactive poster and taps
 						// pass straight through to the gesture layer behind. This preserves the prior
 						// hoisted-host model, whose slot was ALSO pointer-events-none — not a regression.
-						// Tradeoff, by design: in-slide links and the video-bridge lightbox do NOT fire in
-						// Present (single-slide-render clears the iframe's inline pointer-events on reveal,
-						// so it inherits `none` from this card); that interactivity lives in the editor
-						// preview, not the delivery view.
+						// The frame inherits `none` from this card (single-slide-render clears the iframe's inline
+						// pointer-events on reveal). LINKS still open: the gesture layer hit-tests a tap into the frame
+						// (link-press.ts; owner 2026-12-20, "yes to links in Present"). The video-bridge lightbox does
+						// not fire here; that stays the editor preview's.
 						// The card is a SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
 						// background of its own. The engine draws the slide's edge and corner; the card
 						// adds only the lift shadow. A fixed

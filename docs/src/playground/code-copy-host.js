@@ -3,8 +3,9 @@
 // The Studio's live preview sits in a `pointer-events-none` box, so a click never reaches the copy
 // buttons the runtime draws inside the frame. The Studio hit-tests the tap itself, as `tapVideoAt`
 // and `tapCollageAt` do, and runs the frame's copy with the PARENT's navigator: the click's user
-// activation belongs to this page, and so does a clipboard permission. Hosts whose frame does take
-// clicks (the Playground, Present) need none of this: the buttons handle their own clicks.
+// activation belongs to this page, and so does a clipboard permission. A host whose frame takes
+// clicks (the Playground) needs none of this: the buttons handle their own clicks. Present's frame
+// takes none either, and Present forwards only links (link-press.ts).
 //
 // Nothing crosses the boundary but the button the tap landed on; the copy builds its payload from
 // the block's own text (no markup is written here, HARD RULE #22).

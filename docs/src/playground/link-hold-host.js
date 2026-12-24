@@ -17,7 +17,7 @@
 // every page shares (link-tip.js).
 
 import { frameGeom } from './frame-geom.js';
-import { hideLinkTip, hideLinkTipSoon, linkTipShown, showLinkTip } from './link-tip.js';
+import { hideLinkTip, hideLinkTipSoon, linkTipContains, linkTipShown, showLinkTip } from './link-tip.js';
 
 const HOLD_MS = 500;
 const SLOP = 10;
@@ -237,7 +237,8 @@ export function attachLinkHold(surface, getFrame) {
 	};
 	// Any press elsewhere on the page puts the bubble away: a tap on Present, a menu, the editor.
 	const onPagePress = (e) => {
-		if (linkTipShown() && !surface.contains(e.target)) hideLinkTip();
+		// A press on the bubble's own Open button is the bubble's (link-tip.js), not a press elsewhere.
+		if (linkTipShown() && !surface.contains(e.target) && !linkTipContains(e.target)) hideLinkTip();
 	};
 	const opts = { capture: true };
 	surface.addEventListener('pointerdown', onDown, opts);

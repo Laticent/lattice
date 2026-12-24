@@ -7,14 +7,19 @@
 // Playground's bubble had a different look). A frame with no host, such as one whose page never loaded this
 // module, falls back to a bubble of its own in the same shape.
 
+import { handOffLink, openLinkHref } from '../../../lib/core/link-open.mjs';
+
 let tip = null;
 let tipT = 0;
+let outside = null;
 
 /** Put the bubble away now. */
 export function hideLinkTip() {
 	clearTimeout(tipT);
 	tip?.remove();
 	tip = null;
+	if (outside) document.removeEventListener('pointerdown', outside, true);
+	outside = null;
 }
 
 /** Put the bubble away after `ms`, unless it is shown again first. */
@@ -28,22 +33,55 @@ export function linkTipShown() {
 	return tip !== null;
 }
 
+/** Whether a node is inside the bubble: a press on its Open button is the bubble's, not a press elsewhere. */
+export function linkTipContains(node) {
+	return Boolean(tip && node && tip.contains(node));
+}
+
 /**
  * Show `label` (the link's address) above the point, or below it near the top edge, kept inside the viewport.
  * Text only: the label is the deck's, so it never becomes markup.
+ *
+ * With `opts.open`, the bubble also carries an **Open** button and takes the pointer: a tap on a link in a preview
+ * someone is writing shows where it goes, and opens only on Open (owner, 2026-12-23, "Edit shows, present opens";
+ * engineering/decisions/2026-12-23-link-gesture-model.md). `open` runs inside the button's own click, so the new tab
+ * carries this page's user activation.
  * @param {string} label
  * @param {number} x  client x on this page
  * @param {number} y  client y on this page
+ * @param {{ open?: () => void }} [opts]
  */
-export function showLinkTip(label, x, y) {
+export function showLinkTip(label, x, y, opts = {}) {
 	hideLinkTip();
 	if (!label) return;
+	const open = typeof opts.open === 'function' ? opts.open : null;
 	tip = document.createElement('div');
-	tip.setAttribute('role', 'tooltip');
+	tip.setAttribute('role', open ? 'group' : 'tooltip');
+	if (open) tip.setAttribute('aria-label', 'Link');
 	tip.setAttribute('data-lat-link-tip', '');
-	tip.className = 'lx-ui pointer-events-none fixed z-(--z-popup) max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md';
+	tip.className = `lx-ui ${open ? 'flex items-center gap-2' : 'pointer-events-none'} fixed z-(--z-popup) max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md`;
 	tip.style.cssText = 'left:0;top:0;visibility:hidden;overflow-wrap:anywhere';
-	tip.textContent = label;
+	if (open) {
+		const text = document.createElement('span');
+		text.className = 'min-w-0';
+		text.textContent = label;
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.textContent = 'Open';
+		b.setAttribute('data-lat-link-open', '');
+		b.className = 'shrink-0 rounded-sm border px-2 py-0.5 font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]';
+		b.addEventListener('click', (e) => {
+			e.stopPropagation();
+			hideLinkTip();
+			open();
+		});
+		tip.append(text, b);
+		// A press anywhere else puts a bubble that waits for Open away: the editor, a menu, another slide.
+		outside = (e) => {
+			if (!tip?.contains(e.target)) hideLinkTip();
+		};
+		document.addEventListener('pointerdown', outside, true);
+	} else tip.textContent = label;
 	document.body.appendChild(tip);
 	const w = tip.offsetWidth;
 	const h = tip.offsetHeight;
@@ -54,4 +92,19 @@ export function showLinkTip(label, x, y) {
 	tip.style.visibility = 'visible';
 }
 
-if (typeof window !== 'undefined') window.__latLinkTip = { show: showLinkTip, hide: hideLinkTip };
+/**
+ * The bubble a preview FRAME asks for (lib/core/frame-agents.mjs `linkGuardAgent`). A frame passes `{ href }`, never
+ * a function: the address is opened HERE, by #4352's rule (lib/core/link-open.mjs), inside the Open button's click on
+ * this page, so the new tab carries this page's user activation. `tapShows`: a frame's plain tap on a link shows this
+ * bubble with Open instead of opening (owner, 2026-12-23, "Edit shows, present opens").
+ * @param {string} label
+ * @param {number} x
+ * @param {number} y
+ * @param {{ href?: string }} [opts]
+ */
+function showForFrame(label, x, y, opts = {}) {
+	const href = typeof opts.href === 'string' ? opts.href : null;
+	showLinkTip(label, x, y, href ? { open: () => openLinkHref(href, { win: window }) === 'handoff' && handOffLink(href) } : {});
+}
+
+if (typeof window !== 'undefined') window.__latLinkTip = { show: showForFrame, hide: hideLinkTip, contains: linkTipContains, tapShows: true };
