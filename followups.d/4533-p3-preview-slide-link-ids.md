@@ -2,8 +2,9 @@
 origin: 4533
 priority: P3
 recorded: 2026-12-24
-area: studio
+area: website
 severity: low
+deferred: large — resolving a heading id or a section id needs the rendered deck's ids on the parent side for every one-slide frame (Studio and Present), a new index the previews do not build today
 swimlane: engineering/decisions/2026-12-20-preview-link-taps.md
 source: https://github.com/Laticent/lattice/pull/4533
 ---
