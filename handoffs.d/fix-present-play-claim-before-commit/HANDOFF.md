@@ -7,9 +7,8 @@ role: worker
 desk: none
 tags: []
 line: present-play-gap
-state: handed off
-reason: usage
-updated: 2026-12-24T14:33:28Z
+state: working
+updated: 2026-12-24T14:49:22Z
 budget: 0 agent runs (Opus)
 goal: Fix the Play claim dropped in the gap, with
 waits_on: none
