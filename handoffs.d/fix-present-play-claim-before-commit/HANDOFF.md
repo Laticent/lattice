@@ -7,8 +7,9 @@ role: worker
 desk: none
 tags: []
 line: present-play-gap
-state: working
-updated: 2026-12-24T14:24:58Z
+state: handed off
+reason: usage
+updated: 2026-12-24T14:33:28Z
 budget: 0 agent runs (Opus)
 goal: Fix the Play claim dropped in the gap, with
 waits_on: none
@@ -16,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-8e591296: present-play-claim.ts + unit failing arm + changeset. Draft PR #4527. CI repeat runs 51602649975 (repeat 20, 4 workers) and 51602698934 (repeat 20 alone) in flight. Checker plan review asks for 60 runs per arm and an instrumented probe on the fix.
+Fix 8e591296 is pushed in draft PR #4527, with a unit failing arm and a changeset. CI repeat on the fix: 51602649975 (repeat=20, 4 workers) passed 20/20 on desktop; 51602698934 (repeat=20 alone) was still running. Instrumented probe on the fix: branch probe/play-gap-fixed, runs 51605320568 and 51605366091 (repeat=20, 4 workers each). A probe test that hits the gap ordering prints a PGGAP log and writes pg-GAP.log. Before the fix the rate was 2 failures in 40 (51594545470, 51597737159). Stopped at usage 97%.
 
 ## Open questions
 None.
