@@ -9,9 +9,9 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T20:48:12Z
+updated: 2026-12-24T20:50:32Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
-goal: Tap a link - preview shows its address with Open, Present opens it
+goal: Tappable links in the Studio preview and Present
 waits_on: none
 unblocks: none
 ---
