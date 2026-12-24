@@ -288,7 +288,7 @@ test('@gecko Studio Compose: a click into the text, then the app scrolling the p
 	const { host } = await openCompose(page);
 	// Clicking into Compose makes the Studio scroll the active slide into view about 10 ms later. The pointer then
 	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's scroll is
-	// made from script 10 ms after the click, scheduled IN the page by the click itself: made from the test after
+	// made from script 10 ms after the press, scheduled IN the page by the press itself: made from the test after
 	// `click()` returned, it landed past the press's 1.2 s veto (INTENT_MS) when a loaded runner was slow to answer,
 	// and the hover path then rightly counted it (5 runs in 10 on CI at 4 workers, desktop and Gecko, 2026-12-24).
 	await host.evaluate((el) => {
@@ -299,7 +299,8 @@ test('@gecko Studio Compose: a click into the text, then the app scrolling the p
 			el.addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(() => (w.__shownAfterClick = count()))), { once: true });
 			el.scrollTop = el.scrollTop + 700;
 		};
-		document.addEventListener('click', () => setTimeout(appScroll, 10), { capture: true, once: true });
+		// From the press, the veto's own clock (`notePress` stamps it on `pointerdown`), not the click after the release.
+		document.addEventListener('pointerdown', () => setTimeout(appScroll, 10), { capture: true, once: true });
 	});
 	await host.locator('.ProseMirror p').first().click();
 	const shownAfterClick = () => page.evaluate(() => (window as unknown as { __shownAfterClick?: number }).__shownAfterClick ?? -1);
