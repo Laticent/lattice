@@ -9,9 +9,9 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T20:45:51Z
+updated: 2026-12-24T20:48:12Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
-goal: A tap on a link shows its address with Open in the preview (Studio, Playground) and opens in Present (owner, 2026-12-23)
+goal: Tap a link - preview shows its address with Open, Present opens it
 waits_on: none
 unblocks: none
 ---
@@ -38,7 +38,7 @@ None.
 2. **P1 · `npm run look` at 1440/820/390, the code checker's review, the card**
    - why: pre-merge-card.md §Pre-merge card
    - where: PR #4533
-   - done when: the 🚦 card is posted with the owner's iPhone, iPad and Windows steps (rows 8, 11, 12, 16, 18)
+   - done when: the 🚦 card is on #4533 with the owner's device steps
    - evidence: card + artifacts
    - verify: `npm run queue:precheck`, then `npm run card`
 
