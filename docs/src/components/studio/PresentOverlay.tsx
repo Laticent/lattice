@@ -57,6 +57,7 @@ import { PresentRail } from './PresentRail';
 import { presentPageRuns } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
+import { type PlayClaim, playClaimStep } from './present-play-claim';
 import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
@@ -1310,20 +1311,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// started again on what is up now.
 	const narrationIdxRef = React.useRef(narration.idx);
 	narrationIdxRef.current = narration.idx;
-	const playForRef = React.useRef<{ idx: number; track: typeof reader.track } | null>(null);
+	// The decision is `playClaimStep` (present-play-claim.ts), which also says why a claim outlives an `autoplay` that is
+	// still off: the effects of a commit made before the press can run before the press's own commit.
+	const playForRef = React.useRef<PlayClaim<typeof reader.track> | null>(null);
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
-		const same = narration.idx === want.idx && reader.track === want.track;
-		if (!autoplayRef.current || (reader.playing && same && want.idx === clamped)) {
-			playForRef.current = null;
-			return;
-		}
-		// `reader.playing` can still be the torn-down read's on the commit the new record lands
-		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
-		if (same || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		const step = playClaimStep(want, { narrationIdx: narration.idx, clamped, track: reader.track, playing: reader.playing, autoplay: autoplayRef.current, handOff: autoAdvanceRef.current || holdingRef.current });
+		if (step === 'wait') return;
 		playForRef.current = null;
-		readerRef.current.play();
+		if (step === 'replay') readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
@@ -2113,7 +2110,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// slide when its projection lands a frame before the click: the swap's new text commits with
 			// the Play and rebuilds the reader under it. So remember which record and which track this
 			// Play was for; the effect after the reader replays it if either is replaced first (#904).
-			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track };
+			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track, live: false };
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
