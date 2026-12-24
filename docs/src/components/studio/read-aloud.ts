@@ -782,6 +782,7 @@ export function useReadAloud(
 		// Only a Play held for the track just built starts; one held for a track that never committed is dropped.
 		const held = pendingPlayRef.current;
 		pendingPlayRef.current = null;
+		{ const w = window as unknown as { __pg?: string[] }; (w.__pg ??= []).push(`${Math.round(performance.now())} ra-build cues=${track.cues.length} held=${held ? held === track : 'none'}`); }
 		if (held === track) playRef.current();
 		return () => {
 			// Slide nav (new track) or unmount: tear down the engine AND reset the visible
@@ -1108,6 +1109,7 @@ export function useReadAloud(
 	resumeClockedFromCurrentRef.current = resumeClockedFromCurrent;
 
 	const play = React.useCallback(() => {
+		{ const w = window as unknown as { __pg?: string[] }; (w.__pg ??= []).push(`${Math.round(performance.now())} ra-play built=${builtTrackRef.current === track} cues=${track.cues.length} paused=${pausedRef.current} reader=${!!readerRef.current}`); }
 		// The engine is still the previous track's: hold the Play for the effect that builds this one,
 		// for THIS track only. The audio unlock below must still run inside the tap, so a held Play
 		// unlocks first: on iPhone a context resumed later, from an effect, can stay muted.

@@ -77,6 +77,7 @@ import { buildStageDocument } from './studio-stage';
 // reader-facing lens switch that actually RESHAPES the deck (meet the reader where
 // they want to go) and real slide navigation (←/→/Space). The slide is the live
 // engine render.
+const __pg = (...a: unknown[]) => { const w = window as unknown as { __pg?: string[] }; (w.__pg ??= []).push([Math.round(performance.now()), ...a].join(' ')); };
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // Stable empty identities. Both feed memo/state comparisons that run on the audio thread —
@@ -757,6 +758,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// when both reflect the live state. `autoAdvanceRef` is true across the whole
 	// between-slides hand-off — the window the plain `!playingRef` guard used to miss.
 	const autoplayRef = React.useRef(false);
+	if (autoplayRef.current !== autoplay) __pg('autoplay->', autoplay);
 	autoplayRef.current = autoplay;
 	const autoAdvanceRef = React.useRef(false);
 	// CONTINUOUS PLAY SURVIVES NAVIGATION. Once Play is pressed (`autoplay` on) a prev, next, jump, rail or overview
@@ -776,6 +778,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	carryPlayRef.current = () => {
 		const self = selfAdvanceRef.current;
 		selfAdvanceRef.current = false;
+		__pg('carryPlay', `auto=${autoplayRef.current}`);
 		if (!autoplayRef.current) return false;
 		manualArrivalRef.current = !self;
 		autoAdvanceRef.current = true;
@@ -792,6 +795,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// biome-ignore lint/correctness/useExhaustiveDependencies: navigation trigger (slide/lens); narrationAt read via ref so a projection landing doesn't re-fire this.
 	React.useEffect(() => {
 		const next = narrationAtRef.current(clamped);
+		__pg('nav-eff', `clamped=${clamped}`, `len=${next.text.length}`);
 		setNarration((n) => (n.idx === clamped && n.text === next.text && n.emphasis === next.emphasis ? n : { idx: clamped, ...next }));
 		// Moving the deck ends a bookend that is speaking, or waiting to: the presenter chose a
 		// slide, and the greeting or closing does not come back (it has been used up).
@@ -809,6 +813,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// once `projected` has landed, so autoplay loses nothing by skipping the in-place swap.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: projection-landing upgrade; reads clamped/narrationAt/intent via refs by design.
 	React.useEffect(() => {
+		__pg('proj-upgrade', `playing=${playingRef.current}`, `auto=${autoplayRef.current}`, `adv=${autoAdvanceRef.current}`);
 		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current) return;
 		setNarrationText(narrationAtRef.current(clamped));
 	}, [projected]);
@@ -1232,6 +1237,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			debug: readAloudDebug,
 			debugLabel: `slide ${clamped + 1}/${count}`,
 			onFinish: () => {
+				__pg('onFinish', `clamped=${clampedRef.current}`, `auto=${autoplayRef.current}`);
 				// A bookend finished. After the greeting, the slide it leads into speaks, once the
 				// greeting's gap has passed; after the closing, the delivery is over.
 				const b = bookendRef.current;
@@ -1313,6 +1319,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const playForRef = React.useRef<{ idx: number; track: typeof reader.track } | null>(null);
 	React.useEffect(() => {
 		const want = playForRef.current;
+		__pg('playFor-eff', want ? `want=${want.idx}` : 'none', `nidx=${narration.idx}`, `clamped=${clamped}`, `playing=${reader.playing}`, `trackSame=${want ? reader.track === want.track : '-'}`, `auto=${autoplayRef.current}`, `adv=${autoAdvanceRef.current}`, `hold=${holdingRef.current}`, `cues=${reader.track.cues.length}`);
 		if (want === null) return;
 		const same = narration.idx === want.idx && reader.track === want.track;
 		if (!autoplayRef.current || (reader.playing && same && want.idx === clamped)) {
@@ -1323,6 +1330,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
 		if (same || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
 		playForRef.current = null;
+		__pg('playFor-REPLAY');
 		readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
@@ -1423,6 +1431,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `narration` is the arrival signal (a fresh record per navigation, committed alongside the reader's rebuild); reader/pace are read via ref by design.
 	React.useEffect(() => {
+		__pg('arrival-eff', `adv=${autoAdvanceRef.current}`, `nidx=${narration.idx}`);
 		if (!autoAdvanceRef.current) return;
 		autoAdvanceRef.current = false;
 		// A hand-off armed by a move that then changed nothing (the rail tapped on the slide already up) can sit armed
@@ -1549,6 +1558,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// A silent slide the presenter moved to is being held by the arrival beat, which moves on itself.
 		if (!autoplay || bookend || bookendGap || silentHoldRef.current || narration.idx !== clamped || reader.track.cues.length > 0) return;
 		playForRef.current = null; // the skip owns the next start, not a Play claim on this silent slide
+		__pg('silent-skip', `clamped=${clamped}`, `nidx=${narration.idx}`);
 		if (clamped < count - 1) {
 			selfAdvanceRef.current = true;
 			autoAdvanceRef.current = true;
@@ -2048,6 +2058,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// non-resume play() — a barge-in that cut the sentence and restarted from word one. So a
 	// beat is paused by CANCELING it, not by pausing a reader that isn't running yet.
 	const togglePresentation = React.useCallback(() => {
+		__pg('toggle', `leave=${leaveTimerRef.current}`, `leavePend=${leavePendingRef.current}`, `beat=${beatTimerRef.current}`, `adv=${autoAdvanceRef.current}`, `hold=${holdingRef.current}`, `auto=${autoplayRef.current}`, `playing=${readerRef.current.playing}`, `greeted=${greetedRef.current}`);
 		// PAUSED IN THE LEAVE BEAT: the slide was finished, so Play goes on to the next one rather
 		// than reading this one again from the top.
 		if (leaveTimerRef.current) {
@@ -2114,6 +2125,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// the Play and rebuilds the reader under it. So remember which record and which track this
 			// Play was for; the effect after the reader replays it if either is replaced first (#904).
 			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track };
+			__pg('toggle-play', `nidx=${narrationIdxRef.current}`, `clampedRef=${clampedRef.current}`, `playing=${readerRef.current.playing}`);
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}

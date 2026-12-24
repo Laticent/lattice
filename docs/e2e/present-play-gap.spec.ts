@@ -24,6 +24,12 @@ test('Play pressed in the same task as Next reads the slide the move lands on', 
 		(d.querySelector('[aria-label="Play the presentation"]') as HTMLElement).click();
 	});
 
-	await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
-	await expect(dialog.getByText(SPOKEN).first()).toBeVisible();
+	try {
+		await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
+		await expect(dialog.getByText(SPOKEN).first()).toBeVisible();
+	} catch (e) {
+		console.log(`PGLOG\n${(await page.evaluate(() => (window as unknown as { __pg?: string[] }).__pg ?? [])).join('\n')}\nPGEND`);
+		throw e;
+	}
+	if (process.env.PG_ALWAYS) console.log(`PGOK\n${(await page.evaluate(() => (window as unknown as { __pg?: string[] }).__pg ?? [])).join('\n')}`);
 });
