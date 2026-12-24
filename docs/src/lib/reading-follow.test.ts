@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFocusHub } from './fuoco/hub';
 import { READ_LINE } from './fuoco/read';
 import { byHeadings, createTextOutliner } from './fuoco/text-outline';
+import { JUMP_ATTR } from './quick-scroll';
 import { markReaderIntent } from './reader-intent';
 import { followReader } from './reading-follow';
 
@@ -176,6 +177,88 @@ describe("a reader's scroll moves the focus", () => {
 		expect(hub.get().unitIndex).toBe(N - 1);
 		expect(shown).toEqual([N]);
 	});
+
+	// QuickScroll marks the pane for a jump's whole flight (JUMP_ATTR), and once a lazily measured editor grows under it,
+	// re-aims: sometimes back UP past slides it already crossed. Each case runs as both engines: WebKit has no `scrollend`
+	// (the reader read per frame, and the counter went 1 → 10 → 8 → 14, e2e studio-scroll-sync, 2026-12-24); Chromium
+	// fires one at each settle, the first landing included, before the re-aim.
+	const ENGINES = ['webkit', 'chromium'] as const;
+	const scrollend = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'onscrollend');
+	afterEach(() => {
+		if (scrollend) Object.defineProperty(HTMLElement.prototype, 'onscrollend', scrollend);
+	});
+	/** Each leg ends where the scroll settles: the first landing, then each re-aim. */
+	const fly = (p: ReturnType<typeof pane>, engine: (typeof ENGINES)[number], legs: number[][]) => {
+		if (engine === 'webkit') delete (HTMLElement.prototype as { onscrollend?: unknown }).onscrollend;
+		p.el.setAttribute(JUMP_ATTR, 'bottom');
+		for (const leg of legs) {
+			markReaderIntent(p.el);
+			for (const s of leg) {
+				p.reveal(s);
+				tick();
+			}
+			if (engine === 'chromium') p.el.dispatchEvent(new Event('scrollend'));
+			tick();
+		}
+	};
+	const land = async (p: ReturnType<typeof pane>) => {
+		p.el.removeAttribute(JUMP_ATTR);
+		await Promise.resolve();
+		tick();
+	};
+
+	for (const engine of ENGINES) {
+		it(`${engine}: a jump's re-aim back up is not read on its way; the flight reads once, where it lands`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[300, 700, 9 * SECTION], [7 * SECTION], [(N - 1) * SECTION]]);
+			expect(shown).toEqual([]);
+			await land(p);
+			expect(hub.get().unitIndex).toBe(N - 1);
+			expect(shown).toEqual([N]);
+		});
+
+		it(`${engine}: a jump that lands on a re-aim UP reads where it lands`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[600, 1200, (N - 1) * SECTION], [(N - 3) * SECTION]]);
+			await land(p);
+			expect(hub.get().unitIndex).toBe(N - 3);
+			expect(shown).toEqual([N - 2]);
+		});
+
+		it(`${engine}: the reader's own scroll after a landing reads as usual`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[600, (N - 1) * SECTION]]);
+			await land(p);
+			p.read(5 * SECTION);
+			tick();
+			expect(hub.get().unitIndex).toBe(5);
+			expect(shown).toEqual([N, 6]);
+		});
+
+		it(`${engine}: a reader who takes over mid-flight is read where the pane stands, then as usual`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[300, 700, 9 * SECTION]]);
+			// A browser's input: QuickScroll's listener clears the flight mark and the observer runs before this watcher's
+			// own listener sees the wheel.
+			await land(p);
+			p.read(11 * SECTION);
+			tick();
+			expect(hub.get().unitIndex).toBe(11);
+			expect(shown).toEqual([10, 12]);
+		});
+
+		it(`${engine}: a reader who takes over mid-flight and scrolls back up moves the preview, whichever listener runs first`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[300, 700, 9 * SECTION]]);
+			// A script's event: no microtask between listeners, so this watcher sees the wheel before the observer runs.
+			p.el.removeAttribute(JUMP_ATTR);
+			p.read(3 * SECTION);
+			await Promise.resolve();
+			tick();
+			expect(hub.get().unitIndex).toBe(3);
+			expect(shown).toEqual([4]);
+		});
+	}
 
 	it('stops reporting once stopped', () => {
 		const { hub, p, stop } = setup();
