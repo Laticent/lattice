@@ -31,11 +31,11 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
 /* ── See them in an app ── */
 .kit-app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: calc(100dvh - 64px); }
 .kit-canvas { container: app / inline-size; display: flex; flex-direction: column; gap: 26px; padding: clamp(20px, 3vw, 40px); background: var(--bg-alt) radial-gradient(color-mix(in srgb, var(--text-heading) 16%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px; }
-.kit-canvas h1 { font: 600 clamp(2rem, 3.6vw, 3.25rem)/1.05 var(--font-head); letter-spacing: -0.02em; color: var(--text-heading); text-wrap: balance; }
+.kit-canvas h1 { font: 600 clamp(2rem, 3.6vw, 3.25rem)/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--text-heading); text-wrap: balance; }
 /* A part's outline and tag hang outside it (12px round it, the tag 24px above that), so the gaps count them: 72px between
    rows shows 24px, and 40px between neighbors shows 16px. */
 .kit-window { display: grid; gap: 72px; width: 100%; max-width: 760px; margin: auto; padding: 68px 44px 48px; border-radius: 24px; background: var(--bg); box-shadow: 0 24px 60px -20px color-mix(in srgb, black 40%, transparent); }
-.kit-window h2 { font: 600 2rem/1.05 var(--font-head); letter-spacing: -0.02em; color: var(--text-heading); }
+.kit-window h2 { font: 600 2rem/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--text-heading); }
 .kit-row { display: flex; align-items: center; gap: 40px; }
 .kit-row.last { align-items: end; }
 .kit-row.last .kit-spot > :last-child { min-width: 200px; }
@@ -51,7 +51,7 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
 /* It stays on the screen while the app scrolls, so its buttons are always there. */
 .kit-why { position: sticky; top: 64px; align-self: start; display: flex; flex-direction: column; height: calc(100dvh - 64px); overflow-y: auto; background: var(--bg); }
 .kit-why .head { padding: 32px 30px; background: var(--f); color: var(--on); }
-.kit-why .head h2 { padding: 8px 0 12px; font: 600 3.25rem/1 var(--font-head); letter-spacing: -0.02em; }
+.kit-why .head h2 { padding: 8px 0 12px; font: 600 3.25rem/1 var(--font-display); letter-spacing: -0.02em; }
 .kit-why .head p:first-child { font-weight: 600; }
 .kit-why .body { flex: 1; padding: 26px 30px; }
 .kit-why .body h3 { font-weight: 600; color: var(--text-heading); }
