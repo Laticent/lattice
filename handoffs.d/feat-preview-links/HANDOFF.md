@@ -9,7 +9,7 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T21:46:11Z
+updated: 2026-12-24T21:54:32Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
 goal: Tappable links in the Studio preview and Present
 waits_on: none
