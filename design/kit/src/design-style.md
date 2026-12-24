@@ -7,13 +7,16 @@ description: Use when writing or checking a label, button, menu, title or messag
 
 Ask one question of every label: does it **name** something, or does it **say** something?
 
-- **It names something: title case.** A command, a menu, a tab, a screen, a setting. "New Slide",
-  "Deck Settings", "Color Mode". If "choose ___" or "open ___" reads well around it, it is a name.
-- **It says something: sentence case.** It explains, asks, states or reports. "Delete this slide?",
-  "3 slides selected". A full sentence ends with a period or a question mark.
+- **It names something: title case.** A command, a menu, a tab, a screen, a setting. "New Project",
+  "Page Settings", "Color Mode". If "choose ___" or "open ___" reads well around it, it is a name.
+- **It says something: sentence case.** It explains, asks, states or reports. "Delete this file?",
+  "3 files selected".
+
+When the two seem to clash, the table below decides. A toggle is also a setting, for example, and its row
+says sentence case.
 
 Why: a command's name is a proper name, like a street's. Capitals hold it together inside a sentence
-("Choose Move After to put it last" needs no quotation marks), and on a screen they mark the things a
+("Choose Move Up to move it one place" needs no quotation marks), and on a screen they mark the things a
 person can choose apart from the words that explain them. Grammar does not require it. It is a
 convention, so apply it everywhere or not at all.
 
@@ -22,18 +25,18 @@ convention, so apply it everywhere or not at all.
 | Element | Case | Example |
 |---|---|---|
 | Button, menu item | Title | Save Changes |
-| Tab, segment | Title | Reader Views |
-| Window, panel or page name | Title | Deck Settings |
-| Dialog title that asks | Sentence | Delete this slide? |
-| Heading that makes a point | Sentence | Exports finish in two seconds |
-| Field label, name of a setting, column head | Title | Color Mode |
-| Choice in a list | Title | Match Palette |
-| Checkbox or toggle label | Sentence | Show slide numbers |
-| Description, help, placeholder text | Sentence | Light, dark, or follow the palette. |
+| Tab, segment | Title | Recent Files |
+| Name of a window, panel, app page or settings section | Title | Getting Started |
+| Dialog title that asks | Sentence | Delete this file? |
+| Heading in a document, slide title, chart title | Sentence | Exports finish in two seconds |
+| Field label, setting you pick a value for, column head | Title | Color Mode |
+| Choice in a list or radio group | Title | Match System |
+| Checkbox or toggle label, always | Sentence | Show page numbers, Dark mode |
+| Description, help, placeholder text | Sentence | Light, dark, or the same as your device. |
 | Tooltip that names an icon | Title | Version History |
 | Tooltip that explains | Sentence | Shows every saved version. |
-| Error, warning, message | Sentence | We couldn't save. Check your connection. |
-| Count, status line | Sentence | 3 slides selected |
+| Error, warning, message, notification | Sentence | We couldn't save. Check your connection. |
+| Count, status, badge | Sentence | 3 files selected |
 | Tiny label above a group | All capitals | RECENT FILES |
 | Product, person | As its owner writes it | GitHub |
 
@@ -46,9 +49,9 @@ convention, so apply it everywhere or not at all.
 - **A word that belongs to the verb takes a capital.** Sign In, Zoom Out, Turn Off Captions. Test it:
   take the word away, and if the verb changes meaning, it belongs to the verb. Open in Browser keeps a
   small "in".
-- **Capitalize both halves of a hyphenated word**, unless the second is a small word: Full-Screen View,
-  Right-to-Left.
-- **Keep a name to four words where you can.** A longer one is probably a sentence: shorten it, or move
+- **Capitalize both halves of a hyphenated word**: Full-Screen View. Not a small word, as in
+  Right-to-Left, and not the word after a prefix, as in Re-enter Password.
+- **Keep a name to four words where you can, and five at most.** A longer one is probably a sentence: shorten it, or move
   the rest into the description.
 - **Never change someone else's name.** GitHub, iPhone, and a file the reader named stay as they are.
 
@@ -61,17 +64,17 @@ make the capitals, so a screen reader gets words and not letters.
 
 | Before | After | Why |
 |---|---|---|
-| New slide | New Slide | It names a command. |
+| New project | New Project | It names a command. |
 | Sign in with Github | Sign In with GitHub | "In" belongs to the verb. GitHub spells its own name. |
 | Export To PDF | Export to PDF | "To" is a small word. |
-| Delete This Slide? | Delete this slide? | It asks a question. |
+| Delete This File? | Delete this file? | It asks a question. |
 | Changes Saved | Changes saved | It reports what happened. |
-| Show Slide Numbers (a toggle) | Show slide numbers | It states something you turn on. |
-| Choose How Your Deck Looks To Readers | Reader Views | Too long for a name, so find the name. |
+| Show Page Numbers (a toggle) | Show page numbers | It states something you turn on. |
+| Choose How Your Page Looks To Readers | Page Layout | Too long for a name, so find the name. |
 
 ## In a sentence
 
-- **A command keeps its capitals**: "Choose Move After to put it last."
+- **A command keeps its capitals**: "Choose Move Up to move it one place."
 - **The action does not**: the button is Sign In, and the sentence is "Sign in to continue."
 
 ## Limits

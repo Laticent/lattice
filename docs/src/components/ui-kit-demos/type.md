@@ -23,7 +23,7 @@ A question, a hint or a message says something. Give it sentence case: capitaliz
 | Dialog that asks | Delete this project? | Delete This Project? |
 | Message | Changes saved | Changes Saved |
 
-Then people can tell what to choose from what explains it, and a name holds together inside a sentence: "Choose Move Up to put it first."
+Then people can tell what to choose from what explains it, and a name holds together inside a sentence: "Choose Move Up to move it one place."
 
 This is one convention, not a law. If your app already has its own, keep it, and use it everywhere. It is also for English only: German, for example, capitalizes every noun.
 
