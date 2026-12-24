@@ -9,7 +9,7 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T20:44:36Z
+updated: 2026-12-24T20:45:51Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
 goal: A tap on a link shows its address with Open in the preview (Studio, Playground) and opens in Present (owner, 2026-12-23)
 waits_on: none
