@@ -286,23 +286,25 @@ test('@gecko Playground preview: a typing key inside the preview frame is not re
 
 test('@gecko Studio Compose: a click into the text, then the app scrolling the pane, does not show the control', async ({ page }) => {
 	const { host } = await openCompose(page);
-	// Clicking into Compose makes the Studio scroll the active slide into view a moment later. The pointer then
-	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's
-	// scroll is made from script in the task right after the press, so the outcome never depends on its timing.
-	const p = host.locator('.ProseMirror p').first();
-	await p.click();
-	const shownAfterClick = await host.evaluate(
-		(el) =>
-			new Promise<number>((done) => {
-				el.addEventListener(
-					'scroll',
-					() => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelectorAll('[data-slot=quick-scroll][data-state=shown]').length))),
-					{ once: true },
-				);
-				el.scrollTop = el.scrollTop + 700;
-			}),
-	);
-	expect(shownAfterClick).toBe(0);
+	// Clicking into Compose makes the Studio scroll the active slide into view about 10 ms later. The pointer then
+	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's scroll is
+	// made from script 10 ms after the click, scheduled IN the page by the click itself: made from the test after
+	// `click()` returned, it landed past the press's 1.2 s veto (INTENT_MS) when a loaded runner was slow to answer,
+	// and the hover path then rightly counted it (5 runs in 10 on CI at 4 workers, desktop and Gecko, 2026-12-24).
+	await host.evaluate((el) => {
+		const w = window as unknown as { __shownAfterClick?: number };
+		w.__shownAfterClick = undefined;
+		const count = () => document.querySelectorAll('[data-slot=quick-scroll][data-state=shown]').length;
+		const appScroll = () => {
+			el.addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(() => (w.__shownAfterClick = count()))), { once: true });
+			el.scrollTop = el.scrollTop + 700;
+		};
+		document.addEventListener('click', () => setTimeout(appScroll, 10), { capture: true, once: true });
+	});
+	await host.locator('.ProseMirror p').first().click();
+	const shownAfterClick = () => page.evaluate(() => (window as unknown as { __shownAfterClick?: number }).__shownAfterClick ?? -1);
+	await expect.poll(shownAfterClick, { message: 'the app scroll after the click landed' }).toBeGreaterThanOrEqual(0);
+	expect(await shownAfterClick()).toBe(0);
 });
 
 test('@gecko Studio Compose: a press on an overlay scrollbar, then the drag, shows the control', async ({ page }) => {
