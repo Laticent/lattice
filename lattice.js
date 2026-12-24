@@ -127,6 +127,7 @@ try { katexCssAbsPath = require('./lib/core/payload-path.js').vendorPath('math',
 // ── Help / version (handled before positional parsing) ─────────────────────
 // The default palette, declared once (lib/core/default-palette.js); the help text below names it.
 const { DEFAULT_PALETTE } = require('./lib/core/default-palette');
+const { BRAND } = require('./lib/core/brand.mjs');
 
 function listAvailablePalettes() {
   try {
@@ -534,7 +535,7 @@ EXAMPLES
  * reference, so the two must stay in step: a flag listed here is documented there too.
  */
 function showShortHelp() {
-  console.log(`lattice — turn a Markdown deck into a finished presentation
+  console.log(`${BRAND.command} — turn a Markdown deck into a finished presentation
 
 USAGE
   lattice <deck.md> <output> [palette] [options]
@@ -647,7 +648,7 @@ if (process.argv[2] === 'mcp') {
   }
 }
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
-  console.log(`lattice ${pkgVersion() ?? ''}`);
+  console.log(`${BRAND.command} ${pkgVersion() ?? ''}`);
   process.exit(0);
 }
 

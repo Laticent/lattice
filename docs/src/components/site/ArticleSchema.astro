@@ -23,6 +23,8 @@
 // NOTHING HERE IS INVENTED. Every field is a value the page already carries. No author, no
 // publish date, no image — a fabricated field in a machine-readable record is worse than
 // an absent one, because a consumer cannot tell it apart from a real one.
+import { BRAND } from '../../../../lib/core/brand.mjs';
+
 interface Props {
 	title: string;
 	description?: string;
@@ -32,7 +34,7 @@ interface Props {
 	lang?: string;
 	siteName?: string;
 }
-const { title, description, url, dateModified, lang = 'en', siteName = 'Lattice' } = Astro.props;
+const { title, description, url, dateModified, lang = 'en', siteName = BRAND.product } = Astro.props;
 
 const article = {
 	'@context': 'https://schema.org',

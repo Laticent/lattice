@@ -9,6 +9,7 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { BRAND } from '../lib/core/brand.mjs';
 import { isIndexable, MOVED_ROUTES } from './src/lib/discovery.mjs';
 import { makeLastmod } from './src/lib/lastmod.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
@@ -219,7 +220,7 @@ export default defineConfig({
 			},
 		}),
 		starlight({
-			title: 'Lattice',
+			title: BRAND.product,
 			// No Pagefind: ⌘K searches the site's MiniSearch index, built after this by scripts/build-search-index.mjs
 			// (the search bake-off, engineering/decisions/2026-12-12-search-library-bakeoff.md §Decision). Starlight still
 			// marks each docs page `data-pagefind-body`, which that index reads as "this page belongs in site search".
