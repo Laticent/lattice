@@ -47,7 +47,6 @@ describe('the Lattice group', () => {
 
 	it('knows which fences the engine renders into a figure', () => {
 		expect(isEngineFence('mermaid')).toBe(true);
-		expect(isEngineFence('latticeplot')).toBe(false); // the pre-1.0 name; lint renames it
 		expect(isEngineFence('javascript')).toBe(false);
 	});
 

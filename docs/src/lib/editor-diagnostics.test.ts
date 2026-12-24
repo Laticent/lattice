@@ -365,8 +365,8 @@ describe('a lint card draws backticked spans as code', () => {
 	});
 
 	it('reads double-backtick spans and fence names the way the real lint messages write them (the checker on PR 3983)', () => {
-		// A fence name is never a span: lint-core's `latticeplot` message names two fences.
-		const fence = '```latticeplot is the pre-1.0 name; Lattice draws only ```functionplot, so this renders as code.';
+		// A fence name is never a span: a message that names two fences reads as plain text.
+		const fence = '```mermaid draws the diagram and ```functionplot draws the plot, so neither renders as code.';
 		expect(inlineCodeRuns(fence)).toEqual([{ code: false, text: fence }]);
 		// A double-backtick span holds single backticks (the `qr` and `hero` fixes).
 		expect(inlineCodeRuns('Give it a value: ``- text `qr` ``.')).toEqual([

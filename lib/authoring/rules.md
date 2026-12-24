@@ -409,7 +409,6 @@ checks that.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `latticeplot-fence` | error | ✓ | A ```` ```latticeplot ```` fence, the function plot's pre-1.0 name, which renders as a plain code block. The fix renames it to ```` ```functionplot ````. |
 
 ### Slide metadata comments
 

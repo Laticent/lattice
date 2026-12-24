@@ -7,7 +7,6 @@ const FM = '---\npalette: indaco\n---\n\n';
 describe('which fences are figures', () => {
 	it('knows the plugin fences and a slide, and not the pre-1.0 plot name', () => {
 		for (const l of ['mermaid', 'math', 'functionplot', 'lattice', 'Mermaid']) expect(isFigureLang(l), l).toBe(true);
-		expect(isFigureLang('latticeplot')).toBe(false);
 	});
 	it('leaves ordinary code, the edit protocol and prototype keys alone', () => {
 		for (const l of ['js', 'json', 'markdown', 'lattice-edit', 'toString', 'constructor', '__proto__', '']) expect(isFigureLang(l), l).toBe(false);

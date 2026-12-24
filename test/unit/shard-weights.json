@@ -20,7 +20,6 @@
   "test/unit/authoring/image-modes-renamed.test.js": 0.6,
   "test/unit/authoring/kpi-pill-rows.test.js": 0.3,
   "test/unit/authoring/lattice-line-hunks.test.js": 0.4,
-  "test/unit/authoring/latticeplot-fence.test.js": 0.7,
   "test/unit/authoring/legend-span-lint.test.js": 0.5,
   "test/unit/authoring/lens-tag-contradiction.test.js": 0.4,
   "test/unit/authoring/lint-fenced-lines.test.js": 0.6,

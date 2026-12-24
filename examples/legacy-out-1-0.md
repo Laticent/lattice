@@ -46,7 +46,7 @@ The engine reads only the 1.0 forms; `lint:deck --fix` rewrites the older ones.
 
 ---
 
-<!-- @meta{layout=math, class=canvas, footer="The function plot fence is `functionplot`; lint renames the old `latticeplot` fence."} -->
+<!-- @meta{layout=math, class=canvas, footer="The function plot fence is `functionplot`."} -->
 
 `Logistic link · sigmoid`
 
