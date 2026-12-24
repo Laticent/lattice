@@ -10,7 +10,7 @@
  *   docs/src/components/ui-kit-demos/<name>.made.tsx   what its "What it is made of" picture shows, if not the demo
  *   docs/src/components/ui-kit-demos/<name>.pairs.tsx  live right and wrong versions, side by side
  *   docs/src/components/ui-kit-demos/<name>.which.tsx  each version live, with when to pick it
- *   docs/src/components/ui-kit-demos/<page>.entry.tsx  a page that is no one component's: home (the wall), app, shell
+ *   docs/src/components/ui-kit-demos/<page>.entry.tsx  a page that belongs to no one UI component: home (the wall), app, shell
  *   docs/src/components/ui-kit-demos/mount.tsx         mounts every live part on its page, each in its own stage
  *   docs/src/components/ui-kit-demos/site.js, site.css, parts.css   the site's own script and styles, on every page
  *
