@@ -125,10 +125,12 @@ export function staleSteps(steps, runCheck) {
 // One verdict from the per-page comparison of the two fresh renders.
 //   pages: pixelDiff's perPage rows ({ pixels, total }), pixels === -1 for a page-count change.
 //   floor: the same per-page fraction the golden check uses.
-export function controlVerdict(pages, floor) {
+// `content`: what the two renders' content compare found (tools/lib/golden-content.mjs). Both renders
+// ran on this machine, so a content change between them is the source, whatever the pixels say.
+export function controlVerdict(pages, floor, content = []) {
   const moved = pages.filter((p) => p.pixels === -1 || (p.total ? p.pixels / p.total > floor : p.pixels > 0));
   const worst = pages.reduce((m, p) => Math.max(m, p.pixels === -1 ? 1 : p.total ? p.pixels / p.total : p.pixels > 0 ? 1 : 0), 0);
-  return { verdict: moved.length ? 'source' : 'machine', moved: moved.map((p) => p.page), worst };
+  return { verdict: moved.length || content.length ? 'source' : 'machine', moved: moved.map((p) => p.page), worst, ...(content.length ? { content } : {}) };
 }
 
 // Group drifting goldens by the commit that last blessed them, so each commit's tree is built
@@ -155,6 +157,7 @@ export function controlPasses(c) {
 // The line printed under a drifting row.
 export function controlLine(c) {
   const at = c.sha ? c.sha.slice(0, 8) : '—';
+  if (c.verdict === 'source' && c.content && !c.moved?.length) return `   ↳ control @${at}: content changed since this bless (${c.content.join('; ')}) → source drift; on a branch, look at it`;
   if (c.verdict === 'machine' && c.nightly && c.depsChanged) return `   ↳ control @${at}: same render here, but dependencies changed since @${at} and the control cannot see them; not counted as a pass`;
   if (c.verdict === 'machine' && c.nightly) return `   ↳ control @${at}: same render here → cross-machine band (no pixel past the anti-aliasing fuzz), not a source change`;
   if (c.verdict === 'machine') return `   ↳ control @${at}: same render here, but no nightly bless wrote this golden, so @${at} is a guess; not counted as a pass`;

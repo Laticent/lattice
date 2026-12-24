@@ -136,6 +136,9 @@ export function goldenRows(report) {
         // Each drifted page and its pixel count: two nights compare equal only if every page
         // moved by the same amount (tools/lib/golden-bless-nights.mjs).
         drifted: (t.drifted || []).map((p) => [p.page, p.pixels]),
+        // What changed beyond pixels when no page moved (tools/lib/golden-content.mjs): a Producer,
+        // a title, a font, a page's text. A content drift is DRIFT like any other, and never a hold.
+        contentDrift: t.contentDrift || [],
       });
     }
   }
@@ -319,7 +322,7 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   const fresh = part.bless.filter((g) => createdSet.has(g));
   const recorded = part.bless.filter((g) => !createdSet.has(g));
   const moved = recorded
-    .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged }))
+    .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged, content: byGolden.get(g)?.contentDrift || [] }))
     // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
     .sort((a, b) => Number(b.shape) - Number(a.shape) || b.f - a.f)
     .slice(0, worst);
@@ -333,7 +336,8 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   if (moved.length) {
     lines.push('', `**Moved most** (worst page of each, ${moved.length} of ${recorded.length}):`, '', '| Golden | Worst page moved |', '|---|---|');
     for (const m of moved) {
-      const note = m.shape ? (explainedSet.has(m.g) ? 'pages added or removed, matching its slides' : 'pages added, removed or resized') : '';
+      const note = m.shape ? (explainedSet.has(m.g) ? 'pages added or removed, matching its slides' : 'pages added, removed or resized')
+        : m.content.length ? `content only: ${m.content.join('; ').replace(/\|/g, '\\|').replace(/`/g, "'")}` : '';
       lines.push(`| \`${m.g}\` | ${note ? `${pct(m.f)}; ${note}` : pct(m.f)} |`);
     }
   }

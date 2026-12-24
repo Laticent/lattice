@@ -25,6 +25,11 @@
 // PDFs, so the browser version was not the cause. Hence the host line every run prints,
 // and `--control` (below), which tells that band from a source change on this machine.
 //
+// PIXELS ARE NOT THE WHOLE GOLDEN. A golden whose pixels did not move is also compared on what it
+// SAYS: metadata, XMP, language, font names and each page's words (tools/lib/golden-content.mjs,
+// engineering/decisions/2026-12-24-golden-content-drift.md). A change there is DRIFT, promoted the
+// same way, so a rename that reaches only the Producer, or a word under the floor, still lands.
+//
 // GREEN = the committed golden still matches a fresh render (the author blessed
 // correctly). RED = unblessed drift — CSS/source changed but a deck's committed
 // PDF is stale. The nightly bless bot (tools/golden-bless.mjs) runs this gate with
@@ -85,6 +90,7 @@ import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBaseTree } from './lib/base-tree.mjs';
 import { lastBlessRenderedFrom } from './lib/golden-bless-verdict.mjs';
+import { goldenContentDrift, goldenStatus } from './lib/golden-content.mjs';
 import {
   FAIL_FRACTION,
   FAIL_FRACTION_MERMAID,
@@ -244,6 +250,18 @@ function renderFreshDeck(md) {
 // bit-identical across machine classes.
 // failFractionForDeck is imported from lib/golden-render.mjs.
 
+// The content compare, run only when no page drifted on pixels: a pixel drift is promoted anyway,
+// and the content rides along, so reading both files again would cost time and decide nothing.
+// It reads both PDFs; a throw is reported, never taken as "unchanged".
+async function contentOf(golden, outPdf, perPage, failFraction) {
+  if (goldenStatus({ perPage, failFraction }).status === 'DRIFT') return { drift: [] };
+  try {
+    return { drift: await goldenContentDrift(golden, outPdf) };
+  } catch (err) {
+    return { drift: [], error: `content compare failed: ${String(err.message || err).split('\n')[0]}` };
+  }
+}
+
 // `promote: true` re-blesses ONLY what actually drifted, by promoting the fresh render
 // this run already produced onto the golden. Two reasons it works that way rather than
 // re-rendering the whole scope:
@@ -254,7 +272,12 @@ function renderFreshDeck(md) {
 //      no longer contributes: lib/core/pdf-timestamps.js pinned it.)
 //   2. The fresh render is already on disk and already rasterized. Promoting it costs
 //      one rename; re-rendering costs another full sweep.
-function runDeckGolden(md, opts = {}) {
+//
+// A golden whose pixels did not move is then compared on what it SAYS (tools/lib/golden-content.mjs):
+// metadata, XMP, language, font names and text. A change there is DRIFT too and is promoted the same
+// way, so a rename that only reaches the Producer, or a word too small for the pixel floor, still
+// lands. A content compare that cannot read a file reports CONTENT_ERROR: the check cannot vouch.
+async function runDeckGolden(md, opts = {}) {
   const name = goldenDeckName(md);
   const golden = md.replace(/\.md$/, '.pdf');
   const failFraction = failFractionForDeck(md);
@@ -280,14 +303,16 @@ function runDeckGolden(md, opts = {}) {
   // not one to leave to a denylist. (HARD RULE #25 checker.)
   let diff;
   let drifted;
+  let status;
+  let content;
   try {
     diff = pixelDiff(golden, outPdf, `regr-deck-${name.replace(/[/\\]/g, '_')}`, { fuzz: FUZZ });
-    drifted = diff.perPage.filter(
-      (p) => p.pixels === -1 || (p.total ? p.pixels / p.total > failFraction : p.pixels > 0),
-    );
+    content = await contentOf(golden, outPdf, diff.perPage, failFraction);
+    ({ status, drifted } = goldenStatus({ perPage: diff.perPage, failFraction, contentDrift: content.drift }));
+    if (content.error) status = 'CONTENT_ERROR';
     // Promote BEFORE cleanup — `outPdf` is one of the paths cleanup removes. pixelDiff has
     // already rasterized both sides into its own tmpDir, so the montage still builds.
-    if (opts.promote && drifted.length) {
+    if (opts.promote && status === 'DRIFT') {
       renameSync(outPdf, golden);
       result.blessed = true;
     }
@@ -296,14 +321,16 @@ function runDeckGolden(md, opts = {}) {
   }
   const worst = diff.perPage.reduce((m, p) => Math.max(m, p.total ? p.pixels / p.total : (p.pixels > 0 ? 1 : 0)), 0);
   result.themes[key] = {
-    status: drifted.length ? 'DRIFT' : 'ok',
+    status,
     pages: diff.pages,
     worstFraction: worst,
     drifted: drifted.map((p) => ({ page: p.page, pixels: p.pixels, total: p.total, note: p.note, oldPng: p.oldPng, newPng: p.newPng, diffPng: p.diffPng })),
+    ...(content.drift.length ? { contentDrift: content.drift } : {}),
+    ...(content.error ? { error: content.error } : {}),
     golden: relative(ROOT, golden),
     tmpDir: diff.tmpDir,
   };
-  if (drifted.length) result.fail = true;
+  if (status !== 'ok') result.fail = true;
   return result;
 }
 
@@ -341,7 +368,7 @@ function bless(only) {
 // is byte-identical to what build-galleries / build-bucket-galleries would write (the same
 // emulator call; PDF timestamps are pinned by lib/core/pdf-timestamps.js), so promoting it
 // costs a rename where a re-bless cost a second render of both moods.
-function runGallery(galleryMd, opts = {}) {
+async function runGallery(galleryMd, opts = {}) {
   const name = deckName(galleryMd);
   const failFraction = failFractionFor(galleryMd);
   const result = { deck: relative(ROOT, galleryMd), name, themes: {}, fail: false };
@@ -366,15 +393,18 @@ function runGallery(galleryMd, opts = {}) {
     // as in runDeckGolden, so a throw cannot strand a `.regr-*.pdf` beside a committed gallery.
     let diff;
     let drifted;
+    let status;
+    let content;
     let promoted = false;
     try {
       diff = pixelDiff(golden, outPdf, `regr-${name}-${theme}`, { fuzz: FUZZ });
       // A page fails if its over-fuzz pixel count exceeds FAIL_FRACTION, OR if the
-      // page count itself changed (pixels === -1 sentinel from pixelDiff).
-      drifted = diff.perPage.filter(
-        (p) => p.pixels === -1 || (p.total ? p.pixels / p.total > failFraction : p.pixels > 0),
-      );
-      if (opts.promote && drifted.length) {
+      // page count itself changed (pixels === -1 sentinel from pixelDiff); the golden fails
+      // if a page did or its content changed (goldenStatus, as for a deck).
+      content = await contentOf(golden, outPdf, diff.perPage, failFraction);
+      ({ status, drifted } = goldenStatus({ perPage: diff.perPage, failFraction, contentDrift: content.drift }));
+      if (content.error) status = 'CONTENT_ERROR';
+      if (opts.promote && status === 'DRIFT') {
         renameSync(outPdf, golden);
         promoted = true;
       }
@@ -383,15 +413,17 @@ function runGallery(galleryMd, opts = {}) {
     }
     const worst = diff.perPage.reduce((m, p) => Math.max(m, p.total ? p.pixels / p.total : (p.pixels > 0 ? 1 : 0)), 0);
     const themeResult = {
-      status: drifted.length ? 'DRIFT' : 'ok',
+      status,
       pages: diff.pages,
       worstFraction: worst,
       drifted: drifted.map((p) => ({ page: p.page, pixels: p.pixels, total: p.total, note: p.note, oldPng: p.oldPng, newPng: p.newPng, diffPng: p.diffPng })),
+      ...(content.drift.length ? { contentDrift: content.drift } : {}),
+      ...(content.error ? { error: content.error } : {}),
       golden: relative(ROOT, golden),
       tmpDir: diff.tmpDir, // pixelDiff's rasterized old-/new-/diff- PNGs (montage source)
     };
     if (promoted) themeResult.blessed = true;
-    if (drifted.length) result.fail = true;
+    if (status !== 'ok') result.fail = true;
     result.themes[theme] = themeResult;
   }
   // BLESSED, as for a deck, means this run resolved every mood that failed. A gallery with one
@@ -420,8 +452,8 @@ function buildMontage(name, theme, themeResult) {
 
 // ── One unit of the run ───────────────────────────────────────────────────────
 // A gallery's check with its drift montages attached.
-function checkGallery(galleryMd, opts) {
-  const r = runGallery(galleryMd, opts);
+async function checkGallery(galleryMd, opts) {
+  const r = await runGallery(galleryMd, opts);
   for (const theme of THEMES) {
     const tr = r.themes[theme];
     if (tr?.status === 'DRIFT') {
@@ -433,8 +465,8 @@ function checkGallery(galleryMd, opts) {
 }
 
 // A deck golden's check with its drift montage attached.
-function checkDeck(md, opts) {
-  const r = runDeckGolden(md, opts);
+async function checkDeck(md, opts) {
+  const r = await runDeckGolden(md, opts);
   const tr = r.themes.golden;
   if (tr?.status === 'DRIFT') {
     const artifact = buildMontage(r.name.replace(/[/\\]/g, '_'), 'golden', tr);
@@ -481,13 +513,16 @@ function runUnitInChild(u, { promote }) {
   });
 }
 
+// A drifted golden's label: its pixel pages, and what its content changed when no pixel did.
+const driftLabel = (tr, blessed) => `${blessed ? 'BLESSED' : 'DRIFT'}(${tr.contentDrift ? `content: ${tr.contentDrift.join('; ')}` : `${tr.drifted.length}pg, worst ${(tr.worstFraction * 100).toFixed(2)}%`})`;
+
 // One line per gallery or deck in the human-readable run.
 function printRow(r) {
   if (r.scope === 'deck') {
     const tr = r.themes.golden;
     const s = tr?.status === 'ok' ? 'ok'
       : tr?.status === 'DRIFT'
-        ? `${r.blessed ? 'BLESSED' : 'DRIFT'}(${tr.drifted.length}pg, worst ${(tr.worstFraction * 100).toFixed(2)}%)`
+        ? driftLabel(tr, r.blessed)
         : (tr?.status ?? '?');
     process.stdout.write(`${r.fail && !r.blessed ? '✗' : '✓'} ${r.name.padEnd(46)} ${s}\n`);
     return;
@@ -496,7 +531,7 @@ function printRow(r) {
     const tr = r.themes[t];
     if (!tr) return `${t}:?`;
     if (tr.status === 'ok') return `${t}:ok`;
-    if (tr.status === 'DRIFT') return `${t}:${tr.blessed ? 'BLESSED' : 'DRIFT'}(${tr.drifted.length}pg, worst ${(tr.worstFraction * 100).toFixed(2)}%)`;
+    if (tr.status === 'DRIFT') return `${t}:${driftLabel(tr, tr.blessed)}`;
     return `${t}:${tr.status}`;
   });
   process.stdout.write(`${r.fail && !r.blessed ? '✗' : '✓'} ${r.name.padEnd(20)} ${parts.join('  ')}\n`);
@@ -544,8 +579,9 @@ function sourceContext() {
   return { git, cutoffs, isShallow, renderInputs, blessFrom };
 }
 
-// Render one drifting golden here at HEAD and in its source commit's tree, and compare the two.
-function controlOne(treeRoot, item) {
+// Render one drifting golden here at HEAD and in its source commit's tree, and compare the two: their
+// pixels, and what they say (a content drift has to be explained too).
+async function controlOne(treeRoot, item) {
   const renderAt = (root) => (item.theme === 'golden'
     ? renderDeck(root, join(root, item.md))
     : renderGallery(root, join(root, item.md), item.theme));
@@ -560,7 +596,7 @@ function controlOne(treeRoot, item) {
     cleanup.push(...base.cleanup);
     const diff = pixelDiff(base.outPdf, head.outPdf, `regr-control-${item.golden.replace(/[^a-z0-9]+/gi, '_')}`, { fuzz: FUZZ });
     try { rmSync(diff.tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
-    return controlVerdict(diff.perPage, 0);
+    return controlVerdict(diff.perPage, 0, await goldenContentDrift(base.outPdf, head.outPdf));
   } catch (err) {
     return { verdict: 'unavailable', error: `render failed: ${String(err.message || err).split('\n')[0]}` };
   } finally {
@@ -616,7 +652,7 @@ function treeWithRenderBuilds(tree) {
 }
 
 // Attach a control verdict to every drifting mood in the report. One tree per bless commit.
-function runControl(report) {
+async function runControl(report) {
   const items = [];
   for (const r of report) {
     for (const [theme, tr] of Object.entries(r.themes)) {
@@ -638,7 +674,7 @@ function runControl(report) {
     const dir = join(OUT, `control-${src.sha ? src.sha.slice(0, 12) : 'none'}`);
     const tree = src.error ? { error: src.error } : treeWithRenderBuilds(buildBaseTree({ repoRoot: ROOT, ref: src.sha, dir, ownWorkspaces: true }));
     for (const item of list) {
-      const c = tree.error ? { verdict: 'unavailable', error: tree.error } : controlOne(tree.root, item);
+      const c = tree.error ? { verdict: 'unavailable', error: tree.error } : await controlOne(tree.root, item);
       // An old tree runs on this checkout's node_modules, so a package it imports may be gone.
       if (c.verdict === 'unavailable' && src.depsChanged) c.error += `; dependencies changed since ${src.sha.slice(0, 8)}, so its tree may import a package this checkout no longer has`;
       item.tr.control = { sha: src.sha || '', nightly: Boolean(src.nightly), depsChanged: Boolean(src.depsChanged), ...c };
@@ -773,10 +809,15 @@ async function main() {
     ...[...new Set(decks.map(deckName))].map((name) => ({ scope: 'galleries', only: name, mds: decks.filter((d) => deckName(d) === name) })),
     ...goldens.map((md) => ({ scope: 'decks', only: goldenDeckName(md), mds: [md] })),
   ];
-  const runUnit = (u) => (u.scope === 'galleries' ? u.mds.map((md) => checkGallery(md, { promote })) : u.mds.map((md) => checkDeck(md, { promote: promote || blessMode })));
+  // One golden after another within a unit, as before: each render launches its own browser.
+  const runUnit = async (u) => {
+    const rows = [];
+    for (const md of u.mds) rows.push(await (u.scope === 'galleries' ? checkGallery(md, { promote }) : checkDeck(md, { promote: promote || blessMode })));
+    return rows;
+  };
   const parallel = jobs > 1 && units.length > 1;
   const { results } = await pool(units, jobs, async (u) => {
-    const rows = parallel ? await runUnitInChild(u, { promote: promote || blessMode }) : runUnit(u);
+    const rows = parallel ? await runUnitInChild(u, { promote: promote || blessMode }) : await runUnit(u);
     if (!json && !unit) for (const r of rows) printRow(r);
     return rows;
   });
@@ -795,7 +836,7 @@ async function main() {
   let controlled = [];
   if (control && anyFail) {
     if (!json) process.stdout.write('\ncontrol: re-rendering each drift at the commit its golden was rendered from, on this machine…\n');
-    controlled = runControl(report);
+    controlled = await runControl(report);
     for (const r of report) {
       if (!r.fail || r.blessed) continue;
       r.fail = Object.values(r.themes).some((t) => t.status !== 'ok' && !controlPasses(t.control));
