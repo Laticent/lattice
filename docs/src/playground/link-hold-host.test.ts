@@ -261,6 +261,35 @@ describe('attachLinkHold', () => {
 		expect(start(bar)).toBe(false); // between presses a selection starts as before
 	});
 
+	it('another pointer moving never strands a cancelled hold\'s guard', () => {
+		const guarded = () => document.documentElement.classList.contains('select-none');
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(100);
+		pointer(holder, 'pointercancel');
+		pointer(holder, 'pointermove', 300, 300, 'mouse', 7); // a trackpad or a hovering Pencil, far from the press
+		vi.advanceTimersByTime(500 + 700);
+		expect(guarded()).toBe(false);
+	});
+
+	it('two holds on the same frame share its guard and leave nothing behind', () => {
+		// Present's gesture layer and its card each carry a hold on the one presented frame.
+		const card = document.createElement('div');
+		document.body.appendChild(card);
+		const offCard = attachLinkHold(card, () => f.frame);
+		const froot = f.doc.documentElement;
+		const frameRule = () => froot.getAttribute('style') || '';
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointerup');
+		vi.advanceTimersByTime(200); // inside the first hold's tail
+		pointer(card, 'pointerdown');
+		pointer(card, 'pointerup');
+		vi.advanceTimersByTime(5000);
+		expect(frameRule()).not.toContain('none');
+		expect(document.documentElement.classList.contains('select-none')).toBe(false);
+		offCard();
+		expect(frameRule()).not.toContain('none');
+	});
+
 	it('detaching removes the bubble and stops listening', () => {
 		pointer(holder, 'pointerdown');
 		vi.advanceTimersByTime(500);

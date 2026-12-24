@@ -105,14 +105,21 @@ export function attachLinkHold(surface, getFrame) {
 	// guarded, a real iPhone's long press selected the slide's text inside the frame, the whole slide at 396% zoom
 	// (owner's screen recording, 2026-12-24). The frame is the host's own srcdoc, so its root takes the same rule.
 	let frameRoot = null;
-	let framePrior = null;
 	const guardFrame = () => {
 		try {
 			const fd = getFrame()?.contentDocument;
 			if (!fd?.documentElement) return;
 			frameRoot = fd.documentElement;
-			framePrior = FRAME_RULES.map((k) => frameRoot.style.getPropertyValue(k));
-			for (const k of FRAME_RULES) frameRoot.style.setProperty(k, 'none');
+			const el = frameRoot;
+			pin(el, () => {
+				const prior = FRAME_RULES.map((k) => el.style.getPropertyValue(k));
+				for (const k of FRAME_RULES) el.style.setProperty(k, 'none');
+				return () =>
+					FRAME_RULES.forEach((k, i) => {
+						if (prior[i]) el.style.setProperty(k, prior[i]);
+						else el.style.removeProperty(k);
+					});
+			});
 			fd.addEventListener('selectstart', refuseStart, true);
 		} catch (_e) {
 			frameRoot = null; // a torn-down frame has nothing to guard
@@ -121,10 +128,7 @@ export function attachLinkHold(surface, getFrame) {
 	const unguardFrame = () => {
 		if (!frameRoot) return;
 		try {
-			FRAME_RULES.forEach((k, i) => {
-				if (framePrior[i]) frameRoot.style.setProperty(k, framePrior[i]);
-				else frameRoot.style.removeProperty(k);
-			});
+			unpin(frameRoot);
 			frameRoot.ownerDocument.removeEventListener('selectstart', refuseStart, true);
 		} catch (_e) {}
 		frameRoot = null;
@@ -132,8 +136,12 @@ export function attachLinkHold(surface, getFrame) {
 	const guard = () => {
 		clearTimeout(guardT);
 		if (added) return;
-		added = NO_SELECT.filter((c) => !root.classList.contains(c));
-		root.classList.add(...added);
+		added = true;
+		pin(root, () => {
+			const on = NO_SELECT.filter((c) => !root.classList.contains(c));
+			root.classList.add(...on);
+			return () => root.classList.remove(...on);
+		});
 		guardFrame();
 		doc.addEventListener('selectstart', refuseStart, true);
 		doc.addEventListener('selectionchange', dropSelection);
@@ -143,8 +151,8 @@ export function attachLinkHold(surface, getFrame) {
 	const unguard = () => {
 		clearTimeout(guardT);
 		if (!added) return;
-		root.classList.remove(...added);
-		added = null;
+		added = false;
+		unpin(root);
 		unguardFrame();
 		doc.removeEventListener('selectstart', refuseStart, true);
 		doc.removeEventListener('selectionchange', dropSelection);
@@ -207,6 +215,9 @@ export function attachLinkHold(surface, getFrame) {
 		finish();
 	};
 	const onMove = (e) => {
+		// Only the finger that pressed: a mouse, a trackpad or a hovering Pencil moving elsewhere must not end the hold,
+		// least of all a cancelled one, whose timer is the only thing left to end the guard (checker, b27c6b32).
+		if (!down.has(e.pointerId)) return;
 		if (hold && !hold.shown && Math.abs(e.clientX - hold.x) + Math.abs(e.clientY - hold.y) > SLOP) end();
 	};
 	const onLift = (e) => {
@@ -253,5 +264,20 @@ export function attachLinkHold(surface, getFrame) {
 /** The classes a preview's frame box carries so a press-and-hold on it selects no text and raises no system menu. */
 export const noSelect = 'select-none [-webkit-touch-callout:none]';
 const NO_SELECT = noSelect.split(' ');
+// ONE GUARD PER ELEMENT, however many holds share it: Present attaches a hold to its gesture layer and one to its card,
+// on the same frame, and a second press within the first's tail read the first's "none" as the rule to restore, which
+// left the frame unselectable for good (checker, b27c6b32). The first hold applies the rule, the last one undoes it.
+const pins = new WeakMap();
+function pin(el, apply) {
+	const p = pins.get(el);
+	if (p) p.n++;
+	else pins.set(el, { n: 1, undo: apply() });
+}
+function unpin(el) {
+	const p = pins.get(el);
+	if (!p || --p.n > 0) return;
+	pins.delete(el);
+	p.undo();
+}
 const FIELD = 'input,textarea,[contenteditable]';
 const FRAME_RULES = ['-webkit-user-select', 'user-select', '-webkit-touch-callout'];
