@@ -26,7 +26,7 @@ export default function SettingsWindowSearchDemo() {
         value={open}
         onValueChange={setOpen}
         phone={phone}
-        search={<Input type="search" aria-label="Search preferences" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
+        search={<Input type="search" aria-label="Search Preferences" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
         empty={<p className="px-2.5 py-2 text-sm text-muted-foreground">No setting matches.</p>}
       >
         {section ? (

@@ -17,7 +17,7 @@ type Lesson = { name: string; line: string; app?: { why: string; else: string } 
 const lesson = (id: string) => (lessons as Record<string, Lesson>)[id]
 const groupOf = (id: string) => groups.find((g) => g.parts.includes(id)) as (typeof groups)[number]
 
-/** The nine, in the order "Next part" walks them. */
+/** The nine, in the order "Next Part" walks them. */
 export const PARTS = ["button", "popover", "dropdown-menu", "breadcrumb", "badge", "tabs", "table", "select", "switch"]
 
 const fromAddress = () => {
@@ -38,7 +38,7 @@ export function KitApp() {
     setPicked(id)
     history.replaceState(null, "", `#${id}`)
   }
-  /** "Next part" can pick one that is off the screen or under the panel, so bring it into view. */
+  /** "Next Part" can pick one that is off the screen or under the panel, so bring it into view. */
   const stepped = useRef(false)
   const next = () => {
     stepped.current = true
@@ -69,7 +69,7 @@ export function KitApp() {
             {spot(
               "dropdown-menu",
               <FileMenu>
-                <Button variant="outline" size="icon" aria-label="More actions">
+                <Button variant="outline" size="icon" aria-label="More Actions">
                   <EllipsisIcon />
                 </Button>
               </FileMenu>
@@ -106,7 +106,7 @@ export function KitApp() {
             Learn {name}
           </a>
           <button type="button" className="next" onClick={next}>
-            Next part <ChevronRightIcon aria-hidden="true" />
+            Next Part <ChevronRightIcon aria-hidden="true" />
           </button>
         </div>
       </aside>

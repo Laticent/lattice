@@ -1,8 +1,8 @@
 [
   { "id": "press", "label": "Press", "parts": ["button", "fire-once-button", "toolbar"] },
-  { "id": "fill", "label": "Fill in", "parts": ["input", "select", "radio-group", "checkbox", "switch", "slider", "toggle-group", "textarea", "label"] },
-  { "id": "move", "label": "Move around", "parts": ["command", "tabs", "dropdown-menu", "settings-window", "breadcrumb", "app-menu", "pill-tabs"] },
-  { "id": "top", "label": "Open on top", "parts": ["dialog", "popover", "sonner", "tooltip", "sheet", "help-tip", "persistent-surface"] },
+  { "id": "fill", "label": "Fill In", "parts": ["input", "select", "radio-group", "checkbox", "switch", "slider", "toggle-group", "textarea", "label"] },
+  { "id": "move", "label": "Move Around", "parts": ["command", "tabs", "dropdown-menu", "settings-window", "breadcrumb", "app-menu", "pill-tabs"] },
+  { "id": "top", "label": "Open on Top", "parts": ["dialog", "popover", "sonner", "tooltip", "sheet", "help-tip", "persistent-surface"] },
   { "id": "read", "label": "Read", "parts": ["table", "card", "badge", "collapsible", "kbd", "separator", "title-runs"] },
   { "id": "arrange", "label": "Arrange", "parts": ["stack", "grid", "container", "resizable", "scroll-area"] }
 ]

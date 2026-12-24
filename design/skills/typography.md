@@ -41,8 +41,8 @@ A 10/10 page of type:
 - **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
   of face, size, weight, case and ink.
 - **Holds lines a reader can follow.** Headings run 20–35 characters, prose 45–75.
-- **Follows one rule for capitals.** Names get title case (a command, a setting, a screen); sentences
-  and headings that make a point get sentence case. The full rule is the `design-style` skill in the
+- **Follows one rule for capitals.** Names get title case (a command, a setting, a screen); sentences,
+  headings and slide titles get sentence case. The full rule is the `design-style` skill in the
   Laticent design kit.
 - **Passes AA contrast** on every role's worst background.
 - **Never shrinks to fit.** A slide that is too full gets cut or split.

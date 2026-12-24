@@ -1,6 +1,6 @@
 ---
 name: design-style
-description: Use when writing or checking a label, button, menu, title or message on any medium: which words take capitals. Names get title case, sentences get sentence case, with a rule per element.
+description: Use when deciding which words take capitals (title case or sentence case) in buttons, menus, labels, titles and headings. Only capitals: for what the words say, use design-voice.
 ---
 
 # Style: names wear capitals, sentences don't
@@ -33,7 +33,7 @@ convention, so apply it everywhere or not at all.
 | Choice in a list or radio group | Title | Match System |
 | Checkbox or toggle label, always | Sentence | Show page numbers, Dark mode |
 | Description, help, placeholder text | Sentence | Light, dark, or the same as your device. |
-| Tooltip that names an icon | Title | Version History |
+| Tooltip that names an icon, or an icon button's screen-reader name | Title | Version History |
 | Tooltip that explains | Sentence | Shows every saved version. |
 | Error, warning, message, notification | Sentence | We couldn't save. Check your connection. |
 | Count, status, badge | Sentence | 3 files selected |

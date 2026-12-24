@@ -9,7 +9,7 @@ export default function PopoverPlaceDemo() {
       {SIDES.map((side) => (
         <Popover key={side}>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="capitalize">
               {side}
             </Button>
           </PopoverTrigger>

@@ -20,7 +20,7 @@
       "group": "Core",
       "studio": true,
       "file": "design/kit/skills/design-style/SKILL.md",
-      "description": "Use when writing or checking a label, button, menu, title or message on any medium: which words take capitals. Names get title case, sentences get sentence case, with a rule per element."
+      "description": "Use when deciding which words take capitals (title case or sentence case) in buttons, menus, labels, titles and headings. Only capitals: for what the words say, use design-voice."
     },
     {
       "name": "design-taste",

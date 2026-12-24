@@ -25,7 +25,7 @@
     ]
   },
   "fire-once-button": {
-    "name": "One-press button",
+    "name": "One-Press Button",
     "line": "Runs once, even on a double press."
   },
   "toolbar": {
@@ -39,7 +39,7 @@
       },
       {
         "at": "[aria-label=Undo]",
-        "name": "Icon button",
+        "name": "Icon Button",
         "text": "A common action. Its tooltip gives the name."
       },
       {
@@ -49,13 +49,13 @@
       },
       {
         "at": "[data-slot=toolbar-spacer] ~ *",
-        "name": "Main action",
+        "name": "Main Action",
         "text": "The one filled button, always in the same place."
       }
     ]
   },
   "input": {
-    "name": "Text field",
+    "name": "Text Field",
     "line": "One line of text.",
     "made": [
       {
@@ -90,7 +90,7 @@
       },
       {
         "at": "[data-slot=select-label]",
-        "name": "Group name",
+        "name": "Group Name",
         "text": "Sorts a long list into short ones."
       },
       {
@@ -107,7 +107,7 @@
     "open": "[data-slot=select-trigger]"
   },
   "radio-group": {
-    "name": "Radio group",
+    "name": "Radio Group",
     "line": "One value, with every option in view.",
     "made": [
       {
@@ -189,13 +189,13 @@
       },
       {
         "at": "input",
-        "name": "Track and handle",
+        "name": "Track and Handle",
         "text": "Drag it, or use the arrow keys for one step."
       }
     ]
   },
   "toggle-group": {
-    "name": "Toggle group",
+    "name": "Toggle Group",
     "line": "A few options side by side.",
     "made": [
       {
@@ -205,7 +205,7 @@
       },
       {
         "at": "[data-state=on]",
-        "name": "Chosen option",
+        "name": "Chosen Option",
         "text": "Filled, so the choice shows at a glance."
       },
       {
@@ -216,7 +216,7 @@
     ]
   },
   "textarea": {
-    "name": "Text area",
+    "name": "Text Area",
     "line": "More than one line of text.",
     "made": [
       {
@@ -242,23 +242,23 @@
       },
       {
         "at": "#author",
-        "name": "Its field",
+        "name": "Its Field",
         "text": "Shares an id with the label, so a screen reader reads the two together."
       }
     ]
   },
   "command": {
-    "name": "Command palette",
+    "name": "Command Palette",
     "line": "Finds any action by typing.",
     "made": [
       {
         "at": "[data-slot=command-input-wrapper]",
-        "name": "Search box",
+        "name": "Search Box",
         "text": "Every key you type narrows the list."
       },
       {
         "at": "[cmdk-group-heading]",
-        "name": "Group name",
+        "name": "Group Name",
         "text": "Sorts the actions."
       },
       {
@@ -289,7 +289,7 @@
       },
       {
         "at": "[data-slot=tabs-trigger][data-state=active]",
-        "name": "Open tab",
+        "name": "Open Tab",
         "text": "Names the view that is showing."
       },
       {
@@ -336,7 +336,7 @@
     "open": "[data-slot=dropdown-menu-trigger]"
   },
   "settings-window": {
-    "name": "Settings window",
+    "name": "Settings Window",
     "line": "Settings in sections.",
     "made": [
       {
@@ -346,7 +346,7 @@
       },
       {
         "at": "[data-settings-nav][aria-current]",
-        "name": "Open section",
+        "name": "Open Section",
         "text": "Marks where you are."
       },
       {
@@ -371,7 +371,7 @@
       },
       {
         "at": "[data-slot=breadcrumb-ellipsis]",
-        "name": "Hidden levels",
+        "name": "Hidden Levels",
         "text": "Stands in for the middle of a long path."
       },
       {
@@ -381,13 +381,13 @@
       },
       {
         "at": "[data-slot=breadcrumb-page]",
-        "name": "This page",
+        "name": "This Page",
         "text": "Not a link: you are already here."
       }
     ]
   },
   "app-menu": {
-    "name": "App menu",
+    "name": "App Menu",
     "line": "File, Edit, View.",
     "made": [
       {
@@ -414,7 +414,7 @@
     "open": "button[aria-haspopup]"
   },
   "pill-tabs": {
-    "name": "Pill tabs",
+    "name": "Pill Tabs",
     "line": "Tabs in a tight space.",
     "made": [
       {
@@ -424,7 +424,7 @@
       },
       {
         "at": "[role=tab][aria-selected=true]",
-        "name": "Open tab",
+        "name": "Open Tab",
         "text": "Filled, so it stands out in a small row."
       },
       {
@@ -450,7 +450,7 @@
       },
       {
         "at": "[data-slot=dialog-footer] > :first-child",
-        "name": "Way out",
+        "name": "Way Out",
         "text": "Closes it and changes nothing."
       },
       {
@@ -514,7 +514,7 @@
     "made": [
       {
         "at": "[data-slot=tooltip-trigger]",
-        "name": "Icon button",
+        "name": "Icon Button",
         "text": "Point at it, or reach it with Tab."
       },
       {
@@ -552,11 +552,11 @@
     "open": "[data-slot=sheet-trigger]"
   },
   "help-tip": {
-    "name": "Help tip",
+    "name": "Help Tip",
     "line": "Explains one word.",
     "made": [
       {
-        "at": "[aria-label='About staying signed in']",
+        "at": "[aria-label='About Staying Signed In']",
         "name": "Mark",
         "text": "Sits right after the words it explains."
       },
@@ -566,10 +566,10 @@
         "text": "One or two sentences. It opens on a tap too."
       }
     ],
-    "open": "[aria-label='About staying signed in']"
+    "open": "[aria-label='About Staying Signed In']"
   },
   "persistent-surface": {
-    "name": "Persistent surface",
+    "name": "Persistent Surface",
     "line": "Closes without losing its state.",
     "made": [
       {
@@ -579,7 +579,7 @@
       },
       {
         "at": "[data-slot=persistent-surface-box] input",
-        "name": "Kept content",
+        "name": "Kept Content",
         "text": "Close it and open it again: what you typed is still here."
       },
       {
@@ -636,7 +636,7 @@
       },
       {
         "at": "[data-slot=card-action]",
-        "name": "Corner action",
+        "name": "Corner Action",
         "text": "A small action on the whole card."
       },
       {
@@ -677,7 +677,7 @@
     "open": "[data-slot=collapsible-trigger]"
   },
   "kbd": {
-    "name": "Keyboard key",
+    "name": "Keyboard Key",
     "line": "Shows a shortcut.",
     "made": [
       {
@@ -709,7 +709,7 @@
     ]
   },
   "title-runs": {
-    "name": "Styled title",
+    "name": "Styled Title",
     "line": "Mixed weights in one title."
   },
   "stack": {
@@ -725,7 +725,7 @@
     "line": "Holds the page width."
   },
   "resizable": {
-    "name": "Resizable panels",
+    "name": "Resizable Panels",
     "line": "The reader sets the split.",
     "made": [
       {
@@ -741,7 +741,7 @@
     ]
   },
   "scroll-area": {
-    "name": "Scroll area",
+    "name": "Scroll Area",
     "line": "Scrolls inside a box.",
     "made": [
       {
@@ -757,47 +757,47 @@
     ]
   },
   "focus-return": {
-    "name": "Focus return",
+    "name": "Focus Return",
     "line": "Puts focus back where it was."
   },
   "keep-mounted": {
-    "name": "Keep mounted",
+    "name": "Keep Mounted",
     "line": "Hides a panel without tearing it down."
   },
   "keyboard-inset": {
-    "name": "Keyboard inset",
+    "name": "Keyboard Inset",
     "line": "Measures the on-screen keyboard."
   },
   "swipe-dismiss-hook": {
-    "name": "Swipe to close",
+    "name": "Swipe to Close",
     "line": "Closes a phone sheet with a swipe."
   },
   "swipe-dismiss": {
-    "name": "Swipe gesture",
+    "name": "Swipe Gesture",
     "line": "Follows the finger on a sheet."
   },
   "tap-away": {
-    "name": "Tap away",
+    "name": "Tap Away",
     "line": "Closes an open list on a tap outside."
   },
   "toast-reach": {
-    "name": "Toast reach",
+    "name": "Toast Reach",
     "line": "Keeps toasts off your buttons."
   },
   "touch-overlay-phone": {
-    "name": "Touch hold, phone part",
+    "name": "Touch Hold, Phone Part",
     "line": "The work behind touch hold."
   },
   "touch-overlay": {
-    "name": "Touch hold",
+    "name": "Touch Hold",
     "line": "Stops the page sliding on a phone."
   },
   "use-isomorphic-layout-effect": {
-    "name": "Safe layout effect",
+    "name": "Safe Layout Effect",
     "line": "Measures without a server warning."
   },
   "use-phone": {
-    "name": "Phone check",
+    "name": "Phone Check",
     "line": "Says if the window is phone-sized."
   },
   "use-shortcut": {

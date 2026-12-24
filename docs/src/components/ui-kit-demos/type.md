@@ -4,7 +4,7 @@ Most parts use these five sizes, so a page built from them already reads in orde
 
 {{ladder}}
 
-Set your typeface once, as `--font-body`. Every part follows. [Theme it](theme.html) shows where.
+Set your typeface once, as `--font-body`. Every part follows. [Theme It](theme.html) shows where.
 
 ## Give names capitals
 

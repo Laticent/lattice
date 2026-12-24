@@ -12,7 +12,7 @@ export default function PersistentSurfacePanelDemo() {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Open the scratchpad
+        Open the Scratchpad
       </Button>
       <PersistentSurface open={open} onOpenChange={setOpen} className={PANEL}>
         <DialogTitle className="text-lg font-semibold text-heading">Scratchpad</DialogTitle>

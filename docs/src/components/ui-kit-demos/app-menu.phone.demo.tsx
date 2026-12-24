@@ -8,7 +8,7 @@ export default function AppMenuPhoneDemo() {
       phone
       trigger={
         <Button variant="outline">
-          <MenuIcon /> Open the drawer
+          <MenuIcon /> Open the Drawer
         </Button>
       }
       groups={[
@@ -20,7 +20,7 @@ export default function AppMenuPhoneDemo() {
               icon: <FolderIcon />,
               rows: [
                 { id: "website", label: "Website" },
-                { id: "mobile", label: "Mobile app" },
+                { id: "mobile", label: "Mobile App" },
               ],
             },
             { id: "prefs", label: "Settings", icon: <SettingsIcon /> },

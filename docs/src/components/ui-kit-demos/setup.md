@@ -27,7 +27,7 @@ html, body {
 }
 ```
 
-Then set your colors: [Theme it](theme.html) shows how.
+Then set your colors: [Theme It](theme.html) shows how.
 
 ## 4. Mark your app's root
 

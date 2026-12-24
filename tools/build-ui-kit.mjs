@@ -211,7 +211,7 @@ export function grouped(names) {
 		...placed.filter((n, i) => placed.indexOf(n) !== i).map((n) => `${n} is in two groups`),
 	];
 	if (wrong.length) throw new Error(`ui kit site: fix docs/src/components/ui-kit-demos/groups.json: ${wrong.join('; ')}`);
-	return [...GROUPS, { id: 'code', label: 'For your code', parts: names.filter((n) => kind(n) === 'helper') }];
+	return [...GROUPS, { id: 'code', label: 'For Your Code', parts: names.filter((n) => kind(n) === 'helper') }];
 }
 
 /** What a part's page teaches beyond its manifest: its plain name, its one line, its pieces, its place in the app. */
@@ -248,10 +248,10 @@ const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><pat
 export const SITE_NAME = 'Laticent UI';
 const SOURCE = 'https://github.com/Laticent/kits/tree/main/ui';
 const SITE_LINKS = [
-	{ key: 'setup', href: 'setup.html', label: 'Set up' },
-	{ key: 'theme', href: 'theme.html', label: 'Theme it' },
-	{ key: 'type', href: 'type.html', label: 'Set the type', menuOnly: true },
-	{ key: 'guide', href: 'guide.html', label: 'Full guide', menuOnly: true },
+	{ key: 'setup', href: 'setup.html', label: 'Set Up' },
+	{ key: 'theme', href: 'theme.html', label: 'Theme It' },
+	{ key: 'type', href: 'type.html', label: 'Set the Type', menuOnly: true },
+	{ key: 'guide', href: 'guide.html', label: 'Full Guide', menuOnly: true },
 	{ key: 'license', href: 'license.html', label: 'License', menuOnly: true },
 	{ key: 'source', href: SOURCE, label: 'Source' },
 ];
@@ -264,13 +264,13 @@ function findWords(n) {
 const findField = (attrs = '') => `<label class="find"${attrs} data-find hidden>${SEARCH}<input type="search" placeholder="Find a part" aria-label="Find a part" autocomplete="off" spellcheck="false"></label>`;
 const NO_MATCH = '<p class="none" data-none hidden>No part matches “<q class="said"></q>”. Try what it does, like “list” or “delete”.</p><p class="vh" role="status" data-count></p>';
 
-/** "All parts": every part by group, on every page. site.js opens it; without it the button is a link to the home page. */
+/** "All Parts": every part by group, on every page. site.js opens it; without it the button is a link to the home page. */
 function allParts(groups, up, current) {
 	const mark = (key) => (current === key ? ' aria-current="page"' : '');
 	const part = (n) => `<li data-words="${esc(findWords(n))}"><a href="${up}components/${n}.html" data-part="${esc(n)}"${mark(n)}>${esc(lessonOf(n).name)}</a></li>`;
 	return [
 		'<dialog class="full" data-menu aria-labelledby="menu-title"><div class="in">',
-		`<div class="bar"><h2 id="menu-title">All parts</h2><button type="button" class="ico" data-close aria-label="Close">${CLOSE}</button></div>`,
+		`<div class="bar"><h2 id="menu-title">All Parts</h2><button type="button" class="ico" data-close aria-label="Close">${CLOSE}</button></div>`,
 		findField(),
 		'<div class="body" tabindex="-1">',
 		...groups.map((g) => `<section class="g-${g.id}" data-group><h3>${esc(g.label)}</h3><ul>${g.parts.map(part).join('')}</ul></section>`),
@@ -306,11 +306,11 @@ ${PREFETCH}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><a class="logo" href="${up}index.html"${mark('home')}>${LOGO}<span>${SITE_NAME}</span></a><a class="allbtn" href="${up}index.html#parts" data-open-menu>${MENU}<span>All parts</span></a><a class="inapp" href="${up}app.html"${mark('app')}>See them in an app</a><nav aria-label="Site">${SITE_LINKS.filter((l) => !l.menuOnly).map(link).join('')}</nav><div class="lx-ui theme-menu" data-theme-menu></div><button type="button" class="ico" data-site-mode aria-label="Dark mode" aria-pressed="false" hidden><span class="off">${MOON}</span><span class="on">${SUN}</span></button></header>
+<header class="top"><a class="logo" href="${up}index.html"${mark('home')}>${LOGO}<span>${SITE_NAME}</span></a><a class="allbtn" href="${up}index.html#parts" data-open-menu>${MENU}<span>All Parts</span></a><a class="inapp" href="${up}app.html"${mark('app')}>See Them in an App</a><nav aria-label="Site">${SITE_LINKS.filter((l) => !l.menuOnly).map(link).join('')}</nav><div class="lx-ui theme-menu" data-theme-menu></div><button type="button" class="ico" data-site-mode aria-label="Dark mode" aria-pressed="false" hidden><span class="off">${MOON}</span><span class="on">${SUN}</span></button></header>
 <main id="main" tabindex="-1">
 ${body}
 </main>
-<nav class="pill" aria-label="Parts"><a href="${up}app.html"${mark('app')}>In an app</a><a href="${up}index.html#parts" data-open-menu>${MENU}All parts</a></nav>
+<nav class="pill" aria-label="Parts"><a href="${up}app.html"${mark('app')}>In an App</a><a href="${up}index.html#parts" data-open-menu>${MENU}All Parts</a></nav>
 ${allParts(groups, up, current)}
 </body>
 </html>
@@ -421,7 +421,7 @@ function addIt(name, m, sibling) {
 	const also = [ui.length ? ` It uses ${ui.length === 1 ? 'one more file' : `${ui.length} more files`} from there: ${ui.map(sibling).join(', ')}.` : '', utils ? ' It also needs <code>lib/utils.ts</code>.' : ''].join('');
 	return [
 		install.length ? codePanel('Terminal', esc(`npm install ${install.join(' ')}`)) : '',
-		`<p>Copy ${link} into your <code>components/ui</code> folder.${also} First time? <a href="../setup.html">Set up</a> takes five steps.</p>`,
+		`<p>Copy ${link} into your <code>components/ui</code> folder.${also} First time? <a href="../setup.html">Set Up</a> takes five steps.</p>`,
 		codePanel('Your file', esc(importLine(name, m))),
 		`<details><summary>${RIGHT}Everything it uses</summary><dl class="facts"><dt>CSS variables</dt><dd>${codes(m.cssVars)}</dd><dt>Theme colors</dt><dd>${codes(m.themeColors)}</dd><dt>States it draws</dt><dd>${m.states?.map(prose).join(', ') || 'none'}</dd>${m.motion ? `<dt>Motion</dt><dd>${prose(m.motion)}</dd>` : ''}</dl></details>`,
 	].join('\n');
@@ -464,7 +464,7 @@ function componentPage(name, names, groups, demos) {
 		section('keyboard', 'Keyboard and screen reader', keyboard + notes(m.a11y.notes)),
 		section('add', 'Add it to your app', addIt(name, m, sibling)),
 		m.props?.length ? section('settings', 'Settings', `${m.props.map(setting).join('')}${m.props.some((p) => p.default && /^"/.test(p.type)) ? '<p class="quiet">The outlined value is the default.</p>' : ''}`, 'settings') : '',
-		l.app ? `<a class="together" href="../app.html#${name}"><h2>See it in an app</h2><p>${prose(l.app.why)}</p><span class="arrow" aria-hidden="true">${RIGHT}</span></a>` : '',
+		l.app ? `<a class="together" href="../app.html#${name}"><h2>See It in an App</h2><p>${prose(l.app.why)}</p><span class="arrow" aria-hidden="true">${RIGHT}</span></a>` : '',
 		lessonEnd(name, { m, names, group, groups }),
 	];
 	return page({ title: l.name, depth: 1, current: name, groups, bundle: live ? name : demos.size ? 'shell' : undefined, description: `${l.name}: ${l.line} ${m.purpose}`, body: parts.filter(Boolean).join('\n') });
@@ -487,7 +487,7 @@ function homePage(groups, demos) {
 			`<section class="hero"><div><h1>Every part, working.</h1><p>${count} parts for building apps in React. Try them here, learn when each one fits, then copy the code.</p>${findField()}</div>`,
 			`<nav class="jump" aria-label="Groups" data-unfiltered>${GROUPS.map((g) => `<a class="g-${g.id}" href="#${g.id}">${live ? `<span class="lx-ui chip" data-demo-stage="chip:${g.id}" aria-hidden="true" inert></span>` : ''}${esc(g.label)}</a>`).join('')}</nav></section>`,
 			`<a class="together" href="app.html" data-unfiltered><h2>See them work together</h2><p>One small app. Tap any part to learn why it is there.</p><span class="arrow" aria-hidden="true">${RIGHT}</span></a>`,
-			// `parts`: where "All parts" goes without the script, and the anchor earlier links to this list used.
+			// `parts`: where "All Parts" goes without the script, and the anchor earlier links to this list used.
 			'<div id="parts">',
 			...GROUPS.map((g) => `<section id="${g.id}" class="band g-${g.id}" data-group aria-labelledby="${g.id}-title"><h2 id="${g.id}-title">${esc(g.label)}</h2><div class="tiles">${g.parts.map(tile).join('\n')}</div></section>`),
 			`<section id="${helpers.id}" class="band g-${helpers.id}" data-group aria-labelledby="${helpers.id}-title"><h2 id="${helpers.id}-title">${esc(helpers.label)}</h2><p>Small pieces with nothing to see. The parts above share them, and your own code can use them too.</p><ul class="helpers">${helpers.parts.map((n) => `<li data-words="${esc(findWords(n))}"><a href="components/${n}.html"><b>${esc(lessonOf(n).name)}</b>${prose(lessonOf(n).line)}</a></li>`).join('')}</ul></section>`,
@@ -499,12 +499,12 @@ function homePage(groups, demos) {
 	});
 }
 
-/** "See them in an app". The bundle replaces the list with the app itself (app.tsx); without it the page still teaches. */
+/** "See Them in an App". The bundle replaces the list with the app itself (app.tsx); without it the page still teaches. */
 function appPage(groups, demos) {
 	const parts = GROUPS.flatMap((g) => g.parts).filter((n) => LESSONS[n]?.app);
 	const words = `<div class="app-words"><h1>Why each part is there.</h1>${parts.map((n) => `<div><h2><a href="components/${n}.html">${esc(lessonOf(n).name)}</a></h2><p>${prose(LESSONS[n].app.why)} ${prose(LESSONS[n].app.else)}</p></div>`).join('')}</div>`;
 	const live = demos.size > 0;
-	return page({ title: 'See them in an app', current: 'app', groups, bundle: live ? 'app' : undefined, body: live ? `<div class="lx-ui" data-demo-stage="app">${words}</div>\n<div class="lx-ui" data-demo-stage="toaster"></div>` : words });
+	return page({ title: 'See Them in an App', current: 'app', groups, bundle: live ? 'app' : undefined, body: live ? `<div class="lx-ui" data-demo-stage="app">${words}</div>\n<div class="lx-ui" data-demo-stage="toaster"></div>` : words });
 }
 
 /** SKILL.md's role table ("Theme it"): each row's roles and what they color. */
@@ -595,10 +595,10 @@ export function sitePlan(names = kitNames(), demos = new Map(), palettes = kitPa
 		'.nojekyll': '',
 		'index.html': homePage(groups, demos),
 		'app.html': appPage(groups, demos),
-		'setup.html': doc('setup', 'Set up', docHtml(read('setup.md'))),
-		'theme.html': doc('theme', 'Theme it', themePage(palettes)),
-		'type.html': doc('type', 'Set the type', typePage(read('type.md'))),
-		'guide.html': doc('guide', 'The full guide', docHtml(guide)),
+		'setup.html': doc('setup', 'Set Up', docHtml(read('setup.md'))),
+		'theme.html': doc('theme', 'Theme It', themePage(palettes)),
+		'type.html': doc('type', 'Set the Type', typePage(read('type.md'))),
+		'guide.html': doc('guide', 'Full Guide', docHtml(guide)),
 		'license.html': doc('license', 'License', `<p>${SITE_NAME} is free to use under the Apache License 2.0. The typefaces on this site are under the <a href="fonts/OFL.txt">SIL Open Font License</a>.</p><pre tabindex="0" role="region" aria-label="License text">${esc(fs.readFileSync(path.join(ROOT, 'docs/src/lib/battuta/LICENSE'), 'utf8'))}</pre>`),
 	};
 	for (const n of names) {

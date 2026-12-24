@@ -19,7 +19,7 @@ export default function ButtonStatesDemo() {
         Disabled
       </Button>
       <Button variant="outline" aria-invalid="true">
-        Choose a file
+        Choose a File
       </Button>
     </div>
   )

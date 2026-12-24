@@ -10,7 +10,7 @@ This is a full theme, in light and dark. Change the values to yours.
 
 {{roles}}
 
-For sizes and capital letters, see [Set the type](type.html).
+For sizes and capital letters, see [Set the Type](type.html).
 
 ## Turn on dark mode
 

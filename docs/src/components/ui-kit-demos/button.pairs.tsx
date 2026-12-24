@@ -16,16 +16,16 @@ export default function ButtonPairs() {
         </>
       </Pair>
       <Pair good="Name the action. It makes sense read alone." bad="“OK” makes people reread the question.">
-        <Button>Send invoice</Button>
+        <Button>Send Invoice</Button>
         <Button>OK</Button>
       </Pair>
       <Pair good="Use a link to go somewhere. It can open in a new tab." bad="A button that only navigates cannot open in a new tab.">
         <Button asChild variant="link">
           <a href="#pick">
-            Open the report <ArrowUpRightIcon />
+            Open the Report <ArrowUpRightIcon />
           </a>
         </Button>
-        <Button>Go to report</Button>
+        <Button>Go to Report</Button>
       </Pair>
     </Pairs>
   )

@@ -120,10 +120,10 @@
       }
     ],
     "notes": [
-      "Focus moves in on open and back to the Trigger on close; a dialog opened from state, with no Trigger, drops focus to the page.",
+      "Focus moves in on open and back on close: to the Trigger, or, for a dialog opened from state, to whatever held focus when it opened.",
       "Give it a DialogTitle; it adds no description by default, because VoiceOver repeated a description after every control.",
       "The close button grows to a 44px target on a coarse pointer.",
-      "Layout: DialogContent is a grid with p-6 and gap-4, so DialogHeader, your body and DialogFooter sit 16px apart. For a form, put the form inside DialogContent around all three. DialogContent does not scroll by itself: cap tall content with max-h-[85dvh] and an overflow-y-auto body."
+      "Layout: DialogContent is a grid with p-6 and gap-4, so DialogHeader, your body and DialogFooter sit 16px apart. For a form, put the form inside DialogContent around all three. DialogContent is never taller than the screen and scrolls on its own. To keep the title and the buttons in place, give the body its own max height and overflow-y-auto."
     ]
   },
   "states": [

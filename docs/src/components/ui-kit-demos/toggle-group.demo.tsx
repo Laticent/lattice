@@ -14,13 +14,13 @@ export default function ToggleGroupDemo() {
         <ToggleGroupItem variant="segment" value="outline">Outline</ToggleGroupItem>
       </ToggleGroup>
       <ToggleGroup type="single" variant="segment" value={align} onValueChange={(v) => v && setAlign(v)} aria-label="Align">
-        <ToggleGroupItem variant="segment" value="left" aria-label="Align left">
+        <ToggleGroupItem variant="segment" value="left" aria-label="Align Left">
           <AlignLeftIcon />
         </ToggleGroupItem>
-        <ToggleGroupItem variant="segment" value="center" aria-label="Align center">
+        <ToggleGroupItem variant="segment" value="center" aria-label="Align Center">
           <AlignCenterIcon />
         </ToggleGroupItem>
-        <ToggleGroupItem variant="segment" value="right" aria-label="Align right">
+        <ToggleGroupItem variant="segment" value="right" aria-label="Align Right">
           <AlignRightIcon />
         </ToggleGroupItem>
       </ToggleGroup>

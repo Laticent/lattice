@@ -20,11 +20,11 @@ export default function SheetDemo() {
     <div className="flex flex-wrap gap-2">
       <Sheet>
         <SheetTrigger asChild>
-          <Button variant="outline">Page settings</Button>
+          <Button variant="outline">Page Settings</Button>
         </SheetTrigger>
         <SheetContent side="right">
           <SheetHeader>
-            <SheetTitle>Page settings</SheetTitle>
+            <SheetTitle>Page Settings</SheetTitle>
             <SheetDescription>Changes apply to this page only.</SheetDescription>
           </SheetHeader>
           <div className="grid gap-5 px-4">
@@ -46,16 +46,16 @@ export default function SheetDemo() {
       </Sheet>
       <Sheet>
         <SheetTrigger asChild>
-          <Button variant="outline">From the bottom</Button>
+          <Button variant="outline">From the Bottom</Button>
         </SheetTrigger>
         <SheetContent side="bottom">
           <SheetHeader>
-            <SheetTitle>Share this project</SheetTitle>
+            <SheetTitle>Share This Project</SheetTitle>
             <SheetDescription>Anyone with the link can view it.</SheetDescription>
           </SheetHeader>
           <SheetFooter>
             <SheetClose asChild>
-              <Button>Copy link</Button>
+              <Button>Copy Link</Button>
             </SheetClose>
           </SheetFooter>
         </SheetContent>

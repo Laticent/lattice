@@ -14,7 +14,7 @@ export default function ToggleGroupDisabledDemo() {
           Quarter
         </ToggleGroupItem>
       </ToggleGroup>
-      <ToggleGroup type="multiple" variant="chip" disabled defaultValue={["mine"]} aria-label="Filter tasks">
+      <ToggleGroup type="multiple" variant="chip" disabled defaultValue={["mine"]} aria-label="Filter Tasks">
         <ToggleGroupItem variant="chip" value="mine">
           Mine
         </ToggleGroupItem>

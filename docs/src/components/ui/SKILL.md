@@ -90,8 +90,8 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Use the kit's sizes for text you add.** `text-lg font-semibold` for a dialog's title,
   `text-base font-semibold` for a card's or a section's, `text-sm font-medium` for a button or a
   label, `text-sm` for reading text, `text-xs` for a badge or a small note. The typeface is `--font-body`.
-- **Names get title case.** A button, a menu item, a tab, a field label, a window's title: "Save
-  Changes", "Export to PDF". Small words (a, the, and, to, of, in) stay small in the middle.
+- **Names get title case.** A button, a menu item, a tab, a field label, a window's title, an icon
+  button's `aria-label`: "Save Changes", "Export to PDF". Small words (a, the, and, to, of, in) stay small in the middle.
 - **Sentences get sentence case.** A question, help, a message, a checkbox or switch label: "Delete this
   project?", "Show line numbers". The full rule, with one row per element, is the `design-style` skill
   in https://github.com/Laticent/skills. An app that already has its own convention keeps it.

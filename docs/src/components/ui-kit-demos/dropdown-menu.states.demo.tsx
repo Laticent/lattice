@@ -22,7 +22,7 @@ export default function DropdownMenuStatesDemo() {
         <DropdownMenuCheckboxItem checked={done} onCheckedChange={setDone}>
           Show finished
         </DropdownMenuCheckboxItem>
-        <DropdownMenuItem inset>Collapse all</DropdownMenuItem>
+        <DropdownMenuItem inset>Collapse All</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem inset disabled>
           Restore (nothing deleted)
