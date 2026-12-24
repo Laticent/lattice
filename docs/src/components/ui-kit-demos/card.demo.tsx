@@ -26,7 +26,7 @@ export default function CardDemo() {
       </CardContent>
       <CardFooter className="gap-2">
         <Button size="sm">Open</Button>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="ghost">
           Export PDF
         </Button>
       </CardFooter>

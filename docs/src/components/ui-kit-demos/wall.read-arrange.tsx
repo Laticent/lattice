@@ -13,7 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Stack } from "@/components/ui/stack"
 import { TitleRuns } from "@/components/ui/title-runs"
-import { Files, Regions } from "./pieces"
+import { Regions } from "./pieces"
 
 export const block = "block rounded-sm bg-primary"
 

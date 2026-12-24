@@ -38,4 +38,4 @@ function setMode(mode) {
 - `--on-accent` needs 4.5 to 1 on `--accent`.
 - Check light and dark. A color that works in one often fails in the other.
 
-The themes in the menu already pass. Four of them are made for color blindness.
+The themes in the menu already pass these checks. Four of them are made for color blindness.

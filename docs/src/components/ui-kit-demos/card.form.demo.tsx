@@ -15,7 +15,7 @@ export default function CardFormDemo() {
         <Input id="card-email" type="email" placeholder="name@company.com" />
       </CardContent>
       <CardFooter className="justify-end gap-2">
-        <Button variant="outline">Cancel</Button>
+        <Button variant="ghost">Cancel</Button>
         <Button>Send invite</Button>
       </CardFooter>
     </Card>
