@@ -7,9 +7,8 @@ role: worker
 desk: none
 tags: []
 line: scroll-sync-oracle
-state: handed off
-reason: usage
-updated: 2026-12-24T14:36:18Z
+state: working
+updated: 2026-12-24T15:22:08Z
 budget: 0 agent runs (Opus)
 goal: Make the scroll-sync oracle read slides as the product does
 waits_on: none
@@ -17,18 +16,17 @@ unblocks: none
 ---
 
 ## Where it stands
-Commit d18b9496 is in draft PR #4524 (test only). Failing arm: a 2 px sweep where the old oracle disagrees 4-8/40 and the new one 0/40 (probe in the PR body). Local runs: 50/50 alone, 75/75 under load. CI repeat=10 alone (51598528120) passed every project. CI repeat=5 with 4 workers (51598585223) is RED on webkit-tablet (3 failed) and webkit-phone (about 9 failed). They are timeouts, not oracle mismatches: readDownTo's 70 px loop runs past the 60 s test budget, and the quick-scroll button hides before :229 clicks. Not yet checked: whether main fails the same way under that load. The checker's code review held up the oracle; it blocks the card on the under-load claim. Stopped at usage 97%.
+Draft PR #4524 (test only). d18b9496 fixes the oracle: each slide starts at its break, as the product reads it. 99d9871 fixes the WebKit timeouts under load, which `main` has too: run 51607852706 (repeat=5, 4 workers) had 11 red on `main`, 9 of 70 WebKit reader-scroll runs timing out in readDownTo and 2 of 70 jump runs losing the control to its idle hide. The fix runs WebKit's script steps in one page loop and rests the pointer on the jump control before the press. Local result: 70/70 on WebKit phone and tablet, repeat=5, 4 workers. Next: CI repeat=10 alone and repeat=5 with 4 workers.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · WebKit under load**
-   - why: #34 green under load fails on WebKit
-   - where: readDownTo step budget, spec :186
-   - done when: repeat=5 workers=4 green on WebKit
-2. **P2 · trim the slideAtLine comment** (checker nit)
-3. **P3 · code review, then the card**
+1. **P1 · CI evidence**
+   - why: #34 green alone and under load
+   - where: nightly dispatch, spec only
+   - done when: both runs green on every project
+2. **P2 · checker grade, then the card**
 
 ## Gotchas met
 None.
