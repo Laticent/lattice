@@ -2100,6 +2100,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				if (g && clampedRef.current === 0 && anyNarrationRef.current() && !alreadyGreets(narrationAtRef.current(0).text)) {
 					bookendCueRef.current = { waitMs: 0 };
 					setBookend({ kind: 'greeting', text: greetingText(g.template, greetingPeriod(new Date().getHours())) });
+					playForRef.current = null; // the greeting owns the start; no older claim may replay inside it
 					return;
 				}
 			}
@@ -2250,7 +2251,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Leaving a deck on the projector after the presenter has walked back into the editor
 	// is the one failure mode of a second window that a room actually notices.
 	React.useEffect(() => {
-		if (!open) { setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
+		if (!open) { playForRef.current = null; setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
 		// LEAVING PRESENT SILENCES IT. This component stays mounted across close and reopen (it renders nothing while
 		// closed), so the reader — and the narration it is sounding — would play on over the editor. Stop it, and drop
 		// any beat still waiting to start the next slide.
