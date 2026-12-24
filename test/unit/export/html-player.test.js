@@ -1929,13 +1929,28 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
 	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
 	// The CSP hash moves with the script.
+	// Re-blessed 2026-12-18 (deck links, owner event fc7c8b97): the stage's link handler is the one rule every surface
+	// shares (lib/core/link-open.mjs). A web link opens in a new tab with no opener or referrer for a middle, Ctrl, Cmd,
+	// Shift or Alt click too (a modified click was left to the browser), any other address opens nothing, and a slide
+	// link (#id) moves the deck to its slide. A click inside an address-less `<a>` nested in a link is the outer link's
+	// (`__latLinkOf`), and an https address must parse as a URL. Script text only, and the CSP hash with it; the
+	// golden fixture holds no link, so no markup or CSS moves. Recomputed when `linkHrefKind` was split into two
+	// nested helpers (the quality gate's complexity bound): the same answers, new script text. Recomputed 2026-12-20
+	// (checker review): a slide link's id is read as `linkHrefKind` reads the address (a tab, LF or CR deleted, the
+	// ends trimmed). Script text and the CSP hash only.
+	// Re-blessed 2026-12-21 (the motion cleanup, engineering/motion.md rule 7): `.lx-ctl` names its transition properties
+	// (color, background-color, border-color, box-shadow, opacity) instead of `transition: all`. One declaration in the
+	// button chunk becomes three; duration and curve are unchanged. The bar renders pixel-identical in light and dark, and a
+	// hover fades over the same frames; the owner signs off the renders before merge.
+	// Recomputed 2026-12-22 for the merge of both changes above: the deck-link script and the motion cleanup's CSS
+	// together; neither moves the other's bytes.
 	// Re-blessed 2026-12-22, two changes merged (#4403 with main). The motion cleanup (engineering/motion.md rule 7):
 	// `.lx-ctl` names its transition properties instead of `transition: all`; the bar renders pixel-identical and the owner
 	// signed off the renders. The palette rename (R4, engineering/decisions/2026-12-16-vocabulary-rename.md): the fixture's
 	// own source says `palette: indaco` where it used the retired key, and the player embeds the source. Neither moved
 	// the packer. The house curves (engineering/motion.md §3, 2026-12-23): the controls' fade runs on --ease-out's value and
-	// the progress line on --ease-in-out's (--ctl-ease-move).
-	assert.equal(sha, 'a1ea4b7b79a29c5282bf686a8cbcccf78cee59b126450121a7ee7fe8da47e82e', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// the progress line on --ease-in-out's (--ctl-ease-move). Recomputed 2026-12-23 for the merge with the deck-link script (#4352).
+	assert.equal(sha, '9665363141d9786a1e8843951b109aaeaa61f863aff7bb179986d7d25538c69b', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

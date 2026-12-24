@@ -32,6 +32,21 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
     why: 'the demo deck for web images: it shows the placeholder an image from another site becomes, so every slide that carries one is the point (security spine S1)',
   },
   {
+    file: 'examples/link-safety.md',
+    rule: 'link-text-address',
+    why: 'the demo deck for deck links (owner decision 2026-12-18): its last slide shows a link whose text names one address and goes to another, so the warning that says so is the point',
+  },
+  {
+    file: 'examples/link-safety.md',
+    rule: 'link-refused',
+    why: 'the demo deck for deck links (owner decision 2026-12-18): its "Plain text, on purpose" slide shows the addresses a deck may not link to, so the warning that names them is the point',
+  },
+  {
+    file: 'examples/chart-theme-gallery/README.md',
+    rule: 'link-refused',
+    why: 'a README read on GitHub, not a deck: its relative links open the gallery PDFs beside it there, which is right for a README; as a deck those links would draw as plain text, and the warning says so',
+  },
+  {
     file: 'examples/styles-device-check.md',
     rule: 'web-image',
     why: 'its "A blocked web image" slide checks the placeholder on each device, so the web image is the point (security spine S1)',

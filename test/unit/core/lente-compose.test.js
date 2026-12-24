@@ -166,7 +166,7 @@ describe('a composed slide reaches no further than its panes, and the approval b
     assert.equal(out.ok, true);
     assert.match(out.text, /^\[x\]: <?https:\/\/a\.example\/report>?$/im, 'the cut carries the definition (its label as markdown-it normalizes it)');
     const { createEngine } = createRequire(import.meta.url)('../../../lib/engine');
-    assert.match(createEngine().render(out.text).html, /<a href="https:\/\/a\.example\/report">the report<\/a>/);
+    assert.match(createEngine().render(out.text).html, /<a href="https:\/\/a\.example\/report"[^>]*>the report<\/a>/);
   });
 
   it('an `at` address of three parts names no slide: never its first part', () => {

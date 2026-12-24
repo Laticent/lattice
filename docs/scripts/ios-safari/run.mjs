@@ -26,7 +26,7 @@
  * could be created at all (safaridriver never reached the simulator, or safaridriver itself is gone): no probe code ran,
  * so run.sh restarts safaridriver, reboots the device and tries once more.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -174,7 +174,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -2309,6 +2309,420 @@ async function runPlaygroundScrollProbe(id) {
 		step(result.error);
 		// Stop a burner left running, so the screenshot and the next session see a page that answers.
 		await wd('POST', `/session/${id}/execute/sync`, { script: 'clearInterval(window.__psBurner)', args: [] }, { timeoutMs: 15000 }).catch(() => {});
+	}
+	return result;
+}
+
+/**
+ * LT_HID=1: a press through the Simulator's HID layer (AXe, else idb), the path a real finger takes, so iOS's own
+ * long-press recognizer runs: text selection, the Copy / Look Up menu, the cancel it sends the page. WebDriver's
+ * touches never reach that recognizer, which is how every WebDriver hold passed while a real iPhone selected the
+ * whole slide (owner's recording, 2026-12-24). A point is the page's client point plus the web view's offset on the
+ * screen, measured once by a tap the page records (`ltCalArm` / `ltCalRead`).
+ */
+// Read on first use and kept on the function: the probes run from the top of this module, before any `let` or
+// `const` this far down is set (harness runs on #4352 hit both), and a function declaration is there from the start.
+function hid() {
+	if (hid.tool === undefined) hid.tool = process.env.LT_HID ? hidTool() : null;
+	return hid.tool;
+}
+function hidTool() {
+	// LT_HID=xcui: XCTest's press, built by xcui/ (LT_XCTESTRUN names the .xctestrun xcodebuild wrote).
+	if (process.env.LT_HID === 'xcui') return 'xcui';
+	for (const t of ['axe', 'idb']) {
+		try {
+			execFileSync('which', [t], { stdio: 'ignore' });
+			return t;
+		} catch {}
+	}
+	throw new Error('LT_HID=1 needs axe or idb on the PATH');
+}
+/** Run a tool and throw with what it printed, so a failing press says why (harness run 51495049995 hid it). */
+function hidRun(cmd, args) {
+	try {
+		execFileSync(cmd, args, { timeout: 60000, stdio: 'pipe' });
+	} catch (e) {
+		throw new Error(`${cmd} ${args.slice(0, 4).join(' ')} failed: ${String(e.stderr || e.stdout || e.message).trim().slice(-400)}`);
+	}
+}
+function hidTouch(x, y, phase) {
+	hidRun('axe', ['touch', '-x', String(Math.round(x)), '-y', String(Math.round(y)), `--${phase}`, '--udid', UDID]);
+}
+/** XCTest's press: xcodebuild runs the one UI test with the point and the hold in its environment. */
+function xcuiHold(x, y, ms) {
+	return new Promise((resolve, reject) => {
+		const env = { ...process.env, TEST_RUNNER_LT_X: String(Math.round(x)), TEST_RUNNER_LT_Y: String(Math.round(y)), TEST_RUNNER_LT_MS: String(ms) };
+		const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/Press/testPress'];
+		const child = spawn('xcodebuild', args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+		let out = '';
+		child.stdout.on('data', (b) => (out = (out + b).slice(-2000)));
+		child.stderr.on('data', (b) => (out = (out + b).slice(-2000)));
+		const t = setTimeout(() => child.kill('SIGKILL'), 180000);
+		child.on('close', (code) => {
+			clearTimeout(t);
+			if (code === 0) resolve();
+			else reject(new Error(`xcodebuild press failed (${code}): ${out.trim().slice(-400)}`));
+		});
+	});
+}
+/** One press of `ms`: AXe's down, a wait and its up; idb's timed tap. */
+async function hidHold(x, y, ms) {
+	if (hid() === 'xcui') return xcuiHold(x, y, ms);
+	if (hid() === 'idb') {
+		hidRun('idb', ['ui', 'tap', '--duration', String(ms / 1000), String(Math.round(x)), String(Math.round(y)), '--udid', UDID]);
+		return;
+	}
+	hidTouch(x, y, 'down');
+	await sleep(ms);
+	hidTouch(x, y, 'up');
+}
+async function hidOffset(k) {
+	if (k.hidOff) return k.hidOff;
+	const at = { x: 200, y: 300 };
+	await k.d.call('ltCalArm()');
+	await hidHold(at.x, at.y, 60);
+	await sleep(800);
+	const got = await k.d.call('ltCalRead()');
+	if (!got) throw new Error('the calibration tap never reached the page');
+	k.hidOff = { dx: at.x - got.x, dy: at.y - got.y };
+	console.log(`${LABEL}: HID (${hid()}) offset ${k.hidOff.dx},${k.hidOff.dy}`);
+	return k.hidOff;
+}
+async function hidPress(k, x, y, holdMs, shot) {
+	const o = await hidOffset(k);
+	if (hid() === 'xcui') {
+		// xcodebuild takes seconds to start the press, so a timer from here would shoot before the finger lands. The
+		// press returns at the lift, and what a hold leaves (the bubble, a selection, iOS's menu) is still up then.
+		await hidHold(x + o.dx, y + o.dy, holdMs || 60);
+		if (shot) k.d.shot(shot);
+		return;
+	}
+	const timer = shot ? setTimeout(() => k.d.shot(shot), (holdMs || 0) + 1500) : null;
+	try {
+		await hidHold(x + o.dx, y + o.dy, holdMs || 60);
+		if (shot) await sleep((holdMs || 0) + 2000);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/** The verbs and the record one link-tap run shares: a real touch (with an optional hold), the tab count, a tap that a
+ *  slow simulator stretched into a long press sent again once, and the step list. */
+function linkTapKit(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'link-tap-probe.js'), 'utf8'));
+	const d = probeDriver(id, source);
+	const t0 = Date.now();
+	const steps = [];
+	const k = { id, d, source, steps };
+	k.log = (what) => console.log(`${LABEL}: +${Math.round((Date.now() - t0) / 1000)}s ${what}`);
+	k.add = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
+	k.handles = () => wd('GET', `/session/${id}/window/handles`, undefined, { timeoutMs: 30000 });
+	// `shot`: capture the device screen on a timer, `holdMs` + 1.5 s after the finger goes down, so the screen is captured
+	// even when the press never returns. A hold on a plain link opens Safari's link menu, and safaridriver stopped
+	// answering while it was up (harness runs #1 and #2 on #4352); `simctl` needs no WebDriver.
+	k.press = async (x, y, holdMs, shot) => {
+		if (hid()) return hidPress(k, x, y, holdMs, shot);
+		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+		const hold = holdMs ? [{ type: 'pause', duration: holdMs }] : [];
+		const timer = shot ? setTimeout(() => d.shot(shot), holdMs + 1500) : null;
+		try {
+			await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, ...hold, { type: 'pointerUp', button: 0 }] }] }, { timeoutMs: 60000 });
+		} finally {
+			if (shot) await sleep(holdMs + 2000);
+			clearTimeout(timer);
+		}
+		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	};
+	k.tap = async (what) => {
+		const target = await d.call(`ltTarget('${what}')`);
+		await d.call('ltState()');
+		for (let attempt = 1; ; attempt++) {
+			await k.press(target.x, target.y, 0);
+			await sleep(2500);
+			const state = await d.call('ltState()');
+			const hold = tapHold({ events: state.log ?? [] });
+			if (hold == null || hold < LONG_PRESS_MS || attempt > 1) return { target, state, hold, attempt };
+			k.log(`${what}: the tap reached the page as a ${hold} ms hold; sending it once more`);
+		}
+	};
+	k.prepare = async (n) => {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
+		await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\ntry { localStorage.setItem('lattice-docs-pg-source', LT_DECK); } catch {}`, args: [] }, { timeoutMs: 30000 });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/playground/?view=edit&t=${n}` }, { timeoutMs: 120000 });
+		return d.call('ltPrepare()');
+	};
+	k.clicked = (state, href) => state.log?.find((e) => e.type === 'click' && e.href === href) ?? null;
+	return k;
+}
+
+/** The pages LT_CASE holds a link on, one per harness run (a hold that opens Safari's menu ends the session). A function,
+ *  not a top-level const: run.mjs runs its probe from top-level code above this point, before a const here is set. */
+function linkTapCasePages() {
+	const link = '<a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a>';
+	return {
+	link,
+	top: `<p style="font:28px/1.6 sans-serif;padding:40px 24px">${link}</p>`,
+	srcdoc: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<p style="font:28px/1.6 sans-serif;padding:40px 24px">${link}</p>'></iframe>`,
+	scaled: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<div style="width:1280px;transform:scale(0.3);transform-origin:0 0"><p style="font:64px/1.6 sans-serif;padding:40px">${link}</p></div>'></iframe>`,
+};
+}
+
+/** The page script for one LT_CASE: build the page, then answer where its link is, in the top page's CSS pixels. */
+function linkTapCaseScript(name) {
+	const pages = linkTapCasePages();
+	return `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(pages[name])}; const f = document.getElementById('cf'); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + Math.min(r.width / 2, 30)), y: Math.round(o.top + r.top + r.height / 2) }); }; const wait = () => (!f || f.contentDocument?.querySelector('a') ? go() : setTimeout(wait, 100)); wait();`;
+}
+
+/**
+ * LT_CASE: one press-and-hold, on one kind of page, captured on the device screen during the hold and 4 s after the lift.
+ * Reported, never judged: the owner's iPhone selected text on a hold in the Playground preview (2026-12-21), and these
+ * pages say where that starts (a plain page, a srcdoc frame, a scaled slide in one, or the preview itself, `preview`).
+ */
+async function linkTapCase(k, name) {
+	let at;
+	if (name === 'preview') {
+		await k.prepare(1);
+		await k.d.call('ltGo(LT_SLIDE.web)');
+		at = await k.d.call(`ltTarget('web')`);
+	} else {
+		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-case?${name}` }, { timeoutMs: 120000 });
+		at = await wd('POST', `/session/${k.id}/execute/async`, { script: linkTapCaseScript(name), args: [] }, { timeoutMs: 30000 });
+	}
+	k.log(`case ${name}: holding at ${at.x},${at.y}`);
+	setTimeout(() => k.d.shot(`case-${name}-after`), 1500 + 5500);
+	await k.press(at.x, at.y, 1500, `case-${name}-hold`).catch((e) => k.log(`case ${name}: the press did not return (${String(e.message).slice(0, 80)})`));
+	await sleep(4000);
+	k.add(`case ${name}: captured`, true, `case-${name}-hold.png, case-${name}-after.png`);
+}
+
+async function linkTapHttp(k, base) {
+	await k.d.call('ltGo(LT_SLIDE.http)');
+	const http = await k.tap('http');
+	k.d.shot('1-http');
+	const tabs = (await k.handles()).length;
+	const onLink = http.state.log.filter((e) => e.type === 'click' && e.href).length;
+	k.add('http: the refused address is plain text', http.target.link.links === 0, `${http.target.link.links} http link elements`);
+	k.add('http: a tap on its words opens nothing', onLink === 0 && tabs === base.tabs && http.state.top === base.top, `clicks on a link ${onLink}, tabs ${tabs}, page ${http.state.top}`);
+	k.add('http: the tap reached the page', http.state.log.some((e) => e.type === 'touchstart' && e.trusted), `hold ${http.hold} ms, attempt ${http.attempt}`);
+}
+
+async function linkTapSlide(k, base) {
+	const before = await k.d.call('ltGo(LT_SLIDE.slide)');
+	const slide = await k.tap('slide');
+	k.d.shot('2-slide');
+	const click = k.clicked(slide.state, '#1');
+	const tabs = (await k.handles()).length;
+	k.add("slide: a tap on the slide link is the page's, not the browser's", click?.trusted && click.prevented, JSON.stringify(click));
+	k.add('slide: the preview moves to slide 1', before.slide1 < 0.5 && slide.state.slide1 >= 0.95, `slide 1 in view ${before.slide1} → ${slide.state.slide1}, walk ${before.counter?.at} → ${slide.state.counter?.at}`);
+	k.add('slide: the frame stays a srcdoc frame, the page where it was, no tab', slide.state.frame === 'about:srcdoc' && slide.state.top === base.top && tabs === base.tabs, `frame ${slide.state.frame}, page ${slide.state.top}`);
+}
+
+async function linkTapHold(k, base) {
+	// A fresh page: the phone step leaves Safari's phone menu up, and harness run #3 captured that menu instead of the hold.
+	await k.prepare(3);
+	await k.d.call('ltGo(LT_SLIDE.web)');
+	const target = await k.d.call(`ltTarget('web')`);
+	await k.d.call('ltState()');
+	// The press returns after the lift; the bubble stays up 2.5 s after it, so the page is read at once, then the screen.
+	await k.press(target.x, target.y, 1500);
+	const after = await k.d.call('ltState()');
+	k.d.shot('4-web-hold');
+	const tabs = (await k.handles()).length;
+	k.add('hold: the page shows the address in its bubble, the Studio\'s one', after.tip === 'https://example.com/docs' && after.tipIn === 'page', `bubble: ${after.tip} (drawn by the ${after.tipIn}); 4-web-hold.png`);
+	const l = target.link;
+	k.add('hold: the web link carries its real address for the menu', l.href === 'https://example.com/docs' && l.title === l.href && l.target === '_blank' && /noopener/.test(l.rel || ''), JSON.stringify(l));
+	k.add('hold: a press-and-hold opens nothing', tabs === base.tabs, `tabs ${tabs}; the device screen shows what Safari drew: 4-web-hold.png`);
+}
+
+/** The tab the web tap opened: its address and whether it has an opener, read in the tab, which is then closed. */
+async function linkTapNewTab(k, tab, home) {
+	await k.d.switchTo(tab);
+	let url = '';
+	for (let i = 0; i < 30 && !/^https:\/\/example\.com\/docs/.test(url); i++) {
+		if (i) await sleep(500);
+		url = await wd('GET', `/session/${k.id}/url`, undefined, { timeoutMs: 15000 }).catch(() => '');
+	}
+	const opener = await wd('POST', `/session/${k.id}/execute/sync`, { script: 'return window.opener === null', args: [] }, { timeoutMs: 15000 }).catch((e) => `error: ${e.message}`);
+	k.d.shot('5-web-tab');
+	await wd('DELETE', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 }).catch(() => {});
+	await k.d.switchTo(home);
+	return { url, opener };
+}
+
+async function linkTapWeb(k, base) {
+	await k.prepare(2);
+	base.top = (await k.d.call('ltState()')).top;
+	await k.d.call('ltGo(LT_SLIDE.web)');
+	const known = await k.handles();
+	const web = await k.tap('web');
+	let tab = null;
+	for (let i = 0; i < 20 && !tab; i++) {
+		if (i) await sleep(500);
+		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
+	}
+	const click = k.clicked(web.state, 'https://example.com/docs');
+	k.add("web: the tap is the page's, which opens the tab", click?.trusted && click.prevented, JSON.stringify(click));
+	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
+	const opened = tab ? await linkTapNewTab(k, tab, home) : null;
+	if (!opened) k.d.shot('5-web-no-tab');
+	k.add('web: a new tab opens the address', /^https:\/\/example\.com\/docs/.test(opened?.url ?? ''), opened ? opened.url : `no new tab (hold ${web.hold} ms, attempt ${web.attempt})`);
+	k.add('web: the new tab has no opener', opened?.opener === true, String(opened?.opener));
+	const after = await k.d.call('ltState()');
+	k.add('web: the Playground stays where it was', after.top === base.top && after.frame === 'about:srcdoc', `page ${after.top}, frame ${after.frame}`);
+}
+
+/** Last: the call prompt is Safari's own and may hold the session. */
+async function linkTapPhone(k, base, result) {
+	await k.d.call('ltGo(LT_SLIDE.phone)');
+	const phone = await k.tap('phone');
+	result.phoneAlert = await wd('GET', `/session/${k.id}/alert/text`, undefined, { timeoutMs: 15000 }).catch((e) => `(no WebDriver alert: ${String(e.message).slice(0, 80)})`);
+	k.d.shot('3-phone');
+	await wd('POST', `/session/${k.id}/alert/dismiss`, {}, { timeoutMs: 15000 }).catch(() => {});
+	const click = k.clicked(phone.state, 'tel:+15550100');
+	const tabs = (await k.handles()).length;
+	// Safari answers a phone link with its own menu (Call, Video, Message, ...: harness run #3), and the page's click can come
+	// after the read or not at all; what the page must never do is cancel it, so a click that did arrive must not be prevented.
+	k.add('phone: the page does not cancel the tap; Safari shows its phone menu (3-phone.png)', !click || (click.trusted && click.prevented === false), `${JSON.stringify(click)}; WebDriver alert: ${result.phoneAlert}`);
+	k.add('phone: no tab, the page where it was', tabs === base.tabs && phone.state.top === base.top, `page ${phone.state.top}`);
+}
+
+/**
+ * LT_STUDIO: the Studio's preview, then Present. Their slide box ignores the pointer (the holder owns swipe, pinch and
+ * zoom), so a press-and-hold is the holder's (docs/src/playground/link-hold-host.js): a REAL WebDriver hold on the
+ * link must draw the address bubble in the page, open nothing, select no text, and the slide box must refuse
+ * selection and the callout. The owner's iPhone selected the whole slide here (2026-12-23, event 1daff00b). The
+ * Simulator never shows Safari's own long-press UI (harness run 50966115248), so the page's state is the verdict and
+ * the device screen, captured mid-hold, is the picture.
+ */
+/**
+ * LT_HID=xcui: a REAL press-and-hold in the Studio preview. Safari takes no real input while WebDriver drives it, so
+ * the session that loaded the deck ends first (harness runs 51495049995 and 51504985188: no real tap reached the
+ * page). XCTest then holds the link by its text and reads what iOS shows: the address bubble, or the edit menu a
+ * selection raises. The screen is captured after.
+ */
+async function linkTapStudioXcui(k, id) {
+	// Ending a session closes its tab (run 51510375437 showed Safari's start page), so the page is opened in plain
+	// Safari: a seed page on the test server writes the link deck as the welcome deck's edited source (studio-store.ts
+	// SRC_PREFIX, JSON-encoded as the store reads it: run 51518596374 wrote it raw and got the built-in deck) and the
+	// settings seed-settings.js writes, then opens the Studio on that deck.
+	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	// The owner's case (screen recording, 2026-12-24): the link-safety demo deck, slide 3's "the docs", zoomed in.
+	const deck = fs.readFileSync(path.join(here, '..', '..', '..', 'examples', 'link-safety.md'), 'utf8');
+	const seed = `<!doctype html><meta charset="utf-8"><script>${fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8')}
+try{localStorage.setItem('lattice-studio-src-welcome',JSON.stringify(${JSON.stringify(deck).replace(/</g, '\\u003c')}));localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:2}));}catch(e){}
+location.replace('/studio/?deck=welcome');</script>`;
+	fs.writeFileSync(path.join(here, '..', '..', 'dist', 'lt-seed.html'), seed);
+	execFileSync('xcrun', ['simctl', 'openurl', UDID, `${BASE}/lt-seed.html`], { timeout: 60000, stdio: 'ignore' });
+	const outFile = path.join(OUT, 'xcui-result.txt');
+	fs.rmSync(outFile, { force: true });
+	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'the docs', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500', TEST_RUNNER_LT_ZOOM: process.env.LT_ZOOM || '4', TEST_RUNNER_LT_OUT: outFile };
+	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
+	let out = '';
+	try {
+		out = execFileSync('xcodebuild', args, { env, timeout: 180000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	} catch (e) {
+		out = `${e.stdout || ''}${e.stderr || ''}`;
+	}
+	deviceShot('7-studio-preview-real-hold');
+	try {
+		out += `\n${fs.readFileSync(outFile, 'utf8')}`;
+	} catch {}
+	const line = (out.match(/LT_RESULT [^\n]*/) || ['LT_RESULT none'])[0];
+	// xcodebuild's own word when the test printed no result: why it never pressed (run 51518596374 said nothing).
+	if (!/LT_RESULT /.test(out)) console.log(`${LABEL}: xcodebuild said: ${out.split('\n').filter((l) => /error|fail|Test Case|LT_|Testing/i.test(l)).slice(-15).join(' / ')}`);
+	const frame = (out.match(/LT_LINK_FRAME [^\n]*/) || [''])[0];
+	// Every step the test reached, in order: a press that breaks names the step it broke at.
+	const steps = (out.match(/LT_(?:STEP|PINCH_ON) [^\n]*/g) || []).map((l) => l.replace(/^LT_(?:STEP )?/, '')).join(' > ');
+	console.log(`${LABEL}: steps ${steps || 'none'}; ${line} ${frame}`);
+	k.add('studio preview, real press: the link is there to press', /link=found/.test(line), line);
+	k.add('studio preview, real press: the address bubble shows', /bubble=true/.test(line), line);
+	k.add('studio preview, real press: iOS raises no Copy / Look Up menu (nothing selected)', /menu=(\s|$)/.test(line), `${line}; 7-studio-preview-real-hold.png`);
+}
+
+async function linkTapStudio(k, where, base) {
+	if (where === 'present') await k.d.call('ltStudioPresent()');
+	const target = await k.d.call(`ltStudioTarget('${where}')`);
+	const tabs = (await k.handles()).length;
+	await k.d.call('ltStudioWatch()');
+	await k.press(target.x, target.y, 1500, `6-studio-${where}-hold`);
+	const st = await k.d.call(`ltStudioState('${where}')`);
+	const after = (await k.handles()).length;
+	k.add(`studio ${where}: a hold shows the link's address in the bubble`, st.tip === 'https://example.com/docs', `bubble: ${st.tip}; slide scale ${target.scale}; 6-studio-${where}-hold.png`);
+	k.add(`studio ${where}: no text is selected, and the slide box refuses selection`, !st.selected && st.userSelect === 'none', `selected "${st.selected}"${st.selectedIn ? ` in ${st.selectedIn}` : ''}, user-select ${st.userSelect}`);
+	k.add(`studio ${where}: the hold opens nothing`, after === tabs && st.top === base.top, `tabs ${tabs} → ${after}, page ${st.top}`);
+	// A hold on the slide's empty space, low, near the status bar: nothing on the whole page is selected.
+	const blank = await k.d.call(`ltStudioBlank('${where}')`);
+	await k.press(blank.x, blank.y, 1500, `6-studio-${where}-blank-hold`);
+	const bl = await k.d.call(`ltStudioState('${where}')`);
+	k.add(`studio ${where}: a hold on empty slide space selects nothing anywhere on the page`, !bl.selected, `selected "${bl.selected}"${bl.selectedIn ? ` in ${bl.selectedIn}` : ''} at ${blank.x},${blank.y}; 6-studio-${where}-blank-hold.png`);
+}
+
+/**
+ * THE DECK-LINK PROBE (PROBE=link-tap, link-tap-probe.js; #4352, claim 14): on an iPhone, in the Playground preview as a
+ * phone shows it (Explore), a REAL touch on each kind of deck link does the one safe thing (lib/core/link-open.mjs):
+ *
+ *   http   the refused address is plain text: no link element carries it, and a tap on its words opens nothing;
+ *   slide  a slide link moves the preview to its slide, and the frame stays a srcdoc frame (it never loads the page);
+ *   web    a tap on the web link opens it in a NEW TAB, with no opener, and the Playground stays where it was;
+ *   phone  a phone link is handed to Safari as it is (the page does not cancel it), which offers the call;
+ *   hold   a press-and-hold on the web link shows the preview's own bubble with the link's address, and opens nothing.
+ *          (Safari's long-press UI never shows on the hosted simulator, not even for a plain link: LT_CASE says so.)
+ *
+ * Each step captures the device screen (`simctl io screenshot`). A tap a slow simulator stretched into a long press
+ * (tap-guard.mjs LONG_PRESS_MS) is not the stimulus a tap step tests: it is sent again once, the shape the flake desk
+ * approved for the Compose tap (tap-guard.mjs).
+ */
+async function runLinkTapProbe(id) {
+	const k = linkTapKit(id);
+	const result = { ua: '', width: 0, steps: k.steps, ok: false };
+	// The steps that can hold the session go last: the phone prompt and the holds (Safari's link menu, see `k.press`).
+	const stages = [
+		['loading the Playground and opening Explore', async (base) => {
+			result.width = (await k.prepare(1)).width;
+			base.top = (await k.d.call('ltState()')).top;
+			base.tabs = (await k.handles()).length;
+		}],
+		['the http words', (base) => linkTapHttp(k, base)],
+		['the slide link', (base) => linkTapSlide(k, base)],
+		['the web tap', (base) => linkTapWeb(k, base)],
+		['the phone link', (base) => linkTapPhone(k, base, result)],
+		['the press-and-hold on the web link', (base) => linkTapHold(k, base)],
+	];
+	const base = {};
+	let doing = 'reading the user agent';
+	try {
+		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
+		if (process.env.LT_CASE) stages.splice(0, stages.length, [`the hold case ${process.env.LT_CASE}`, () => linkTapCase(k, process.env.LT_CASE)]);
+		if (process.env.LT_STUDIO && hid() === 'xcui') stages.splice(0, stages.length, ['a real XCTest press-and-hold in the Studio preview', () => linkTapStudioXcui(k, id)]);
+		else if (process.env.LT_STUDIO)
+			stages.splice(
+				0,
+				stages.length,
+				['loading the Studio with the link deck', async (b) => {
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
+					await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] }, { timeoutMs: 30000 });
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` }, { timeoutMs: 180000 });
+					result.width = (await k.d.call('ltStudioPrepare()')).width;
+					b.top = (await k.d.call(`ltStudioState('preview')`)).top;
+				}],
+				...(hid() === 'xcui'
+					? []
+					: [
+							['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
+							['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
+						]),
+			);
+		for (const [name, run] of stages) {
+			doing = name;
+			k.log(name);
+			await run(base);
+		}
+		result.ok = k.steps.every((s) => s.pass);
+		result.error = k.steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined;
+	} catch (e) {
+		result.error = `stuck or failed while ${doing}: ${e.name === 'TimeoutError' ? 'no answer before its deadline' : String(e)}`;
+		k.log(result.error);
+		k.d.shot('stuck');
 	}
 	return result;
 }

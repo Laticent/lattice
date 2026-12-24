@@ -410,7 +410,8 @@ describe('code packages: every shipped transform runs in the locked page and mat
   //       door on the section's own tag, which the splice keeps), not the package's to set;
   //   journey p@data-lattice-desc — an engine-namespaced attribute the slide did not hand over;
   //       a package names its own data-* attributes (lib/core/door-attr.mjs doorFilterAttr).
-  //   video a@target              — the slide sanitizer strips target="_blank" from every slide.
+  //   (`video a@target` used to be lost here too: the slide sanitizer now keeps target="_blank" on a safe link, with
+  //   rel="noopener noreferrer", so the reader's tap opens a new tab that cannot reach back (#4352, content-policy.js).)
   //   (`video` used to lose its poster link and thumbnail (a@href, a@style) here too: the transform BUILT those addresses
   //   from the bullet's text, and the door rightly dropped them. It now only lays out the figure the engine drew from the
   //   author's `@video{…}` record, so it builds no address and those losses are gone.)
@@ -420,7 +421,6 @@ describe('code packages: every shipped transform runs in the locked page and mat
       ['journey p@data-lattice-desc', 9],
       ['scene section@data-img-bucket', 10],
       ['scene section@data-img-composition', 10],
-      ['video a@target', 7],
     ]);
   });
 });

@@ -112,8 +112,16 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Re-blessed 2026-12-23 (the player takes the house curves, engineering/motion.md §3): --ctl-ease is --ease-out's
 // value, and the progress line moves on a new --ctl-ease-move, --ease-in-out's (rule 1). 125,979 -> 125,984 bytes,
 // both hosts. No packer stage changed.
-const GOLDEN_SHA = '14861ed965782b572253621161e7e30b9ac8693e859b599fe6267195346039fe';
-const GOLDEN_BYTES = 125984;
+// Re-blessed 2026-12-24 (#4352, safe deck links): the player opens a slide's link by the one rule every surface uses
+// (lib/core/link-open.mjs, with content-policy.js `linkHrefKind` carried as its source text) instead of its own
+// https-only handler: a web link in a new tab with no opener or referrer for every click and modifier, mail and phone
+// links to the browser, a slide link moving the deck. 125,984 -> 129,457 (+3,473): the script +3,293 (the rule, its
+// comment and the slide lookup, diffed against main's output) and the two subset fonts +180 (subset to the page's
+// characters, player-fonts.js: the script brings one character main's page never had, `$`, one glyph in each). The first run of this test on #4352 caught the hosts apart (CLI
+// 129,457, Studio 129,241): the bundle reprinted `linkHrefKind`, so tools/build-player-core.js now carries such a rule
+// as the text Node returns, as it already did for the inlined kernels. Both hosts, the same bytes.
+const GOLDEN_SHA = 'b32f6ef2146f524e5a047dd4885fe8f6e25306fb640150093d53e66845093796';
+const GOLDEN_BYTES = 129457;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

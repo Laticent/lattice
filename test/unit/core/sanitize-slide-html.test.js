@@ -99,10 +99,10 @@ test('the MECHANISM: configured once, then sanitized with no per-call config', (
 	// suites green while quietly putting ~0.7-0.9ms per slide (at 4x) back on every render. The
 	// regression is a COUNT of arguments, which is deterministic and machine-independent, so it is
 	// asserted here rather than left to a wall clock that cannot resolve it.
-	const seen = { setConfig: [], sanitize: [], hooks: 0 };
+	const seen = { setConfig: [], sanitize: [], hooks: [] };
 	const fake = () => ({
-		addHook() {
-			seen.hooks++;
+		addHook(name) {
+			seen.hooks.push(name);
 		},
 		setConfig(cfg) {
 			seen.setConfig.push(cfg);
@@ -120,7 +120,8 @@ test('the MECHANISM: configured once, then sanitized with no per-call config', (
 	for (const args of seen.sanitize) {
 		assert.equal(args.length, 1, 'a per-call config makes DOMPurify re-parse the whole allowlist on every slide');
 	}
-	assert.equal(seen.hooks, 1, 'the style-vector hook is registered once per instance');
+	// Once per instance, not per call: the attribute filter (style vector, link address) and the link stamp.
+	assert.deepEqual(seen.hooks, ['uponSanitizeAttribute', 'afterSanitizeAttributes']);
 });
 
 test('THIRD-PARTY PIN: under setConfig, a hook that widens the allowlist does not leak into the next call', async () => {

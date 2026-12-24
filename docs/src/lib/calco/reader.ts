@@ -36,7 +36,7 @@
  * restored with it. See the SHAPES block below and
  * engineering/decisions/2026-10-07-calco-native-shapes.md §7.
  */
-import type { Gradient, Paint, Shadow, Shape, TextFrame, TextRun, TextStyle } from './types.js';
+import type { Gradient, Link, Paint, Shadow, Shape, TextFrame, TextRun, TextStyle } from './types.js';
 
 /** What `readSlide` returns. */
 export interface ReadResult {
@@ -75,6 +75,11 @@ export interface Refusal {
 }
 
 export interface ReadOptions {
+	/**
+	 * This slide's links, as `readLinks` returned them: with them, each run records the link it is the text of
+	 * (`TextStyle.link`). `captureOfficeSlides` passes them. Absent: no run carries a link.
+	 */
+	links?: ReturnType<typeof readLinks>;
 	/** Hide the text that was read, for a text-free background capture. Default false. */
 	hide?: boolean;
 	/**
@@ -118,9 +123,55 @@ export interface CalcoCssReader {
 }
 
 /**
+ * Every link on a slide, one entry per `<a>` in document order (`section.querySelectorAll('a')`): where it goes, and
+ * the boxes its words sit in (px from the slide's top left, one per line it wraps onto). `{ slide }` is a link to an
+ * element (`#id`): the 0-based index of the slide that holds it among the slide's siblings of its own kind (a slide's
+ * own id first, then the ids inside it). `{ href }` is any other address, as written, for the HOST to decide on
+ * (Lattice keeps only https, mailto and tel: content-policy.js). Null for an `<a>` with no address, or a jump to an
+ * element no slide holds.
+ *
+ * SELF-CONTAINED, like `readSlide`: a host runs it in a page from its source. `captureOfficeSlides` runs it first and
+ * hands the result to `readSlide` (`ReadOptions.links`), so each run knows its link; a picture-only export reads the
+ * boxes (Lattice: lib/export/slide-links.js).
+ */
+export function readLinks(section: Element): Array<{ href?: string; slide?: number; boxes: Array<{ x: number; y: number; w: number; h: number }> } | null> {
+	const slides = section.parentElement ? Array.prototype.filter.call(section.parentElement.children, (s: Element) => s.localName === section.localName) : [section];
+	const origin = section.getBoundingClientRect();
+	// In px of the slide box, whatever scale the slide is drawn at (a host's capture frame may shrink it).
+	const width = (section as HTMLElement).offsetWidth;
+	const k = width > 0 && origin.width > 0 ? width / origin.width : 1;
+	return Array.prototype.map.call(section.querySelectorAll('a'), (a: Element) => {
+		const raw = a.getAttribute('href') ?? a.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+		const href = raw == null ? '' : raw.trim();
+		if (!href) return null;
+		const boxes: Array<{ x: number; y: number; w: number; h: number }> = [];
+		for (const q of Array.prototype.slice.call(a.getClientRects()) as DOMRect[]) if (q.width && q.height) boxes.push({ x: (q.left - origin.left) * k, y: (q.top - origin.top) * k, w: q.width * k, h: q.height * k });
+		if (!href.startsWith('#')) return { href, boxes };
+		let id = href.slice(1);
+		try {
+			id = decodeURIComponent(id);
+		} catch {}
+		let at = slides.findIndex((s: Element) => s.id === id);
+		if (at < 0) at = slides.findIndex((s: Element) => Array.prototype.some.call(s.querySelectorAll('[id]'), (e: Element) => e.id === id));
+		return at >= 0 ? { slide: at, boxes } : null;
+	}) as Array<{ href?: string; slide?: number; boxes: Array<{ x: number; y: number; w: number; h: number }> } | null>;
+}
+
+/**
  * Read one slide. `section` must be laid out and visible (its fonts loaded).
  */
 export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResult {
+	// Where a run's link goes: `readLinks`' answer for this slide, handed in by the host as data (a function cannot
+	// cross into a page). Each run finds its `<a>` by its place among the slide's links. None: the file carries no links.
+	let linkAnchors: Element[] | null = null;
+	const linkInto = (el: Element, style: TextStyle): void => {
+		const links = options?.links;
+		if (!links) return;
+		if (!linkAnchors) linkAnchors = Array.prototype.slice.call(section.querySelectorAll('a')) as Element[];
+		const a = el.closest('a');
+		const got = a ? links[linkAnchors.indexOf(a)] : null;
+		if (got) style.link = got.slide !== undefined ? { slide: got.slide } : { href: got.href };
+	};
 	const doc = section.ownerDocument;
 	const win = doc.defaultView as Window & typeof globalThis;
 	// The host's CSS reader (ReadOptions.css), looked up where this function runs: the page in the CLI, the Studio's own
@@ -462,6 +513,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			// in a tracked heading is two letters, and the office file must not join them.
 			ligatures: cs.fontVariantLigatures !== 'none' && !(cs.letterSpacing !== 'normal' && Number.parseFloat(cs.letterSpacing) !== 0),
 		};
+		linkInto(el, style);
 		const caps = cs.fontVariantCaps || '';
 		if (caps === 'small-caps' || caps === 'all-small-caps' || /small-caps/.test(cs.fontVariant || '')) style.smallCaps = true;
 		// The line metrics the browser laid the run out with, when its face overrides the file's (types.ts `lineMetrics`).

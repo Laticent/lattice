@@ -386,9 +386,10 @@ export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 		tpl.innerHTML = sanitizeSlideHtml(html);
 		const fig = tpl.content.firstElementChild;
 		if (!(fig instanceof HTMLElement)) return null;
-		// In the editor a tap opens the panel: the poster's link goes nowhere and takes no focus.
+		// In the editor a tap opens the panel: the poster's link goes nowhere and takes no focus, and loses what the
+		// sanitizer gave it as a link (its new-tab rule and the address on hover).
 		for (const a of fig.querySelectorAll('a')) {
-			a.removeAttribute('href');
+			for (const name of ['href', 'target', 'rel', 'referrerpolicy', 'title']) a.removeAttribute(name);
 			a.tabIndex = -1;
 		}
 		return fig;

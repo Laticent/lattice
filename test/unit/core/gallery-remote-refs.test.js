@@ -103,7 +103,6 @@ const FETCHES = {
   'an svg script with a data: xlink:href': '<svg><script xlink:href="data:text/javascript,window.PWN=1"></script></svg>',
   'a meta refresh to a data: page': '<meta http-equiv="refresh" content="0;url=data:text/html,<script>parent.postMessage(1,\'*\')</script>">\n',
   'an event handler attribute': '<img src="x.png" onerror="fetch(1)">',
-  'a javascript: link': '<a href="javascript:fetch(1)">x</a>',
   'an iframe holding a data: document': '<iframe src="data:text/html,<img src=x>"></iframe>',
   'an object holding a data: document': '<object data="data:text/html,<img src=x>"></object>',
   'an embed holding a data: document': '<embed type="text/html" src="data:text/html,x">',
@@ -125,6 +124,10 @@ const FETCHES = {
 
 const BENIGN = {
   'a link': '[x](https://ok.test)',
+  // The engine drops a link address that is not a slide, https, mailto or tel before any surface sees it (`safeLinks`,
+  // content-policy.js `linkHrefKind`), so the render carries nothing to report; lint's `stripped-markup` still warns on
+  // the source (security-spine-differential.test.js).
+  'a javascript: link, which the engine leaves as plain text': '<a href="javascript:fetch(1)">x</a>',
   'an autolink': '<https://ok.test>',
   '<a href>': '<a href="https://ok.test">x</a>',
   'a relative image': '![x](logo.png)',

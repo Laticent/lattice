@@ -6,6 +6,25 @@
  * are erased at build time, so nothing here reaches the serialized reader.
  */
 
+/**
+ * Where a link goes: a web page, an email or a phone number (`href`), or another slide of the deck (`slide`, its
+ * 0-based index). `tip` is the address the reader sees on hover. The HOST decides which links are allowed (Lattice:
+ * content-policy.js `linkHrefKind`); the writer still refuses any `href` that is not `https:`, `mailto:` or `tel:`.
+ */
+export interface Link {
+	href?: string;
+	slide?: number;
+	tip?: string;
+}
+
+/** A link's clickable area on a picture-only slide, in px of the slide box. */
+export interface LinkArea extends Link {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
 /** How a run of text is drawn. One run = one stretch of text with one style. */
 export interface TextStyle {
 	/** The font family the browser actually drew with (not the whole fallback stack). */
@@ -53,6 +72,8 @@ export interface TextStyle {
 	 * The chip's corners, border and padding are not carried.
 	 */
 	highlight?: string;
+	/** The link this run is part of, when it is the text of one: written as the run's click action. */
+	link?: Link;
 	/** Extra space after each character, px. */
 	letterSpacing: number;
 	/** CSS `text-transform` (`none`, `uppercase`, `lowercase`, `capitalize`). */
@@ -246,6 +267,11 @@ export interface Slide {
 	background?: number;
 	/** Editable text. Empty in picture mode. */
 	frames: TextFrame[];
+	/**
+	 * The slide's links as clickable areas over the picture: for a picture-only slide, whose text is not runs a link
+	 * can ride. Drawn last, so they sit over everything else. An editable slide carries its links on its runs instead.
+	 */
+	links?: LinkArea[];
 	/**
 	 * Native shapes, in paint order (back to front), drawn over the picture and under the
 	 * text. Absent or empty when the reader was not asked for shapes.

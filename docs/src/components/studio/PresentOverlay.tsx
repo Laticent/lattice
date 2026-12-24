@@ -47,6 +47,7 @@ import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
 import { exitFullscreen, fullscreenSupported, isFullscreen, toggleFullscreen, watchFullscreen } from '../../lib/fullscreen';
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
 import { useLandscapePhone } from '../../lib/use-breakpoint';
+import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
 import { SLIDE_SEP } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -2582,9 +2583,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			alsoOwns: cardShown ? cardRef.current : null,
 		});
 		zoomRef.current = handle;
+		// A PRESS-AND-HOLD ON A LINK shows its address (link-hold-host.js): the card is pointer-events-none, so the layer
+		// that owns the gestures catches the hold, and so does the card while it owns them too (a chart slide).
+		const presentedFrame = () => cardRef.current?.querySelector<HTMLIFrameElement>('[aria-label="Presented slide"] iframe.live');
+		const linkHoldOff = attachLinkHold(surface, presentedFrame);
+		const cardHoldOff = cardShown && cardRef.current ? attachLinkHold(cardRef.current, presentedFrame) : null;
 		return () => {
 			zoomRef.current = null;
 			handle.dispose();
+			linkHoldOff();
+			cardHoldOff?.();
 		};
 		// `paintZoomBadge` is `useCallback([])` — stable, so this still attaches once
 		// per open rather than re-binding (and dropping) an in-flight gesture.
@@ -3183,7 +3191,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// adds only the lift shadow. A fixed
 						// `rounded-2xl` here was 16px against a rounded slide's 1.5% of its width, and
 						// on a desktop Present the two disagreed at every corner (#1649).
-						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden || chromeHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
+						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden || chromeHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className={cn('pointer-events-none relative overflow-hidden', noSelect)}>
 							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
