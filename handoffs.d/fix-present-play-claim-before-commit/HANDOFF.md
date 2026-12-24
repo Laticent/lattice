@@ -1,5 +1,5 @@
 ---
-title: 🧪 Flake worker — present-play-gap + studio-scroll-sync
+title: 🧪 Flake — present-play-gap
 owner: John Luke Picard · session_01DPMMjFoqadcUPTXj9LgWLY
 branch: fix/present-play-claim-before-commit
 pr: 4527
@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-present-play-claim-before-commit
 state: working
-updated: 2026-12-24T14:20:05Z
+updated: 2026-12-24T14:22:31Z
 budget: 0 agent runs (Opus)
-goal: Root-cause fix for present-play-gap.spec.ts:13 (a Play claim dropped by an earlier commit's effects), with
+goal: Fix the Play claim dropped in the gap, with
 waits_on: none
 unblocks: none
 ---
