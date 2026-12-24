@@ -61,19 +61,19 @@ nothing.
   the ~3 min of install and build again, for legs that finish in about 9 min; the
   check's own job adds its own ~3 min of setup a run (285 s in all on its first PR run).
 - **`integration`** — code changes only, `needs: changes` (it runs beside
-  `unit`, not after it), single Node (22), **sharded across four runners**:
-  check runs `integration (node 22, shard K/4)`, `fail-fast: false`.
+  `unit`, not after it), single Node (22), **sharded across five runners** (four until 2026-12-23, the owner's pick):
+  check runs `integration (node 22, shard K/5)`, `fail-fast` on (it runs in the merge queue only).
   The only tier that renders, so the only one that downloads Chromium —
   **cached** via `actions/cache` on `~/.cache/puppeteer` (keyed on the
   lockfile). Installs `poppler-utils` (for `pdfinfo`), runs
-  `npm run test:integration:shard` with `SHARD=K/4`. `tools/shard-tests.js` deals the
+  `npm run test:integration:shard` with `SHARD=K/5`. `tools/shard-tests.js` deals the
   slice's files out slowest-first into the lightest leg, from per-file seconds committed
   in `test/integration/shard-weights.json` (node's own `--test-shard` splits by file
   COUNT, which gave legs of 9:43 / 5:42 / 7:05 / 3:51, the slowest 1.49x the mean). A
   leg still finishes no sooner than its slowest file (export-formats and html-player,
   about 5.5 min each), which is why the palette sweep is one file per deck
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
-  `SHARD=2/4 npm run test:integration:shard`; unset, it runs every file. A new test gets
+  `SHARD=2/5 npm run test:integration:shard`; unset, it runs every file. A new test gets
   the median weight until the weights are re-blessed: time each file alone **with the
   render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`;
   `code-package-door` test 7 fails that way in a sandbox whose browser gets the OS
@@ -88,7 +88,7 @@ nothing.
   `frame-identity-agrees` was blessed at 2.2 s (257 s cold), and on 2026-12-11 the leg it
   landed in hit its 25-minute cap in the merge queue. `test/unit/tools/integration-shard-weights.test.js`
   refuses a bless that puts any file over 100 s cold below half its cold time. The `ci` gate still sees one
-  `needs.integration.result` for all four legs, and any red leg makes it `failure`.
+  `needs.integration.result` for all five legs, and any red leg makes it `failure`.
 - **`player-webkit`** — re-runs `test/integration/export/player-no-js.test.js` (the
   exported player with JavaScript off) in Playwright's WebKit, because iOS Quick Look
   opens exports with scripts off and Quick Look is WebKit. Runs only when `lib/export/**`

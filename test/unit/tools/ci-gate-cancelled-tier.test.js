@@ -168,7 +168,7 @@ test('every failed tier is named, not only the first', () => {
 });
 
 test('the venue ratchet is its own required leg, and the queue fails it on a skip, cancel or failure', () => {
-  // It rode on integration shard 4 until #3656 slice 3; as a fifth leg it must gate exactly as the other legs do.
+  // It rode on integration shard 4 until #3656 slice 3; as its own leg it must gate exactly as the shards do.
   assert.ok(ci.jobs.ci.needs.includes('integration-venue'));
   assert.match(ci.jobs['integration-venue'].steps.at(-1).run, /check:venue-conformance -- --strict/);
   assert.ok(!ci.jobs.integration.steps.some((s) => /check:venue-conformance/.test(s.run || '')), 'the ratchet must not also run on a shard');
@@ -457,4 +457,16 @@ test('the cleanup is its own job after ci FINISHES, on a real build of the PR\'s
   assert.equal(job.if, "always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.ci.result == 'success' && needs.ci.outputs.superseded != 'true'");
   assert.equal(ci.jobs.ci.outputs.superseded, '${{ steps.gate.outputs.superseded }}');
   assert.ok(!ci.jobs.ci.steps.some((x) => x.name === 'Clear a stale head-not-built run'), 'not inside the ci job');
+});
+
+test('integration runs five legs, named and split by the matrix size, with the caps unchanged', () => {
+  // Owner's pick, 2026-12-23 ("Five groups", command center event 52394fbe): four legs left a slow runner's leg at ~95%
+  // of its 25-minute cap. The caps stay the owner's numbers: 25, and 30 on shard 4.
+  const job = ci.jobs.integration;
+  assert.deepEqual(job.strategy.matrix.shard, [1, 2, 3, 4, 5]);
+  assert.match(job.name, /shard \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
+  const tests = job.steps.find((s) => s.run === 'npm run test:integration:shard');
+  assert.ok(tests, 'the integration job runs npm run test:integration:shard');
+  assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
+  assert.equal(job['timeout-minutes'], '${{ matrix.shard == 4 && 30 || 25 }}');
 });
