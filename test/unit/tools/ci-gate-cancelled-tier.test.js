@@ -168,7 +168,7 @@ test('every failed tier is named, not only the first', () => {
 });
 
 test('the venue ratchet is its own required leg, and the queue fails it on a skip, cancel or failure', () => {
-  // It rode on integration shard 4 until #3656 slice 3; as a fifth leg it must gate exactly as the other legs do.
+  // It rode on integration shard 4 until #3656 slice 3; as its own leg it must gate exactly as the shards do.
   assert.ok(ci.jobs.ci.needs.includes('integration-venue'));
   assert.match(ci.jobs['integration-venue'].steps.at(-1).run, /check:venue-conformance -- --strict/);
   assert.ok(!ci.jobs.integration.steps.some((s) => /check:venue-conformance/.test(s.run || '')), 'the ratchet must not also run on a shard');
@@ -451,6 +451,7 @@ test('integration runs five legs, named and split by the matrix size, with the c
   assert.deepEqual(job.strategy.matrix.shard, [1, 2, 3, 4, 5]);
   assert.match(job.name, /shard \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
   const tests = job.steps.find((s) => s.run === 'npm run test:integration:shard');
+  assert.ok(tests, 'the integration job runs npm run test:integration:shard');
   assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
   assert.equal(job['timeout-minutes'], '${{ matrix.shard == 4 && 30 || 25 }}');
 });

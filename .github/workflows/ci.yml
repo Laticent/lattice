@@ -822,7 +822,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # ── Integration, fifth leg — the venue conformance ratchet ─────────────
+  # ── Integration, its own leg — the venue conformance ratchet ───────────
   # Renders every layout at laptop / huddle / conference / hall on all four canvas families and
   # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
   # `KNOWN` entry that no longer fails, so the list can only shrink (owner brief 2026-10-22, #2862
@@ -831,8 +831,9 @@ jobs:
   # ITS OWN LEG since 2026-11-29 (#3656). It rode on integration shard 4, where it added a median 339s
   # that the shard weights could not count: `--bless` weighs test FILES, and the ratchet is a step. So
   # shard 4 set the queue's wall time (test step 739 / 592 / 568 / 604s per leg, plus 339s on leg 4).
-  # As a fifth leg the slowest leg drops from ~943s to ~739s of test time, about 3 to 4 minutes off
-  # every queue run, for one more runner's setup (~3 runner-minutes a run).
+  # As a fifth leg (a sixth since the tier went to five shards, 2026-12-23) it cut the slowest leg from ~943s
+  # to ~739s of test time, about 3 to 4 minutes off every queue run, for one more runner's setup (~3
+  # runner-minutes a run).
   #
   # The SAME setup as the integration legs (apt list, Puppeteer cache, `npm ci`, the named Chrome
   # install, the build): the ratchet measures rendered text against canvases, so fonts and the browser
