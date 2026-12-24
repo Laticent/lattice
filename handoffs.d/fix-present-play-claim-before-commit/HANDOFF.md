@@ -6,9 +6,9 @@ pr: 4527
 role: worker
 desk: none
 tags: []
-line: fix-present-play-claim-before-commit
+line: present-play-gap
 state: working
-updated: 2026-12-24T14:22:31Z
+updated: 2026-12-24T14:24:58Z
 budget: 0 agent runs (Opus)
 goal: Fix the Play claim dropped in the gap, with
 waits_on: none
