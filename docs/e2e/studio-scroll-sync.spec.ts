@@ -33,7 +33,7 @@ type Pane = 'source' | 'compose';
  *   - `__slideAt`: the slide whose region holds a line `line` px under the pane's top. A region starts where the product's
  *     does: in Source at the slide break, the blank line above the heading (Editor.tsx `readingLayout`); in Compose at
  *     the slide's node;
- *   - `__scriptStep`: WebKit's reader step with a touchscreen (`readerScroll`). */
+ *   - `__scriptStep`: WebKit's reader step with a touchscreen (`readDownTo`). */
 type Helpers = { __counter: () => number; __slideAt: (el: Element, pane: string, line: number) => number; __scriptStep: (el: Element, dy: number) => void };
 function installHelpers(): void {
 	const w = window as unknown as Helpers;
@@ -149,45 +149,36 @@ const slideAtLine = (scroller: Locator, pane: Pane, line = READ_LINE) =>
 	scroller.evaluate((el, { pane, line }) => (window as unknown as Helpers).__slideAt(el, pane, line), { pane, line });
 let cdp: CDPSession | null = null;
 const engine = (page: Page) => page.context().browser()?.browserType().name() ?? '';
-/** The reader scrolls `scroller` by `dy` px, by the realest input the engine lets a test send:
- *   - Chromium with a touchscreen: a finger drag through DevTools touch points (real touch events, real compositor scroll);
- *   - a mouse: the wheel;
- *   - WebKit with a touchscreen, which has neither DevTools input nor a wheel in Playwright: a dispatched `touchstart` and
- *     `touchmove` (what lib/reader-intent.ts reads as intent) and a script scroll. EMULATION: a real iPhone's finger scroll is
- *     UNVERIFIED by this run (HARD RULE #23). */
-async function readerScroll(page: Page, scroller: Locator, dy: number): Promise<void> {
+/** A finger drag of `dy` px through DevTools touch points (real touch events, real compositor scroll): Chromium with a
+ *  touchscreen. */
+async function fingerDrag(page: Page, scroller: Locator, dy: number): Promise<void> {
 	const box = await scroller.boundingBox();
 	if (!box) throw new Error('the pane has no box');
 	const x = box.x + box.width / 2;
-	const touch = !!test.info().project.use.hasTouch;
-	if (touch && engine(page) === 'chromium') {
-		cdp ??= await page.context().newCDPSession(page);
-		const y0 = box.y + box.height * 0.6;
-		const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp?.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
-		await send('touchStart', y0);
-		for (let i = 1; i <= 4; i++) await send('touchMove', y0 - (dy * i) / 4);
-		// The finger rests before it lifts, so the drag ends without a fling: the step is exactly `dy`.
-		for (let i = 0; i < 3; i++) await send('touchMove', y0 - dy);
-		await send('touchEnd', y0 - dy);
-		await scrollStill(scroller);
-	} else if (touch) {
-		await scroller.evaluate((el, dy) => (window as unknown as Helpers).__scriptStep(el, dy), dy);
-	} else {
-		await page.mouse.move(x, box.y + box.height / 2);
-		await page.mouse.wheel(0, dy);
-	}
+	cdp ??= await page.context().newCDPSession(page);
+	const y0 = box.y + box.height * 0.6;
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp?.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+	await send('touchStart', y0);
+	for (let i = 1; i <= 4; i++) await send('touchMove', y0 - (dy * i) / 4);
+	// The finger rests before it lifts, so the drag ends without a fling: the step is exactly `dy`.
+	for (let i = 0; i < 3; i++) await send('touchMove', y0 - dy);
+	await send('touchEnd', y0 - dy);
+	await scrollStill(scroller);
 	await frames(page);
 }
 
-/** Scroll the pane down in reader steps until the reading line is past slide `n`'s top by more than the hysteresis, and
- *  return the slide the line is on. Usually `n`; a touch drag on a loaded machine can carry a step past a whole slide
+/** Scroll the pane down in 70 px reader steps until the reading line is past slide `n`'s top by more than the
+ *  hysteresis, and return the slide the line is on. Each step is the realest input the engine lets a test send: a finger
+ *  drag in Chromium with a touchscreen; the wheel with a mouse; in WebKit with a touchscreen, which has neither DevTools
+ *  input nor a wheel in Playwright, a dispatched `touchstart` and `touchmove` (what lib/reader-intent.ts reads as intent)
+ *  and a script scroll. EMULATION: a real iPhone's finger scroll is UNVERIFIED by this run (HARD RULE #23). The line
+ *  is usually on `n`, but a touch drag on a loaded machine can carry a step past a whole slide
  *  (seen under 4 workers: 9 → 11), so the spec asserts the preview shows the slide the line REACHED, which is the
  *  product's promise, not the harness's step size. */
 async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<number> {
 	const reach = READ_LINE - READ_HYSTERESIS - 1;
 	if (test.info().project.use.hasTouch && engine(page) !== 'chromium') {
-		// WebKit's script steps run in one page task loop, a frame pair apart: the same steps `readerScroll` sends, without
-		// four protocol round trips each. From the test, about 45 steps to slide 9 took over the 60 s test budget under
+		// WebKit's script steps run in one page task loop, a frame pair apart, without four protocol round trips each. From the test, about 45 steps to slide 9 took over the 60 s test budget under
 		// 4 workers (CI 2026-12-24, `main`: 9 of 70 WebKit runs timed out in this loop).
 		await scroller.evaluate(
 			async (el, { pane, n, reach }) => {
@@ -200,7 +191,18 @@ async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number):
 			},
 			{ pane, n, reach },
 		);
-	} else for (let i = 0; i < 200 && (await slideAtLine(scroller, pane, reach)) < n; i++) await readerScroll(page, scroller, 70);
+	} else if (!test.info().project.use.hasTouch) {
+		// The wheel: the pointer goes over the pane once, then each step is one wheel and one read after two frames, not
+		// five round trips (a passing webkit-tablet run took 43 to 57 s of its 60 s that way under 4 workers).
+		const box = await scroller.boundingBox();
+		if (!box) throw new Error('the pane has no box');
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		const read = () => scroller.evaluate(async (el, { pane, reach }) => {
+			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+			return (window as unknown as Helpers).__slideAt(el, pane, reach);
+		}, { pane, reach });
+		for (let i = 0; i < 200 && (await read()) < n; i++) await page.mouse.wheel(0, 70);
+	} else for (let i = 0; i < 200 && (await slideAtLine(scroller, pane, reach)) < n; i++) await fingerDrag(page, scroller, 70);
 	// Read where the product reads a downward scroll: the hub's slide holds the line until the line is past the next
 	// slide's start by the hysteresis, so the slide the preview shows is the last one starting at or above
 	// READ_LINE - READ_HYSTERESIS (slides here are far taller than the hysteresis, so no slide is skipped inside it).
@@ -237,19 +239,22 @@ for (const pane of ['source', 'compose'] as const) {
 		await open(page);
 		const scroller = await openPane(page, pane);
 		// The control shows for a reader's scroll; then its bottom button jumps. It hides 1.5 s after the last scroll
-		// (IDLE_MS) unless a pointer rests on it, so the pointer goes onto it the moment it shows and the idle hide cannot
-		// fire before the press: before, `click`'s own checks under 4 workers outlasted the 1.5 s and found it hidden (CI 2026-12-24,
-		// `main`: 2 of 70 runs).
+		// (IDLE_MS), so the step, the wait for it to show and the press run in one page task loop: from the test, the
+		// protocol round trips between them outlasted the 1.5 s under 4 workers and found it hidden (CI 2026-12-24: 2 of
+		// 70 runs on `main`, 3 of 70 with the pointer moved onto it first). The step is WebKit's script step on every
+		// engine; quick-scroll.spec.ts proves the control shows for real wheel and touch input.
 		await sampleCounter(page);
-		await readerScroll(page, scroller, 200);
-		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
-		await expect(bottom).toHaveAttribute('data-state', 'shown');
-		const box = await bottom.boundingBox();
-		if (!box) throw new Error('the jump control has no box');
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-		await expect(bottom).toHaveAttribute('data-state', 'shown');
-		const from = await scroller.evaluate((el) => el.scrollTop);
-		await bottom.click();
+		const from = await scroller.evaluate(async (el) => {
+			const h = window as unknown as Helpers;
+			const bottom = () => document.querySelector<HTMLElement>('[data-slot=quick-scroll][data-dir=bottom]');
+			h.__scriptStep(el, 200);
+			for (let i = 0; i < 600 && bottom()?.dataset.state !== 'shown'; i++) await new Promise(requestAnimationFrame);
+			const b = bottom();
+			if (b?.dataset.state !== 'shown') throw new Error('the jump control did not show for a reader step');
+			const at = el.scrollTop;
+			b.click();
+			return at;
+		});
 		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for the
 		// control to say it has landed (`data-quick-scroll-jump` gone, re-aims included), below where the press was made.
 		// A still scrollTop is not that signal: Source's first landing uses CodeMirror's estimated heights, and the re-aim
