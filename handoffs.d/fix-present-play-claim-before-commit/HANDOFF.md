@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-present-play-claim-before-commit
 state: working
-updated: 2026-12-24T14:17:38Z
+updated: 2026-12-24T14:20:05Z
 budget: 0 agent runs (Opus)
 goal: Root-cause fix for present-play-gap.spec.ts:13 (a Play claim dropped by an earlier commit's effects), with
 waits_on: none
@@ -23,13 +23,14 @@ None.
 
 ## Next steps, in order
 1. **P1 · 60-run CI evidence per arm**
-   - why: base rate 1 in 20; 40 greens leaves 13% chance of a false green
-   - where: nightly dispatch, spec=e2e/present-play-gap.spec.ts, repeat=20 (x3 alone, x3 with workers=4)
+   - why: base rate 1 in 20
+   - where: nightly dispatch, repeat=20, 3 runs per arm
    - done when: 120 desktop runs green, retries 0
    - evidence: run URLs + per-project counts in the PR body
    - verify: gh api repos/Laticent/lattice/actions/runs/<id>/jobs
-2. **P2 · instrumented probe on the fix** (branch probe/play-gap-fixed): a log where the claim survives auto=false
-3. **P3 · code-review checker, card, `card ready #4527 <sha>`**
+2. **P2 · probe the fix in CI**
+   - why: show the claim surviving auto=false
+3. **P3 · code review, then the card**
 
 ## Gotchas met
 None.
