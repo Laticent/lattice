@@ -2320,6 +2320,18 @@ never turn "passed in headless" into "works on iOS."
   `model-spine.spec.ts` "the source switch stays where it was when the turn prices land" holds the catalog and checks
   the switch's box before and after.
 
+## On a scrolled page, the iOS Simulator's WebDriver taps land short by the scroll
+
+- **Symptom** — a probe taps a control that `getBoundingClientRect` and `elementFromPoint` agree on, and nothing
+  happens. The first taps work, then none do, as if the page had stopped answering (#4519, the kit site's Next part).
+- **Cause** — safaridriver (iOS 26.5) subtracts the page's `scrollY` from a touch action's `y`, for both the viewport and
+  the element origin. On a bare page scrolled 150px, a tap sent to 644 landed at 494 (harness run 51550089123). The Studio
+  does not scroll its document, so its probes have not shown it.
+- **Fix** — scroll the document to the top before each tap, and log `touchstart` with its `clientY`, so a miss names where
+  it landed. Sending `y + scrollY` works only while that stays inside the viewport; past it the driver answers "move
+  target out of bounds". The driver's first touch of a session can also be lost, so spend one on blank space.
+- **Triggered by** — any `docs/scripts/ios-safari/` probe on a page whose document scrolls.
+
 ## The iOS Simulator's WebDriver taps never raise the software keyboard
 
 - **Symptom** — a probe in `docs/scripts/ios-safari/run.mjs` taps a text field with a WebDriver touch action and waits

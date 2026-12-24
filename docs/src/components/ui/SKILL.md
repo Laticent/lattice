@@ -239,7 +239,8 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   neither. Call `useTouchHold(open, "page")` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
   (`e2e/sheet-phone-fit.spec.ts`).
 - **Inside an iframe.** Safari does not tell a framed page about the keyboard, so there a drawer or dialog
-  assumes one covers 46% of the frame while a text field has focus. Checked in WebKit with a frame.
+  assumes one of 46% of the frame while a text field has focus. It is an estimate, for a phone held upright
+  in a frame that fills most of the screen; sideways, or in a smaller frame, nothing moves.
 - **No keyboard on open.** On a touch screen a drawer, dialog or popover with a text field
   focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
