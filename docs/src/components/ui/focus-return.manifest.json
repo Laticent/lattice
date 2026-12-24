@@ -29,7 +29,6 @@
     "Caret",
     "FOCUS_RETURN",
     "caretWithin",
-    "finePointer",
     "focusBoxOverField",
     "focusLauncher",
     "isTextField",
@@ -44,7 +43,9 @@
     "npm": [
       "react"
     ],
-    "ui": []
+    "ui": [
+      "keyboard-inset"
+    ]
   },
   "cssVars": [],
   "themeColors": [],

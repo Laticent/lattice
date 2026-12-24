@@ -22,15 +22,15 @@
     }
   ],
   "exports": [
+    "finePointer",
+    "isTextField",
     "useKeyboardInset"
   ],
   "dependencies": {
     "npm": [
       "react"
     ],
-    "ui": [
-      "focus-return"
-    ]
+    "ui": []
   },
   "cssVars": [
     "--kb",
