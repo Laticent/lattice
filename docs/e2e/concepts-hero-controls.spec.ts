@@ -201,7 +201,8 @@ test('@crosswidth the graphs face every node card to the reader, on its point, a
 function heroPose(page: Page) {
 	return page.evaluate(() => ({
 		slide: getComputedStyle(document.querySelector('[data-cw] [data-scene]')!).opacity,
-		caption: document.querySelector('[data-cw] [data-cap]')!.textContent!.trim(),
+		// the caption as shown (innerText skips the hidden opening caption; its lead is uppercased)
+		caption: (document.querySelector('[data-cw] [data-cap]') as HTMLElement).innerText.trim(),
 		nodes: Object.fromEntries(
 			[...document.querySelectorAll<HTMLElement>('[data-cw] .cw-gnode')].map((n) => {
 				const r = n.getBoundingClientRect();
@@ -212,12 +213,13 @@ function heroPose(page: Page) {
 }
 
 /** The hero as it paints before any script runs: the same page with JavaScript off. */
-async function heroWithoutScript(browser: Browser, page: Page) {
+async function heroWithoutScript(browser: Browser, page: Page, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
 	// No storage pin: seeding it navigates and runs script, which hangs Gecko with script off, and a page with no
 	// script cannot read it.
 	const context = await browser.newContext({
 		viewport: page.viewportSize(),
 		javaScriptEnabled: false,
+		reducedMotion,
 		storageState: { cookies: [], origins: [] },
 	});
 	const bare = await context.newPage();
@@ -234,7 +236,7 @@ test('@crosswidth @gecko @webkit-phone the walkthrough hero opens on the graph, 
 	// Act 1 is on the page: the slide is hidden, the graph's eight cards are drawn, and the caption names Act 1.
 	expect(before.slide).toBe('0');
 	expect(Object.keys(before.nodes).sort()).toEqual(['Bucket', 'Cell', 'Content', 'Frame', 'Layout', 'Purpose', 'Theme', 'Tile']);
-	expect(before.caption).toMatch(/^Scroll — the concept lattice, a 3D map/);
+	expect(before.caption).toMatch(/^Scroll — the concept lattice, a 3D map/i);
 
 	// and it is the pose the script's first frame draws, so nothing jumps when it runs. The clock is paused so the
 	// idle turn (driven by requestAnimationFrame) does not move the cards before they are read.
@@ -250,4 +252,23 @@ test('@crosswidth @gecko @webkit-phone the walkthrough hero opens on the graph, 
 		const [x0, y0] = before.nodes[label];
 		expect(Math.hypot(x - x0, y - y0), `${label} moved when the script ran`).toBeLessThan(1.5);
 	}
+});
+
+test.describe('under reduced motion', () => {
+	test.use({ reducedMotion: 'reduce' });
+
+	test('@crosswidth @gecko @webkit-phone the walkthrough hero opens on the static slide, with its caption, before and after its script', async ({
+		browser,
+		page,
+	}) => {
+		const before = await heroWithoutScript(browser, page, 'reduce');
+		expect(before.slide).toBe('1');
+		expect(before.caption).toMatch(/^The slide — /i);
+
+		await page.goto('/model/concepts/');
+		await expect(page.locator('[data-cw]')).toHaveAttribute('data-cw-init', '1');
+		const after = await heroPose(page);
+		expect(after.slide).toBe('1');
+		expect(after.caption).toBe(before.caption);
+	});
 });
