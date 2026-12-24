@@ -35,7 +35,7 @@ type Pane = 'source' | 'compose';
  *     the slide's node;
  *   - `__scriptStep`: WebKit's reader step with a touchscreen (`readerScroll`). */
 type Helpers = { __counter: () => number; __slideAt: (el: Element, pane: string, line: number) => number; __scriptStep: (el: Element, dy: number) => void };
-function installCounter(): void {
+function installHelpers(): void {
 	const w = window as unknown as Helpers;
 	w.__counter = () => {
 		for (const e of document.querySelectorAll('button, span, div')) {
@@ -127,7 +127,7 @@ async function previewShown(page: Page): Promise<void> {
 /** The Studio on the 14-slide deck, on slide 1, with both editors' tops on screen and nothing focused. Loading a deck puts
  *  the caret at its end, so the caret goes to the start first. */
 async function open(page: Page): Promise<void> {
-	await page.addInitScript(installCounter);
+	await page.addInitScript(installHelpers);
 	await gotoStudio(page);
 	await typeDeck(page, DECK);
 	if (isPhone(page)) await show(page, SOURCE);
@@ -237,12 +237,13 @@ for (const pane of ['source', 'compose'] as const) {
 		await open(page);
 		const scroller = await openPane(page, pane);
 		// The control shows for a reader's scroll; then its bottom button jumps. It hides 1.5 s after the last scroll
-		// (IDLE_MS) unless a pointer rests on it, so the pointer goes onto it the moment it shows and the press waits on
-		// nothing: before, `click`'s own checks under 4 workers outlasted the 1.5 s and found it hidden (CI 2026-12-24,
+		// (IDLE_MS) unless a pointer rests on it, so the pointer goes onto it the moment it shows and the idle hide cannot
+		// fire before the press: before, `click`'s own checks under 4 workers outlasted the 1.5 s and found it hidden (CI 2026-12-24,
 		// `main`: 2 of 70 runs).
 		await sampleCounter(page);
 		await readerScroll(page, scroller, 200);
 		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
+		await expect(bottom).toHaveAttribute('data-state', 'shown');
 		const box = await bottom.boundingBox();
 		if (!box) throw new Error('the jump control has no box');
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
