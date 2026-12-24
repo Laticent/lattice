@@ -1,4 +1,5 @@
 import { cleanup, render, waitFor } from "@testing-library/react"
+import * as icons from "lucide-react"
 import type { ComponentType } from "react"
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { toCode } from "./jsx"
@@ -19,7 +20,16 @@ afterEach(cleanup)
 /** Every combination of a playground's choices. */
 const picks = (spec: PlaySpec) => spec.knobs.reduce<Record<string, string>[]>((all, k) => all.flatMap((v) => k.options.map(([o]) => ({ ...v, [k.id]: o }))), [{}])
 
+const kit = import.meta.glob<Record<string, unknown>>(["../ui/*.tsx", "!../ui/*.test.tsx"], { eager: true })
+
 describe("a playground's code", () => {
+  it.each(Object.entries(plays))("%s takes each name from the module that exports it", (_, { default: spec }) => {
+    for (const [module, names] of Object.entries(spec.from)) {
+      const real: Record<string, unknown> = module === "lucide-react" ? icons : kit[module.replace("@/components/ui/", "../ui/").concat(".tsx")]
+      for (const [name, component] of Object.entries(names)) expect(real[name] === component, `${name} from ${module}`).toBe(true)
+    }
+  })
+
   it.each(Object.entries(plays))("%s imports each component it names, and nothing it does not, for every choice", (_, { default: spec }) => {
     for (const value of picks(spec)) {
       const code = toCode(spec.render(value), spec.from)

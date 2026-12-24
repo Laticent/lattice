@@ -406,7 +406,7 @@ export function needs(name) {
 	const files = [name];
 	for (const f of files) for (const d of manifestOf(f).dependencies.ui) if (!files.includes(d)) files.push(d);
 	const npm = new Set(files.flatMap((f) => manifestOf(f).dependencies.npm).filter((d) => d !== 'react' && d !== 'react-dom'));
-	const utils = files.some((f) => /"@\/lib\/utils"/.test(fs.readFileSync(sourceOf(f), 'utf8')));
+	const utils = files.some((f) => /["']@\/lib\/utils["']/.test(fs.readFileSync(sourceOf(f), 'utf8')));
 	if (utils) for (const d of ['clsx', 'tailwind-merge']) npm.add(d);
 	return { ui: files.slice(1), npm: [...npm].sort(), utils };
 }

@@ -78,6 +78,7 @@ describe('the live demos', () => {
 	test('without bundles every page still reads: no stage and no script tag for one', () => {
 		for (const [file, html] of Object.entries(build.sitePlan(names, new Map(), PALETTES())).filter(([f]) => f.endsWith('.html'))) {
 			assert.doesNotMatch(html, /src="[^"]*demos\//, file);
+			assert.doesNotMatch(html, /data-demo-stage/, `${file}: a stage with nothing to fill it`);
 			assert.doesNotMatch(html, /<iframe/, `${file}: a picture with nothing to draw it`);
 		}
 	});
@@ -249,7 +250,7 @@ describe('the lessons', () => {
 			const got = build.needs(n);
 			for (const f of [n, ...got.ui]) {
 				const src = fs.readFileSync(build.sourceOf(f), 'utf8');
-				for (const [, spec] of src.matchAll(/^(?:import|export)\b[^"']*?from\s+"([^"]+)"/gm)) {
+				for (const [, spec] of src.matchAll(/^(?:import|export)\b[^"']*?from\s+["']([^"']+)["']/gm)) {
 					if (/^(react|react-dom)(\/|$)/.test(spec)) continue;
 					if (spec === '@/lib/utils') assert.ok(got.utils, `${n}: does not say it needs lib/utils`);
 					else if (spec.startsWith('@/components/ui/')) assert.ok([n, ...got.ui].includes(spec.slice('@/components/ui/'.length)), `${n}: does not list ${spec}`);
