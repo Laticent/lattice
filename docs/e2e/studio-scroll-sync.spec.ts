@@ -116,17 +116,28 @@ async function open(page: Page): Promise<void> {
 	await expect.poll(() => counter(page)).toBe(1);
 }
 
-/** The heading (as a slide number) whose slide holds the pane's reading line, read from the pane's own DOM. */
+/** The slide whose region holds the pane's reading line, read from the pane's own DOM. A slide's region starts where the
+ *  product's does: in Source at the slide break, the first line after the `---` (Editor.tsx `readingLayout`, the outline
+ *  unit's `from`), which is the blank line above the heading; in Compose at the slide's node. Measured from the heading
+ *  instead, a reading line between the break and the heading read one slide behind the preview (CI 2026-12-24: the
+ *  heading 46 px under the pane's top, the break 16 px, the preview on 10 and this on 9). */
 const slideAtLine = (scroller: Locator, pane: Pane, line = READ_LINE) =>
 	scroller.evaluate(
 		(el, { pane, line }) => {
 			const top = el.getBoundingClientRect().top + line;
-			const heads = pane === 'source' ? [...el.querySelectorAll('.cm-line')].filter((l) => /^# Heading \d+$/.test(l.textContent ?? '')) : [...el.querySelectorAll('.ProseMirror > .cs-slide')];
+			const starts: Array<[number, Element]> = [];
+			if (pane === 'source') {
+				const lines = [...el.querySelectorAll('.cm-line')];
+				lines.forEach((l, i) => {
+					const m = /^# Heading (\d+)$/.exec(l.textContent ?? '');
+					if (!m) return;
+					let j = i;
+					while (j > 0 && lines[j - 1].textContent === '') j--;
+					starts.push([Number(m[1]), lines[j]]);
+				});
+			} else for (const [i, s] of [...el.querySelectorAll('.ProseMirror > .cs-slide')].entries()) starts.push([i + 1, s]);
 			let at = 1;
-			for (const h of heads) {
-				const n = pane === 'source' ? Number(/\d+/.exec(h.textContent ?? '')?.[0]) : heads.indexOf(h) + 1;
-				if (h.getBoundingClientRect().top <= top) at = n;
-			}
+			for (const [n, s] of starts) if (s.getBoundingClientRect().top <= top) at = n;
 			return at;
 		},
 		{ pane, line },
@@ -173,7 +184,10 @@ async function readerScroll(page: Page, scroller: Locator, dy: number): Promise<
  *  product's promise, not the harness's step size. */
 async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<number> {
 	for (let i = 0; i < 200 && (await slideAtLine(scroller, pane, READ_LINE - READ_HYSTERESIS - 1)) < n; i++) await readerScroll(page, scroller, 70);
-	const at = await slideAtLine(scroller, pane);
+	// Read where the product reads a downward scroll: the hub's slide holds the line until the line is past the next
+	// slide's start by the hysteresis, so the slide the preview shows is the last one starting at or above
+	// READ_LINE - READ_HYSTERESIS (slides here are far taller than the hysteresis, so no slide is skipped inside it).
+	const at = await slideAtLine(scroller, pane, READ_LINE - READ_HYSTERESIS);
 	expect(at).toBeGreaterThanOrEqual(n);
 	expect(at).toBeLessThan(N);
 	return at;
