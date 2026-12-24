@@ -116,8 +116,8 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // (lib/core/link-open.mjs, with content-policy.js `linkHrefKind` carried as its source text) instead of its own
 // https-only handler: a web link in a new tab with no opener or referrer for every click and modifier, mail and phone
 // links to the browser, a slide link moving the deck. 125,984 -> 129,457 (+3,473): the script +3,293 (the rule, its
-// comment and the slide lookup, diffed against main's output) and the two subset fonts +180 (the fonts are subset to
-// the page's text, which the new script adds to). The first run of this test on #4352 caught the hosts apart (CLI
+// comment and the slide lookup, diffed against main's output) and the two subset fonts +180 (subset to the page's
+// characters, player-fonts.js: the script brings one character main's page never had, `$`, one glyph in each). The first run of this test on #4352 caught the hosts apart (CLI
 // 129,457, Studio 129,241): the bundle reprinted `linkHrefKind`, so tools/build-player-core.js now carries such a rule
 // as the text Node returns, as it already did for the inlined kernels. Both hosts, the same bytes.
 const GOLDEN_SHA = 'b32f6ef2146f524e5a047dd4885fe8f6e25306fb640150093d53e66845093796';

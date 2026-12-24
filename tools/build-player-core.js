@@ -127,22 +127,25 @@ async function verbatimKernels() {
 // lib/core/link-open.mjs puts content-policy.js `linkHrefKind` into every exported player that way, and the
 // bundle printed it as `linkHrefKind2`, without its comments, so the Studio's player differed from the CLI's
 // by 216 bytes and its CSP hash (#4352, caught by the merge queue's player-host-parity golden). Each such
-// call becomes the source text Node returns, the same fix as above. An unmapped call fails the build.
-const TEXT_KERNEL_MODULES = [path.join(ROOT, 'lib', 'core', 'content-policy.js')];
+// call becomes the source text Node returns, the same fix as above. Only a call through that module's own binding
+// (esbuild names it `import_content_policy`) is replaced, so a `${String(x.y)}` elsewhere is never touched, and the
+// build fails unless each expected rule was replaced exactly as often as the sources carry it.
+const TEXT_KERNELS = [{ file: path.join(ROOT, 'lib', 'core', 'content-policy.js'), binding: 'import_content_policy', rules: { linkHrefKind: 1 } }];
 function verbatimTextKernels(text) {
-  let replaced = 0;
-  for (const file of TEXT_KERNEL_MODULES) {
+  for (const { file, binding, rules } of TEXT_KERNELS) {
     const mod = require(file);
-    for (const [name, fn] of Object.entries(mod)) {
-      if (typeof fn !== 'function') continue;
-      text = text.replace(new RegExp(`\\$\\{String\\(([A-Za-z_$][\\w$]*\\.)+${escapeRe(name)}\\)\\}`, 'g'), () => {
-        replaced++;
+    for (const [name, want] of Object.entries(rules)) {
+      const fn = mod[name];
+      if (typeof fn !== 'function') throw new Error(`\`${name}\` is not a function export of ${file}`);
+      let got = 0;
+      const re = new RegExp(`\\$\\{String\\(${escapeRe(binding)}\\d*(?:\\.default)?\\.${escapeRe(name)}\\)\\}`, 'g');
+      text = text.replace(re, () => {
+        got++;
         return `\${${JSON.stringify(fn.toString())}}`;
       });
+      if (got !== want) throw new Error(`the bundle carries \`${name}\` as text ${got} time(s), expected ${want}; update TEXT_KERNELS`);
     }
   }
-  // The link rule always ships (every player opens links through it): finding none means the form changed.
-  if (!replaced) throw new Error('the bundle no longer carries a content-policy rule as `${String(ns.fn)}`; update verbatimTextKernels');
   return text;
 }
 
