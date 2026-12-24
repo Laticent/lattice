@@ -123,6 +123,29 @@ async function verbatimKernels() {
   return out;
 }
 
+// The same reprint reaches a rule carried as TEXT with `${String(ns.fn)}` from a CommonJS module:
+// lib/core/link-open.mjs puts content-policy.js `linkHrefKind` into every exported player that way, and the
+// bundle printed it as `linkHrefKind2`, without its comments, so the Studio's player differed from the CLI's
+// by 216 bytes and its CSP hash (#4352, caught by the merge queue's player-host-parity golden). Each such
+// call becomes the source text Node returns, the same fix as above. An unmapped call fails the build.
+const TEXT_KERNEL_MODULES = [path.join(ROOT, 'lib', 'core', 'content-policy.js')];
+function verbatimTextKernels(text) {
+  let replaced = 0;
+  for (const file of TEXT_KERNEL_MODULES) {
+    const mod = require(file);
+    for (const [name, fn] of Object.entries(mod)) {
+      if (typeof fn !== 'function') continue;
+      text = text.replace(new RegExp(`\\$\\{String\\(([A-Za-z_$][\\w$]*\\.)+${escapeRe(name)}\\)\\}`, 'g'), () => {
+        replaced++;
+        return `\${${JSON.stringify(fn.toString())}}`;
+      });
+    }
+  }
+  // The link rule always ships (every player opens links through it): finding none means the form changed.
+  if (!replaced) throw new Error('the bundle no longer carries a content-policy rule as `${String(ns.fn)}`; update verbatimTextKernels');
+  return text;
+}
+
 /** Every regular-expression metacharacter, escaped, so a name is matched as written. */
 const escapeRe = (s) => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
@@ -137,7 +160,7 @@ async function build() {
     text = text.replace(re, () => `\${${JSON.stringify(source)}}`);
     if (text === before) throw new Error(`the bundle no longer inlines \`${name}\` with .toString(); update verbatimKernels`);
   }
-  return text;
+  return verbatimTextKernels(text);
 }
 
 async function main() {
