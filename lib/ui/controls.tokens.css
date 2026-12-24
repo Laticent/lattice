@@ -70,6 +70,9 @@
 	--ctl-surface: var(--bg);
 	--ctl-surface-alt: var(--bg-alt);
 	--ctl-surface-alt-hover: color-mix(in oklab, var(--bg-alt) 80%, transparent);
+	/* The outline button's wash in dark mode, and its hover (Studio's `dark:bg-input/30`, `/50`). */
+	--ctl-wash: color-mix(in oklab, var(--border) 30%, transparent);
+	--ctl-wash-hover: color-mix(in oklab, var(--border) 50%, transparent);
 
 	/* Focus: a 3px ring of the accent at half strength, the edge itself in full accent, and around it the
 	 * site's keyboard outline (docs/src/styles/native-widgets.css reads these two), 2px wide and 2px out. */

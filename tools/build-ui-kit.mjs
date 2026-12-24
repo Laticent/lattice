@@ -426,6 +426,26 @@ function addIt(name, m, sibling) {
 	].join('\n');
 }
 
+/** The colored top of a lesson: what the part is, and the part itself to try, with its code under it. */
+function lessonTop(name, { l, m, group, live, play, code }) {
+	const head = `<div class="head"><p class="group"><a href="../index.html#${group.id}">${esc(group.label)}</a></p><h1>${esc(l.name)}</h1><p class="line">${prose(l.line)}</p><p class="more">${prose(m.purpose)}</p></div>`;
+	if (!live) return `<section class="stage plain g-${group.id}">${head}</section>`;
+	const [box, under] = play
+		? [
+				'<div class="lx-ui live-box" data-play-stage><p class="demo-wait">Loading…</p><noscript><p class="demo-wait">Turn JavaScript on to try it.</p></noscript></div>',
+				codePanel('What you see above', '<code class="shiki" data-play-code>Turn JavaScript on, and this is the code for what you picked.</code>'),
+			]
+		: [stage(name), `<details><summary>${RIGHT}Code for what you see above</summary>${codePanel(`${l.name}, as above`, code(name))}</details>`];
+	return `<section class="stage g-${group.id}">${head}\n<div class="box">${box}</div>\n${play ? '<div class="lx-ui controls" data-play-controls></div>' : ''}\n</section><div class="under">${under}</div>`;
+}
+
+/** The end of a lesson: parts for what this one is not for, then the previous and the next. */
+function lessonEnd(name, { m, names, group, groups }) {
+	if (!m.related?.length) return `<section class="next g-${group.id}" aria-label="More parts">${pager(groups, name)}</section>`;
+	const cards = m.related.map((r) => (names.includes(r.name) ? `<a href="./${r.name}.html"><span>${prose(sentence(r.when))}</span><b>${esc(lessonOf(r.name).name)}</b></a>` : '')).join('');
+	return `<section class="next g-${group.id}" aria-labelledby="related"><h2 id="related">Not what you need?</h2><div class="cards">${cards}</div>${pager(groups, name)}</section>`;
+}
+
 function componentPage(name, names, groups, demos) {
 	const m = manifestOf(name);
 	const l = lessonOf(name);
@@ -434,17 +454,9 @@ function componentPage(name, names, groups, demos) {
 	const group = groups.find((g) => g.parts.includes(name));
 	const code = (key) => demos.get(key) ?? '';
 	const sibling = (n) => (names.includes(n) ? `<a href="./${n}.html"><code>${esc(n)}</code></a>` : `<code>${esc(n)}</code>`);
-	const top = live
-		? [
-				`<section class="stage g-${group.id}"><div class="head"><p class="group"><a href="../index.html#${group.id}">${esc(group.label)}</a></p><h1>${esc(l.name)}</h1><p class="line">${prose(l.line)}</p><p class="more">${prose(m.purpose)}</p></div>`,
-				`<div class="box">${extras.play ? '<div class="lx-ui live-box" data-play-stage><p class="demo-wait">Loading…</p><noscript><p class="demo-wait">Turn JavaScript on to try it.</p></noscript></div>' : stage(name)}</div>`,
-				extras.play ? '<div class="lx-ui controls" data-play-controls></div>' : '',
-				`</section><div class="under">${extras.play ? codePanel('What you see above', '<code class="shiki" data-play-code>Turn JavaScript on, and this is the code for what you picked.</code>') : `<details><summary>${RIGHT}Code for what you see above</summary>${codePanel(`${l.name}, as above`, code(name))}</details>`}</div>`,
-			].join('\n')
-		: `<section class="stage plain g-${group.id}"><div class="head"><p class="group"><a href="../index.html#${group.id}">${esc(group.label)}</a></p><h1>${esc(l.name)}</h1><p class="line">${prose(l.line)}</p><p class="more">${prose(m.purpose)}</p></div></section>`;
 	const keyboard = m.a11y.keyboard?.length ? `<dl class="keys">${m.a11y.keyboard.map((k) => `<div><dt>${keyCaps(k.keys)}</dt><dd>${prose(sentence(k.action))}</dd></div>`).join('')}</dl>` : '';
 	const parts = [
-		top,
+		lessonTop(name, { l, m, group, live, play: extras.play, code }),
 		live ? section('pick', 'Pick the version you need', `${extras.which ? stage(`which:${name}`, 'which-box') : ''}${versions(name, code, extras.play)}`, 'versions') : '',
 		section('made', 'What it is made of', madeOf(name, live)),
 		section('advice', 'Do this, not that', `${live && extras.pairs ? stage(`pairs:${name}`, 'pairs-box') : ''}${advice(m)}`),
@@ -452,7 +464,7 @@ function componentPage(name, names, groups, demos) {
 		section('add', 'Add it to your app', addIt(name, m, sibling)),
 		m.props?.length ? section('settings', 'Settings', `${m.props.map(setting).join('')}${m.props.some((p) => p.default && /^"/.test(p.type)) ? '<p class="quiet">The outlined value is the default.</p>' : ''}`, 'settings') : '',
 		l.app ? `<a class="together" href="../app.html#${name}"><h2>See it in an app</h2><p>${prose(l.app.why)}</p><span class="arrow" aria-hidden="true">${RIGHT}</span></a>` : '',
-		`<section class="next g-${group.id}"${m.related?.length ? ' aria-labelledby="related"' : ' aria-label="More parts"'}>${m.related?.length ? `<h2 id="related">Not what you need?</h2><div class="cards">${m.related.map((r) => (names.includes(r.name) ? `<a href="./${r.name}.html"><span>${prose(sentence(r.when))}</span><b>${esc(lessonOf(r.name).name)}</b></a>` : '')).join('')}</div>` : ''}${pager(groups, name)}</section>`,
+		lessonEnd(name, { m, names, group, groups }),
 	];
 	return page({ title: l.name, depth: 1, current: name, groups, bundle: live ? name : demos.size ? 'shell' : undefined, description: `${l.name}: ${l.line} ${m.purpose}`, body: parts.filter(Boolean).join('\n') });
 }

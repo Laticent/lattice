@@ -47,17 +47,14 @@ export function PageNumbers() {
   )
 }
 
+const FILES = [["files", "Files", "18 files"], ["notes", "Notes", "2 notes"], ["activity", "Activity", "Edited today"]]
 export function Files() {
   return (
     <Tabs defaultValue="files">
       <TabsList>
-        <TabsTrigger value="files">Files</TabsTrigger>
-        <TabsTrigger value="notes">Notes</TabsTrigger>
-        <TabsTrigger value="activity">Activity</TabsTrigger>
+        {FILES.map(([id, label]) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
       </TabsList>
-      <TabsContent value="files" className="pt-2 text-sm">18 files</TabsContent>
-      <TabsContent value="notes" className="pt-2 text-sm">2 notes</TabsContent>
-      <TabsContent value="activity" className="pt-2 text-sm">Edited today</TabsContent>
+      {FILES.map(([id, , text]) => <TabsContent key={id} value={id} className="pt-2 text-sm">{text}</TabsContent>)}
     </Tabs>
   )
 }

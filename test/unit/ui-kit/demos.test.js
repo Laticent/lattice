@@ -261,12 +261,12 @@ describe('the lessons', () => {
 	});
 
 	test('the home page shows every UI component live, and the six groups', () => {
-		const wall = read('wall.tsx');
-		const keys = (name) => {
-			const from = wall.slice(wall.indexOf(`export const ${name}:`));
+		const keys = (name, file = 'wall.tsx') => {
+			const from = read(file).slice(read(file).indexOf(`export const ${name}:`));
 			return [...from.slice(0, from.indexOf('\n}')).matchAll(/^ {2}"?([a-z-]+)"?(?::|,)/gm)].map((m) => m[1]).sort();
 		};
-		assert.deepEqual(keys('WALL'), [...demos.demoNames()].sort());
+		const tiles = [keys('PRESS_FILL', 'wall.press-fill.tsx'), keys('MOVE_OPEN', 'wall.move-open.tsx'), keys('READ_ARRANGE', 'wall.read-arrange.tsx')].flat();
+		assert.deepEqual(tiles.sort(), [...demos.demoNames()].sort());
 		const groups = build.GROUPS.filter((g) => g.parts.some((n) => kindOf(n) === 'component')).map((g) => g.id).sort();
 		assert.deepEqual(keys('CHIPS'), groups);
 	});

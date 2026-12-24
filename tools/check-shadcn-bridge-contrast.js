@@ -78,9 +78,10 @@ function checkDestructiveMapping(css) {
 
 /** The kit's files, and the fills none of them may paint. `--border` is an edge color: no palette promises text on it,
  *  and at 30% over a dark canvas hint text fell to 2.5:1 (carbone 3.9). A fixed white is an ink no palette knows about:
- *  the switch's white knob was 1:1 on onyx's dark accent. */
+ *  the switch's white knob was 1:1 on onyx's dark accent. The outline button keeps its own wash, `--ctl-wash`: it is
+ *  shared with the exported player (lib/ui/controls.css), so it changes in both or in neither. */
 const KIT = path.join(ROOT, 'docs/src/components/ui');
-const BAD_FILL = /[^\s"'`]*\bbg-(?:input\b|white\b|\(--ctl-wash)[^\s"'`]*/g;
+const BAD_FILL = /[^\s"'`]*\bbg-(?:input\b|white\b)[^\s"'`]*/g;
 function badFills(file, src) {
 	const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'`])\/\/[^\n]*/g, '$1');
 	return [...code.matchAll(BAD_FILL)].map((m) => `components/ui/${file}: \`${m[0]}\` is not a fill a palette promises ink on; use bg-background, bg-muted or bg-accent`);

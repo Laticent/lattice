@@ -76,12 +76,13 @@ attached. A bump PR checks:
   `rounded-md`, `text-sm` and `font-medium` on the site reads them, not only the controls. Changing
   `--ctl-font-size` resizes all `text-sm` text. That is deliberate (the controls use Tailwind's scale,
   and one value cannot live in two places), but a change here is a site-wide type change.
-- **`color-mix()` on old engines.** The hover surface, the ring and the bar's glass are
+- **`color-mix()` on old engines.** The hover surface, the ring, the dark wash and the bar's glass are
   `color-mix()` values. The Studio's pipeline emits a solid fallback for each token; the player's
   inlined copy has none. On an engine without `color-mix()` (Safari before 16.2), the player's hover
   and ring draw nothing, and the pressed fill and the focus outline, both solid, still show state.
 - **The player's no-JS floor in dark.** The dark arm keys on a concrete dark attribute, which only
-  the player's script stamps. Without script, a ghost control in dark takes the light arm's hover.
+  the player's script stamps. Without script, an outline control in dark keeps the light arm's
+  surface (the dark palette's background) instead of the wash.
 
 ## Radix data attributes our styles rely on
 
