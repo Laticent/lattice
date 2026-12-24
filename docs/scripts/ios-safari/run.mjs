@@ -2619,7 +2619,7 @@ location.replace('/studio/?deck=welcome');</script>`;
 	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
 	let out = '';
 	try {
-		out = execFileSync('xcodebuild', args, { env, timeout: 240000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+		out = execFileSync('xcodebuild', args, { env, timeout: 180000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 	} catch (e) {
 		out = `${e.stdout || ''}${e.stderr || ''}`;
 	}
@@ -2631,8 +2631,9 @@ location.replace('/studio/?deck=welcome');</script>`;
 	// xcodebuild's own word when the test printed no result: why it never pressed (run 51518596374 said nothing).
 	if (!/LT_RESULT /.test(out)) console.log(`${LABEL}: xcodebuild said: ${out.split('\n').filter((l) => /error|fail|Test Case|LT_|Testing/i.test(l)).slice(-15).join(' / ')}`);
 	const frame = (out.match(/LT_LINK_FRAME [^\n]*/) || [''])[0];
-	const pinch = (out.match(/LT_PINCH_ON [^\n]*/) || [''])[0];
-	console.log(`${LABEL}: ${line} ${pinch} ${frame}`);
+	// Every step the test reached, in order: a press that breaks names the step it broke at.
+	const steps = (out.match(/LT_(?:STEP|PINCH_ON) [^\n]*/g) || []).map((l) => l.replace(/^LT_(?:STEP )?/, '')).join(' > ');
+	console.log(`${LABEL}: steps ${steps || 'none'}; ${line} ${frame}`);
 	k.add('studio preview, real press: the link is there to press', /link=found/.test(line), line);
 	k.add('studio preview, real press: the address bubble shows', /bubble=true/.test(line), line);
 	k.add('studio preview, real press: iOS raises no Copy / Look Up menu (nothing selected)', /menu=(\s|$)/.test(line), `${line}; 7-studio-preview-real-hold.png`);

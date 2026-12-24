@@ -43,6 +43,7 @@ final class HoldLink: XCTestCase {
             let close = safari.buttons[name].firstMatch
             if close.exists && close.isHittable { close.tap() }
         }
+        report("LT_STEP safari active")
         let link = safari.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
         // A phone shows one pane at a time: open the preview when the link is not on screen yet.
         if !link.waitForExistence(timeout: 60) {
@@ -53,6 +54,7 @@ final class HoldLink: XCTestCase {
             report("LT_RESULT link=missing")
             return
         }
+        report("LT_STEP link found")
         // The owner's case: the slide pinch-zoomed (396% on the recording), centred on the link so it stays on screen.
         let zoom = Double(env["LT_ZOOM"] ?? "") ?? 1
         if zoom > 1 {
@@ -66,6 +68,7 @@ final class HoldLink: XCTestCase {
             report("LT_PINCH_ON \(Int(target.frame.minX)),\(Int(target.frame.minY)),\(Int(target.frame.width)),\(Int(target.frame.height))")
             target.pinch(withScale: CGFloat(zoom), velocity: 1.5)
             sleep(1)
+            report("LT_STEP pinched")
             // Then pan, as the owner did, so the link sits mid-screen: one finger drags the zoomed slide.
             let screen = safari.frame
             let lf = link.frame
@@ -76,12 +79,14 @@ final class HoldLink: XCTestCase {
                 let to = from.withOffset(CGVector(dx: dx, dy: dy))
                 from.press(forDuration: 0.05, thenDragTo: to)
                 sleep(1)
+                report("LT_STEP panned")
             }
         }
         let f = link.frame
         report("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
         let point = link.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         point.press(forDuration: ms / 1000)
+        report("LT_STEP held")
         let bubble = safari.staticTexts.matching(NSPredicate(format: "label == %@", tip)).firstMatch.waitForExistence(timeout: 2)
         let menu = ["Copy", "Look Up", "Translate", "Select All"].filter { name in
             safari.menuItems[name].exists || safari.buttons[name].exists
