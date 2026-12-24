@@ -11,10 +11,10 @@
  *     recorded page-wide (`typedAt`), because typing scrolls its own pane and any pane that follows it.
  *   - `markReaderIntent(el)` / `readerIntentAt(el)`: intent the app grants on the reader's behalf (a jump button
  *     outside the pane, a wheel forwarded from it), keyed by the scroller.
- *   - `watchReaderScroll(el, onRead)`: calls `onRead` once a frame while the reader scrolls `el`.
+ *   - `watchReaderScroll(el, onRead)`: calls `onRead` once a frame while the reader scrolls `el`, and once where a jump lands.
  */
 
-import { INTENT_MS, OVERLAY_BAR, PAGING_KEYS, STREAK_MS } from '@/lib/quick-scroll';
+import { INTENT_MS, JUMP_ATTR, OVERLAY_BAR, PAGING_KEYS, STREAK_MS } from '@/lib/quick-scroll';
 
 /** The input events that can carry a reader's intent on a pane. */
 export const INTENT_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const;
@@ -124,7 +124,11 @@ export interface ReaderScrollWatch {
  * in the text again. There is no hover path here, unlike
  * QuickScroll's: a control shown by mistake costs a glance, but a scroll misread as the reader's moves every pane.
  */
-export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderScrollWatch {
+/**
+ * `landed` is true for the one read where a jump the app made for the reader comes to rest: its whole flight, re-aims
+ * included, is held and read there, so a re-aim that moves back on a lazily measured editor is never read on its way.
+ */
+export function watchReaderScroll(el: HTMLElement, onRead: (landed: boolean) => void): ReaderScrollWatch {
 	watchTyping();
 	/** The reader's own last input on the pane, and the last scroll that continued a counted one (STREAK_MS). */
 	let inputAt = Number.NEGATIVE_INFINITY;
@@ -133,14 +137,20 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 	let canceledAt = Number.NEGATIVE_INFINITY;
 	/** A granted jump is travelling: it reports once, where it lands, not at every slide it glides past. */
 	let jumping = false;
+	let landing = false;
 	let frame = 0;
-	const read = () => {
+	const read = (landed = false) => {
+		if (landed) landing = true;
 		if (frame) return;
 		frame = requestAnimationFrame(() => {
 			frame = 0;
-			onRead();
+			const was = landing;
+			landing = false;
+			onRead(was);
 		});
 	};
+	/** QuickScroll marks its flight on the pane (`JUMP_ATTR`) until the jump lands, its re-aims included. */
+	const inFlight = () => el.hasAttribute(JUMP_ATTR);
 	const mark = (e: Event) => {
 		if (!intentOf(e)) return;
 		inputAt = performance.now();
@@ -157,19 +167,26 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 		if (lastTypedAt() >= since) return;
 		if (now - lastScroll < STREAK_MS) streakAt = now;
 		lastScroll = now;
-		// A jump the app made for the reader (QuickScroll's button) glides through every slide on its way: where the browser
-		// says when a scroll ends, read once there. Without `scrollend` (WebKit) it reads per frame, still once per crossing.
-		if (grant > inputAt && 'onscrollend' in el) {
+		// A jump the app made for the reader (QuickScroll's button) glides through every slide on its way, and on a lazily
+		// measured editor it re-aims once it lands, sometimes back UP past slides it already crossed. Held for its whole
+		// flight, it reads once, where it lands: read per frame, a re-aim up sent the preview back a slide before the
+		// landing (the counter went 1 → 10 → 8 → 14, WebKit, e2e studio-scroll-sync). A grant with no flight mark (a wheel
+		// over the button) reads where the browser says the scroll ended, or per frame without `scrollend`.
+		if (inFlight() || (grant > inputAt && 'onscrollend' in el)) {
 			jumping = true;
 			return;
 		}
 		read();
 	};
-	const onScrollEnd = () => {
-		if (!jumping) return;
+	const land = () => {
+		if (!jumping || inFlight()) return;
 		jumping = false;
-		read();
+		read(true);
 	};
+	const onScrollEnd = () => land();
+	// The flight mark leaving is the landing (or the reader taking over, whose own input then counts as usual).
+	const flight = typeof MutationObserver === 'undefined' ? null : new MutationObserver(land);
+	flight?.observe(el, { attributes: true, attributeFilter: [JUMP_ATTR] });
 	// iOS WebKit coalesces (and during momentum defers) an overflow scroller's `scroll` event, so a touch drag can
 	// scroll without one; `touchmove` fires through the gesture (the player's finding, which QuickScroll's `nudge` reuses).
 	const nudge = () => onScroll();
@@ -184,6 +201,7 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 			el.removeEventListener('scroll', onScroll);
 			el.removeEventListener('scrollend', onScrollEnd);
 			el.removeEventListener('touchmove', nudge);
+			flight?.disconnect();
 			if (frame) cancelAnimationFrame(frame);
 			frame = 0;
 		},
@@ -192,6 +210,7 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 			streakAt = Number.NEGATIVE_INFINITY;
 			lastScroll = Number.NEGATIVE_INFINITY;
 			jumping = false;
+			landing = false;
 			canceledAt = performance.now();
 			if (frame) cancelAnimationFrame(frame);
 			frame = 0;

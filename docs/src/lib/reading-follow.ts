@@ -8,7 +8,8 @@
  *
  * Four rules keep it from fighting the reader:
  *   - only the READER's scroll counts (`watchReaderScroll`: the QuickScroll rule), never a reveal the app made;
- *   - a read moves the focus only the way the reader scrolls, so no read steps back against the scroll;
+ *   - a read moves the focus only the way the reader scrolls, so no read steps back against the scroll, and a jump's
+ *     flight is read once, where it lands, never on its way (re-aims included);
  *   - another pane's navigation ends this pane's reading window at once, so the reveal that follows it is not misread
  *     as the reader still scrolling here;
  *   - hysteresis around the slide the hub holds, so a boundary on the reading line does not flicker.
@@ -53,7 +54,7 @@ export function followReader(scroller: HTMLElement, hub: () => FocusHub | null |
 		lastTop = top;
 	};
 	scroller.addEventListener('scroll', onScroll, { passive: true });
-	const watch = watchReaderScroll(scroller, () => {
+	const watch = watchReaderScroll(scroller, (landed) => {
 		const h = hub();
 		const ol = h?.outline();
 		if (!h || !ol?.units.length || !scroller.isConnected || scroller.clientHeight <= 0) return;
@@ -63,7 +64,8 @@ export function followReader(scroller: HTMLElement, hub: () => FocusHub | null |
 		const current = sectionOf(ol, f, m.level);
 		const at = readSection({ tops: m.tops, viewport: scroller.clientHeight, content: scroller.scrollHeight }, scroller.scrollTop, current);
 		if (at < 0 || at === current) return;
-		if (current >= 0 && Math.sign(at - current) !== dir) return;
+		// A jump's landing reads whatever it lands on, whichever way its last re-aim moved: the reader asked to go there.
+		if (!landed && current >= 0 && Math.sign(at - current) !== dir) return;
 		if (m.level === 'unit') h.reportUnit(origin, { unitIndex: at, rev: m.rev });
 		else {
 			const p = partOfFlat(ol, at);
