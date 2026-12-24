@@ -272,3 +272,34 @@ test.describe('under reduced motion', () => {
 		expect(after.caption).toBe(before.caption);
 	});
 });
+
+test('@crosswidth @gecko @webkit-phone both graphs\' control bars line their controls up, row by row', async ({ page }) => {
+	await page.goto('/model/concepts/');
+	// Starlight's prose rule (`* + *` gets a top margin) pushed each bar's buttons 16px off its center line. Controls
+	// are grouped into rows (a control that starts below the row's lowest edge opens the next row), and every control in
+	// a row must share its vertical center. The hero's bar is one row at every width; the explorable graph's wraps its
+	// buttons below the slider on a phone (two rows, at 520px and narrower).
+	const bars = await page.evaluate(() =>
+		['[data-cw] .cw-bar', '.cg-bar'].map((sel) => {
+			const bar = document.querySelector<HTMLElement>(sel)!;
+			const items = [...bar.children]
+				.map((c) => c.getBoundingClientRect())
+				.filter((r) => r.width > 0)
+				.sort((a, b) => a.top - b.top);
+			const rows: DOMRect[][] = [];
+			for (const r of items) {
+				const row = rows.at(-1);
+				if (row && r.top < Math.max(...row.map((x) => x.bottom))) row.push(r);
+				else rows.push([r]);
+			}
+			const mid = (r: DOMRect) => r.top + r.height / 2;
+			const off = rows.flatMap((row) => row.filter((r) => Math.abs(mid(r) - mid(row[0])) > 1).map((r) => (mid(r) - mid(row[0])).toFixed(1)));
+			return { sel, rows: rows.length, off };
+		}),
+	);
+	const narrow = page.viewportSize()!.width <= 520;
+	expect(bars).toEqual([
+		{ sel: '[data-cw] .cw-bar', rows: 1, off: [] },
+		{ sel: '.cg-bar', rows: narrow ? 2 : 1, off: [] },
+	]);
+});

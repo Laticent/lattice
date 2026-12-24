@@ -30,7 +30,8 @@ import ConceptLattice from './ConceptLattice.astro';
       aria-label="Interactive 3D graph of the Lattice concept model: the four decisions Purpose, Layout, Content and Theme, with Layout as the join, the structural nouns Frame, Cell and Tile, and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Layout node.">
       <div class="cg-scene not-content"><div class="cg-graph" data-edges></div><div class="cg-graph" data-graph></div></div>
     </div>
-    <div class="cg-controls">
+    <!-- not-content: Starlight's prose rule (`* + *` gets a top margin) pushed the bar and its buttons 16px down -->
+    <div class="cg-controls not-content">
       <p class="cg-cap">
         <span class="cg-lead">Drill into Layout →</span> the other decisions fall away and <b>Frame · Cell · Tile</b> fan out into the slide’s depth layers. Drag to orbit.
       </p>
@@ -107,6 +108,12 @@ import ConceptLattice from './ConceptLattice.astro';
   .cg-ctl { display: flex; align-items: center; gap: 10px; font: 600 11px/1 var(--sl-font-system-mono, monospace);
     text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
   .cg-ctl input[type=range] { width: 200px; accent-color: var(--accent); cursor: pointer; }
+  /* A phone cannot fit Drill, Orbit and Reset on one line: there the bar is a rounded card, the slider on its own
+     row and the buttons below, not a pill stretched into a tall blob. */
+  @media (max-width: 520px) {
+    .cg-bar { border-radius: 16px; }
+    .cg-ctl { flex: 1 0 100%; justify-content: center; }
+  }
   .cg-btn { font: 600 11px/1 var(--sl-font-system-mono, monospace); text-transform: uppercase; letter-spacing: .06em;
     border-radius: 999px; padding: 7px 13px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text-body); }
   .cg-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
