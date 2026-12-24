@@ -236,7 +236,7 @@ describe('the note panel', () => {
 		mount();
 		pills()[0].click();
 		type('  ');
-		expect(why().textContent).toBe('An aside cannot be empty. Use Delete say to delete it.');
+		expect(why().textContent).toBe('An aside cannot be empty. Use “Delete say” to delete it.');
 		expect(saved()).toBe(DECK);
 	});
 
