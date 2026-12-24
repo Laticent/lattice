@@ -131,6 +131,18 @@ const slideAtLine = (scroller: Locator, pane: Pane, line = READ_LINE) =>
 		},
 		{ pane, line },
 	);
+/** `slideAtLine`, for a pane scrolled anywhere: CodeMirror renders only the lines near its view, so a heading far above
+ *  it is not in the DOM. Source reads the line at the reading line from CodeMirror's own view and counts the headings
+ *  above it in the document; Compose renders every slide, so its DOM answer stands. */
+const slideAtLineInDoc = (scroller: Locator, pane: Pane, line = READ_LINE) =>
+	pane === 'compose'
+		? slideAtLine(scroller, pane, line)
+		: scroller.evaluate((el, line) => {
+				// biome-ignore lint/suspicious/noExplicitAny: CodeMirror keeps its view on the content element.
+				const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
+				const block = v.lineBlockAtHeight(el.getBoundingClientRect().top + line - v.documentTop);
+				return Math.max(1, (v.state.doc.sliceString(0, block.to).match(/^# Heading \d+$/gm) ?? []).length);
+			}, line);
 let cdp: CDPSession | null = null;
 const engine = (page: Page) => page.context().browser()?.browserType().name() ?? '';
 /** The reader scrolls `scroller` by `dy` px, by the realest input the engine lets a test send:
@@ -222,6 +234,41 @@ for (const pane of ['source', 'compose'] as const) {
 		await previewShown(page);
 		await expect.poll(() => counter(page)).toBe(N);
 		if (!isPhone(page)) expectNoBounce(await samples(page), 1);
+	});
+
+	test(`@parity @crosswidth @webkit-tablet a reader who takes over a jump mid-flight in ${pane} moves the preview with their own scroll`, async ({ page }) => {
+		// A phone shows one pane at a time, so the preview cannot be read during the flight.
+		test.skip(isPhone(page), 'one pane at a time');
+		await open(page);
+		const scroller = await openPane(page, pane);
+		await readerScroll(page, scroller, 200);
+		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
+		await expect(bottom).toBeVisible();
+		// The reader's wheel lands while the jump is in flight, timed in the page by the flight's own scroll: a wheel event,
+		// then the scroll it makes, up. Made from the test, it could arrive after the landing on a fast runner.
+		await scroller.evaluate((el) => {
+			const w = window as unknown as { __tookOver?: boolean };
+			w.__tookOver = false;
+			const from = el.scrollTop;
+			const onScroll = () => {
+				if (!el.hasAttribute('data-quick-scroll-jump') || el.scrollTop < from + 600) return;
+				el.removeEventListener('scroll', onScroll);
+				el.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, bubbles: true }));
+				el.scrollTop -= 300;
+				w.__tookOver = true;
+			};
+			el.addEventListener('scroll', onScroll);
+		});
+		await bottom.click();
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __tookOver?: boolean }).__tookOver), { message: 'the wheel landed during the flight' }).toBe(true);
+		await expect.poll(() => scroller.evaluate((el) => el.hasAttribute('data-quick-scroll-jump'))).toBe(false);
+		await scrollStill(scroller);
+		// The preview shows the slide at the reader's line, within the hysteresis, not the jump's target.
+		const lo = await slideAtLineInDoc(scroller, pane, READ_LINE - READ_HYSTERESIS);
+		const hi = await slideAtLineInDoc(scroller, pane, READ_LINE + READ_HYSTERESIS);
+		expect(hi).toBeLessThan(N);
+		await expect.poll(() => counter(page)).toBeGreaterThanOrEqual(lo);
+		expect(await counter(page)).toBeLessThanOrEqual(hi);
 	});
 
 	test(`@parity @crosswidth @webkit-phone @webkit-tablet after a read, the author's caret takes the preview back to its slide in ${pane}`, async ({ page }) => {

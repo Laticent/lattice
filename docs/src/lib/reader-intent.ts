@@ -123,8 +123,7 @@ export interface ReaderScrollWatch {
  * grant), extended by STREAK_MS while the scroll keeps coming (a long glide), and only until the author types or presses
  * in the text again. There is no hover path here, unlike
  * QuickScroll's: a control shown by mistake costs a glance, but a scroll misread as the reader's moves every pane.
- */
-/**
+ *
  * `landed` is true for the one read where a jump the app made for the reader comes to rest: its whole flight, re-aims
  * included, is held and read there, so a re-aim that moves back on a lazily measured editor is never read on its way.
  */
@@ -154,6 +153,10 @@ export function watchReaderScroll(el: HTMLElement, onRead: (landed: boolean) => 
 	const mark = (e: Event) => {
 		if (!intentOf(e)) return;
 		inputAt = performance.now();
+		// The reader takes over a held flight: read it where the pane stands next frame, as a landing. Nothing was read
+		// during the flight, so without it the hub still held the slide before the jump, and the direction rule refused a
+		// reader who then scrolled back up toward it (the preview stayed on slide 1; e2e studio-scroll-sync takeover).
+		if (jumping) read(true);
 		jumping = false;
 	};
 	const onScroll = () => {
@@ -184,7 +187,8 @@ export function watchReaderScroll(el: HTMLElement, onRead: (landed: boolean) => 
 		read(true);
 	};
 	const onScrollEnd = () => land();
-	// The flight mark leaving is the landing (or the reader taking over, whose own input then counts as usual).
+	// The flight mark leaving is the landing. A reader who takes over mid-flight clears it too, and whichever of this
+	// observer and `mark` sees it first reads once, as a landing; the reader's own scroll then reads as usual.
 	const flight = typeof MutationObserver === 'undefined' ? null : new MutationObserver(land);
 	flight?.observe(el, { attributes: true, attributeFilter: [JUMP_ATTR] });
 	// iOS WebKit coalesces (and during momentum defers) an overflow scroller's `scroll` event, so a touch drag can

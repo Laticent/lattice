@@ -234,6 +234,30 @@ describe("a reader's scroll moves the focus", () => {
 			expect(hub.get().unitIndex).toBe(5);
 			expect(shown).toEqual([N, 6]);
 		});
+
+		it(`${engine}: a reader who takes over mid-flight is read where the pane stands, then as usual`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[300, 700, 9 * SECTION]]);
+			// A browser's input: QuickScroll's listener clears the flight mark and the observer runs before this watcher's
+			// own listener sees the wheel.
+			await land(p);
+			p.read(11 * SECTION);
+			tick();
+			expect(hub.get().unitIndex).toBe(11);
+			expect(shown).toEqual([10, 12]);
+		});
+
+		it(`${engine}: a reader who takes over mid-flight and scrolls back up moves the preview, whichever listener runs first`, async () => {
+			const { hub, p, shown } = setup();
+			fly(p, engine, [[300, 700, 9 * SECTION]]);
+			// A script's event: no microtask between listeners, so this watcher sees the wheel before the observer runs.
+			p.el.removeAttribute(JUMP_ATTR);
+			p.read(3 * SECTION);
+			await Promise.resolve();
+			tick();
+			expect(hub.get().unitIndex).toBe(3);
+			expect(shown).toEqual([4]);
+		});
 	}
 
 	it('stops reporting once stopped', () => {
