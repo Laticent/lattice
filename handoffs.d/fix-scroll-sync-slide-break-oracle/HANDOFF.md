@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: scroll-sync-oracle
 state: working
-updated: 2026-12-24T16:39:18Z
+updated: 2026-12-24T17:00:47Z
 budget: 0 agent runs (Opus)
 goal: Make the scroll-sync oracle read slides as the product does
 waits_on: none
