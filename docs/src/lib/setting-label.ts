@@ -1,4 +1,4 @@
-// The display name of a front-matter key, or of one of its axes ("Card Lift", "Strength"). The
+// The display name of a front-matter key, or of one of its axes ("Card lift", "Strength"). The
 // names live on each key's own row in lib/core/deck-settings.js; the Studio reads the generated
 // copy beside this file (tools/build-setting-labels.js), which carries the names and nothing else,
 // because the whole table cost the Studio's first paint 3.5 KB gzipped. build:check fails on a stale

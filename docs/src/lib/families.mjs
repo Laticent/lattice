@@ -82,7 +82,7 @@ export function familyOf(name, bucket) {
 }
 
 // Purpose lens (the 7 audience purposes, then `arrangement`) + Content lens orders,
-// mirrored to the client. Labels are Title Case. `arrangement` is the pane hosts'
+// mirrored to the client. Labels start with a capital. `arrangement` is the pane hosts'
 // purpose (`columns`, `rows`): they do nothing by themselves — their panes do the
 // work — so they get a group of their own (owner ruling, 2026-09-29).
 const PURPOSE_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];

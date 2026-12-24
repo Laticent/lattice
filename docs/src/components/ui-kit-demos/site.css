@@ -246,6 +246,16 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
 .roles > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 8px 24px; align-items: center; padding: 14px 0; border-top: 1px solid var(--hair); }
 .roles ul { display: grid; gap: 8px; padding: 0; list-style: none; }
 .roles li { display: flex; align-items: center; gap: 12px; padding: 0; }
+.ladder { margin-bottom: 18px; }
+.ladder > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; align-items: center; padding: 16px 0; border-top: 1px solid var(--hair); }
+.ladder p:first-child { color: var(--text-heading); line-height: 1.4; }
+.ladder code { display: table; margin-bottom: 4px; }
+.ladder .s-lg { font-size: 1.125rem; }
+.ladder .s-base { font-size: 1rem; }
+.ladder .s-sm { font-size: 0.875rem; }
+.ladder .s-xs { font-size: 0.75rem; }
+.ladder .w-medium { font-weight: 500; }
+.ladder .w-semibold { font-weight: 600; }
 .roles i { width: 34px; height: 34px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--border); }
 
 @media (min-width: 1000px) {
@@ -313,6 +323,7 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
   .next, .doc { padding-bottom: 110px; }
   .band:last-of-type { padding-bottom: 110px; }
   .roles > div { grid-template-columns: minmax(0, 1fr); }
+  .ladder > div { grid-template-columns: minmax(0, 1fr); }
 }
 /* The app page's header holds one more button, so on a narrow phone the mark stands without its words. */
 @media (max-width: 380px) {

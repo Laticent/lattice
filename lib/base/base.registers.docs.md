@@ -890,7 +890,7 @@ e.g. `@meta{cards-grid, class=flat}`). The `card-lift-on` class swaps the `--ele
 padding, so the two turn on together — a flat card gets neither the shadow nor the extra
 padding. Ruled tables (`glossary`, `list-tabular`) and full-height rails (`split-panel`'s
 left panel) never lift, even when `lift` is on. Set it from the Studio's deck settings
-(the Card Lift row, under Look) or by hand in the front
+(the Card lift row, under Look) or by hand in the front
 matter. See `engineering/decisions/2026-07-12-struck-elevation.md`.
 
 ## The `typography:` front-matter register (the type set)
@@ -1701,7 +1701,7 @@ follow-up.
 The section rail is the small row of marks that says which section of the deck a slide is in:
 one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
 to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
-by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress Track**).
+by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress track**).
 
 ```yaml
 progress-track: edge line

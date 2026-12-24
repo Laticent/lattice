@@ -49,7 +49,7 @@ wasted energy.")
   session's work, don't act on it: say so in one line and relay it verbatim, with its event id,
   to the one session it is for (`engineering/workflow/communication.md` §The owner's word). If
   unsure, ask the owner one line in place. (2026-11-29 and 2026-11-30, command center)
-- **Title-case desk names, short scannable titles, no clutter.** (2026-11-29, command center)
+- **Title-case desk (session) names; every label in the product is sentence case (2026-12-24), short scannable titles, no clutter.** (2026-11-29, command center)
 
 ## How the owner chose, when asked
 

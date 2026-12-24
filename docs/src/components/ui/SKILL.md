@@ -85,6 +85,18 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 `--cat-5`. Check contrast in both modes: body text needs 4.5:1 on `--bg` and `--bg-alt`, and
 `--on-accent` needs 4.5:1 on `--accent`.
 
+## Set the type
+
+- **Use the kit's sizes for text you add.** `text-lg font-semibold` for a dialog's title,
+  `text-base font-semibold` for a card's or a section's, `text-sm font-medium` for a button or a
+  label, `text-sm` for reading text, `text-xs` for a badge or a small note. The typeface is `--font-body`.
+- **Write in sentence case.** Capitalize the first word and names, nothing else: "Save changes", not
+  "Save Changes". This goes for titles, buttons, menus, tabs and labels. A name keeps its owner's
+  spelling (GitHub), and an acronym stays in capitals (PDF).
+- **Keep all capitals for small labels**, three words at most. Write the words normally and add
+  `uppercase`: a screen reader may spell out typed capitals.
+- **Do not shrink text to fit.** Cut words. Keep a line under about 75 characters (`max-w-prose`).
+
 ## Pick the component
 
 | The job | Use | Not |

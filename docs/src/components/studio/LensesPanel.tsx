@@ -605,7 +605,7 @@ function LensRow({
 					    slide, a checkbox for "in this view," reflecting the slide's OWN tag (so a single-lens's
 					    extra tags stay removable). Toggling flips the tag; the library resolves the projection. */}
 					<div className="mt-2.5">
-						<div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Slides in this view <span className="font-sans font-normal normal-case">· {baseWord(lens.base)}</span></div>
+						<div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">In this view <span className="font-sans font-normal normal-case">· {baseWord(lens.base)}</span></div>
 						<ul className="max-h-[220px] list-none space-y-0.5 overflow-y-auto pl-0">
 							{slides.map((s, i) => {
 								const inView = tagged.has(i);

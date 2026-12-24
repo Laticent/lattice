@@ -165,7 +165,7 @@ export function MotionParts({
 
 			{missing.length > 0 && (
 				<div className="rounded-md border border-[color-mix(in_srgb,var(--warn)_45%,var(--border))] p-2">
-					<p className="pb-1 font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">No longer in the drawing</p>
+					<p className="pb-1 font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">No longer drawn</p>
 					{missing.map((m) => (
 						<p key={m.pathRef} className="text-[12px] leading-snug text-muted-foreground">
 							<span className="font-medium text-[var(--text-heading)]">{m.label}</span> — its beat was kept but nothing carries it. Bring the original drawing back, or leave it and it will be dropped on save.

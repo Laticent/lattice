@@ -264,6 +264,11 @@ Never give a character a second job: `:` is not a range, `/` is not a coordinate
 
 ---
 
+## Capital letters
+
+Sentence case, everywhere: titles, headings, buttons, menus, tabs and labels. The rule and its
+exceptions live in `design/type-concepts.md` §Case.
+
 ## The checklist
 
 Before you send a reply, open an issue, or write a doc:

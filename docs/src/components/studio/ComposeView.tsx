@@ -2198,10 +2198,11 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	field.setAttribute('aria-label', `${KIND_LABEL[commentKind(node.attrs.text as string)]} text`);
 	wrap.append(locked ? body : field);
 
-	// The button names what it deletes (owner, 2026-12-08): `Delete Say`, `Delete Note`, `Delete Alt`, `Delete Handout`, or `Delete` for
+	// The button names what it deletes (owner, 2026-12-08): `Delete say`, `Delete note`, `Delete alt`, `Delete handout`, or `Delete` for
 	// the author's own plain comment. A lone "Remove" was unfamiliar (2026-12-07), and one "Delete note" on every aside named the wrong one.
+	// Sentence case since the owner's rule of 2026-12-24 (design/type-concepts.md §Case).
 	const openKind = commentKind(node.attrs.text as string);
-	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind][0].toUpperCase()}${KIND_LABEL[openKind].slice(1)}`;
+	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind]}`;
 	const remove = document.createElement('button');
 	remove.type = 'button';
 	remove.className = 'cs-comment-remove';

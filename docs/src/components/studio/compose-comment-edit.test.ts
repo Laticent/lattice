@@ -132,7 +132,7 @@ describe('the note panel', () => {
 
 	it('has no Edit button: the field is the editor, and the panel ends in Save, Cancel and a Delete that names what it deletes', () => {
 		// Owner, 2026-12-07: a lone Remove was unfamiliar; Save and Cancel are the editor's verbs, Delete the one destructive control.
-		// Owner, 2026-12-08: it names the aside it deletes (Delete Say, Delete Note, Delete Alt, Delete Handout), or just Delete.
+		// Owner, 2026-12-08: it names the aside it deletes (Delete say, Delete note, Delete alt, Delete handout), or just Delete.
 		const buttons = () => [...document.querySelectorAll('.cs-comment-panel button')].map((b) => b.textContent);
 		mount();
 		pills()[1].click();
@@ -141,11 +141,11 @@ describe('the note panel', () => {
 		document.body.replaceChildren();
 		mount();
 		pills()[0].click();
-		expect(buttons()).toEqual(['Save', 'Cancel', 'Delete Say']);
+		expect(buttons()).toEqual(['Save', 'Cancel', 'Delete say']);
 	});
 
 	it('names each aside on its Delete button', () => {
-		for (const [name, label] of [['note', 'Delete Note'], ['alt', 'Delete Alt'], ['handout', 'Delete Handout']]) {
+		for (const [name, label] of [['note', 'Delete note'], ['alt', 'Delete alt'], ['handout', 'Delete handout']]) {
 			view?.destroy();
 			document.body.replaceChildren();
 			mount(DECK.replace('@say{', `@${name}{`));
@@ -236,7 +236,7 @@ describe('the note panel', () => {
 		mount();
 		pills()[0].click();
 		type('  ');
-		expect(why().textContent).toBe('An aside cannot be empty. Use Delete Say to delete it.');
+		expect(why().textContent).toBe('An aside cannot be empty. Use Delete say to delete it.');
 		expect(saved()).toBe(DECK);
 	});
 

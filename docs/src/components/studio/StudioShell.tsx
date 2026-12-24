@@ -2915,7 +2915,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		return writeFrontMatterLine(s, 'progress-track', progressTrackValue(next) || null);
 	};
 	const setRailWord = (axis: ProgressTrackAxis, v: string) =>
-		settingsWrite('Progress Track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
+		settingsWrite('Progress track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
 	// The DECK's own color mode (`color-mode:`). 'auto' = no pin, so the deck follows the
 	// website light/dark (the topbar Sun/Moon). Light/Dark are authoritative: the deck stays
 	// that way regardless of the site mode. This is the deck-scoped sibling of the website mode
@@ -3002,7 +3002,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// value inherits `motion:`, so ON removes the key rather than writing `on`. Read the way
 	// the engine reads it: comment stripped, and CASE-SENSITIVE (`OFF` ships motion there).
 	const playerMotion = getFrontMatterName(source, 'player-motion') !== 'off';
-	const togglePlayerMotion = () => settingsWrite(playerMotion ? 'Player Motion → still charts' : 'Player Motion → motion', (s) => writeFrontMatterLine(s, 'player-motion', playerMotion ? 'off' : null));
+	const togglePlayerMotion = () => settingsWrite(playerMotion ? 'Player motion → still charts' : 'Player motion → motion', (s) => writeFrontMatterLine(s, 'player-motion', playerMotion ? 'off' : null));
 	const motionStyle = getFrontMatter(source, 'motion-style') || 'build';
 	const setMotionStyleFM = (value: string) => settingsWrite(`Motion style → ${value}`, (s) => writeFrontMatterLine(s, 'motion-style', value === 'build' ? null : value));
 	const motionSpeed = getFrontMatter(source, 'motion-speed') || 'auto';
@@ -3108,7 +3108,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// over a preview with no pills in it. Fixing it belongs in `getFrontMatter`, where it
 	// fixes all three at once, rather than in one register's read. Tracked: #2087.
 	const inlineCodeRich = !/^literal$/i.test((getFrontMatter(source, 'inline-code') || '').trim());
-	const toggleInlineCode = () => settingsWrite(inlineCodeRich ? 'Inline Code off' : 'Inline Code on', (s) => writeFrontMatterLine(s, 'inline-code', inlineCodeRich ? 'literal' : null));
+	const toggleInlineCode = () => settingsWrite(inlineCodeRich ? 'Inline code off' : 'Inline code on', (s) => writeFrontMatterLine(s, 'inline-code', inlineCodeRich ? 'literal' : null));
 	const glossaryOn = /^(auto|on|true|yes)$/i.test((getFrontMatter(source, 'glossary') || '').trim());
 	const toggleGlossary = () => settingsWrite(glossaryOn ? 'Glossary off' : 'Glossary on', (s) => writeFrontMatterLine(s, 'glossary', glossaryOn ? null : 'auto'));
 	// The deck LOGO and its four placement modifiers. Read by plugins.js + lib/runtime,
@@ -3387,7 +3387,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The AI-output override (`ai-lang:`) — what the AI writes in when it should differ from
 	// the document language. Auto clears it, and `deckOutputLang` then falls back to `lang:`.
 	const deckAiLang = getFrontMatter(source, 'ai-lang') || '';
-	const setDeckAiLang = (value: string) => settingsWrite(value === LANG_AUTO ? 'AI Language → same as deck' : `AI Language → ${langDisplay(value)}`, (s) => writeFrontMatterLine(s, 'ai-lang', value === LANG_AUTO ? null : value));
+	const setDeckAiLang = (value: string) => settingsWrite(value === LANG_AUTO ? 'AI language → same as deck' : `AI language → ${langDisplay(value)}`, (s) => writeFrontMatterLine(s, 'ai-lang', value === LANG_AUTO ? null : value));
 	const setDeckSize = (value: string) => settingsWrite(`Size → ${value}`, (s) => writeFrontMatterLine(s, 'size', value === DEFAULT_SIZE ? null : value));
 	// Venue — the room the deck is shown in (`venue:`, lib/core/resolve-venue.js). A fixed setting,
 	// like desktop zoom: every slide renders at its size and none is shrunk to fit (venue.ts).
@@ -3420,7 +3420,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const next = { ...deckImage, [axis]: v === AUTO_VALUE ? undefined : v };
 		settingsWrite('Image card', (s) => writeFrontMatterLine(s, 'image-card', imageCardDeckValue(next)));
 	};
-	const toggleLift = () => settingsWrite(lift ? 'Card Lift off' : 'Card Lift on', (s) => writeRegister(s, 'card-lift', lift ? 'off' : 'on'));
+	const toggleLift = () => settingsWrite(lift ? 'Card lift off' : 'Card lift on', (s) => writeRegister(s, 'card-lift', lift ? 'off' : 'on'));
 	// Write the declared text (trimmed); a blank field clears the directive so the
 	// band turns off — no separate toggle, the presence of text IS the switch.
 	// The deck's SHELF NAME — `title:` front matter. This is the only way to CREATE the
@@ -3457,7 +3457,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const setTerms = (entries: [string, TermEntry][]) => settingsWrite('Terms', (s) => setFrontMatterTerms(s, entries));
 	// Rail OFF → `progress-track: … off`; ON → drop the word. Either way the legacy `class: no-progress`
 	// goes, so the deck says it in one place (non-destructive to any other author classes).
-	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress Track off' : 'Progress Track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
+	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress track off' : 'Progress track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
 
 	// LEAVING A LIVE SESSION ASKS IN THE STUDIO'S OWN DIALOG, with a button named for the act (design/editorial.md §Studio
 	// buttons that commit): it affects other people and cannot be undone. True when the caller may go on now; false when the
@@ -7823,7 +7823,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				</Field>
 				<Field setting="inline-code" desc={'Draw {LABEL} pills and [x] marks in inline code.'} find="inline pills and marks" help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label={settingLabel('inline-code')} on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
 				<Field setting="glossary" desc="Append a glossary slide." find="auto-glossary" help={<>Builds a reference appendix from the <strong>definitions</strong> in your deck’s terms (Speech ▸ Terms). It shows in the live preview — but only once at least one term carries a definition, so nothing appears until then.</>}><Toggle label="Auto-glossary" on={glossaryOn} onClick={toggleGlossary} /></Field>
-				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color Mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a layout name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
+				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a layout name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
 				{/* Developer — the two preview-only authoring aids. They used to be a footer
 				    disclosure hanging below the tab strip; they are facts about this deck like
 				    everything else here, so they live in General's own "more" instead. */}
@@ -10349,7 +10349,7 @@ function TabNote({ children }: { children: React.ReactNode }) {
 // engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
 // A key that takes one word per axis and has no value of its own (`card-tag:`, `align:`,
 // `finish:`, `image-card:`, `agenda:`): ONE row names the key, and its axis rows sit indented
-// under it, each named by its axis alone ("Card Tags" → Color, Size, Placement, Text). A key that
+// under it, each named by its axis alone ("Card tags" → Color, Size, Placement, Text). A key that
 // does have its own value (`spectrum:`, `progress-track:`, `logo:`) keeps that control as the first
 // row and indents its axes the same way, so every key with axes reads in one shape (§D3).
 function KeyGroup({ setting, find, children }: { setting: string; find?: string; children: React.ReactNode }) {
@@ -10362,7 +10362,7 @@ function KeyGroup({ setting, find, children }: { setting: string; find?: string;
 					{label}
 				</span>
 			</div>
-			{/* A labeled group, so a screen reader names the key before each axis row ("Card Tags, Color"). */}
+			{/* A labeled group, so a screen reader names the key before each axis row ("Card tags, Color"). */}
 			<fieldset aria-labelledby={id} className={KEY_GROUP_AXES}>
 				{children}
 			</fieldset>

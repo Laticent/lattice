@@ -10,6 +10,8 @@ This is a full theme, in light and dark. Change the values to yours.
 
 {{roles}}
 
+For sizes and capital letters, see [Set the type](type.html).
+
 ## Turn on dark mode
 
 Dark mode is one attribute on the page: `data-mode="dark"`. This script goes in the page's `head`. It uses the reader's saved choice, or follows their system, and it runs before the page shows, so nothing flashes.

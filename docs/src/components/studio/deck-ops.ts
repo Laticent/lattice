@@ -102,7 +102,7 @@ export function slideCount(source: string): number {
 }
 
 // ── Hidden slides (engineering/decisions/2026-11-06-hidden-slides.md) ─────────────────────────────────────────────────
-// The READ stays here, because the strip, the map and the preview bar paint from it. The WRITE (Hide Slide / Show
+// The READ stays here, because the strip, the map and the preview bar paint from it. The WRITE (Hide slide / Show
 // Slide) is an op in ./deck-apply, loaded on the click.
 
 /** Is rendered slide `s` hidden? Hiding belongs to the `---` block (a heading-split part shares its block's state, as the

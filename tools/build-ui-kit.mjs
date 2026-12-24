@@ -18,7 +18,7 @@
  *   site/                the Pages site, Laticent UI: a home page with every part working, one small app that explains
  *                        its parts (app.html), a lesson per kit file, set up and theme pages, the full guide (SKILL.md)
  *                        and the license. The words come from the manifests and docs/src/components/ui-kit-demos/
- *                        (groups.json, lessons.json, examples.json, setup.md, theme.md), the live parts from
+ *                        (groups.json, lessons.json, examples.json, setup.md, theme.md, type.md), the live parts from
  *                        tools/build-ui-kit-demos.mjs: a page loads its own bundle and no other page's. Every Lattice
  *                        palette is selectable, in light and dark.
  *
@@ -250,6 +250,7 @@ const SOURCE = 'https://github.com/Laticent/kits/tree/main/ui';
 const SITE_LINKS = [
 	{ key: 'setup', href: 'setup.html', label: 'Set up' },
 	{ key: 'theme', href: 'theme.html', label: 'Theme it' },
+	{ key: 'type', href: 'type.html', label: 'Set the type', menuOnly: true },
 	{ key: 'guide', href: 'guide.html', label: 'Full guide', menuOnly: true },
 	{ key: 'license', href: 'license.html', label: 'License', menuOnly: true },
 	{ key: 'source', href: SOURCE, label: 'Source' },
@@ -508,7 +509,7 @@ function appPage(groups, demos) {
 
 /** SKILL.md's role table ("Theme it"): each row's roles and what they color. */
 export function themeRoles(skill = fs.readFileSync(path.join(KIT_SRC, 'SKILL.md'), 'utf8')) {
-	const theme = skill.slice(skill.indexOf('## Theme it'), skill.indexOf('## Pick the component'));
+	const theme = skill.slice(skill.indexOf('## Theme it'), skill.indexOf('## Set the type'));
 	return theme
 		.split('\n')
 		.filter((l) => l.startsWith('| `--'))
@@ -516,7 +517,7 @@ export function themeRoles(skill = fs.readFileSync(path.join(KIT_SRC, 'SKILL.md'
 		.map(([, names, colors]) => ({ roles: [...names.matchAll(/`(--[a-z0-9-]+)`/g)].map((x) => x[1]), colors: colors.trim() }));
 }
 
-/** A markdown page's words (setup.md, theme.md, SKILL.md) as HTML, its code in copy panels, its tables scrollable. */
+/** A markdown page's words (setup.md, theme.md, type.md, SKILL.md) as HTML, its code in copy panels, its tables scrollable. */
 function docHtml(src) {
 	const md = createRequire(import.meta.url)('markdown-it')({ html: false, linkify: true, typographer: false });
 	const LANG = { bash: 'Terminal', css: 'Your stylesheet', html: 'Your page', js: 'Your script', tsx: 'Your file' };
@@ -561,6 +562,19 @@ function themePage(palettes) {
 	return docHtml(src).replace('<p>{{roles}}</p>', list);
 }
 
+/** The type page's ladder: the five sizes most parts use, shown at that size, with its classes and its jobs. */
+const TYPE_LADDER = [
+	['Rename project', 'text-lg font-semibold', 'A dialog’s title'],
+	['Storage', 'text-base font-semibold', 'A card’s title, a settings section'],
+	['Save changes', 'text-sm font-medium', 'Buttons, tabs, field labels'],
+	['Copies are kept for 30 days.', 'text-sm', 'Reading text, menus, descriptions'],
+	['Updated 2 hours ago', 'text-xs', 'Badges, menu shortcuts, small notes'],
+];
+function typePage(src) {
+	const rows = TYPE_LADDER.map(([said, cls, job]) => `<div><p class="${cls.replace(/font-/g, 'w-').replace(/text-/g, 's-')}">${said}</p><p><code>${cls}</code>${job}</p></div>`);
+	return docHtml(src).replace('<p>{{ladder}}</p>', `<div class="ladder">${rows.join('')}</div>`);
+}
+
 /**
  * The Pages site: path in `docs/` → file text. `demos` maps a demo's key (demoKeys) to its code, highlighted
  * (`highlightDemos`); with none, the pages hold their words and no live part. Bundles land in `demos/` (buildDemos) and
@@ -583,6 +597,7 @@ export function sitePlan(names = kitNames(), demos = new Map(), palettes = kitPa
 		'app.html': appPage(groups, demos),
 		'setup.html': doc('setup', 'Set up', docHtml(read('setup.md'))),
 		'theme.html': doc('theme', 'Theme it', themePage(palettes)),
+		'type.html': doc('type', 'Set the type', typePage(read('type.md'))),
 		'guide.html': doc('guide', 'The full guide', docHtml(guide)),
 		'license.html': doc('license', 'License', `<p>${SITE_NAME} is free to use under the Apache License 2.0. The typefaces on this site are under the <a href="fonts/OFL.txt">SIL Open Font License</a>.</p><pre tabindex="0" role="region" aria-label="License text">${esc(fs.readFileSync(path.join(ROOT, 'docs/src/lib/battuta/LICENSE'), 'utf8'))}</pre>`),
 	};

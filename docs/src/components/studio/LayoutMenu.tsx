@@ -261,7 +261,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 					</div>
 				)}
 				<div id="lm-keeps" className="px-1 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-					Same text, new layout
+					Keeps your text
 				</div>
 				<div role="listbox" aria-labelledby="lm-keeps" className="flex flex-col gap-0.5">
 					{keeps.map((c) => row(c, false))}
@@ -269,7 +269,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 				{fresh.length > 0 && (
 					<>
 						<div id="lm-fresh" className="px-1 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-							Starts from an example
+							From an example
 						</div>
 						{/* biome-ignore lint/a11y/useSemanticElements: a labeled list of buttons, not a form field set. */}
 						<div role="group" aria-labelledby="lm-fresh" className="flex flex-col gap-0.5 pb-2">

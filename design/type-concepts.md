@@ -24,6 +24,7 @@ for and score against, and missing it is not a failure.
 | [Isolation](#collision-and-isolation) | What lets one element stand alone | 0 collisions |
 | [Proximity](#proximity) | Space says what belongs together | label-to-heading gap ≤ ¼ of the gap above |
 | [Contrast](#contrast) | Ink against its ground | 4.5:1, or 3:1 for large text |
+| [Case](#case) | Which words take a capital | sentence case; all capitals ≤ 3 words |
 | [Voice](#voice) | Who is speaking: content, frame or data | the frame's face is reserved |
 | [Measure](#measure) | Characters per line | 20–35 heading, 45–75 reading |
 | [Scale](#scale) | How big the whole ladder is | one multiplier for every role |
@@ -190,6 +191,33 @@ that fails AA.
 **Outside Lattice.** Check every role on its worst background, not its usual one. A footer that
 passes on white can fail on a dark title panel. That happened once on `indaco` and is now gated.
 
+## Case
+
+**Case is which letters are capitals.** Lattice uses **sentence case** everywhere: only the first
+word and names take a capital. That covers slide titles, headings, buttons, menus, tabs, settings
+and labels.
+
+**The rules** (the owner's call, 2026-12-24,
+`engineering/decisions/2026-10-27-slide-structure-strip.md` §5.1):
+
+- **Sentence case is the default.** Hide slide, not Hide Slide. Progress track, not Progress Track.
+- **A name keeps its owner's spelling:** GitHub, PowerPoint, JetBrains Mono. A part of the product
+  with its own name is a name too: the Library, Compose, the Stage. So "Open Library" is correct.
+- **An acronym stays in capitals:** PDF, AI, LFM version.
+- **All capitals are for small labels only**, such as a slide's header line or a section label in a
+  panel. Three words at most. Write the words normally and let CSS make the capitals, so a screen
+  reader gets the real words.
+- **Title case is only for quoting a published title** that uses it.
+
+Why sentence case: a capital then always marks a name, and nobody has to settle whether it is "Save
+As" or "Save as".
+
+**Good vs weak.** Good: "Move before", "Open in PowerPoint". Weak: "Move Before", "Open In
+Powerpoint".
+
+**Outside Lattice.** Pick one case for every heading and control, write it down, and apply it to
+menus too. That is where a second style usually creeps in.
+
 ## Voice
 
 **A voice is who is speaking.** Every page has at least two: the **content**, which is what the page
@@ -263,3 +291,4 @@ from the screen's pixel count.
 6. Check contrast on each role's worst background.
 7. Cap reading lines at 45–75 characters, in `em` or `ch`.
 8. Scale the whole ladder for the room, never one role.
+9. Use one case for every title, button and menu. Keep all capitals for small labels.

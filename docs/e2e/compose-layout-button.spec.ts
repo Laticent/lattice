@@ -42,7 +42,7 @@ const ghost = (page: Page, i: number) => page.locator('.cs-slide').nth(i).locato
 /** The pill's button on the active slide. */
 const pillButton = (page: Page) => page.locator('.cs-slide-active .cs-sb-pill .cs-sb-layout');
 const menu = (page: Page) => page.getByRole('dialog', { name: /^Layout of slide \d+$/ });
-const freshRows = (page: Page) => menu(page).getByRole('group', { name: 'Starts from an example' });
+const freshRows = (page: Page) => menu(page).getByRole('group', { name: 'From an example' });
 /** A layout row, in either list: an option where it keeps the text, a button where it starts from an example (it asks
  *  first, and a listbox may hold nothing but options). */
 const layoutRow = (page: Page, name: RegExp) => menu(page).getByRole('option', { name }).or(freshRows(page).getByRole('button', { name }));

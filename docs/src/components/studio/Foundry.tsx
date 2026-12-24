@@ -1214,7 +1214,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 					{/* CENTER — live canvas */}
 					<div className="flex min-w-0 flex-col gap-4 bg-[color-mix(in_srgb,var(--bg)_55%,var(--bg-alt))] p-4 lg:overflow-y-auto lg:p-6">
 						<div className="flex items-center justify-between gap-3">
-							<span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live canvas — slide · chart · diagram</span>
+							<span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live canvas <span className="normal-case tracking-normal">— slide · chart · diagram</span></span>
 							{/* Audition the SAME derived theme in light or dark — the derivation
 							    emits light-dark() pairs, so flipping modeOverride resolves the side. */}
 							<div className="inline-flex shrink-0 rounded-lg border border-border bg-background p-[3px]">
