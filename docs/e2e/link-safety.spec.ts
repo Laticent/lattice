@@ -66,9 +66,14 @@ async function stubWeb(context: BrowserContext): Promise<string[]> {
  * the Referer its request carried. Null when no page opened within the wait.
  */
 async function clickWeb(context: BrowserContext, frame: Frame, referers: string[], click: (typeof CLICKS)[number]) {
+	return opensTab(context, referers, () => frame.locator(`a[href="${WEB}"]`).click(click.opts));
+}
+
+/** Run `act` and return the tab it opened (url, opener, referer), or null when none opened within the wait. */
+async function opensTab(context: BrowserContext, referers: string[], act: () => Promise<void>) {
 	const before = referers.length;
 	const opened = context.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
-	await frame.locator(`a[href="${WEB}"]`).click(click.opts);
+	await act();
 	const page = await opened;
 	if (!page) return null;
 	await page.waitForLoadState('domcontentloaded');
@@ -98,7 +103,6 @@ async function expectSafeLinks(frame: Frame) {
 	await expect(frame.locator('body')).toContainText('an ftp folder');
 }
 
-/** Every click opens the page in a new tab with no opener and no referrer, and the deck stays where it was. */
 /**
  * A plain tap in a preview someone is writing shows the address with Open (owner, 2026-12-23, "Edit shows, present
  * opens"): the bubble is the page's (link-tip.js), nothing opens until Open, and Open opens the page safely.
@@ -110,18 +114,10 @@ async function openViaBubble(page: Page, context: BrowserContext, frame: Frame, 
 	await expect(open).toBeVisible();
 	await expect(page.locator('[data-lat-link-tip]')).toContainText(WEB);
 	expect(await shown, 'a plain tap opened the link before Open').toBeNull();
-	const before = referers.length;
-	const opened = context.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
-	await open.click();
-	const tab = await opened;
-	if (!tab) return null;
-	await tab.waitForLoadState('domcontentloaded');
-	await expect.poll(() => referers.length, { timeout: 10_000 }).toBeGreaterThan(before);
-	const got = { url: tab.url(), openerNull: await tab.evaluate(() => window.opener === null), referer: referers[referers.length - 1] };
-	await tab.close();
-	return got;
+	return opensTab(context, referers, () => open.click());
 }
 
+/** Every click opens the page in a new tab with no opener and no referrer, and the deck stays where it was. */
 async function expectSafeOpens(page: Page, context: BrowserContext, frame: Frame, referers: string[], { plainShows = false } = {}) {
 	const at = page.url();
 	for (const click of CLICKS) {

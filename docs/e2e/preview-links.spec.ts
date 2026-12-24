@@ -59,6 +59,18 @@ async function slideShown(page: Page, frameSel: string) {
 		.toBe(true);
 }
 
+/** Each modifier click at `p` opens the page at once, safely: no opener, no referrer. */
+async function expectModifierClicksOpen(page: Page, context: BrowserContext, referers: string[], p: { x: number; y: number }, mods: Array<'Control' | 'Meta' | 'Shift' | 'Alt'>) {
+	for (const mod of mods) {
+		const got = await opens(context, referers, async () => {
+			await page.keyboard.down(mod);
+			await page.mouse.click(p.x, p.y);
+			await page.keyboard.up(mod);
+		});
+		expect(got, `a ${mod} click`).toEqual({ url: WEB, openerNull: true, referer: '' });
+	}
+}
+
 /** Run `act` and return the page it opened (url, opener, referer), or null when none opened. */
 async function opens(context: BrowserContext, referers: string[], act: () => Promise<void>, wait = 10_000) {
 	const before = referers.length;
@@ -122,14 +134,7 @@ test.describe('links on a live slide', () => {
 		await page.mouse.move(p.x, p.y);
 		await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB);
 		await expect(page.locator('[data-link-open]')).toHaveCount(0);
-		for (const mod of ['Control', 'Meta'] as const) {
-			const got = await opens(context, referers, async () => {
-				await page.keyboard.down(mod);
-				await page.mouse.click(p.x, p.y);
-				await page.keyboard.up(mod);
-			});
-			expect(got, `a ${mod} click`).toEqual({ url: WEB, openerNull: true, referer: '' });
-		}
+		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta']);
 	});
 
 	test('the Studio preview, by touch: a pinch or swipe that starts on a link still pinches or swipes @parity', async ({ page, context, browserName }) => {
@@ -251,14 +256,7 @@ test.describe('links on a live slide', () => {
 		const tap = async () => (info.project.use.hasTouch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
 		expect(await opens(context, referers, tap), 'a tap on the link opened no tab').toEqual({ url: WEB, openerNull: true, referer: '' });
 		if (info.project.use.hasTouch) return;
-		for (const mod of ['Control', 'Meta', 'Shift', 'Alt'] as const) {
-			const got = await opens(context, referers, async () => {
-				await page.keyboard.down(mod);
-				await page.mouse.click(p.x, p.y);
-				await page.keyboard.up(mod);
-			});
-			expect(got, `a ${mod} click`).toEqual({ url: WEB, openerNull: true, referer: '' });
-		}
+		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta', 'Shift', 'Alt']);
 		expect(await opens(context, referers, () => page.mouse.click(p.x, p.y, { button: 'middle' }), 2_000), 'a middle click opened a page').toBeNull();
 		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('Links here');
 	});

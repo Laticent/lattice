@@ -106,30 +106,33 @@ export function attachLinkPress(surface: HTMLElement, opts: LinkPressOptions): L
 
 	// ── Hover (mouse): the address, as a browser's status line shows it ──────────────────────────────────────────
 	let cursorSet = false;
+	// The bubble without Open, re-shown only when the link under the pointer changes, not on every move across it;
+	// it never replaces a tap's bubble.
+	const hoverTip = (h: ReturnType<typeof hit>, x: number, y: number) => {
+		if (shown === 'tap') return;
+		const label = h && h.kind !== null ? linkLabel(h) : '';
+		if (!h || !label) {
+			if (shown === 'hover') hide();
+			return;
+		}
+		const key = `${h.href}@${Math.round(h.rect.left)},${Math.round(h.rect.top)}`;
+		if (key === hoverKey && linkTipShown()) return;
+		showLinkTip(label, x, y);
+		shown = 'hover';
+		hoverKey = key;
+	};
+	const setCursor = (over: boolean) => {
+		if (over === cursorSet) return;
+		surface.style.cursor = over ? 'pointer' : '';
+		cursorSet = over;
+	};
 	const hoverAt = (x: number | null, y: number | null) => {
 		const h = x === null || y === null || off() ? null : hit(x, y);
 		const over = Boolean(h && h.kind !== null);
-		if (shown !== 'tap') {
-			const label = h && over ? linkLabel(h) : '';
-			// Re-shown only when the link under the pointer changes, not on every move across it.
-			const key = h && label ? `${h.href}@${Math.round(h.rect.left)},${Math.round(h.rect.top)}` : '';
-			if (label && x !== null && y !== null) {
-				if (key !== hoverKey || !linkTipShown()) {
-					showLinkTip(label, x, y);
-					shown = 'hover';
-					hoverKey = key;
-				}
-			} else if (shown === 'hover') hide();
-		}
-		if (opts.hover) {
-			if (over && surface.style.cursor !== 'pointer') {
-				surface.style.cursor = 'pointer';
-				cursorSet = true;
-			} else if (!over && cursorSet) {
-				surface.style.cursor = '';
-				cursorSet = false;
-			}
-		}
+		if (x === null || y === null) {
+			if (shown === 'hover') hide();
+		} else hoverTip(h, x, y);
+		if (opts.hover) setCursor(over);
 		return over;
 	};
 	let hov: { x: number; y: number } | null = null;

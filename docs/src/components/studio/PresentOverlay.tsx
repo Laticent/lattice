@@ -2560,8 +2560,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	navRef.current = { goNext, goPrev, wake, overviewOpen };
 	// For the link taps (link-press.ts, attached with the gesture layer below): the lens pairs map a slide link's number
 	// to this view's slide, and `clamped` is the slide the console is on.
-	const linkNavRef = React.useRef({ pairs: [] as Array<{ index: number }>, setIdx, clamped });
-	linkNavRef.current = { pairs: projection.status === 'ok' ? projection.pairs : [], setIdx, clamped };
+	const linkNavRef = React.useRef({ projection, setIdx, clamped });
+	linkNavRef.current = { projection, setIdx, clamped };
 	const linkPressRef = React.useRef<ReturnType<typeof attachLinkPress> | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the slide is the trigger; a bubble for the last slide's link closes
 	React.useEffect(() => {
@@ -2615,8 +2615,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			inert: () => navRef.current.overviewOpen,
 			onSlide: (id: string) => {
 				if (!/^\d+$/.test(id)) return;
-				const k = linkNavRef.current.pairs.findIndex((p) => p.index === Number(id) - 1);
-				if (k >= 0) linkNavRef.current.setIdx(k);
+				const nav = linkNavRef.current;
+				const k = nav.projection.status === 'ok' ? nav.projection.pairs.findIndex((p) => p.index === Number(id) - 1) : -1;
+				if (k >= 0) nav.setIdx(k);
 			},
 		};
 		const linkPress = attachLinkPress(surface, pressOpts);
