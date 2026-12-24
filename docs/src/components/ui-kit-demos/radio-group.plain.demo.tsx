@@ -18,7 +18,7 @@ export default function RadioGroupPlainDemo() {
           className="w-40 flex-col items-start gap-1 rounded-lg border p-4 text-left text-sm data-[state=checked]:border-(--accent) data-[state=checked]:bg-accent-soft"
         >
           <span className="text-heading">{p.name}</span>
-          <span className="font-normal text-muted-foreground">{p.price}</span>
+          <span className="font-normal text-foreground">{p.price}</span>
         </RadioGroupItem>
       ))}
     </RadioGroup>

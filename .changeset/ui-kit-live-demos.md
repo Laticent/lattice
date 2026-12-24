@@ -2,4 +2,4 @@
 "@laticent/lattice": patch
 ---
 
-Every component page on the ui kit's site (laticent.github.io/kits) now runs the real component, live, with its copy-paste code beside it. A switch on each demo flips light and dark, and a Copy button takes the code. Each page loads only its own demo's script and styles; React and the kit files two pages share are cached once.
+The ui kit's site (laticent.github.io/kits) is new, and has a name: Laticent UI. The home page shows all 38 parts live, in six groups by what they do. Each part has a lesson: try it, pick the version you need, see what to do and what not to, then copy the code. Most show their pieces numbered on the live part. "See them in an app" is a small working app that says why each part is there. All 18 palettes are in the theme menu, in light and dark, and the choice stays from page to page.

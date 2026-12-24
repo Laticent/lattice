@@ -1,14 +1,14 @@
 ---
 name: lattice-ui
-description: "Use when building React UI from the Lattice ui kit: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
+description: "Use when building React UI from Laticent UI: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
 license: Apache-2.0
 ---
 
-# The Lattice ui kit
+# Laticent UI
 
 React components for application UI: buttons, fields, menus, dialogs, tabs, toasts and the rest. They are
 built on Radix primitives and Tailwind v4 classes, and almost every color, size and ring reads a CSS variable,
-so your palette themes all of them at once. The few fixed values: the switch thumb is white, dialog and
+so your palette themes all of them at once. The few fixed values: dialog and
 sheet overlays are black at 50%, and `kbd` text is 11px. You copy the files into your app and own them.
 
 **Every component has a manifest** (`<name>.manifest.json`) beside its source. It gives:

@@ -1935,7 +1935,10 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// own source says `palette: indaco` where it used the retired key, and the player embeds the source. Neither moved
 	// the packer. The house curves (engineering/motion.md §3, 2026-12-23): the controls' fade runs on --ease-out's value and
 	// the progress line on --ease-in-out's (--ctl-ease-move).
-	assert.equal(sha, 'a1ea4b7b79a29c5282bf686a8cbcccf78cee59b126450121a7ee7fe8da47e82e', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-24 (#4519): the control layer drops the dark outline button's tinted fill and its hover, two rules
+	// and nothing else, because the Studio's buttons did (its tint put hint text under AA). In dark mode the outline buttons
+	// show the bar behind them; light mode renders pixel-identical. The PR merges only once the owner signs off the renders.
+	assert.equal(sha, '58cffba88843496f24e59e26541bf6703130df9c811632d592eb215b1937fa6a', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

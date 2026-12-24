@@ -644,13 +644,14 @@ function listBasePalettes(edges = THEME_EDGES) {
   return ordered;
 }
 
-/** Resolve every palette's portal tokens to {light, dark} sets. */
-function resolvePalettes() {
+/** Resolve every palette's portal tokens to {light, dark} sets. `a11yDark` gives the four a11y palettes their real dark
+ *  side, as the player and the PDF paint it; the site and the Studio still take light in both (isModeInvariant). */
+function resolvePalettes({ a11yDark = false } = {}) {
   return listBasePalettes().map((name) => {
     // Flatten the @import chain so a thin palette (a11y-* inheriting onyx)
     // resolves the full token contract, not just its own overrides.
     const map = flattenThemeVars(name);
-    const invariant = isModeInvariant(name);
+    const invariant = !a11yDark && isModeInvariant(name);
     // Each mode block must resolve light-dark() to the arg matching THAT block's
     // actual canvas scheme — a dark surface takes the dark arg, a light surface
     // the light arg — because the block's --bg is what the token is painted on.
@@ -1547,6 +1548,8 @@ module.exports = {
   paletteCss,
   tokenDecls,
   isDarkSurface,
+  flattenThemeVars,
+  resolveToken,
   PORTAL_TOKENS,
   PORTAL_OPTIONAL_TOKENS,
   SYNTAX_INK_ROLES,

@@ -1,49 +1,64 @@
 /**
- * The kit site's own script, on every page, a plain file with no build step (tools/build-ui-kit.mjs copies it). Everything
- * it wires works or stays out of the way without it: the list and its links are static, the drawer is a native popover,
- * and the switch, the filter and the copy buttons stay hidden until this runs.
+ * The kit site's own script, on every page, a plain file with no build step (tools/build-ui-kit.mjs copies it). The pages
+ * work without it: "All parts" is a link to the home page, which lists every part, and what needs it stays hidden until
+ * it runs. The live parts and the theme menu are the page's own bundle (mount.tsx).
  */
 (() => {
 	const root = document.documentElement;
 	const $ = (sel) => document.querySelector(sel);
+	const all = (sel, from = document) => [...from.querySelectorAll(sel)];
 	/** Storage can be off (private mode): the page works, and forgets. */
-	const store = (area, key, value) => {
+	const store = (key, value) => {
 		try {
-			if (value === undefined) return window[area].getItem(key);
-			window[area].setItem(key, value);
+			if (value === undefined) return localStorage.getItem(key);
+			localStorage.setItem(key, value);
 		} catch {}
 		return null;
 	};
 
-	// ── The light/dark switch. The head script set `data-mode` before first paint; this keeps the reader's choice. ──
+	// ── Light and dark. The head script set `data-mode` before first paint; this keeps the reader's choice. ──
 	const mode = $('[data-site-mode]');
+	const showMode = () => mode?.setAttribute('aria-pressed', String(root.dataset.mode === 'dark'));
 	if (mode) {
-		const sync = () => mode.setAttribute('aria-pressed', String(root.dataset.mode === 'dark'));
 		mode.hidden = false;
 		mode.addEventListener('click', () => {
 			root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark';
-			store('localStorage', 'lx-kit-mode', root.dataset.mode);
-			sync();
+			store('lx-kit-mode', root.dataset.mode);
+			showMode();
 		});
-		sync();
-		// A page the browser brings back from its cache takes the choice made since.
-		window.addEventListener('pageshow', (e) => {
-			const saved = store('localStorage', 'lx-kit-mode');
-			if (e.persisted && saved) root.dataset.mode = saved;
-			sync();
-		});
+		showMode();
 	}
+	// A page the browser brings back from its cache takes the choices made since.
+	window.addEventListener('pageshow', (e) => {
+		if (!e.persisted) return;
+		const [m, p] = [store('lx-kit-mode'), store('lx-kit-palette')];
+		if (m) root.dataset.mode = m;
+		if (p && p !== root.dataset.palette) location.reload(); // the theme menu shows the name it started with
+		showMode();
+	});
+
+	// ── The "What it is made of" picture is a page in a frame: it wears this page's theme and mode. ──
+	const frames = all('iframe[data-picture]');
+	const dress = (frame) => {
+		const inner = frame.contentDocument?.documentElement;
+		if (!inner) return;
+		for (const k of ['mode', 'palette']) {
+			if (root.dataset[k]) inner.dataset[k] = root.dataset[k];
+		}
+	};
+	for (const f of frames) f.addEventListener('load', () => dress(f));
+	if (frames.length) new MutationObserver(() => frames.forEach(dress)).observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-palette'] });
 
 	// ── Copy buttons. Each copies the code in its own panel. ──
-	for (const button of document.querySelectorAll('[data-demo-copy]')) {
-		const panel = button.closest('[data-demo-panel]');
-		const status = panel.querySelector('[data-demo-copy-status]');
+	for (const button of all('[data-copy]')) {
+		const panel = button.closest('.code');
+		const status = panel.querySelector('[role=status]');
 		let timer;
 		button.hidden = false;
 		button.addEventListener('click', async () => {
 			let said = 'Copied';
 			try {
-				await navigator.clipboard.writeText(panel.querySelector('[data-demo-code]').textContent);
+				await navigator.clipboard.writeText(panel.querySelector('pre code').textContent);
 				button.dataset.copied = 'true';
 			} catch {
 				said = 'Copy failed: select the code and copy it';
@@ -57,116 +72,105 @@
 		});
 	}
 
-	// ── The list of parts: a sidebar on a wide window, a drawer (popover) below it. ──
-	const nav = $('#browse');
-	const filter = $('[data-nav-filter]');
-	if (!nav || !filter) return;
-	const links = [...nav.querySelectorAll('[data-part]')];
-	const groups = [...nav.querySelectorAll('[data-group]')];
-	const count = $('[data-nav-count]');
-	const none = $('[data-nav-none]');
-	const opener = $('.browse-open');
-	/** The drawer was opened with "/": there is a keyboard, so the field takes focus even on a touch screen. */
-	let byKey = false;
-	const isDrawer = () => nav.matches(':popover-open');
-
-	const apply = () => {
-		const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
-		let shown = 0;
-		for (const a of links) {
-			// The words of a purpose match from their start, so "tab" finds tabs, never "suitable".
-			const hit = words.every((w) => a.dataset.part.includes(w) || a.dataset.words.includes(` ${w}`));
-			a.parentElement.hidden = !hit;
-			if (hit) shown++;
+	// ── Finding a part: by its name, its file's name, or what it is for. The same for the menu and the home page. ──
+	const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+	/** Every word typed starts some word of the part's (`data-words`), so "tab" finds Tabs, never "suitable". */
+	const isHit = (el, typed) => typed.every((w) => el.dataset.words.includes(` ${w}`));
+	/** Hides what does not match in `box`, and returns how many parts are left. */
+	const filter = (box, query) => {
+		const typed = words(query);
+		const parts = all('[data-words]', box);
+		for (const p of parts) p.hidden = !isHit(p, typed);
+		for (const g of all('[data-group]', box)) {
+			g.hidden = !g.querySelector('[data-words]:not([hidden])');
+			g.classList.toggle('filtered', typed.length > 0);
 		}
-		for (const g of groups) g.hidden = !g.querySelector('li:not([hidden])');
-		none.hidden = shown > 0;
-		count.textContent = words.length ? `${shown} ${shown === 1 ? 'match' : 'matches'}` : '';
+		const left = parts.filter((p) => !p.hidden).length;
+		const none = box.querySelector('[data-none]');
+		none.hidden = left > 0;
+		none.querySelector('q').textContent = query.trim();
+		return left;
 	};
-	const visible = () => links.filter((a) => !a.parentElement.hidden);
-	/** The match Enter opens: a name that starts with the words first, then the list's order. */
-	const best = () => {
-		const q = filter.value.trim().toLowerCase();
-		const v = visible();
-		return v.find((a) => a.dataset.part === q) ?? v.find((a) => a.dataset.part.startsWith(q)) ?? v.find((a) => a.dataset.part.includes(q)) ?? v[0];
+	/** The part Enter opens: a name that starts with what was typed, else the first one left. */
+	const best = (box, query) => {
+		// A tile's live part comes before its name and can hold links of its own.
+		const left = all('[data-words]:not([hidden])', box).map((p) => p.querySelector('.cap a') ?? p.querySelector('a'));
+		const q = query.trim().toLowerCase();
+		return left.find((a) => a.textContent.trim().toLowerCase().startsWith(q)) ?? left[0];
+	};
+	const search = (input, box, after = () => {}) => {
+		const status = box.querySelector('[data-count]');
+		const run = () => {
+			const left = filter(box, input.value);
+			status.textContent = input.value.trim() ? `${left} ${left === 1 ? 'part' : 'parts'} found` : '';
+			after(input.value.trim());
+		};
+		input.closest('[data-find]').hidden = false;
+		input.addEventListener('input', run);
+		input.addEventListener('keydown', (e) => {
+			if (e.isComposing) return;
+			if (e.key === 'Enter' && input.value.trim()) best(box, input.value)?.click();
+			else if (e.key === 'Escape' && input.value) {
+				// The first Escape clears the words; in the menu, the next one closes it.
+				e.preventDefault();
+				e.stopPropagation();
+				input.value = '';
+				run();
+			}
+		});
+		if (input.value) run(); // a reload can bring the words back
+		return run;
 	};
 
-	filter.closest('[data-nav-search]').hidden = false;
-	filter.addEventListener('input', apply);
-	filter.addEventListener('keydown', (e) => {
-		if (e.isComposing) return;
-		if (e.key === 'Enter' && filter.value.trim()) best()?.click();
-		else if (e.key === 'ArrowDown') {
+	const home = $('[data-home]');
+	const homeInput = home?.querySelector('[data-find] input');
+	if (home) {
+		const aside = all('[data-unfiltered]', home);
+		search(homeInput, home, (q) => {
+			for (const el of aside) el.hidden = q !== '';
+		});
+	}
+
+	// ── All parts: the menu, from the header or the phone's bar. ──
+	const menu = $('[data-menu]');
+	const input = menu.querySelector('[data-find] input');
+	const run = search(input, menu);
+	const open = (byKey) => {
+		menu.showModal();
+		// On a touch screen the field would bring the keyboard up over the list.
+		if (byKey || !matchMedia('(pointer: coarse)').matches) input.focus();
+		else menu.querySelector('.body').focus();
+		menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+	};
+	for (const link of all('[data-open-menu]')) {
+		link.setAttribute('role', 'button');
+		link.setAttribute('aria-haspopup', 'dialog');
+		link.addEventListener('click', (e) => {
+			if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab still works
 			e.preventDefault();
-			e.stopPropagation(); // the list's own arrow handler would step past the first match
-			visible()[0]?.focus();
-		} else if (e.key === 'Escape' && filter.value) {
-			// The first Escape clears the words; in the drawer, the next one closes it.
+			open(e.detail === 0);
+		});
+		link.addEventListener('keydown', (e) => {
+			if (e.key !== ' ') return;
 			e.preventDefault();
-			e.stopPropagation();
-			filter.value = '';
-			apply();
-		}
+			link.click();
+		});
+	}
+	menu.addEventListener('click', (e) => {
+		if (e.target === menu || e.target.closest('[data-close]') || e.target.closest('a')) menu.close();
 	});
-	nav.addEventListener('keydown', (e) => {
-		const at = links.indexOf(document.activeElement);
-		if (at < 0 || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-		e.preventDefault();
-		const v = visible();
-		const next = v[v.indexOf(links[at]) + (e.key === 'ArrowDown' ? 1 : -1)];
-		if (next) next.focus();
-		else if (e.key === 'ArrowUp') filter.focus();
+	menu.addEventListener('close', () => {
+		if (!input.value) return;
+		input.value = '';
+		run();
 	});
 
-	// "/" goes to the filter from anywhere but a field, as in the kit's own use-shortcut rule for a bare key.
+	// "/" goes to the search from anywhere but a field, as in the kit's own use-shortcut rule for a bare key.
 	document.addEventListener('keydown', (e) => {
 		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-		if (e.target.closest?.('input,textarea,select,[contenteditable],[role=dialog],[role=menu],[role=listbox]')) return;
+		if (e.target.closest?.('input,textarea,select,[contenteditable],dialog,[role=dialog],[role=menu],[role=listbox]')) return;
 		e.preventDefault();
-		if (getComputedStyle(nav).display === 'none') {
-			byKey = true;
-			nav.showPopover();
-		} else filter.focus();
-	});
-
-	// The list keeps its place from page to page, and always shows the page you are on.
-	const here = nav.querySelector('[aria-current=page]');
-	const reveal = () => {
-		if (!here) return;
-		const box = nav.getBoundingClientRect();
-		const r = here.getBoundingClientRect();
-		// The search field sticks to the list's top, so a row under it counts as hidden.
-		if (r.height && (r.top < box.top + 72 || r.bottom > box.bottom - 24)) nav.scrollTop += r.top - box.top - nav.clientHeight / 2;
-	};
-	nav.scrollTop = Number(store('sessionStorage', 'lx-kit-nav')) || 0;
-	reveal();
-	window.addEventListener('pagehide', () => store('sessionStorage', 'lx-kit-nav', String(nav.scrollTop)));
-	nav.addEventListener('toggle', () => {
-		if (isDrawer()) {
-			reveal();
-			// Focus goes in by hand: from the button, Tab reaches the drawer in Chromium only. On a touch screen it goes to
-			// the list, not the field, so no keyboard comes up over the list.
-			(matchMedia('(pointer: coarse)').matches && !byKey ? nav : filter).focus({ preventScroll: true });
-			byKey = false;
-			return;
-		}
-		// And back to the button by hand: Safari does not focus a button on a click, so it has nothing to go back to.
-		if (document.activeElement === document.body || nav.contains(document.activeElement)) opener.focus({ preventScroll: true });
-		if (filter.value) {
-			filter.value = '';
-			apply();
-		}
-	});
-	// Tab past either end leaves the drawer, so it closes: focus never sits on a page the drawer covers.
-	nav.addEventListener('focusout', (e) => {
-		if (isDrawer() && e.relatedTarget && !nav.contains(e.relatedTarget)) nav.hidePopover();
-	});
-	// A pick closes the drawer: a link to a place on this page would otherwise leave it open over that place.
-	nav.addEventListener('click', (e) => {
-		if (e.target.closest('a') && isDrawer()) nav.hidePopover();
-	});
-	// A drawer left open while the window grows would sit in the top layer over the sidebar's place.
-	matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
-		if (e.matches && isDrawer()) nav.hidePopover();
+		if (homeInput) homeInput.focus();
+		else open(true);
 	});
 })();

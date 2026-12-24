@@ -7,6 +7,8 @@
 //   - each value a manifest lists for a `variant`, `size`, `side` and so on, and each disabled, invalid or mixed state, is
 //     shown by some example on that component's page;
 //   - every page carries the whole list of parts once, and previous and next walk it in order;
+//   - every UI component has a lesson, a live tile on the home page, and a numbered picture of its pieces where it has any;
+//   - every palette has every role, and the page's own colors come from them;
 //   - the site's own rules sit in a layer below Tailwind's, so a page's element styles never reach a demo.
 
 const assert = require('node:assert/strict');
@@ -26,6 +28,11 @@ before(async () => {
 	demos = await import(path.join(ROOT, 'tools/build-ui-kit-demos.mjs'));
 	names = build.kitNames();
 });
+
+/** Stand-in code for every example, so the pages come out whole without a bundler. */
+const stand = () => new Map(demos.demoNames().flatMap((n) => demos.demoKeys(n)).map((k) => [k, `<code class="shiki">code of ${k}</code>`]));
+let palettes;
+const PALETTES = () => (palettes ??= build.kitPalettes());
 
 const kindOf = (n) => JSON.parse(fs.readFileSync(path.join(KIT, `${n}.manifest.json`), 'utf8')).kind;
 
@@ -47,41 +54,49 @@ describe('the live demos', () => {
 		}
 	});
 
-	test('a page loads its own demo only, with the stage, the switch and the code', () => {
-		const stand = new Map(demos.demoNames().flatMap((n) => demos.demoKeys(n)).map((n) => [n, `<code class="shiki" data-demo-code>${n}</code>`]));
-		const site = build.sitePlan(names, stand);
-		for (const n of names) {
-			const html = site[`components/${n}.html`];
-			const scripts = [...html.matchAll(/src="\.\.\/demos\/([^"]+)\.js"/g)].map((m) => m[1]);
-			const sheets = [...html.matchAll(/href="\.\.\/demos\/([^"]+)\.css"/g)].map((m) => m[1]);
-			if (stand.has(n)) {
-				assert.deepEqual(scripts, [n], `${n}: loads another page's demo`);
-				assert.deepEqual(sheets, [n], `${n}: loads another page's demo styles`);
-				assert.match(html, /<div data-demo-stage="[^"]+" class="lx-ui /, `${n}: the stage carries lx-ui (SKILL.md step 4)`);
-				const stages = [...html.matchAll(/data-demo-stage="([^"]+)"/g)].map((m) => m[1]);
-				assert.deepEqual(stages, demos.demoKeys(n), `${n}: one stage per example, in examples.json's order`);
-				for (const k of stages) assert.ok(html.includes(stand.get(k)), `${n}: no code for ${k}`);
-			} else {
-				assert.deepEqual([scripts, sheets], [[], []], `${n}: a page without a demo loads none`);
-				assert.doesNotMatch(html, /data-demo-stage/, n);
-			}
-			assert.match(html, /data-site-mode aria-label="Dark mode" aria-pressed="false" hidden>/, `${n}: no light/dark switch, hidden until the script runs`);
-			assert.match(html, /<script>\(function\(\)\{var m;try\{m=localStorage/, `${n}: the mode is set before first paint`);
+	test('a page loads one bundle, its own, and stages every example with its code', () => {
+		const site = build.sitePlan(names, stand(), PALETTES());
+		for (const [file, html] of Object.entries(site).filter(([f]) => f.endsWith('.html'))) {
+			const part = file.match(/^components\/([^.]+)/)?.[1];
+			const own = part && demos.demoNames().includes(part) ? part : { 'index.html': 'home', 'app.html': 'app' }[file] ?? 'shell';
+			const load = (attr, ext) => [...html.matchAll(new RegExp(`${attr}="(?:\\.\\.?/)+demos/([^"]+)\\.${ext}"`, 'g'))].map((m) => m[1]);
+			assert.deepEqual([load('src', 'js'), load('href', 'css')], [[own], [own]], `${file}: loads one bundle, its own`);
+			assert.match(html, /<script>\(function\(\)\{var m,p,/, `${file}: the mode and the palette are set before first paint`);
+			if (file.endsWith('.picture.html')) continue;
+			assert.match(html, /data-site-mode aria-label="Dark mode" aria-pressed="false" hidden>/, `${file}: no light/dark switch, hidden until the script runs`);
+			assert.match(html, /class="lx-ui theme-menu" data-theme-menu/, `${file}: no theme menu`);
+			if (own !== part) continue;
+			const stages = [...html.matchAll(/data-demo-stage="([^"]+)"/g)].map((m) => m[1]).filter((k) => !/^(which|pairs):/.test(k));
+			const keys = demos.demoKeys(part);
+			assert.deepEqual(stages, keys, `${part}: one stage per example, in examples.json's order`);
+			for (const [tag] of html.matchAll(/<\w+[^>]*data-(?:demo-stage|play-stage|play-controls)[^>]*>/g)) assert.match(tag, /class="lx-ui[ "]/, `${part}: a live part outside lx-ui (SKILL.md step 4)`);
+			assert.equal(html.includes('data-play-stage'), Boolean(demos.extrasOf(part).play), `${part}: a playground page has a playground stage`);
+			for (const k of keys) assert.ok(html.includes(`>code of ${k}<`), `${part}: no code for ${k}`);
 		}
 	});
 
-	test("the site's own rules sit in a layer, under Tailwind's, and the palette has every role SKILL.md asks for", () => {
-		const css = build.sitePlan(names)['style.css'];
+	test('without bundles every page still reads: no stage and no script tag for one', () => {
+		for (const [file, html] of Object.entries(build.sitePlan(names, new Map(), PALETTES())).filter(([f]) => f.endsWith('.html'))) {
+			assert.doesNotMatch(html, /src="[^"]*demos\//, file);
+			assert.doesNotMatch(html, /<iframe/, `${file}: a picture with nothing to draw it`);
+		}
+	});
+
+	test("the site's own rules sit under Tailwind's layers, its drawings above them, and nothing in them is a typed color", () => {
+		const css = build.sitePlan(names, new Map(), PALETTES())['style.css'];
+		assert.match(css, /^@layer site,theme,base,components,utilities,site-parts;/);
 		assert.match(css, /\n@layer site\{\n/);
-		const skill = fs.readFileSync(path.join(KIT, 'SKILL.md'), 'utf8');
-		const theme = skill.slice(skill.indexOf('## Theme it'), skill.indexOf('## Pick the component'));
-		// The role table's first column: `| `--bg`, `--bg-alt` | …`.
-		const roles = [...new Set(theme.split('\n').filter((l) => l.startsWith('| `--')).flatMap((l) => [...l.split('|')[1].matchAll(/`(--[a-z0-9-]+)`/g)].map((m) => m[1])))];
-		assert.ok(roles.length >= 15, `read ${roles.length} roles from SKILL.md`);
-		const root = css.match(/^:root\{([^}]*)\}/m)[1];
-		const dark = css.match(/^:root\[data-mode=dark\]\{([^}]*)\}/m)[1];
-		for (const r of roles) assert.match(root, new RegExp(`${r}:`), `light palette lacks ${r}`);
-		for (const r of roles.filter((x) => !['--font-body', '--on-bg-inverse'].includes(x))) assert.match(dark, new RegExp(`${r}:`), `dark palette lacks ${r}`);
+		for (const f of ['site.css', 'parts.css']) assert.doesNotMatch(fs.readFileSync(path.join(demos.DEMO_SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b(?=[;\s,)])/i, `${f}: a color that no palette can change`);
+	});
+
+	test('every palette has every role SKILL.md asks for, in light and in dark', () => {
+		assert.ok(PALETTES().length >= 18, `read ${PALETTES().length} palettes`);
+		const listed = build.themeRoles().flatMap((r) => r.roles);
+		assert.ok(listed.length >= 15, `read ${listed.length} roles from SKILL.md`);
+		const css = build.sitePlan(names, new Map(), PALETTES())['style.css'];
+		const fallback = css.slice(0, css.indexOf('@layer site{'));
+		for (const r of listed) assert.ok(fallback.includes(`${r}:`), `the site's theme lacks ${r}`);
+		for (const p of PALETTES()) for (const mode of ['light', 'dark']) for (const r of build.PALETTE_ROLES) assert.match(String(p[mode][r]), /^(#|rgb|oklch|hsl|color)/, `${p.name} ${mode}: ${r}`);
 	});
 });
 
@@ -145,6 +160,17 @@ describe('the variations', () => {
 		assert.deepEqual(unshown({ states: ['disabled', 'success'] }, '<Button />'), ['state "disabled"', 'state "success"']);
 	});
 
+	test('share a page with its own ids, and no id is used twice', () => {
+		const site = build.sitePlan(names, stand(), PALETTES());
+		for (const [file, html] of Object.entries(site).filter(([f]) => f.endsWith('.html'))) {
+			const part = file.match(/^components\/([^.]+)\.html$/)?.[1];
+			const live = demos.demoNames().includes(part) ? demos.demoKeys(part).map((k) => demos.demoCode(k)).join('\n') : '';
+			const ids = [...html.matchAll(/\sid="([^"]+)"/g), ...live.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+			assert.deepEqual([...new Set(ids.filter((x, i) => ids.indexOf(x) !== i && !live.includes(`id="${x}"`)))], [], file);
+			for (const x of new Set([...live.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))) assert.ok(!html.includes(` id="${x}"`), `${file}: a demo and the page both use the id ${x}`);
+		}
+	});
+
 	test('share a page, so no two of its files use the same id', () => {
 		for (const n of demos.demoNames()) {
 			const ids = demos.demoKeys(n).flatMap((k) => [...new Set([...demos.demoCode(k).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]);
@@ -174,13 +200,16 @@ describe('the navigation', () => {
 		const site = build.sitePlan(names);
 		const order = build.grouped(names).flatMap((g) => g.parts);
 		for (const [file, html] of Object.entries(site).filter(([f]) => f.endsWith('.html'))) {
-			const nav = html.slice(html.indexOf('<nav id="browse"'), html.indexOf('<main'));
+			if (file.endsWith('.picture.html')) continue;
+			const nav = html.slice(html.indexOf('<dialog class="full" data-menu'));
 			assert.deepEqual([...nav.matchAll(/data-part="([^"]+)"/g)].map((m) => m[1]), order, file);
-			assert.equal((nav.match(/aria-current="page"/g) ?? []).length, 1, `${file}: one current mark`);
+			const part = file.match(/^components\/(.+)\.html$/)?.[1];
+			assert.deepEqual([...nav.matchAll(/data-part="([^"]+)"[^>]*aria-current="page"|aria-current="page"[^>]*data-part="([^"]+)"/g)].map((m) => m[1] ?? m[2]), part ? [part] : [], `${file}: marks the part it is on`);
+			assert.match(html, /aria-current="page"/, `${file}: no mark for the page it is on`);
 			for (const [, href] of html.matchAll(/ href="([^"#]*)(?:#[^"]*)?"/g)) {
 				if (!href || href.startsWith('https:')) continue;
 				const to = path.posix.join(path.posix.dirname(file), href);
-				assert.ok(to in site, `${file}: ${href} goes nowhere`);
+				assert.ok(to in site || to in build.siteFiles(), `${file}: ${href} goes nowhere`);
 			}
 		}
 	});
@@ -200,13 +229,62 @@ describe('the navigation', () => {
 	});
 });
 
+describe('the lessons', () => {
+	const read = (f) => fs.readFileSync(path.join(demos.DEMO_SRC, f), 'utf8');
+
+	test('name every part once, in one plain line, and explain only what is there', () => {
+		assert.deepEqual(Object.keys(build.LESSONS).sort(), [...names].sort());
+		for (const [n, l] of Object.entries(build.LESSONS)) {
+			assert.ok(l.name && l.line && l.line.length <= 60, `${n}: a name and a line of 60 letters at most`);
+			for (const m of l.made ?? []) assert.ok(m.at && m.name && m.text, `${n}: ${JSON.stringify(m)}`);
+			if (kindOf(n) !== 'component') assert.ok(!l.made && !l.app, `${n}: a helper draws nothing, so it has no picture and no place in the app`);
+		}
+	});
+
+	test('a page lists every file and package its part pulls in, not only its own', () => {
+		const all = build.needs('command');
+		assert.ok(['dialog', 'button', 'persistent-surface'].every((f) => all.ui.includes(f)), all.ui.join());
+		assert.deepEqual(['class-variance-authority', 'clsx', 'cmdk', 'radix-ui', 'tailwind-merge'].filter((p) => !all.npm.includes(p)), []);
+		for (const n of names) {
+			const got = build.needs(n);
+			for (const f of [n, ...got.ui]) {
+				const src = fs.readFileSync(build.sourceOf(f), 'utf8');
+				for (const [, spec] of src.matchAll(/^(?:import|export)\b[^"']*?from\s+"([^"]+)"/gm)) {
+					if (/^(react|react-dom)(\/|$)/.test(spec)) continue;
+					if (spec === '@/lib/utils') assert.ok(got.utils, `${n}: does not say it needs lib/utils`);
+					else if (spec.startsWith('@/components/ui/')) assert.ok([n, ...got.ui].includes(spec.slice('@/components/ui/'.length)), `${n}: does not list ${spec}`);
+					else if (!spec.startsWith('.')) assert.ok(got.npm.includes(spec.split('/').slice(0, spec[0] === '@' ? 2 : 1).join('/')), `${n}: does not list ${spec}`);
+				}
+			}
+		}
+	});
+
+	test('the home page shows every UI component live, and the six groups', () => {
+		const wall = read('wall.tsx');
+		const keys = (name) => {
+			const from = wall.slice(wall.indexOf(`export const ${name}:`));
+			return [...from.slice(0, from.indexOf('\n}')).matchAll(/^ {2}"?([a-z-]+)"?(?::|,)/gm)].map((m) => m[1]).sort();
+		};
+		assert.deepEqual(keys('WALL'), [...demos.demoNames()].sort());
+		const groups = build.GROUPS.filter((g) => g.parts.some((n) => kindOf(n) === 'component')).map((g) => g.id).sort();
+		assert.deepEqual(keys('CHIPS'), groups);
+	});
+
+	test('the app explains exactly the parts it is built from', () => {
+		const parts = JSON.parse(read('app.tsx').match(/export const PARTS = (\[[^\]]*\])/)[1]);
+		const told = Object.entries(build.LESSONS).filter(([, l]) => l.app).map(([n]) => n);
+		assert.deepEqual([...parts].sort(), told.sort());
+		for (const n of parts) assert.match(read('app.tsx'), new RegExp(`spot\\(\\s*"${n}"`), `${n} has no place in the app`);
+	});
+});
+
 describe('the kits publish', () => {
 	test('refuses a ui kit site that lacks a demo, and passes one that has them all', async () => {
 		const { requireDemos } = await import(path.join(ROOT, 'tools/build-kit-repos.mjs'));
 		const ui = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-kit-demos-'));
 		try {
 			fs.mkdirSync(path.join(ui, 'site/demos'), { recursive: true });
-			const all = demos.demoNames();
+			const all = [...demos.demoNames(), ...demos.PAGE_ENTRIES];
 			for (const n of all.slice(1)) for (const ext of ['js', 'css']) fs.writeFileSync(path.join(ui, 'site/demos', `${n}.${ext}`), '');
 			assert.throws(() => requireDemos(ui), new RegExp(`no live demo for ${all[0]}:`));
 			for (const ext of ['js', 'css']) fs.writeFileSync(path.join(ui, 'site/demos', `${all[0]}.${ext}`), '');

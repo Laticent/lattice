@@ -6,9 +6,13 @@
  *                                                     is what the page shows: the code that runs is the code you copy.
  *   docs/src/components/ui-kit-demos/<name>.<id>.demo.tsx   one more example of it: a size, a state, another use
  *   docs/src/components/ui-kit-demos/examples.json     those examples, by UI component, in page order: { id, title, note }
- *   docs/src/components/ui-kit-demos/mount.tsx         mounts every example on its page, each in its own stage
- *   docs/src/components/ui-kit-demos/site.js           the site's own script, on every page: the light/dark switch, the
- *                                                     list's filter and scroll place, the copy buttons
+ *   docs/src/components/ui-kit-demos/<name>.play.tsx   a playground for it: choices beside the part, and code that follows
+ *   docs/src/components/ui-kit-demos/<name>.made.tsx   what its "What it is made of" picture shows, if not the demo
+ *   docs/src/components/ui-kit-demos/<name>.pairs.tsx  live right and wrong versions, side by side
+ *   docs/src/components/ui-kit-demos/<name>.which.tsx  each version live, with when to pick it
+ *   docs/src/components/ui-kit-demos/<page>.entry.tsx  a page that is no one component's: home (the wall), app, shell
+ *   docs/src/components/ui-kit-demos/mount.tsx         mounts every live part on its page, each in its own stage
+ *   docs/src/components/ui-kit-demos/site.js, site.css, parts.css   the site's own script and styles, on every page
  *
  * Output, in the site folder:
  *   demos/<name>.js     the page's entry, an ES module; it imports the shared chunks it needs, nothing else
@@ -63,6 +67,32 @@ export function demosBuildable() {
 	return ['react-dom', 'esbuild', '@tailwindcss/node', '@tailwindcss/oxide', 'shiki', 'radix-ui'].every((p) => fs.existsSync(path.join(DOCS, 'node_modules', p, 'package.json')));
 }
 
+/** The pages with a bundle of their own that are no one UI component's: the home page, the app, and every other page. */
+export const PAGE_ENTRIES = ['home', 'app', 'shell'];
+
+/** The optional live pieces of a UI component's page, by file: `play`, `made`, `pairs`, `which`. */
+export function extrasOf(name, dir = DEMO_SRC) {
+	return Object.fromEntries(['play', 'made', 'pairs', 'which'].map((k) => [k, fs.existsSync(path.join(dir, `${name}.${k}.tsx`))]));
+}
+
+/** The module a page's bundle starts from: its demo, every example and the optional pieces, each in its stage. */
+function entrySource(name) {
+	if (PAGE_ENTRIES.includes(name)) return `import ${JSON.stringify(path.join(DEMO_SRC, `${name}.entry.tsx`))};`;
+	const file = (f) => JSON.stringify(path.join(DEMO_SRC, f));
+	const keys = demoKeys(name);
+	const has = extrasOf(name);
+	const extras = ['play', 'made'].filter((k) => has[k]);
+	const stages = keys.map((k, i) => `[${JSON.stringify(k)}, D${i}]`);
+	const shown = ['pairs', 'which'].filter((k) => has[k]);
+	stages.push(...shown.map((k) => `[${JSON.stringify(`${k}:${name}`)}, ${k}]`));
+	return [
+		...keys.map((k, i) => `import D${i} from ${file(`${k}.demo.tsx`)};`),
+		...[...extras, ...shown].map((k) => `import ${k} from ${file(`${name}.${k}.tsx`)};`),
+		`import { mount } from ${JSON.stringify(MOUNT)};`,
+		`mount([${stages.join(', ')}], { ${extras.join(', ')} });`,
+	].join('\n');
+}
+
 const gz = (buf) => zlib.gzipSync(buf, { level: 9 }).length;
 
 /** `import { Dialog as DialogPrimitive, Slot } from "radix-ui"`, one statement (the kit writes no type imports here). */
@@ -105,11 +135,12 @@ export function radixDirect(docsRequire) {
 }
 
 /**
- * Bundle every demo into `outDir` (the site's `demos/`). `tokensCss` is the kit's published stylesheet text.
+ * Bundle every demo into `outDir` (the site's `demos/`). `tokensCss` is the kit's published stylesheet text;
+ * `palettes` is the theme menu's list, `{ name, colors }` each.
  * Returns { names, sizes: { [name]: { js, jsGzip, css, cssGzip } } }, where js counts the entry plus every chunk it
  * loads, transitively: what a first visit to that page downloads.
  */
-export async function buildDemos(outDir, tokensCss, names = demoNames()) {
+export async function buildDemos(outDir, tokensCss, palettes, names = [...demoNames(), ...PAGE_ENTRIES]) {
 	const docsRequire = createRequire(path.join(DOCS, 'package.json'));
 	const esbuild = docsRequire('esbuild');
 	const { compile, optimize } = docsRequire('@tailwindcss/node');
@@ -123,12 +154,10 @@ export async function buildDemos(outDir, tokensCss, names = demoNames()) {
 		name: 'demo-entries',
 		setup(build) {
 			build.onResolve({ filter: /^demo-entry:/ }, (a) => ({ path: a.path.slice('demo-entry:'.length), namespace: 'demo-entry' }));
+			build.onResolve({ filter: /^kit:palettes$/ }, () => ({ path: 'palettes', namespace: 'kit-data' }));
+			build.onLoad({ filter: /.*/, namespace: 'kit-data' }, () => ({ contents: JSON.stringify(palettes), loader: 'json' }));
 			build.onLoad({ filter: /.*/, namespace: 'demo-entry' }, (a) => ({
-				contents: [
-					...demoKeys(a.path).map((k, i) => `import D${i} from ${JSON.stringify(path.join(DEMO_SRC, `${k}.demo.tsx`))};`),
-					`import { mount } from ${JSON.stringify(MOUNT)};`,
-					`mount([${demoKeys(a.path).map((k, i) => `[${JSON.stringify(k)}, D${i}]`).join(', ')}]);`,
-				].join('\n'),
+				contents: entrySource(a.path),
 				loader: 'tsx',
 				resolveDir: DEMO_SRC,
 			}));
@@ -174,7 +203,7 @@ export async function buildDemos(outDir, tokensCss, names = demoNames()) {
 		// Every source file this page's bundle holds, for Tailwind to scan: the demo, the kit files it imports, and the
 		// packages whose class names render (none today, but scanning them costs nothing).
 		const sources = new Set();
-		for (const f of files) for (const input of Object.keys(outputs[f].inputs)) if (!input.startsWith('demo-entry:')) sources.add(path.resolve(ROOT, input));
+		for (const f of files) for (const input of Object.keys(outputs[f].inputs)) if (!/^(demo-entry|kit-data):/.test(input)) sources.add(path.resolve(ROOT, input));
 		const scanner = new Scanner({});
 		const candidates = scanner.scanFiles(
 			[...sources].filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f) && !f.includes(`${path.sep}node_modules${path.sep}`)).map((f) => ({ content: fs.readFileSync(f, 'utf8'), extension: path.extname(f).slice(1) })),

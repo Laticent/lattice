@@ -4,7 +4,7 @@ export default function SeparatorDemo() {
   return (
     <div className="w-full max-w-sm">
       <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-heading">Q3 report</h3>
+        <h2 className="text-sm font-semibold text-heading">Q3 report</h2>
         <p className="text-sm text-muted-foreground">Finance team, 14 October</p>
       </div>
       <Separator className="my-4" />

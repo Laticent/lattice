@@ -8,7 +8,7 @@ export default function ScrollAreaDemo() {
   return (
     <ScrollArea className="h-64 w-56 rounded-md border">
       <div className="p-2">
-        <h3 className="px-2 pt-2 pb-3 text-sm font-semibold text-heading">Invoices</h3>
+        <h2 className="px-2 pt-2 pb-3 text-sm font-semibold text-heading">Invoices</h2>
         <ul className="flex flex-col gap-0.5">
           {INVOICES.map((s) => (
             <li key={s}>

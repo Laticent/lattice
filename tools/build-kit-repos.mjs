@@ -34,7 +34,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { demoNames } from './build-ui-kit-demos.mjs';
+import { demoNames, PAGE_ENTRIES } from './build-ui-kit-demos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -328,7 +328,7 @@ export function kitsRepo() {
     '|---|---|',
     '| [`ai/`](./ai) | **Lattice for AI**: teach any model to write Lattice decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
     '| [`marp/`](./marp) | **The Marp kit**: engine CSS, palettes, fonts, a `marp.config.cjs` and a sample deck, for VS Code or `marp-cli`. Open `marp/` as your workspace root. |',
-    '| [`ui/`](./ui) | **The ui kit**: React components for application UI, built on Radix and Tailwind v4 and themed from your palette. Start at [`ui/SKILL.md`](./ui/SKILL.md); browse it at [laticent.github.io/kits](https://laticent.github.io/kits/). |',
+    '| [`ui/`](./ui) | **Laticent UI**: React components for application UI, built on Radix and Tailwind v4 and themed from your palette. Start at [`ui/SKILL.md`](./ui/SKILL.md); browse it at [laticent.github.io/kits](https://laticent.github.io/kits/). |',
     '',
     `Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills)${CABINA_PUBLISHED ? ' and [Laticent/cabina](https://github.com/Laticent/cabina)' : ''}.`,
     '',
@@ -345,7 +345,7 @@ export function kitsRepo() {
  * ship pages whose demos never load.
  */
 export function requireDemos(ui) {
-  const demos = demoNames(); // one per page; a page's further examples ship inside its bundle
+  const demos = [...demoNames(), ...PAGE_ENTRIES]; // one per page; a page's further examples ship inside its bundle
   const missing = demos.filter((n) => !fs.existsSync(path.join(ui, 'site/demos', `${n}.js`)) || !fs.existsSync(path.join(ui, 'site/demos', `${n}.css`)));
   if (missing.length) throw new Error(`dist/ui-kit/site has no live demo for ${missing.join(', ')}: install the docs site's packages (cd docs && npm ci), then \`npm run build\``);
 }

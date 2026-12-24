@@ -82,10 +82,8 @@
 /* The dark arm keys on each host's CONCRETE dark attribute, which both set on <html> (an attribute, not :root, so
  * the engine's slide packing can rescope this sheet like any other under lib/). The player's script always stamps one; its no-JS floor
  * (no script, so no stamp) keeps the light arm's surface, which its dark tokens already darken. */
-:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='outline']:not([aria-pressed='true']) { background: var(--ctl-wash); }
 @media (hover: hover) {
 	:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='ghost']:not([aria-pressed='true']):hover { background: var(--ctl-hover-dim); }
-	:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='outline']:not([aria-pressed='true']):hover { background: var(--ctl-wash-hover); }
 }
 
 /* @chunk bar */

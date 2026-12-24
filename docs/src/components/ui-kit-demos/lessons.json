@@ -1,0 +1,807 @@
+{
+  "button": {
+    "name": "Button",
+    "line": "Runs an action.",
+    "app": {
+      "why": "Saving is what people came to do, so it is the only filled button.",
+      "else": "Going to another page? Use a link."
+    },
+    "made": [
+      {
+        "at": "[data-slot=button]",
+        "name": "Fill",
+        "text": "Shows how much this action matters."
+      },
+      {
+        "at": "svg",
+        "name": "Icon",
+        "text": "Optional. It sits before the label."
+      },
+      {
+        "at": "[data-l]",
+        "name": "Label",
+        "text": "Says what happens, starting with a verb."
+      }
+    ]
+  },
+  "fire-once-button": {
+    "name": "One-press button",
+    "line": "Runs once, even on a double press."
+  },
+  "toolbar": {
+    "name": "Toolbar",
+    "line": "Keeps related actions in one row.",
+    "made": [
+      {
+        "at": "[data-slot=toolbar]",
+        "name": "Bar",
+        "text": "Holds the actions and spaces them."
+      },
+      {
+        "at": "[aria-label=Undo]",
+        "name": "Icon button",
+        "text": "A common action. Its tooltip gives the name."
+      },
+      {
+        "at": "[data-slot=toolbar-spacer]",
+        "name": "Spacer",
+        "text": "Pushes what follows to the far end."
+      },
+      {
+        "at": "[data-slot=toolbar-spacer] ~ *",
+        "name": "Main action",
+        "text": "The one filled button, always in the same place."
+      }
+    ]
+  },
+  "input": {
+    "name": "Text field",
+    "line": "One line of text.",
+    "made": [
+      {
+        "at": "[for=email]",
+        "name": "Label",
+        "text": "Always there, even once the field is full."
+      },
+      {
+        "at": "#email",
+        "name": "Field",
+        "text": "Holds the text. Its border turns red when the text is wrong."
+      },
+      {
+        "at": "#email-error",
+        "name": "Message",
+        "text": "Says what is wrong and how to fix it."
+      }
+    ]
+  },
+  "select": {
+    "name": "Select",
+    "line": "One value from a long list.",
+    "app": {
+      "why": "Many time zones, one answer.",
+      "else": "Five or fewer? Show them all with a radio group."
+    },
+    "made": [
+      {
+        "at": "[data-slot=select-trigger]",
+        "name": "Field",
+        "text": "Shows the chosen value. Press it to open the list."
+      },
+      {
+        "at": "[data-slot=select-label]",
+        "name": "Group name",
+        "text": "Sorts a long list into short ones."
+      },
+      {
+        "at": "[data-slot=select-item]:nth-of-type(2)",
+        "name": "Option",
+        "text": "One value. Typing its first letter jumps to it."
+      },
+      {
+        "at": "[data-slot=select-separator]",
+        "name": "Line",
+        "text": "Separates two groups."
+      }
+    ],
+    "open": "[data-slot=select-trigger]"
+  },
+  "radio-group": {
+    "name": "Radio group",
+    "line": "One value, with every option in view.",
+    "made": [
+      {
+        "at": "[data-slot=radio-group]",
+        "name": "Group",
+        "text": "Holds the options. Only one can be on."
+      },
+      {
+        "at": "[data-slot=radio-group-item]",
+        "name": "Dot",
+        "text": "Filled when its option is the chosen one."
+      },
+      {
+        "at": "label",
+        "name": "Label",
+        "text": "Names the option. Pressing it works too."
+      }
+    ]
+  },
+  "checkbox": {
+    "name": "Checkbox",
+    "line": "Any number of yes or no answers.",
+    "made": [
+      {
+        "at": "#notes",
+        "name": "Box",
+        "text": "On or off. It waits for a Save."
+      },
+      {
+        "at": "[for=notes]",
+        "name": "Label",
+        "text": "Says what turning it on means. Pressing it works too."
+      },
+      {
+        "at": "#some",
+        "name": "Mixed",
+        "text": "Some of the items below it are on, but not all."
+      }
+    ]
+  },
+  "switch": {
+    "name": "Switch",
+    "line": "A setting that changes at once.",
+    "app": {
+      "why": "It takes effect at once, with no Save.",
+      "else": "Part of a form? Use a checkbox."
+    },
+    "made": [
+      {
+        "at": "#numbers",
+        "name": "Track",
+        "text": "Takes the accent color when the setting is on."
+      },
+      {
+        "at": "#numbers [data-slot=switch-thumb]",
+        "name": "Knob",
+        "text": "Slides to show on or off, so color is never the only sign."
+      },
+      {
+        "at": "[for=numbers]",
+        "name": "Label",
+        "text": "Names the setting, not the action."
+      }
+    ]
+  },
+  "slider": {
+    "name": "Slider",
+    "line": "A rough amount.",
+    "made": [
+      {
+        "at": "label",
+        "name": "Label",
+        "text": "Names the amount."
+      },
+      {
+        "at": ".tabular-nums",
+        "name": "Value",
+        "text": "The exact number, so nobody has to guess."
+      },
+      {
+        "at": "input",
+        "name": "Track and handle",
+        "text": "Drag it, or use the arrow keys for one step."
+      }
+    ]
+  },
+  "toggle-group": {
+    "name": "Toggle group",
+    "line": "A few options side by side.",
+    "made": [
+      {
+        "at": "[data-slot=toggle-group]",
+        "name": "Group",
+        "text": "Keeps the options together."
+      },
+      {
+        "at": "[data-state=on]",
+        "name": "Chosen option",
+        "text": "Filled, so the choice shows at a glance."
+      },
+      {
+        "at": "[data-slot=toggle-group-item][data-state=off]",
+        "name": "Option",
+        "text": "One or two words. Press it to choose it."
+      }
+    ]
+  },
+  "textarea": {
+    "name": "Text area",
+    "line": "More than one line of text.",
+    "made": [
+      {
+        "at": "label",
+        "name": "Label",
+        "text": "Names what to write."
+      },
+      {
+        "at": "textarea",
+        "name": "Box",
+        "text": "Grows as the text gets longer."
+      }
+    ]
+  },
+  "label": {
+    "name": "Label",
+    "line": "Names a field.",
+    "made": [
+      {
+        "at": "[for=author]",
+        "name": "Label",
+        "text": "Names the field. Pressing it puts the cursor there."
+      },
+      {
+        "at": "#author",
+        "name": "Its field",
+        "text": "Shares an id with the label, so a screen reader reads the two together."
+      }
+    ]
+  },
+  "command": {
+    "name": "Command palette",
+    "line": "Finds any action by typing.",
+    "made": [
+      {
+        "at": "[data-slot=command-input-wrapper]",
+        "name": "Search box",
+        "text": "Every key you type narrows the list."
+      },
+      {
+        "at": "[cmdk-group-heading]",
+        "name": "Group name",
+        "text": "Sorts the actions."
+      },
+      {
+        "at": "[data-slot=command-item]",
+        "name": "Action",
+        "text": "Enter runs the one that is lit."
+      },
+      {
+        "at": "[data-slot=command-shortcut]",
+        "name": "Shortcut",
+        "text": "Teaches the faster way."
+      }
+    ],
+    "open": "[data-slot=button]"
+  },
+  "tabs": {
+    "name": "Tabs",
+    "line": "Views that share one place.",
+    "app": {
+      "why": "Files, notes and activity are three views of one project.",
+      "else": "Steps in order? Tabs hide what comes next."
+    },
+    "made": [
+      {
+        "at": "[data-slot=tabs-list]",
+        "name": "List",
+        "text": "Holds the tabs. Arrow keys move along it."
+      },
+      {
+        "at": "[data-slot=tabs-trigger][data-state=active]",
+        "name": "Open tab",
+        "text": "Names the view that is showing."
+      },
+      {
+        "at": "[data-slot=tabs-content][data-state=active]",
+        "name": "View",
+        "text": "Only the open tab's content shows."
+      }
+    ]
+  },
+  "dropdown-menu": {
+    "name": "Menu",
+    "line": "Actions behind one button.",
+    "app": {
+      "why": "These four actions are rare, so they share one button.",
+      "else": "Three actions or fewer? Show them."
+    },
+    "made": [
+      {
+        "at": "[data-slot=dropdown-menu-trigger]",
+        "name": "Button",
+        "text": "Opens the menu."
+      },
+      {
+        "at": "[data-slot=dropdown-menu-label]",
+        "name": "Heading",
+        "text": "Says what the actions work on."
+      },
+      {
+        "at": "[data-slot=dropdown-menu-item]",
+        "name": "Action",
+        "text": "A verb. Pressing it closes the menu."
+      },
+      {
+        "at": "[data-slot=dropdown-menu-sub-trigger]",
+        "name": "More",
+        "text": "Opens a second list beside this one."
+      },
+      {
+        "at": "[data-slot=dropdown-menu-separator]",
+        "name": "Line",
+        "text": "Separates groups. Deleting sits last, apart from the rest."
+      }
+    ],
+    "open": "[data-slot=dropdown-menu-trigger]"
+  },
+  "settings-window": {
+    "name": "Settings window",
+    "line": "Settings in sections.",
+    "made": [
+      {
+        "at": "nav",
+        "name": "Sections",
+        "text": "The list of places. It stays put while you read."
+      },
+      {
+        "at": "[data-settings-nav][aria-current]",
+        "name": "Open section",
+        "text": "Marks where you are."
+      },
+      {
+        "at": "[data-slot=settings-pane]",
+        "name": "Settings",
+        "text": "The open section's controls."
+      }
+    ]
+  },
+  "breadcrumb": {
+    "name": "Breadcrumb",
+    "line": "Where the reader is.",
+    "app": {
+      "why": "The project sits two levels down, so the reader needs a way back.",
+      "else": "One level deep? A plain Back link is enough."
+    },
+    "made": [
+      {
+        "at": "[data-slot=breadcrumb-link]",
+        "name": "Level",
+        "text": "A link back up."
+      },
+      {
+        "at": "[data-slot=breadcrumb-ellipsis]",
+        "name": "Hidden levels",
+        "text": "Stands in for the middle of a long path."
+      },
+      {
+        "at": "[data-slot=breadcrumb-separator]:nth-of-type(6)",
+        "name": "Divider",
+        "text": "Shows which way the path runs."
+      },
+      {
+        "at": "[data-slot=breadcrumb-page]",
+        "name": "This page",
+        "text": "Not a link: you are already here."
+      }
+    ]
+  },
+  "app-menu": {
+    "name": "App menu",
+    "line": "File, Edit, View.",
+    "made": [
+      {
+        "at": "button[aria-haspopup]",
+        "name": "Button",
+        "text": "Opens every command in the app."
+      },
+      {
+        "at": "[data-menu-row=new]",
+        "name": "Command",
+        "text": "A name, an icon and its shortcut."
+      },
+      {
+        "at": "[data-menu-row=open]",
+        "name": "More",
+        "text": "Opens a second list."
+      },
+      {
+        "at": "[data-menu-row=settings]",
+        "name": "Settings",
+        "text": "Sits last, where people look for it."
+      }
+    ],
+    "open": "button[aria-haspopup]"
+  },
+  "pill-tabs": {
+    "name": "Pill tabs",
+    "line": "Tabs in a tight space.",
+    "made": [
+      {
+        "at": "[role=tablist]",
+        "name": "List",
+        "text": "Holds the tabs. Arrow keys move along it."
+      },
+      {
+        "at": "[role=tab][aria-selected=true]",
+        "name": "Open tab",
+        "text": "Filled, so it stands out in a small row."
+      },
+      {
+        "at": "[role=tab][aria-selected=false]",
+        "name": "Tab",
+        "text": "One short word."
+      }
+    ]
+  },
+  "dialog": {
+    "name": "Dialog",
+    "line": "Stops for one decision.",
+    "made": [
+      {
+        "at": "[data-slot=dialog-title]",
+        "name": "Title",
+        "text": "Says what this is about in a few words."
+      },
+      {
+        "at": "[data-slot=dialog-description]",
+        "name": "Detail",
+        "text": "What will happen."
+      },
+      {
+        "at": "[data-slot=dialog-footer] > :first-child",
+        "name": "Way out",
+        "text": "Closes it and changes nothing."
+      },
+      {
+        "at": "[data-slot=dialog-footer] > :last-child",
+        "name": "Action",
+        "text": "Names what it does, never just “OK”."
+      }
+    ],
+    "open": "[data-slot=dialog-trigger]"
+  },
+  "popover": {
+    "name": "Popover",
+    "line": "A small panel beside its button.",
+    "app": {
+      "why": "Sharing needs one short answer, so it opens beside its button.",
+      "else": "Must the reader decide before going on? Use a dialog."
+    },
+    "made": [
+      {
+        "at": "[data-slot=popover-trigger]",
+        "name": "Button",
+        "text": "Opens the panel. Pressing it again closes it."
+      },
+      {
+        "at": "[data-slot=popover-title]",
+        "name": "Title",
+        "text": "Names the panel."
+      },
+      {
+        "at": "[data-slot=popover-content]",
+        "name": "Panel",
+        "text": "Short content. The page behind stays usable."
+      }
+    ],
+    "open": "[data-slot=popover-trigger]"
+  },
+  "sonner": {
+    "name": "Toast",
+    "line": "Says it worked, then leaves.",
+    "made": [
+      {
+        "at": "[data-sonner-toast]",
+        "name": "Toast",
+        "text": "Appears at the edge, clear of the work."
+      },
+      {
+        "at": "[data-title]",
+        "name": "Message",
+        "text": "A few words on what just happened."
+      },
+      {
+        "at": "[data-sonner-toast] button",
+        "name": "Undo",
+        "text": "A second chance. Never put the only way to do something here."
+      }
+    ]
+  },
+  "tooltip": {
+    "name": "Tooltip",
+    "line": "Names an icon.",
+    "made": [
+      {
+        "at": "[data-slot=tooltip-trigger]",
+        "name": "Icon button",
+        "text": "Point at it, or reach it with Tab."
+      },
+      {
+        "at": "[data-slot=tooltip-content]",
+        "name": "Tip",
+        "text": "The icon's name, in a word or two."
+      }
+    ]
+  },
+  "sheet": {
+    "name": "Sheet",
+    "line": "A panel from the edge.",
+    "made": [
+      {
+        "at": "[data-slot=sheet-title]",
+        "name": "Title",
+        "text": "Names the panel."
+      },
+      {
+        "at": "[data-slot=sheet-description]",
+        "name": "Detail",
+        "text": "Says what the changes apply to."
+      },
+      {
+        "at": "[data-slot=sheet-content] > .grid",
+        "name": "Body",
+        "text": "Give it its own scroll when it is long."
+      },
+      {
+        "at": "[data-slot=sheet-footer]",
+        "name": "Footer",
+        "text": "The way out, always in reach."
+      }
+    ],
+    "open": "[data-slot=sheet-trigger]"
+  },
+  "help-tip": {
+    "name": "Help tip",
+    "line": "Explains one word.",
+    "made": [
+      {
+        "at": "[aria-label='About staying signed in']",
+        "name": "Mark",
+        "text": "Sits right after the words it explains."
+      },
+      {
+        "at": "[role=dialog]",
+        "name": "Explanation",
+        "text": "One or two sentences. It opens on a tap too."
+      }
+    ],
+    "open": "[aria-label='About staying signed in']"
+  },
+  "persistent-surface": {
+    "name": "Persistent surface",
+    "line": "Closes without losing its state.",
+    "made": [
+      {
+        "at": "[data-slot=persistent-surface-box] h2",
+        "name": "Title",
+        "text": "Names the panel."
+      },
+      {
+        "at": "[data-slot=persistent-surface-box] input",
+        "name": "Kept content",
+        "text": "Close it and open it again: what you typed is still here."
+      },
+      {
+        "at": "[data-slot=persistent-surface-box] [data-slot=dialog-close]",
+        "name": "Close",
+        "text": "Hides it. Nothing is thrown away."
+      }
+    ],
+    "open": "[data-slot=button]"
+  },
+  "table": {
+    "name": "Table",
+    "line": "Rows to compare.",
+    "app": {
+      "why": "People compare the regions, so the numbers line up.",
+      "else": "One number? Write it in a sentence."
+    },
+    "made": [
+      {
+        "at": "[data-slot=table-header]",
+        "name": "Header",
+        "text": "Names each column."
+      },
+      {
+        "at": "[data-slot=table-body] tr",
+        "name": "Row",
+        "text": "One thing, read across."
+      },
+      {
+        "at": "[data-slot=table-body] tr:nth-child(2) td:nth-child(3)",
+        "name": "Number",
+        "text": "Lined up on the right, so sizes compare by eye."
+      },
+      {
+        "at": "[data-slot=table-footer]",
+        "name": "Total",
+        "text": "Closes the table."
+      }
+    ]
+  },
+  "card": {
+    "name": "Card",
+    "line": "One topic, one box.",
+    "made": [
+      {
+        "at": "[data-slot=card-title]",
+        "name": "Title",
+        "text": "Names the topic."
+      },
+      {
+        "at": "[data-slot=card-description]",
+        "name": "Detail",
+        "text": "One quiet line."
+      },
+      {
+        "at": "[data-slot=card-action]",
+        "name": "Corner action",
+        "text": "A small action on the whole card."
+      },
+      {
+        "at": "[data-slot=card-content]",
+        "name": "Content",
+        "text": "The reason the card is here."
+      },
+      {
+        "at": "[data-slot=card-footer]",
+        "name": "Footer",
+        "text": "What to do next."
+      }
+    ]
+  },
+  "badge": {
+    "name": "Badge",
+    "line": "A short status.",
+    "app": {
+      "why": "The status is one word and never pressed.",
+      "else": "Needs a press? Use a button."
+    }
+  },
+  "collapsible": {
+    "name": "Collapsible",
+    "line": "Details on request.",
+    "made": [
+      {
+        "at": "[data-slot=collapsible-trigger]",
+        "name": "Button",
+        "text": "Says what it will do: show or hide."
+      },
+      {
+        "at": "[data-slot=collapsible-content]",
+        "name": "Details",
+        "text": "Opens in place and pushes the rest down."
+      }
+    ],
+    "open": "[data-slot=collapsible-trigger]"
+  },
+  "kbd": {
+    "name": "Keyboard key",
+    "line": "Shows a shortcut.",
+    "made": [
+      {
+        "at": "[data-slot=kbd-group]",
+        "name": "Combination",
+        "text": "Keys pressed together."
+      },
+      {
+        "at": "li:nth-child(2) [data-slot=kbd]",
+        "name": "Key",
+        "text": "The word printed on the key."
+      }
+    ]
+  },
+  "separator": {
+    "name": "Separator",
+    "line": "A line between groups.",
+    "made": [
+      {
+        "at": "[data-orientation=horizontal]",
+        "name": "Across",
+        "text": "Between two blocks."
+      },
+      {
+        "at": "[data-orientation=vertical]",
+        "name": "Down",
+        "text": "Between items in a row."
+      }
+    ]
+  },
+  "title-runs": {
+    "name": "Styled title",
+    "line": "Mixed weights in one title."
+  },
+  "stack": {
+    "name": "Stack",
+    "line": "One after another."
+  },
+  "grid": {
+    "name": "Grid",
+    "line": "Rows and columns."
+  },
+  "container": {
+    "name": "Container",
+    "line": "Holds the page width."
+  },
+  "resizable": {
+    "name": "Resizable panels",
+    "line": "The reader sets the split.",
+    "made": [
+      {
+        "at": "[data-slot=resizable-panel]",
+        "name": "Panel",
+        "text": "Give it a smallest size, so it never vanishes by accident."
+      },
+      {
+        "at": "[data-slot=resize-grip]",
+        "name": "Handle",
+        "text": "Drag it, or use the arrow keys."
+      }
+    ]
+  },
+  "scroll-area": {
+    "name": "Scroll area",
+    "line": "Scrolls inside a box.",
+    "made": [
+      {
+        "at": "[data-slot=scroll-area-viewport]",
+        "name": "Window",
+        "text": "Shows part of a longer list."
+      },
+      {
+        "at": "[aria-current]",
+        "name": "Content",
+        "text": "Whatever you put in it."
+      }
+    ]
+  },
+  "focus-return": {
+    "name": "Focus return",
+    "line": "Puts focus back where it was."
+  },
+  "keep-mounted": {
+    "name": "Keep mounted",
+    "line": "Hides a panel without tearing it down."
+  },
+  "keyboard-inset": {
+    "name": "Keyboard inset",
+    "line": "Measures the on-screen keyboard."
+  },
+  "swipe-dismiss-hook": {
+    "name": "Swipe to close",
+    "line": "Closes a phone sheet with a swipe."
+  },
+  "swipe-dismiss": {
+    "name": "Swipe gesture",
+    "line": "Follows the finger on a sheet."
+  },
+  "tap-away": {
+    "name": "Tap away",
+    "line": "Closes an open list on a tap outside."
+  },
+  "toast-reach": {
+    "name": "Toast reach",
+    "line": "Keeps toasts off your buttons."
+  },
+  "touch-overlay-phone": {
+    "name": "Touch hold, phone part",
+    "line": "The work behind touch hold."
+  },
+  "touch-overlay": {
+    "name": "Touch hold",
+    "line": "Stops the page sliding on a phone."
+  },
+  "use-isomorphic-layout-effect": {
+    "name": "Safe layout effect",
+    "line": "Measures without a server warning."
+  },
+  "use-phone": {
+    "name": "Phone check",
+    "line": "Says if the window is phone-sized."
+  },
+  "use-shortcut": {
+    "name": "Shortcut",
+    "line": "Runs an action from the keyboard."
+  }
+}
