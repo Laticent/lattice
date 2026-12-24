@@ -119,7 +119,7 @@ function boxOf(el: Element): Box {
 }
 /** The sides of every box a pin must not straddle: a pin stands in a panel or beside it. */
 function edgesOf(): Box[] {
-  const boxes = [...document.querySelectorAll("[role=dialog], [role=menu], [role=listbox], [data-slot=card], [data-slot=popover-content], [data-sonner-toast]")].map((el) => el.getBoundingClientRect())
+  const boxes = [...document.querySelectorAll("[role=dialog], [role=menu], [role=listbox], [data-slot=card], [data-slot=resizable-panel], [data-slot=popover-content], [data-sonner-toast]")].map((el) => el.getBoundingClientRect())
   return boxes.flatMap((b) => [
     { left: b.left, right: b.left + 1, top: b.top, bottom: b.bottom },
     { left: b.right - 1, right: b.right, top: b.top, bottom: b.bottom },

@@ -2328,8 +2328,8 @@ never turn "passed in headless" into "works on iOS."
   the element origin. On a bare page scrolled 150px, a tap sent to 644 landed at 494 (harness run 51550089123). The Studio
   does not scroll its document, so its probes have not shown it.
 - **Fix** — scroll the document to the top before each tap, and log `touchstart` with its `clientY`, so a miss names where
-  it landed. Sending `y + scrollY` works only while that stays inside the viewport; past it the driver answers "move
-  target out of bounds". The driver's first touch of a session can also be lost, so spend one on blank space.
+  it landed. Sending `y + scrollY` instead went out of bounds once the sum passed the viewport. The driver's first touches
+  of a session can also be lost: tap blank space until one is heard.
 - **Triggered by** — any `docs/scripts/ios-safari/` probe on a page whose document scrolls.
 
 ## The iOS Simulator's WebDriver taps never raise the software keyboard

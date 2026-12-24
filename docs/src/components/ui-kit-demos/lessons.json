@@ -604,17 +604,17 @@
         "text": "Names each column."
       },
       {
-        "at": "[data-slot=table-body] tr",
+        "at": "[data-slot=table-body] td",
         "name": "Row",
         "text": "One thing, read across."
       },
       {
-        "at": "[data-slot=table-body] tr:nth-child(2) td:nth-child(3)",
+        "at": "[data-slot=table-body] tr:nth-child(2) td:last-child",
         "name": "Number",
         "text": "Lined up on the right, so sizes compare by eye."
       },
       {
-        "at": "[data-slot=table-footer]",
+        "at": "[data-slot=table-footer] td",
         "name": "Total",
         "text": "Closes the table."
       }
@@ -729,7 +729,7 @@
     "line": "The reader sets the split.",
     "made": [
       {
-        "at": "[data-slot=resizable-panel]",
+        "at": "[data-slot=resizable-panel] .p-4",
         "name": "Panel",
         "text": "Give it a smallest size, so it never vanishes by accident."
       },
