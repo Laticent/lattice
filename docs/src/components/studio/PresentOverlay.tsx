@@ -78,6 +78,7 @@ import { buildStageDocument } from './studio-stage';
 // reader-facing lens switch that actually RESHAPES the deck (meet the reader where
 // they want to go) and real slide navigation (←/→/Space). The slide is the live
 // engine render.
+const __pg = (...a: unknown[]) => { const w = window as unknown as { __pg?: string[] }; (w.__pg ??= []).push([Math.round(performance.now()), ...a].join(' ')); };
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // Stable empty identities. Both feed memo/state comparisons that run on the audio thread —
@@ -810,6 +811,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// once `projected` has landed, so autoplay loses nothing by skipping the in-place swap.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: projection-landing upgrade; reads clamped/narrationAt/intent via refs by design.
 	React.useEffect(() => {
+		__pg('proj-upgrade', `playing=${playingRef.current}`, `auto=${autoplayRef.current}`);
 		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current) return;
 		setNarrationText(narrationAtRef.current(clamped));
 	}, [projected]);
@@ -1317,7 +1319,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
+		const liveBefore = want.live;
 		const step = playClaimStep(want, { narrationIdx: narration.idx, clamped, track: reader.track, playing: reader.playing, autoplay: autoplayRef.current, handOff: autoAdvanceRef.current || holdingRef.current });
+		__pg('playFor-eff', `want=${want.idx}`, `live=${liveBefore}`, `nidx=${narration.idx}`, `clamped=${clamped}`, `playing=${reader.playing}`, `trackSame=${reader.track === want.track}`, `auto=${autoplayRef.current}`, `step=${step}`);
 		if (step === 'wait') return;
 		playForRef.current = null;
 		if (step === 'replay') readerRef.current.play();
@@ -2111,6 +2115,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// the Play and rebuilds the reader under it. So remember which record and which track this
 			// Play was for; the effect after the reader replays it if either is replaced first (#904).
 			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track, live: false };
+			__pg('toggle-play', `nidx=${narrationIdxRef.current}`, `clampedRef=${clampedRef.current}`);
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}

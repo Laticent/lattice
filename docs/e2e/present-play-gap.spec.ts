@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // A Play pressed in the navigation gap still plays the slide that is up.
@@ -24,6 +25,20 @@ test('Play pressed in the same task as Next reads the slide the move lands on', 
 		(d.querySelector('[aria-label="Play the presentation"]') as HTMLElement).click();
 	});
 
-	await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
-	await expect(dialog.getByText(SPOKEN).first()).toBeVisible();
+	const dump = async (tag: string) => {
+		const log = (await page.evaluate(() => (window as unknown as { __pg?: string[] }).__pg ?? [])).join('\n');
+		// The gap ordering: the claim's effect ran while autoplay was still off (an earlier commit's effects after the press).
+		if (tag === 'FAIL' || /playFor-eff want=\S+ live=false .* auto=false/.test(log)) {
+			console.log(`PG${tag}\n${log}\nPGEND`);
+			fs.writeFileSync(test.info().outputPath(`pg-${tag}.log`), log);
+		}
+	};
+	try {
+		await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
+		await expect(dialog.getByText(SPOKEN).first()).toBeVisible();
+	} catch (e) {
+		await dump('FAIL');
+		throw e;
+	}
+	await dump('GAP');
 });
