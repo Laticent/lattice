@@ -20,6 +20,15 @@ final class Press: XCTestCase {
 // `LT_RESULT` line for run.mjs. The link sits in a frame that ignores the pointer, so the touch lands on the page's
 // holder at the link's point, as a finger's does.
 final class HoldLink: XCTestCase {
+    // xcodebuild may not echo a UI test's prints, so each line also goes to LT_OUT, a host path the Simulator can write.
+    func report(_ line: String) {
+        print(line)
+        if let out = ProcessInfo.processInfo.environment["LT_OUT"], let data = (line + "\n").data(using: .utf8) {
+            if let h = FileHandle(forWritingAtPath: out) { h.seekToEndOfFile(); h.write(data); h.closeFile() }
+            else { FileManager.default.createFile(atPath: out, contents: data) }
+        }
+    }
+
     func testHoldLink() throws {
         let env = ProcessInfo.processInfo.environment
         let label = env["LT_LINK"] ?? ""
@@ -27,6 +36,11 @@ final class HoldLink: XCTestCase {
         let ms = Double(env["LT_MS"] ?? "") ?? 1500
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.activate()
+        // Safari's own first-run tip ("View Bookmarks, Share Menu, and Open Tabs") can sit over the page.
+        for name in ["Close", "Dismiss"] {
+            let close = safari.buttons[name].firstMatch
+            if close.exists && close.isHittable { close.tap() }
+        }
         let link = safari.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
         // A phone shows one pane at a time: open the preview when the link is not on screen yet.
         if !link.waitForExistence(timeout: 60) {
@@ -34,17 +48,17 @@ final class HoldLink: XCTestCase {
             if preview.exists { preview.tap() }
         }
         guard link.waitForExistence(timeout: 60) else {
-            print("LT_RESULT link=missing")
+            report("LT_RESULT link=missing")
             return
         }
         let f = link.frame
-        print("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
+        report("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
         let point = link.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         point.press(forDuration: ms / 1000)
         let bubble = safari.staticTexts.matching(NSPredicate(format: "label == %@", tip)).firstMatch.waitForExistence(timeout: 2)
         let menu = ["Copy", "Look Up", "Translate", "Select All"].filter { name in
             safari.menuItems[name].exists || safari.buttons[name].exists
         }
-        print("LT_RESULT link=found bubble=\(bubble) menu=\(menu.joined(separator: "|"))")
+        report("LT_RESULT link=found bubble=\(bubble) menu=\(menu.joined(separator: "|"))")
     }
 }

@@ -2603,15 +2603,18 @@ async function linkTapPhone(k, base, result) {
 async function linkTapStudioXcui(k, id) {
 	// Ending a session closes its tab (run 51510375437 showed Safari's start page), so the page is opened in plain
 	// Safari: a seed page on the test server writes the link deck as the welcome deck's edited source (studio-store.ts
-	// SRC_PREFIX) and the settings seed-settings.js writes, then opens the Studio on that deck.
+	// SRC_PREFIX, JSON-encoded as the store reads it: run 51518596374 wrote it raw and got the built-in deck) and the
+	// settings seed-settings.js writes, then opens the Studio on that deck.
 	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
 	const deck = ['---', 'marp: true', '---', '', '## [A web page](https://example.com/docs)', ''].join('\n');
 	const seed = `<!doctype html><meta charset="utf-8"><script>${fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8')}
-try{localStorage.setItem('lattice-studio-src-welcome',${JSON.stringify(deck)});localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:0}));}catch(e){}
+try{localStorage.setItem('lattice-studio-src-welcome',JSON.stringify(${JSON.stringify(deck)}));localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:0}));}catch(e){}
 location.replace('/studio/?deck=welcome');</script>`;
 	fs.writeFileSync(path.join(here, '..', '..', 'dist', 'lt-seed.html'), seed);
 	execFileSync('xcrun', ['simctl', 'openurl', UDID, `${BASE}/lt-seed.html`], { timeout: 60000, stdio: 'ignore' });
-	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'A web page', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500' };
+	const outFile = path.join(OUT, 'xcui-result.txt');
+	fs.rmSync(outFile, { force: true });
+	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'A web page', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500', TEST_RUNNER_LT_OUT: outFile };
 	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
 	let out = '';
 	try {
@@ -2620,7 +2623,12 @@ location.replace('/studio/?deck=welcome');</script>`;
 		out = `${e.stdout || ''}${e.stderr || ''}`;
 	}
 	deviceShot('7-studio-preview-real-hold');
+	try {
+		out += `\n${fs.readFileSync(outFile, 'utf8')}`;
+	} catch {}
 	const line = (out.match(/LT_RESULT [^\n]*/) || ['LT_RESULT none'])[0];
+	// xcodebuild's own word when the test printed no result: why it never pressed (run 51518596374 said nothing).
+	if (!/LT_RESULT /.test(out)) console.log(`${LABEL}: xcodebuild said: ${out.split('\n').filter((l) => /error|fail|Test Case|LT_|Testing/i.test(l)).slice(-15).join(' / ')}`);
 	const frame = (out.match(/LT_LINK_FRAME [^\n]*/) || [''])[0];
 	console.log(`${LABEL}: ${line} ${frame}`);
 	k.add('studio preview, real press: the link is there to press', /link=found/.test(line), line);
