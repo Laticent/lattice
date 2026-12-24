@@ -30,6 +30,8 @@ final class HoldLink: XCTestCase {
     }
 
     func testHoldLink() throws {
+        // A gesture XCTest cannot synthesize is a recorded failure, not the end: the result line is still written.
+        continueAfterFailure = true
         let env = ProcessInfo.processInfo.environment
         let label = env["LT_LINK"] ?? ""
         let tip = env["LT_TIP"] ?? ""
@@ -54,23 +56,27 @@ final class HoldLink: XCTestCase {
         // The owner's case: the slide pinch-zoomed (396% on the recording), centred on the link so it stays on screen.
         let zoom = Double(env["LT_ZOOM"] ?? "") ?? 1
         if zoom > 1 {
-            // XCTest refuses to pinch an element too small to hold two fingers ("maximum possible scale 1.00" on the
-            // 63×12 pt link, run 51567812545), so pinch the smallest element at least 200×120 pt that holds the link:
-            // the slide or the preview pane, whose holder owns the pinch (lib/preview-zoom.ts).
-            let c = CGPoint(x: link.frame.midX, y: link.frame.midY)
-            var best: XCUIElement? = nil
-            var area = CGFloat.greatestFiniteMagnitude
-            for el in safari.webViews.firstMatch.descendants(matching: .any).allElementsBoundByIndex.prefix(400) {
-                let f = el.frame
-                if f.contains(c) && f.width >= 200 && f.height >= 120 && f.width * f.height < area {
-                    best = el
-                    area = f.width * f.height
-                }
-            }
-            let target = best ?? safari.webViews.firstMatch
+            // XCTest refuses to pinch an element too small for two fingers (the 63×12 pt link: "maximum possible scale
+            // 1.00", run 51567812545), and walking every element to find a bigger one failed (run 51582264796). The
+            // slide's frame is a web view of its own inside the page's, the slide's size: pinch that. The holder owns
+            // the pinch (lib/preview-zoom.ts).
+            let page = safari.webViews.firstMatch
+            let slide = page.webViews.firstMatch
+            let target = slide.exists && slide.frame.width >= 120 ? slide : page
             report("LT_PINCH_ON \(Int(target.frame.minX)),\(Int(target.frame.minY)),\(Int(target.frame.width)),\(Int(target.frame.height))")
             target.pinch(withScale: CGFloat(zoom), velocity: 1.5)
             sleep(1)
+            // Then pan, as the owner did, so the link sits mid-screen: one finger drags the zoomed slide.
+            let screen = safari.frame
+            let lf = link.frame
+            let dx = screen.midX - lf.midX
+            let dy = screen.midY - lf.midY
+            if abs(dx) > 20 || abs(dy) > 20 {
+                let from = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                let to = from.withOffset(CGVector(dx: dx, dy: dy))
+                from.press(forDuration: 0.05, thenDragTo: to)
+                sleep(1)
+            }
         }
         let f = link.frame
         report("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
