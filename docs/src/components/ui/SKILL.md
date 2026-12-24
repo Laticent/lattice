@@ -95,7 +95,7 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 
   | Title case: it names something | Sentence case: it says something |
   |---|---|
-  | Button, menu item, tab: "Save Changes" | Checkbox or switch label: "Show line numbers" |
+  | Button, menu item, tab: "Save Changes" | Checkbox or switch label, always, even a short one: "Dark mode", "Show line numbers" |
   | Icon button, both its `aria-label` and its tooltip: "Print Report" | Placeholder, in a field or a `select`: "Choose a view" |
   | Field label, group name: "Time Zone" | Help under a field, error, toast: "Changes saved" |
   | Choice in a list: "Match System" | Dialog title that asks: "Delete this project?" |
