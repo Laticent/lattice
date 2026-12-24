@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-24T22:13:05Z
+updated: 2026-12-24T22:25:25Z
 budget: 1 agent run (Opus), the proof-plan checker
 goal: 0 old-name lines outside the allowlist on PR 1
 waits_on: none
