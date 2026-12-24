@@ -95,7 +95,7 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
   .kit-spot.line, .kit-row.last .kit-spot { width: 100%; flex-basis: 100%; }
 }
 /* A phone held sideways: the panel stands beside the app, as on a desktop, and is no taller than the screen. */
-@media (min-width: 641px) and (max-width: 1000px) and (max-height: 500px) {
+@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) {
   .kit-app { grid-template-columns: minmax(0, 1fr) 304px; }
   .kit-canvas { gap: 16px; padding-top: 14px; }
   .kit-canvas h1 { font-size: 1.5rem; }
@@ -110,8 +110,19 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
   .kit-why .foot { flex-wrap: nowrap; }
   .kit-why .foot > * { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 0.9375rem; white-space: nowrap; }
 }
+@media (min-width: 600px) and (max-width: 640px) and (max-height: 500px) {
+  .kit-why { top: 56px; height: calc(100dvh - 56px); }
+}
+@container app (max-width: 340px) {
+  .kit-window { padding-inline: 20px; }
+}
+/* Smaller still: no room for two columns, and a panel that stayed would cover the app. */
+@media (max-width: 599px) and (max-height: 500px) {
+  .kit-spot { scroll-margin-bottom: 24px; }
+  .kit-why { position: static; }
+}
 /* A short phone: a smaller title and panel, so a whole part still fits above it. */
-@media (max-width: 640px) and (max-height: 700px) {
+@media (max-width: 640px) and (min-height: 501px) and (max-height: 700px) {
   .kit-canvas { padding-top: 18px; }
   .kit-canvas h1 { font-size: 1.5rem; }
   .kit-spot { scroll-margin: 40px 0 345px; }
