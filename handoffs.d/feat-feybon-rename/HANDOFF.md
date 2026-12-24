@@ -2,14 +2,14 @@
 title: 🏷️ Feybon rename · session A (S0, S7)
 owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
 branch: feat/feybon-rename
-pr: none yet
+pr: 4534
 role: worker
 desk: none
 tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-24T20:57:56Z
+updated: 2026-12-24T20:59:10Z
 budget: 1 agent run (Opus), the proof-plan checker
 goal: 0 old-name lines outside the allowlist on PR 1
 waits_on: none
