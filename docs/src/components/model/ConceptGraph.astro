@@ -53,8 +53,10 @@ import ConceptLattice from './ConceptLattice.astro';
 <style>
   .cg { margin: 0 0 1rem; }
 
-  .cg-stage { position: relative; height: clamp(560px, 62vh, 620px); display: grid; place-items: center;
-    overflow: hidden; touch-action: none; cursor: grab;
+  /* Height tracks width too (110vw), so a phone's small cloud does not float in a mostly empty box. pan-y: a
+     vertical swipe scrolls the page and a sideways drag orbits, so the stage never traps the page on touch. */
+  .cg-stage { position: relative; height: clamp(400px, min(62vh, 110vw), 620px); display: grid; place-items: center;
+    overflow: hidden; touch-action: pan-y; cursor: grab;
     border-radius: 14px; background: radial-gradient(120% 84% at 50% 30%, var(--bg-alt) 0%, transparent 70%); }
   .cg-stage:active { cursor: grabbing; }
   /* Edges and nodes are two sibling 3D layers under a FLAT scene, so each is its own 3D rendering context:
@@ -69,7 +71,9 @@ import ConceptLattice from './ConceptLattice.astro';
   /* Nodes + edges are built in JS (createElement), so they never carry Astro's
      scope hash — anchor under the scoped .cg-graph and mark the dynamic subtree
      :global() so the card/edge chrome actually applies. */
-  .cg-graph :global(.cg-gnode) { position: absolute; top: 0; left: 0; transform-style: preserve-3d; white-space: nowrap;
+  /* transform-origin 0 0: the card's center sits on its graph point through the billboard turn (a centered origin
+     would swing it off its edges' ends by its own half-size). */
+  .cg-graph :global(.cg-gnode) { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; white-space: nowrap;
     will-change: transform, opacity; display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 8px 13px; border-radius: 11px; background: var(--bg); border: 1.5px solid var(--border);
     box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--text-heading) 50%, transparent); }
@@ -194,7 +198,10 @@ import ConceptLattice from './ConceptLattice.astro';
       graph!.style.transform = edges!.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${zoom})`;
       for (const id in NODES) { const n = NODES[id], q = gpos(n, p);
         n.el!.style.opacity = String(n.keep ? 1 : (1 - p) * (1 - p));
-        n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%) scale(${id === 'layout' ? 1 + p * 0.15 : 1})`; }
+        // counter-rotate (billboard) so a card always faces the viewer: past 90° of orbit it would show its back, mirrored.
+        // translateZ(12px) lifts it toward the viewer, so an engine that depth-sorts the two layers together (Gecko's hit
+        // test does) still finds the card, not an edge, over its label (concept-graph-edges.spec.ts).
+        n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) rotateY(${-ry}deg) rotateX(${-rx}deg) translateZ(12px) scale(${id === 'layout' ? 1 + p * 0.15 : 1}) translate(-50%,-50%)`; }
       for (const e of edgeEls) { const A = gpos(NODES[e.a], p), B = gpos(NODES[e.b], p);
         const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.hypot(dx, dy, dz), lenXZ = Math.hypot(dx, dz);
         e.el.style.width = len + 'px';
@@ -211,12 +218,14 @@ import ConceptLattice from './ConceptLattice.astro';
 
     addEventListener('resize', () => { measure(); render(); recenter(); }, { passive: true });
 
-    // drag to orbit — suspend page scroll while dragging on touch
-    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; stage.setPointerCapture(e.pointerId); });
+    // drag to orbit; on touch only a sideways drag orbits (pan-y gives vertical swipes to the page)
+    // pointercancel means the browser took the touch as a page scroll: undo the few moves it sent first.
+    let rx0 = rx, ry0 = ry;
+    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; rx0 = rx; ry0 = ry; stage.setPointerCapture(e.pointerId); });
     stage.addEventListener('pointermove', (e: PointerEvent) => { if (!down) return; ry += (e.clientX - lx) * 0.4; rx += (e.clientY - ly) * 0.4; lx = e.clientX; ly = e.clientY; render(); });
     const up = () => { down = false; };
-    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-    stage.addEventListener('touchmove', (e: TouchEvent) => { if (down) e.preventDefault(); }, { passive: false });
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', () => { up(); rx = rx0; ry = ry0; render(); });
 
     drill.addEventListener('input', () => { p = +drill.value / 100; render(); });
     orbitBtn.addEventListener('click', () => { auto = !auto; orbitBtn.textContent = (auto ? '⏸' : '▶') + ' Orbit'; orbitBtn.setAttribute('aria-pressed', String(auto)); });

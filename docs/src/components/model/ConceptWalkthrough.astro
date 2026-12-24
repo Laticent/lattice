@@ -18,16 +18,26 @@
  * translate3d/rotate3d); only transforms/opacity animate; scroll progress is
  * written once per rAF. prefers-reduced-motion → static slide, graph skipped.
  * The 2D ConceptLattice below remains the no-JS fallback.
+ *
+ * First paint is Act 1: the server draws the graph's opening pose (nodes, edges, caption) and the CSS keeps the slide
+ * hidden, so nothing waits on the script. Before, the markup showed the slide and the script swapped it out, which
+ * flashed the slide for ~100 ms on load.
  */
+import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './concept-walkthrough-graph';
 ---
 
 <section class="cw" aria-label="The concept lattice as a 3D graph that, on scroll, drills into the Layout node and becomes a slide exploding into its Frame, Cell, and Tile composition across five depth planes." data-cw>
   <div class="cw-sticky">
     <div class="cw-stage" data-stage>
 
-      <!-- Act 1: the concept-lattice constellation (nodes + edges built in JS) -->
+      <!-- Act 1: the concept-lattice constellation (opening pose drawn here; the script animates it) -->
       <div class="cw-gscene" data-gscene>
-        <div class="cw-graph" data-graph></div>
+        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the nodes and edges: it
+             shifted every one but the first (Purpose) 12px off its graph point (as in ConceptGraph.astro). -->
+        <div class="cw-graph not-content" data-graph>
+          {NODES.map((n) => <div class={`cw-gnode ${n.c}`} data-node={n.id} style={nodeStyle(n, 0, OPEN_RX, OPEN_RY)}><b>{n.l}</b><span>{n.s}</span></div>)}
+          {EDGES.map((e) => <div class={`cw-gedge ${e.kind}`} data-edge style={edgeStyle(e, 0)}></div>)}
+        </div>
       </div>
 
       <!-- Act 2: the slide -->
@@ -54,13 +64,12 @@
 
     </div>
     <div class="cw-controls">
-      <p class="cw-cap" data-cap>
-        <span class="cw-cap-lead">Scroll</span> — the concept lattice drills into <b>Layout</b>, which becomes the slide.
-      </p>
+      <!-- the opening caption: Act 1's, or under reduced motion (a static slide) the slide's; the script takes over -->
+      <p class="cw-cap" data-cap><span class="cw-cap-open" set:html={CAPS[0]} /><span class="cw-cap-still" set:html={CAPS[2]} /></p>
       <div class="cw-bar">
         <label class="cw-ctl">
           <span>Explode</span>
-          <input type="range" min="0" max="100" value="0" step="1" data-slider aria-label="Explode the slide into its z-plane layers" />
+          <input type="range" min="0" max="100" value="92" step="1" data-slider aria-label="Explode the slide into its z-plane layers" />
         </label>
         <button type="button" class="cw-reset" data-reset>Reset</button>
         <span class="cw-hint">drag to orbit</span>
@@ -71,7 +80,10 @@
 
 <style>
   .cw { position: relative; height: 340vh; margin: 0 0 1rem; }
-  .cw-sticky { position: sticky; top: 0; height: 100vh; box-sizing: border-box;
+  /* Pin below Starlight's header and its mobile "On this page" bar, or the top of
+     the stage (Act 1's top row of nodes) sits under that chrome on a phone. */
+  .cw-sticky { --cw-chrome: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+    position: sticky; top: var(--cw-chrome); height: calc(100svh - var(--cw-chrome)); box-sizing: border-box;
     padding-top: clamp(20px, 7vh, 84px); padding-bottom: 24px;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     gap: clamp(16px, 3vh, 40px); overflow: hidden;
@@ -80,34 +92,41 @@
   /* Shared stage: both acts overlay here and crossfade. Reserves room below the
      16:9 slide for the exploded model + graph spread. font-size tracks width so
      all slide content scales in em. */
-  .cw-stage { position: relative; width: min(460px, 74vw);
-    height: calc(min(460px, 74vw) * 0.5625 + clamp(90px, 16vh, 160px));
-    font-size: min(11px, 1.78vw); touch-action: none; }
+  .cw-stage { --cw-w: min(460px, 74vw); position: relative; width: var(--cw-w);
+    height: calc(var(--cw-w) * 0.5625 + clamp(90px, 16vh, 160px));
+    font-size: min(11px, 1.78vw); touch-action: pan-y; }
 
   .cw-gscene, .cw-scene { position: absolute; inset: 0; will-change: opacity; }
   .cw-gscene { display: grid; place-items: center; perspective: 1600px; perspective-origin: 50% 44%; }
-  .cw-scene { perspective: 1400px; perspective-origin: 50% 38%; }
+  /* The page opens on Act 1, so the slide starts hidden here, not when the script runs (that flashed it on load). */
+  .cw-scene { perspective: 1400px; perspective-origin: 50% 38%; opacity: 0; pointer-events: none; }
 
   /* ---- Act 1: the graph constellation ---- */
-  .cw-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform; }
-  .cw-gnode { position: absolute; top: 0; left: 0; transform-style: preserve-3d; white-space: nowrap;
+  /* The opening pose, as the script's first frame draws it (OPEN_RX, OPEN_RY): fitScale() of the stage width, which
+     tan(atan2()) turns into a number (in every browser at the site's floor: Chrome 111, Safari 16.4, Firefox 128). */
+  .cw-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform;
+    transform: rotateX(-8deg) rotateY(18deg) scale(clamp(0.4, tan(atan2(var(--cw-w), 620px)), 0.8)); }
+  /* The card and edge rules anchor under the scoped .cw-graph and mark the subtree :global(), as ConceptGraph.astro
+     does for its JS-built nodes; these are server-drawn, and the rules hold either way. */
+  /* transform-origin 0 0 keeps the card's center on its graph point through the billboard turn (see the script). */
+  .cw-graph :global(.cw-gnode) { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; white-space: nowrap;
     will-change: transform, opacity; display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 7px 12px; border-radius: 10px; background: var(--bg); border: 1.5px solid var(--border);
     box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--text-heading) 50%, transparent); }
-  .cw-gnode b { font: 700 13px/1.1 var(--sl-font-system, serif); color: var(--text-heading); }
-  .cw-gnode span { font: 600 8px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
-  .cw-gnode.axis b { color: var(--text-body); }
-  .cw-gnode.form { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft);
+  .cw-graph :global(.cw-gnode b) { font: 700 13px/1.1 var(--sl-font-system, serif); color: var(--text-heading); }
+  .cw-graph :global(.cw-gnode span) { font: 600 8px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
+  .cw-graph :global(.cw-gnode.axis b) { color: var(--text-body); }
+  .cw-graph :global(.cw-gnode.form) { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft);
     box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--accent) 55%, transparent); }
-  .cw-gnode.form b { color: var(--accent); }
-  .cw-gnode.join { background: var(--accent); border-color: var(--accent); }
-  .cw-gnode.join b { color: var(--on-accent); } .cw-gnode.join span { color: color-mix(in srgb, var(--on-accent) 75%, transparent); }
-  .cw-gnode.noun { border-style: dashed; }
-  .cw-gedge { position: absolute; top: 0; left: 0; height: 2px; transform-origin: 0 50%; border-radius: 2px;
+  .cw-graph :global(.cw-gnode.form b) { color: var(--accent); }
+  /* --text-muted on --accent-soft is under 4.5:1 on 17 of 36 palette x mode pairs; --text-body clears all 36 (ConceptGraph.astro). */
+  .cw-graph :global(.cw-gnode.form span) { color: var(--text-body); }
+  .cw-graph :global(.cw-gnode.noun) { border-style: dashed; }
+  .cw-graph :global(.cw-gedge) { position: absolute; top: 0; left: 0; height: 2px; transform-origin: 0 50%; border-radius: 2px;
     will-change: transform, opacity;
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 16%, transparent)); }
-  .cw-gedge.struct { background: linear-gradient(90deg, color-mix(in srgb, var(--muted-mark) 60%, transparent), color-mix(in srgb, var(--muted-mark) 14%, transparent)); }
-  .cw-gedge.ortho { height: 1px; background: repeating-linear-gradient(90deg, var(--muted-mark) 0 5px, transparent 5px 11px); }
+  .cw-graph :global(.cw-gedge.struct) { background: linear-gradient(90deg, color-mix(in srgb, var(--muted-mark) 60%, transparent), color-mix(in srgb, var(--muted-mark) 14%, transparent)); }
+  .cw-graph :global(.cw-gedge.ortho) { height: 1px; background: repeating-linear-gradient(90deg, var(--muted-mark) 0 5px, transparent 5px 11px); }
 
   /* ---- Act 2: the slide (z-plane stack) ---- */
   .cw-stack { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 16 / 9; transform-style: preserve-3d;
@@ -156,6 +175,7 @@
     font: 400 14px/1.5 var(--sl-font-system, serif); color: var(--text-body); }
   .cw-cap-lead { font-weight: 700; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
   .cw-cap b { color: var(--text-heading); }
+  .cw-cap-still { display: none; }
   .cw-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
     background: color-mix(in srgb, var(--bg-alt) 88%, transparent); border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; }
   .cw-ctl { display: flex; align-items: center; gap: 10px;
@@ -168,15 +188,33 @@
   .cw-hint { font: 600 10px/1 var(--sl-font-system-mono, monospace); color: var(--text-muted); opacity: .8; }
   @media (max-width: 520px) { .cw-hint { display: none; } }
 
+  /* A short screen (a phone held sideways) cannot pin the stage plus its caption and controls below the site
+     chrome: the graph spilled over the caption. There the hero flows in place, as under reduced motion; the
+     graph shows, and the Explode slider still brings in the slide. */
+  @media (max-height: 520px) {
+    .cw { height: auto; }
+    .cw-sticky { position: static; height: auto; }
+    /* and the stage shrinks to fit the height left under the chrome (100px for its spread below the slide) */
+    .cw-stage { --cw-w: min(460px, 74vw, calc((100svh - var(--cw-chrome) - 100px) * 1.6));
+      width: var(--cw-w); height: calc(var(--cw-w) * 0.5625 + 90px); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .cw { height: auto; }
     .cw-sticky { position: static; height: auto; padding: 2rem 0; }
     .cw-gscene { display: none; }
+    /* the static slide shows half-exploded, as the script sets it */
+    .cw-scene { opacity: 1; pointer-events: auto; }
+    .cw-cap-open { display: none; }
+    .cw-cap-still { display: inline; }
+    .cw-stack { --p: 0.55; --ry: 34.3deg; }
     .cw-layer, .cw-stack { will-change: auto; }
   }
 </style>
 
 <script>
+  import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, fitScale, graphTransform, nodeStyle } from './concept-walkthrough-graph';
+
   function initWalkthrough() {
     const root = document.querySelector('[data-cw]') as HTMLElement | null;
     if (!root || root.dataset.cwInit) return;
@@ -191,29 +229,10 @@
     const cap = root.querySelector('[data-cap]') as HTMLElement | null;
     if (!gscene || !graph || !scene || !stack || !stage || !slider || !reset || !cap) return;
 
-    // --- the concept lattice (base position + drill target; `keep` survives the drill) ---
-    type N = { l: string; s: string; c: string; keep: boolean; x: number; y: number; z: number; dx: number; dy: number; dz: number; el?: HTMLElement };
-    const NODES: Record<string, N> = {
-      purpose:   { l: 'Purpose', s: 'the point', c: 'axis', keep: false, x: -250, y: -150, z: -10, dx: -380, dy: -240, dz: -40 },
-      layout:    { l: 'Layout', s: 'the join', c: 'form', keep: true, x: -80, y: -158, z: 40, dx: 0, dy: -150, dz: 60 },
-      content:   { l: 'Content', s: 'what fills it', c: 'axis', keep: false, x: 95, y: -150, z: -10, dx: 320, dy: -230, dz: -40 },
-      theme:     { l: 'Theme', s: 'the look', c: 'axis', keep: false, x: 255, y: -145, z: -35, dx: 450, dy: -150, dz: -60 },
-      frame:     { l: 'Frame', s: 'slicer', c: 'noun', keep: true, x: -165, y: 35, z: -140, dx: 0, dy: -20, dz: -150 },
-      cell:      { l: 'Cell', s: 'slot', c: 'noun', keep: true, x: -35, y: 100, z: -25, dx: 0, dy: 40, dz: -15 },
-      tile:      { l: 'Tile', s: 'filler', c: 'noun', keep: true, x: 80, y: 155, z: 85, dx: 0, dy: 100, dz: 120 },
-      bucket:    { l: 'Bucket', s: 'grouping', c: 'group', keep: false, x: 255, y: 80, z: -75, dx: 450, dy: 150, dz: -90 },
-    };
-    const EDGES: [string, string, string][] = [
-      ['purpose', 'layout', 'ortho'], ['layout', 'content', 'ortho'], ['content', 'theme', 'ortho'],
-      ['layout', 'frame', 'struct'], ['layout', 'cell', 'struct'], ['layout', 'tile', 'struct'],
-      ['frame', 'cell', 'struct'], ['cell', 'tile', 'struct'], ['tile', 'cell', 'struct'],
-      ['layout', 'purpose', 'join'], ['layout', 'theme', 'join'], ['layout', 'bucket', 'join'],
-    ];
-    for (const id in NODES) {
-      const n = NODES[id]; const d = document.createElement('div');
-      d.className = 'cw-gnode ' + n.c; d.innerHTML = `<b>${n.l}</b><span>${n.s}</span>`; n.el = d; graph.appendChild(d);
-    }
-    const edgeEls = EDGES.map(([a, b, kind]) => { const e = document.createElement('div'); e.className = 'cw-gedge ' + kind; graph.appendChild(e); return { a, b, kind, el: e }; });
+    // the server drew the nodes and edges in their opening pose; pick them up to animate
+    const nodeEls = NODES.map((n) => ({ n, el: graph.querySelector(`[data-node="${n.id}"]`) as HTMLElement }));
+    const edgeNodes = graph.querySelectorAll<HTMLElement>('[data-edge]');
+    const edgeEls = EDGES.map((e, i) => ({ e, el: edgeNodes[i] }));
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode: 'scroll' | 'manual' = reduce ? 'manual' : 'scroll';
@@ -221,26 +240,29 @@
     let yaw = 0, pitch = 0;     // drag-orbit offsets
     let idle = 0;               // gentle idle turn of the graph at the top
     let gscaleBase = 0.74;      // graph fit-scale, tracks the stage width (set in measure)
-    const measure = () => { gscaleBase = Math.max(0.4, Math.min(0.8, stage!.clientWidth / 620)); };
+    const sticky = root.querySelector('.cw-sticky') as HTMLElement;
+    let pin = 0, stickyH = innerHeight;   // the pinned box's top + height (set in measure)
+    const measure = () => {
+      gscaleBase = fitScale(stage!.clientWidth);
+      pin = parseFloat(getComputedStyle(sticky).top) || 0; stickyH = sticky.offsetHeight;
+    };
     if (reduce) slider.value = '55';
 
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
     const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
     const ease = (a: number) => (a < 0.5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2);
-    const gpos = (n: N, d: number) => ({ x: n.x + (n.dx - n.x) * d, y: n.y + (n.dy - n.y) * d, z: n.z + (n.dz - n.z) * d });
 
+    // Progress through the pinned run: 0 when the stage pins below the site chrome,
+    // 1 when it unpins (the sticky box's own top and height, not the viewport's).
     function scrollS() {
       const r = root!.getBoundingClientRect();
-      const track = r.height - innerHeight;
-      return clamp(track > 0 ? -r.top / track : 0);
+      const track = r.height - stickyH;
+      // No pinned run to scroll through (a short screen lets the hero flow, see the CSS): stay on Act 1, or a
+      // sub-pixel track would read any scroll as the end and show the slide.
+      return clamp(track > 1 ? (pin - r.top) / track : 0);
     }
 
-    let phase = -1;
-    const CAPS = [
-      '<span class="cw-cap-lead">Scroll</span> — the concept lattice, a 3D map of the model. Keep scrolling to drill into <b>Layout</b>.',
-      '<span class="cw-cap-lead">Drilling in</span> — the other decisions fall away; <b>Layout</b> opens into <b>Frame · Cell · Tile</b>.',
-      '<span class="cw-cap-lead">The slide</span> — those layers are a real slide’s z-planes, assembling into one composed slide.',
-    ];
+    let phase = 0;   // the markup opens on CAPS[0]
     function setCap(i: number) { if (i !== phase) { phase = i; cap!.innerHTML = CAPS[i]; } }
 
     function render() {
@@ -264,16 +286,11 @@
       gscene!.style.opacity = String(gop);
       gscene!.style.pointerEvents = gop > 0.5 ? 'auto' : 'none';
       const gz = gscaleBase * (1 + gd * 0.5);   // zoom in while drilling (fit-scaled to stage)
-      graph!.style.transform = `rotateX(${-8 + pitch}deg) rotateY(${18 + gd * 30 + yaw + idle}deg) scale(${gz})`;
+      const grx = OPEN_RX + pitch, gry = OPEN_RY + gd * 30 + yaw + idle;
+      graph!.style.transform = graphTransform(grx, gry, gz);
       if (gop > 0.001) {
-        for (const id in NODES) { const n = NODES[id], q = gpos(n, gd);
-          n.el!.style.opacity = String(n.keep ? 1 : (1 - gd) * (1 - gd));
-          n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%)`; }
-        for (const e of edgeEls) { const A = gpos(NODES[e.a], gd), B = gpos(NODES[e.b], gd);
-          const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.hypot(dx, dy, dz), lenXZ = Math.hypot(dx, dz);
-          e.el.style.width = len + 'px';
-          e.el.style.transform = `translate3d(${A.x}px,${A.y}px,${A.z}px) rotateY(${Math.atan2(-dz, dx) * 180 / Math.PI}deg) rotateZ(${Math.atan2(dy, lenXZ) * 180 / Math.PI}deg)`;
-          e.el.style.opacity = String(e.kind === 'struct' ? (0.45 + 0.55 * gd) : (1 - gd)); }
+        for (const { n, el } of nodeEls) Object.assign(el.style, nodeStyle(n, gd, grx, gry));
+        for (const { e, el } of edgeEls) Object.assign(el.style, edgeStyle(e, gd));
       }
 
       // Act 2 — slide
@@ -286,7 +303,9 @@
 
     let ticking = false;
     const schedule = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; render(); }); };
-    if (!reduce) addEventListener('scroll', () => { if (mode === 'scroll') schedule(); }, { passive: true });
+    // Scrolling always hands control back to the page: the slider is a detour, not a
+    // one-way door, so scrolling up after using it returns to the graph.
+    if (!reduce) addEventListener('scroll', () => { mode = 'scroll'; schedule(); }, { passive: true });
     addEventListener('resize', () => { measure(); schedule(); }, { passive: true });
     measure();
 
@@ -301,11 +320,14 @@
 
     // drag to orbit — both acts share the offsets
     let down = false, lx = 0, ly = 0;
-    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; stage.setPointerCapture(e.pointerId); });
+    // pointercancel means the browser took the touch as a page scroll (touch-action: pan-y): undo the few moves it
+    // sent first, or every scroll swipe over the stage would tilt the graph a little more.
+    let yaw0 = 0, pitch0 = 0;
+    stage.addEventListener('pointerdown', (e: PointerEvent) => { down = true; lx = e.clientX; ly = e.clientY; yaw0 = yaw; pitch0 = pitch; stage.setPointerCapture(e.pointerId); });
     stage.addEventListener('pointermove', (e: PointerEvent) => { if (!down) return; yaw += (e.clientX - lx) * 0.4; pitch += (e.clientY - ly) * 0.4; lx = e.clientX; ly = e.clientY; schedule(); });
     const up = () => { down = false; };
-    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-    stage.addEventListener('touchmove', (e: TouchEvent) => { if (down) e.preventDefault(); }, { passive: false });
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', () => { up(); yaw = yaw0; pitch = pitch0; schedule(); });
 
     render();
   }
