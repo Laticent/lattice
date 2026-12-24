@@ -54,7 +54,22 @@ final class HoldLink: XCTestCase {
         // The owner's case: the slide pinch-zoomed (396% on the recording), centred on the link so it stays on screen.
         let zoom = Double(env["LT_ZOOM"] ?? "") ?? 1
         if zoom > 1 {
-            link.pinch(withScale: CGFloat(zoom), velocity: 1.5)
+            // XCTest refuses to pinch an element too small to hold two fingers ("maximum possible scale 1.00" on the
+            // 63×12 pt link, run 51567812545), so pinch the smallest element at least 200×120 pt that holds the link:
+            // the slide or the preview pane, whose holder owns the pinch (lib/preview-zoom.ts).
+            let c = CGPoint(x: link.frame.midX, y: link.frame.midY)
+            var best: XCUIElement? = nil
+            var area = CGFloat.greatestFiniteMagnitude
+            for el in safari.webViews.firstMatch.descendants(matching: .any).allElementsBoundByIndex.prefix(400) {
+                let f = el.frame
+                if f.contains(c) && f.width >= 200 && f.height >= 120 && f.width * f.height < area {
+                    best = el
+                    area = f.width * f.height
+                }
+            }
+            let target = best ?? safari.webViews.firstMatch
+            report("LT_PINCH_ON \(Int(target.frame.minX)),\(Int(target.frame.minY)),\(Int(target.frame.width)),\(Int(target.frame.height))")
+            target.pinch(withScale: CGFloat(zoom), velocity: 1.5)
             sleep(1)
         }
         let f = link.frame
