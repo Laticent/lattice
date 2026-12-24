@@ -32,7 +32,7 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
 
       <!-- Act 1: the concept-lattice constellation (opening pose drawn here; the script animates it) -->
       <div class="cw-gscene" data-gscene>
-        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the JS-built nodes and edges: it
+        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the nodes and edges: it
              shifted every one but the first (Purpose) 12px off its graph point (as in ConceptGraph.astro). -->
         <div class="cw-graph not-content" data-graph>
           {NODES.map((n) => <div class={`cw-gnode ${n.c}`} data-node={n.id} style={nodeStyle(n, 0, OPEN_RX, OPEN_RY)}><b>{n.l}</b><span>{n.s}</span></div>)}
@@ -64,7 +64,8 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
 
     </div>
     <div class="cw-controls">
-      <p class="cw-cap" data-cap set:html={CAPS[0]} />
+      <!-- the opening caption: Act 1's, or under reduced motion (a static slide) the slide's; the script takes over -->
+      <p class="cw-cap" data-cap><span class="cw-cap-open" set:html={CAPS[0]} /><span class="cw-cap-still" set:html={CAPS[2]} /></p>
       <div class="cw-bar">
         <label class="cw-ctl">
           <span>Explode</span>
@@ -101,14 +102,12 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
   .cw-scene { perspective: 1400px; perspective-origin: 50% 38%; opacity: 0; pointer-events: none; }
 
   /* ---- Act 1: the graph constellation ---- */
-  /* The opening pose, as the script's first frame draws it: fitScale() of the stage width, which tan(atan2()) turns
-     into a number (the first line is the fallback where that math is unsupported). */
+  /* The opening pose, as the script's first frame draws it (OPEN_RX, OPEN_RY): fitScale() of the stage width, which
+     tan(atan2()) turns into a number (in every browser at the site's floor: Chrome 111, Safari 16.4, Firefox 128). */
   .cw-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform;
-    transform: rotateX(-8deg) rotateY(18deg) scale(0.6);
     transform: rotateX(-8deg) rotateY(18deg) scale(clamp(0.4, tan(atan2(var(--cw-w), 620px)), 0.8)); }
-  /* Nodes + edges are built in JS (createElement), so they never carry Astro's
-     scope hash: anchor under the scoped .cw-graph and mark the dynamic subtree
-     :global() so the card/edge chrome applies (as ConceptGraph.astro does). */
+  /* The card and edge rules anchor under the scoped .cw-graph and mark the subtree :global(), as ConceptGraph.astro
+     does for its JS-built nodes; these are server-drawn, and the rules hold either way. */
   /* transform-origin 0 0 keeps the card's center on its graph point through the billboard turn (see the script). */
   .cw-graph :global(.cw-gnode) { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; white-space: nowrap;
     will-change: transform, opacity; display: flex; flex-direction: column; align-items: center; gap: 1px;
@@ -176,6 +175,7 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     font: 400 14px/1.5 var(--sl-font-system, serif); color: var(--text-body); }
   .cw-cap-lead { font-weight: 700; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
   .cw-cap b { color: var(--text-heading); }
+  .cw-cap-still { display: none; }
   .cw-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
     background: color-mix(in srgb, var(--bg-alt) 88%, transparent); border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; }
   .cw-ctl { display: flex; align-items: center; gap: 10px;
@@ -205,6 +205,8 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     .cw-gscene { display: none; }
     /* the static slide shows half-exploded, as the script sets it */
     .cw-scene { opacity: 1; pointer-events: auto; }
+    .cw-cap-open { display: none; }
+    .cw-cap-still { display: inline; }
     .cw-stack { --p: 0.55; --ry: 34.3deg; }
     .cw-layer, .cw-stack { will-change: auto; }
   }

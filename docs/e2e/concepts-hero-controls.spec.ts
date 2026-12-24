@@ -229,7 +229,7 @@ async function heroWithoutScript(browser: Browser, page: Page) {
 	return pose;
 }
 
-test('@crosswidth @gecko the walkthrough hero opens on the graph, before its script runs', async ({ browser, page }) => {
+test('@crosswidth @gecko @webkit-phone the walkthrough hero opens on the graph, before its script runs', async ({ browser, page }) => {
 	const before = await heroWithoutScript(browser, page);
 	// Act 1 is on the page: the slide is hidden, the graph's eight cards are drawn, and the caption names Act 1.
 	expect(before.slide).toBe('0');
