@@ -9,24 +9,23 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-24T22:25:25Z
-budget: 1 agent run (Opus), the proof-plan checker
+updated: 2026-12-24T23:39:32Z
+budget: 5 agent runs (Opus) used of 6, checker + scout + trio
 goal: 0 old-name lines outside the allowlist on PR 1
 waits_on: none
 unblocks: wave-1 slices S1-S6; npm release
 ---
 
 ## Where it stands
-Steps 1-3 committed: the codemod (`tools/rename-feybon.mjs` + map, 9 tests), the brand gate in `build:check` (report-only, 5 tests), and the brand constant `lib/core/brand.mjs` (5 tests; board-update renders byte-identical before and after). `tools/rename-feybon-baseline.mjs` renders the 715 producible goldens into a folder outside the tree. A pre-rename worktree sits at the scratchpad's `base-tree` (3895f381).
+Steps 1-4 committed: the codemod (`tools/rename-feybon.mjs` + map, 10 tests), the brand gate in `build:check` (report-only, 5 tests), the brand constant `lib/core/brand.mjs`, and the deleted old-name fence rule (5eb7eedd). The trio reviewed the map: the short-prefix misses and the self-rewrite are fixed (4d342103). The applied tree does not build yet (stamps, icon font, coverage, import order).
 
 ## Open questions
-- Asked the desk: rename the two CHANGELOG.md files under a one-time #10 exception (recommended), or allowlist them? Where should the baseline live (recommended: S7 re-renders it from 3895f381)?
-- For the desk before S7: `tools/check-no-pdf-in-pr.mjs` refuses PR changes to committed PDFs.
+- Sent the desk D1-D9 (done-bar, digests, html-player golden, env vars, `latt-`, outside names, npm, open-PR order, backlog mirror). S0 waits on the answers.
 
 ## Next steps, in order
-1. **P1 · delete `latticeplot-fence`** and its tests/fixtures/docs
-2. **P2 · baseline renders + OCR list** on the pre-rename tree (artifacts)
-3. **P3 · trio review, then one mechanical commit**; second run 0 bytes
+1. **P1 · baseline renders + OCR list** on the pre-rename worktree (artifacts)
+2. **P2 · apply the desk's D1-D9 answers** to the map and gate
+3. **P3 · merge origin/main, one mechanical commit**; build + test green
 4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**
 
 ## Gotchas met
