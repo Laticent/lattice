@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 90% (picard)
-updated: 2026-12-23T18:14:38Z
-budget: 12-23 4 of 4 sessions (full)
+checkpoint: 97% (picard)
+updated: 2026-12-24T14:20:56Z
+budget: 12-24 1 of 4 sessions
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -98,6 +98,15 @@ Owner's open question: the studio-smoke 20-min cap (A raise to 25, B cut to 14 m
 Witness claims: lens-export:98 (runner D-state lookup_slow, 1x); compose-layout-button:85 gecko (1x); studio-deleted:379 (1x); vitest studio under extreme load (starved, 1x).
 Routed elsewhere: Delete-click 4.2 s re-render (⚡); concepts graph edges crossing captions (polish); handoff gate without HANDOFF.md (tools gap, command center).
 
+12-24 14:20Z, 97% checkpoint.
+Merged since 90% (each checked on main): #4494 d56f9ca, #4508 ef3226a, #4511 63ea54b (:108 dump-on-stall), #4507 80070b9, #4506, #4505 5e710e5, #4522 f95722d (concepts hero edges), #4510 96c6c5d (bench boot modules 491→489; bench:check exit 0 on main), #4513 ed73970 (handoff tool).
+Nightly 51579732117 (e340531, 16 shards, none at cap): every 12-23 fix holds. New: present-play-gap:13 [desktop] and studio-scroll-sync:187 [desktop-touch], both with session_01DPMMjFoqadcUPTXj9LgWLY (claims set).
+The axe/gallery and undo-switch sessions are done and archived.
+Owner's open question: the studio-smoke 20-min cap (A raise to 25, B cut to 14 min, C both, recommended).
+Asked of the command center: delete probe/4508-no-wait, probe/4511-forced-stall, probe/studio-deleted-108-dump; a new owner for #4509 (Lente bench re-run).
+Watch: studio-deleted:108's next red, then read stalled-move.json from the shard report zip.
+Witness claims unchanged: lens-export:98, compose-layout-button:85 gecko, studio-deleted:379, vitest studio under extreme load.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -122,25 +131,27 @@ Routed elsewhere: Delete-click 4.2 s re-render (⚡); concepts graph edges cross
 
 - 2026-12-23, command-center event 1576bb8a-5659-407e-9bf8-9767111b8a1c: "Start it now" (axe-site + gallery session).
 - 2026-12-22, command-center event 3f1d6511-691e-4f65-bf67-5a4061437d58: "Start a fix session now" (undo-switch-race).
+- 2026-12-23, command-center event 964be644: keep working past 90%; the final gate is 97%. Relayed to every live started session.
+- 2026-12-23, command-center event 7bc08fae: "Add image list too" (deck-chip session).
 
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Drive the open fix PRs to merge**
-   - why: each holds a red on main
-   - where: #4494 #4505 #4506 #4507 #4508
-   - done when: merged; reds green in a nightly
-   - evidence: commits on main
+1. **P1 · Land the 12-24 nightly fixes**
+   - why: two new reds on main
+   - where: session_01DPMMjFoqadcUPTXj9LgWLY
+   - done when: merged; both specs green in a nightly
+   - evidence: PRs, cards, nightly run
    - verify: git log origin/main
-2. **P1 · Get bench:check green on main**
-   - why: it blocks the Lente close-out
-   - where: session_01DPMMjHQXBSWjWTE14nkUzC
-   - done when: bench:check exits 0 on main
-   - evidence: the PR and its bench numbers
-   - verify: npm run bench:check
-3. **P2 · Read the 12-24 Studio nightly**
-   - why: proves 12-23's merges
+2. **P2 · Get the studio-smoke cap answered**
+   - why: ~12% headroom on a slow runner
+   - where: the command center's merge question
+   - done when: owner picks A, B or C
+   - evidence: the owner's word, recorded here
+   - verify: Owner's word section
+3. **P2 · Read the 12-25 Studio nightly**
+   - why: proves 12-24's merges
    - where: Studio E2E nightly on main
    - done when: fixed specs green; new reds owned
    - evidence: run URL
