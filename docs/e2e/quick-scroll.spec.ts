@@ -207,9 +207,10 @@ test('Studio Compose: a wheel over a shown button scrolls the pane under it', as
 test('Studio Compose: a resize while a button is hovered does not leave the control stuck on screen', async ({ page }) => {
 	const { box } = await openCompose(page);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, 300);
+	// Engaged the moment it shows, so the hover below finds it still shown: a hover in a later step lost to the 1.5 s
+	// idle hide (1 run in 3 at 4 workers, desktop, 2026-12-24).
+	await engageWhenShown(page, 'top', () => page.mouse.wheel(0, 300));
 	const up = control(page, 'top');
-	await shown(up);
 	await up.hover();
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await expect(up).toHaveCount(0);
