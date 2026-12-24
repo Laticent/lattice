@@ -172,7 +172,7 @@ function siteThemes(palettes) {
 	const [first, ...rest] = palettes;
 	const system = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 	return [
-		`:root{color-scheme:light;${decls(first.light)}--on-bg-inverse:${inverse};--font-body:Inter,${system};--font-head:Outfit,Inter,${system};--font-code:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}`,
+		`:root{color-scheme:light;${decls(first.light)}--on-bg-inverse:${inverse};--font-body:Inter,${system};--font-display:Outfit,Inter,${system};--font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}`,
 		`:root[data-mode=dark]{color-scheme:dark;${decls(first.dark)}}`,
 		`@media (prefers-color-scheme: dark){:root:not([data-mode]){color-scheme:dark;${decls(first.dark)}}}`,
 		...rest.flatMap((p) => [`:root[data-palette=${p.name}][data-mode=light]{${decls(p.light)}}`, `:root[data-palette=${p.name}][data-mode=dark]{${decls(p.dark)}}`]),

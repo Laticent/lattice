@@ -4188,6 +4188,21 @@ describe('check-ownership: checkDanglingTokenReads (#1688)', () => {
     assert.deepEqual(errorsFor({ 'X.tsx': 'export const s = `.x{color:var(--text-muted)}`;' }), []);
   });
 
+  // #4519: the kit site read --font-head and --font-code, declared only in its own output. CI builds that output
+  // before the gate, so CI passed; a clone without a current build failed every push. kit-repos holds a copy of it.
+  for (const at of ['ui-kit/site', 'kit-repos/kits/docs']) {
+    test(`a token only dist/${at} declares does not count: it is built from docs/src`, () => {
+      const { root, dirs } = mkTree({ 'site.css': 'h1{font-family:var(--kit-only)}' });
+      fs.mkdirSync(path.join(dirs.distDir, at), { recursive: true });
+      fs.writeFileSync(path.join(dirs.distDir, at, 'style.css'), ':root{--kit-only:Outfit;}');
+      const errors = [];
+      checkDanglingTokenReads(errors, dirs);
+      fs.rmSync(root, { recursive: true, force: true });
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], /--kit-only/);
+    });
+  }
+
   test('an inline-style object key counts as a declaration', () => {
     // `style={{ '--tone': … }}` is how the Studio scopes a per-element custom property.
     assert.deepEqual(
