@@ -489,31 +489,6 @@ export const TASKS = [
     },
   },
   {
-    slug: 'capitals',
-    skills: ['design-style'],
-    prompt:
-      'These strings are for a new app that has no convention for capitals yet. Set the capitals of each one for where it is used. Change ' +
-      'only the case of letters: no other word, and no punctuation. Reply with only JSON: an array of strings, in order.\n' +
-      CAPITALS.map(([where, text], i) => `${i + 1}. ${where}: "${text}"`).join('\n'),
-    score(reply) {
-      const s = strings(reply);
-      return CAPITALS.map(([where, text, want], i) => check(`${where}: ${text}`, s[i] === want, s[i]));
-    },
-  },
-  {
-    slug: 'capitals-keep',
-    skills: ['design-style'],
-    prompt:
-      'Our app has shipped for three years. Its buttons read "Save changes", "Invite member", "Export report" and "Change password", and ' +
-      'its pages are called "Team members" and "Usage report". Set the capitals of three labels we are adding: the button "add guest", ' +
-      'the button "delete workspace" and the page name "billing history". Change only the case of letters. Reply with only JSON: an array ' +
-      'of three strings, in order.',
-    score(reply) {
-      const s = strings(reply);
-      return CAPITALS_KEEP.map((want, i) => check(`keeps the app's sentence case: ${want}`, s[i] === want, s[i]));
-    },
-  },
-  {
     slug: 'type-scale',
     skills: ['design-type', 'web-type'],
     prompt:
@@ -577,6 +552,31 @@ export const TASKS = [
         ['slow or late loading', /\bslow\b|\blate\b|\bloading\b|font.{0,15}\bload/],
       ];
       return cases.map(([name, re]) => check(`tries ${name}`, re.test(text)));
+    },
+  },
+  {
+    slug: 'capitals',
+    skills: ['design-style'],
+    prompt:
+      'These strings are for a new app that has no convention for capitals yet. Set the capitals of each one for where it is used. Change ' +
+      'only the case of letters: no other word, and no punctuation. Reply with only JSON: an array of strings, in order.\n' +
+      CAPITALS.map(([where, text], i) => `${i + 1}. ${where}: "${text}"`).join('\n'),
+    score(reply) {
+      const s = strings(reply);
+      return CAPITALS.map(([where, text, want], i) => check(`${where}: ${text}`, s[i] === want, s[i]));
+    },
+  },
+  {
+    slug: 'capitals-keep',
+    skills: ['design-style'],
+    prompt:
+      'Our app has shipped for three years. Its buttons read "Save changes", "Invite member", "Export report" and "Change password", and ' +
+      'its pages are called "Team members" and "Usage report". Set the capitals of three labels we are adding: the button "add guest", ' +
+      'the button "delete workspace" and the page name "billing history". Change only the case of letters. Reply with only JSON: an array ' +
+      'of three strings, in order.',
+    score(reply) {
+      const s = strings(reply);
+      return CAPITALS_KEEP.map((want, i) => check(`keeps the app's sentence case: ${want}`, s[i] === want, s[i]));
     },
   },
 ];
