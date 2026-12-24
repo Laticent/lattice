@@ -26,7 +26,7 @@
  * could be created at all (safaridriver never reached the simulator, or safaridriver itself is gone): no probe code ran,
  * so run.sh restarts safaridriver, reboots the device and tries once more.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -2327,6 +2327,8 @@ function hid() {
 	return hid.tool;
 }
 function hidTool() {
+	// LT_HID=xcui: XCTest's press, built by xcui/ (LT_XCTESTRUN names the .xctestrun xcodebuild wrote).
+	if (process.env.LT_HID === 'xcui') return 'xcui';
 	for (const t of ['axe', 'idb']) {
 		try {
 			execFileSync('which', [t], { stdio: 'ignore' });
@@ -2335,13 +2337,39 @@ function hidTool() {
 	}
 	throw new Error('LT_HID=1 needs axe or idb on the PATH');
 }
+/** Run a tool and throw with what it printed, so a failing press says why (harness run 51495049995 hid it). */
+function hidRun(cmd, args) {
+	try {
+		execFileSync(cmd, args, { timeout: 60000, stdio: 'pipe' });
+	} catch (e) {
+		throw new Error(`${cmd} ${args.slice(0, 4).join(' ')} failed: ${String(e.stderr || e.stdout || e.message).trim().slice(-400)}`);
+	}
+}
 function hidTouch(x, y, phase) {
-	execFileSync('axe', ['touch', '-x', String(Math.round(x)), '-y', String(Math.round(y)), `--${phase}`, '--udid', UDID], { timeout: 30000, stdio: 'ignore' });
+	hidRun('axe', ['touch', '-x', String(Math.round(x)), '-y', String(Math.round(y)), `--${phase}`, '--udid', UDID]);
+}
+/** XCTest's press: xcodebuild runs the one UI test with the point and the hold in its environment. */
+function xcuiHold(x, y, ms) {
+	return new Promise((resolve, reject) => {
+		const env = { ...process.env, TEST_RUNNER_LT_X: String(Math.round(x)), TEST_RUNNER_LT_Y: String(Math.round(y)), TEST_RUNNER_LT_MS: String(ms) };
+		const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/Press/testPress'];
+		const child = spawn('xcodebuild', args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+		let out = '';
+		child.stdout.on('data', (b) => (out = (out + b).slice(-2000)));
+		child.stderr.on('data', (b) => (out = (out + b).slice(-2000)));
+		const t = setTimeout(() => child.kill('SIGKILL'), 180000);
+		child.on('close', (code) => {
+			clearTimeout(t);
+			if (code === 0) resolve();
+			else reject(new Error(`xcodebuild press failed (${code}): ${out.trim().slice(-400)}`));
+		});
+	});
 }
 /** One press of `ms`: AXe's down, a wait and its up; idb's timed tap. */
 async function hidHold(x, y, ms) {
+	if (hid() === 'xcui') return xcuiHold(x, y, ms);
 	if (hid() === 'idb') {
-		execFileSync('idb', ['ui', 'tap', '--duration', String(ms / 1000), String(Math.round(x)), String(Math.round(y)), '--udid', UDID], { timeout: 30000, stdio: 'ignore' });
+		hidRun('idb', ['ui', 'tap', '--duration', String(ms / 1000), String(Math.round(x)), String(Math.round(y)), '--udid', UDID]);
 		return;
 	}
 	hidTouch(x, y, 'down');
@@ -2362,6 +2390,13 @@ async function hidOffset(k) {
 }
 async function hidPress(k, x, y, holdMs, shot) {
 	const o = await hidOffset(k);
+	if (hid() === 'xcui') {
+		// xcodebuild takes seconds to start the press, so a timer from here would shoot before the finger lands. The
+		// press returns at the lift, and what a hold leaves (the bubble, a selection, iOS's menu) is still up then.
+		await hidHold(x + o.dx, y + o.dy, holdMs || 60);
+		if (shot) k.d.shot(shot);
+		return;
+	}
 	const timer = shot ? setTimeout(() => k.d.shot(shot), (holdMs || 0) + 1500) : null;
 	try {
 		await hidHold(x + o.dx, y + o.dy, holdMs || 60);
