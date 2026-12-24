@@ -214,8 +214,21 @@ test.describe('links on a live slide', () => {
 		// What a live session puts on the page once it joins: its "leave this page?" guard, and its peer library's listener
 		// that LEAVES THE ROOM on `beforeunload` (trystero room.mjs). Neither may run for a hand-off.
 		await page.evaluate(() => {
-			const live = window as unknown as { __leftRoom: number };
+			const live = window as unknown as { __leftRoom: number; __handOffMarks: number };
 			live.__leftRoom = 0;
+			// The page's hand-off mark lasts a second (link-open.mjs `handOffLink`); count each time it is SET, so the
+			// check below reads work done, not a mark a slow machine may already have cleared. Set here, in the page's
+			// own world: WebKit runs init scripts in another.
+			live.__handOffMarks = 0;
+			let mark = false;
+			Object.defineProperty(window, '__linkHandingOff', {
+				configurable: true,
+				get: () => mark,
+				set: (v: boolean) => {
+					if (v) live.__handOffMarks++;
+					mark = v;
+				},
+			});
 			window.addEventListener('beforeunload', (e) => e.preventDefault());
 			window.addEventListener('beforeunload', () => {
 				live.__leftRoom++;
@@ -236,9 +249,9 @@ test.describe('links on a live slide', () => {
 		await (info.project.use.hasTouch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
 		await expect(page.locator('[data-lat-link-tip]')).toContainText('team@example.com');
 		await page.locator('[data-link-open]').click();
-		// The hand-off ran: the page is marked for its second (link-open.mjs `handOffLink`) on every engine; Chromium and
+		// The hand-off ran: the page was marked for its second (link-open.mjs `handOffLink`) on every engine; Chromium and
 		// Gecko also show the anchor click itself (WebKit's patched prototype is not the one its `click()` calls).
-		expect(await page.evaluate(() => (window as unknown as { __linkHandingOff?: boolean }).__linkHandingOff)).toBe(true);
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __handOffMarks: number }).__handOffMarks)).toBe(1);
 		if (browserName !== 'webkit') await expect.poll(() => page.evaluate(() => (window as unknown as { __handedOff: string[] }).__handedOff)).toEqual(['mailto:team@example.com']);
 		await expect(page.frameLocator(LIVE_PREVIEW).locator('h1')).toHaveText('Links here');
 		expect(page.url()).toBe(at);
