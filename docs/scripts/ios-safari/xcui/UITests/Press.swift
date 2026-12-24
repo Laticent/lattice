@@ -51,6 +51,12 @@ final class HoldLink: XCTestCase {
             report("LT_RESULT link=missing")
             return
         }
+        // The owner's case: the slide pinch-zoomed (396% on the recording), centred on the link so it stays on screen.
+        let zoom = Double(env["LT_ZOOM"] ?? "") ?? 1
+        if zoom > 1 {
+            link.pinch(withScale: CGFloat(zoom), velocity: 1.5)
+            sleep(1)
+        }
         let f = link.frame
         report("LT_LINK_FRAME \(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))")
         let point = link.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))

@@ -2606,15 +2606,16 @@ async function linkTapStudioXcui(k, id) {
 	// SRC_PREFIX, JSON-encoded as the store reads it: run 51518596374 wrote it raw and got the built-in deck) and the
 	// settings seed-settings.js writes, then opens the Studio on that deck.
 	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
-	const deck = ['---', 'marp: true', '---', '', '## [A web page](https://example.com/docs)', ''].join('\n');
+	// The owner's case (screen recording, 2026-12-24): the link-safety demo deck, slide 3's "the docs", zoomed in.
+	const deck = fs.readFileSync(path.join(here, '..', '..', '..', 'examples', 'link-safety.md'), 'utf8');
 	const seed = `<!doctype html><meta charset="utf-8"><script>${fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8')}
-try{localStorage.setItem('lattice-studio-src-welcome',JSON.stringify(${JSON.stringify(deck)}));localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:0}));}catch(e){}
+try{localStorage.setItem('lattice-studio-src-welcome',JSON.stringify(${JSON.stringify(deck).replace(/</g, '\\u003c')}));localStorage.setItem('lattice-studio-active',JSON.stringify({deckId:'welcome',slideIndex:2}));}catch(e){}
 location.replace('/studio/?deck=welcome');</script>`;
 	fs.writeFileSync(path.join(here, '..', '..', 'dist', 'lt-seed.html'), seed);
 	execFileSync('xcrun', ['simctl', 'openurl', UDID, `${BASE}/lt-seed.html`], { timeout: 60000, stdio: 'ignore' });
 	const outFile = path.join(OUT, 'xcui-result.txt');
 	fs.rmSync(outFile, { force: true });
-	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'A web page', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500', TEST_RUNNER_LT_OUT: outFile };
+	const env = { ...process.env, TEST_RUNNER_LT_LINK: 'the docs', TEST_RUNNER_LT_TIP: 'https://example.com/docs', TEST_RUNNER_LT_MS: '1500', TEST_RUNNER_LT_ZOOM: process.env.LT_ZOOM || '4', TEST_RUNNER_LT_OUT: outFile };
 	const args = ['test-without-building', '-xctestrun', process.env.LT_XCTESTRUN, '-destination', `id=${UDID}`, '-only-testing:PressUITests/HoldLink/testHoldLink'];
 	let out = '';
 	try {
