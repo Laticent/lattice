@@ -272,3 +272,21 @@ test.describe('under reduced motion', () => {
 		expect(after.caption).toBe(before.caption);
 	});
 });
+
+test('@crosswidth both graphs\' control bars sit on one line, centered in the bar', async ({ page }) => {
+	await page.goto('/model/concepts/');
+	// Each control's vertical center against its bar's: Starlight's prose rule (`* + *` gets a top margin) pushed the
+	// Reset button 16px off it, and the bar 16px off the caption. On a phone the explorable graph's buttons wrap below
+	// its slider (a second row), so only the controls on the bar's first row are measured.
+	const off = await page.evaluate(() =>
+		['[data-cw] .cw-bar', '.cg-bar'].flatMap((sel) => {
+			const bar = document.querySelector<HTMLElement>(sel)!;
+			const items = [...bar.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+			const top = Math.min(...items.map((r) => r.top));
+			const row = items.filter((r) => r.top < top + 8);
+			const mid = (r: DOMRect) => r.top + r.height / 2;
+			return row.filter((r) => Math.abs(mid(r) - mid(row[0])) > 1).map((r) => `${sel}: ${(mid(r) - mid(row[0])).toFixed(1)}px off`);
+		}),
+	);
+	expect(off).toEqual([]);
+});
