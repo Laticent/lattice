@@ -84,7 +84,7 @@ Cost:
   blocker lets it through); Ctrl/Cmd-click keeps opening at once. Present keeps one-tap-opens (a per-host option).
   About 20 lines plus tests; no change to the gesture code or the measured bakeoff results.
 - **#4352:** none required. Its hold bubble and the tap card should be the SAME bubble look with or without Open, so
-  the two PRs agree on one component; that is a shared style choice, not new behavior.
+  the two PRs agree on one bubble; that is a shared style choice, not new behavior.
 
 If the owner prefers one rule everywhere, "one tap opens" (today's build) is the other coherent choice: fewer steps in
 the editor, at the price of an accidental-tap navigation while editing.
