@@ -1,0 +1,11 @@
+---
+"@laticent/lattice": minor
+---
+
+Links on a slide work in the Studio's preview, the docs Playground's preview and Present, on a phone, a tablet and a computer. What a tap does depends on where you are:
+
+- **In a preview you are writing, a tap shows where the link goes, with an Open button.** It never leaves the page by accident. Open opens it the safe way: a web page in a new tab that cannot reach back into the deck, an email or a phone number in its app. A Ctrl-, Cmd-, Shift- or Alt-click opens at once.
+- **In Present, one tap opens the link**, as in any slideshow, and a tap on a link no longer shows or hides Present's controls.
+- **A link to another slide moves there** in both, at once.
+- **Swipe and pinch still work over links.** A swipe that starts on a link turns the slide, and a pinch with a finger on a link zooms.
+- **Hover a link with a mouse to see its address.** The middle mouse button on the slide still zooms.
