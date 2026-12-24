@@ -14,7 +14,9 @@
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-fill-stage opens the Stage from Present on an iPad, presses Fill Stage and taps the Stage if asked (present-fill-stage-probe.js).
 # PROBE=link-tap taps and presses and holds each kind of deck link in the Playground preview on an iPhone (link-tap-probe.js, #4352;
-# run through the warm harness, not a registered suite).
+# run through the warm harness, not a registered suite). LT_STUDIO=1 holds a link in the Studio's preview and Present instead;
+# with LT_HID=xcui (and LT_XCTESTRUN from building xcui/ with XcodeGen) the hold is a REAL iOS press through XCTest, which
+# runs iOS's own long-press recognizer that WebDriver touches never reach: the link-safety deck, slide 3, pinched to 400%.
 # PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js).
 # PROBE=present-lifecycle opens Present, turns it with two touch swipes, closes it and opens it again, on an iPad and an iPhone (present-lifecycle-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
