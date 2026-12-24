@@ -1,4 +1,5 @@
 import type { CDPSession, Locator, Page } from '@playwright/test';
+import { engageWhenShown } from './quick-scroll-reveal';
 import { expect, gotoStudio, isPhone, test, typeDeck } from './studio-fixture';
 
 // ONE OWNER OF THE CURRENT SLIDE, AND EVERY PANE FOLLOWS IT BOTH WAYS (engineering/decisions/2026-12-18-reader-scroll-moves-the-focus.md).
@@ -148,6 +149,17 @@ async function fingerDrag(page: Page, box: { x: number; y: number; width: number
 	await send('touchEnd', y0 - dy);
 }
 
+/** One reader step of `dy` px by the realest input the engine lets a test send (see `readDownTo`). */
+async function readerStep(page: Page, scroller: Locator, dy: number): Promise<void> {
+	const box = await scroller.boundingBox();
+	if (!box) throw new Error('the pane has no box');
+	if (!test.info().project.use.hasTouch) {
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.wheel(0, dy);
+	} else if (engine(page) === 'chromium') await fingerDrag(page, box, dy);
+	else await scroller.evaluate((el, dy) => (window as unknown as Helpers).__scriptStep(el, dy), dy);
+}
+
 /** Scroll the pane down in 70 px reader steps until the reading line is past slide `n`'s top by more than the
  *  hysteresis, and return the slide the line is on. Each step is the realest input the engine lets a test send: a finger
  *  drag in Chromium with a touchscreen; the wheel with a mouse; in WebKit with a touchscreen, which has neither DevTools
@@ -159,8 +171,9 @@ async function fingerDrag(page: Page, box: { x: number; y: number; width: number
 async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<number> {
 	const reach = READ_LINE - READ_HYSTERESIS - 1;
 	if (test.info().project.use.hasTouch && engine(page) !== 'chromium') {
-		// WebKit's script steps run in one page task loop, a frame pair apart, without four protocol round trips each. From the test, about 45 steps to slide 9 took over the 60 s test budget under
-		// 4 workers (CI 2026-12-24, `main`: 9 of 70 WebKit runs timed out in this loop).
+		// WebKit's script steps run in one page task loop, a frame pair apart, without four protocol round trips each. From
+		// the test, about 45 steps to slide 9 took over the 60 s test budget under 4 workers (CI 2026-12-24, `main`: 9 of 70
+		// WebKit runs timed out in this loop).
 		await scroller.evaluate(
 			async (el, { pane, n, reach }) => {
 				const h = window as unknown as Helpers;
@@ -185,15 +198,22 @@ async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number):
 			scroller.evaluate(
 				async (el, { pane, reach }) => {
 					const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-					for (let i = 0, a = Number.NaN; i < 120 && el.scrollTop !== a; i++) {
-						a = el.scrollTop;
+					let still = false;
+					for (let i = 0; i < 120 && !still; i++) {
+						const a = el.scrollTop;
 						await frames();
+						still = el.scrollTop === a;
 					}
-					return (window as unknown as Helpers).__slideAt(el, pane, reach);
+					return { still, at: (window as unknown as Helpers).__slideAt(el, pane, reach) };
 				},
 				{ pane, reach },
 			);
-		for (let i = 0; i < 200 && (await read()) < n; i++) await (wheel ? page.mouse.wheel(0, 70) : fingerDrag(page, box, 70));
+		for (let i = 0; i < 200; i++) {
+			const { still, at } = await read();
+			expect(still, 'the pane settled after a reader step').toBe(true);
+			if (at >= n) break;
+			await (wheel ? page.mouse.wheel(0, 70) : fingerDrag(page, box, 70));
+		}
 	}
 	// Read where the product reads a downward scroll: the hub's slide holds the line until the line is past the next
 	// slide's start by the hysteresis, so the slide the preview shows is the last one starting at or above
@@ -231,22 +251,14 @@ for (const pane of ['source', 'compose'] as const) {
 		await open(page);
 		const scroller = await openPane(page, pane);
 		// The control shows for a reader's scroll; then its bottom button jumps. It hides 1.5 s after the last scroll
-		// (IDLE_MS), so the step, the wait for it to show and the press run in one page task loop: from the test, the
-		// protocol round trips between them outlasted the 1.5 s under 4 workers and found it hidden (CI 2026-12-24: 2 of
-		// 70 runs on `main`, 3 of 70 with the pointer moved onto it first). The step is WebKit's script step on every
-		// engine; quick-scroll.spec.ts proves the control shows for real wheel and touch input.
+		// (IDLE_MS) unless the pointer is on it, so `engageWhenShown` puts the pointer on it in the same microtask it shows
+		// and the real press waits on nothing: a press made in a later step lost to the idle hide under 4 workers (CI
+		// 2026-12-24: 2 of 70 runs on `main`, 3 of 70 with the pointer moved onto it after a check that it showed).
 		await sampleCounter(page);
-		const from = await scroller.evaluate(async (el) => {
-			const h = window as unknown as Helpers;
-			const bottom = () => document.querySelector<HTMLElement>('[data-slot=quick-scroll][data-dir=bottom]');
-			h.__scriptStep(el, 200);
-			for (let i = 0; i < 600 && bottom()?.dataset.state !== 'shown'; i++) await new Promise(requestAnimationFrame);
-			const b = bottom();
-			if (b?.dataset.state !== 'shown') throw new Error('the jump control did not show for a reader step');
-			const at = el.scrollTop;
-			b.click();
-			return at;
-		});
+		await engageWhenShown(page, 'bottom', () => readerStep(page, scroller, 200));
+		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
+		const from = await scroller.evaluate((el) => el.scrollTop);
+		await bottom.click();
 		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for the
 		// control to say it has landed (`data-quick-scroll-jump` gone, re-aims included), below where the press was made.
 		// A still scrollTop is not that signal: Source's first landing uses CodeMirror's estimated heights, and the re-aim
