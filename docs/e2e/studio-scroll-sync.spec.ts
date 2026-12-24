@@ -1,4 +1,5 @@
 import type { CDPSession, Locator, Page } from '@playwright/test';
+import { engageWhenShown } from './quick-scroll-reveal';
 import { expect, gotoStudio, isPhone, test, typeDeck } from './studio-fixture';
 
 // ONE OWNER OF THE CURRENT SLIDE, AND EVERY PANE FOLLOWS IT BOTH WAYS (engineering/decisions/2026-12-18-reader-scroll-moves-the-focus.md).
@@ -241,9 +242,6 @@ for (const pane of ['source', 'compose'] as const) {
 		test.skip(isPhone(page), 'one pane at a time');
 		await open(page);
 		const scroller = await openPane(page, pane);
-		await readerScroll(page, scroller, 200);
-		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
-		await expect(bottom).toBeVisible();
 		// The reader's wheel lands while the jump is in flight, timed in the page by the flight's own scroll: a wheel event,
 		// then the scroll it makes, up. Made from the test, it could arrive after the landing on a fast runner.
 		await scroller.evaluate((el) => {
@@ -259,7 +257,9 @@ for (const pane of ['source', 'compose'] as const) {
 			};
 			el.addEventListener('scroll', onScroll);
 		});
-		await bottom.click();
+		// Engaged the moment it shows, so the control's idle hide cannot beat the press on a loaded runner (CI 51650794152).
+		await engageWhenShown(page, 'bottom', () => readerScroll(page, scroller, 200));
+		await page.locator('[data-slot=quick-scroll][data-dir=bottom]').click();
 		await expect.poll(() => page.evaluate(() => (window as unknown as { __tookOver?: boolean }).__tookOver), { message: 'the wheel landed during the flight' }).toBe(true);
 		await expect.poll(() => scroller.evaluate((el) => el.hasAttribute('data-quick-scroll-jump'))).toBe(false);
 		await scrollStill(scroller);
