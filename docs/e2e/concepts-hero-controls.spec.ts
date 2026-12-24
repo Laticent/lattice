@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 
 // The two 3D graphs on /model/concepts/ (components/model/ConceptWalkthrough.astro, the scroll-driven hero, and
 // components/model/ConceptGraph.astro, the explorable graph below it). An iPhone walk-through found four defects:
@@ -11,6 +11,8 @@ import { expect, type Page, test } from '@playwright/test';
 //   (and sideways, on a short screen, the pinned stage spilled the graph over its own caption)
 //   4. The graphs' auto-orbit turned the node cards past 90 degrees, and a reader saw their backs, mirrored. The
 //      cards now turn to face the reader, about their graph point, so they stay on their edges' ends.
+//   5. The hero's first paint showed the slide for ~100 ms: the markup drew Act 2 and the script swapped in the graph.
+//      The server now draws the graph's opening pose and the CSS hides the slide, so the page opens on Act 1.
 
 /** How far the hero's pinned stage top sits below the bottom of the site chrome (negative: under it). */
 function heroClearOfChrome(page: Page): Promise<number> {
@@ -193,4 +195,59 @@ test('@crosswidth the graphs face every node card to the reader, on its point, a
 	}
 	// The drags landed: the hero turned well past side-on (the idle turn alone adds a few degrees).
 	expect((await heroTurn()) - turn0, 'the drags turned the hero graph').toBeGreaterThan(150);
+});
+
+/** The hero's node cards' on-screen centers, by label, and whether the slide scene shows. */
+function heroPose(page: Page) {
+	return page.evaluate(() => ({
+		slide: getComputedStyle(document.querySelector('[data-cw] [data-scene]')!).opacity,
+		caption: document.querySelector('[data-cw] [data-cap]')!.textContent!.trim(),
+		nodes: Object.fromEntries(
+			[...document.querySelectorAll<HTMLElement>('[data-cw] .cw-gnode')].map((n) => {
+				const r = n.getBoundingClientRect();
+				return [n.querySelector('b')!.textContent!, [r.left + r.width / 2, r.top + r.height / 2]];
+			}),
+		),
+	}));
+}
+
+/** The hero as it paints before any script runs: the same page with JavaScript off. */
+async function heroWithoutScript(browser: Browser, page: Page) {
+	// No storage pin: seeding it navigates and runs script, which hangs Gecko with script off, and a page with no
+	// script cannot read it.
+	const context = await browser.newContext({
+		viewport: page.viewportSize(),
+		javaScriptEnabled: false,
+		storageState: { cookies: [], origins: [] },
+	});
+	const bare = await context.newPage();
+	// (no wait on document.fonts.ready: it never settles in Gecko with script off; the load event covers the fonts,
+	// and a card's center is its graph point whatever its text measures)
+	await bare.goto('/model/concepts/');
+	const pose = await heroPose(bare);
+	await context.close();
+	return pose;
+}
+
+test('@crosswidth @gecko the walkthrough hero opens on the graph, before its script runs', async ({ browser, page }) => {
+	const before = await heroWithoutScript(browser, page);
+	// Act 1 is on the page: the slide is hidden, the graph's eight cards are drawn, and the caption names Act 1.
+	expect(before.slide).toBe('0');
+	expect(Object.keys(before.nodes).sort()).toEqual(['Bucket', 'Cell', 'Content', 'Frame', 'Layout', 'Purpose', 'Theme', 'Tile']);
+	expect(before.caption).toMatch(/^Scroll — the concept lattice, a 3D map/);
+
+	// and it is the pose the script's first frame draws, so nothing jumps when it runs. The clock is paused so the
+	// idle turn (driven by requestAnimationFrame) does not move the cards before they are read.
+	await page.clock.install();
+	await page.clock.pauseAt(Date.now() + 60_000);
+	await page.goto('/model/concepts/');
+	await page.evaluate(() => document.fonts.ready);
+	await expect(page.locator('[data-cw]')).toHaveAttribute('data-cw-init', '1');
+	const after = await heroPose(page);
+	expect(after.slide).toBe('0');
+	expect(after.caption).toBe(before.caption);
+	for (const [label, [x, y]] of Object.entries(after.nodes)) {
+		const [x0, y0] = before.nodes[label];
+		expect(Math.hypot(x - x0, y - y0), `${label} moved when the script ran`).toBeLessThan(1.5);
+	}
 });
