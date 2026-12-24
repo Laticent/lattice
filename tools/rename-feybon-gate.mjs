@@ -3,7 +3,7 @@
 //
 // Two checks:
 //   1. The desktop app keeps its own name; no live file gives it the company's (engineering/decisions/2026-12-06-brand-names.md). Blocking.
-//   2. No old name outside the allowlist: the old product name in any case or compound, its `lat-` short prefix, in
+//   2. No old name outside the allowlist: the old product name in any case or compound, its `l[a]t-` short prefix, in
 //      file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`: the
 //      repository, the domain, the Cloudflare Pages project and the clone path) plus `EXTRA_ALLOW` below.
 //      REPORT-ONLY until S7 of the rename sets BLOCKING to true; `--blocking` forces it now.
@@ -34,7 +34,7 @@ export const BLOCKING = false;
 export const EXTRA_ALLOW_FILES = [];
 
 /** The old name in file contents: the word in any case or compound, and the short prefix after a non-letter. */
-export const OLD_NAME = [/l[a]ttice/gi, /(?<![A-Za-z])lat(?:-|&#x2d;)(?=[A-Za-z0-9])/g];
+export const OLD_NAME = [/l[a]ttice/gi, /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]t(?:-|&#x2d;)/gi];
 
 // Check 1: the desktop app is never given the company's name.
 export const CLAIMS = [

@@ -18,6 +18,7 @@ const load = () => import('../../../tools/rename-feybon-gate.mjs');
  * The old name is built at run time below, so the second check's fixtures hold no literal of it.
  */
 const OLD = ['l', 'attice'].join('');
+const LAT = ['l', 'at'].join('');
 const Old = OLD[0].toUpperCase() + OLD.slice(1);
 
 test('the claim patterns catch each wording the docs used, and pass the company', async () => {
@@ -75,7 +76,8 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 	const dir = tree({
 		'clean.md': 'Feybon\n',
 		'added.md': `ok\nnow ${Old} renders it\n`,
-		'b.css': '.lat-pane { }\n',
+		'b.css': `.${LAT}-pane { }\n`,
+		'c.js': `ok\nif (/\\b${LAT}-x/.test(t) || t === '${LAT.toUpperCase()}-PANE') go();\n`,
 		[`assets/${OLD}-x.txt`]: 'ok\n',
 		'pkg.md': `npm i @laticent/${OLD}\n`,
 	});
@@ -83,7 +85,7 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		const { oldNames, oldPaths } = gate(dir);
 		assert.deepEqual(
 			oldNames.map((l) => l.split(': ')[0]),
-			['added.md:2', 'b.css:1', 'pkg.md:1'],
+			['added.md:2', 'b.css:1', 'c.js:2', 'pkg.md:1'],
 			'the package name is not the allowlisted repository name',
 		);
 		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`]);

@@ -12,6 +12,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const OLD = ['l', 'attice'].join('');
 const Old = OLD[0].toUpperCase() + OLD.slice(1);
 const UP = OLD.toUpperCase();
+const LAT = ['l', 'at'].join(''); // the short form, built at run time for the same reason
 const load = async () => {
   const engine = await import('../../../tools/rename-vocabulary.mjs');
   const { MAP_PATH } = await import('../../../tools/rename-feybon.mjs');
@@ -63,22 +64,29 @@ test('every case of every compound takes the new name in the same case', async (
   );
 });
 
-test('the lat- prefix renames only after a non-letter, so flat, latitude and translate are untouched', async () => {
+test('the short prefix renames after a non-letter or a regex escape, in any case, so flat, latitude and translate are untouched', async () => {
   const out = await renamed(
-    '.lat-pane, --lat-gap, data-lat-split, "lat-r0", id=lat&#x2d;svgt-1\nflat-top, latitude, translate-x, plate-1, collat-x, a flat deck, lat/long, lateral\n',
+    `.${LAT}-pane, --${LAT}-gap, data-${LAT}-split, "${LAT}-r0", id=${LAT}&#x2d;svgt-1\n` +
+      `/\\b${LAT}-split-(?:a)\\b/, '\\\\b${LAT}-state', /^${LAT}-(?:meta|panes?)/i, \`${LAT}-*\`, tagName === '${LAT.toUpperCase()}-PANE'\n` +
+      `flat-top, latitude, translate-x, plate-1, collat-x, xlat-y, a flat deck, ${LAT}/long, lateral\n`,
     'x.css',
   );
-  assert.equal(out, '.fey-pane, --fey-gap, data-fey-split, "fey-r0", id=fey&#x2d;svgt-1\nflat-top, latitude, translate-x, plate-1, collat-x, a flat deck, lat/long, lateral\n');
+  assert.equal(
+    out,
+    '.fey-pane, --fey-gap, data-fey-split, "fey-r0", id=fey&#x2d;svgt-1\n' +
+      "/\\bfey-split-(?:a)\\b/, '\\\\bfey-state', /^fey-(?:meta|panes?)/i, `fey-*`, tagName === 'FEY-PANE'\n" +
+      `flat-top, latitude, translate-x, plate-1, collat-x, xlat-y, a flat deck, ${LAT}/long, lateral\n`,
+  );
 });
 
-test('the short command becomes fey where it is named as a command, and a variable called lat is left', async () => {
+test('the short command becomes fey where it is named as a command, and a variable of the same name is left', async () => {
   const out = await renamed(
     [
-      'Type `lat` or `lat deck.md deck.pdf`; never `npx lat` outside a project.',
-      'lat deck.md deck.pdf',
-      `complete -F _c ${OLD} lat`,
-      `for (const name of ['${OLD}', 'lat']) {}`,
-      'const lat = document.querySelector(x); if (!lat) return;',
+      `Type \`${LAT}\` or \`${LAT} deck.md deck.pdf\`; never \`npx ${LAT}\` outside a project.`,
+      `${LAT} deck.md deck.pdf`,
+      `complete -F _c ${OLD} ${LAT}`,
+      `for (const name of ['${OLD}', '${LAT}']) {}`,
+      `const ${LAT} = document.querySelector(x); if (!${LAT}) return;`,
     ].join('\n'),
     'cli.md',
   );
@@ -89,10 +97,10 @@ test('the short command becomes fey where it is named as a command, and a variab
       'fey deck.md deck.pdf',
       'complete -F _c feybon fey',
       "for (const name of ['feybon', 'fey']) {}",
-      'const lat = document.querySelector(x); if (!lat) return;',
+      `const ${LAT} = document.querySelector(x); if (!${LAT}) return;`,
     ].join('\n'),
   );
-  const pkg = await renamed(`{ "bin": { "${OLD}": "dist/${OLD}.js", "lat": "dist/${OLD}.js" } }\n`, 'packages/p/package.json');
+  const pkg = await renamed(`{ "bin": { "${OLD}": "dist/${OLD}.js", "${LAT}": "dist/${OLD}.js" } }\n`, 'packages/p/package.json');
   assert.equal(pkg, '{ "bin": { "feybon": "dist/feybon.js", "fey": "dist/feybon.js" } }\n');
 });
 
@@ -191,4 +199,19 @@ test('the codemod, its map and this test hold no literal of the old name', () =>
   for (const rel of ['tools/rename-feybon.mjs', 'tools/rename-feybon.map.json', 'test/unit/tools/rename-feybon.test.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), new RegExp(OLD, 'i'), rel);
   }
+});
+
+test('the codemod finds nothing to rename in its own files, so a whole-tree apply cannot defang its fixtures', async () => {
+  const { census, map } = await load();
+  const own = [
+    'tools/rename-feybon.mjs',
+    'tools/rename-feybon.map.json',
+    'tools/rename-feybon-gate.mjs',
+    'test/unit/tools/rename-feybon.test.js',
+    'test/unit/tools/brand-names.test.js',
+  ];
+  const hits = census(ROOT, map, { scope: { paths: own } })
+    .filter((row) => row.retired && row.hits > 0)
+    .map((row) => `${row.id}: ${row.hits}`);
+  assert.deepEqual(hits, []);
 });

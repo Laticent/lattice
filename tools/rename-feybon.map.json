@@ -7,10 +7,10 @@
     "**/node_modules/**"
   ],
   "allow": [
-    "(?<!@)laticent/l[a]ttice\\b",
+    "(?<!@)laticent/l[a]ttice(?![\\w-])",
     "l[a]ttice\\.style(?!\\.[a-z])(?![\\w-])",
     "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
-    "/home/user/l[a]ttice\\b"
+    "/home/user/l[a]ttice(?![\\w-])"
   ],
   "sets": {},
   "rules": [
@@ -20,7 +20,7 @@
       "kind": "census",
       "retired": true,
       "flags": "i",
-      "pattern": "crystal l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor",
+      "pattern": "crystal[ -]l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor",
       "note": "Another firm's name or plain English: the owner of the file rewords it by hand."
     },
     {
@@ -28,7 +28,7 @@
       "slice": "S0",
       "kind": "regex",
       "retired": true,
-      "pattern": "\\bL[a]ttice Style\\b",
+      "pattern": "\\bL[a]ttice\\s+Style\\b",
       "replace": "Feybon"
     },
     {
@@ -42,7 +42,7 @@
         "package-lock.json",
         "**/package-lock.json"
       ],
-      "pattern": "\"lat\"(?=\\s*:)",
+      "pattern": "\"l[a]t\"(?=\\s*:)",
       "map": {
         "\"lat\"": "\"fey\""
       }
@@ -52,7 +52,7 @@
       "slice": "S0",
       "kind": "regex",
       "retired": true,
-      "pattern": "(?<=`)lat(?=`|\\s[\\w\"'./-])|(?<=\\bnpx\\s)lat(?![\\w-])|(?<=^[ \\t]*(?:\\$ )?)lat(?= [\\w\"'./-])|(?<=\\bl[a]ttice,? )lat(?![\\w-])|(?<=\\s-c )lat(?![\\w-])|(?<=\\bbin\\.)lat\\b|(?<=['\"])lat(?=['\"],\\s*['\"]l[a]ttice)|(?<=l[a]ttice['\"],\\s*['\"])lat(?=['\"])",
+      "pattern": "(?<=`)l[a]t(?=`|\\s[\\w\"'./-])|(?<=\\bnpx\\s)l[a]t(?![\\w-])|(?<=^[ \\t]*(?:\\$ )?)l[a]t(?= [\\w\"'./-])|(?<=\\bl[a]ttice,? )l[a]t(?![\\w-])|(?<=\\s-c )l[a]t(?![\\w-])|(?<=\\bbin\\.)l[a]t\\b|(?<=['\"])l[a]t(?=['\"],\\s*['\"]l[a]ttice)|(?<=l[a]ttice['\"],\\s*['\"])l[a]t(?=['\"])",
       "map": {
         "lat": "fey"
       },
@@ -62,21 +62,24 @@
       "note": "The short command, wherever it is named as one: a code span, npx, a shell line, a completion script, the bin, and the lists that pair it with the long command."
     },
     {
-      "id": "lat-prefix",
+      "id": "short-prefix",
       "slice": "S0",
       "kind": "regex",
       "retired": true,
-      "pattern": "(?<![A-Za-z])lat-(?=[A-Za-z0-9])",
-      "map": {
-        "lat-": "fey-"
-      }
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[A-Za-z]))l[a]t-",
+      "flags": "i",
+      "case": {
+        "from": "l[a]t",
+        "to": "fey"
+      },
+      "note": "The short prefix after any non-letter or a regex escape (`.l[a]t-pane`, `\\bl[a]t-split`, `/^l[a]t-/i`), in any case, whatever follows the hyphen."
     },
     {
-      "id": "lat-prefix-encoded",
+      "id": "short-prefix-encoded",
       "slice": "S0",
       "kind": "regex",
       "retired": true,
-      "pattern": "(?<![A-Za-z])lat(?=&#x2d;)",
+      "pattern": "(?<![A-Za-z])l[a]t(?=&#x2d;)",
       "map": {
         "lat": "fey"
       },
@@ -88,7 +91,7 @@
       "kind": "regex",
       "retired": true,
       "flags": "i",
-      "pattern": "(?<!crystal )l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
+      "pattern": "(?<!crystal[ -])l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
       "case": {
         "from": "l[a]ttice",
         "to": "feybon"
@@ -107,11 +110,11 @@
       }
     },
     {
-      "id": "lat-bare",
+      "id": "short-bare",
       "slice": "hand",
       "kind": "census",
-      "pattern": "(?<![\\w.$/-])lat(?![\\w-])",
-      "note": "A bare `lat` word the command rules did not take: a local variable, or a command form to rename by hand. Counted, never applied."
+      "pattern": "(?<![\\w.$/-])l[a]t(?![\\w-])",
+      "note": "A bare l[a]t word the command rules did not take: a local variable, or a command form to rename by hand. Counted, never applied."
     }
   ]
 }
