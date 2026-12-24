@@ -178,7 +178,7 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
 .made li { display: flex; gap: 12px; }
 .made li > b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--text-heading); color: var(--bg); font-size: 0.875rem; }
 .made li p { color: var(--text-muted); font-size: 1rem; }
-.picture > .lx-ui { display: grid; place-items: center; width: 100%; }
+.picture > main.lx-ui { display: grid; place-items: center; width: 100%; }
 
 .advice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 22px 40px; }
 .advice h3 { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; font-size: 1.1875rem; }

@@ -15,6 +15,8 @@ const R = 13
 /** The frame shows a picture: nothing in it may take the page's focus or scroll it. */
 export function holdStill() {
   HTMLElement.prototype.focus = () => {}
+  // Radix selects the first field's text as it opens; a picture shows the value, not a selection.
+  HTMLInputElement.prototype.select = () => {}
   Element.prototype.scrollIntoView = () => {}
 }
 
@@ -35,15 +37,20 @@ const holds = (outer: Box, inner: Box) => outer.left <= inner.left && outer.righ
 
 /**
  * One pin per piece: straight out from the middle of a side, as near as it can stand without covering any words or
- * controls (`marks`) or another pin, and with a line that crosses as few of them as it can.
+ * controls (`marks`) or another pin, off the edge of a box (`edges`) where there is room, and with a line that crosses as
+ * few of them as it can.
+ * A pin that can line up with an earlier one does, so the numbers read as a column.
  */
-export function place(targets: Box[], marks: Box[], width: number, height: number): Pin[] {
+export function place(targets: Box[], marks: Box[], width: number, height: number, edges: Box[] = []): Pin[] {
   const pins: Pin[] = []
   for (const t of targets) {
     const midX = (t.left + t.right) / 2
     const midY = (t.top + t.bottom) / 2
     let best: { pin: Pin; cost: number } | undefined
-    for (let far = 14 + R; far < Math.max(width, height); far += 6) {
+    const column = pins.filter((p) => p.y === p.toY)
+    const lined = new Set(column.map((p) => (p.x < p.toX ? t.left - p.x : p.x - t.right)).filter((far) => far >= 12 + R))
+    const steps = Array.from({ length: Math.ceil(Math.max(width, height) / 6) }, (_, i) => 12 + R + i * 6)
+    for (const far of [...lined, ...steps]) {
       const spots: Pin[] = [
         { x: t.left - far, y: midY, toX: t.left, toY: midY },
         { x: t.right + far, y: midY, toX: t.right, toY: midY },
@@ -53,9 +60,11 @@ export function place(targets: Box[], marks: Box[], width: number, height: numbe
       for (const [side, pin] of spots.entries()) {
         const spot = around(pin)
         if (spot.left < 1 || spot.top < 1 || spot.right > width - 1 || spot.bottom > height - 1) continue
-        if (marks.some((m) => overlap(spot, m)) || pins.some((p) => overlap(spot, around(p)) || overlap(spot, line(p)))) continue
-        const crossed = marks.filter((m) => !holds(t, m) && overlap(line(pin), m)).length + pins.filter((p) => overlap(line(pin), around(p))).length
-        const cost = far + crossed * 160 + side
+        // A row's own empty end is a fine place for its number.
+        if (marks.some((m) => overlap(spot, m) && !(holds(m, t) && holds(m, spot))) || pins.some((p) => overlap(spot, around(p)) || overlap(spot, line(p)))) continue
+        const crossed = marks.filter((m) => !holds(t, m) && overlap(line(pin), m)).length + pins.filter((p) => overlap(line(pin), around(p)) || overlap(line(pin), line(p))).length
+        const inLine = column.some((p) => p.x === pin.x && p.x < p.toX === pin.x < pin.toX)
+        const cost = far + crossed * 160 + (edges.some((e) => overlap(spot, e)) ? 50 : 0) + side - (inLine ? 60 : 0)
         if (!best || cost < best.cost) best = { pin, cost }
       }
     }
@@ -65,29 +74,49 @@ export function place(targets: Box[], marks: Box[], width: number, height: numbe
 }
 
 const clear = (c: string) => c === "transparent" || c.endsWith(", 0)") || c.endsWith("/ 0)")
-/** Where a piece is: its box, or, for a piece with no box to see (a label, a title), its words, with a little air. */
+function rangeOf(n: Node): Range {
+  const range = document.createRange()
+  range.selectNodeContents(n)
+  return range
+}
+/** Every line of words you can see in `el`. */
+function wordsIn(el: Element): Box[] {
+  const lines: Box[] = []
+  const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let n = words.nextNode(); n; n = words.nextNode()) {
+    const parent = n.parentElement
+    if (!n.textContent?.trim() || !parent || parent.closest(".kit-pins, script, style, noscript, .sr-only") || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+    lines.push(...rangeOf(n).getClientRects())
+  }
+  return lines
+}
+/** Where a piece is: its box, or, for a piece with no box to see (a label, a title), its words, with air for the line's dot. */
 function boxOf(el: Element): Box {
   const box = el.getBoundingClientRect()
   const look = getComputedStyle(el)
-  if (el.matches("svg, input, textarea, hr") || !clear(look.backgroundColor) || look.borderTopWidth !== "0px" || look.borderBottomWidth !== "0px" || !el.textContent) return box
-  const words = document.createRange()
-  words.selectNodeContents(el)
-  const inner = words.getBoundingClientRect()
-  return inner.width ? grow(inner, 5) : box
+  // A row as wide as the picture leaves no room beside it, so its words are the piece.
+  const full = box.left < 2 && box.right > innerWidth - 2
+  if (el.matches("svg, input, textarea, hr") || !el.textContent || (!full && (!clear(look.backgroundColor) || look.borderTopWidth !== "0px" || look.borderBottomWidth !== "0px"))) return box
+  const lines = full ? wordsIn(el) : [rangeOf(el).getBoundingClientRect()]
+  const inner = { left: Math.min(...lines.map((l) => l.left)), top: Math.min(...lines.map((l) => l.top)), right: Math.max(...lines.map((l) => l.right)), bottom: Math.max(...lines.map((l) => l.bottom)) }
+  return inner.right > inner.left ? grow(inner, el.querySelector("button, input, a") ? 3 : 7) : box
+}
+/** The sides of every box a pin must not straddle: a pin stands in a panel or beside it. */
+function edgesOf(): Box[] {
+  const boxes = [...document.querySelectorAll("[role=dialog], [role=menu], [role=listbox], [data-slot=card], [data-slot=popover-content], [data-sonner-toast]")].map((el) => el.getBoundingClientRect())
+  return boxes.flatMap((b) => [
+    { left: b.left, right: b.left + 1, top: b.top, bottom: b.bottom },
+    { left: b.right - 1, right: b.right, top: b.top, bottom: b.bottom },
+    { left: b.left, right: b.right, top: b.top, bottom: b.top + 1 },
+    { left: b.left, right: b.right, top: b.bottom - 1, bottom: b.bottom },
+  ])
 }
 /** Every word and control on the picture that a pin must not cover. */
 function marksOf(): Box[] {
   const marks: Box[] = []
   const add = (b: Box) => b.right - b.left > 1 && b.bottom - b.top > 1 && !marks.some((m) => same(m, b)) && marks.push(b)
-  const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  const range = document.createRange()
-  for (let n = words.nextNode(); n; n = words.nextNode()) {
-    const parent = n.parentElement
-    if (!n.textContent?.trim() || !parent || parent.closest(".kit-pins, script, style, noscript, .sr-only") || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
-    range.selectNodeContents(n)
-    for (const r of range.getClientRects()) add(r)
-  }
-  for (const el of document.querySelectorAll("button, input, textarea, svg, [role=checkbox], [role=switch]")) if (!el.closest(".kit-pins")) add(el.getBoundingClientRect())
+  wordsIn(document.body).forEach(add)
+  for (const el of document.querySelectorAll("button, input, textarea, svg, [role=checkbox], [role=switch]")) if (!el.closest(".kit-pins") && el.checkVisibility({ visibilityProperty: true })) add(el.getBoundingClientRect())
   return marks
 }
 
@@ -114,7 +143,10 @@ export function Made({ Demo, spec }: { Demo: ComponentType; spec: Spec }) {
       const boxes = found.map((f) => f && boxOf(f))
       const key = boxes.map((b) => b && [b.left, b.top, b.right, b.bottom].map(Math.round).join()).join(";")
       if (key !== last && boxes.every(Boolean)) {
-        setPins(place(boxes as Box[], marksOf(), innerWidth, innerHeight))
+        const behind = document.querySelector("main")
+        const modal = document.querySelector("[data-slot$=-overlay]")
+        document.documentElement.toggleAttribute("data-alone", !!modal && !found.some((f) => behind?.contains(f)))
+        setPins(place(boxes as Box[], marksOf(), innerWidth, innerHeight, edgesOf()))
         document.documentElement.dataset.pinned = String(boxes.length)
       }
       last = key

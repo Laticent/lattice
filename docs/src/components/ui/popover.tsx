@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from "radix-ui"
 import type * as React from "react"
 
+import { focusBoxOverField } from "@/components/ui/focus-return"
 import { cn } from "@/lib/utils"
 
 function Popover({
@@ -20,6 +21,7 @@ function PopoverContent({
   align = "center",
   sideOffset = 4,
   container,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   /** Where to portal to (default `<body>`). Inside a modal Sheet or Dialog, pass an element INSIDE it: the
@@ -33,6 +35,12 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        // On a touch screen the panel takes focus, not its first text field, as a dialog's box does: the keyboard rose
+        // over the popover it had just opened (owner's iPhone, #4519).
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e)
+          focusBoxOverField(e)
+        }}
         className={cn(
           // lx-ui carries the scoped reset (tailwind.css) into the Radix portal,
           // which mounts outside the island root. Keep first.

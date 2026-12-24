@@ -207,15 +207,15 @@ export function useFocusHandBack({
 }
 
 /**
- * ON A TOUCH SCREEN A DRAWER OR DIALOG OPENS WITHOUT RAISING THE KEYBOARD (owner, #4421). Radix focuses the first tabbable
+ * ON A TOUCH SCREEN A DRAWER, DIALOG OR POPOVER OPENS WITHOUT RAISING THE KEYBOARD (owner, #4421). Radix focuses the first tabbable
  * control on open; when that is a text field, a phone raises its keyboard over a surface the person has not looked at yet,
  * and on the owner's iPhone that focus made the first and second opens behave differently. The Studio's panels focus the
  * sheet itself instead (ui/panel.tsx `skipHeaderActions`: "focusing it would raise a tablet's keyboard on every open"), so
- * this does the same for every kit sheet and dialog: the box takes focus (Radix makes it focusable), a screen reader
+ * this does the same for every kit sheet, dialog and popover: the box takes focus (Radix makes it focusable), a screen reader
  * announces its name, Tab reaches the field, and the keyboard rises on the person's own tap. A mouse, a hardware keyboard
  * (the last input a key), or a caller that already decided (`preventDefault`) keeps Radix's focus on the field.
  */
-function focusBoxOverField(e: Event): void {
+export function focusBoxOverField(e: Event): void {
   if (e.defaultPrevented || viaKeyboard || finePointer()) return
   const box = e.currentTarget as HTMLElement
   // The first TEXT field, whatever stands before it: Radix skips a link, a hidden input or a disabled control to reach it.
@@ -243,6 +243,6 @@ export function isTextField(el: HTMLElement): boolean {
   return el instanceof HTMLInputElement && !el.readOnly && !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(el.type)
 }
 
-function finePointer(): boolean {
+export function finePointer(): boolean {
   return !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
 }

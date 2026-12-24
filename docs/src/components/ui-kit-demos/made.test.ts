@@ -28,4 +28,13 @@ describe("the numbered pins on a part's picture", () => {
     expect(pin.x).toBeLessThan(360 - R)
     expect(covers(pin, wide)).toBe(false)
   })
+
+  it("lines its number up with the one above, off the panel's edge, though it could stand nearer", () => {
+    const [title, field] = [box(150, 40, 100, 20), box(156, 120, 100, 20)]
+    const [a, b] = place([title, field], [title, field], 360, 240)
+    expect(b.x).toBe(a.x)
+    const edge = box(120, 0, 1, 240)
+    const [off] = place([title], [title], 360, 240, [edge])
+    expect(covers(off, edge)).toBe(false)
+  })
 })

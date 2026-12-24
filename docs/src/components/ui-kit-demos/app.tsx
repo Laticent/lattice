@@ -5,7 +5,7 @@
  */
 
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react"
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,11 +39,16 @@ export function KitApp() {
     history.replaceState(null, "", `#${id}`)
   }
   /** "Next part" can pick one that is off the screen or under the panel, so bring it into view. */
+  const stepped = useRef(false)
   const next = () => {
-    const id = PARTS[(PARTS.indexOf(picked) + 1) % PARTS.length]
-    pick(id)
-    document.querySelector(`[data-spot="${id}"]`)?.scrollIntoView({ block: "nearest" })
+    stepped.current = true
+    pick(PARTS[(PARTS.indexOf(picked) + 1) % PARTS.length])
   }
+  // After the panel has its new words: a panel that changes height mid-scroll makes Safari drop the scroll.
+  useEffect(() => {
+    if (stepped.current) document.querySelector(`[data-spot="${picked}"]`)?.scrollIntoView({ block: "nearest" })
+    stepped.current = false
+  }, [picked])
   const spot = (id: string, part: ReactNode, fit = "") => (
     <div data-spot={id} className={`kit-spot g-${groupOf(id).id} ${fit}${picked === id ? " on" : ""}`}>
       <button type="button" className="kit-tag" aria-pressed={picked === id} onClick={() => pick(id)}>
