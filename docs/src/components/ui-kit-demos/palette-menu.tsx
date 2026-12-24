@@ -45,7 +45,7 @@ export function PaletteMenu() {
                       <i key={i} style={{ background: c }} />
                     ))}
                   </span>
-                  {plain(p.name)}
+                  <span className="kit-name">{plain(p.name)}</span>
                 </SelectItem>
               ))}
           </SelectGroup>

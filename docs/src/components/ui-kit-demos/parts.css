@@ -7,6 +7,7 @@
 .kit-dots { display: inline-flex; gap: 3px; }
 .kit-dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-heading) 35%, transparent); }
 [data-slot='select-value'] .kit-dots i:nth-child(n + 4) { display: none; }
+[data-slot='select-value'] .kit-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A part that opens downward starts near the top, so what it opens fits. */
 body.picture.opens { place-items: start center; padding-top: 56px !important; }
 body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px; background: var(--bg-alt); overflow: hidden; }
@@ -25,7 +26,7 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
 .kit-pair figcaption svg { width: 18px; stroke-width: 3; }
 /* ── See them in an app ── */
 .kit-app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: calc(100dvh - 64px); }
-.kit-canvas { display: flex; flex-direction: column; gap: 26px; padding: clamp(20px, 3vw, 40px); background: var(--bg-alt) radial-gradient(color-mix(in srgb, var(--text-heading) 16%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px; }
+.kit-canvas { container: app / inline-size; display: flex; flex-direction: column; gap: 26px; padding: clamp(20px, 3vw, 40px); background: var(--bg-alt) radial-gradient(color-mix(in srgb, var(--text-heading) 16%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px; }
 .kit-canvas h1 { font: 600 clamp(2rem, 3.6vw, 3.25rem)/1.05 var(--font-head); letter-spacing: -0.02em; color: var(--text-heading); text-wrap: balance; }
 /* A part's outline and tag hang outside it (12px round it, the tag 24px above that), so the gaps count them: 72px between
    rows shows 24px, and 40px between neighbors shows 16px. */
@@ -67,19 +68,10 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
   .kit-why .foot { padding: 8px 24px calc(20px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 640px) {
-  .theme-menu .kit-dots { display: none; }
   body.picture { padding: 30px 46px; }
   .kit-pair { gap: 12px; }
   .kit-pair figure > div { min-height: 112px; padding: 10px; gap: 6px; }
   .kit-canvas { gap: 24px; padding: 28px 16px 32px; }
-  /* Every row fills the window, so its right edge is one line. */
-  .kit-window { padding: 60px 28px 40px; }
-  .kit-row { justify-content: space-between; }
-  .kit-row:is(.first, .last) { flex-wrap: wrap; row-gap: 72px; }
-  .kit-row.first .kit-push { display: none; }
-  .kit-spot.fill { flex: 1; }
-  .kit-spot.fill > :last-child { width: 100%; }
-  .kit-spot.line, .kit-row.last .kit-spot { width: 100%; flex-basis: 100%; }
   .kit-why { display: block; }
   .kit-why .head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 12px; padding: 16px 20px 14px; }
   .kit-why .head h2 { order: -1; padding: 0; font-size: 1.75rem; }
@@ -89,6 +81,34 @@ body.picture { display: grid; place-items: center; height: 100dvh; padding: 40px
   .kit-why .body p { padding: 2px 0 16px; }
   .kit-why .foot { gap: 12px; padding: 4px 20px calc(18px + env(safe-area-inset-bottom)); }
   .kit-why .foot > * { flex: 1; justify-content: center; min-height: 46px; padding: 0 12px; }
+}
+@media (max-width: 800px) { .theme-menu .kit-dots { display: none; } }
+/* The rows follow the room the app has, not the screen's width: beside the panel it can be narrow on a wide screen. */
+@container app (max-width: 640px) {
+  /* Every row fills the window, so its right edge is one line. */
+  .kit-window { padding: 60px 28px 40px; }
+  .kit-row { justify-content: space-between; }
+  .kit-row:is(.first, .last) { flex-wrap: wrap; row-gap: 72px; }
+  .kit-row.first .kit-push { display: none; }
+  .kit-spot.fill { flex: 1; }
+  .kit-spot.fill > :last-child { width: 100%; }
+  .kit-spot.line, .kit-row.last .kit-spot { width: 100%; flex-basis: 100%; }
+}
+/* A phone held sideways: the panel stands beside the app, as on a desktop, and is no taller than the screen. */
+@media (min-width: 641px) and (max-width: 1000px) and (max-height: 500px) {
+  .kit-app { grid-template-columns: minmax(0, 1fr) 304px; }
+  .kit-canvas { gap: 16px; padding-top: 14px; }
+  .kit-canvas h1 { font-size: 1.5rem; }
+  .kit-spot { scroll-margin-bottom: 24px; }
+  .kit-why { top: 64px; bottom: auto; display: flex; height: calc(100dvh - 64px); border-radius: 0; overflow-y: auto; box-shadow: none; }
+  .kit-why .head { padding: 14px 16px; }
+  .kit-why .head h2 { padding: 0; font-size: 1.75rem; }
+  .kit-why .head p { display: none; }
+  .kit-why .body { padding: 12px 16px 0; }
+  .kit-why .body p { padding-bottom: 8px; }
+  .kit-why .foot { padding: 4px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .kit-why .foot { flex-wrap: nowrap; }
+  .kit-why .foot > * { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 0.9375rem; white-space: nowrap; }
 }
 /* A short phone: a smaller title and panel, so a whole part still fits above it. */
 @media (max-width: 640px) and (max-height: 700px) {

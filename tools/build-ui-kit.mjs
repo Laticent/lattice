@@ -305,7 +305,7 @@ ${PREFETCH}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><a class="logo" href="${up}index.html"${mark('home')}>${LOGO}${SITE_NAME}</a><a class="allbtn" href="${up}index.html#parts" data-open-menu>${MENU}<span>All parts</span></a><a class="inapp" href="${up}app.html"${mark('app')}>See them in an app</a><nav aria-label="Site">${SITE_LINKS.filter((l) => !l.menuOnly).map(link).join('')}</nav><div class="lx-ui theme-menu" data-theme-menu></div><button type="button" class="ico" data-site-mode aria-label="Dark mode" aria-pressed="false" hidden><span class="off">${MOON}</span><span class="on">${SUN}</span></button></header>
+<header class="top"><a class="logo" href="${up}index.html"${mark('home')}>${LOGO}<span>${SITE_NAME}</span></a><a class="allbtn" href="${up}index.html#parts" data-open-menu>${MENU}<span>All parts</span></a><a class="inapp" href="${up}app.html"${mark('app')}>See them in an app</a><nav aria-label="Site">${SITE_LINKS.filter((l) => !l.menuOnly).map(link).join('')}</nav><div class="lx-ui theme-menu" data-theme-menu></div><button type="button" class="ico" data-site-mode aria-label="Dark mode" aria-pressed="false" hidden><span class="off">${MOON}</span><span class="on">${SUN}</span></button></header>
 <main id="main" tabindex="-1">
 ${body}
 </main>

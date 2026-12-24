@@ -274,10 +274,16 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
   .stage .box { min-height: 300px; }
   .sec { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 800px) {
+  /* The menu gives way first: a long name is cut short, and nothing in the header touches. */
+  .top .theme-menu { flex: 0 1 auto; min-width: 0; grid-template-columns: minmax(0, auto); }
+  .theme-menu [data-slot='select-trigger'] { max-width: 100%; min-width: 0; }
+  .theme-menu [data-slot='select-value'] { min-width: 0; }
+  .top > :not(.theme-menu) { flex: none; }
+}
 @media (max-width: 640px) {
-  .top { min-height: 56px; padding-block: 6px; gap: 2px; }
+  .top { min-height: 56px; padding-block: 6px; gap: 8px; }
   .logo { font-size: 1.0625rem; }
-  .theme-menu { min-width: 0; }
   .top :is(.allbtn, .inapp) { display: none; }
   body:has(.pill) { padding-bottom: 0; }
   .pill { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 25; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--text-heading); box-shadow: 0 8px 24px color-mix(in srgb, black 33%, transparent), 0 0 0 2px var(--bg); }
@@ -307,6 +313,10 @@ summary:where(:not(.lx-ui *)):hover { text-decoration: underline; }
   .next, .doc { padding-bottom: 110px; }
   .band:last-of-type { padding-bottom: 110px; }
   .roles > div { grid-template-columns: minmax(0, 1fr); }
+}
+/* The app page's header holds one more button, so on a narrow phone the mark stands without its words. */
+@media (max-width: 380px) {
+  .top:has(.inapp[aria-current]) .logo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (pointer: coarse) {
   .theme-menu [data-slot='select-trigger'] { min-height: 44px; }
