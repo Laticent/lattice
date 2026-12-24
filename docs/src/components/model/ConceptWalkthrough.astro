@@ -236,11 +236,11 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     const slider = root.querySelector('[data-slider]') as HTMLInputElement | null;
     const reset = root.querySelector('[data-reset]') as HTMLButtonElement | null;
     const cap = root.querySelector('[data-cap]') as HTMLElement | null;
-    if (!gscene || !graph || !scene || !stack || !stage || !slider || !reset || !cap) return;
+    const edges = root.querySelector('[data-edges]') as HTMLElement | null;
+    if (!gscene || !graph || !edges || !scene || !stack || !stage || !slider || !reset || !cap) return;
 
     // the server drew the nodes and edges in their opening pose; pick them up to animate
     const nodeEls = NODES.map((n) => ({ n, el: graph.querySelector(`[data-node="${n.id}"]`) as HTMLElement }));
-    const edges = root.querySelector('[data-edges]') as HTMLElement;
     const edgeNodes = edges.querySelectorAll<HTMLElement>('[data-edge]');
     const edgeEls = EDGES.map((e, i) => ({ e, el: edgeNodes[i] }));
 

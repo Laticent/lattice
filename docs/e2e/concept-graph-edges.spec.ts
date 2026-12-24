@@ -64,8 +64,9 @@ test('@a11y @crosswidth @gecko the concept graph draws its edges behind the node
 	}
 });
 
-test('@a11y @crosswidth @gecko the walkthrough hero draws its edges behind the node labels as it turns and drills', async ({ page }) => {
-	// A paused clock stops the hero's idle turn, so each angle below is the one the drag set.
+test('@a11y @crosswidth @gecko @webkit-phone the walkthrough hero draws its edges behind the node labels as it turns and drills', async ({ page }) => {
+	// A paused clock holds the hero's idle turn (each one-frame step below adds a few hundredths of a degree), so each
+	// angle is the one the drag set.
 	await page.clock.install();
 	await page.clock.pauseAt(Date.now() + 60_000);
 	await page.goto('/model/concepts/');

@@ -273,20 +273,33 @@ test.describe('under reduced motion', () => {
 	});
 });
 
-test('@crosswidth both graphs\' control bars sit on one line, centered in the bar', async ({ page }) => {
+test('@crosswidth @gecko @webkit-phone both graphs\' control bars line their controls up, row by row', async ({ page }) => {
 	await page.goto('/model/concepts/');
-	// Each control's vertical center against its bar's: Starlight's prose rule (`* + *` gets a top margin) pushed the
-	// Reset button 16px off it, and the bar 16px off the caption. On a phone the explorable graph's buttons wrap below
-	// its slider (a second row), so only the controls on the bar's first row are measured.
-	const off = await page.evaluate(() =>
-		['[data-cw] .cw-bar', '.cg-bar'].flatMap((sel) => {
+	// Starlight's prose rule (`* + *` gets a top margin) pushed each bar's buttons 16px off its center line. Controls
+	// are grouped into rows (a control that starts below the row's lowest edge opens the next row), and every control in
+	// a row must share its vertical center. The hero's bar is one row at every width; the explorable graph's wraps its
+	// buttons below the slider on a phone (two rows, at 520px and narrower).
+	const bars = await page.evaluate(() =>
+		['[data-cw] .cw-bar', '.cg-bar'].map((sel) => {
 			const bar = document.querySelector<HTMLElement>(sel)!;
-			const items = [...bar.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
-			const top = Math.min(...items.map((r) => r.top));
-			const row = items.filter((r) => r.top < top + 8);
+			const items = [...bar.children]
+				.map((c) => c.getBoundingClientRect())
+				.filter((r) => r.width > 0)
+				.sort((a, b) => a.top - b.top);
+			const rows: DOMRect[][] = [];
+			for (const r of items) {
+				const row = rows.at(-1);
+				if (row && r.top < Math.max(...row.map((x) => x.bottom))) row.push(r);
+				else rows.push([r]);
+			}
 			const mid = (r: DOMRect) => r.top + r.height / 2;
-			return row.filter((r) => Math.abs(mid(r) - mid(row[0])) > 1).map((r) => `${sel}: ${(mid(r) - mid(row[0])).toFixed(1)}px off`);
+			const off = rows.flatMap((row) => row.filter((r) => Math.abs(mid(r) - mid(row[0])) > 1).map((r) => (mid(r) - mid(row[0])).toFixed(1)));
+			return { sel, rows: rows.length, off };
 		}),
 	);
-	expect(off).toEqual([]);
+	const narrow = page.viewportSize()!.width <= 520;
+	expect(bars).toEqual([
+		{ sel: '[data-cw] .cw-bar', rows: 1, off: [] },
+		{ sel: '.cg-bar', rows: narrow ? 2 : 1, off: [] },
+	]);
 });
