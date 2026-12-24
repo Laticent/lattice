@@ -167,7 +167,7 @@ function DropdownLevel({ level, label, shown, choose, back, focusFirst }: { leve
               {row.description ? (
                 <>
                   <span className="font-medium">{row.label}</span>
-                  <span className="text-xs text-muted-foreground">{row.description}</span>
+                  <span className="text-xs text-muted-foreground in-data-[highlighted]:text-accent-foreground">{row.description}</span>
                 </>
               ) : (
                 <>
@@ -254,7 +254,7 @@ function AppMenuDrawer({
                   {r.icon}
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate">{r.label}</span>
-                    {r.description ? <span className="text-xs font-normal text-muted-foreground">{r.description}</span> : null}
+                    {r.description ? <span className="text-xs font-normal text-muted-foreground in-[button:hover]:text-accent-foreground">{r.description}</span> : null}
                   </span>
                   {r.rows ? <ChevronRight /> : null}
                 </button>

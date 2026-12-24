@@ -689,6 +689,13 @@ describe('npm run baton', () => {
     assert.equal(parsed.head, TIP.slice(0, 7));
   });
 
+  test('release with no living record: exit 1, and the hint names the card file for a branch after close', () => {
+    const r = go(['release', 'claude/x'], { session: ME, comments: [] });
+    assert.equal(r.code, 1, r.text);
+    assert.match(r.text, /npm run card -- --living (<PR>|\d+) <card\.yml>/);
+    assert.equal(r.calls.filter((c) => c.method === 'PATCH').length, 0);
+  });
+
   test('release when another session holds it: exit 1 and no write', () => {
     const r = go(['release', 'claude/x']);
     assert.equal(r.code, 1);

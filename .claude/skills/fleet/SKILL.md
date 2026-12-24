@@ -33,17 +33,18 @@ claims). On every `/fleet` while holding the role, set the title (`set_session_t
 it already reads that.
 
 **Usage watch (the owner's standing rule, 2026-11-23).** On a new command center's first `/fleet`,
-check `list_triggers` for a recurring scheduled task whose name starts "Usage watch" (today "Usage watch:
-checkpoint at 75% and 90%", a name older than its 25 and 50% levels; every 2 hours, `7 */2 * * *`,
-bound to a command center session). Missing: create it with `create_trigger`. Bound to another
+check `list_triggers` for a recurring scheduled task whose name starts "Usage watch"
+(every 2 hours, `7 */2 * * *`, bound to a command center session). Missing: create it with `create_trigger`. Bound to another
 session: it moves with the rest as one board action (`workflow/fleet.md` §🛰️ Fleet board, "The
 command center's scheduled tasks move with the role"). Its prompt: read this session's newest
 `rate_limit_event` (`list_events`, `kinds: ["rate_limit_event"]`) for
-`…unifiedWindows.seven_day.utilization` and `resetsAt`. When a level (25, 50, 75 or 90%) is crossed
-and not yet announced this week, send every live session on this account one line, `usage N: …`
-with the checkpoint rules from `engineering/workflow/relay.md` §Relay, then tell the owner the
-number in one line. Field missing: tell the owner once and stop. A backstop for idle sessions, it
-never stops one. Contract: `engineering/workflow/relay.md` §Relay, the usage
+`…unifiedWindows.seven_day.utilization` and `resetsAt`. When a level (25, 50, 75, 90 or 97%) is crossed
+and not yet announced this week, send every live session on this account one line,
+`usage N: checkpoint now, then keep working`, with the checkpoint rules from
+`engineering/workflow/relay.md` §Relay, then tell the owner the number in one line. At
+90% the line also asks each finished session to reply `done` with its `done-check` output
+(`engineering/workflow/fleet.md` §Desks, the 90% sweep). Field missing: tell the owner once and
+stop. A backstop for idle sessions, it never stops one, at any level (owner, 2026-12-23). Contract: `engineering/workflow/relay.md` §Relay, the usage
 watch.
 
 **Auto-archive (the owner's standing rule, 2026-11-27).** On the same first `/fleet`, check

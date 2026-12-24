@@ -31,7 +31,8 @@
  *                                                       list_events output), then --override
  *   npm run baton -- release [branch] [--pr N] [--gate] write `baton: released` in the living comment;
  *                                                       --gate also marks it parked at the merge gate;
- *                                                       --pause marks a stop for usage (90%)
+ *                                                       --pause marks a stop at the account's usage limit,
+ *                                                       or a line parked on the reset
  *   npm run baton -- rescue  [branch]                   after a lost race: push your rejected commits to
  *                                                       `relay-rescue/<branch>/<session>` so they outlive the sandbox
  * Options: --no-fetch (trust local origin/<branch>). --git (status: read the line with git fetch + git log,
@@ -273,6 +274,11 @@ function checkRelayed(o, { branch, pr, head, parsed, comment, readFile }) {
   });
 }
 
+/** Release with no living record: after `close`, the card file writes one without a push, so the 🚦 card holds. */
+function noRecord(where, pr) {
+  return `baton for ${where}: not released: there is no living record to write it in${pr ? '' : ' (no open PR)'}. Write one, then release: npm run checkpoint (handoffs.d/ on the branch), or after close npm run card -- --living ${pr || '<PR>'} <card.yml>, which does not push, so the 🚦 card holds.`;
+}
+
 function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, api = relay.ghApi, now = Date.now(), branchNow = currentBranch, out = console.log, err = console.error, readFile = (f) => fs.readFileSync(f, 'utf8') } = {}) {
   try {
     const o = parseArgs(argv);
@@ -371,7 +377,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
       return 1;
     }
     if (!comment) {
-      out(`baton for ${where}: not released: there is no living record to write it in${pr ? '' : ' (no open PR)'}. Write one with npm run card -- --living <PR>, then release.`);
+      out(noRecord(where, pr));
       return 1;
     }
     // The release names the tip it was written at: any later push re-takes the baton.

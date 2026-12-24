@@ -119,6 +119,10 @@ permissions:
 #     (setup ~230 s, tests 623 s) and 18.0 min at worst; each leg now runs half the tests. Cap 20m is ~2x a leg's
 #     projected ~9.3 min (~12.1 on a slow runner). Re-derive it from real PR runs; the decision note has the method.
 #
+#   unit-build-check (split from unit leg 1 2026-12-23, owner's call): not in the sample above. Cap 15m is ~3x an
+#     estimate of ~5 min from the queue's step means that day (the day's 38 queue runs: npm ci ~73 s, build ~112 s,
+#     build:check:all ~114 s); its first PR run took 285 s (run 51428484332). Re-derive it from real runs.
+#
 #   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
 #     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
 #     49558982853): setup ~30 s, root npm ci 86 s, docs npm ci 15 s, Chromium 4 s, WebKit 21 s, build 149 s, search
@@ -523,11 +527,47 @@ jobs:
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
       # `--check` after it passes vacuously and stops being a gate at all.
+      - name: Build the generated bundles
+        run: npm run build
+      # REMOVED: the playground-bundle byte-diff gate. It asked "is the COMMITTED
+      # bundle stale?" — a question with no meaning now that the bundle is built
+      # rather than committed. The staleness it guarded against is gone at the
+      # root: every job and the docs deploy build the bundle from current source.
+      - name: Unit tests (full suite, one shard)
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npm run test:unit:shard
+
+  # ── The generated-file check, beside the unit legs ──
+  # ITS OWN JOB (owner's pick, 2026-12-23, command center event 8fd3f049: "Check gets own job"). It used to run on unit
+  # leg 1 only, so that leg carried ~2 more minutes than the others: in the queue on 2026-12-23 leg 1/2 ran 770 s at the
+  # median, 1,007 at p90 and 1,213 at most (cancelled at its 20-minute cap on #4504, run 51396502964, no test failing),
+  # against 672 / 877 / 908 for leg 2/2 (the day's first 33 queue runs; figures move ~1-2% with the window), with the tests themselves balanced (464 vs 482 s). Here it costs its
+  # own setup (~3 runner-minutes a run, accepted) and runs beside the legs, so no leg waits on it. Same `if:` as `unit`,
+  # and like `unit` it never waits on `changes`: it skips exactly when the unit legs skip, and the gate requires it.
+  unit-build-check:
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless')) || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'ci:run'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15 # ~3x an estimate of ~5 min (npm ci ~66 s, build ~117 s, the check ~113 s: queue step means, 2026-12-23)
+    name: unit (node 22, generated-file check)
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # npm cache off in the merge queue, as in `unit` (#3656 D).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+      # Single-threaded npm, as in `unit` (the node 24 exit deadlock; engineering/gotchas/ci.md).
+      - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+        timeout-minutes: 10
       - name: Build the generated bundles
         run: npm run build
       # Runs every generator's OWN --check against a tree that has just been fully
@@ -569,20 +609,10 @@ jobs:
       # `npm run build` above already ran (build.js runs them unconditionally under
       # --check; there is no flag to skip).
       #
-      # SHARD 1 ONLY. Every shard builds the same tree from the same commit, so the check
-      # gives the same answer on each; running it twice cost ~197 job-minutes a day (C6,
-      # engineering/decisions/2026-11-21-ci-load-plan.md). `unit-node24` runs it too.
+      # ONCE A RUN (C6, engineering/decisions/2026-11-21-ci-load-plan.md): every leg builds the same tree from the
+      # same commit, so the check gives the same answer on each. `unit-node24` runs it too.
       - name: Generated artifacts match their generators (post-build, end-to-end)
-        if: matrix.shard == 1
         run: npm run build:check:all
-      # REMOVED: the playground-bundle byte-diff gate. It asked "is the COMMITTED
-      # bundle stale?" — a question with no meaning now that the bundle is built
-      # rather than committed. The staleness it guarded against is gone at the
-      # root: every job and the docs deploy build the bundle from current source.
-      - name: Unit tests (full suite, one shard)
-        env:
-          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: npm run test:unit:shard
 
   # ── Unit on node 24 — in the queue, only when dependencies or CI change ──
   # The engines claim is `>=22`. Node 24 caught nothing node 22 did not: 0 unique failures in 100
@@ -658,7 +688,7 @@ jobs:
   # mean). `tools/shard-tests.js` replaced it on 2026-10-11: it deals the files out
   # slowest-first into the lightest leg, using per-file seconds committed in
   # `test/integration/shard-weights.json`. Modelled on the weights, the four legs
-  # plan to 1032s each (max/mean 1.00; the old split models at 1.49). A leg still
+  # planned to 1032s each (max/mean 1.00; the old split models at 1.49); five since 2026-12-23. A leg still
   # cannot finish before its slowest file does (export-formats and html-player,
   # about 330-340s alone), so the palette sweep stays one file per deck.
   #
@@ -668,7 +698,7 @@ jobs:
   # (`tools/shard-tests.js --bless`, see engineering/development.md). The glob list
   # lives in package.json, in step with `test:integration:pr`.
   #
-  # The aggregate `ci` gate still reads ONE `needs.integration.result` for all four
+  # The aggregate `ci` gate still reads ONE `needs.integration.result` for all the
   # legs: `success` only when every leg succeeded, `failure` when any failed, and
   # `cancelled` when one was cut off and none failed — the same three values the
   # single job produced, so the Verify gate below needed no change.
@@ -700,14 +730,21 @@ jobs:
     # Shard 4 carries the venue conformance ratchet as well as its tests: about 21 min since 2026-11-02, and one leg was
     # cancelled at 25 (run 40559988348). Raised to 30 for that leg only (owner call, D3 on #3034); the others stay at 25.
     # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 no longer has its reason.
-    # It stays, as the owner's number, until a week of five-leg runs re-derives it; a higher cap costs nothing on a
+    # It stays, as the owner's number, until a week of runs without the ratchet re-derives it; a higher cap costs nothing on a
     # green run.
     timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        shard: [1, 2, 3, 4]
-    name: integration (node 22, shard ${{ matrix.shard }}/4)
+        # FIVE LEGS since 2026-12-23 (owner's pick, command center event 52394fbe: "Five groups"). With four, the
+        # legs' test steps ran 902 / 896 / 769 / 856 s mean over the day's first 33 queue runs (max/mean 1.05),
+        # but runners spread one run's legs 1.21x at the median and 1.36x at most, and the worst leg took 1,480 s
+        # against its 1,500 s cap (shard 2, run 51314026161). Even weights left that runner's leg at ~1,429 s
+        # (95%). Five legs carry ~685 s of tests each, ~1,209 s on that runner (81%), for one more leg's setup
+        # (~4 runner-minutes a queue run, accepted). The caps are unchanged: 25, and 30 on shard 4 (above).
+        shard: [1, 2, 3, 4, 5]
+    # `strategy.job-total`, not a literal, so the name and SHARD below follow the matrix.
+    name: integration (node 22, shard ${{ matrix.shard }}/${{ strategy.job-total }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -716,7 +753,7 @@ jobs:
           # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       - name: Cache Puppeteer browser
-        # All four legs share this key. On a cold key each leg downloads Chromium and
+        # All the legs share this key. On a cold key each leg downloads Chromium and
         # one of them saves it; the others log "unable to reserve cache" and go on.
         # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
         uses: actions/cache/restore@v4
@@ -765,7 +802,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -815,7 +852,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # ── Integration, fifth leg — the venue conformance ratchet ─────────────
+  # ── Integration, its own leg — the venue conformance ratchet ───────────
   # Renders every layout at laptop / huddle / conference / hall on all four canvas families and
   # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
   # `KNOWN` entry that no longer fails, so the list can only shrink (owner brief 2026-10-22, #2862
@@ -824,8 +861,9 @@ jobs:
   # ITS OWN LEG since 2026-11-29 (#3656). It rode on integration shard 4, where it added a median 339s
   # that the shard weights could not count: `--bless` weighs test FILES, and the ratchet is a step. So
   # shard 4 set the queue's wall time (test step 739 / 592 / 568 / 604s per leg, plus 339s on leg 4).
-  # As a fifth leg the slowest leg drops from ~943s to ~739s of test time, about 3 to 4 minutes off
-  # every queue run, for one more runner's setup (~3 runner-minutes a run).
+  # As a fifth leg (a sixth since the tier went to five shards, 2026-12-23) it cut the slowest leg from ~943s
+  # to ~739s of test time, about 3 to 4 minutes off every queue run, for one more runner's setup (~3
+  # runner-minutes a run).
   #
   # The SAME setup as the integration legs (apt list, Puppeteer cache, `npm ci`, the named Chrome
   # install, the build): the ratchet measures rendered text against canvases, so fonts and the browser
@@ -985,7 +1023,7 @@ jobs:
         timeout-minutes: 5 # a stalled download fails here, not at the job cap
       # dist/ and the docs-site bundles are BUILT, not committed (.gitignore), so a
       # checkout does not have them and everything below that loads the engine
-      # needs them on disk. ~16s, no browser.
+      # needs them on disk. About 2 min on CI (98-146 s in run 51428484332), no browser.
       #
       # It must come AFTER the freshness gate in the `lint` job and nowhere before
       # one: building first makes every generated file on disk fresh, so a
@@ -1793,7 +1831,7 @@ jobs:
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
+    needs: [changes, lint, unit, unit-build-check, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1806,7 +1844,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-build-check=${{ needs.unit-build-check.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1901,7 +1939,8 @@ jobs:
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
           fi
-          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
+          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-build-check=${{ needs.unit-build-check.result }}" \
+                 "unit-node24=${{ needs.unit-node24.result }}" \
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}" \
@@ -2027,7 +2066,7 @@ jobs:
             // this SHA — CodeQL, the advisory jobs, other workflows — is OUTSIDE the
             // claim, which is the whole point of the snapshot below.
             const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test']);
-            // `integration` runs as four legs named `integration (node 22, shard K/4)`.
+            // `integration` runs as five legs named `integration (node 22, shard K/5)`.
             const isCovered = (n) => COVERED.has(n)
               || /^(unit|integration) \(node \d+(, shard \d+\/\d+|, venue ratchet)?\)$/.test(n);
 

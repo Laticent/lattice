@@ -227,6 +227,19 @@ test('freshness: a work commit after the handoff fails with the one-line fix, an
   assert.match(r.git('log', '-1', '--format=%B'), /chore\(handoff\): checkpoint[\s\S]*Relay-Actor: James Tiberius Kirk[\s\S]*Claude-Session: .*session_test/);
 });
 
+test('a usage checkpoint at 90 or 97% saves and keeps the state working', (t) => {
+  for (const pct of ['90', '97']) {
+    const r = branchRepo(t);
+    r.commit('a.txt', 'work\n', 'feat: work');
+    const code = h.run(['checkpoint', pct, '--local'], { cwd: r.dir, env: { ...r.env, LATTICE_ACTOR: 'kirk', LATTICE_SESSION: 'session_test' }, out: () => {}, err: () => {} });
+    assert.equal(code, 0);
+    const { meta } = h.parseHandoff(r.git('show', 'HEAD:handoffs.d/feat-x/HANDOFF.md'));
+    assert.equal(meta.checkpoint, `${pct}% (kirk)`);
+    assert.equal(meta.state, 'working');
+    assert.deepEqual(r.check().errors, []);
+  }
+});
+
 test('freshness: a plain build prints the stale notice and passes', (t) => {
   const r = branchRepo(t);
   r.commit('a.txt', 'work\n', 'feat: work');
@@ -309,6 +322,35 @@ test('after close, gate and done release only: no push, no new head', (t) => {
     assert.ok(lines.some((l) => l.includes(`so ${verb} releases the baton only`)), lines.join('\n'));
     assert.equal(r.git('rev-parse', 'HEAD'), head);
   }
+});
+
+test('after close, record names the card file, so no session reaches for init (a push that voids the card)', (t) => {
+  const r = branchRepo(t);
+  r.git('rm', '-r', '-q', 'handoffs.d');
+  r.git('commit', '-q', '-m', 'handoff: close');
+  const errs = [];
+  assert.notEqual(h.run(['record', '4507'], { cwd: r.dir, env: r.env, api: () => [], out: () => {}, err: (l) => errs.push(l) }), 0);
+  assert.match(errs.join('\n'), /npm run card -- --living 4507 <card\.yml>/);
+  // checkpoint, usage and person save first: after close they too must not send a session to init.
+  for (const verb of ['checkpoint', 'usage', 'person']) {
+    const e = [];
+    h.run([verb], { cwd: r.dir, env: { ...r.env, LATTICE_SESSION: '' }, api: () => [], out: () => {}, err: (l) => e.push(l) });
+    assert.doesNotMatch(e.join('\n'), /handoff -- init/, verb);
+    assert.match(e.join('\n'), /--living <PR> <card\.yml>/, verb);
+  }
+});
+
+test('a branch that never had the folder is told to init, or the card file if it is carded', (t) => {
+  const r = scratchRepo('handoff-never-', { t });
+  fs.writeFileSync(path.join(r.dir, 'a.txt'), 'base\n');
+  r.git('add', '-A');
+  r.git('commit', '-q', '-m', 'base');
+  r.git('checkout', '-q', '-b', 'feat/y');
+  const errs = [];
+  assert.notEqual(h.run(['checkpoint', '--local'], { cwd: r.dir, env: r.env, out: () => {}, err: (l) => errs.push(l) }), 0);
+  assert.match(errs.join('\n'), /run npm run handoff -- init;/);
+  // It may already carry a 🚦 card (#4507 never had the folder): init would push and void it, so name the card file too.
+  assert.match(errs.join('\n'), /npm run card -- --living <PR> <card\.yml>/);
 });
 
 test('card --living with a YAML card is refused while HANDOFF.md exists', (t) => {

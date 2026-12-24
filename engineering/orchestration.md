@@ -110,8 +110,9 @@ experiment*. If this rule ever feels like "I can't just try things," it is being
 
    **Checkpoint before a big fan-out** (the owner's direction, 2026-11-23). Before launching more
    than about 5 agents at once, or any workflow, checkpoint: push what passes the hooks and update
-   the handoff in place (`workflow/relay.md` §Relay, checkpoint rules). A large fan-out can pass 90% weekly usage
-   between two ticks of the 2-hourly usage watch, and the session may stop before it saves.
+   the handoff in place (`workflow/relay.md` §Relay, checkpoint rules). A large fan-out can reach the
+   weekly limit between two ticks of the 2-hourly usage watch, and that limit can cut the session off
+   before it saves.
 2. **Hard budget every workflow run.** Launch with a token target; guard loops with
    `budget.remaining()`. Never an unguarded `while`.
 3. **Iterate warm; buy fresh contexts only for fresh eyes.** Revision rounds stay *inside one agent

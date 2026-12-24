@@ -23,7 +23,9 @@ nothing.
   (`PUPPETEER_SKIP_DOWNLOAD=1`). `npm run lint` + `npm run lint:deck:all`.
 - **`unit`** — ALWAYS runs, on every PR, because unit tests read prose and
   config too (the US-English audit walks every `.md`). Node 22, browser-free. `npm run build`,
-  then `npm run build:check:all`, then the full suite. **Node 24 is its own job,
+  then the full suite. **`build:check:all` is its own job, `unit-build-check`** (since 2026-12-23,
+  owner's pick: it ran on leg 1 only, which put that leg at its 20-minute cap in the queue on #4504): same `if:` as `unit`,
+  beside the legs, once a run. **Node 24 is its own job,
   `unit-node24`** (since 2026-11-29, #3656): in the merge queue only, and only when the group
   changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
   full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
@@ -44,31 +46,34 @@ nothing.
   life in a full local run of both shards (2026-12-06) was at most 2.8x its weight above 30 s, 8.4x a 1.9 s weight,
   and 19 s for an unweighted file, so 6x with a 120 s floor holds on a slower runner, and a quick file such as
   `deck-authoring` (weight 0.4 s) is named about 2 min into a hang (its 120 s, plus up to 5 s to notice), anywhere
-  in the step that leaves 2 min before the cap. An unweighted file (286 of 1,131 on 2026-12-06) gets 180 s, about 9x
-  the longest one measured; re-blessing the weights gives each its own limit. Not covered: the three heaviest files
-  (`check-ownership` 1,316 s, `prose-binding` 850 s, `lint-core` 831 s) have limits near or past the whole step, so
-  only the silence check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
+  in the step that leaves 2 min before the cap. An unweighted file gets 180 s, about 9x
+  the longest one measured; re-blessing the weights gives each its own limit. Since the 2026-12-23 re-bless (#4512),
+  every one of the 1,270 files has a weight. Most weights fell (median 0.41x the 2026-11-10 ones for files of 3 s or
+  more; 1,633 s from 2,951 over the files both blesses timed), so most limits fell with them; in a local run of the
+  four legs as CI runs them, no file passed 0.26 of its new limit. Not covered: the two heaviest files
+  (`check-ownership` 1,402 s, `lint-core` 688 s) have limits past a queue leg's whole test step, so only the silence
+  check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
   same way; the message says to suspect a stale weight and re-bless. Re-bless the weights the same way. Only the files `node --test` itself runs are
   judged: its direct children whose last argument is a file of the shard's plan, never a subprocess a test spawns.
   An age `ps` cannot read, or one older than the runner, counts as unknown and is never a kill: Ubuntu 24.04's
   procps-ng 4.0.4 wraps the age of a process born mid-scan to `441077234-00:18:40` (run 48079610029, which killed a
   leg over this file's own fixture). Each leg pays
-  the ~3.3 min of install, build and `build:check:all` again: about 3.3 more runner-minutes a run, for
-  legs that finish in about 9 min.
+  the ~3 min of install and build again, for legs that finish in about 9 min; the
+  check's own job adds its own ~3 min of setup a run (285 s in all on its first PR run).
 - **`integration`** — code changes only, `needs: changes` (it runs beside
-  `unit`, not after it), single Node (22), **sharded across four runners**:
-  check runs `integration (node 22, shard K/4)`, `fail-fast: false`.
+  `unit`, not after it), single Node (22), **sharded across five runners** (four until 2026-12-23, the owner's pick):
+  check runs `integration (node 22, shard K/5)`, `fail-fast` on (it runs in the merge queue only).
   The only tier that renders, so the only one that downloads Chromium —
   **cached** via `actions/cache` on `~/.cache/puppeteer` (keyed on the
   lockfile). Installs `poppler-utils` (for `pdfinfo`), runs
-  `npm run test:integration:shard` with `SHARD=K/4`. `tools/shard-tests.js` deals the
+  `npm run test:integration:shard` with `SHARD=K/5`. `tools/shard-tests.js` deals the
   slice's files out slowest-first into the lightest leg, from per-file seconds committed
   in `test/integration/shard-weights.json` (node's own `--test-shard` splits by file
   COUNT, which gave legs of 9:43 / 5:42 / 7:05 / 3:51, the slowest 1.49x the mean). A
-  leg still finishes no sooner than its slowest file (export-formats and html-player,
-  about 5.5 min each), which is why the palette sweep is one file per deck
+  leg still finishes no sooner than its slowest file (export-formats 393 s alone,
+  html-player 251 s, at the 2026-12-23 re-bless), which is why the palette sweep is one file per deck
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
-  `SHARD=2/4 npm run test:integration:shard`; unset, it runs every file. A new test gets
+  `SHARD=2/5 npm run test:integration:shard`; unset, it runs every file. A new test gets
   the median weight until the weights are re-blessed: time each file alone **with the
   render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`;
   `code-package-door` test 7 fails that way in a sandbox whose browser gets the OS
@@ -83,7 +88,7 @@ nothing.
   `frame-identity-agrees` was blessed at 2.2 s (257 s cold), and on 2026-12-11 the leg it
   landed in hit its 25-minute cap in the merge queue. `test/unit/tools/integration-shard-weights.test.js`
   refuses a bless that puts any file over 100 s cold below half its cold time. The `ci` gate still sees one
-  `needs.integration.result` for all four legs, and any red leg makes it `failure`.
+  `needs.integration.result` for all five legs, and any red leg makes it `failure`.
 - **`player-webkit`** — re-runs `test/integration/export/player-no-js.test.js` (the
   exported player with JavaScript off) in Playwright's WebKit, because iOS Quick Look
   opens exports with scripts off and Quick Look is WebKit. Runs only when `lib/export/**`

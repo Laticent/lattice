@@ -140,6 +140,7 @@ export function HelpTip({
 					<button {...triggerProps}>{glyph}</button>
 				</PopoverTrigger>
 				<PopoverContent
+					aria-label={label} // Radix gives it role="dialog", and a dialog needs a name
 					side={side}
 					align={align}
 					sideOffset={6}

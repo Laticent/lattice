@@ -54,7 +54,7 @@ export function PanelResetButton({ label, hint, disabled, onClick }: { label: st
 				data-panel-reset=""
 				// Off, hover changes nothing: the outline variant's own hover fills (light and dark) are pinned back
 				// to its resting ones, since `disabled:` styles no longer apply to an aria-disabled button.
-				className={cn('shrink-0', disabled && 'cursor-default opacity-50 hover:bg-background hover:text-current dark:hover:bg-input/30')}
+				className={cn('shrink-0', disabled && 'cursor-default opacity-50 hover:bg-background hover:text-current dark:hover:bg-(--ctl-wash)')}
 			>
 				<RotateCcw className="size-4" />
 			</Button>

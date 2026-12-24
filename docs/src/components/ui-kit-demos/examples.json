@@ -1,0 +1,443 @@
+{
+  "app-menu": [
+    {
+      "id": "descriptions",
+      "title": "Second lines",
+      "note": "A row's `description` adds a line under its label. This menu lines up with the end of its button."
+    },
+    {
+      "id": "align",
+      "title": "Lined up with its button",
+      "note": "`align` picks the edge the dropdown lines up with. On a phone all three open the same drawer."
+    },
+    {
+      "id": "phone",
+      "title": "On a phone",
+      "note": "With `phone` on, the same menu is a drawer from the bottom edge. Pass `usePhone()` in an app; it is held on here so you can see it at any width."
+    }
+  ],
+  "badge": [
+    {
+      "id": "icons",
+      "title": "With an icon",
+      "note": "An icon sits before the word at 12px. The badge sets the gap."
+    },
+    {
+      "id": "links",
+      "title": "As a link",
+      "note": "`asChild` gives your own link the badge look, with a hover and a focus ring."
+    },
+    {
+      "id": "preview",
+      "title": "Not finished yet",
+      "note": "`preview` marks a surface that works but is still changing."
+    },
+    {
+      "id": "invalid",
+      "title": "Invalid",
+      "note": "`aria-invalid` draws the error border, for a value the reader has to fix. Say what is wrong beside it."
+    }
+  ],
+  "breadcrumb": [
+    {
+      "id": "router",
+      "title": "With a router link",
+      "note": "`asChild` on `BreadcrumbLink` keeps the look and lets your router own the click."
+    },
+    {
+      "id": "menu",
+      "title": "Folded steps in a menu",
+      "note": "A long trail keeps its two ends and puts the steps between them in a menu."
+    }
+  ],
+  "button": [
+    {
+      "id": "sizes",
+      "title": "Sizes",
+      "note": "Four heights: 24, 32, 36 and 40px. Use `default` unless the bar around it is tighter."
+    },
+    {
+      "id": "icons",
+      "title": "Icon only",
+      "note": "The same four heights, square. Each needs an `aria-label`, since there is no word to read."
+    },
+    {
+      "id": "states",
+      "title": "States",
+      "note": "Disabled, busy and invalid. Press Save to see the busy state."
+    },
+    {
+      "id": "link",
+      "title": "As a link",
+      "note": "`asChild` puts the button look on an `<a>`, so a reader can open it in a new tab."
+    }
+  ],
+  "card": [
+    {
+      "id": "link",
+      "title": "The whole card is a link",
+      "note": "`asChild` renders your own `<a>` with the card look."
+    },
+    {
+      "id": "form",
+      "title": "With a form",
+      "note": "Fields in the content, actions in the footer with the primary one last."
+    },
+    {
+      "id": "stat",
+      "title": "Compact",
+      "note": "Leave out the parts you do not need. A figure card is a header and one line."
+    }
+  ],
+  "checkbox": [
+    {
+      "id": "all",
+      "title": "Select all",
+      "note": "The parent shows a mixed state while only some of its items are on."
+    },
+    {
+      "id": "help",
+      "title": "With a line of help",
+      "note": "Tie the help to the box with `aria-describedby`, so it is read after the name."
+    }
+  ],
+  "collapsible": [
+    {
+      "id": "faq",
+      "title": "A list of questions",
+      "note": "Each row owns its state, so several can be open at once. The first starts open."
+    }
+  ],
+  "command": [
+    {
+      "id": "inline",
+      "title": "In the page",
+      "note": "`Command` alone is a searchable list, with no dialog. One row here is disabled."
+    },
+    {
+      "id": "combobox",
+      "title": "A select with search",
+      "note": "Put it in a popover for a long list the reader types to narrow."
+    }
+  ],
+  "container": [
+    {
+      "id": "sizes",
+      "title": "Every size",
+      "note": "Each bar is one `size`, drawn at a quarter of its real width so all six fit."
+    }
+  ],
+  "dialog": [
+    {
+      "id": "scroll",
+      "title": "Long content",
+      "note": "A dialog never grows past the window: its content scrolls inside. This one is held to 320px so you can see it."
+    },
+    {
+      "id": "footer-close",
+      "title": "Close in the footer",
+      "note": "`showCloseButton` on the footer adds a Close button; turn it off on the content to drop the corner one."
+    },
+    {
+      "id": "still",
+      "title": "No motion",
+      "note": "`still` appears and leaves at once, for a surface opened from the keyboard many times a day."
+    }
+  ],
+  "dropdown-menu": [
+    {
+      "id": "states",
+      "title": "Disabled and inset",
+      "note": "`disabled` skips a row, and `inset` lines plain rows up with ones that carry a check."
+    },
+    {
+      "id": "place",
+      "title": "Where it opens",
+      "note": "`side` and `align` place it. With no room there, it flips to the other side."
+    }
+  ],
+  "fire-once-button": [
+    {
+      "id": "rearm",
+      "title": "Usable again when it settles",
+      "note": "With `rearm=\"settled\"`, return a promise: the button stays off until it resolves or fails."
+    }
+  ],
+  "grid": [
+    {
+      "id": "cols",
+      "title": "A fixed count",
+      "note": "`cols` sets the number of columns, whatever the width."
+    },
+    {
+      "id": "gaps",
+      "title": "Every gap",
+      "note": "The same ten steps as `stack`. `4` is the default."
+    },
+    {
+      "id": "form",
+      "title": "A two-column form",
+      "note": "`min` drops the form to one column when the space gets narrow."
+    }
+  ],
+  "help-tip": [
+    {
+      "id": "rich",
+      "title": "More than a sentence",
+      "note": "The content can hold a list, bold words or code. `side` and `align` move it."
+    }
+  ],
+  "input": [
+    {
+      "id": "types",
+      "title": "Types",
+      "note": "Every native `type` works. The right one brings the right keyboard on a phone."
+    },
+    {
+      "id": "icon",
+      "title": "With an icon or a button",
+      "note": "Lay the icon over the field and pad the text past it."
+    }
+  ],
+  "kbd": [
+    {
+      "id": "inline",
+      "title": "In a button and in a sentence",
+      "note": "It takes the size of a small label, so it sits on a line of text or beside a button's word."
+    }
+  ],
+  "label": [
+    {
+      "id": "disabled",
+      "title": "Beside a disabled control",
+      "note": "After a disabled control with the `peer` class, the label dims with it."
+    },
+    {
+      "id": "required",
+      "title": "A required field",
+      "note": "Say it in words, not with a lone star."
+    }
+  ],
+  "persistent-surface": [
+    {
+      "id": "panel",
+      "title": "As a side panel",
+      "note": "`className` is the whole box, so it can be a panel at the edge. Its scroll and its text stay between visits."
+    }
+  ],
+  "pill-tabs": [
+    {
+      "id": "dense",
+      "title": "Dense",
+      "note": "`dense` tightens the padding and the gap for a narrow pane."
+    },
+    {
+      "id": "icons",
+      "title": "Icons only",
+      "note": "`iconOnly` hides the words and keeps them as names. `renderHint` shows each one on hover or focus."
+    },
+    {
+      "id": "overflow",
+      "title": "Folding into a menu",
+      "note": "`overflow` keeps one row. Drag the slider: the pills named first in `hideFirst` move into the menu first."
+    }
+  ],
+  "popover": [
+    {
+      "id": "place",
+      "title": "Where it opens",
+      "note": "`side` picks the edge. It flips when there is no room."
+    },
+    {
+      "id": "confirm",
+      "title": "A small confirm",
+      "note": "For a light question beside its control. A step that cannot be undone gets an alert `dialog`."
+    }
+  ],
+  "radio-group": [
+    {
+      "id": "plain",
+      "title": "Your own look",
+      "note": "`plain` draws only focus and disabled. Style the checked state from `data-[state=checked]`."
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled",
+      "note": "Turn off one option, or the whole group from `RadioGroup`."
+    }
+  ],
+  "resizable": [
+    {
+      "id": "vertical",
+      "title": "Stacked, with no grip",
+      "note": "`orientation=\"vertical\"` splits top from bottom. `withHandle={false}` leaves a plain line you can still drag."
+    },
+    {
+      "id": "collapse",
+      "title": "A side that folds away",
+      "note": "Drag the left panel narrow and it snaps down to a rail."
+    }
+  ],
+  "scroll-area": [
+    {
+      "id": "sideways",
+      "title": "Sideways",
+      "note": "Add a horizontal `ScrollBar` for a row wider than its box."
+    }
+  ],
+  "select": [
+    {
+      "id": "states",
+      "title": "Sizes and states",
+      "note": "`sm` is 32px tall, `default` 36px. Then no choice yet, disabled, and an error tied to its message."
+    },
+    {
+      "id": "long",
+      "title": "A long list",
+      "note": "The list scrolls inside the window. Type a number to jump."
+    }
+  ],
+  "separator": [
+    {
+      "id": "meaning",
+      "title": "One a screen reader hears",
+      "note": "`decorative` is on by default. Turn it off when the line itself splits two topics."
+    }
+  ],
+  "settings-window": [
+    {
+      "id": "search",
+      "title": "With a search",
+      "note": "`search` sits over the list and you filter `groups`. `empty` shows when nothing matches: type \"zzz\"."
+    },
+    {
+      "id": "phone",
+      "title": "On a phone",
+      "note": "The list and the section take turns, with Back between them. `phone` is held on here; pass `usePhone()` in an app."
+    }
+  ],
+  "sheet": [
+    {
+      "id": "sides",
+      "title": "Every side",
+      "note": "`side` picks the edge it slides from."
+    },
+    {
+      "id": "scroll",
+      "title": "A long body",
+      "note": "The body scrolls between a header and a footer that stay put."
+    }
+  ],
+  "slider": [
+    {
+      "id": "disabled",
+      "title": "Steps and disabled",
+      "note": "`step` sets how far one arrow key moves it. `disabled` turns it off."
+    }
+  ],
+  "sonner": [
+    {
+      "id": "kinds",
+      "title": "Every kind",
+      "note": "One call per kind, each with its own icon. An app mounts one `Toaster` at its root; on this page it is in the demo above."
+    },
+    {
+      "id": "promise",
+      "title": "Loading, then the result",
+      "note": "`toast.promise` shows a spinner, then swaps to the outcome in place."
+    }
+  ],
+  "stack": [
+    {
+      "id": "gaps",
+      "title": "Every gap",
+      "note": "The ten steps, from 0 to 32px. `2` is the default."
+    },
+    {
+      "id": "align",
+      "title": "Align and justify",
+      "note": "`align` works across the stack and `justify` along it."
+    },
+    {
+      "id": "settings",
+      "title": "A settings row",
+      "note": "A row with `justify=\"between\"`: the words at one end, the control at the other."
+    }
+  ],
+  "switch": [
+    {
+      "id": "disabled",
+      "title": "Disabled, on and off",
+      "note": "Both keep their position, so the reader still sees the setting."
+    }
+  ],
+  "table": [
+    {
+      "id": "select",
+      "title": "Rows you can select",
+      "note": "Set `data-state=\"selected\"` on a row to mark it."
+    }
+  ],
+  "tabs": [
+    {
+      "id": "line",
+      "title": "Underlined",
+      "note": "`variant=\"line\"` on the list swaps the filled track for a rule under the open tab. One tab here is disabled."
+    },
+    {
+      "id": "vertical",
+      "title": "Down the side",
+      "note": "`orientation=\"vertical\"` stacks the tabs beside the panel. Up and Down move between them."
+    }
+  ],
+  "textarea": [
+    {
+      "id": "states",
+      "title": "States",
+      "note": "A fixed height with `rows`, then an error tied to its message, then disabled."
+    }
+  ],
+  "title-runs": [
+    {
+      "id": "marks",
+      "title": "Every mark",
+      "note": "The seven marks it draws. A mark it does not know is ignored, and the words still show."
+    }
+  ],
+  "toggle-group": [
+    {
+      "id": "plain",
+      "title": "Your own look",
+      "note": "`plain` draws only focus and disabled. Style the on state from `data-[state=on]`."
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled",
+      "note": "Turn off one item, or the whole group from `ToggleGroup`."
+    }
+  ],
+  "toolbar": [
+    {
+      "id": "groups",
+      "title": "Groups with a divider",
+      "note": "A vertical `separator` needs a height: give it `h-5`."
+    }
+  ],
+  "tooltip": [
+    {
+      "id": "sides",
+      "title": "Every side",
+      "note": "`side` picks the edge. It opens on hover or keyboard focus, never on a tap."
+    },
+    {
+      "id": "held",
+      "title": "Held open",
+      "note": "`forceOpen` keeps the hint up while a state needs saying. Press the button once to arm it."
+    },
+    {
+      "id": "shortcut",
+      "title": "With a shortcut",
+      "note": "The label takes any content, so it can carry the keys. Set the wait with `delayDuration`."
+    }
+  ]
+}

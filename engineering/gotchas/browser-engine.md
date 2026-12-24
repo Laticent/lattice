@@ -663,3 +663,27 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   closing sheet stays until its slide ends"). Prove the check can fail by shortening the overlay's
   hold below the box's. Seen on #4379, 2026-12-20.
 - **Removable when:** never; it follows from how browsers batch animation events.
+
+## A faint gradient bands on a real laptop but every sandbox render is smooth
+
+- **Symptom:** a soft finish glow shows rings on a Windows laptop (Firefox or Chrome, GPU drawing) and in
+  Present, yet every headless capture of the same slide looks smooth.
+- **Cause:** headless Chromium draws in software and dithers gradients; the GPU paths on a real machine do
+  not, so a glow spanning about 30 of 256 shades rounds into wide steps. Two fixes that look obvious fail:
+  a grain layer drawn over the gradient (layers blend into an 8-bit target one at a time, so the steps are
+  already there), and a picture with a 2×2 dither pattern (a scaled or half-pixel-off redraw, which Present
+  does, averages the pattern back to the undithered value).
+- **Fix:** draw the glow as a picture with random grain (lib/runtime/glow-bake.mjs), and judge banding only
+  on the real device or with a model of the redraw, never from a headless screenshot.
+  `engineering/decisions/2026-12-21-finish-banding.md`. Seen on #4437, 2026-12-22.
+- **Removable when:** headless Chromium stops dithering gradients, or GPU paths start.
+
+## Engine CSS cannot select attributes on the preview page's `<html>`
+
+- **Symptom:** a rule such as `:root[data-lattice-live-media] …` in engine CSS never matches in the Studio
+  preview, though the attribute is on `<html>`.
+- **Cause:** the preview's CSS packer rewrites `:root` to mean the slide, so the selector asks the slide for
+  an attribute only `<html>` carries.
+- **Fix:** gate in the runtime, which can read `document.documentElement`, and mark the slide instead
+  (the glow bake sets `data-glow-baked` on the finish layer). Seen on #4437, 2026-12-21.
+- **Removable when:** the packer stops rewriting `:root`.

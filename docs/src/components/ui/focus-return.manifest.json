@@ -29,6 +29,8 @@
     "Caret",
     "FOCUS_RETURN",
     "caretWithin",
+    "finePointer",
+    "focusBoxOverField",
     "focusLauncher",
     "isTextField",
     "raisesTouchKeyboard",

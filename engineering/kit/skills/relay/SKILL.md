@@ -36,9 +36,10 @@ The baton is free only by an explicit act:
 - the holder session is archived.
 
 **No clock frees a baton.** A lease that expires after an hour frees the branch of a session that is
-simply waiting overnight for the human's answer. Every stop releases: a usage stop releases with
-`paused`, a merge gate releases with `at gate`. A branch parked at the merge gate is not takeable: a
-push would void the card the human is reviewing.
+simply waiting overnight for the human's answer. Every stop releases: a session the account's
+usage limit cuts off releases with `paused` (a usage level such as 90% is a checkpoint, never a stop), a
+merge gate releases with `at gate`. A branch parked at the merge gate is not takeable: a push would
+void the card the human is reviewing.
 
 ## Rescue refs
 

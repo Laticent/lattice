@@ -77,7 +77,7 @@ for (let i = 0; i < args.length; i++) {
   files.push(a);
 }
 // With no card file, the living record is generated from the branch's HANDOFF.md (H5: one source).
-if (livingPr && files.length === 0 && !check) process.exit(require('./handoff').run(['record', String(livingPr)]));
+if (livingPr && files.length === 0 && !check) process.exit(require('./handoff').run(['record', String(livingPr)], { cwd: process.cwd() }));
 // While HANDOFF.md exists it is the one source: a YAML card would overwrite the record lines restore reads.
 if (livingPr && !check) {
   const { handoffPath } = require('./handoff');

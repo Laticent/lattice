@@ -28,7 +28,9 @@
     "npm": [
       "react"
     ],
-    "ui": []
+    "ui": [
+      "focus-return"
+    ]
   },
   "cssVars": [
     "--kb",

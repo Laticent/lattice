@@ -884,6 +884,8 @@ export function purgeAwayDecks(now = Date.now()): string[] {
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
+	noteShelfDrop,
+	lastShelfDrop: (id: string) => shelfDrops.get(id),
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	awayDeck: (id: string) => awayDeck(id),
@@ -946,6 +948,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 /** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
  *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
 function dropFromShelf(id: string, files = true, keep?: KeepText): void {
+	noteShelfDrop(id, files ? 'delete' : 'away or watch');
 	shelf.delete(id);
 	vaultText.delete(id);
 	dropBootSlots(id);
@@ -955,18 +958,32 @@ function dropFromShelf(id: string, files = true, keep?: KeepText): void {
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
+	for (const id of shelf.keys()) noteShelfDrop(id, 'clear');
 	shelf.clear();
 	vaultText.clear();
 	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
 
+/** Who last took each deck's text off this shelf, with the caller's frames: `readLostDecks` names it when a listed deck
+ *  turns up without its text, so a red run shows what dropped it (studio-deleted:361, cause still open). */
+const shelfDrops = new Map<string, string>();
+function noteShelfDrop(id: string, how: string): void {
+	const frames = (new Error().stack ?? '').split('\n').slice(2, 6).map((l) => l.trim()).join(' < ');
+	shelfDrops.set(id, `${how}: ${frames}`);
+}
 let readyP: Promise<void> | null = null;
+/** True once this tab's shelf has been built from the vault (`decksReady`). From then on, a listed vault deck with no
+ *  text on the shelf is not one still to be read, and `loadDeckList` reads it again. */
+let shelfBuilt = false;
 /** Read every vault deck onto the shelf and rebuild the caches from the vault (deck-shelf-io.ts `hydrate`). Starts
  *  once per tab; the shell calls it after the first paint. */
 export function decksReady(): Promise<void> {
 	readyP ??= io()
 		.then((m) => m.hydrate())
+		.then(() => {
+			shelfBuilt = true;
+		})
 		.catch((err) => {
 			readyP = null;
 			throw err;
@@ -987,6 +1004,8 @@ export function resetShelfForTests(): void {
 	bootSeeded = false;
 	vaultIdsRaw = undefined;
 	readyP = null;
+	shelfBuilt = false;
+	shelfDrops.clear();
 	handing.clear();
 	ioMod?.reset();
 }
@@ -1014,11 +1033,15 @@ export function loadDeckList(): StudioDeck[] {
 	// does not cover (an older build wrote it, or a hand edit) is read once and recorded.
 	const titles = readListTitles();
 	const learned: Record<string, ListTitle> = {};
+	const lost: string[] = [];
 	const list = loadIndex().map((e) => {
 		let source: string | undefined;
 		const text = () => (source ??= loadSource(e.id) ?? canonicalSource(e));
 		const stored = storedLength(e.id);
 		const known = titles[e.id];
+		// A vault deck this built shelf does not hold: its record can only vouch for itself (`storedLength`), so a record
+		// another tab wrote from an older copy would name it for good. It is read again; the read names it (studio-deleted:361).
+		if (shelfBuilt && !deckLoaded(e.id)) lost.push(e.id);
 		let derived: string;
 		if (known && stored !== null && known[0] === stored) derived = known[1] ?? e.title;
 		else {
@@ -1041,6 +1064,7 @@ export function loadDeckList(): StudioDeck[] {
 		};
 	});
 	if (Object.keys(learned).length) recordListTitles(learned);
+	if (lost.length) toIo((m) => m.readLostDecks(lost));
 	return list;
 }
 
