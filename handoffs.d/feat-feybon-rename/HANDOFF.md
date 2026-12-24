@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-24T20:59:10Z
+updated: 2026-12-24T21:00:21Z
 budget: 1 agent run (Opus), the proof-plan checker
 goal: 0 old-name lines outside the allowlist on PR 1
 waits_on: none
@@ -23,8 +23,9 @@ Proof plan written and reviewed (checker, low effort). The build blocker is fixe
 None.
 
 ## Next steps, in order
-1. **P1 · codemod `tools/rename-feybon.mjs` + map** (generalize `tools/rename-vocabulary.mjs`: allowlist, case map, path-regex moves, `--paths`, `--diff`, text detection)
-   - done when: unit tests (lat boundary, allowlist, idempotence, --diff) green; no old-name literal in the tool
+1. **P1 · the codemod and its map**
+   - where: tools/rename-feybon.mjs, on the shared engine
+   - done when: its unit tests pass
 2. **P2 · no-old-name gate** in `build:check`, report-only, failing arm
 3. **P3 · brand constant** + positive test
 4. **P4 · delete `latticeplot-fence`** and its tests/fixtures/docs
