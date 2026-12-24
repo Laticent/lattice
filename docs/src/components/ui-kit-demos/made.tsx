@@ -11,6 +11,8 @@ type Pin = { x: number; y: number; toX: number; toY: number }
 type Box = { left: number; top: number; right: number; bottom: number }
 
 const R = 13
+/** The nearest a pin's middle stands to its piece. */
+const NEAR = 12 + R
 
 /** The frame shows a picture: nothing in it may take the page's focus or scroll it. */
 export function holdStill() {
@@ -35,39 +37,53 @@ const line = (p: Pin): Box => ({ left: Math.min(p.x, p.toX), right: Math.max(p.x
 const same = (a: Box, b: Box) => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom
 const holds = (outer: Box, inner: Box) => outer.left <= inner.left && outer.right >= inner.right && outer.top <= inner.top && outer.bottom >= inner.bottom
 
+/** The four ways out of a piece, `far` from its edge: left, right, up and down. */
+function spotsOf(t: Box, far: number): Pin[] {
+  const midX = (t.left + t.right) / 2
+  const midY = (t.top + t.bottom) / 2
+  return [
+    { x: t.left - far, y: midY, toX: t.left, toY: midY },
+    { x: t.right + far, y: midY, toX: t.right, toY: midY },
+    { x: midX, y: t.top - far, toX: midX, toY: t.top },
+    { x: midX, y: t.bottom + far, toX: midX, toY: t.bottom },
+  ]
+}
+type Around = { marks: Box[]; edges: Box[]; pins: Pin[]; width: number; height: number }
+/** Whether a pin can stand there: inside the picture, off every word and control, and clear of the pins before it. A row's
+ *  own empty end is a fine place for its number. */
+function fits(t: Box, pin: Pin, { marks, pins, width, height }: Around): boolean {
+  const spot = around(pin)
+  if (!holds({ left: 1, top: 1, right: width - 1, bottom: height - 1 }, spot)) return false
+  if (marks.some((m) => overlap(spot, m) && !(holds(m, t) && holds(m, spot)))) return false
+  return !pins.some((p) => overlap(spot, around(p)) || overlap(spot, line(p)))
+}
+const level = (p: Pin) => p.y === p.toY
+const inColumn = (a: Pin, b: Pin) => level(b) && a.x === b.x && a.x < a.toX === b.x < b.toX
+/** How good a place is, lower is better: near its piece, with a line that crosses nothing, off a panel's edge, in the column. */
+function costOf(t: Box, pin: Pin, { marks, edges, pins }: Around): number {
+  const far = Math.abs(pin.x - pin.toX) + Math.abs(pin.y - pin.toY)
+  const words = marks.filter((m) => !holds(t, m) && overlap(line(pin), m)).length
+  const others = pins.filter((p) => overlap(line(pin), around(p)) || overlap(line(pin), line(p))).length
+  const onEdge = edges.some((e) => overlap(around(pin), e))
+  return far + (words + others) * 160 + (onEdge ? 50 : 0) - (pins.some((p) => inColumn(pin, p)) ? 60 : 0)
+}
+
 /**
  * One pin per piece: straight out from the middle of a side, as near as it can stand without covering any words or
  * controls (`marks`) or another pin, off the edge of a box (`edges`) where there is room, and with a line that crosses as
- * few of them as it can.
- * A pin that can line up with an earlier one does, so the numbers read as a column.
+ * few of them as it can. A pin that can line up with an earlier one does, so the numbers read as a column.
  */
 export function place(targets: Box[], marks: Box[], width: number, height: number, edges: Box[] = []): Pin[] {
   const pins: Pin[] = []
+  const steps = Array.from({ length: Math.ceil(Math.max(width, height) / 6) }, (_, i) => NEAR + i * 6)
   for (const t of targets) {
-    const midX = (t.left + t.right) / 2
-    const midY = (t.top + t.bottom) / 2
-    let best: { pin: Pin; cost: number } | undefined
-    const column = pins.filter((p) => p.y === p.toY)
-    const lined = new Set(column.map((p) => (p.x < p.toX ? t.left - p.x : p.x - t.right)).filter((far) => far >= 12 + R))
-    const steps = Array.from({ length: Math.ceil(Math.max(width, height) / 6) }, (_, i) => 12 + R + i * 6)
-    for (const far of [...lined, ...steps]) {
-      const spots: Pin[] = [
-        { x: t.left - far, y: midY, toX: t.left, toY: midY },
-        { x: t.right + far, y: midY, toX: t.right, toY: midY },
-        { x: midX, y: t.top - far, toX: midX, toY: t.top },
-        { x: midX, y: t.bottom + far, toX: midX, toY: t.bottom },
-      ]
-      for (const [side, pin] of spots.entries()) {
-        const spot = around(pin)
-        if (spot.left < 1 || spot.top < 1 || spot.right > width - 1 || spot.bottom > height - 1) continue
-        // A row's own empty end is a fine place for its number.
-        if (marks.some((m) => overlap(spot, m) && !(holds(m, t) && holds(m, spot))) || pins.some((p) => overlap(spot, around(p)) || overlap(spot, line(p)))) continue
-        const crossed = marks.filter((m) => !holds(t, m) && overlap(line(pin), m)).length + pins.filter((p) => overlap(line(pin), around(p)) || overlap(line(pin), line(p))).length
-        const inLine = column.some((p) => p.x === pin.x && p.x < p.toX === pin.x < pin.toX)
-        const cost = far + crossed * 160 + (edges.some((e) => overlap(spot, e)) ? 50 : 0) + side - (inLine ? 60 : 0)
-        if (!best || cost < best.cost) best = { pin, cost }
-      }
-    }
+    const about = { marks, edges, pins, width, height }
+    const lined = pins.filter(level).map((p) => (p.x < p.toX ? t.left - p.x : p.x - t.right))
+    const open = [...lined.filter((far) => far >= NEAR), ...steps]
+      .flatMap((far) => spotsOf(t, far).map((pin, side) => ({ pin, side })))
+      .filter(({ pin }) => fits(t, pin, about))
+      .map(({ pin, side }) => ({ pin, cost: costOf(t, pin, about) + side }))
+    const best = open.reduce((a, b) => (b.cost < a.cost ? b : a), open[0])
     pins.push(best?.pin ?? { x: Math.max(R + 3, t.left), y: Math.max(R + 3, t.top), toX: t.left, toY: t.top })
   }
   return pins
