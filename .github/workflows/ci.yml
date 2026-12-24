@@ -729,10 +729,12 @@ jobs:
     # their mean. If they drift, re-bless the weights.
     # Shard 4 carries the venue conformance ratchet as well as its tests: about 21 min since 2026-11-02, and one leg was
     # cancelled at 25 (run 40559988348). Raised to 30 for that leg only (owner call, D3 on #3034); the others stay at 25.
-    # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 no longer has its reason.
-    # It stays, as the owner's number, until a week of runs without the ratchet re-derives it; a higher cap costs nothing on a
-    # green run.
-    timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
+    # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 lost its reason.
+    # ONE CAP, 25, ON EVERY LEG since 2026-12-24 (owner's pick, command center event 849f9698: "25 min for all").
+    # Shard 2 now carries the only extra step (the Node floor, ~36 s), and with five legs the worst leg of the day's
+    # first 33 four-leg queue runs projects to ~1,208 s (81% of 25 min). The first two five-leg runs' slowest legs took
+    # 1,127 and 1,158 s (runs 51591137595, 51591201825).
+    timeout-minutes: 25
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
@@ -741,7 +743,7 @@ jobs:
         # but runners spread one run's legs 1.21x at the median and 1.36x at most, and the worst leg took 1,480 s
         # against its 1,500 s cap (shard 2, run 51314026161). Even weights left that runner's leg at ~1,429 s
         # (95%). Five legs carry ~685 s of tests each, ~1,209 s on that runner (81%), for one more leg's setup
-        # (~4 runner-minutes a queue run, accepted). The caps are unchanged: 25, and 30 on shard 4 (above).
+        # (~4 runner-minutes a queue run, accepted). Every leg's cap is 25 (above).
         shard: [1, 2, 3, 4, 5]
     # `strategy.job-total`, not a literal, so the name and SHARD below follow the matrix.
     name: integration (node 22, shard ${{ matrix.shard }}/${{ strategy.job-total }})
