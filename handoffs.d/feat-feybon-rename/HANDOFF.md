@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-24T21:00:21Z
+updated: 2026-12-24T21:22:17Z
 budget: 1 agent run (Opus), the proof-plan checker
 goal: 0 old-name lines outside the allowlist on PR 1
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: wave-1 slices S1-S6; npm release
 ---
 
 ## Where it stands
-Proof plan written and reviewed (checker, low effort). The build blocker is fixed: a half-installed `docs/node_modules` was repaired with `cd docs && npm ci`. No code yet.
+Step 1 committed: the codemod `tools/rename-feybon.mjs` and its map on the shared engine, 9 tests. Step 2 in progress: the brand gate `tools/rename-feybon-gate.mjs` in `build:check`, report-only, 5 tests.
 
 ## Open questions
 None.
