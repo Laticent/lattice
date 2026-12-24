@@ -197,4 +197,17 @@ describe('shadcn bridge: contrast gate passes for all 14 palettes', () => {
 		});
 		assert.match(out, /every bridge-derived\/critical pair meets its WCAG floor/);
 	});
+
+	test('a kit file that fills with the border color or a fixed white fails the gate', () => {
+		const { badFills, checkKitFills } = require('../../../tools/check-shadcn-bridge-contrast.js');
+		assert.deepEqual(checkKitFills(), []);
+		// A field, its hover, the outline button's wash on anything else, and the switch's knob.
+		for (const c of ['dark:bg-input/30', 'dark:hover:bg-input/50', 'dark:bg-(--ctl-wash)', 'bg-white']) {
+			assert.equal(badFills('x.tsx', `const c = "border ${c} px-3";`).length, 1, c);
+		}
+		// The outline button, and the one part that pins its hover back to it, keep the wash; not a field's fill.
+		assert.deepEqual(badFills('button.tsx', 'const c = "dark:bg-(--ctl-wash)";'), []);
+		assert.equal(badFills('button.tsx', 'const c = "dark:bg-input/30";').length, 1);
+		assert.deepEqual(badFills('x.tsx', '// was bg-white\nconst c = "border-input bg-background bg-whitelist";'), []);
+	});
 });

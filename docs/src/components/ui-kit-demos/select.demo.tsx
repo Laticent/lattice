@@ -12,27 +12,27 @@ import {
 } from "@/components/ui/select"
 
 export default function SelectDemo() {
-  const [palette, setPalette] = useState("cuoio")
+  const [zone, setZone] = useState("rome")
   return (
     <div className="grid w-full max-w-xs gap-2">
-      <Label htmlFor="palette">Palette</Label>
-      <Select value={palette} onValueChange={setPalette}>
-        <SelectTrigger id="palette" className="w-full">
-          <SelectValue placeholder="Pick a palette" />
+      <Label htmlFor="zone">Time zone</Label>
+      <Select value={zone} onValueChange={setZone}>
+        <SelectTrigger id="zone" className="w-full">
+          <SelectValue placeholder="Pick a time zone" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            <SelectLabel>Warm</SelectLabel>
-            <SelectItem value="cuoio">Cuoio</SelectItem>
-            <SelectItem value="terracotta">Terracotta</SelectItem>
+            <SelectLabel>Europe</SelectLabel>
+            <SelectItem value="rome">Rome</SelectItem>
+            <SelectItem value="berlin">Berlin</SelectItem>
           </SelectGroup>
           <SelectSeparator />
           <SelectGroup>
-            <SelectLabel>Cool</SelectLabel>
-            <SelectItem value="laguna">Laguna</SelectItem>
-            <SelectItem value="onyx">Onyx</SelectItem>
-            <SelectItem value="ardesia" disabled>
-              Ardesia (coming soon)
+            <SelectLabel>Asia</SelectLabel>
+            <SelectItem value="tokyo">Tokyo</SelectItem>
+            <SelectItem value="seoul">Seoul</SelectItem>
+            <SelectItem value="mumbai" disabled>
+              Mumbai (not available)
             </SelectItem>
           </SelectGroup>
         </SelectContent>

@@ -20,16 +20,16 @@ import {
 
 export default function DropdownMenuDemo() {
   const [notes, setNotes] = useState(true)
-  const [size, setSize] = useState("16:9")
+  const [size, setSize] = useState("a4")
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
-          Deck actions <MoreHorizontalIcon />
+          File actions <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
-        <DropdownMenuLabel>Q3 review</DropdownMenuLabel>
+        <DropdownMenuLabel>Q3 report</DropdownMenuLabel>
         <DropdownMenuGroup>
           <DropdownMenuItem>
             <PencilIcon /> Rename
@@ -44,20 +44,20 @@ export default function DropdownMenuDemo() {
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuItem>PDF</DropdownMenuItem>
-              <DropdownMenuItem>PowerPoint</DropdownMenuItem>
+              <DropdownMenuItem>Word</DropdownMenuItem>
               <DropdownMenuItem>Images</DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={notes} onCheckedChange={setNotes}>
-          Show notes
+          Show comments
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Slide size</DropdownMenuLabel>
+        <DropdownMenuLabel>Page size</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={size} onValueChange={setSize}>
-          <DropdownMenuRadioItem value="16:9">Wide, 16:9</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="4:3">Standard, 4:3</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="a4">A4</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="letter">US Letter</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive">

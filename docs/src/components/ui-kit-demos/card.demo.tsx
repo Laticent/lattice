@@ -13,8 +13,8 @@ export default function CardDemo() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Q3 review</CardTitle>
-        <CardDescription>Edited two hours ago · 18 slides</CardDescription>
+        <CardTitle>Q3 report</CardTitle>
+        <CardDescription>Edited two hours ago · 18 pages</CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm">
             Share
@@ -26,7 +26,7 @@ export default function CardDemo() {
       </CardContent>
       <CardFooter className="gap-2">
         <Button size="sm">Open</Button>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="ghost">
           Export PDF
         </Button>
       </CardFooter>

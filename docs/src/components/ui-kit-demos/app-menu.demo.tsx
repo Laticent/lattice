@@ -20,13 +20,13 @@ export default function AppMenuDemo() {
         groups={[
           {
             rows: [
-              { id: "new", label: "New deck", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: () => setLast("New deck") },
+              { id: "new", label: "New project", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: () => setLast("New project") },
               {
                 id: "open",
                 label: "Open recent",
                 icon: <FileTextIcon />,
                 rows: [
-                  { id: "q3", label: "Q3 review", onSelect: () => setLast("Q3 review") },
+                  { id: "q3", label: "Q3 report", onSelect: () => setLast("Q3 report") },
                   { id: "plan", label: "2027 plan", onSelect: () => setLast("2027 plan") },
                 ],
               },

@@ -1,62 +1,19 @@
 /**
- * Mounts one ui-kit demo on its page of the kit's site (laticent.github.io/kits). tools/build-ui-kit.mjs bundles
- * `<name>.demo.tsx` with this file into `demos/<name>.js`, which only that component's page loads.
+ * Mounts a kit page's live parts (laticent.github.io/kits). tools/build-ui-kit-demos.mjs bundles one entry per page: a
+ * lesson's demo, its further examples and its playground, or the home page's wall, or the app. The page's static HTML
+ * holds one stage per live part, `[data-demo-stage="<key>"]`, and one place for the theme menu.
  *
- * The page's static HTML holds the stage (`#demo-stage`), the light/dark switch (`[data-demo-mode]`) and the copy
- * button (`[data-demo-copy]`); this file brings them to life. Dark mode is `data-mode="dark"` on <html>, the kit's own
- * contract (SKILL.md, "Set it up" step 5), so a dialog or menu portaled to <body> follows the switch too. The page's
- * inline head script has already set the attribute from a saved choice or the system, before first paint.
+ * Dark mode is `data-mode="dark"` on <html>, the kit's own contract (SKILL.md, "Set it up" step 5), so a dialog or menu
+ * portaled to <body> follows the page's switch (site.js) too.
  */
 
 import type { ComponentType, ErrorInfo, ReactNode } from "react"
 import { Component, StrictMode } from "react"
+import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
-
-const KEY = "lx-kit-mode"
-
-function wireMode() {
-  const button = document.querySelector<HTMLButtonElement>("[data-demo-mode]")
-  if (!button) return
-  // Hidden in the static page: without this script it would be a switch that does nothing.
-  button.hidden = false
-  const sync = () => {
-    const dark = document.documentElement.dataset.mode === "dark"
-    button.setAttribute("aria-pressed", String(dark))
-  }
-  button.addEventListener("click", () => {
-    const next = document.documentElement.dataset.mode === "dark" ? "light" : "dark"
-    document.documentElement.dataset.mode = next
-    try {
-      localStorage.setItem(KEY, next)
-    } catch {
-      // Storage can be off (private mode); the switch still works for this page.
-    }
-    sync()
-  })
-  sync()
-}
-
-function wireCopy() {
-  const button = document.querySelector<HTMLButtonElement>("[data-demo-copy]")
-  const code = document.querySelector("[data-demo-code]")
-  const status = document.querySelector("[data-demo-copy-status]")
-  if (!button || !code) return
-  button.hidden = false
-  button.addEventListener("click", async () => {
-    let said = "Copied"
-    try {
-      await navigator.clipboard.writeText(code.textContent ?? "")
-    } catch {
-      said = "Copy failed: select the code and copy it"
-    }
-    if (status) status.textContent = said
-    button.dataset.copied = "true"
-    window.setTimeout(() => {
-      delete button.dataset.copied
-      if (status) status.textContent = ""
-    }, 2000)
-  })
-}
+import { holdStill, Made } from "./made"
+import { PaletteMenu } from "./palette-menu"
+import { Play, type PlaySpec } from "./play"
 
 /** A demo that throws says so in its stage, instead of leaving it blank. */
 class DemoBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -68,22 +25,44 @@ class DemoBoundary extends Component<{ children: ReactNode }, { failed: boolean 
     console.error("ui kit demo failed", error, info.componentStack)
   }
   render() {
-    if (this.state.failed) return <p className="text-sm text-muted-foreground">This demo failed to load. The code beside it still shows how to use the component.</p>
+    if (this.state.failed) return <p className="text-sm text-muted-foreground">This demo failed to load. Its code still shows how to use the component.</p>
     return this.props.children
   }
 }
 
-export function mount(Demo: ComponentType) {
-  const stage = document.getElementById("demo-stage")
-  if (!stage) return
-  wireMode()
-  wireCopy()
-  stage.textContent = ""
-  createRoot(stage).render(
-    <StrictMode>
-      <DemoBoundary>
-        <Demo />
-      </DemoBoundary>
-    </StrictMode>
+function put(place: Element | null, node: ReactNode) {
+  if (!place) return
+  place.textContent = ""
+  // A command list scrolls its first row into view as it mounts, which would move the page under the reader. Mount at
+  // once, then put the page back where it was, which also stops a smooth scroll that has not moved it yet.
+  const { scrollX, scrollY } = window
+  flushSync(() =>
+    createRoot(place).render(
+      <StrictMode>
+        <DemoBoundary>{node}</DemoBoundary>
+      </StrictMode>
+    )
   )
+  window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
+}
+
+const find = (selector: string) => document.querySelector(selector)
+
+export function mount(demos: [key: string, Demo: ComponentType][], { play, made }: { play?: PlaySpec; made?: ComponentType } = {}) {
+  // The "What it is made of" frame: this page is a picture of one part, nothing else.
+  const picture = find("[data-made]")
+  if (picture) {
+    holdStill()
+    put(picture, <Made Demo={made ?? demos[0][1]} spec={JSON.parse(picture.getAttribute("data-made") as string)} />)
+    return
+  }
+  put(find("[data-theme-menu]"), <PaletteMenu />)
+  for (const [key, Demo] of demos) put(find(`[data-demo-stage="${key}"]`), <Demo />)
+  const controls = find("[data-play-controls]")
+  const code = find("[data-play-code]")
+  if (play && controls && code) {
+    controls.textContent = ""
+    code.textContent = ""
+    put(find("[data-play-stage]"), <Play spec={play} controls={controls} code={code} />)
+  }
 }

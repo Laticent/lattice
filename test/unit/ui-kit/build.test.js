@@ -18,11 +18,13 @@ const KIT = path.join(ROOT, 'docs/src/components/ui');
 let build;
 let plan;
 let site;
+let shipped;
 let tmp;
 before(async () => {
 	build = await import(path.join(ROOT, 'tools/build-ui-kit.mjs'));
 	plan = build.kitPlan();
 	site = build.sitePlan(plan.names);
+	shipped = new Set([...Object.keys(site), ...Object.keys(build.siteFiles())]);
 	tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-kit-'));
 	for (const [rel, abs] of Object.entries(plan.copy)) {
 		fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
@@ -66,8 +68,8 @@ describe('the published ui/ folder', () => {
 });
 
 describe('the Pages site', () => {
-	test('has the index, the guide, the license and a page per kit part', () => {
-		for (const f of ['index.html', 'guide.html', 'license.html', 'style.css', '.nojekyll']) assert.ok(f in site, f);
+	test('has the home page, the app, the guides, the license and a page per kit part', () => {
+		for (const f of ['index.html', 'app.html', 'setup.html', 'theme.html', 'guide.html', 'license.html', 'style.css', 'site.js', '.nojekyll']) assert.ok(f in site, f);
 		for (const n of plan.names) assert.ok(`components/${n}.html` in site, `no page for ${n}`);
 	});
 
@@ -78,18 +80,25 @@ describe('the Pages site', () => {
 				const href = m[1];
 				if (/^(https?:|mailto:|#)/.test(href)) continue;
 				const target = path.posix.normalize(path.posix.join(path.posix.dirname(rel), href.split('#')[0]));
-				if (!(target in site)) broken.push(`${rel} → ${href}`);
+				if (!shipped.has(target)) broken.push(`${rel} → ${href}`);
 			}
 		}
 		assert.deepEqual(broken, []);
+	});
+
+	test('ships each typeface its stylesheet names, with the license they are under', () => {
+		const files = build.siteFiles();
+		const named = [...site['style.css'].matchAll(/url\("?(fonts\/[^")]+)"?\)/g)].map((m) => m[1]);
+		assert.ok(named.length >= 3, `read ${named.length} typefaces`);
+		for (const f of [...named, 'fonts/OFL.txt']) assert.ok(fs.existsSync(files[f] ?? ''), `${f} is not shipped`);
 	});
 
 	test('a region that scrolls sideways is focusable and uniquely named (axe: scrollable-region-focusable, landmark-unique)', () => {
 		for (const [rel, html] of Object.entries(site).filter(([f]) => f.endsWith('.html'))) {
 			const regions = [...html.matchAll(/<(div class="table"|pre)([^>]*)>/g)];
 			for (const r of regions) assert.match(r[2], /tabindex="0"/, `${rel}: a scrolling ${r[1]} takes no keyboard focus`);
-			const names = [...html.matchAll(/class="table" tabindex="0" role="region" aria-label="([^"]+)"/g)].map((m) => m[1]);
-			assert.equal(new Set(names).size, names.length, `${rel}: two table regions share a name`);
+			const names = [...html.matchAll(/role="region" aria-label="([^"]+)"/g)].map((m) => m[1]);
+			assert.equal(new Set(names).size, names.length, `${rel}: two regions share a name`);
 		}
 	});
 

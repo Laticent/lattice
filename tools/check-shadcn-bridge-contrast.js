@@ -76,6 +76,22 @@ function checkDestructiveMapping(css) {
 	return bad;
 }
 
+/** The kit's files, and the fills none of them may paint. `--border` is an edge color: no palette promises text on it,
+ *  and at 30% over a dark canvas hint text fell to 2.5:1 (carbone 3.9). A fixed white is an ink no palette knows about:
+ *  the switch's white knob was 1:1 on onyx's dark accent. The outline button alone keeps a wash, `--ctl-wash`: it is
+ *  shared with the exported player (lib/ui/controls.css), so it changes in both or in neither
+ *  (followups.d/4519-p2-outline-button-dark-wash.md). */
+const KIT = path.join(ROOT, 'docs/src/components/ui');
+const BAD_FILL = /[^\s"'`]*\bbg-(?:input\b|white\b|\(--ctl-wash)[^\s"'`]*/g;
+const WASH_ALLOWED = new Set(['button.tsx', 'panel-actions.tsx']);
+function badFills(file, src) {
+	const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'`])\/\/[^\n]*/g, '$1');
+	return [...code.matchAll(BAD_FILL)].filter((m) => !(WASH_ALLOWED.has(file) && m[0].includes('--ctl-wash'))).map((m) => `components/ui/${file}: \`${m[0]}\` is not a fill a palette promises ink on; use bg-background, bg-muted or bg-accent`);
+}
+function checkKitFills(dir = KIT) {
+	return fs.readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).flatMap((f) => badFills(f, fs.readFileSync(path.join(dir, f), 'utf8')));
+}
+
 const AA_GRAPHIC = 3.0; // WCAG 1.4.11: a dot, a rim, an icon glyph
 const STATUS = ['pass', 'warn', 'fail', 'info', 'mute'];
 
@@ -88,6 +104,7 @@ function main() {
 	const bridgeCss = fs.readFileSync(BRIDGE, 'utf8');
 	const palettes = parsePalettes(tokensCss);
 	const failures = checkDestructiveMapping(bridgeCss).map((m) => `components/ui/tokens.css: ${m}`);
+	failures.push(...checkKitFills());
 	const warnings = [];
 	const rows = [];
 
@@ -127,6 +144,10 @@ function main() {
 			...Array.from({ length: 12 }, (_, i) => [
 				`card tile rim (cat-${i + 1}-edge/bg)`, t(`--cat-${i + 1}-edge`), t('--bg'), AA_GRAPHIC, false,
 			]),
+			// The switch's knob on its track (ui/switch.tsx), and hint text in a field on the canvas (ui/input.tsx).
+			['switch knob, on (on-accent/accent)', t('--on-accent'), t('--accent'), AA_GRAPHIC, false],
+			['switch knob, off (bg/border)', t('--bg'), t('--border'), AA_GRAPHIC, false],
+			['field hint text (muted/bg)', t('--text-muted'), t('--bg'), AA, false],
 			['card body (body/bg-alt)', t('--text-body'), t('--bg-alt'), AA, false],
 			['muted caption (muted/bg-alt)', t('--text-muted'), t('--bg-alt'), AA_SECONDARY, true],
 			// MEASURED, DELIBERATELY NOT A PAIR. Five call sites once put `text-primary`
@@ -194,4 +215,5 @@ function main() {
 	console.log(`\n✓ every bridge-derived/critical pair meets its WCAG floor in all ${new Set(palettes.map((p) => p.palette)).size} palettes (light + dark).`);
 }
 
-main();
+if (require.main === module) main();
+module.exports = { badFills, checkKitFills };

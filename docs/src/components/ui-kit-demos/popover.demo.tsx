@@ -14,11 +14,11 @@ export default function PopoverDemo() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline">Slide size</Button>
+        <Button variant="outline">Image size</Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72">
+      <PopoverContent className="w-72" aria-label="Image size">
         <PopoverHeader>
-          <PopoverTitle>Slide size</PopoverTitle>
+          <PopoverTitle>Image size</PopoverTitle>
           <PopoverDescription>In pixels, at 1x.</PopoverDescription>
         </PopoverHeader>
         <div className="grid grid-cols-2 gap-3 pt-3">

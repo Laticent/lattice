@@ -11,7 +11,7 @@ export default function KbdDemo() {
         </KbdGroup>
       </li>
       <li className="flex items-center justify-between gap-8">
-        Next slide
+        Next page
         <Kbd>Space</Kbd>
       </li>
       <li className="flex items-center justify-between gap-8">

@@ -1,14 +1,14 @@
 ---
 name: lattice-ui
-description: "Use when building React UI from the Lattice ui kit: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
+description: "Use when building React UI from Laticent UI: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
 license: Apache-2.0
 ---
 
-# The Lattice ui kit
+# Laticent UI
 
 React components for application UI: buttons, fields, menus, dialogs, tabs, toasts and the rest. They are
 built on Radix primitives and Tailwind v4 classes, and almost every color, size and ring reads a CSS variable,
-so your palette themes all of them at once. The few fixed values: the switch thumb is white, dialog and
+so your palette themes all of them at once. The few fixed values: dialog and
 sheet overlays are black at 50%, and `kbd` text is 11px. You copy the files into your app and own them.
 
 **Every component has a manifest** (`<name>.manifest.json`) beside its source. It gives:
@@ -37,7 +37,8 @@ checked against the code; the rest is written by hand.
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
    reset scoped to `.lx-ui`. The reset stands in for Tailwind's Preflight: inside `.lx-ui`, headings,
    paragraphs, lists, `figure`, `blockquote`, `dl`, `dd`, `hr`, `fieldset` and `legend` have no margin
-   or padding, and controls inherit the page font. Your layouts look the same with or without Preflight.
+   or padding, controls inherit the page font, and a link takes the color of the text around it with no
+   underline (give a link in running text `text-primary underline`). Your layouts look the same with or without Preflight.
    It also retunes Tailwind for the kit: the spacing unit is the control layer's (`--ctl-space`), so
    `p-4` and `gap-2` follow it, and `text-sm` and `text-xs` are the control sizes. It does not paint
    the page: give `html, body` the background, text color and font yourself
@@ -237,7 +238,10 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   app makes as it closes (a search result that jumps down the page) is kept; start a SMOOTH one after the close. Radix's scroll lock does
   neither. Call `useTouchHold(open, "page")` (in `touch-overlay`) for an overlay of your own. Checked in WebKit on a long page
   (`e2e/sheet-phone-fit.spec.ts`).
-- **No keyboard on open.** On a touch screen a drawer or dialog with a text field
+- **Inside an iframe.** Safari does not tell a framed page about the keyboard, so there a drawer or dialog
+  assumes one of 46% of the frame while a text field has focus. It is an estimate, for a phone held upright
+  in a frame that fills most of the screen; on an iPhone held sideways, or in a smaller frame, nothing moves.
+- **No keyboard on open.** On a touch screen a drawer, dialog or popover with a text field
   focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
   above it, as the Studio's panels do; a phone drawer keeps the keyboard up through a tap on its chrome

@@ -47,7 +47,9 @@
       "radix-ui",
       "react"
     ],
-    "ui": []
+    "ui": [
+      "focus-return"
+    ]
   },
   "cssVars": [
     "--z-popup"
@@ -83,7 +85,7 @@
       }
     ],
     "notes": [
-      "Focus moves into it on open and back on close."
+      "Focus moves into it on open and back on close. On a touch screen the panel takes focus, not a text field, so the keyboard waits for a tap."
     ]
   },
   "states": [

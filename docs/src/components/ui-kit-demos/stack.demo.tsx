@@ -20,8 +20,8 @@ export default function StackDemo() {
       <Stack direction={direction} gap="2" wrap>
         <Badge variant="outline">Charts</Badge>
         <Badge variant="outline">Tables</Badge>
-        <Badge variant="outline">Diagrams</Badge>
-        <Badge variant="outline">Imagery</Badge>
+        <Badge variant="outline">Images</Badge>
+        <Badge variant="outline">Links</Badge>
       </Stack>
     </Stack>
   )
