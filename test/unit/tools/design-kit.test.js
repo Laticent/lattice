@@ -30,7 +30,7 @@ test('every skill carries name, description and the Apache-2.0 license, and the 
   const { assembleKit, parseFrontMatter } = await load();
   const { skills } = assembleKit();
   const names = skills.map((s) => s.name);
-  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout', 'web-motion']) {
+  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'design-style', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout', 'web-motion']) {
     assert.ok(names.includes(want), `missing ${want}`);
   }
   for (const s of skills) {

@@ -5,11 +5,11 @@ export default function InputDemo() {
   return (
     <div className="grid w-full max-w-sm gap-4">
       <div className="grid gap-2">
-        <Label htmlFor="title">Project name</Label>
+        <Label htmlFor="title">Project Name</Label>
         <Input id="title" placeholder="Q3 report" />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="email">Share with</Label>
+        <Label htmlFor="email">Share With</Label>
         <Input id="email" type="email" placeholder="name@company.com" aria-invalid="true" aria-describedby="email-error" />
         <p id="email-error" className="text-sm text-destructive">
           Enter an email address.

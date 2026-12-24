@@ -5,7 +5,7 @@ export default function ButtonLinkDemo() {
   return (
     <Button asChild variant="outline">
       <a href="https://laticent.github.io/kits/">
-        Open the site <ArrowUpRightIcon />
+        Open the Site <ArrowUpRightIcon />
       </a>
     </Button>
   )

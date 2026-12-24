@@ -6,7 +6,7 @@ export default function CommandInlineDemo() {
   const [picked, setPicked] = useState("none")
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <Command label="Go to a page" className="h-auto rounded-lg border">
+      <Command label="Go to a Page" className="h-auto rounded-lg border">
         <CommandInput placeholder="Go to a page" />
         <CommandList>
           <CommandEmpty>No page matches.</CommandEmpty>

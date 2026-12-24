@@ -8,7 +8,7 @@ export default function TooltipSidesDemo() {
     <div className="flex flex-wrap justify-center gap-2">
       {SIDES.map((side) => (
         <Tip key={side} side={side} label={`Opens at the ${side}`}>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="capitalize">
             {side}
           </Button>
         </Tip>

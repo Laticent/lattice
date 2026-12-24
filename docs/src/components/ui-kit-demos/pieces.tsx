@@ -20,7 +20,7 @@ export function Zone() {
   const id = useId()
   return (
     <div className={FIELD}>
-      <Label htmlFor={id}>Time zone</Label>
+      <Label htmlFor={id}>Time Zone</Label>
       <Select defaultValue="rome">
         <SelectTrigger id={id} className="w-full">
           <SelectValue />

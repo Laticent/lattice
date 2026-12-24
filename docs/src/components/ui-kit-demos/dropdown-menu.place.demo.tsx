@@ -14,7 +14,7 @@ export default function DropdownMenuPlaceDemo() {
       {PLACES.map((p) => (
         <DropdownMenu key={`${p.side}-${p.align}`}>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="capitalize">
               {p.side}, {p.align}
             </Button>
           </DropdownMenuTrigger>

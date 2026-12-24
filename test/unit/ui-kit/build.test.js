@@ -69,7 +69,7 @@ describe('the published ui/ folder', () => {
 
 describe('the Pages site', () => {
 	test('has the home page, the app, the guides, the license and a page per kit part', () => {
-		for (const f of ['index.html', 'app.html', 'setup.html', 'theme.html', 'guide.html', 'license.html', 'style.css', 'site.js', '.nojekyll']) assert.ok(f in site, f);
+		for (const f of ['index.html', 'app.html', 'setup.html', 'theme.html', 'type.html', 'guide.html', 'license.html', 'style.css', 'site.js', '.nojekyll']) assert.ok(f in site, f);
 		for (const n of plan.names) assert.ok(`components/${n}.html` in site, `no page for ${n}`);
 	});
 

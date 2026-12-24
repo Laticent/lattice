@@ -23,7 +23,7 @@ function More() {
     <Collapsible open={open} onOpenChange={setOpen} className="grid w-full max-w-60 gap-2 text-sm">
       <CollapsibleTrigger asChild>
         <Button variant="outline" size="sm" className="justify-self-start">
-          {open ? "Hide" : "Show"} 3 files
+          {open ? "Hide" : "Show"} 3 Files
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="grid gap-1">

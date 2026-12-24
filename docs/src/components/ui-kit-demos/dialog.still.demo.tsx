@@ -8,11 +8,11 @@ export default function DialogStillDemo() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Jump to a line</Button>
+        <Button variant="outline">Jump to a Line</Button>
       </DialogTrigger>
       <DialogContent still>
         <DialogHeader>
-          <DialogTitle>Jump to a line</DialogTitle>
+          <DialogTitle>Jump to a Line</DialogTitle>
           <DialogDescription>Type a number and press Enter.</DialogDescription>
         </DialogHeader>
         <form
@@ -21,7 +21,7 @@ export default function DialogStillDemo() {
             setOpen(false)
           }}
         >
-          <Input aria-label="Line number" inputMode="numeric" defaultValue="42" />
+          <Input aria-label="Line Number" inputMode="numeric" defaultValue="42" />
         </form>
       </DialogContent>
     </Dialog>

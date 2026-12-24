@@ -17,7 +17,7 @@ export default function PillTabsIconsDemo() {
       tabs={VIEWS}
       value={view}
       onValueChange={setView}
-      ariaLabel="Task view"
+      ariaLabel="Task View"
       renderHint={(label, tab) => <Tip label={label}>{tab}</Tip>}
     />
   )

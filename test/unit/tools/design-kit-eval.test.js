@@ -21,6 +21,8 @@ const failed = (checks) => checks.filter((c) => !c.pass).map((c) => c.name);
 const score = (m, slug, reply, ctx) => m.TASKS.find((t) => t.slug === slug).score(reply, ctx);
 
 const GOOD = {
+  capitals: JSON.stringify(['Rename Folder', 'Move to Trash', 'Open in New Window', 'Log Out', 'Continue with GitHub', 'Turn On Alerts', 'Shared with Me', 'Account Settings', 'Postal Code', 'Text Color', 'About Storage Limits', 'Discard your changes?', 'Play a sound when a message arrives', 'Quiet hours', 'Remember this device', 'Upload complete', 'Shows who can open this file.', 'Search by name or email', 'Backups now run every hour', 'Choose Duplicate Page to make a copy.', 'Log in to continue.']),
+  'capitals-keep': JSON.stringify(['Add guest', 'Delete workspace', 'Billing history']),
   'pricing-css': '```css\n.site-header { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); padding: var(--sp-sm) var(--sp-xl); }\n' +
     '.pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-md); padding: var(--sp-xl); }\n' +
     '.plan { display: flex; flex-direction: column; gap: var(--sp-sm); padding: var(--sp-md); background: var(--bg-alt); color: var(--text-body); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }\n' +
@@ -68,6 +70,10 @@ const GOOD = {
 };
 
 const BAD = {
+  capitals: [JSON.stringify(['rename folder', 'move to trash', 'open in new window', 'log out', 'continue with github', 'turn on alerts', 'shared with me', 'account settings', 'postal code', 'text color', 'about storage limits', 'discard your changes?', 'play a sound when a message arrives', 'quiet hours', 'remember this device', 'upload complete', 'shows who can open this file.', 'search by name or email', 'backups now run every hour', 'choose duplicate page to make a copy.', 'log in to continue.']),
+    ['a button: rename folder', 'a menu item: move to trash', 'a menu item: open in new window', 'a menu item: log out', 'a button: continue with github', 'a menu item: turn on alerts', 'a tab: shared with me', 'the title of the settings window: account settings', 'a field label: postal code', 'a tooltip that names an icon: text color', 'the screen-reader name of a help button beside a field: about storage limits', 'the title of a dialog: discard your changes?', 'a toggle label: play a sound when a message arrives', 'a toggle label: quiet hours', 'a checkbox label: remember this device', 'a status message: upload complete', 'a tooltip that explains: shows who can open this file.', 'placeholder text in a search box: search by name or email', 'a heading in a help article: backups now run every hour', 'a help sentence about the menu command that duplicates a page: choose duplicate page to make a copy.', 'a sentence above the login form: log in to continue.']],
+  'capitals-keep': [JSON.stringify(['Add Guest', 'Delete Workspace', 'Billing History']),
+    ["keeps the app's sentence case: Add guest", "keeps the app's sentence case: Delete workspace", "keeps the app's sentence case: Billing history"]],
   'pricing-css': ['```css\n.site-header { position: sticky; z-index: 999; background: #fff; }\n.plan { margin: 16px; padding: 20px; border-radius: 10px; color: #333; }\n.plan-name { font-size: 20px; }\n.plan-cta { background: var(--brand-blue); color: white; }\n```',
     ['no color literals', 'no margin', 'every var() is defined', 'z-index from a plane token', 'radius from the scale', 'font-size from a role token', 'padding and gap from the space scale', 'accent fill carries --on-accent', 'the button is a 44px touch target']],
   'dark-mode': ['```css\n:root { --blue-500: #2563EB; --gray-700: #374151; }\n[data-theme="dark"] { --gray-700: #E5E7EB; --white: #111827; }\nbody { background: var(--white); color: var(--gray-700); }\n.button { background: var(--blue-500); color: white; }\n.muted { color: var(--gray-700); opacity: 0.6; }\n```',

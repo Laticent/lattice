@@ -9,11 +9,11 @@ export default function ButtonDemo() {
         <Button variant="outline">Cancel</Button>
         <Button variant="secondary">Duplicate</Button>
         <Button variant="ghost">Skip</Button>
-        <Button variant="link">Learn more</Button>
+        <Button variant="link">Learn More</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm">
-          <PlusIcon /> New project
+          <PlusIcon /> New Project
         </Button>
         <Button variant="destructive" size="sm">
           <TrashIcon /> Delete

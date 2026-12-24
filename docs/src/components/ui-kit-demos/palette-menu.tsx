@@ -34,7 +34,7 @@ export function PaletteMenu() {
       <SelectContent>
         {[false, true].map((accessible) => (
           <SelectGroup key={String(accessible)}>
-            <SelectLabel>{accessible ? "For color blindness" : "Lattice palettes"}</SelectLabel>
+            <SelectLabel>{accessible ? "For Color Blindness" : "Lattice Palettes"}</SelectLabel>
             {palettes
               .filter((p) => isAccessible(p.name) === accessible)
               .map((p) => (

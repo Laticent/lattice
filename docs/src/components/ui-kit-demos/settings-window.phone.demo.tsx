@@ -16,7 +16,7 @@ export default function SettingsWindowPhoneDemo() {
   const section = GROUPS[0].sections.find((s) => s.id === open)
   return (
     <div className="h-72 w-full max-w-xs overflow-hidden rounded-lg border bg-background">
-      <SettingsWindow title="Device settings" groups={GROUPS} value={open} onValueChange={setOpen} phone>
+      <SettingsWindow title="Device Settings" groups={GROUPS} value={open} onValueChange={setOpen} phone>
         {section ? (
           <>
             <SettingsSectionTitle>{section.label}</SettingsSectionTitle>

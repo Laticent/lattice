@@ -37,7 +37,7 @@ export default function CommandDemo() {
   return (
     <div className="flex flex-col items-center gap-3">
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Open the palette
+        Open the Palette
         <KbdGroup>
           <Kbd>Ctrl</Kbd>
           <Kbd>K</Kbd>
@@ -46,13 +46,13 @@ export default function CommandDemo() {
       <p className="text-sm text-muted-foreground" aria-live="polite">
         Last command: {last}
       </p>
-      <CommandDialog open={open} onOpenChange={setOpen} title="Command palette">
+      <CommandDialog open={open} onOpenChange={setOpen} title="Command Palette">
         <CommandInput placeholder="Type a command or search" />
         <CommandList>
           <CommandEmpty>No command matches.</CommandEmpty>
           <CommandGroup heading="Project">
-            <CommandItem onSelect={() => run("New project")}>
-              <PlusIcon /> New project
+            <CommandItem onSelect={() => run("New Project")}>
+              <PlusIcon /> New Project
               <CommandShortcut>Ctrl N</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => run("Share")}>
@@ -64,8 +64,8 @@ export default function CommandDemo() {
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Look">
-            <CommandItem onSelect={() => run("Change theme")}>
-              <PaletteIcon /> Change theme
+            <CommandItem onSelect={() => run("Change Theme")}>
+              <PaletteIcon /> Change Theme
             </CommandItem>
             <CommandItem onSelect={() => run("Settings")}>
               <SettingsIcon /> Settings
