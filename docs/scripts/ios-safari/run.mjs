@@ -2313,6 +2313,64 @@ async function runPlaygroundScrollProbe(id) {
 	return result;
 }
 
+/**
+ * LT_HID=1: a press through the Simulator's HID layer (AXe, else idb), the path a real finger takes, so iOS's own
+ * long-press recognizer runs: text selection, the Copy / Look Up menu, the cancel it sends the page. WebDriver's
+ * touches never reach that recognizer, which is how every WebDriver hold passed while a real iPhone selected the
+ * whole slide (owner's recording, 2026-12-24). A point is the page's client point plus the web view's offset on the
+ * screen, measured once by a tap the page records (`ltCalArm` / `ltCalRead`).
+ */
+// Read on first use and kept on the function: the probes run from the top of this module, before any `let` or
+// `const` this far down is set (harness runs on #4352 hit both), and a function declaration is there from the start.
+function hid() {
+	if (hid.tool === undefined) hid.tool = process.env.LT_HID ? hidTool() : null;
+	return hid.tool;
+}
+function hidTool() {
+	for (const t of ['axe', 'idb']) {
+		try {
+			execFileSync('which', [t], { stdio: 'ignore' });
+			return t;
+		} catch {}
+	}
+	throw new Error('LT_HID=1 needs axe or idb on the PATH');
+}
+function hidTouch(x, y, phase) {
+	execFileSync('axe', ['touch', '-x', String(Math.round(x)), '-y', String(Math.round(y)), `--${phase}`, '--udid', UDID], { timeout: 30000, stdio: 'ignore' });
+}
+/** One press of `ms`: AXe's down, a wait and its up; idb's timed tap. */
+async function hidHold(x, y, ms) {
+	if (hid() === 'idb') {
+		execFileSync('idb', ['ui', 'tap', '--duration', String(ms / 1000), String(Math.round(x)), String(Math.round(y)), '--udid', UDID], { timeout: 30000, stdio: 'ignore' });
+		return;
+	}
+	hidTouch(x, y, 'down');
+	await sleep(ms);
+	hidTouch(x, y, 'up');
+}
+async function hidOffset(k) {
+	if (k.hidOff) return k.hidOff;
+	const at = { x: 200, y: 300 };
+	await k.d.call('ltCalArm()');
+	await hidHold(at.x, at.y, 60);
+	await sleep(800);
+	const got = await k.d.call('ltCalRead()');
+	if (!got) throw new Error('the calibration tap never reached the page');
+	k.hidOff = { dx: at.x - got.x, dy: at.y - got.y };
+	console.log(`${LABEL}: HID (${hid()}) offset ${k.hidOff.dx},${k.hidOff.dy}`);
+	return k.hidOff;
+}
+async function hidPress(k, x, y, holdMs, shot) {
+	const o = await hidOffset(k);
+	const timer = shot ? setTimeout(() => k.d.shot(shot), (holdMs || 0) + 1500) : null;
+	try {
+		await hidHold(x + o.dx, y + o.dy, holdMs || 60);
+		if (shot) await sleep((holdMs || 0) + 2000);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /** The verbs and the record one link-tap run shares: a real touch (with an optional hold), the tab count, a tap that a
  *  slow simulator stretched into a long press sent again once, and the step list. */
 function linkTapKit(id) {
@@ -2328,6 +2386,7 @@ function linkTapKit(id) {
 	// even when the press never returns. A hold on a plain link opens Safari's link menu, and safaridriver stopped
 	// answering while it was up (harness runs #1 and #2 on #4352); `simctl` needs no WebDriver.
 	k.press = async (x, y, holdMs, shot) => {
+		if (hid()) return hidPress(k, x, y, holdMs, shot);
 		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
 		const hold = holdMs ? [{ type: 'pause', duration: holdMs }] : [];
 		const timer = shot ? setTimeout(() => d.shot(shot), holdMs + 1500) : null;

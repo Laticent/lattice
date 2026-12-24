@@ -190,9 +190,10 @@ describe('attachLinkHold', () => {
 		document.dispatchEvent(new Event('selectionchange'));
 		expect(sel?.rangeCount).toBe(1);
 		field.blur();
-		// iOS can end a long press with a cancel, the moment it would select: the rule holds a while past the lift.
+		// iOS can cancel the press with its own long press, the moment it would select: that cancel is not a lift, so
+		// the hold runs its time and the rule holds a while past it.
 		pointer(holder, 'pointercancel');
-		vi.advanceTimersByTime(600);
+		vi.advanceTimersByTime(500 + 600);
 		expect(rule()).toBe('none');
 		vi.advanceTimersByTime(200);
 		expect(rule()).toBe('');
@@ -212,6 +213,52 @@ describe('attachLinkHold', () => {
 		pointer(document.body, 'pointerup'); // the finger left the surface before it lifted
 		vi.advanceTimersByTime(700);
 		expect(document.documentElement.classList.contains('select-none')).toBe(false);
+	});
+
+	it('iOS taking the touch before the hold is done still shows the address, and the next tap is free', () => {
+		// A real iPhone's own long press can cancel the page's pointer at about HOLD_MS (owner's recording, 2026-12-24).
+		pointer(holder, 'pointerdown');
+		vi.advanceTimersByTime(300);
+		pointer(holder, 'pointercancel');
+		expect(tip()).toBeNull();
+		vi.advanceTimersByTime(200);
+		expect(tip()?.textContent).toBe(WEB);
+		pointer(holder, 'click');
+		expect(taps).toBe(0); // the click a cancelled hold can still bring is no tap
+		vi.advanceTimersByTime(700);
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointerup');
+		pointer(holder, 'click');
+		expect(taps).toBe(1);
+		// A finger that moved before the cancel was a pan: nothing shows.
+		pointer(holder, 'pointerdown');
+		pointer(holder, 'pointermove', 150, 140);
+		pointer(holder, 'pointercancel');
+		vi.advanceTimersByTime(600);
+		expect(tip()).toBeNull();
+	});
+
+	it('the slide frame\'s own document refuses a selection too, and no selection starts outside a text field', () => {
+		// iOS's text search reaches into the frame: a real iPhone selected the whole zoomed slide (2026-12-24).
+		const froot = f.doc.documentElement;
+		pointer(holder, 'pointerdown');
+		expect(froot.style.getPropertyValue('user-select') || froot.getAttribute('style') || '').toContain('none');
+		const start = (target: Node) => {
+			const ev = new Event('selectstart', { bubbles: true, cancelable: true });
+			target.dispatchEvent(ev);
+			return ev.defaultPrevented;
+		};
+		expect(start(f.doc.getElementById('l') as Node)).toBe(true);
+		const bar = document.createElement('span');
+		document.body.appendChild(bar);
+		expect(start(bar)).toBe(true);
+		const field = document.createElement('textarea');
+		document.body.appendChild(field);
+		expect(start(field)).toBe(false);
+		pointer(holder, 'pointerup');
+		vi.advanceTimersByTime(700);
+		expect(froot.getAttribute('style') || '').not.toContain('none');
+		expect(start(bar)).toBe(false); // between presses a selection starts as before
 	});
 
 	it('detaching removes the bubble and stops listening', () => {

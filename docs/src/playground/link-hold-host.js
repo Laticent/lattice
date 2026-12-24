@@ -83,23 +83,59 @@ export function attachLinkHold(surface, getFrame) {
 		const at = sel?.anchorNode;
 		const el = at && (at.nodeType === 1 ? at : at.parentElement);
 		// A text field's selection is the reader's: its anchor is often the field's parent, so ask the focus too.
-		const field = 'input,textarea,[contenteditable]';
-		if (sel?.rangeCount && !el?.closest?.(field) && !doc.activeElement?.closest?.(field)) sel.removeAllRanges();
+		if (sel?.rangeCount && !el?.closest?.(FIELD) && !doc.activeElement?.closest?.(FIELD)) sel.removeAllRanges();
 	};
 	// A lift anywhere ends the press: an up the surface never saw must not leave the page unselectable.
 	const onPageLift = (e) => {
 		if (!added) return;
 		down.delete(e.pointerId);
-		if (!down.size) {
-			clearTimeout(guardT);
-			guardT = setTimeout(unguard, SWALLOW_MS);
+		if (down.size) return;
+		if (e.type === 'pointercancel' && hold && !hold.shown) hold.cancelled = true;
+		else finish();
+	};
+	// A selection never STARTS outside a text field while guarded: iOS fires `selectstart` before it selects, so
+	// cancelling it stops the selection and its Copy / Look Up menu before they show, where `dropSelection` can only
+	// clear them after.
+	const refuseStart = (e) => {
+		const t = e.target;
+		const el = t && (t.nodeType === 1 ? t : t.parentElement);
+		if (!el?.closest?.(FIELD)) e.preventDefault();
+	};
+	// THE SLIDE'S OWN DOCUMENT too. The frame ignores the pointer, but iOS's text search does not: with the page
+	// guarded, a real iPhone's long press selected the slide's text inside the frame, the whole slide at 396% zoom
+	// (owner's screen recording, 2026-12-24). The frame is the host's own srcdoc, so its root takes the same rule.
+	let frameRoot = null;
+	let framePrior = null;
+	const guardFrame = () => {
+		try {
+			const fd = getFrame()?.contentDocument;
+			if (!fd?.documentElement) return;
+			frameRoot = fd.documentElement;
+			framePrior = FRAME_RULES.map((k) => frameRoot.style.getPropertyValue(k));
+			for (const k of FRAME_RULES) frameRoot.style.setProperty(k, 'none');
+			fd.addEventListener('selectstart', refuseStart, true);
+		} catch (_e) {
+			frameRoot = null; // a torn-down frame has nothing to guard
 		}
+	};
+	const unguardFrame = () => {
+		if (!frameRoot) return;
+		try {
+			FRAME_RULES.forEach((k, i) => {
+				if (framePrior[i]) frameRoot.style.setProperty(k, framePrior[i]);
+				else frameRoot.style.removeProperty(k);
+			});
+			frameRoot.ownerDocument.removeEventListener('selectstart', refuseStart, true);
+		} catch (_e) {}
+		frameRoot = null;
 	};
 	const guard = () => {
 		clearTimeout(guardT);
 		if (added) return;
 		added = NO_SELECT.filter((c) => !root.classList.contains(c));
 		root.classList.add(...added);
+		guardFrame();
+		doc.addEventListener('selectstart', refuseStart, true);
 		doc.addEventListener('selectionchange', dropSelection);
 		doc.addEventListener('pointerup', onPageLift, true);
 		doc.addEventListener('pointercancel', onPageLift, true);
@@ -109,6 +145,8 @@ export function attachLinkHold(surface, getFrame) {
 		if (!added) return;
 		root.classList.remove(...added);
 		added = null;
+		unguardFrame();
+		doc.removeEventListener('selectstart', refuseStart, true);
 		doc.removeEventListener('selectionchange', dropSelection);
 		doc.removeEventListener('pointerup', onPageLift, true);
 		doc.removeEventListener('pointercancel', onPageLift, true);
@@ -133,19 +171,20 @@ export function attachLinkHold(surface, getFrame) {
 			x,
 			y,
 			shown: false,
+			cancelled: false,
 			t: setTimeout(() => {
-				const link = hold && linkAt(getFrame(), x, y);
-				if (!link) return;
-				hold.shown = true;
-				showLinkTip(link.label, x, y);
+				if (!hold) return;
+				const link = linkAt(getFrame(), x, y);
+				if (link) {
+					hold.shown = true;
+					showLinkTip(link.label, x, y);
+				}
+				// iOS took the touch (see onCancel): no lift will come, so the hold ends here as a lift would end it.
+				if (hold.cancelled) finish();
 			}, HOLD_MS),
 		};
 	};
-	const onMove = (e) => {
-		if (hold && !hold.shown && Math.abs(e.clientX - hold.x) + Math.abs(e.clientY - hold.y) > SLOP) end();
-	};
-	const onLift = (e) => {
-		down.delete(e.pointerId);
+	const finish = () => {
 		if (hold?.shown) {
 			swallowUntil = Date.now() + SWALLOW_MS;
 			hideLinkTipSoon(TIP_MS);
@@ -155,6 +194,24 @@ export function attachLinkHold(surface, getFrame) {
 			clearTimeout(guardT);
 			guardT = setTimeout(unguard, SWALLOW_MS);
 		}
+	};
+	// A REAL iPhone's own long-press recognizer can claim a still finger near the same moment as HOLD_MS and cancel the
+	// page's pointer. That cancel is the system's, not the reader's lift: the pending hold keeps its timer and shows
+	// the address, rather than vanishing (the owner's recording: a hold showed nothing). A move still ends it.
+	const onCancel = (e) => {
+		down.delete(e.pointerId);
+		if (hold && !hold.shown && !down.size) {
+			hold.cancelled = true;
+			return;
+		}
+		finish();
+	};
+	const onMove = (e) => {
+		if (hold && !hold.shown && Math.abs(e.clientX - hold.x) + Math.abs(e.clientY - hold.y) > SLOP) end();
+	};
+	const onLift = (e) => {
+		down.delete(e.pointerId);
+		finish();
 	};
 	// The click a held finger's lift can bring is the reader reading an address, not a tap: it turns no slide and
 	// opens nothing. Capture on the holder runs before its own tap handlers.
@@ -175,7 +232,7 @@ export function attachLinkHold(surface, getFrame) {
 	surface.addEventListener('pointerdown', onDown, opts);
 	surface.addEventListener('pointermove', onMove, opts);
 	surface.addEventListener('pointerup', onLift, opts);
-	surface.addEventListener('pointercancel', onLift, opts);
+	surface.addEventListener('pointercancel', onCancel, opts);
 	surface.addEventListener('click', onClick, opts);
 	surface.addEventListener('contextmenu', onMenu, opts);
 	doc.addEventListener('pointerdown', onPagePress, opts);
@@ -186,7 +243,7 @@ export function attachLinkHold(surface, getFrame) {
 		surface.removeEventListener('pointerdown', onDown, opts);
 		surface.removeEventListener('pointermove', onMove, opts);
 		surface.removeEventListener('pointerup', onLift, opts);
-		surface.removeEventListener('pointercancel', onLift, opts);
+		surface.removeEventListener('pointercancel', onCancel, opts);
 		surface.removeEventListener('click', onClick, opts);
 		surface.removeEventListener('contextmenu', onMenu, opts);
 		doc.removeEventListener('pointerdown', onPagePress, opts);
@@ -196,3 +253,5 @@ export function attachLinkHold(surface, getFrame) {
 /** The classes a preview's frame box carries so a press-and-hold on it selects no text and raises no system menu. */
 export const noSelect = 'select-none [-webkit-touch-callout:none]';
 const NO_SELECT = noSelect.split(' ');
+const FIELD = 'input,textarea,[contenteditable]';
+const FRAME_RULES = ['-webkit-user-select', 'user-select', '-webkit-touch-callout'];

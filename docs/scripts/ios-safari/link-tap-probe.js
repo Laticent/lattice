@@ -228,6 +228,18 @@ function ltStudioBlank(where) {
 	return { x: Math.round(fr.left + fr.width / 2), y: Math.round(Math.min(fr.bottom, innerHeight) - Math.max(6, fr.height * 0.06)) };
 }
 
+/** LT_HID calibration: record the client point of the next press the page sees (run.mjs `hidOffset`). */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltCalArm() {
+	window.__ltCal = null;
+	window.addEventListener('pointerdown', (e) => (window.__ltCal ??= { x: e.clientX, y: e.clientY }), { capture: true, once: true });
+	return true;
+}
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltCalRead() {
+	return window.__ltCal;
+}
+
 /**
  * Latch the Studio bubble the moment it is added: WebDriver's round trips after the lift can outlast its 4 s, so a read
  * after the press would miss a bubble that showed (harness run 51337143524, job 2). ltStudioState reports the latch.
