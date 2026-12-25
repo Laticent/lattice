@@ -134,7 +134,16 @@ test.describe('links on a live slide', () => {
 		await page.mouse.move(p.x, p.y);
 		await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB);
 		await expect(page.locator('[data-link-open]')).toHaveCount(0);
-		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta']);
+		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta', 'Shift', 'Alt']);
+		// A middle drag that starts on the link still zooms, and opens nothing.
+		const zoomed = await opens(context, referers, async () => {
+			await page.mouse.move(p.x, p.y);
+			await page.mouse.down({ button: 'middle' });
+			await page.mouse.move(p.x, p.y - 120, { steps: 6 });
+			await page.mouse.up({ button: 'middle' });
+		}, 2_000);
+		expect(zoomed, 'a middle drag on the link opened a page').toBeNull();
+		await expect(page.getByRole('button', { name: /Reset zoom to fit/ })).toBeVisible();
 	});
 
 	test('the Studio preview, by touch: a pinch or swipe that starts on a link still pinches or swipes @parity', async ({ page, context, browserName }) => {
@@ -272,5 +281,39 @@ test.describe('links on a live slide', () => {
 		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta', 'Shift', 'Alt']);
 		expect(await opens(context, referers, () => page.mouse.click(p.x, p.y, { button: 'middle' }), 2_000), 'a middle click opened a page').toBeNull();
 		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('Links here');
+		// A slide link moves Present to that slide, through the view's slide map.
+		const one = await centerOf(page, PRESENTED, '#1');
+		await page.mouse.click(one.x, one.y);
+		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('The first slide', { timeout: 15_000 });
+	});
+
+	test('Present, sideways on a phone: a tap on a link opens it and leaves the faded controls away; a tap on plain words brings them back @webkit-phone', async ({ page, context }, info) => {
+		test.skip(!info.project.use.hasTouch || !isPhone(page), 'the sideways-phone Present is a phone layout');
+		await studioOnLinks(page);
+		await enterPresent(page);
+		await page.setViewportSize({ width: 852, height: 393 });
+		const dialog = page.getByRole('dialog', { name: 'Present' });
+		await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
+		await expect(dialog).not.toHaveAttribute('data-settling', /.*/);
+		await expect(page.frameLocator(PRESENTED).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+		await slideShown(page, PRESENTED);
+		const top = dialog.locator('[data-present-chrome="top"]');
+		await expect(top).toHaveCSS('opacity', '0', { timeout: 8_000 });
+		const p = await centerOf(page, PRESENTED, WEB);
+		expect(await opens(context, referers, () => page.touchscreen.tap(p.x, p.y)), 'a tap on the link opened no tab').toEqual({ url: WEB, openerNull: true, referer: '' });
+		// The tap was the link's: the controls stay away. Read after the next frame, once any toggle would have landed.
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+		expect(await dialog.locator('[data-present-chrome="dock"]').evaluate((d) => d.classList.contains('pointer-events-auto')), 'a link tap brought the controls back').toBe(false);
+		// The same tap on plain words is the controls' own, so the check above can fail.
+		const words = await page.evaluate((sel) => {
+			const fr = document.querySelector(sel) as HTMLIFrameElement;
+			const li = [...(fr.contentDocument?.querySelectorAll('li') ?? [])].find((l) => /plain words/.test(l.textContent ?? '')) as HTMLElement;
+			const r = li.getClientRects()[0];
+			const box = fr.getBoundingClientRect();
+			const S = box.width / fr.offsetWidth;
+			return { x: box.left + (r.left + 12) * S, y: box.top + (r.top + r.height / 2) * S };
+		}, PRESENTED);
+		await page.touchscreen.tap(words.x, words.y);
+		await expect(top).toHaveCSS('opacity', '1');
 	});
 });
