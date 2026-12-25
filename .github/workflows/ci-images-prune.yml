@@ -3,7 +3,7 @@ name: CI images prune
 # KEEPS LATICENT/CI-IMAGES SMALL (command center brief, 2026-12-18). golden-diff (ci.yml) pushes every
 # PR's before/after montages to `pr-<N>/<sha>/` in the public Laticent/ci-images repository, so a PR
 # comment can show them inline. They lived on this repository's `ci-drift-images` branch until 2026-12:
-# 425 PR folders there made every feybon clone carry about 5 GB.
+# 425 PR folders there made every clone of this repository carry about 5 GB.
 #
 # Weekly, this drops the folder of every PR that is no longer open (tools/ci-images-prune.mjs), then
 # squashes what is left into ONE new root commit and lease-pushes it over `main`, so the old images go
